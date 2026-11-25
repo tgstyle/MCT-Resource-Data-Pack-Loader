@@ -52,7 +52,7 @@ public final class CompressedSource {
 
     @Nullable static CompressedSource of(CompressableDef def, Map<ResourceLocation, BlockDef> defs) {
         if (def.item() != null) { return item(def, def.item()); }
-        return def.of() == null ? pack(def, defs) : foreign(def, def.of());
+        return def.of() == null ? pack(def, defs) : foreign(def, def.of(), defs);
     }
 
     @Nullable private static CompressedSource item(CompressableDef def, ResourceLocation name) {
@@ -73,15 +73,22 @@ public final class CompressedSource {
             return null;
         }
         BlockVariant first = base.variants().getFirst();
-        return new CompressedSource(first.id(), false, base.material(), base.mapColor(), base.soundType(), base.harvestTool(), base.harvestToolLevel(), first.harvestLevel(), first.hardness(), first.resistance() / base.explosionResistanceDivisor(), base.requires());
+        return from(base, first);
     }
 
-    @SuppressWarnings("deprecation") @Nullable private static CompressedSource foreign(CompressableDef def, ResourceLocation name) {
+    private static CompressedSource from(BlockDef base, BlockVariant variant) { return new CompressedSource(variant.id(), false, base.material(), base.mapColor(), base.soundType(), base.harvestTool(), base.harvestToolLevel(), variant.harvestLevel(), variant.hardness(), variant.resistance() / base.explosionResistanceDivisor(), base.requires()); }
+
+    @SuppressWarnings("deprecation") @Nullable private static CompressedSource foreign(CompressableDef def, ResourceLocation name, Map<ResourceLocation, BlockDef> defs) {
         String namespace = name.getNamespace();
         List<String> requires = "minecraft".equals(namespace) ? Collections.emptyList() : Collections.singletonList(namespace);
         if (!ContentRegistry.holds(requires, def.key())) { return null; }
         Block block = Registered.find(BuiltInRegistries.BLOCK, name);
         if (block == null) {
+            for (BlockDef base : defs.values()) {
+                for (BlockVariant variant : base.variants()) {
+                    if (variant.id().equals(name)) { return from(base, variant); }
+                }
+            }
             ContentLog.LOGGER.error("The compressable file {} names block {}, which is not registered, so it gets no compressed layers", def.key(), name);
             return null;
         }
