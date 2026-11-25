@@ -57,7 +57,7 @@ import net.minecraftforge.fml.relauncher.Side;
 
     @Nullable static CompressedSource of(CompressableDef def, Map<ResourceLocation, BlockDef> defs) {
         if (def.item != null) { return item(def, def.item); }
-        return def.of == null ? pack(def, defs) : foreign(def, def.of);
+        return def.of == null ? pack(def, defs) : foreign(def, def.of, defs);
     }
 
     @Nullable private static CompressedSource item(CompressableDef def, ResourceLocation name) {
@@ -85,19 +85,33 @@ import net.minecraftforge.fml.relauncher.Side;
             ContentLog.LOGGER.error("The compressable block {} has no variants, so it gets no compressed layers", def.key);
             return null;
         }
-        return new CompressedSource(def.key, first.meta, false, base.material, base.mapColor, base.soundType, base.harvestTool, base.harvestToolLevel, first.harvestLevel, first.hardness, first.resistance / base.explosionResistanceDivisor, base.creativeTab, base.requires);
+        return from(def.key, first.meta, base, first);
     }
+
+    private static CompressedSource from(ResourceLocation name, int meta, BlockDef base, BlockVariant variant) { return new CompressedSource(name, meta, false, base.material, base.mapColor, base.soundType, base.harvestTool, base.harvestToolLevel, variant.harvestLevel, variant.hardness, variant.resistance / base.explosionResistanceDivisor, base.creativeTab, base.requires); }
 
     private static String tab(Block block) {
         CreativeTabs tab = FMLCommonHandler.instance().getSide() == Side.CLIENT ? block.getCreativeTab() : null;
         return tab == null ? "" : tab.getTabLabel();
     }
 
-    @Nullable private static CompressedSource foreign(CompressableDef def, ResourceLocation name) {
+    @Nullable private static CompressedSource foreign(CompressableDef def, ResourceLocation name, Map<ResourceLocation, BlockDef> defs) {
         List<String> requires = requires(name);
         if (!ContentRegistry.holds(requires, def.key)) { return null; }
         Block block = Registries.find(ForgeRegistries.BLOCKS, name);
         if (block == null) {
+            BlockDef packed = defs.get(name);
+            if (packed != null) {
+                BlockVariant variant = null;
+                for (BlockVariant candidate : packed.visible) {
+                    if (candidate.meta == def.ofMeta) { variant = candidate; }
+                }
+                if (variant == null) {
+                    ContentLog.LOGGER.error("The compressable file {} names block {} meta {}, which that pack block does not define, so it gets no compressed layers", def.key, name, def.ofMeta);
+                    return null;
+                }
+                return from(name, def.ofMeta, packed, variant);
+            }
             ContentLog.LOGGER.error("The compressable file {} names block {}, which is not registered, so it gets no compressed layers", def.key, name);
             return null;
         }

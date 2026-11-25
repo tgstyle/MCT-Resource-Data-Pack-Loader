@@ -220,6 +220,7 @@ dependencies {
         runtimeOnly deobf('curse.maven:grue-235133:3425511')
         runtimeOnly deobf('curse.maven:darknesslib-349174:3672570')
     }
+    if (companion('crafttweaker')) { runtimeOnly deobf("${common.ctwk_version}") }
     if (companion('aether')) { runtimeOnly deobf("curse.maven:${common.aeth_version}") }
     if (companion('betweenlands')) {
         runtimeOnly deobf("curse.maven:${common.btwl_version}")
