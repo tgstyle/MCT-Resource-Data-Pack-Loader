@@ -3944,7 +3944,7 @@ A slot that takes only `from` items becomes `to`. A slot that also takes other i
 
 On 1.12.2 a `to` that starts with `#` is an ore dictionary name, so a swapped slot takes any item under it. It leaves furnace inputs alone, and `output` is logged and ignored with it. 1.12.2 reaches crafting and furnace recipes only. There are no recipe types, so nothing outside them is rewritten.
 
-An entry whose `to` its own `from` matches is skipped, and the log says so. A furnace input is not swapped when `to` already smelts into something, and the log names that recipe.
+A `to` that its own `from` matches is kept: the other items of `from` are replaced, and a slot that holds only `to` stays as it is. A furnace input is not swapped when `to` already smelts into something, and the log names that recipe.
 
 Swaps run when loading completes, after recipe removals and recipe blocking have chosen their recipes, so those still judge a recipe by what it made before the swap. [Disabled blocks and items](#disabled-blocks-and-items) and [recipe locks](#recipe-locks) see the swapped recipe.
 

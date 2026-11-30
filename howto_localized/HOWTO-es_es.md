@@ -3942,7 +3942,7 @@ Una ranura que solo admite ítems de `from` pasa a ser `to`. Una ranura que tamb
 
 En 1.12.2 un `to` que empieza por `#` es un nombre del diccionario de minerales, así que una ranura cambiada acepta cualquier objeto bajo él. Deja como están las entradas de horno, y `output` se registra y se ignora con él. 1.12.2 llega solo a las recetas de fabricación y de horno. No hay tipos de receta, así que nada fuera de ellas se reescribe.
 
-Una entrada cuyo `to` coincide con su propio `from` se omite, y el registro lo indica. Una entrada de horno no se intercambia cuando `to` ya es la entrada de otra receta, y el registro nombra esa receta.
+Un `to` que coincide con su propio `from` se conserva: los demás ítems de `from` se reemplazan, y una ranura que solo contiene `to` queda como está. Una entrada de horno no se intercambia cuando `to` ya es la entrada de otra receta, y el registro nombra esa receta.
 
 El intercambio se aplica cuando termina la carga, después de que la eliminación y el bloqueo de recetas hayan elegido sus recetas, así que estas siguen juzgando una receta por lo que fabricaba antes del intercambio. [Bloques e ítems desactivados](#bloques-e-ítems-desactivados) y [bloqueos de recetas](#bloqueos-de-recetas) ven la receta ya intercambiada.
 

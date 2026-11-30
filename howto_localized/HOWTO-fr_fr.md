@@ -3942,7 +3942,7 @@ Un emplacement qui n'accepte que des objets `from` devient `to`. Un emplacement 
 
 Sur 1.12.2, un `to` qui commence par `#` est un nom du dictionnaire de minerais : un emplacement remplacé accepte tout objet sous ce nom. Les entrées de four restent telles quelles, et `output` est alors noté dans le journal et ignoré. 1.12.2 n'atteint que les recettes d'artisanat et de cuisson. Il n'y a pas de types de recettes, donc rien en dehors d'elles n'est réécrit.
 
-Une entrée dont `to` correspond à son propre `from` est ignorée, et le journal le signale. Un ingrédient de cuisson n'est pas échangé quand `to` est déjà l'ingrédient d'une autre recette, et le journal nomme cette recette.
+Un `to` qui correspond à son propre `from` est conservé : les autres objets de `from` sont remplacés, et un emplacement qui ne contient que `to` reste tel quel. Un ingrédient de cuisson n'est pas échangé quand `to` est déjà l'ingrédient d'une autre recette, et le journal nomme cette recette.
 
 Les échanges s'appliquent une fois le chargement terminé, après que les suppressions et le blocage de recettes ont choisi leurs recettes, de sorte qu'ils jugent encore une recette d'après ce qu'elle produisait avant l'échange. [Blocs et objets désactivés](#blocs-et-objets-désactivés) et [verrous de recettes](#verrous-de-recettes) voient la recette échangée.
 

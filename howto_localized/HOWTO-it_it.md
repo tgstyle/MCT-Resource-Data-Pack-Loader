@@ -3942,7 +3942,7 @@ Uno slot che accetta solo oggetti `from` diventa `to`. Uno slot che accetta anch
 
 Su 1.12.2 un `to` che inizia con `#` è un nome dell'ore dictionary, quindi uno slot sostituito accetta ogni oggetto sotto di esso. Lascia invariati gli ingressi della fornace, e `output` viene segnalato nel log e ignorato. 1.12.2 raggiunge solo le ricette di crafting e di fornace. Non ci sono tipi di ricetta, quindi nulla al di fuori di esse viene riscritto.
 
-Una voce il cui `to` coincide con il proprio `from` viene saltata, e il log lo segnala. Un ingrediente di fornace non viene scambiato quando `to` è già l'ingrediente di un'altra ricetta, e il log nomina quella ricetta.
+Un `to` che coincide con il proprio `from` viene mantenuto: gli altri oggetti di `from` vengono sostituiti, e uno slot che contiene solo `to` resta com'è. Un ingrediente di fornace non viene scambiato quando `to` è già l'ingrediente di un'altra ricetta, e il log nomina quella ricetta.
 
 Gli scambi si applicano al termine del caricamento, dopo che le rimozioni e il blocco delle ricette hanno scelto le loro ricette, quindi continuano a giudicare una ricetta da ciò che produceva prima dello scambio. [Blocchi e oggetti disattivati](#blocchi-e-oggetti-disattivati) e i [blocchi delle ricette](#blocchi-delle-ricette) vedono la ricetta già scambiata.
 

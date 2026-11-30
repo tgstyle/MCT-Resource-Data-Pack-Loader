@@ -3942,7 +3942,7 @@ Um slot que aceita só itens `from` vira `to`. Um slot que também aceita outros
 
 Na 1.12.2 um `to` que começa com `#` é um nome do dicionário de minérios, então um espaço trocado aceita qualquer item sob ele. As entradas de fornalha ficam como estão, e `output` é registrado no log e ignorado com ele. A 1.12.2 alcança apenas receitas de criação e de fornalha. Não há tipos de receita, então nada fora delas é reescrito.
 
-Uma entrada cujo `to` é igual ao próprio `from` é pulada, e o log avisa. Um ingrediente de fornalha não é trocado quando `to` já vira outra coisa na fornalha, e o log indica essa receita.
+Um `to` que o próprio `from` também inclui é mantido: os outros itens de `from` são trocados, e um slot que só contém `to` fica como está. Um ingrediente de fornalha não é trocado quando `to` já vira outra coisa na fornalha, e o log indica essa receita.
 
 As trocas rodam quando o carregamento termina, depois que remoções e bloqueios de receitas escolheram suas receitas, então eles ainda julgam uma receita pelo que ela produzia antes da troca. [Blocos e itens desativados](#blocos-e-itens-desativados) e os [bloqueios de receitas](#bloqueios-de-receitas) enxergam a receita já trocada.
 

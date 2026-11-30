@@ -53,7 +53,7 @@ final class SwapEntry {
         return Collections.unmodifiableList(ALL);
     }
 
-    boolean matches(ItemStack stack) { return from.matches(stack); }
+    boolean matches(ItemStack stack) { return from.matches(stack) && !ItemStack.areItemsEqual(to, stack); }
 
     boolean output() { return output; }
 
@@ -140,10 +140,6 @@ final class SwapEntry {
         }
         entry.from.resolve();
         if (!entry.from.any()) { return null; }
-        if (entry.from.matches(to)) {
-            ContentLog.LOGGER.error("The to item {} of a swap in {} is matched by its own from, skipping it", to, key);
-            return null;
-        }
         if (scoped) { entry.readScope(key, json.getAsJsonObject("recipes")); }
         if (json.has("except")) {
             Json.unknownKeys(json.getAsJsonObject("except"), "except", SCOPE_KEYS);

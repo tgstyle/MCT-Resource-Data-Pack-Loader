@@ -3942,7 +3942,7 @@ Slot, který přijímá jen předměty `from`, se změní na `to`. Slot, který 
 
 Na 1.12.2 je `to`, které začíná `#`, název z ore dictionary, takže vyměněný slot bere každý předmět pod ním. Vstupy pece nechá být a `output` se s ním zapíše do logu a ignoruje. 1.12.2 dosáhne jen na recepty na craft a pec. Recepty pro typy receptů nejsou, takže se mimo ně nic nepřepisuje.
 
-Položka, jejíž `to` odpovídá jejímu vlastnímu `from`, se přeskočí a log to řekne. Vstup pecního receptu se nevymění, pokud `to` už taví něco jiného, a log pojmenuje ten recept.
+Předmět `to`, kterému odpovídá jeho vlastní `from`, zůstává: ostatní předměty z `from` se nahradí a slot, který obsahuje jen `to`, se nezmění. Vstup pecního receptu se nevymění, pokud `to` už taví něco jiného, a log pojmenuje ten recept.
 
 Výměny běží po načtení všeho, až poté, co odebírání receptů a blokování vybraly své recepty, takže ty dál posuzují recept podle toho, co vyráběl před výměnou. [Zakázané bloky a předměty](#zakázané-bloky-a-předměty) a [zámky receptů](#zámky-receptů) vidí vyměněný recept.
 

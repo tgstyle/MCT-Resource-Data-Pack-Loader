@@ -3942,7 +3942,7 @@ Ein Slot, der nur `from`-Items annimmt, wird zu `to`. Ein Slot, der auch andere 
 
 Auf 1.12.2 ist ein `to`, das mit `#` beginnt, ein Ore-Dictionary-Name, sodass ein getauschter Slot jeden Gegenstand darunter nimmt. Ofeneingaben bleiben unverändert, und `output` wird damit geloggt und ignoriert. 1.12.2 erreicht nur Handwerks- und Ofenrezepte. Es gibt keine Rezepttypen, daher wird nichts außerhalb davon umgeschrieben.
 
-Ein Eintrag, dessen `to` sein eigenes `from` trifft, wird übersprungen, und das Log sagt es. Ein Ofeneingang wird nicht getauscht, wenn `to` schon etwas anderes verschmilzt, und das Log nennt dieses Rezept.
+Ein `to`, das sein eigenes `from` trifft, bleibt erhalten: Die anderen Items aus `from` werden ersetzt, und ein Slot, der nur `to` enthält, bleibt unverändert. Ein Ofeneingang wird nicht getauscht, wenn `to` schon etwas anderes verschmilzt, und das Log nennt dieses Rezept.
 
 Der Tausch läuft, wenn das Laden abgeschlossen ist, nach Rezept-Entfernungen und dem Blockieren von Rezepten, die ihre Rezepte schon gewählt haben, sodass diese ein Rezept noch nach dem beurteilen, was es vor dem Tausch herstellte. [Deaktivierte Blöcke und Items](#deaktivierte-blöcke-und-items) und [Rezeptsperren](#rezeptsperren) sehen das getauschte Rezept.
 
