@@ -607,6 +607,7 @@ public class ModSetup {
         ContentFtbChunks.install();
         ContentAdAstra.install();
         event.enqueueWork(ContentRegistry::resolveStacks);
+        event.enqueueWork(ContentEnvironments::settle);
         event.enqueueWork(ScriptRegistries::report);
         event.enqueueWork(ContentRegistry::resolveFluidReactions);
         Set<String> missing = PackRequirements.required();

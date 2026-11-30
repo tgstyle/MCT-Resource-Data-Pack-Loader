@@ -91,10 +91,16 @@ public final class ContentEnvironments {
     private static final Map<DimensionDef, Map<ResourceLocation, ResourceLocation>> LOOTS = new IdentityHashMap<>();
     private static final Map<DimensionDef, TradeSwitchDef> TRADELINES = new IdentityHashMap<>();
     private static final Map<DimensionDef, RuleSwitchDef> RULESETS = new IdentityHashMap<>();
+    private static final List<Runnable> LATER = new ArrayList<>();
     private static final Map<ResourceLocation, List<String>> ACTIVE = new ConcurrentHashMap<>();
     @Nullable private static volatile Holder<Biome> viewed;
 
     private ContentEnvironments() {}
+
+    public static void settle() {
+        LATER.forEach(Runnable::run);
+        LATER.clear();
+    }
 
     static void parse(ResourceLocation key, String contents) {
         JsonObject json = Json.object(key, contents, "dimension");
@@ -134,8 +140,10 @@ public final class ContentEnvironments {
             JsonElement spawning = environment.get(SPAWNING);
             SpawnSwitchDef switched = spawning == null ? null : ContentSpawnSwitch.parse(owner, spawning);
             if (switched != null) { SPAWNS.put(set, switched); }
-            GrowSwitchDef grown = ContentGrowSwitch.parse(owner, environment.get(GROWTH));
-            if (grown != null) { GROWS.put(set, grown); }
+            LATER.add(() -> {
+                GrowSwitchDef grown = ContentGrowSwitch.parse(owner, environment.get(GROWTH));
+                if (grown != null) { GROWS.put(set, grown); }
+            });
             List<MobSwitchDef> mobs = ContentMobSwitch.parse(owner, name, environment.get(MOBS));
             if (mobs != null) { MOBLINES.put(set, mobs); }
             RaidSwitchDef raided = ContentRaidSwitch.parse(owner, environment.get(RAIDS));
