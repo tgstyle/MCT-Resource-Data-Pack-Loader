@@ -4802,19 +4802,20 @@ A file here changes what a named mob drops when it dies: it removes items from t
 }
 ```
 
-| Key                    | Type                             | Meaning                                                                                                                                             |
-| ---------------------- | -------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `entities`             | list, required                   | The mobs the file applies to: entity ids, or `#monster`, `#creature`, `#ambient` and `#water_creature` for a whole kind.                            |
-| `strip`                | list of item ids or `#tag`       | Removed from the mobs' drops.                                                                                                                       |
-| `stripTagged`          | boolean, default `false`         | With `false`, a stack carrying anything but damage (enchanted, named) is kept. With `true` it is removed too.                                       |
-| `adds`                 | list of objects                  | Stacks added to the drops, in order.                                                                                                                |
-| `adds[].item`          | item id, required                | What is added.                                                                                                                                      |
-| `adds[].count`         | int or `{min, max}`, default `1` | The stack size.                                                                                                                                     |
-| `adds[].chance`        | float 0 to 1, default `1.0`      | Rolled once per kill.                                                                                                                               |
-| `adds[].killerHolds`   | list of item ids or `#tag`       | The killer's main hand holds one of these.                                                                                                          |
-| `adds[].damageTypes`   | list of damage type ids          | The killing damage is one of these. A name with no namespace means `minecraft:`, so a mod's damage types match too. Firework damage is `fireworks`. |
-| `adds[].requireAll`    | boolean, default `false`         | With `false`, either `killerHolds` or `damageTypes` is enough. With `true`, both must hold. With neither given, the add is unconditional.           |
-| `adds[].unlessDropped` | list of item ids or `#tag`       | The add is skipped when the drops, earlier adds of this or another file included, already hold one of these.                                        |
+| Key                    | Type                                       | Meaning                                                                                                                                             |
+| ---------------------- | ------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `entities`             | list, required                             | The mobs the file applies to: entity ids, or `#monster`, `#creature`, `#ambient` and `#water_creature` for a whole kind.                            |
+| `strip`                | list of item ids or `#tag`                 | Removed from the mobs' drops.                                                                                                                       |
+| `stripTagged`          | boolean, default `false`                   | With `false`, a stack carrying anything but damage (enchanted, named) is kept. With `true` it is removed too.                                       |
+| `except`               | list of entity names, kinds, teams or tags | Mobs the file leaves alone even when `entities` names them, in the same forms.                                                                      |
+| `adds`                 | list of objects                            | Stacks added to the drops, in order.                                                                                                                |
+| `adds[].item`          | item id, required                          | What is added.                                                                                                                                      |
+| `adds[].count`         | int or `{min, max}`, default `1`           | The stack size.                                                                                                                                     |
+| `adds[].chance`        | float 0 to 1, default `1.0`                | Rolled once per kill.                                                                                                                               |
+| `adds[].killerHolds`   | list of item ids or `#tag`                 | The killer's main hand holds one of these.                                                                                                          |
+| `adds[].damageTypes`   | list of damage type ids                    | The killing damage is one of these. A name with no namespace means `minecraft:`, so a mod's damage types match too. Firework damage is `fireworks`. |
+| `adds[].requireAll`    | boolean, default `false`                   | With `false`, either `killerHolds` or `damageTypes` is enough. With `true`, both must hold. With neither given, the add is unconditional.           |
+| `adds[].unlessDropped` | list of item ids or `#tag`                 | The add is skipped when the drops, earlier adds of this or another file included, already hold one of these.                                        |
 
 - Stripping runs for every matching file first, then the adds run file by file, so an add is never stripped by a later file.
 - Only items that are in the drops can be stripped. A mob drops its worn and held gear only after a player kill or when that slot's drop chance is above 1, so with neither there is nothing to strip.

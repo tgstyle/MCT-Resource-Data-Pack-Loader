@@ -12,7 +12,7 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 
-public record MobDropsDef(Identifier key, List<Identifier> ids, List<String> kinds, ItemSelection strip, boolean stripTagged, List<Add> adds, List<String> ranks, WhereRule where, boolean includeVariants) {
+public record MobDropsDef(Identifier key, List<Identifier> ids, List<String> kinds, List<String> except, ItemSelection strip, boolean stripTagged, List<Add> adds, List<String> ranks, WhereRule where, boolean includeVariants) {
     public static final class Add {
         private final Identifier owner;
         private final String item;

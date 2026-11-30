@@ -44,7 +44,7 @@ import net.neoforged.neoforge.event.entity.living.LivingDropsEvent;
 
 public final class MobDrops {
     private static final String WHERE = "where";
-    private static final List<String> FILE_KEYS = List.of("requires", "entities", "adds", "strip", "stripTagged", "ranks", "includeVariants", WHERE);
+    private static final List<String> FILE_KEYS = List.of("requires", "entities", "except", "adds", "strip", "stripTagged", "ranks", "includeVariants", WHERE);
     private static final List<String> ADD_KEYS = List.of("item", "count", "chance", "killerHolds", "damageTypes", "requireAll", "unlessDropped", "killerWears", "advancement", Json.RUNS, "looting", "playerOnly", WHERE, "team", "notTeam", "anyTeam", "tag", "objective", "scoreAtLeast", "scoreOf", "dietAtLeast", "dietCount");
     private static final List<MobDropsDef> DEFS = new ArrayList<>();
     private static final PackGeneration GENERATION = new PackGeneration();
@@ -69,6 +69,8 @@ public final class MobDrops {
             ContentLog.LOGGER.error("{} names no entities, ignoring it", owner);
             return;
         }
+        List<String> except = MobStats.except(owner, json, "file");
+        if (except == null) { return; }
         ItemSelection strip = new ItemSelection("Mob drop file", "strips");
         strip.readNames(Json.strings(json, "strip"), key);
         List<MobDropsDef.Add> adds = new ArrayList<>();
@@ -78,7 +80,7 @@ public final class MobDrops {
                 else { add(key, owner, element.getAsJsonObject(), adds); }
             }
         }
-        DEFS.add(new MobDropsDef(key, ids, kinds, strip, Json.getBoolean(json, "stripTagged", false), List.copyOf(adds), Json.strings(json, "ranks"), WhereRule.parseMember(json, WHERE), Json.getBoolean(json, "includeVariants", false)));
+        DEFS.add(new MobDropsDef(key, ids, kinds, except, strip, Json.getBoolean(json, "stripTagged", false), List.copyOf(adds), Json.strings(json, "ranks"), WhereRule.parseMember(json, WHERE), Json.getBoolean(json, "includeVariants", false)));
     }
 
     private static void add(Identifier key, String owner, JsonObject json, List<MobDropsDef.Add> adds) {
@@ -117,7 +119,7 @@ public final class MobDrops {
         LivingEntity mob = event.getEntity();
         List<MobDropsDef> matching = new ArrayList<>();
         for (MobDropsDef def : DEFS) {
-            if (targeted(def, mob) && (def.ranks().isEmpty() || def.ranks().contains(ContentRanks.rankOf(mob))) && def.where().met(level, mob.blockPosition())) { matching.add(def); }
+            if (targeted(def, mob) && !MobStats.targets(def.except(), mob, def.includeVariants()) && (def.ranks().isEmpty() || def.ranks().contains(ContentRanks.rankOf(mob))) && def.where().met(level, mob.blockPosition())) { matching.add(def); }
         }
         if (matching.isEmpty()) { return; }
         Collection<ItemEntity> drops = event.getDrops();
