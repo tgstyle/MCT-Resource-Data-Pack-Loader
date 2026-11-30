@@ -43,14 +43,20 @@ public class ContentContainerItem extends ContentItem {
         return tag == null ? 0 : tag.getInteger(USES);
     }
 
+    public static ItemStack worn(ItemStack stack, int used) {
+        if (used <= 0 || !(stack.getItem() instanceof ContentContainerItem)) { return stack; }
+        NBTTagCompound tag = stack.getTagCompound();
+        if (tag == null) { tag = new NBTTagCompound(); }
+        tag.setInteger(USES, used);
+        stack.setTagCompound(tag);
+        return stack;
+    }
+
     public static boolean spend(EntityPlayer player, ItemStack stack, ContainerDef def) {
         if (def.uses <= 0) { return true; }
         int used = used(stack);
         if (used >= def.uses) { return false; }
-        NBTTagCompound tag = stack.getTagCompound();
-        if (tag == null) { tag = new NBTTagCompound(); }
-        tag.setInteger(USES, used + 1);
-        stack.setTagCompound(tag);
+        worn(stack, used + 1);
         if (def.breaks && used + 1 >= def.uses) {
             if (!def.ender) { dropHeld(player, stack); }
             stack.shrink(1);

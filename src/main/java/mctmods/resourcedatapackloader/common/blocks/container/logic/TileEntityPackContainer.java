@@ -5,6 +5,7 @@ import mctmods.resourcedatapackloader.common.blocks.container.ContentContainerBl
 import mctmods.resourcedatapackloader.common.gui.ContainerPack;
 import mctmods.resourcedatapackloader.common.gui.EnderInventory;
 import mctmods.resourcedatapackloader.common.gui.PouchInventory;
+import mctmods.resourcedatapackloader.common.items.ContentContainerItem;
 import mctmods.resourcedatapackloader.common.pack.definitions.containers.ContainerDef;
 import mctmods.resourcedatapackloader.common.util.StackLists;
 
@@ -25,13 +26,17 @@ import net.minecraft.network.play.server.SPacketUpdateTileEntity;
 import net.minecraft.tileentity.TileEntityLockableLoot;
 import net.minecraft.util.EnumFacing;
 import net.minecraft.util.ITickable;
+import net.minecraft.util.Mirror;
 import net.minecraft.util.NonNullList;
 import net.minecraft.util.ResourceLocation;
+import net.minecraft.util.Rotation;
 import net.minecraft.util.SoundCategory;
 import net.minecraft.util.SoundEvent;
 import net.minecraft.util.math.BlockPos;
+import net.minecraft.util.text.TextComponentTranslation;
 import net.minecraftforge.common.capabilities.Capability;
 import net.minecraftforge.common.util.Constants;
+import net.minecraftforge.common.util.FakePlayer;
 import net.minecraftforge.items.CapabilityItemHandler;
 import net.minecraftforge.items.IItemHandler;
 import net.minecraftforge.items.wrapper.InvWrapper;
@@ -58,6 +63,8 @@ public class TileEntityPackContainer extends TileEntityLockableLoot implements I
     @Nullable private EnderInventory pipes;
     @Nullable private IItemHandler piped;
     private int seen;
+    private int used;
+    private boolean keeps = true;
 
     public void shape(ContainerDef def, String named) {
         this.rows = def.rows;
@@ -141,6 +148,7 @@ public class TileEntityPackContainer extends TileEntityLockableLoot implements I
         super.readFromNBT(tag);
         readShape(tag);
         owner = tag.hasUniqueId(OWNER) ? tag.getUniqueId(OWNER) : null;
+        used = tag.getInteger(ContentContainerItem.USES);
         pipes = null;
         piped = null;
         items = NonNullList.withSize(rows * columns, ItemStack.EMPTY);
@@ -151,6 +159,7 @@ public class TileEntityPackContainer extends TileEntityLockableLoot implements I
         super.writeToNBT(tag);
         writeShape(tag);
         if (owner != null) { tag.setUniqueId(OWNER, owner); }
+        if (used > 0) { tag.setInteger(ContentContainerItem.USES, used); }
         if (!checkLootAndWrite(tag)) { net.minecraft.inventory.ItemStackHelper.saveAllItems(tag, items); }
         return tag;
     }
@@ -165,8 +174,10 @@ public class TileEntityPackContainer extends TileEntityLockableLoot implements I
     @Override @Nullable public SPacketUpdateTileEntity getUpdatePacket() { return new SPacketUpdateTileEntity(pos, 0, getUpdateTag()); }
 
     @Override public void onDataPacket(@Nonnull NetworkManager net, @Nonnull SPacketUpdateTileEntity packet) {
+        EnumFacing before = facing;
         readShape(packet.getNbtCompound());
         fit();
+        if (facing != before) { world.markBlockRangeForRenderUpdate(pos, pos); }
     }
 
     private void fit() { if (items.size() != rows * columns) { items = NonNullList.withSize(rows * columns, ItemStack.EMPTY); } }
@@ -286,6 +297,7 @@ public class TileEntityPackContainer extends TileEntityLockableLoot implements I
             }
         }
         if (creative && isEmpty() && !hasCustomName()) { return ItemStack.EMPTY; }
+        worn(block);
         if (!isEmpty()) { PouchInventory.store(block, items); }
         if (rows != def.rows || columns != def.columns) { writeSize(block.getOrCreateSubCompound(PouchInventory.HELD)); }
         if (hasCustomName() && customName != null) { block.setStackDisplayName(customName); }
@@ -293,7 +305,28 @@ public class TileEntityPackContainer extends TileEntityLockableLoot implements I
         return block;
     }
 
+    @Nonnull public ItemStack worn(@Nonnull ItemStack stack) { return ContentContainerItem.worn(stack, used); }
+
+    public boolean keeps() { return keeps; }
+
+    public boolean opens(@Nonnull EntityPlayer player, @Nullable ContainerDef wears) {
+        if (wears == null || wears.uses <= 0 || player.capabilities.isCreativeMode || player instanceof FakePlayer) { return true; }
+        if (used >= wears.uses && !wears.breaks) {
+            player.sendStatusMessage(new TextComponentTranslation("rdpl.container.worn_out"), true);
+            return false;
+        }
+        used = Math.min(used + 1, wears.uses);
+        markDirty();
+        if (!wears.breaks || used < wears.uses) { return true; }
+        keeps = false;
+        world.playSound(null, pos, SoundEvents.ENTITY_ITEM_BREAK, SoundCategory.BLOCKS, 1.0F, 1.0F);
+        fillWithLoot(player);
+        world.setBlockToAir(pos);
+        return false;
+    }
+
     public void restore(@Nonnull ItemStack stack) {
+        used = ContentContainerItem.used(stack);
         NBTTagCompound held = stack.getSubCompound(PouchInventory.HELD);
         if (held != null && held.hasKey(ROWS)) {
             readSize(held);
@@ -306,6 +339,12 @@ public class TileEntityPackContainer extends TileEntityLockableLoot implements I
         if (!shulker()) { return facing; }
         return opensTo == null ? EnumFacing.UP : opensTo;
     }
+
+    @Nonnull public EnumFacing turned() { return facing; }
+
+    @Override public void rotate(@Nonnull Rotation rotation) { facing = rotation.rotate(facing); }
+
+    @Override public void mirror(@Nonnull Mirror mirror) { facing = mirror.mirror(facing); }
 
     public void face(@Nonnull EnumFacing turned) {
         if (shulker()) { opensTo = turned; }

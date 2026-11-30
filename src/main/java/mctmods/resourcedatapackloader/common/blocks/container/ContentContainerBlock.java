@@ -18,6 +18,8 @@ import mctmods.resourcedatapackloader.common.util.world.BlockFlags;
 import javax.annotation.Nonnull;
 import javax.annotation.Nullable;
 import net.minecraft.block.Block;
+import net.minecraft.block.BlockHorizontal;
+import net.minecraft.block.state.BlockStateContainer;
 import net.minecraft.block.state.IBlockState;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.inventory.Container;
@@ -30,8 +32,10 @@ import net.minecraft.util.EnumHand;
 import net.minecraft.util.NonNullList;
 import net.minecraft.util.ResourceLocation;
 import net.minecraft.util.math.BlockPos;
+import net.minecraft.world.ChunkCache;
 import net.minecraft.world.IBlockAccess;
 import net.minecraft.world.World;
+import net.minecraft.world.chunk.Chunk;
 import net.minecraftforge.common.util.FakePlayer;
 
 @SuppressWarnings("deprecation") public class ContentContainerBlock extends ContentBlock {
@@ -44,6 +48,16 @@ import net.minecraftforge.common.util.FakePlayer;
     protected ContentContainerBlock(BlockDef def) {
         super(def);
         this.container = def.container == null ? PLAIN : def.container;
+        if (this.container.facing) { setDefaultState(getDefaultState().withProperty(BlockHorizontal.FACING, EnumFacing.NORTH)); }
+    }
+
+    @Override @Nonnull protected BlockStateContainer createBlockState() { return held().facing ? new BlockStateContainer(this, BlockVariants.property(), BlockHorizontal.FACING) : super.createBlockState(); }
+
+    @Override @Nonnull public IBlockState getActualState(@Nonnull IBlockState state, @Nonnull IBlockAccess world, @Nonnull BlockPos pos) {
+        IBlockState actual = super.getActualState(state, world, pos);
+        if (!held().facing) { return actual; }
+        TileEntity tile = world instanceof ChunkCache ? ((ChunkCache) world).getTileEntity(pos, Chunk.EnumCreateEntityType.CHECK) : world.getTileEntity(pos);
+        return tile instanceof TileEntityPackContainer ? actual.withProperty(BlockHorizontal.FACING, ((TileEntityPackContainer) tile).turned()) : actual;
     }
 
     public ContainerDef container() { return held(); }
@@ -77,6 +91,7 @@ import net.minecraftforge.common.util.FakePlayer;
         if (world.isRemote) { return true; }
         TileEntity tile = world.getTileEntity(pos);
         if (!(tile instanceof TileEntityPackContainer)) { return false; }
+        if (!((TileEntityPackContainer) tile).opens(player, ContainerLinks.wears(this, damageDropped(state)))) { return true; }
         ScriptEventHandlers.containerOpen(player, pos, String.valueOf(getRegistryName()));
         player.openGui(ResourceDataPackLoader.INSTANCE, PackGuiHandler.CONTAINER, world, pos.getX(), pos.getY(), pos.getZ());
         return true;
@@ -113,7 +128,7 @@ import net.minecraftforge.common.util.FakePlayer;
     @Override public void breakBlock(@Nonnull World world, @Nonnull BlockPos pos, @Nonnull IBlockState state) {
         TileEntity tile = world.getTileEntity(pos);
         if (tile instanceof TileEntityPackContainer && ContentContainerUpgrades.dropsAllowed()) {
-            if (held().keepContents) { spawnAsEntity(world, pos, ((TileEntityPackContainer) tile).kept(ContainerLinks.dropFor(this, damageDropped(state)), held())); }
+            if (held().keepContents && ((TileEntityPackContainer) tile).keeps()) { spawnAsEntity(world, pos, ((TileEntityPackContainer) tile).kept(ContainerLinks.dropFor(this, damageDropped(state)), held())); }
             else { InventoryHelper.dropInventoryItems(world, pos, (TileEntityPackContainer) tile); }
         }
         super.breakBlock(world, pos, state);
@@ -123,13 +138,25 @@ import net.minecraftforge.common.util.FakePlayer;
         if (held().keepContents) { return; }
         ItemStack back = ContainerLinks.dropFor(this, damageDropped(state));
         if (back.getItem() != Item.getItemFromBlock(this)) {
-            drops.add(back);
+            TileEntity tile = world.getTileEntity(pos);
+            drops.add(tile instanceof TileEntityPackContainer ? ((TileEntityPackContainer) tile).worn(back) : back);
             return;
         }
         super.getDrops(drops, world, pos, state, fortune);
     }
 
-    @Override public boolean canSilkHarvest(@Nonnull World world, @Nonnull BlockPos pos, @Nonnull IBlockState state, @Nonnull EntityPlayer player) { return !held().keepContents && super.canSilkHarvest(world, pos, state, player); }
+    @Override public boolean removedByPlayer(@Nonnull IBlockState state, @Nonnull World world, @Nonnull BlockPos pos, @Nonnull EntityPlayer player, boolean willHarvest) {
+        if (!held().ender || !willHarvest) { return super.removedByPlayer(state, world, pos, player, willHarvest); }
+        onBlockHarvested(world, pos, state, player);
+        return true;
+    }
+
+    @Override public void harvestBlock(@Nonnull World world, @Nonnull EntityPlayer player, @Nonnull BlockPos pos, @Nonnull IBlockState state, @Nullable TileEntity tile, @Nonnull ItemStack stack) {
+        super.harvestBlock(world, player, pos, state, tile, stack);
+        if (held().ender) { world.setBlockToAir(pos); }
+    }
+
+    @Override public boolean canSilkHarvest(@Nonnull World world, @Nonnull BlockPos pos, @Nonnull IBlockState state, @Nonnull EntityPlayer player) { return !held().keepContents && ContainerLinks.wears(this, damageDropped(state)) == null && super.canSilkHarvest(world, pos, state, player); }
 
     @Override @Nonnull public net.minecraft.util.EnumBlockRenderType getRenderType(@Nonnull IBlockState state) { return held().drawn() ? net.minecraft.util.EnumBlockRenderType.ENTITYBLOCK_ANIMATED : super.getRenderType(state); }
 

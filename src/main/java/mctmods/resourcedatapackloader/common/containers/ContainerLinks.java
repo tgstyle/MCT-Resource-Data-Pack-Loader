@@ -9,6 +9,7 @@ import java.util.HashMap;
 import java.util.HashSet;
 import java.util.Map;
 import java.util.Set;
+import javax.annotation.Nullable;
 import net.minecraft.block.Block;
 import net.minecraft.block.SoundType;
 import net.minecraft.block.state.IBlockState;
@@ -97,6 +98,11 @@ public final class ContainerLinks {
         build();
         Item item = BACK.get(block);
         return new ItemStack(item == null ? Item.getItemFromBlock(block) : item, 1, meta);
+    }
+
+    @Nullable public static ContainerDef wears(ContentContainerBlock block, int meta) {
+        ItemStack back = dropFor(block, meta);
+        return back.getItem() instanceof ContentContainerItem ? ((ContentContainerItem) back.getItem()).holds(back) : null;
     }
 
     public static EnumActionResult place(ContentContainerItem item, EntityPlayer player, World world, BlockPos pos, EnumHand hand, EnumFacing facing, float hitX, float hitY, float hitZ) {

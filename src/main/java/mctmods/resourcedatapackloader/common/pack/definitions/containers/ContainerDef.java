@@ -28,6 +28,7 @@ public final class ContainerDef {
     @Nullable private final List<String> denied;
     @Nullable private final ResourceLocation owner;
     public final ContainerCarryDef carry;
+    public final boolean facing;
     @Nullable private ItemSelection blacklist;
 
     public static ContainerDef plain(int rows) { return new ContainerDef(rows, 9, "", false, false, null, null, 0, 0, false); }
@@ -36,7 +37,10 @@ public final class ContainerDef {
 
     public ContainerDef(int rows, int columns, String lootTable, boolean chestModel, boolean shulkerModel, @Nullable ResourceLocation modelTexture, @Nullable ResourceLocation guiTexture, int guiWidth, int guiHeight, boolean keepContents, boolean ender, boolean enderAutomation) { this(rows, columns, lootTable, chestModel, shulkerModel, modelTexture, guiTexture, guiWidth, guiHeight, keepContents, ender, enderAutomation, false, 0, false, null, null, ContainerCarryDef.NONE); }
 
-    public ContainerDef(int rows, int columns, String lootTable, boolean chestModel, boolean shulkerModel, @Nullable ResourceLocation modelTexture, @Nullable ResourceLocation guiTexture, int guiWidth, int guiHeight, boolean keepContents, boolean ender, boolean enderAutomation, boolean contentsLine, int uses, boolean breaks, @Nullable List<String> denied, @Nullable ResourceLocation owner, ContainerCarryDef carry) {
+    public ContainerDef(int rows, int columns, String lootTable, boolean chestModel, boolean shulkerModel, @Nullable ResourceLocation modelTexture, @Nullable ResourceLocation guiTexture, int guiWidth, int guiHeight, boolean keepContents, boolean ender, boolean enderAutomation, boolean contentsLine, int uses, boolean breaks, @Nullable List<String> denied, @Nullable ResourceLocation owner, ContainerCarryDef carry) { this(rows, columns, lootTable, chestModel, shulkerModel, modelTexture, guiTexture, guiWidth, guiHeight, keepContents, ender, enderAutomation, contentsLine, uses, breaks, denied, owner, carry, false); }
+
+    public ContainerDef(int rows, int columns, String lootTable, boolean chestModel, boolean shulkerModel, @Nullable ResourceLocation modelTexture, @Nullable ResourceLocation guiTexture, int guiWidth, int guiHeight, boolean keepContents, boolean ender, boolean enderAutomation, boolean contentsLine, int uses, boolean breaks, @Nullable List<String> denied, @Nullable ResourceLocation owner, ContainerCarryDef carry, boolean facing) {
+        this.facing = facing;
         this.contentsLine = contentsLine;
         this.rows = rows;
         this.columns = columns;
