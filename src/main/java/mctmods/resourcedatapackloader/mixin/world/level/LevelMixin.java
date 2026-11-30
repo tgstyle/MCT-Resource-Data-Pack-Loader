@@ -42,7 +42,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
     @Redirect(method = "isRainingAt(Lnet/minecraft/core/BlockPos;)Z", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/level/biome/Biome;getPrecipitationAt(Lnet/minecraft/core/BlockPos;)Lnet/minecraft/world/level/biome/Biome$Precipitation;")) private Biome.Precipitation rdpl$rainWhereSnowIsOff(Biome biome, BlockPos pos) {
         Level self = (Level) (Object) this;
-        return ContentWeather.fallsAs(self, biome, ContentWeather.chilled(self, pos, biome, biome.getPrecipitationAt(pos)));
+        return ContentWeather.rained(self, pos, ContentWeather.fallsAs(self, biome, ContentWeather.chilled(self, pos, biome, biome.getPrecipitationAt(pos))));
     }
 
     @Nonnull public Difficulty level$getDifficulty() {

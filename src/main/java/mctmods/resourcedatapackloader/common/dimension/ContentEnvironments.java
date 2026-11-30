@@ -271,6 +271,8 @@ public final class ContentEnvironments {
 
     public static RuleSwitchDef rules(ServerLevel level, BlockPos pos) { return chosen(level, pos, RULESETS, RuleSwitchDef.NONE); }
 
+    public static int rain(Level level, BlockPos pos) { return chosen(level, pos, RULESETS, RuleSwitchDef.NONE).rain(); }
+
     public static SnowRuleDef snow(LevelReader reader, BlockPos pos) { return snowIn(ContentWeather.level(reader), reader, pos); }
 
     private static SnowRuleDef snowIn(@Nullable Level level, LevelReader reader, BlockPos pos) {

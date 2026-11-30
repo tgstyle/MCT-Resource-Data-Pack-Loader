@@ -63,7 +63,7 @@ public final class RainSplash {
             BlockPos top = level.getHeightmapPos(Heightmap.Types.MOTION_BLOCKING, column);
             if (top.getY() <= level.getMinBuildHeight() || top.getY() > at.getY() + RADIUS || top.getY() < at.getY() - RADIUS) { continue; }
             Biome biome = level.getBiome(top).value();
-            if (ContentWeather.chilled(level, top, biome, biome.getPrecipitationAt(top)) != Biome.Precipitation.RAIN) { continue; }
+            if (ContentWeather.falls(level, top, biome, biome.getPrecipitationAt(top)) != Biome.Precipitation.RAIN) { continue; }
             landed = top.below();
             if (status == ParticleStatus.MINIMAL) { break; }
             double dx = random.nextDouble();

@@ -78,8 +78,10 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
     @Redirect(method = {"renderSnowAndRain", "tickRain"}, at = @At(value = "INVOKE", target = "Lnet/minecraft/world/level/biome/Biome;getPrecipitationAt(Lnet/minecraft/core/BlockPos;)Lnet/minecraft/world/level/biome/Biome$Precipitation;")) private Biome.Precipitation rdpl$seasonChill(Biome biome, BlockPos pos) {
         Biome.Precipitation found = biome.getPrecipitationAt(pos);
-        return level == null ? found : ContentWeather.chilled(level, pos, biome, found);
+        return level == null ? found : ContentWeather.falls(level, pos, biome, found);
     }
+
+    @Redirect(method = "renderSnowAndRain", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/level/biome/Biome;hasPrecipitation()Z")) private boolean rdpl$rainWhereRuled(Biome biome) { return biome.hasPrecipitation() || level != null && ContentWeather.rainy(level); }
 
     @Redirect(method = "tickRain", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/level/LevelReader;getHeightmapPos(Lnet/minecraft/world/level/levelgen/Heightmap$Types;Lnet/minecraft/core/BlockPos;)Lnet/minecraft/core/BlockPos;", ordinal = 0)) private BlockPos rdpl$shutSplash(LevelReader world, Heightmap.Types heightmapType, BlockPos pos) { return rdpl$shields.shut(pos.getX(), pos.getZ()) ? new BlockPos(pos.getX(), rdpl$viewY + 11, pos.getZ()) : world.getHeightmapPos(heightmapType, pos); }
 
