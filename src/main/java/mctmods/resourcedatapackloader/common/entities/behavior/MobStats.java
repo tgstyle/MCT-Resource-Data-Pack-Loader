@@ -14,6 +14,7 @@ import com.google.gson.JsonObject;
 import com.google.gson.JsonPrimitive;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Collections;
 import java.util.List;
 import java.util.Locale;
 import java.util.UUID;
@@ -92,6 +93,14 @@ public final class MobStats {
             else { found.add(id.indexOf(':') < 0 ? "minecraft:" + id : id); }
         }
         return found;
+    }
+
+    @Nullable public static List<String> except(String owner, JsonObject json, String ignored) {
+        if (!json.has("except")) { return Collections.emptyList(); }
+        List<String> listed = entities(owner, "except", json.get("except"));
+        if (listed != null && listed.size() == json.get("except").getAsJsonArray().size()) { return listed; }
+        ContentLog.LOGGER.error("{} gives except entries that are not all entity ids and kinds, ignoring the {}", owner, ignored);
+        return null;
     }
 
     public static boolean targets(List<String> entities, Entity mob) { return targets(entities, mob, false); }

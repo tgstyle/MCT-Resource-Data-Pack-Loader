@@ -42,7 +42,7 @@ import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
 
 public final class MobDrops {
     private static final String WHERE = "where";
-    private static final List<String> FILE_KEYS = Collections.unmodifiableList(Arrays.asList("requires", "entities", "adds", "strip", "stripTagged", "ranks", "includeVariants", WHERE));
+    private static final List<String> FILE_KEYS = Collections.unmodifiableList(Arrays.asList("requires", "entities", "except", "adds", "strip", "stripTagged", "ranks", "includeVariants", WHERE));
     private static final List<String> ADD_KEYS = Collections.unmodifiableList(Arrays.asList("item", "count", "chance", "killerHolds", "damageTypes", "requireAll", "unlessDropped", "killerWears", "advancement", Json.RUNS, "looting", "playerOnly", WHERE, "team", "notTeam", "anyTeam", "tag", "objective", "scoreAtLeast", "scoreOf", "dietAtLeast", "dietCount"));
     private static final List<MobDropsDef> RULES = new ArrayList<>();
     private static final PackGeneration GENERATION = new PackGeneration();
@@ -58,11 +58,14 @@ public final class MobDrops {
     private static void read(ResourceLocation key, JsonObject json) {
         Json.unknownKeys(json, "the top level", FILE_KEYS);
         if (!ContentRegistry.available(json, key)) { return; }
-        List<String> entities = MobStats.required("Mob drop file " + key, json, "entities", "entities");
+        String owner = "Mob drop file " + key;
+        List<String> entities = MobStats.required(owner, json, "entities", "entities");
         if (entities == null) {
             ContentLog.LOGGER.error("Mob drop file {} names no entities, ignoring it", key);
             return;
         }
+        List<String> except = MobStats.except(owner, json, "file");
+        if (except == null) { return; }
         List<MobDropsDef.Add> adds = new ArrayList<>();
         if (json.has("adds")) {
             for (JsonElement element : Json.getJsonArray(json, "adds")) {
@@ -76,7 +79,7 @@ public final class MobDrops {
             ContentLog.LOGGER.error("Mob drop file {} strips and adds nothing, ignoring it", key);
             return;
         }
-        RULES.add(new MobDropsDef(entities, strip, Json.getBoolean(json, "stripTagged", false), adds, Json.strings(json, "ranks"), WhereRule.parseMember(json, WHERE), Json.getBoolean(json, "includeVariants", false)));
+        RULES.add(new MobDropsDef(entities, except, strip, Json.getBoolean(json, "stripTagged", false), adds, Json.strings(json, "ranks"), WhereRule.parseMember(json, WHERE), Json.getBoolean(json, "includeVariants", false)));
     }
 
     private static MobDropsDef.Add add(ResourceLocation key, JsonObject json) {
@@ -109,7 +112,7 @@ public final class MobDrops {
         EntityLivingBase mob = event.getEntityLiving();
         List<EntityItem> drops = event.getDrops();
         for (MobDropsDef rule : RULES) {
-            if (!MobStats.targets(rule.entities, mob, rule.includeVariants) || !rule.ranks.isEmpty() && !rule.ranks.contains(ContentRanks.rankOf(mob)) || !rule.where.met(mob.world, mob.getPosition())) { continue; }
+            if (!MobStats.targets(rule.entities, mob, rule.includeVariants) || MobStats.targets(rule.except, mob, rule.includeVariants) || !rule.ranks.isEmpty() && !rule.ranks.contains(ContentRanks.rankOf(mob)) || !rule.where.met(mob.world, mob.getPosition())) { continue; }
             if (!rule.strip.isEmpty()) { strip(rule, drops); }
             for (MobDropsDef.Add add : rule.adds) {
                 if (!applies(add, event.getSource(), drops, mob)) { continue; }

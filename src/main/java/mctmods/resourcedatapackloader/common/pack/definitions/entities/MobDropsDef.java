@@ -11,6 +11,7 @@ import net.minecraft.item.ItemStack;
 
 public final class MobDropsDef {
     public final List<String> entities;
+    public final List<String> except;
     public final List<FilterDef.Entry> strip;
     public final boolean stripTagged;
     public final List<Add> adds;
@@ -18,9 +19,10 @@ public final class MobDropsDef {
     public final WhereRule where;
     public final boolean includeVariants;
 
-    public MobDropsDef(List<String> entities, List<FilterDef.Entry> strip, boolean stripTagged, List<Add> adds, List<String> ranks, WhereRule where, boolean includeVariants) {
+    public MobDropsDef(List<String> entities, List<String> except, List<FilterDef.Entry> strip, boolean stripTagged, List<Add> adds, List<String> ranks, WhereRule where, boolean includeVariants) {
         this.includeVariants = includeVariants;
         this.entities = entities;
+        this.except = except;
         this.strip = strip;
         this.stripTagged = stripTagged;
         this.adds = adds;
