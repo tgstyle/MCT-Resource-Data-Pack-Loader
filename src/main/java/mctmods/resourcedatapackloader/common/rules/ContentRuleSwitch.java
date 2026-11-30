@@ -157,6 +157,7 @@ public final class ContentRuleSwitch {
         int freeze = SnowRuleDef.NONE.freeze();
         boolean whenDry = SnowRuleDef.NONE.whenDry();
         boolean melt = SnowRuleDef.NONE.melt();
+        boolean meltWarm = SnowRuleDef.NONE.meltWarm();
         float meltChance = SnowRuleDef.NONE.meltChance();
         Set<Identifier> meltBlocks = SnowRuleDef.NONE.meltBlocks();
         for (Map.Entry<String, JsonElement> entry : element.getAsJsonObject().entrySet()) {
@@ -169,7 +170,11 @@ public final class ContentRuleSwitch {
                     Boolean held = flag(owner, key, value);
                     if (held != null) { whenDry = held; }
                 }
-                case "melt" -> melt = named(owner, key, value, SnowRuleDef.THAWS, "never or always", 0) == 1;
+                case "melt" -> {
+                    int thaw = named(owner, key, value, SnowRuleDef.THAWS, "one of never, always or warm", 0);
+                    melt = thaw > 0;
+                    meltWarm = thaw == SnowRuleDef.WARM;
+                }
                 case "meltChance" -> {
                     Double found = number(owner, key, value, Double.MIN_VALUE, SnowRuleDef.MELT_MOST, false, "a number above 0 and at most 16");
                     if (found != null) { meltChance = found.floatValue(); }
@@ -183,7 +188,7 @@ public final class ContentRuleSwitch {
                 default -> ContentLog.LOGGER.error("{} gives rules.{}, which is not a snow key, ignoring it", owner, key);
             }
         }
-        return new SnowRuleDef(place, freeze, whenDry, melt, meltChance, meltBlocks, meltLoaded, chill);
+        return new SnowRuleDef(place, freeze, whenDry, melt, meltWarm, meltChance, meltBlocks, meltLoaded, chill);
     }
 
     private static int named(String owner, String key, JsonElement value, List<String> names, String expected, int fallback) {
