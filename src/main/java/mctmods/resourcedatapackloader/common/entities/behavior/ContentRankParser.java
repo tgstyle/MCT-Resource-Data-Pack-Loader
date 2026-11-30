@@ -42,15 +42,8 @@ public final class ContentRankParser {
             }
             entities = listed;
         }
-        List<String> except = List.of();
-        if (json.has("except")) {
-            List<String> listed = MobStats.entities(owner, "except", json.get("except"));
-            if (listed == null || listed.size() != json.get("except").getAsJsonArray().size()) {
-                ContentLog.LOGGER.error("{} gives except entries that are not all entity ids and kinds, ignoring the rank", owner);
-                return null;
-            }
-            except = listed;
-        }
+        List<String> except = MobStats.except(owner, json, "rank");
+        if (except == null) { return null; }
         Boolean layer = flag(owner, json, "layer");
         if (layer == null) { return null; }
         if (layer && json.has("weight")) {

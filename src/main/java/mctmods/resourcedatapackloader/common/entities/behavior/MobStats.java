@@ -9,6 +9,7 @@ import mctmods.resourcedatapackloader.core.util.json.Json;
 
 import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
+import com.google.gson.JsonObject;
 import com.google.gson.JsonPrimitive;
 import java.util.ArrayList;
 import java.util.List;
@@ -89,6 +90,14 @@ public final class MobStats {
             else { listed.add(id.indexOf(':') < 0 ? "minecraft:" + id : id); }
         }
         return listed;
+    }
+
+    @Nullable public static List<String> except(String owner, JsonObject json, String ignored) {
+        if (!json.has("except")) { return List.of(); }
+        List<String> listed = entities(owner, "except", json.get("except"));
+        if (listed != null && listed.size() == json.get("except").getAsJsonArray().size()) { return listed; }
+        ContentLog.LOGGER.error("{} gives except entries that are not all entity ids and kinds, ignoring the {}", owner, ignored);
+        return null;
     }
 
     public static boolean targets(List<String> entities, Entity mob) { return targets(entities, mob, false); }
