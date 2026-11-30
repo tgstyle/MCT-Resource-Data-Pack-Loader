@@ -4789,38 +4789,46 @@ Dynamic Trees 的树苗始终交给 Dynamic Trees 处理。命中其中一个的
 
 `<namespace>/mob_drops/*.json`
 
-此文件夹中的文件会改变指定生物死亡时的掉落：无论物品是如何来的（装备或战利品表），都会从掉落中移除物品，并根据击杀者和击杀方式添加物品。它对原版和模组生物都有效，并在模组其他掉落改动之后运行。没有文件时，不移除也不添加任何物品。
+此文件夹中的文件会改变具名生物死亡时的掉落。它会从掉落物中移除物品，无论这些物品来自战利品表，还是来自生物穿戴和手持的装备；也可以按击杀者手持的物品或致死伤害的类型添加物品堆。它适用于任何生物，包括原版生物和其他模组的生物，这是实体变种的 `dropChance` 做不到的。多个文件会叠加生效。先执行所有移除，然后按文件顺序执行每次添加，因此 `unlessDropped` 检查能看到其前面的添加。
 
 ```json
 {
   "entities": ["minecraft:wither_skeleton"],
   "strip": ["minecraft:stone_sword", "minecraft:bow"],
+  "stripTagged": false,
   "adds": [
     { "item": "minecraft:wither_skeleton_skull", "killerHolds": ["mypack:blade"], "damageTypes": ["fireworks"], "unlessDropped": ["minecraft:wither_skeleton_skull"] },
-    { "item": "mypack:fragment", "chance": 1.0, "unlessDropped": ["minecraft:wither_skeleton_skull"] }
+    { "item": "mypack:fragment", "count": { "min": 1, "max": 2 }, "chance": 0.5, "unlessDropped": ["minecraft:wither_skeleton_skull"] }
   ]
 }
 ```
 
-| 键                     | 类型                             | 含义                                                                                                                     |
-| ---------------------- | -------------------------------- | ------------------------------------------------------------------------------------------------------------------------ |
-| `entities`             | 列表，必需                       | 文件适用的生物：实体 ID，或用 `#monster`、`#creature`、`#ambient`、`#water_creature` 指定整个类别。                      |
-| `strip`                | 物品 ID 或 `#标签` 的列表        | 从生物的掉落中移除。                                                                                                     |
-| `stripTagged`          | 布尔值，默认 `false`             | 为 `false` 时，携带除耐久以外任何内容（附魔、命名）的堆叠会保留。为 `true` 时同样移除。                                  |
-| `except`               | 实体名称、种类、团队或标签的列表 | 即使 `entities` 包含也不受此文件影响的生物，写法与 `entities` 相同。                                                     |
-| `adds`                 | 对象列表                         | 按顺序添加到掉落中的堆叠。                                                                                               |
-| `adds[].item`          | 物品 ID，必需                    | 要添加的物品。                                                                                                           |
-| `adds[].count`         | 整数或 `{min, max}`，默认 `1`    | 堆叠数量。                                                                                                               |
-| `adds[].chance`        | 0 到 1 之间的浮点数，默认 `1.0`  | 每次击杀掷一次。                                                                                                         |
-| `adds[].killerHolds`   | 物品 ID 或 `#标签` 的列表        | 击杀者的主手持有其中之一。                                                                                               |
-| `adds[].damageTypes`   | 伤害类型 ID 的列表               | 致死伤害是其中之一。没有命名空间的名称视为 `minecraft:`，因此模组的伤害类型也能匹配。烟花伤害为 `fireworks`。            |
-| `adds[].requireAll`    | 布尔值，默认 `false`             | 为 `false` 时，`killerHolds` 或 `damageTypes` 满足其一即可。为 `true` 时两者都须满足。两者都未给出时，该添加无条件生效。 |
-| `adds[].unlessDropped` | 物品 ID 或 `#标签` 的列表        | 若掉落中（包括本文件或其他文件中先前的添加）已含其中之一，则跳过该添加。                                                 |
+| 键                                                                                                             | 必填 | 值                               | 默认值  | 作用                                                                                                                    |
+| -------------------------------------------------------------------------------------------------------------- | ---- | -------------------------------- | ------- | ----------------------------------------------------------------------------------------------------------------------- |
+| `entities`                                                                                                     | 是   | 实体 ID 或种类列表               |         | 该文件适用的生物，按注册表 ID 或种类匹配（`#monster`、`#creature`、`#ambient`、`#water_creature`）                      |
+| `strip`                                                                                                        | 否   | 物品 ID 或 `#标签` 列表          | 无      | 从这些生物的掉落物中移除                                                                                                |
+| `stripTagged`                                                                                                  | 否   | 布尔值                           | `false` | `true`：带有除伤害外其他组件（附魔、命名）的物品堆会从这些生物的掉落物中移除。`false`：这类物品堆会保留                 |
+| `except`                                                                                                       | 否   | 实体名称、种类、团队或标签的列表 | 无      | 即使 `entities` 包含也不受此文件影响的生物，写法与 `entities` 相同                                                      |
+| `requires`                                                                                                     | 否   | 字符串列表                       | 无      | 必须存在的模组 ID、整合包命名空间或 `config:` 选项，与任何定义一样                                                      |
+| `includeVariants`                                                                                              | 否   | 布尔值                           | `false` | `true`：实体变种也算作其所基于的实体，因此 `minecraft:zombie` 的变种会采用为僵尸列出的规则。`false`：只有精确的 ID 才算 |
+| `ranks`                                                                                                        | 否   | 等级名称列表                     | 任意    | 文件只适用于这些[等级](#生物等级)之一的生物。省略则表示所有生物，无论是否有等级                                         |
+| `where`                                                                                                        | 否   | 对象                             | 无      | `dimensions`、`environments`、`seasons`、`biomes` 和 `structures`，在生物处检查。省略则表示所有地方。在添加项中也可使用 |
+| `adds`                                                                                                         | 否   | 对象列表                         | 无      | 添加到掉落物中的物品堆                                                                                                  |
+| `adds[].item`                                                                                                  | 是   | 物品 ID                          |         | 要添加的物品                                                                                                            |
+| `adds[].count`                                                                                                 | 否   | 整数，或 `{min, max}`            | `1`     | 物品堆的数量                                                                                                            |
+| `adds[].chance`                                                                                                | 否   | 0 到 1 之间的数                  | `1.0`   | 每次击杀掷一次                                                                                                          |
+| `adds[].killerHolds`                                                                                           | 否   | 物品 ID 或 `#标签` 列表          | 无      | 击杀者主手持有其中之一                                                                                                  |
+| `adds[].damageTypes`                                                                                           | 否   | 伤害类型 ID 列表                 | 无      | 致死伤害属于其中之一。不带命名空间的名称视为 `minecraft:`，因此 `fireworks` 是烟花伤害，模组的伤害类型也能匹配          |
+| `adds[].requireAll`                                                                                            | 否   | 布尔值                           | `false` | `true`：给出的每一项都必须满足。`false`：`killerHolds` 或 `damageTypes` 满足其一即可。两者都未给出时，该添加始终生效    |
+| `adds[].unlessDropped`                                                                                         | 否   | 物品 ID 或 `#标签` 列表          | 无      | 若掉落物（包括之前的添加）中已有其中之一，则跳过此添加                                                                  |
+| `adds[].killerWears`                                                                                           | 否   | 物品 ID 或 `#标签` 列表          | 无      | 击杀者（玩家）在护甲栏或 Curios 栏位中穿戴其中之一。与 `killerHolds` 叠加：两者都必须满足                               |
+| `adds[].advancement`                                                                                           | 否   | `namespace:path`                 | 无      | 只有玩家击杀了该生物并拥有此进度时，添加项才生效                                                                        |
+| `adds[].team`、`notTeam`、`anyTeam`、`tag`、`objective`、`scoreAtLeast`、`scoreOf`、`dietAtLeast`、`dietCount` | 否   | 与配方锁相同                     | 无      | 击杀的玩家需要具备的地位，检查方式与配方锁相同。非玩家的击杀永远不满足此条件                                            |
+| `adds[].runs`                                                                                                  | 否   | 函数 ID                          | 无      | 每次添加项生效时运行的函数，以击杀的玩家身份运行；若没有玩家击杀，则在生物处运行                                        |
+| `adds[].looting`                                                                                               | 否   | 整数                             | `0`     | 击杀者武器上每一级抢夺附加的额外物品数量                                                                                |
+| `adds[].playerOnly`                                                                                            | 否   | 布尔值                           | `false` | `true`：只有玩家击杀了该生物时添加项才生效，因此由 `/kill`、火焰或其他生物造成的击杀不会添加任何内容                    |
 
-- 移除先对所有匹配的文件进行，然后添加按文件顺序进行，因此添加的物品永远不会被后面的文件移除。
-- 只能移除掉落中存在的物品。生物只有在被玩家击杀时，或该槽位的掉落概率大于 1 时，才会掉落它穿戴和持有的装备；两者都不满足时，就没有可移除的东西。
-- 没有任何注册的物品 ID 会在 `rdpl.log` 中记为一次错误，并跳过该添加。
-- `data` 配置类别中的 `mobDrops` 会关闭此文件夹。掉落属于服务端数据，只需服务端即可。
+只有玩家击杀生物，或物品的掉落概率大于 1 时，生物才会掉落穿戴和手持的装备，因此移除装备只在这种击杀中可见。配置中 `data` 类别的 `mobDrops` 可关闭此文件夹。掉落物属于服务端数据，只需服务端即可。
 
 # 生物与危险
 
