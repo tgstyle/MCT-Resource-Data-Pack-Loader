@@ -64,8 +64,9 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
     @Unique private void rdpl$fillShields(int range) {
         Entity view = mc.getRenderViewEntity();
-        if (view == null || !ShieldIndexes.active()) { return; }
+        if (view == null) { return; }
         rdpl$viewY = MathHelper.floor(view.posY);
+        if (!ShieldIndexes.active()) { return; }
         ShieldIndexes.near(mc.world, MathHelper.floor(view.posX), MathHelper.floor(view.posZ), range, rdpl$shields);
     }
 
@@ -80,14 +81,18 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
     }
 
     @WrapOperation(method = "renderRainSnow", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/World;getPrecipitationHeight(Lnet/minecraft/util/math/BlockPos;)Lnet/minecraft/util/math/BlockPos;")) private BlockPos rdpl$shutRain(World world, BlockPos pos, Operation<BlockPos> original) {
-        return rdpl$shields.shut(pos.getX(), pos.getZ()) ? rdpl$shutHeight(pos) : original.call(world, pos);
+        BlockPos top = original.call(world, pos);
+        return rdpl$shields.shut(pos.getX(), pos.getZ()) || ContentWeather.dry(world, top) ? rdpl$shutHeight(pos) : top;
     }
 
     @WrapOperation(method = "addRainParticles", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/World;getPrecipitationHeight(Lnet/minecraft/util/math/BlockPos;)Lnet/minecraft/util/math/BlockPos;", ordinal = 0)) private BlockPos rdpl$shutSplash(World world, BlockPos pos, Operation<BlockPos> original) {
-        return rdpl$shields.shut(pos.getX(), pos.getZ()) ? rdpl$shutHeight(pos) : original.call(world, pos);
+        BlockPos top = original.call(world, pos);
+        return rdpl$shields.shut(pos.getX(), pos.getZ()) || ContentWeather.dry(world, top) ? rdpl$shutHeight(pos) : top;
     }
 
-    @WrapOperation(method = {"renderRainSnow", "addRainParticles"}, at = @At(value = "INVOKE", target = "Lnet/minecraft/world/biome/Biome;getTemperature(Lnet/minecraft/util/math/BlockPos;)F")) private float rdpl$seasonChill(Biome biome, BlockPos pos, Operation<Float> original) { return ContentDimensionRules.chilled(mc.world, pos, original.call(biome, pos)); }
+    @WrapOperation(method = {"renderRainSnow", "addRainParticles"}, at = @At(value = "INVOKE", target = "Lnet/minecraft/world/biome/Biome;getTemperature(Lnet/minecraft/util/math/BlockPos;)F")) private float rdpl$seasonChill(Biome biome, BlockPos pos, Operation<Float> original) { return ContentWeather.fallTemperature(mc.world, pos, original.call(biome, pos)); }
+
+    @WrapOperation(method = {"renderRainSnow", "addRainParticles"}, at = @At(value = "INVOKE", target = "Lnet/minecraft/world/biome/Biome;canRain()Z")) private boolean rdpl$rainWhereRuled(Biome biome, Operation<Boolean> original) { return original.call(biome) || ContentWeather.rainy(mc.world); }
 
     @Inject(method = "addRainParticles", at = @At("HEAD"), cancellable = true) private void rdpl$skipWeatherParticles(CallbackInfo ci) {
         Minecraft mc = Minecraft.getMinecraft();

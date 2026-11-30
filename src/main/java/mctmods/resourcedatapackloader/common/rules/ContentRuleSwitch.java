@@ -36,7 +36,7 @@ import net.minecraftforge.fml.common.eventhandler.Event;
 import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
 
 public final class ContentRuleSwitch {
-    private static final List<String> KEYS = Arrays.asList("dayLength", "weather", "weatherSpeed", "thunderSpeed", "difficulty", "localDifficulty", "sleep", "wakeAt", "snow", "gameRules", "daylight");
+    private static final List<String> KEYS = Arrays.asList("dayLength", "weather", "weatherSpeed", "thunderSpeed", "difficulty", "localDifficulty", "sleep", "wakeAt", "snow", "rain", "gameRules", "daylight");
     private static final List<String> WHOLE = Arrays.asList("dayLength", "weather", "weatherSpeed", "thunderSpeed", "difficulty", "wakeAt", "gameRules", "daylight");
     private static final float HARDEST = 6.75F;
     private static final int LAST_TICK = 23999;
@@ -45,7 +45,7 @@ public final class ContentRuleSwitch {
 
     @Nullable public static RuleSwitchDef parse(String owner, @Nullable JsonElement element, boolean local, boolean precipitation) {
         if (element == null) { return null; }
-        JsonObject json = Json.object(owner, "rules", element, "an object of dayLength, weather, weatherSpeed, thunderSpeed, difficulty, localDifficulty, sleep, wakeAt, snow, gameRules and daylight keys");
+        JsonObject json = Json.object(owner, "rules", element, "an object of dayLength, weather, weatherSpeed, thunderSpeed, difficulty, localDifficulty, sleep, wakeAt, snow, rain, gameRules and daylight keys");
         if (json == null) { return null; }
         long dayLength = -1L;
         int weather = RuleSwitchDef.UNSET;
@@ -56,6 +56,7 @@ public final class ContentRuleSwitch {
         boolean sleep = true;
         int wakeAt = -1;
         SnowRuleDef snow = SnowRuleDef.NONE;
+        int rain = 0;
         Map<String, String> gameRules = Collections.emptyMap();
         float daylight = 1.0F;
         for (Map.Entry<String, JsonElement> entry : json.entrySet()) {
@@ -78,13 +79,14 @@ public final class ContentRuleSwitch {
                 case "localDifficulty": localDifficulty = hardness(owner, value); break;
                 case "sleep": sleep = Json.flag(owner, "rules.sleep", value, true); break;
                 case "snow": snow = snow(owner, value); break;
+                case "rain": rain = named(owner, "rules.rain", value, RuleSwitchDef.RAINS, "one of default, never or always", 0); break;
                 case "wakeAt": wakeAt = wakeAt(owner, value); break;
                 case "gameRules": gameRules = gameRules(owner, value); break;
                 case "daylight": daylight = daylight(owner, value); break;
                 default: ContentLog.LOGGER.error("{} gives rules.{}, which is not a rules key, ignoring it", owner, key); break;
             }
         }
-        return new RuleSwitchDef(dayLength, weather, speed, thunderSpeed, difficulty, localDifficulty, sleep, wakeAt, snow, gameRules, daylight);
+        return new RuleSwitchDef(dayLength, weather, speed, thunderSpeed, difficulty, localDifficulty, sleep, wakeAt, snow, rain, gameRules, daylight);
     }
 
     private static Map<String, String> gameRules(String owner, JsonElement element) {

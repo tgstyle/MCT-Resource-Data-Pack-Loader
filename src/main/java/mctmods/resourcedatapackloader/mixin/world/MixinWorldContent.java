@@ -6,6 +6,7 @@ import mctmods.resourcedatapackloader.common.blocks.shield.ShieldIndexes;
 import mctmods.resourcedatapackloader.common.dimension.ContentDimensionRules;
 import mctmods.resourcedatapackloader.common.entities.behavior.ContentEntityTicks;
 import mctmods.resourcedatapackloader.common.environment.ContentWeather;
+import mctmods.resourcedatapackloader.common.pack.definitions.sky.RuleSwitchDef;
 import mctmods.resourcedatapackloader.common.pack.loading.ContentServer;
 import mctmods.resourcedatapackloader.common.pregen.ContentPregen;
 import mctmods.resourcedatapackloader.common.rules.ContentGameRules;
@@ -127,6 +128,11 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
     @Inject(method = "isRainingAt", at = @At("HEAD"), cancellable = true) private void rdpl$rainBelowCeiling(BlockPos position, CallbackInfoReturnable<Boolean> cir) {
         if (ContentWeather.shut((World) (Object) this, position)) { cir.setReturnValue(false); }
+    }
+
+    @Inject(method = "isRainingAt", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/World;getBiome(Lnet/minecraft/util/math/BlockPos;)Lnet/minecraft/world/biome/Biome;"), cancellable = true) private void rdpl$rainByRule(BlockPos position, CallbackInfoReturnable<Boolean> cir) {
+        int rain = ContentWeather.rain((World) (Object) this, position);
+        if (rain != 0) { cir.setReturnValue(rain == RuleSwitchDef.ALWAYS_RAINS); }
     }
 
     @Inject(method = "canSnowAt", at = @At("HEAD"), cancellable = true) private void rdpl$snowBelowCeiling(BlockPos pos, boolean checkLight, CallbackInfoReturnable<Boolean> cir) {

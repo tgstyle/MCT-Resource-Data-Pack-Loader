@@ -1,7 +1,7 @@
 package mctmods.resourcedatapackloader.client.util;
 
 import mctmods.resourcedatapackloader.common.blocks.shield.ShieldIndex;
-import mctmods.resourcedatapackloader.common.dimension.ContentDimensionRules;
+import mctmods.resourcedatapackloader.common.environment.ContentWeather;
 import mctmods.resourcedatapackloader.common.pack.definitions.sky.RainDef;
 import mctmods.resourcedatapackloader.core.util.Registries;
 import mctmods.resourcedatapackloader.core.util.math.Colors;
@@ -69,7 +69,7 @@ public final class RainSplash {
             if (shields.shut(column.getX(), column.getZ())) { continue; }
             BlockPos top = world.getPrecipitationHeight(column);
             Biome biome = world.getBiome(top);
-            if (top.getY() > at.getY() + RADIUS || top.getY() < at.getY() - RADIUS || !biome.canRain() || ContentDimensionRules.chilled(world, top, biome.getTemperature(top)) < 0.15F) { continue; }
+            if (top.getY() > at.getY() + RADIUS || top.getY() < at.getY() - RADIUS || !ContentWeather.rains(world, top) || ContentWeather.fallTemperature(world, top, biome.getTemperature(top)) < 0.15F) { continue; }
             BlockPos ground = top.down();
             IBlockState state = world.getBlockState(ground);
             double dx = RANDOM.nextDouble();

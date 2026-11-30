@@ -5,7 +5,7 @@ import mctmods.resourcedatapackloader.client.renderer.WhitenedTexture;
 import mctmods.resourcedatapackloader.client.util.CameraPos;
 import mctmods.resourcedatapackloader.client.util.Draw;
 import mctmods.resourcedatapackloader.client.util.WindGust;
-import mctmods.resourcedatapackloader.common.dimension.ContentDimensionRules;
+import mctmods.resourcedatapackloader.common.environment.ContentWeather;
 import mctmods.resourcedatapackloader.common.pack.definitions.sky.RainDef;
 import mctmods.resourcedatapackloader.core.util.math.Colors;
 
@@ -110,16 +110,17 @@ import org.lwjgl.opengl.GL11;
     private void column(Minecraft mc, WorldClient world, Entity view, BlockPos.MutableBlockPos pos, int x, int z, int blockX, int blockY, int blockZ, int eyeY, int radius, int ticks, float partialTicks, float strength) {
         pos.setPos(x, 0, z);
         Biome biome = world.getBiome(pos);
-        if (!biome.canRain() && !biome.getEnableSnow()) { return; }
+        if (!biome.canRain() && !biome.getEnableSnow() && !ContentWeather.rainy(world)) { return; }
         int ground = world.getPrecipitationHeight(pos).getY();
         int bottom = Math.max(blockY - radius, ground);
         int top = Math.max(blockY + radius, ground);
-        if (bottom == top) { return; }
+        pos.setPos(x, ground, z);
+        if (bottom == top || ContentWeather.dry(world, pos)) { return; }
         int lightY = Math.max(ground, eyeY);
         int seed = x * x * 3121 + x * 45238971 ^ z * z * 418711 + z * 13761;
         random.setSeed(seed);
         pos.setPos(x, bottom, z);
-        boolean rain = world.getBiomeProvider().getTemperatureAtHeight(ContentDimensionRules.chilled(world, pos, biome.getTemperature(pos)), ground) >= 0.15F;
+        boolean rain = world.getBiomeProvider().getTemperatureAtHeight(ContentWeather.fallTemperature(world, pos, biome.getTemperature(pos)), ground) >= 0.15F;
         begin(mc, rain ? RAINING : SNOWING);
         int index = (z - blockZ + 16) * 32 + x - blockX + 16;
         double halfX = sizeX[index] * 0.5D;
