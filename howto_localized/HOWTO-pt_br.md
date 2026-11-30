@@ -4579,46 +4579,46 @@ Eles são somados ao que o animal já aceita. Alimentam o animal do mesmo jeito 
 
 `<namespace>/mob_drops/*.json`
 
-O nome do arquivo você escolhe, só a pasta é lida, e vários arquivos se acumulam. Um arquivo tira itens do que os mobs que ele nomeia largam quando morrem, não importa como o item chegou lá (a tabela de saque ou o equipamento do mob), e acrescenta pilhas a isso. Funciona para mobs do vanilla e de qualquer mod. Os arquivos rodam na ordem de carregamento: primeiro todos tiram, depois os acréscimos rodam em ordem, então um acréscimo pode ver o que um acréscimo anterior largou.
-
-```json
-{
-  "entities": ["minecraft:skeleton", "minecraft:stray"],
-  "strip": ["minecraft:stone_sword", "minecraft:bow"],
-  "stripTagged": false,
-  "adds": [
-    { "item": "minecraft:skeleton_skull", "count": 1, "chance": 1.0, "killerHolds": ["mypack:blade"], "damageTypes": ["fireworks"] }
-  ]
-}
-```
+Um arquivo aqui muda o que os mobs nomeados largam quando morrem: tira itens dos drops, venham de onde vierem (a tabela de saque ou o equipamento vestido e na mão), e acrescenta pilhas, opcionalmente conforme o que o assassino segura ou o dano que matou o mob. Funciona em qualquer mob, do vanilla ou de outro mod, o que o `dropChance` de uma variante de entidade não consegue. Vários arquivos se somam. Primeiro rodam todas as remoções, depois cada acréscimo na ordem dos arquivos, então uma checagem `unlessDropped` enxerga os acréscimos anteriores.
 
 ```json
 {
   "entities": ["minecraft:wither_skeleton"],
+  "strip": ["minecraft:stone_sword", "minecraft:bow"],
+  "stripTagged": false,
   "adds": [
-    { "item": "mypack:fragment", "chance": 1.0, "unlessDropped": ["minecraft:wither_skeleton_skull"] }
+    { "item": "minecraft:wither_skeleton_skull", "killerHolds": ["mypack:blade"], "damageTypes": ["fireworks"], "unlessDropped": ["minecraft:wither_skeleton_skull"] },
+    { "item": "mypack:fragment", "count": { "min": 1, "max": 2 }, "chance": 0.5, "unlessDropped": ["minecraft:wither_skeleton_skull"] }
   ]
 }
 ```
 
-| Chave                  | Tipo                                             | Significado                                                                                                                                                             |
-| ---------------------- | ------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `entities`             | lista, obrigatória                               | IDs e tipos de mob a que o arquivo se aplica. Um tipo é escrito como `#monster`.                                                                                        |
-| `strip`                | lista de IDs ou tags de item                     | Tirados do que esses mobs largam. Uma entrada `#namespace:tag` tira todo item da tag.                                                                                   |
-| `stripTagged`          | booleano, padrão `false`                         | Com `true`, uma pilha com NBT além do dano (encantada, com nome) perde esse NBT; com `false`, ela é mantida.                                                            |
-| `except`               | lista de nomes, tipos, times ou tags de entidade | Mobs que o arquivo deixa de fora mesmo que `entities` os cite, nas mesmas formas.                                                                                       |
-| `adds`                 | lista de objetos                                 | Pilhas acrescentadas ao que cai.                                                                                                                                        |
-| `adds[].item`          | texto, obrigatório                               | O item acrescentado.                                                                                                                                                    |
-| `adds[].count`         | int ou `{min, max}`                              | Tamanho da pilha, padrão `1`.                                                                                                                                           |
-| `adds[].chance`        | float de 0 a 1                                   | Sorteado a cada abate, padrão `1.0`.                                                                                                                                    |
-| `adds[].killerHolds`   | lista de IDs ou tags de item                     | A mão principal do matador segura um destes.                                                                                                                            |
-| `adds[].damageTypes`   | lista de IDs de tipo de dano                     | O dano que matou é um destes. Um nome sem namespace quer dizer `minecraft:`, então os tipos de dano de um mod também batem. O dano de fogos de artifício é `fireworks`. |
-| `adds[].requireAll`    | booleano, padrão `false`                         | `false`: basta `killerHolds` ou `damageTypes`; `true`: precisa dos dois. Sem nenhum dos dois, o acréscimo é incondicional.                                              |
-| `adds[].unlessDropped` | lista de IDs ou tags de item                     | Pula o acréscimo quando o que cai, incluindo acréscimos anteriores, já tem um destes.                                                                                   |
+| Chave                                                                                                          | Obrigatória | Valor                                            | Padrão   | O que faz                                                                                                                                                                                |
+| -------------------------------------------------------------------------------------------------------------- | ----------- | ------------------------------------------------ | -------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `entities`                                                                                                     | sim         | lista de ids de entidade ou categorias           |          | Os mobs a que o arquivo se aplica, pelo id de registro ou pela categoria (`#monster`, `#creature`, `#ambient`, `#water_creature`)                                                        |
+| `strip`                                                                                                        | não         | lista de ids de item ou `#tag`                   | nenhum   | Removidos dos drops desses mobs                                                                                                                                                          |
+| `stripTagged`                                                                                                  | não         | booleano                                         | `false`  | `true`: uma pilha com NBT além do dano (encantada, com nome) é removida dos drops, como faz `strip`. `false`: ela é mantida                                                              |
+| `except`                                                                                                       | não         | lista de nomes, tipos, times ou tags de entidade | nenhum   | Mobs que o arquivo deixa de fora mesmo que `entities` os cite, nas mesmas formas                                                                                                         |
+| `requires`                                                                                                     | não         | lista de textos                                  | nenhum   | IDs de mods, namespaces de pacotes ou opções `config:` que precisam estar presentes, como em qualquer definição                                                                          |
+| `includeVariants`                                                                                              | não         | booleano                                         | `false`  | `true`: uma variante de entidade também conta como a entidade em que se baseia, então uma variante de `minecraft:zombie` pega a regra listada para o zumbi. `false`: só o id exato conta |
+| `ranks`                                                                                                        | não         | lista de nomes de patente                        | qualquer | O arquivo se aplica só a um mob de uma destas [patentes](#níveis-de-mobs). Ausente significa todo mob, com ou sem patente                                                                |
+| `where`                                                                                                        | não         | objeto                                           | nenhum   | `dimensions`, `environments`, `seasons`, `biomes` e `structures`, verificados no mob. Ausente significa em todo lugar. Também permitido em uma entrada de `adds`                         |
+| `adds`                                                                                                         | não         | lista de objetos                                 | nenhum   | Pilhas acrescentadas aos drops                                                                                                                                                           |
+| `adds[].item`                                                                                                  | sim         | id de item                                       |          | O que é acrescentado                                                                                                                                                                     |
+| `adds[].count`                                                                                                 | não         | int, ou `{min, max}`                             | `1`      | Tamanho da pilha                                                                                                                                                                         |
+| `adds[].chance`                                                                                                | não         | número de 0 a 1                                  | `1.0`    | Sorteado uma vez por abate                                                                                                                                                               |
+| `adds[].killerHolds`                                                                                           | não         | lista de ids de item ou `#tag`                   | nenhum   | A mão principal do assassino segura um destes                                                                                                                                            |
+| `adds[].damageTypes`                                                                                           | não         | lista de ids de tipo de dano                     | nenhum   | O dano fatal é um destes. Um nome sem namespace significa `minecraft:`, então `fireworks` é dano de fogos de artifício, e tipos de dano de mods também valem                             |
+| `adds[].requireAll`                                                                                            | não         | booleano                                         | `false`  | `true`: todos os indicados precisam valer. `false`: basta `killerHolds` ou `damageTypes`. Sem nenhum dos dois, o acréscimo sempre se aplica                                              |
+| `adds[].unlessDropped`                                                                                         | não         | lista de ids de item ou `#tag`                   | nenhum   | Pula o acréscimo quando os drops, incluindo os acréscimos anteriores, já têm um destes                                                                                                   |
+| `adds[].killerWears`                                                                                           | não         | lista de ids de item ou `#tag`                   | nenhum   | O assassino, um jogador, veste um destes em um slot de armadura ou em um slot do Curios. Somado a `killerHolds`: os dois precisam ser atendidos                                          |
+| `adds[].advancement`                                                                                           | não         | `namespace:path`                                 | nenhum   | A entrada só se aplica quando um jogador matou o mob e tem esta conquista                                                                                                                |
+| `adds[].team`, `notTeam`, `anyTeam`, `tag`, `objective`, `scoreAtLeast`, `scoreOf`, `dietAtLeast`, `dietCount` | não         | como em uma trava de receita                     | nenhum   | A posição que o jogador que matou precisa, verificada como para uma trava de receita. Um abate feito por qualquer coisa que não seja um jogador nunca a atende                           |
+| `adds[].runs`                                                                                                  | não         | id de função                                     | nenhum   | Uma função executada cada vez que a entrada se aplica, como o jogador que matou, ou no mob quando nenhum jogador o matou                                                                 |
+| `adds[].looting`                                                                                               | não         | int                                              | `0`      | Itens extras adicionados para cada nível de Pilhagem na arma do assassino                                                                                                                |
+| `adds[].playerOnly`                                                                                            | não         | booleano                                         | `false`  | `true`: a entrada só se aplica quando um jogador matou o mob, então um abate por `/kill`, fogo ou outro mob não adiciona nada                                                            |
 
-- Nada é tirado nem acrescentado sem que um arquivo nomeie o mob, então um pacote sem a pasta não muda nada.
-- Uma pilha é tirada só pelo item; a quantidade e o dano dela não importam.
-- `mobDrops` na configuração desliga a pasta. Drops são dados do servidor, então o servidor sozinho basta.
+Mobs só largam o equipamento vestido e na mão quando um jogador os matou ou quando a chance de drop do item passa de 1, então uma remoção de equipamento só aparece nesse tipo de abate. `mobDrops` na categoria `data` da config desliga a pasta. Drops são dados do servidor, então o servidor sozinho basta.
 
 ## Saque de jogadores
 

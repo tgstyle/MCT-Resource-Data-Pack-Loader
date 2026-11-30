@@ -4580,46 +4580,46 @@ These are added to what the animal already accepts. They feed the animal the way
 
 `<namespace>/mob_drops/*.json`
 
-The file name is yours to choose, only the folder is read, and several files stack. A file takes items out of what the mobs it names drop when they die, however the item got there (the loot table or the mob's equipment), and adds stacks to it. This works for vanilla mobs and any mod's. Files run in load order: every file strips first, then the adds run in order, so an add can see what an earlier add dropped.
-
-```json
-{
-  "entities": ["minecraft:skeleton", "minecraft:stray"],
-  "strip": ["minecraft:stone_sword", "minecraft:bow"],
-  "stripTagged": false,
-  "adds": [
-    { "item": "minecraft:skeleton_skull", "count": 1, "chance": 1.0, "killerHolds": ["mypack:blade"], "damageTypes": ["fireworks"] }
-  ]
-}
-```
+A file here changes what named mobs drop when they die: it takes items out of the drops, however they got there (the loot table or worn and held equipment), and adds stacks, optionally by what the killer holds or what damage killed the mob. It works on any mob, vanilla or from another mod, which an entity variant's `dropChance` cannot do. Several files stack. All strips run first, then every add in file order, so an `unlessDropped` check sees the adds before it.
 
 ```json
 {
   "entities": ["minecraft:wither_skeleton"],
+  "strip": ["minecraft:stone_sword", "minecraft:bow"],
+  "stripTagged": false,
   "adds": [
-    { "item": "mypack:fragment", "chance": 1.0, "unlessDropped": ["minecraft:wither_skeleton_skull"] }
+    { "item": "minecraft:wither_skeleton_skull", "killerHolds": ["mypack:blade"], "damageTypes": ["fireworks"], "unlessDropped": ["minecraft:wither_skeleton_skull"] },
+    { "item": "mypack:fragment", "count": { "min": 1, "max": 2 }, "chance": 0.5, "unlessDropped": ["minecraft:wither_skeleton_skull"] }
   ]
 }
 ```
 
-| Key                    | Type                                       | Meaning                                                                                                                                             |
-| ---------------------- | ------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `entities`             | list, required                             | Mob ids and kinds the file applies to. A kind is written like `#monster`.                                                                           |
-| `strip`                | list of item ids or tags                   | Removed from the drops of those mobs. A `#namespace:tag` entry removes every item in the tag.                                                       |
-| `stripTagged`          | boolean, default `false`                   | With `true` a stack carrying NBT other than damage (enchanted, named) is stripped of it; with `false` it is kept.                                   |
-| `except`               | list of entity names, kinds, teams or tags | Mobs the file leaves alone even when `entities` names them, in the same forms.                                                                      |
-| `adds`                 | list of objects                            | Stacks added to the drops.                                                                                                                          |
-| `adds[].item`          | string, required                           | The item added.                                                                                                                                     |
-| `adds[].count`         | int or `{min, max}`                        | Stack size, default `1`.                                                                                                                            |
-| `adds[].chance`        | float 0 to 1                               | Rolled per kill, default `1.0`.                                                                                                                     |
-| `adds[].killerHolds`   | list of item ids or tags                   | The killer's main hand holds one of these.                                                                                                          |
-| `adds[].damageTypes`   | list of damage type ids                    | The killing damage is one of these. A name with no namespace means `minecraft:`, so a mod's damage types match too. Firework damage is `fireworks`. |
-| `adds[].requireAll`    | boolean, default `false`                   | `false`: either `killerHolds` or `damageTypes` is enough; `true`: both. With neither given the add is unconditional.                                |
-| `adds[].unlessDropped` | list of item ids or tags                   | Skips the add when the drops, earlier adds included, already hold one of these.                                                                     |
+| Key                                                                                                            | Required | Value                                      | Default | What it does                                                                                                                                                                   |
+| -------------------------------------------------------------------------------------------------------------- | -------- | ------------------------------------------ | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `entities`                                                                                                     | yes      | list of entity ids or kinds                |         | The mobs the file applies to, matched by registry id or by kind (`#monster`, `#creature`, `#ambient`, `#water_creature`)                                                       |
+| `strip`                                                                                                        | no       | list of item ids or `#tag`                 | none    | Removed from the drops of those mobs                                                                                                                                           |
+| `stripTagged`                                                                                                  | no       | boolean                                    | `false` | `true`: a stack carrying NBT other than damage (enchanted, named) is removed from the drops, as `strip` does. `false`: it is kept                                              |
+| `except`                                                                                                       | no       | list of entity names, kinds, teams or tags | none    | Mobs the file leaves alone even when `entities` names them, in the same forms                                                                                                  |
+| `requires`                                                                                                     | no       | list of strings                            | none    | Mod ids, pack namespaces or `config:` options that must be present, as in any definition                                                                                       |
+| `includeVariants`                                                                                              | no       | boolean                                    | `false` | `true`: an entity variant also counts as the entity it is based on, so a variant of `minecraft:zombie` takes the rule listed for the zombie. `false`: only the exact id counts |
+| `ranks`                                                                                                        | no       | list of rank names                         | any     | The file applies only to a mob of one of these [ranks](#mob-ranks). Absent means every mob, ranked or not                                                                      |
+| `where`                                                                                                        | no       | object                                     | none    | `dimensions`, `environments`, `seasons`, `biomes` and `structures`, checked at the mob. Absent means everywhere. Also allowed in an add                                        |
+| `adds`                                                                                                         | no       | list of objects                            | none    | Stacks added to the drops                                                                                                                                                      |
+| `adds[].item`                                                                                                  | yes      | item id                                    |         | What is added                                                                                                                                                                  |
+| `adds[].count`                                                                                                 | no       | whole number, or `{min, max}`              | `1`     | Stack size                                                                                                                                                                     |
+| `adds[].chance`                                                                                                | no       | number from 0 to 1                         | `1.0`   | Rolled once per kill                                                                                                                                                           |
+| `adds[].killerHolds`                                                                                           | no       | list of item ids or `#tag`                 | none    | The killer's main hand holds one of these                                                                                                                                      |
+| `adds[].damageTypes`                                                                                           | no       | list of damage type ids                    | none    | The killing damage is one of these. A name with no namespace means `minecraft:`, so `fireworks` is firework damage and mod damage types match too                              |
+| `adds[].requireAll`                                                                                            | no       | boolean                                    | `false` | `true`: every one given must hold. `false`: either `killerHolds` or `damageTypes` is enough. With neither given the add always applies                                         |
+| `adds[].unlessDropped`                                                                                         | no       | list of item ids or `#tag`                 | none    | Skip the add when the drops, earlier adds included, already hold one of these                                                                                                  |
+| `adds[].killerWears`                                                                                           | no       | list of item ids or `#tag`                 | none    | The killer, a player, wears one of these in an armor slot or a Curios slot. Added to `killerHolds`: both must hold                                                             |
+| `adds[].advancement`                                                                                           | no       | `namespace:path`                           | none    | The add applies only when a player killed the mob and has this advancement                                                                                                     |
+| `adds[].team`, `notTeam`, `anyTeam`, `tag`, `objective`, `scoreAtLeast`, `scoreOf`, `dietAtLeast`, `dietCount` | no       | as in a recipe lock                        | none    | The standing the killing player needs, checked as for a recipe lock. A kill by anything but a player never meets one                                                           |
+| `adds[].runs`                                                                                                  | no       | function id                                | none    | A function run each time the add applies, as the killing player, or at the mob when no player killed it                                                                        |
+| `adds[].looting`                                                                                               | no       | int                                        | `0`     | Extra items added for each level of Looting on the killer's weapon                                                                                                             |
+| `adds[].playerOnly`                                                                                            | no       | boolean                                    | `false` | `true`: the add applies only when a player killed the mob, so a kill by `/kill`, fire or another mob adds nothing                                                              |
 
-- Nothing is stripped or added unless a file names the mob, so a pack without the folder changes nothing.
-- A stack is stripped by item only; its count and damage do not matter.
-- `mobDrops` in the config turns the folder off. Drops are server data, so the server alone is enough.
+Mobs drop their worn and held equipment only when a player killed them or the item's drop chance is above 1, so a strip of equipment shows only on such a kill. `mobDrops` in the `data` config category turns the folder off. Drops are server data, so the server alone is enough.
 
 ## Player loot
 

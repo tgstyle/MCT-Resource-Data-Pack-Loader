@@ -4580,46 +4580,46 @@ Tato krmiva se přidají k tomu, co zvíře už přijímá. Krmí ho stejně jak
 
 `<namespace>/mob_drops/*.json`
 
-Název souboru si zvolíte sami, čte se jen složka a několik souborů se sčítá. Soubor odebere předměty z kořisti mobů, na které se odkazuje, když zemřou, ať se tam dostaly jakkoli (tabulkou kořisti, nebo vybavením moba), a přidá do ní stohy. Funguje to u vanilla mobů i u mobů libovolného modu. Soubory běží v pořadí načtení: nejdřív každý soubor odebere, potom se přidání provádějí postupně, takže přidání vidí, co upustilo přidání předchozí.
-
-```json
-{
-  "entities": ["minecraft:skeleton", "minecraft:stray"],
-  "strip": ["minecraft:stone_sword", "minecraft:bow"],
-  "stripTagged": false,
-  "adds": [
-    { "item": "minecraft:skeleton_skull", "count": 1, "chance": 1.0, "killerHolds": ["mypack:blade"], "damageTypes": ["fireworks"] }
-  ]
-}
-```
+Soubor v této složce mění, co pojmenovaní moby padají při smrti: bere předměty z dropů, ať se tam dostaly jakkoli (tabulkou kořisti nebo nošeným a drženým vybavením), a přidává stohy, volitelně podle toho, co drží zabiják nebo jaké poškození mob zabilo. Funguje na jakémkoli mobu, vanilla nebo z jiného modu, což `dropChance` u varianty entity nedokáže. Několik souborů se skládá. Nejdřív proběhnou všechna odebrání, pak každé přidání v pořadí souborů, takže kontrola `unlessDropped` vidí přidání před sebou.
 
 ```json
 {
   "entities": ["minecraft:wither_skeleton"],
+  "strip": ["minecraft:stone_sword", "minecraft:bow"],
+  "stripTagged": false,
   "adds": [
-    { "item": "mypack:fragment", "chance": 1.0, "unlessDropped": ["minecraft:wither_skeleton_skull"] }
+    { "item": "minecraft:wither_skeleton_skull", "killerHolds": ["mypack:blade"], "damageTypes": ["fireworks"], "unlessDropped": ["minecraft:wither_skeleton_skull"] },
+    { "item": "mypack:fragment", "count": { "min": 1, "max": 2 }, "chance": 0.5, "unlessDropped": ["minecraft:wither_skeleton_skull"] }
   ]
 }
 ```
 
-| Klíč                   | Typ                                         | Význam                                                                                                                                                                       |
-| ---------------------- | ------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `entities`             | seznam, povinný                             | ID a druhy mobů, na které soubor platí. Druh se píše jako `#monster`.                                                                                                        |
-| `strip`                | seznam ID předmětů nebo tagů                | Odebráno z kořisti těchto mobů. Položka `#namespace:tag` odebere každý předmět z tagu.                                                                                       |
-| `stripTagged`          | boolean, výchozí `false`                    | `true`: stoh s jiným NBT než poškozením (začarovaný, pojmenovaný) se zbaví těchto dat. `false`: takový stoh zůstane se svými daty.                                           |
-| `except`               | seznam názvů entit, druhů, týmů nebo štítků | Moby, které soubor vynechá, i když je `entities` uvádí, ve stejných podobách.                                                                                                |
-| `adds`                 | seznam objektů                              | Stohy přidané ke kořisti.                                                                                                                                                    |
-| `adds[].item`          | řetězec, povinný                            | Přidaný předmět.                                                                                                                                                             |
-| `adds[].count`         | celé číslo nebo `{min, max}`                | Velikost stohu, výchozí `1`.                                                                                                                                                 |
-| `adds[].chance`        | desetinné číslo 0 až 1                      | Losuje se při každém zabití, výchozí `1.0`.                                                                                                                                  |
-| `adds[].killerHolds`   | seznam ID předmětů nebo tagů                | Hlavní ruka zabíjejícího drží jeden z nich.                                                                                                                                  |
-| `adds[].damageTypes`   | seznam ID typů poškození                    | Poškození, kterým zabil, je jedno z nich. Název bez jmenného prostoru znamená `minecraft:`, takže typy poškození modů se také shodují. Poškození ohňostrojem je `fireworks`. |
-| `adds[].requireAll`    | boolean, výchozí `false`                    | `false`: stačí buď `killerHolds`, nebo `damageTypes`; `true`: musí platit obojí. Když nejsou dány ani jedny, přidání je bezpodmínečné.                                       |
-| `adds[].unlessDropped` | seznam ID předmětů nebo tagů                | Přidání se přeskočí, když kořist, včetně dřívějších přidání, už některý z nich obsahuje.                                                                                     |
+| Klíč                                                                                                           | Povinné | Hodnota                                     | Výchozí   | Co dělá                                                                                                                                                                           |
+| -------------------------------------------------------------------------------------------------------------- | ------- | ------------------------------------------- | --------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `entities`                                                                                                     | ano     | seznam ID entit nebo druhů                  |           | Moby, na které soubor platí, podle ID z registru nebo podle druhu (`#monster`, `#creature`, `#ambient`, `#water_creature`)                                                        |
+| `strip`                                                                                                        | ne      | seznam ID předmětů nebo `#tag`              | žádný     | Odebráno z dropů těchto mobů                                                                                                                                                      |
+| `stripTagged`                                                                                                  | ne      | logická hodnota                             | `false`   | `true`: stack s NBT jiným než poškození (začarovaný, pojmenovaný) se odstraní z dropů, stejně jako `strip`. `false`: ponechá se                                                   |
+| `except`                                                                                                       | ne      | seznam názvů entit, druhů, týmů nebo štítků | žádný     | Moby, které soubor vynechá, i když je `entities` uvádí, ve stejných podobách                                                                                                      |
+| `requires`                                                                                                     | ne      | seznam řetězců                              | žádné     | ID modů, jmenné prostory balíčků nebo volby `config:`, které musí být přítomny, jako v jakékoli definici                                                                          |
+| `includeVariants`                                                                                              | ne      | boolean                                     | `false`   | `true`: varianta entity se počítá také jako entita, na které je založena, takže varianta `minecraft:zombie` dostane pravidlo uvedené pro zombie. `false`: počítá se jen přesné id |
+| `ranks`                                                                                                        | ne      | seznam názvů hodností                       | libovolná | Soubor platí jen pro moba z jedné z těchto [hodností](#hodnosti-mobů). Pokud chybí, platí pro každého moba, s hodností nebo bez ní                                                |
+| `where`                                                                                                        | ne      | objekt                                      | žádný     | `dimensions`, `environments`, `seasons`, `biomes` a `structures`, kontrolované u moba. Pokud chybí, platí všude. Povoleno také v přidání                                          |
+| `adds`                                                                                                         | ne      | seznam objektů                              | žádný     | Stohy přidané do dropů                                                                                                                                                            |
+| `adds[].item`                                                                                                  | ano     | ID předmětu                                 |           | Co se přidává                                                                                                                                                                     |
+| `adds[].count`                                                                                                 | ne      | celé číslo, nebo `{min, max}`               | `1`       | Velikost stohu                                                                                                                                                                    |
+| `adds[].chance`                                                                                                | ne      | číslo od 0 do 1                             | `1.0`     | Losuje se jednou za zabití                                                                                                                                                        |
+| `adds[].killerHolds`                                                                                           | ne      | seznam ID předmětů nebo `#tag`              | žádný     | Hlavní ruka zabijáka drží jeden z těchto                                                                                                                                          |
+| `adds[].damageTypes`                                                                                           | ne      | seznam ID typů poškození                    | žádný     | Zabíjející poškození je jedno z těchto. Název bez jmenného prostoru znamená `minecraft:`, takže `fireworks` je poškození ohňostrojem a typy poškození z modů se také shodují      |
+| `adds[].requireAll`                                                                                            | ne      | boolean                                     | `false`   | `true`: musí platit každá zadaná podmínka. `false`: stačí jedno z `killerHolds` nebo `damageTypes`. Pokud nic nezadáno, přidání platí vždy                                        |
+| `adds[].unlessDropped`                                                                                         | ne      | seznam ID předmětů nebo `#tag`              | žádný     | Přidání se přeskočí, pokud dropy (i s dřívějšími přidáními) už některý z nich obsahují                                                                                            |
+| `adds[].killerWears`                                                                                           | ne      | seznam ID předmětů nebo `#tag`              | žádný     | Zabiják, hráč, má jeden z těchto předmětů v slotu brnění nebo ve slotu Curios. Přidává se k `killerHolds`: musí platit obojí                                                      |
+| `adds[].advancement`                                                                                           | ne      | `namespace:path`                            | žádný     | Přidání platí jen tehdy, když moba zabil hráč a má tento postup                                                                                                                   |
+| `adds[].team`, `notTeam`, `anyTeam`, `tag`, `objective`, `scoreAtLeast`, `scoreOf`, `dietAtLeast`, `dietCount` | ne      | jako u zámku receptu                        | žádný     | Postavení, které hráč, jenž zabil, potřebuje, kontrolované stejně jako zámek receptu. Zabití čímkoli jiným než hráčem takovou podmínku nikdy nesplní                              |
+| `adds[].runs`                                                                                                  | ne      | id funkce                                   | žádný     | Funkce, která se spustí pokaždé, když přidání platí, jako hráč, který zabil, nebo u moba, pokud ho nezabil hráč                                                                   |
+| `adds[].looting`                                                                                               | ne      | int                                         | `0`       | Dodatečné předměty přidané za každou úroveň Looting na zbrani zabijáka                                                                                                            |
+| `adds[].playerOnly`                                                                                            | ne      | boolean                                     | `false`   | `true`: přidání platí jen tehdy, když moba zabil hráč, takže zabití příkazem `/kill`, ohněm nebo jiným mobem nepřidá nic                                                          |
 
-- Nic se neodebírá ani nepřidává, dokud soubor moba nejmenuje, takže balíček bez té složky nic nemění.
-- Stoh se odebírá jen podle předmětu; jeho počet a poškození nehrají roli.
-- `mobDrops` v configu složku vypne. Kořist je serverová data, takže stačí server.
+Moby odhazují nošené a držené vybavení jen tehdy, když je zabil hráč, nebo když je šance dropu předmětu vyšší než 1, takže odebrání vybavení se ukáže jen při takovém zabití. `mobDrops` v kategorii `data` v configu složku vypne. Dropy jsou serverová data, takže stačí server.
 
 ## Kořist hráčů
 
