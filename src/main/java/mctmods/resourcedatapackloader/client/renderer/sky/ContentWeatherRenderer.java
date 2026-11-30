@@ -97,7 +97,7 @@ public final class ContentWeatherRenderer {
     private void column(ClientLevel level, BlockPos.MutableBlockPos pos, int x, int z, int blockX, int blockY, int blockZ, int radius, int ticks, float partialTick, float strength, double camX, double camY, double camZ) {
         pos.set(x, camY, z);
         Biome biome = level.getBiome(pos).value();
-        if (!biome.hasPrecipitation()) { return; }
+        if (!biome.hasPrecipitation() && !ContentWeather.rainy(level)) { return; }
         int ground = level.getHeight(Heightmap.Types.MOTION_BLOCKING, x, z);
         int bottom = Math.max(blockY - radius, ground);
         int top = Math.max(blockY + radius, ground);
@@ -106,7 +106,7 @@ public final class ContentWeatherRenderer {
         int seed = x * x * 3121 + x * 45238971 ^ z * z * 418711 + z * 13761;
         RandomSource random = RandomSource.create(seed);
         pos.set(x, bottom, z);
-        Biome.Precipitation precipitation = ContentWeather.chilled(level, pos, biome, biome.getPrecipitationAt(pos));
+        Biome.Precipitation precipitation = ContentWeather.falls(level, pos, biome, biome.getPrecipitationAt(pos));
         if (precipitation == Biome.Precipitation.NONE) { return; }
         BufferBuilder builder = begin(precipitation);
         int index = (z - blockZ + 16) * 32 + x - blockX + 16;

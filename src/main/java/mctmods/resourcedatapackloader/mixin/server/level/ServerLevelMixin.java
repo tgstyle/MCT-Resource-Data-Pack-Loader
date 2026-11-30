@@ -93,6 +93,8 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
         block.handlePrecipitation(state, level, pos, falls);
     }
 
+    @WrapOperation(method = "tickPrecipitation(Lnet/minecraft/core/BlockPos;)V", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/level/biome/Biome;getPrecipitationAt(Lnet/minecraft/core/BlockPos;)Lnet/minecraft/world/level/biome/Biome$Precipitation;")) private Biome.Precipitation rdpl$rainWhereRuled(Biome biome, BlockPos pos, Operation<Biome.Precipitation> original) { return ContentWeather.rained((ServerLevel) (Object) this, pos, original.call(biome, pos)); }
+
     @Inject(method = "tickNonPassenger", at = @At("HEAD"), cancellable = true) private void rdpl$standStillWhileLandIsMade(Entity p_entity, CallbackInfo ci) { if (ContentPregen.busy() || ContentEntityTicks.frozen(p_entity)) { ci.cancel(); } }
 
     @Redirect(method = "tickNonPassenger", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/entity/Entity;tick()V")) private void rdpl$slowDistantProjectile(Entity entity) {

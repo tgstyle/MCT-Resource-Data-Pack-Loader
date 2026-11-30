@@ -31,7 +31,7 @@ import net.neoforged.neoforge.event.entity.player.CanPlayerSleepEvent;
 import net.neoforged.neoforge.event.level.SleepFinishedTimeEvent;
 
 public final class ContentRuleSwitch {
-    private static final List<String> KEYS = List.of("dayLength", "weather", "weatherSpeed", "thunderSpeed", "difficulty", "localDifficulty", "sleep", "wakeAt", "snow", "gameRules", "daylight");
+    private static final List<String> KEYS = List.of("dayLength", "weather", "weatherSpeed", "thunderSpeed", "difficulty", "localDifficulty", "sleep", "wakeAt", "snow", "rain", "gameRules", "daylight");
     private static final List<String> WHOLE = List.of("dayLength", "weather", "weatherSpeed", "thunderSpeed", "difficulty", "wakeAt", "gameRules", "daylight");
     private static final List<String> WEATHERS = List.of("clear", "rain", "thunder");
     private static final float HARDEST = 6.75F;
@@ -53,6 +53,7 @@ public final class ContentRuleSwitch {
         boolean sleep = RuleSwitchDef.NONE.sleep();
         int wakeAt = RuleSwitchDef.NONE.wakeAt();
         SnowRuleDef snow = RuleSwitchDef.NONE.snow();
+        int rain = RuleSwitchDef.NONE.rain();
         Map<String, String> gameRules = RuleSwitchDef.NONE.gameRules();
         float daylight = RuleSwitchDef.NONE.daylight();
         boolean given = false;
@@ -129,6 +130,10 @@ public final class ContentRuleSwitch {
                         given = true;
                     }
                 }
+                case "rain" -> {
+                    rain = named(owner, "rules.rain", value, RuleSwitchDef.RAINS, "one of default, never or always", 0);
+                    given = true;
+                }
                 case "snow" -> {
                     SnowRuleDef held = snow(owner, value);
                     if (held != null) {
@@ -145,7 +150,7 @@ public final class ContentRuleSwitch {
                 }
             }
         }
-        return given ? new RuleSwitchDef(dayLength, weather, weatherSpeed, thunderSpeed, difficulty, localDifficulty, sleep, wakeAt, snow, gameRules, daylight) : null;
+        return given ? new RuleSwitchDef(dayLength, weather, weatherSpeed, thunderSpeed, difficulty, localDifficulty, sleep, wakeAt, snow, rain, gameRules, daylight) : null;
     }
 
     private static Map<String, String> gameRules(String owner, JsonElement element) {
