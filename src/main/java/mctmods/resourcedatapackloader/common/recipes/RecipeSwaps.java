@@ -21,6 +21,7 @@ import java.util.function.Function;
 import javax.annotation.Nullable;
 import net.minecraft.core.NonNullList;
 import net.minecraft.core.registries.Registries;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.tags.TagKey;
 import net.minecraft.tags.TagManager;
@@ -32,6 +33,8 @@ import net.minecraft.world.item.crafting.Recipe;
 import net.minecraft.world.item.crafting.RecipeType;
 import net.minecraft.world.item.crafting.ShapedRecipe;
 import net.minecraft.world.item.crafting.ShapelessRecipe;
+import net.minecraftforge.common.crafting.CompoundIngredient;
+import net.minecraftforge.common.crafting.PartialNBTIngredient;
 import net.minecraftforge.registries.ForgeRegistries;
 
 public final class RecipeSwaps {
@@ -135,7 +138,7 @@ public final class RecipeSwaps {
                 ContentLog.LOGGER.error("The to item {} of a recipe swap is matched by its own from tags, skipping it", entry.to());
                 continue;
             }
-            if (!matched.isEmpty()) { swaps.add(new Swap(entry, new RecipeSwapJson(matched, entry.to(), entry.output(), entry.tagged(), active), targets, matched)); }
+            if (!matched.isEmpty()) { swaps.add(new Swap(entry, new RecipeSwapJson(matched, entry.to(), entry.data(), entry.output(), entry.tagged(), active), targets, matched)); }
         }
         return swaps;
     }
@@ -143,6 +146,7 @@ public final class RecipeSwaps {
     @Nullable private static JsonObject swap(Swap swap, ResourceLocation id, JsonObject current, BiFunction<ResourceLocation, JsonElement, Recipe<?>> parse) {
         SwapEntry entry = swap.entry();
         RecipeSwapJson walker = swap.walker();
+        if (entry.excepts() && entry.excludes(id, parsed(id, current, parse, "swap scope"), RecipeSwapJson.made(current))) { return null; }
         String type = type(current);
         JsonObject copy = entry.foreign(type) ? walker.walkForeign(current, entry.paths()) : walker.walk(current);
         for (String path : walker.missing()) { ContentLog.LOGGER.debug("Recipe {} has no {} for the swap in {}, leaving that path", id, path, entry.key()); }
@@ -262,6 +266,7 @@ public final class RecipeSwaps {
 
     private static void swapMade(Swap swap, Recipe<?> recipe, Map<NonNullList<Ingredient>, List<Recipe<?>>> holders, Function<Recipe<?>, ItemStack> reader) {
         ItemStack shown = reader.apply(recipe);
+        if (swap.entry().excludes(recipe.getId(), recipe, shown)) { return; }
         boolean made = swap.entry().output() && hits(swap, shown);
         if (recipe instanceof AbstractCookingRecipe cooking) {
             if (!swap.entry().unscoped()) { return; }
@@ -336,6 +341,11 @@ public final class RecipeSwaps {
             else { include(kept, member.copy()); }
         }
         if (!hit) { return null; }
+        CompoundTag data = swap.entry().data();
+        if (item != null && data != null) {
+            Ingredient special = PartialNBTIngredient.of(item, data);
+            return kept.isEmpty() ? special : CompoundIngredient.of(Ingredient.of(kept.toArray(new ItemStack[0])), special);
+        }
         if (item != null) {
             include(kept, new ItemStack(item));
             return Ingredient.of(kept.toArray(new ItemStack[0]));
@@ -382,7 +392,9 @@ public final class RecipeSwaps {
         ItemStack held = stored(recipe);
         Item item = ContentStacks.item(entry.to());
         if (held == null || item == null) { return true; }
-        store(recipe, new ItemStack(item, shown.getCount()));
+        ItemStack next = new ItemStack(item, shown.getCount());
+        if (entry.data() != null) { next.getOrCreateTag().merge(entry.data()); }
+        store(recipe, next);
         if (!reader.apply(recipe).is(item)) {
             store(recipe, held);
             return true;

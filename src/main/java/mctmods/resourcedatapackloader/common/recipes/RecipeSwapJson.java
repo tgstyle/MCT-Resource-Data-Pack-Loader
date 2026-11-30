@@ -1,5 +1,6 @@
 package mctmods.resourcedatapackloader.common.recipes;
 
+import mctmods.resourcedatapackloader.common.stacks.ContentStacks;
 import mctmods.resourcedatapackloader.core.util.ContentLog;
 import mctmods.resourcedatapackloader.core.util.json.JsonTree;
 
@@ -15,7 +16,10 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import javax.annotation.Nullable;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
 
 final class RecipeSwapJson {
     private static final String ITEM = "item";
@@ -27,8 +31,10 @@ final class RecipeSwapJson {
     private static final String INGREDIENT = "ingredient";
     private static final String RESULT = "result";
     private static final String COUNT = "count";
+    private static final String NBT = "nbt";
     private final Set<ResourceLocation> from;
     private final ResourceLocation to;
+    @Nullable private final JsonPrimitive data;
     private final boolean output;
     private final boolean tagged;
     private final Map<ResourceLocation, Set<ResourceLocation>> tags;
@@ -41,7 +47,8 @@ final class RecipeSwapJson {
     private boolean forced;
     @Nullable private ResourceLocation replaced;
 
-    RecipeSwapJson(Set<ResourceLocation> from, ResourceLocation to, boolean output, boolean tagged, Map<ResourceLocation, Set<ResourceLocation>> tags) {
+    RecipeSwapJson(Set<ResourceLocation> from, ResourceLocation to, @Nullable CompoundTag data, boolean output, boolean tagged, Map<ResourceLocation, Set<ResourceLocation>> tags) {
+        this.data = data == null ? null : new JsonPrimitive(data.toString());
         this.from = from;
         this.to = to;
         this.output = output;
@@ -83,6 +90,13 @@ final class RecipeSwapJson {
         JsonElement single = recipe.get(INGREDIENT);
         if (single != null) { readable(single, tags, ids); }
         return ids;
+    }
+
+    static ItemStack made(JsonObject recipe) {
+        JsonElement held = recipe.get(RESULT);
+        ResourceLocation id = held != null && held.isJsonObject() ? itemId(held.getAsJsonObject()) : string(recipe, RESULT);
+        Item item = ContentStacks.item(id);
+        return item == null ? ItemStack.EMPTY : new ItemStack(item);
     }
 
     @Nullable JsonObject walk(JsonObject recipe) {
@@ -170,6 +184,10 @@ final class RecipeSwapJson {
             else { left = true; }
             return value;
         }
+        if (data != null) {
+            left = true;
+            return value;
+        }
         if (result) {
             replaced = id;
             results++;
@@ -220,12 +238,21 @@ final class RecipeSwapJson {
             taggedResult = true;
             return slot;
         }
+        if (data != null && !result) {
+            if (slot.size() == 1) {
+                ingredients++;
+                return ingredientEntry();
+            }
+            left = true;
+            return slot;
+        }
         JsonObject copy = slot.deepCopy();
         if (result) {
             replaced = id;
             results++;
         }
         else { ingredients++; }
+        if (data != null) { copy.add(NBT, data); }
         if (tagged) { copy.remove(ITEM); }
         copy.addProperty(tagged ? TAG : ITEM, to.toString());
         return copy;
@@ -276,7 +303,7 @@ final class RecipeSwapJson {
         if (others.isEmpty()) { return ingredientEntry(); }
         JsonArray array = new JsonArray();
         for (ResourceLocation id : others) { array.add(entry(id)); }
-        if (tagged || !others.contains(to)) { array.add(ingredientEntry()); }
+        if (tagged || data != null || !others.contains(to)) { array.add(ingredientEntry()); }
         return array;
     }
 
@@ -293,6 +320,10 @@ final class RecipeSwapJson {
     private JsonObject ingredientEntry() {
         JsonObject entry = new JsonObject();
         entry.addProperty(tagged ? TAG : ITEM, to.toString());
+        if (data != null) {
+            entry.addProperty(TYPE, "forge:partial_nbt");
+            entry.add(NBT, data);
+        }
         return entry;
     }
 
@@ -307,7 +338,10 @@ final class RecipeSwapJson {
             }
             replaced = id;
             results++;
-            return new JsonPrimitive(to.toString());
+            if (data == null) { return new JsonPrimitive(to.toString()); }
+            JsonObject special = entry(to);
+            special.add(NBT, data);
+            return special;
         }
         if (!element.isJsonObject()) { return null; }
         JsonObject stack = element.getAsJsonObject();
@@ -318,6 +352,7 @@ final class RecipeSwapJson {
             return null;
         }
         JsonObject made = entry(to);
+        if (data != null) { made.add(NBT, data); }
         if (stack.has(COUNT)) { made.add(COUNT, stack.get(COUNT)); }
         replaced = id;
         results++;
