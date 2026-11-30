@@ -613,7 +613,7 @@ public class ModSetup {
     private static void onCommonSetup(FMLCommonSetupEvent event) {
         PackFinder.ensureScanned();
         PackManager.get().warnAboutDisabledFeatures();
-        event.enqueueWork(() -> { ContentRegistry.resolveStacks(); ContentRegistry.resolveFluidReactions(); });
+        event.enqueueWork(() -> { ContentRegistry.resolveStacks(); ContentRegistry.resolveFluidReactions(); ContentEnvironments.settle(); });
         Set<String> missing = PackRequirements.required();
         if (!missing.isEmpty()) {
             String message = "Packs require mods that are not installed: " + String.join(", ", missing) + ". Install them or remove the packs that need them";
