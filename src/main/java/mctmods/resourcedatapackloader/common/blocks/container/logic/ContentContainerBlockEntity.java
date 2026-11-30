@@ -3,6 +3,7 @@ package mctmods.resourcedatapackloader.common.blocks.container.logic;
 import mctmods.resourcedatapackloader.common.containers.ContentContainers;
 import mctmods.resourcedatapackloader.common.containers.IContentContainer;
 import mctmods.resourcedatapackloader.common.gui.ContentContainerMenu;
+import mctmods.resourcedatapackloader.common.items.ContentContainerItem;
 import mctmods.resourcedatapackloader.common.items.ContentEnderInventory;
 import mctmods.resourcedatapackloader.common.items.ContentPouchInventory;
 import mctmods.resourcedatapackloader.common.pack.definitions.containers.ContainerDef;
@@ -40,6 +41,7 @@ import net.minecraft.world.level.block.entity.ChestLidController;
 import net.minecraft.world.level.block.entity.LidBlockEntity;
 import net.minecraft.world.level.block.entity.RandomizableContainerBlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
+import net.neoforged.neoforge.common.util.FakePlayer;
 
 public final class ContentContainerBlockEntity extends RandomizableContainerBlockEntity implements LidBlockEntity {
     private static final String STOCKED = "RdplStocked";
@@ -58,6 +60,8 @@ public final class ContentContainerBlockEntity extends RandomizableContainerBloc
     @Nullable private ContentEnderInventory pipes;
     private int seen;
     @Nullable private Direction opensTo;
+    private int used;
+    private boolean keeps = true;
 
     public ContentContainerBlockEntity(BlockPos pos, BlockState state) {
         super(ContentContainers.TYPE.get(), pos, state);
@@ -133,6 +137,7 @@ public final class ContentContainerBlockEntity extends RandomizableContainerBloc
         this.columns = tag.contains(COLUMNS) ? Math.max(1, tag.getInt(COLUMNS)) : def.columns();
         readOpensTo(tag);
         this.owner = tag.hasUUID(OWNER) ? tag.getUUID(OWNER) : null;
+        this.used = tag.getInt(ContentContainerItem.USES);
         this.pipes = null;
         this.items = NonNullList.withSize(rows * columns, ItemStack.EMPTY);
         this.stocked = tag.getBoolean(STOCKED);
@@ -145,6 +150,7 @@ public final class ContentContainerBlockEntity extends RandomizableContainerBloc
         saveSize(tag);
         if (opensTo != null) { tag.putByte(OPENS_TO, (byte) opensTo.get3DDataValue()); }
         if (owner != null) { tag.putUUID(OWNER, owner); }
+        if (used > 0) { tag.putInt(ContentContainerItem.USES, used); }
         if (!trySaveLootTable(tag)) { ContainerHelper.saveAllItems(tag, this.items, registries); }
     }
 
@@ -202,6 +208,31 @@ public final class ContentContainerBlockEntity extends RandomizableContainerBloc
         unpackLootTable(player);
     }
 
+    public void wear(ItemStack stack) {
+        used = ContentContainerItem.used(stack);
+        setChanged();
+    }
+
+    public ItemStack worn(ItemStack stack) { return ContentContainerItem.worn(stack, used); }
+
+    public boolean keeps() { return keeps; }
+
+    public boolean opens(Player player, @Nullable ContainerDef wears) {
+        if (level == null || wears == null || wears.uses() <= 0 || player.isCreative() || player instanceof FakePlayer) { return true; }
+        if (used >= wears.uses() && !wears.breaks()) {
+            player.displayClientMessage(Component.translatable("rdpl.container.worn_out"), true);
+            return false;
+        }
+        used = Math.min(used + 1, wears.uses());
+        setChanged();
+        if (!wears.breaks() || used < wears.uses()) { return true; }
+        keeps = false;
+        level.playSound(null, worldPosition, SoundEvents.ITEM_BREAK, SoundSource.BLOCKS, 1.0F, 1.0F);
+        unpackLootTable(player);
+        level.removeBlock(worldPosition, false);
+        return false;
+    }
+
     public ItemStack kept(ItemStack block) {
         if (level == null) { return block; }
         unpackLootTable(null);
@@ -215,6 +246,7 @@ public final class ContentContainerBlockEntity extends RandomizableContainerBloc
         Component named = getCustomName();
         boolean empty = isEmpty();
         if (creative && empty && named == null) { return ItemStack.EMPTY; }
+        worn(block);
         if (!empty) {
             ContentPouchInventory.store(block, items);
         }

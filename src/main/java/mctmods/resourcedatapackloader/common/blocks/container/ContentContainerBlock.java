@@ -100,6 +100,7 @@ public final class ContentContainerBlock extends BaseEntityBlock implements ICon
     @Override @Nonnull protected InteractionResult useWithoutItem(@Nonnull BlockState state, @Nonnull Level level, @Nonnull BlockPos pos, @Nonnull Player player, @Nonnull BlockHitResult hit) {
         if (level.isClientSide()) { return InteractionResult.SUCCESS; }
         if (!(level.getBlockEntity(pos) instanceof ContentContainerBlockEntity held) || !(player instanceof ServerPlayer server)) { return InteractionResult.PASS; }
+        if (!held.opens(server, ContainerLinks.wears(this))) { return InteractionResult.CONSUME; }
         ScriptEventHandlers.containerOpen(server, pos, String.valueOf(BuiltInRegistries.BLOCK.getKey(this)));
         server.openMenu(held, extra -> ContentContainerMenu.write(extra, held.shape()));
         return InteractionResult.CONSUME;
@@ -108,6 +109,7 @@ public final class ContentContainerBlock extends BaseEntityBlock implements ICon
     @Override public void setPlacedBy(@Nonnull Level level, @Nonnull BlockPos pos, @Nonnull BlockState state, @Nullable LivingEntity placer, @Nonnull ItemStack stack) {
         super.setPlacedBy(level, pos, state, placer, stack);
         if (!(level.getBlockEntity(pos) instanceof ContentContainerBlockEntity held)) { return; }
+        held.wear(stack);
         if (placer != null) { held.placed(); }
         if (container.ender() && placer instanceof Player player && !(player instanceof FakePlayer)) { held.own(player.getUUID()); }
     }
@@ -128,7 +130,8 @@ public final class ContentContainerBlock extends BaseEntityBlock implements ICon
     @Override @Nonnull protected List<ItemStack> getDrops(@Nonnull BlockState state, @Nonnull LootParams.Builder params) {
         if (!container.keepContents()) {
             ItemStack back = ContainerLinks.dropFor(this);
-            return back.getItem() == asItem() ? super.getDrops(state, params) : List.of(back);
+            if (back.getItem() == asItem()) { return super.getDrops(state, params); }
+            return List.of(params.getOptionalParameter(LootContextParams.BLOCK_ENTITY) instanceof ContentContainerBlockEntity held ? held.worn(back) : back);
         }
         LootParams loot = params.withParameter(LootContextParams.BLOCK_STATE, state).create(LootContextParamSets.BLOCK);
         return CommonHooks.modifyLoot(getLootTable().location(), new ObjectArrayList<>(), new LootContext.Builder(loot).create(Optional.empty()));
@@ -138,7 +141,7 @@ public final class ContentContainerBlock extends BaseEntityBlock implements ICon
         if (state.is(replaced.getBlock())) { return; }
         if (level.getBlockEntity(pos) instanceof ContentContainerBlockEntity held) {
             if (ContentContainerUpgrades.dropsOnRemove()) {
-                if (container.keepContents()) { popResource(level, pos, held.kept(ContainerLinks.dropFor(this))); }
+                if (container.keepContents() && held.keeps()) { popResource(level, pos, held.kept(ContainerLinks.dropFor(this))); }
                 else { Containers.dropContents(level, pos, held); }
             }
             level.updateNeighbourForOutputSignal(pos, this);
