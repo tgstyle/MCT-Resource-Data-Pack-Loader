@@ -7138,27 +7138,49 @@ Un jugador que está donde la luz es igual o menor que `brightness` recibe `dama
 
 *dimensiones*
 
-Una lista `skyEvents` da estrellas fugaces y meteoritos. Una entrada de meteorito lleva las tres claves de abajo junto al resto de su entrada: `graceDays` evita que caiga pronto en un mundo nuevo, `keepOff` mantiene a los meteoritos posteriores lejos del punto que golpeó, y `summons` hace bajar mobs con él.
-
 ```json
 {
   "skyEvents": [
-    {
-      "type": "meteor",
-      "chance": 0.01,
-      "graceDays": 3,
-      "keepOff": { "chunks": 2, "ticks": 600 },
-      "summons": [ { "entity": "minecraft:zombie", "min": 1, "max": 3 } ]
-    }
+    { "type": "star", "chance": 0.3, "per": "player_minute", "night": true, "item": "mypack:fallen_star",
+      "height": [32, 64], "sound": "mypack:star_fall", "trail": "firework" },
+    { "type": "meteor", "chance": { "day": 0.004, "night": 0.007 }, "graceDays": 10, "radius": 1000,
+      "keepOff": { "chunks": 14, "ticks": 12000 }, "block": "minecraft:magma_block", "trail": "flame",
+      "structures": [ { "template": "mypack:meteor_small", "weight": 3 }, { "template": "mypack:meteor_big", "weight": 1 } ],
+      "explosion": 4.0, "summons": [ { "entity": "minecraft:zombie", "min": 1, "max": 3 } ],
+      "message": "A meteor has struck the ground!", "sound": "mypack:meteor_impact", "locateAs": "meteor" }
   ]
 }
 ```
 
-| Clave       | Obligatorio    | Valor                                        | Por defecto | Qué hace                                                                                                                                                                                                       |
-| ----------- | -------------- | -------------------------------------------- | ----------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `graceDays` | solo meteorito | entero, 0 o más                              | `0`         | Días enteros antes de que el meteorito pueda caer                                                                                                                                                              |
-| `keepOff`   | solo meteorito | objeto con `chunks` y `ticks`                | ninguno     | Tras un impacto, los meteoritos posteriores se mantienen lejos de los chunks a `chunks` del punto durante `ticks` ticks. Cada clave vale `0` por defecto, y ambas deben ser mayores que `0` para que haga algo |
-| `summons`   | solo meteorito | lista de objetos con `entity`, `min` y `max` | ninguno     | Mobs que bajan con el meteorito. `min` vale `1` por defecto y `max` vale `min`, hasta 64 cada uno. Una entrada sin entidad, o con un nombre que no es entidad, se registra y se omite                          |
+Cada minuto, cada jugador tiene una `chance` de ver caer una estrella: aparece un ítem del tipo `item` a entre 16 y 48 bloques, a `height` bloques por encima de él, y cae al suelo con una estela de partículas, donde cualquiera puede recogerlo. Las estrellas son ítems soltados normales y la estela son partículas normales, así que los jugadores sin el mod también las ven. La tirada se hace para cada jugador de la dimensión, solo mientras la dimensión (o su [entorno](#entornos)) liste el evento. La estrella que cae es un ítem normal, así que se guarda con el mundo como cualquier objeto soltado; tras un reinicio sigue donde cayó, pero sin estela.
+
+Un meteoro es un bloque que cae en picado y golpea: explota, deja una estructura y puede traer criaturas consigo. Cae a menos de `radius` bloques del jugador para el que se hizo la tirada. Si ese punto está fuera del terreno cargado, el meteoro espera y golpea la primera vez que el punto se carga, así que los meteoros también caen donde no hay nadie; `locateAs` hace que cada meteoro se pueda encontrar con `/rdplserver locate <nombre>`, incluidos los que esperan. `keepOff` evita que un segundo meteoro caiga cerca de uno reciente. Ningún meteoro cae durante los primeros `graceDays` días del mundo. Un meteoro en el aire cuando el servidor se detiene, o cuando su zona se descarga, se guarda con el mundo y sigue cayendo, con su estela, cuando la zona vuelve a cargarse; lo que hace al impactar se decide en el momento de la tirada. Los meteoros son bloques que caen, partículas, explosiones y texto de chat normales, así que los jugadores sin el mod también los ven, siempre que `block` sea un bloque de vanilla.
+
+| Clave                               | Obligatorio | Valor                                                     | Por defecto             | Qué hace                                                                                                         |
+| ----------------------------------- | ----------- | --------------------------------------------------------- | ----------------------- | ---------------------------------------------------------------------------------------------------------------- |
+| `skyEvents[].type`                  | sí          | `star`, `meteor`                                          | ninguno                 | El tipo de evento. Las entradas de otro tipo se ignoran                                                          |
+| `skyEvents[].item`                  | sí          | id de ítem                                                | ninguno                 | El ítem que cae. Solo estrellas                                                                                  |
+| `skyEvents[].chance`                | no          | flotante, 0 a 1, o { "day": flotante, "night": flotante } | `0.3`                   | Probabilidad por jugador cada vez. `1` es siempre. La forma de objeto da una probabilidad de día y otra de noche |
+| `skyEvents[].per`                   | no          | `player_minute`                                           | `player_minute`         | Con qué frecuencia se hace la tirada de la probabilidad: una vez por minuto para cada jugador                    |
+| `skyEvents[].night`                 | no          | booleano                                                  | `false`                 | `true` hace que el evento ocurra solo de noche (una probabilidad de día de 0)                                    |
+| `skyEvents[].height`                | no          | `[min, max]`, 1 a 256                                     | `[32, 64]`              | Bloques por encima del jugador donde aparece una estrella, o por encima del suelo donde aparece un meteoro       |
+| `skyEvents[].sound`                 | no          | id de sonido                                              | ninguno                 | Sonido que suena cerca del jugador cuando cae una estrella, o donde impacta un meteoro                           |
+| `skyEvents[].trail`                 | no          | nombre de partícula                                       | ninguno                 | Partícula que queda a lo largo de la caída, como `firework`                                                      |
+| `skyEvents[].graceDays`             | no          | número entero, 0 o más                                    | `0`                     | Solo meteoros. Días al inicio del mundo en que no cae ningún meteoro                                             |
+| `skyEvents[].radius`                | no          | número entero, 0 a 100000                                 | `128`                   | Solo meteoros. Bloques desde el jugador donde puede caer el meteoro                                              |
+| `skyEvents[].block`                 | no          | id de bloque                                              | `minecraft:magma_block` | Solo meteoros. El bloque que cae                                                                                 |
+| `skyEvents[].keepOff.chunks`        | no          | número entero                                             | `0`                     | Solo meteoros. Ningún otro meteoro cae a menos de este número de chunks de este. `0` lo desactiva                |
+| `skyEvents[].keepOff.ticks`         | no          | número entero                                             | `0`                     | Solo meteoros. Cuánto dura `keepOff.chunks`, en ticks                                                            |
+| `skyEvents[].structures`            | no          | lista de objetos                                          | ninguno                 | Solo meteoros. Estructuras que quedan en el impacto, una elegida por peso, centrada en el punto de impacto       |
+| `skyEvents[].structures[].template` | sí          | id de plantilla de estructura                             | ninguno                 | La estructura                                                                                                    |
+| `skyEvents[].structures[].weight`   | no          | número entero, 1 o más                                    | `1`                     | Qué probable es que se elija                                                                                     |
+| `skyEvents[].explosion`             | no          | flotante, 0 a 16                                          | `0`                     | Solo meteoros. Fuerza de la explosión en el impacto (la de TNT es 4). `0` no hay ninguna                         |
+| `skyEvents[].summons`               | no          | lista de objetos                                          | ninguno                 | Solo meteoros. Criaturas que aparecen en el impacto                                                              |
+| `skyEvents[].summons[].entity`      | sí          | id de entidad                                             | ninguno                 | La criatura                                                                                                      |
+| `skyEvents[].summons[].min`         | no          | número entero, 0 a 64                                     | `1`                     | Mínimo que aparecen                                                                                              |
+| `skyEvents[].summons[].max`         | no          | número entero, 0 a 64                                     | `min`                   | Máximo que aparecen                                                                                              |
+| `skyEvents[].message`               | no          | texto                                                     | ninguno                 | Solo meteoros. Línea de chat enviada a cada jugador de la dimensión en el impacto                                |
+| `skyEvents[].locateAs`              | no          | nombre                                                    | ninguno                 | Solo meteoros. Nombre bajo el que `/rdplserver locate` encuentra el meteoro                                      |
 
 ### El bloque `time`
 

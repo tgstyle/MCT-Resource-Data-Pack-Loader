@@ -7138,27 +7138,49 @@ Un joueur qui se tient là où la lumière est égale ou inférieure à `brightn
 
 *dimensions*
 
-Une liste `skyEvents` donne des étoiles filantes et des météorites. Une entrée de météorite prend les trois clés ci-dessous à côté du reste de son entrée : `graceDays` l'empêche de tomber trop tôt dans un monde neuf, `keepOff` tient les météorites suivantes à l'écart de l'endroit qu'elle a frappé, et `summons` fait descendre des mobs avec elle.
-
 ```json
 {
   "skyEvents": [
-    {
-      "type": "meteor",
-      "chance": 0.01,
-      "graceDays": 3,
-      "keepOff": { "chunks": 2, "ticks": 600 },
-      "summons": [ { "entity": "minecraft:zombie", "min": 1, "max": 3 } ]
-    }
+    { "type": "star", "chance": 0.3, "per": "player_minute", "night": true, "item": "mypack:fallen_star",
+      "height": [32, 64], "sound": "mypack:star_fall", "trail": "firework" },
+    { "type": "meteor", "chance": { "day": 0.004, "night": 0.007 }, "graceDays": 10, "radius": 1000,
+      "keepOff": { "chunks": 14, "ticks": 12000 }, "block": "minecraft:magma_block", "trail": "flame",
+      "structures": [ { "template": "mypack:meteor_small", "weight": 3 }, { "template": "mypack:meteor_big", "weight": 1 } ],
+      "explosion": 4.0, "summons": [ { "entity": "minecraft:zombie", "min": 1, "max": 3 } ],
+      "message": "A meteor has struck the ground!", "sound": "mypack:meteor_impact", "locateAs": "meteor" }
   ]
 }
 ```
 
-| Clé         | Requis              | Valeur                                       | Défaut | Rôle                                                                                                                                                                                                                                                   |
-| ----------- | ------------------- | -------------------------------------------- | ------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `graceDays` | météorite seulement | entier, 0 et plus                            | `0`    | Nombre entier de jours avant que la météorite puisse tomber                                                                                                                                                                                            |
-| `keepOff`   | météorite seulement | objet avec `chunks` et `ticks`               | aucun  | Après un impact, les météorites suivantes restent à l'écart des chunks situés à moins de `chunks` de l'endroit, pendant `ticks` ticks. Chaque clé vaut `0` par défaut, et les deux doivent être supérieures à `0` pour que cela fasse quoi que ce soit |
-| `summons`   | météorite seulement | liste d'objets avec `entity`, `min` et `max` | aucun  | Mobs qui descendent avec la météorite. `min` vaut `1` par défaut et `max` vaut `min`, jusqu'à 64 chacun. Une entrée sans entité, ou dont le nom n'est pas une entité, est consignée et ignorée                                                         |
+Chaque minute, chaque joueur a une `chance` de voir tomber une étoile : un objet du genre `item` apparaît à 16 à 48 blocs de lui, à `height` blocs au-dessus de lui, et tombe au sol dans une traînée de particules, où n'importe qui peut le ramasser. Les étoiles sont des objets lâchés ordinaires et la traînée est faite de particules ordinaires, si bien que les joueurs sans le mod les voient aussi. Le tirage est fait pour chaque joueur de la dimension, uniquement quand la dimension (ou son [environnement](#environnements)) liste l'événement. L'étoile filante est un objet normal, donc elle est sauvegardée avec le monde comme tout autre objet lâché ; après un redémarrage, elle reste là où elle est tombée mais n'affiche plus de traînée.
+
+Un météore est un bloc qui fonce vers le sol et frappe : il explose, laisse une structure et peut emporter des créatures avec lui. Il tombe à moins de `radius` blocs du joueur pour lequel le tirage a été fait. Si cet endroit est hors d'un terrain chargé, le météore attend et frappe la première fois que l'endroit est chargé, si bien que les météores tombent aussi là où personne ne se trouve ; `locateAs` rend chaque météore repérable avec `/rdplserver locate <nom>`, y compris ceux qui attendent. `keepOff` empêche un second météore de tomber près d'un récent. Aucun météore ne tombe pendant les `graceDays` premiers jours du monde. Un météore encore en l'air quand le serveur s'arrête, ou quand sa zone se décharge, est sauvegardé avec le monde et poursuit sa chute, avec sa traînée, quand la zone est de nouveau chargée ; ce qu'il fait à l'impact est décidé au moment du tirage. Les météores sont des blocs qui tombent, des particules, des explosions et du texte de chat ordinaires, si bien que les joueurs sans le mod les voient aussi, tant que `block` est un bloc vanilla.
+
+| Clé                                 | Requis | Valeur                                                                         | Défaut                  | Rôle                                                                                                                   |
+| ----------------------------------- | ------ | ------------------------------------------------------------------------------ | ----------------------- | ---------------------------------------------------------------------------------------------------------------------- |
+| `skyEvents[].type`                  | oui    | `star`, `meteor`                                                               | aucun                   | Le genre d'événement. Les entrées d'un autre type sont ignorées                                                        |
+| `skyEvents[].item`                  | oui    | identifiant d'objet                                                            | aucun                   | L'objet qui tombe. Étoiles uniquement                                                                                  |
+| `skyEvents[].chance`                | non    | nombre décimal de 0 à 1, ou { "day": nombre décimal, "night": nombre décimal } | `0.3`                   | Chance par joueur à chaque fois. `1` vaut à chaque fois. La forme objet donne une chance le jour et une chance la nuit |
+| `skyEvents[].per`                   | non    | `player_minute`                                                                | `player_minute`         | Fréquence du tirage : une fois par minute pour chaque joueur                                                           |
+| `skyEvents[].night`                 | non    | booléen                                                                        | `false`                 | `true` ne laisse l'événement se produire que la nuit (une chance de jour de 0)                                         |
+| `skyEvents[].height`                | non    | `[min, max]`, 1 à 256                                                          | `[32, 64]`              | Blocs au-dessus du joueur où apparaît une étoile, ou au-dessus du sol où apparaît un météore                           |
+| `skyEvents[].sound`                 | non    | identifiant de son                                                             | aucun                   | Son joué près du joueur quand une étoile tombe, ou à l'endroit où un météore frappe                                    |
+| `skyEvents[].trail`                 | non    | nom de particule                                                               | aucun                   | Particule laissée le long de la chute, comme `firework`                                                                |
+| `skyEvents[].graceDays`             | non    | nombre entier, 0 ou plus                                                       | `0`                     | Météores uniquement. Jours au début du monde où aucun météore ne tombe                                                 |
+| `skyEvents[].radius`                | non    | nombre entier, 0 à 100000                                                      | `128`                   | Météores uniquement. Blocs à partir du joueur où le météore peut tomber                                                |
+| `skyEvents[].block`                 | non    | identifiant de bloc                                                            | `minecraft:magma_block` | Météores uniquement. Le bloc qui tombe                                                                                 |
+| `skyEvents[].keepOff.chunks`        | non    | nombre entier                                                                  | `0`                     | Météores uniquement. Aucun autre météore ne tombe à moins de ce nombre de chunks de celui-ci. `0` désactive            |
+| `skyEvents[].keepOff.ticks`         | non    | nombre entier                                                                  | `0`                     | Météores uniquement. Durée de maintien de `keepOff.chunks`, en ticks                                                   |
+| `skyEvents[].structures`            | non    | tableau d'objets                                                               | aucun                   | Météores uniquement. Structures laissées à l'impact, une choisie selon son poids, centrée sur le point d'impact        |
+| `skyEvents[].structures[].template` | oui    | identifiant de modèle de structure                                             | aucun                   | La structure                                                                                                           |
+| `skyEvents[].structures[].weight`   | non    | nombre entier, 1 ou plus                                                       | `1`                     | Probabilité d'être choisie                                                                                             |
+| `skyEvents[].explosion`             | non    | nombre décimal, 0 à 16                                                         | `0`                     | Météores uniquement. Puissance de l'explosion à l'impact (la TNT vaut 4). `0` n'en fait aucune                         |
+| `skyEvents[].summons`               | non    | tableau d'objets                                                               | aucun                   | Météores uniquement. Créatures qui apparaissent à l'impact                                                             |
+| `skyEvents[].summons[].entity`      | oui    | identifiant d'entité                                                           | aucun                   | La créature                                                                                                            |
+| `skyEvents[].summons[].min`         | non    | nombre entier, 0 à 64                                                          | `1`                     | Le moins qui apparaît                                                                                                  |
+| `skyEvents[].summons[].max`         | non    | nombre entier, 0 à 64                                                          | `min`                   | Le plus qui apparaît                                                                                                   |
+| `skyEvents[].message`               | non    | texte                                                                          | aucun                   | Météores uniquement. Ligne de chat envoyée à chaque joueur de la dimension à l'impact                                  |
+| `skyEvents[].locateAs`              | non    | nom                                                                            | aucun                   | Météores uniquement. Nom sous lequel `/rdplserver locate` trouve le météore                                            |
 
 ### Le bloc `time`
 
