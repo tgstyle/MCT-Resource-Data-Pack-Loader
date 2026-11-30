@@ -28,7 +28,7 @@ import net.minecraft.util.Mth;
 public final class ContentParserContainers {
     private static final Map<String, String> BAUBLE_SLOTS = Map.of("amulet", "necklace", "ring", ContainerDef.RING_SLOT, "belt", "belt", "trinket", ContainerDef.ANY_SLOT, "head", "head", "body", "body", "charm", "charm");
     private static final Set<String> TOLD_BAUBLE = new HashSet<>();
-    private static final List<String> CONTAINER_KEYS = List.of("rows", "columns", "guiTexture", "guiWidth", "guiHeight", "chestModel", "shulkerModel", "ender", "lootTable", "keepContents", "enderAutomation", "curioSlot", "bauble", "contentsLine", "uses", "wornOut", "blacklist", "washesTo", "placesAs", "rename", "wornModel");
+    private static final List<String> CONTAINER_KEYS = List.of("rows", "columns", "guiTexture", "guiWidth", "guiHeight", "chestModel", "shulkerModel", "ender", "lootTable", "keepContents", "enderAutomation", "curioSlot", "bauble", "contentsLine", "uses", "wornOut", "blacklist", "washesTo", "placesAs", "rename", "wornModel", "facing");
     private static final List<String> WORN_OUT = List.of("keep", "break");
     private static final List<String> UPGRADE_KEYS = List.of("paths", "unopenedLoot", "consume");
     private static final List<String> PATH_KEYS = List.of("fromBlock", "toBlock", "fromItem", "toItem", "contents", "linked", "fewerSlots", "strict", "state", "advancement", "gate");
@@ -53,6 +53,7 @@ public final class ContentParserContainers {
     @Nullable static ContainerDef holds(ResourceLocation key, JsonObject json) {
         if (!GsonHelper.isObjectNode(json, "container")) { return null; }
         ContainerDef def = container(key, json);
+        if (def != null && def.facing()) { ContentLog.LOGGER.error("The container item {} sets facing, which is for blocks only, so it is ignored", key); }
         if (def != null && def.carry().wornModel() && curioSlot(key, json).isEmpty()) { ContentLog.LOGGER.error("The container item {} sets wornModel without a bauble slot, so nothing is drawn on the wearer", key); }
         return def;
     }
@@ -120,7 +121,9 @@ public final class ContentParserContainers {
         int uses = Math.max(0, Json.getInt(held, "uses", 0));
         boolean breaks = "break".equals(Json.choice(held, "wornOut", "keep", "Container " + key, WORN_OUT));
         ContainerCarryDef carry = new ContainerCarryDef(Json.getString(held, "washesTo", "").trim(), Json.getString(held, "placesAs", "").trim(), Json.getBoolean(held, "rename", false), Json.getBoolean(held, "wornModel", false));
-        return new ContainerDef(rows, columns, ender ? "" : loot, chest, shulker, sheet, texture, wide, tall, keep && !ender, ender, ender && automation, Json.getBoolean(held, "contentsLine", false), uses, breaks, blacklist(key, held), carry);
+        boolean facing = Json.getBoolean(held, "facing", false);
+        if (facing && (chest || shulker)) { ContentLog.LOGGER.error("The container on {} sets facing with chestModel or shulkerModel, which turn by themselves, so it is ignored", key); }
+        return new ContainerDef(rows, columns, ender ? "" : loot, chest, shulker, sheet, texture, wide, tall, keep && !ender, ender, ender && automation, Json.getBoolean(held, "contentsLine", false), uses, breaks, blacklist(key, held), carry, facing && !chest && !shulker);
     }
 
     @Nullable private static ItemSelection blacklist(ResourceLocation key, JsonObject held) {

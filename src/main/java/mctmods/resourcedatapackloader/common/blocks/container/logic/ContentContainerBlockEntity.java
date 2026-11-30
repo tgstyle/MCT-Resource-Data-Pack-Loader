@@ -3,6 +3,7 @@ package mctmods.resourcedatapackloader.common.blocks.container.logic;
 import mctmods.resourcedatapackloader.common.containers.ContentContainers;
 import mctmods.resourcedatapackloader.common.containers.IContentContainer;
 import mctmods.resourcedatapackloader.common.gui.ContentContainerMenu;
+import mctmods.resourcedatapackloader.common.items.ContentContainerItem;
 import mctmods.resourcedatapackloader.common.items.ContentEnderInventory;
 import mctmods.resourcedatapackloader.common.items.ContentPouchInventory;
 import mctmods.resourcedatapackloader.common.pack.definitions.containers.ContainerDef;
@@ -39,6 +40,7 @@ import net.minecraft.world.level.block.entity.RandomizableContainerBlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraftforge.common.capabilities.Capability;
 import net.minecraftforge.common.capabilities.ForgeCapabilities;
+import net.minecraftforge.common.util.FakePlayer;
 import net.minecraftforge.common.util.LazyOptional;
 import net.minecraftforge.items.IItemHandler;
 import net.minecraftforge.items.wrapper.InvWrapper;
@@ -61,6 +63,8 @@ public final class ContentContainerBlockEntity extends RandomizableContainerBloc
     private LazyOptional<IItemHandler> piped = LazyOptional.empty();
     private int seen;
     @Nullable private Direction opensTo;
+    private int used;
+    private boolean keeps = true;
 
     public ContentContainerBlockEntity(BlockPos pos, BlockState state) {
         super(ContentContainers.TYPE.get(), pos, state);
@@ -132,6 +136,7 @@ public final class ContentContainerBlockEntity extends RandomizableContainerBloc
         resize(tag);
         readOpensTo(tag);
         this.owner = tag.hasUUID(OWNER) ? tag.getUUID(OWNER) : null;
+        this.used = tag.getInt(ContentContainerItem.USES);
         this.pipes = null;
         piped.invalidate();
         this.stocked = tag.getBoolean(STOCKED);
@@ -144,6 +149,7 @@ public final class ContentContainerBlockEntity extends RandomizableContainerBloc
         saveSize(tag);
         if (opensTo != null) { tag.putByte(OPENS_TO, (byte) opensTo.get3DDataValue()); }
         if (owner != null) { tag.putUUID(OWNER, owner); }
+        if (used > 0) { tag.putInt(ContentContainerItem.USES, used); }
         if (!trySaveLootTable(tag)) { ContainerHelper.saveAllItems(tag, this.items); }
     }
 
@@ -259,6 +265,7 @@ public final class ContentContainerBlockEntity extends RandomizableContainerBloc
             }
         }
         if (creative && isEmpty() && !hasCustomName()) { return ItemStack.EMPTY; }
+        worn(block);
         if (!isEmpty()) { ContentPouchInventory.store(block, items); }
         if (rows != def().rows() || columns != def().columns()) { saveSize(block.getOrCreateTagElement(ContentPouchInventory.HELD)); }
         if (hasCustomName()) { block.setHoverName(getCustomName()); }
@@ -266,12 +273,33 @@ public final class ContentContainerBlockEntity extends RandomizableContainerBloc
         return block;
     }
 
+    public ItemStack worn(ItemStack stack) { return ContentContainerItem.worn(stack, used); }
+
+    public boolean keeps() { return keeps; }
+
+    public boolean opens(Player player, @Nullable ContainerDef wears) {
+        if (level == null || wears == null || wears.uses() <= 0 || player.isCreative() || player instanceof FakePlayer) { return true; }
+        if (used >= wears.uses() && !wears.breaks()) {
+            player.displayClientMessage(Component.translatable("rdpl.container.worn_out"), true);
+            return false;
+        }
+        used = Math.min(used + 1, wears.uses());
+        setChanged();
+        if (!wears.breaks() || used < wears.uses()) { return true; }
+        keeps = false;
+        level.playSound(null, worldPosition, SoundEvents.ITEM_BREAK, SoundSource.BLOCKS, 1.0F, 1.0F);
+        unpackLootTable(player);
+        level.removeBlock(worldPosition, false);
+        return false;
+    }
+
     public void restore(ItemStack stack) {
+        used = ContentContainerItem.used(stack);
+        setChanged();
         CompoundTag held = stack.getTagElement(ContentPouchInventory.HELD);
         if (held == null) { return; }
         resize(held);
         ContentPouchInventory.load(stack, items);
-        setChanged();
     }
 
     @Override public boolean canPlaceItem(int slot, @Nonnull ItemStack stack) { return !def().ender() && (!def().keepContents() || ContentContainerMenu.storable(stack)) && def().allows(stack); }

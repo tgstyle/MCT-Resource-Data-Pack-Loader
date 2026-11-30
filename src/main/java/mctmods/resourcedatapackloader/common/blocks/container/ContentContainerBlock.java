@@ -96,6 +96,7 @@ import net.minecraftforge.registries.ForgeRegistries;
     @Override @Nonnull public InteractionResult use(@Nonnull BlockState state, @Nonnull Level level, @Nonnull BlockPos pos, @Nonnull Player player, @Nonnull InteractionHand hand, @Nonnull BlockHitResult hit) {
         if (level.isClientSide()) { return InteractionResult.SUCCESS; }
         if (!(level.getBlockEntity(pos) instanceof ContentContainerBlockEntity held) || !(player instanceof ServerPlayer server)) { return InteractionResult.PASS; }
+        if (!held.opens(server, ContainerLinks.wears(this))) { return InteractionResult.CONSUME; }
         ScriptEventHandlers.containerOpen(server, pos, String.valueOf(ForgeRegistries.BLOCKS.getKey(this)));
         NetworkHooks.openScreen(server, held, extra -> ContentContainerMenu.write(extra, held.shape()));
         return InteractionResult.CONSUME;
@@ -127,7 +128,8 @@ import net.minecraftforge.registries.ForgeRegistries;
     @Override @Nonnull public List<ItemStack> getDrops(@Nonnull BlockState state, @Nonnull LootParams.Builder builder) {
         if (!container.keepContents()) {
             ItemStack back = ContainerLinks.dropFor(this);
-            return back.getItem() == asItem() ? super.getDrops(state, builder) : List.of(back);
+            if (back.getItem() == asItem()) { return super.getDrops(state, builder); }
+            return List.of(builder.getOptionalParameter(LootContextParams.BLOCK_ENTITY) instanceof ContentContainerBlockEntity held ? held.worn(back) : back);
         }
         LootParams params = builder.withParameter(LootContextParams.BLOCK_STATE, state).create(LootContextParamSets.BLOCK);
         return ForgeHooks.modifyLoot(getLootTable(), new ObjectArrayList<>(), new LootContext.Builder(params).create(null));
@@ -136,7 +138,7 @@ import net.minecraftforge.registries.ForgeRegistries;
     @Override public void onRemove(@Nonnull BlockState state, @Nonnull Level level, @Nonnull BlockPos pos, @Nonnull BlockState replaced, boolean moving) {
         if (state.is(replaced.getBlock())) { return; }
         if (level.getBlockEntity(pos) instanceof ContentContainerBlockEntity held && ContentContainerUpgrades.idle()) {
-            if (container.keepContents()) { popResource(level, pos, held.kept(level, ContainerLinks.dropFor(this))); }
+            if (container.keepContents() && held.keeps()) { popResource(level, pos, held.kept(level, ContainerLinks.dropFor(this))); }
             else { Containers.dropContents(level, pos, held); }
             level.updateNeighbourForOutputSignal(pos, this);
         }

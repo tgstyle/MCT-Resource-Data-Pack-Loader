@@ -44,11 +44,16 @@ public final class ContentContainerItem extends Item {
         return tag == null ? 0 : tag.getInt(USES);
     }
 
+    public static ItemStack worn(ItemStack stack, int used) {
+        if (used > 0 && stack.getItem() instanceof ContentContainerItem) { stack.getOrCreateTag().putInt(USES, used); }
+        return stack;
+    }
+
     public static boolean spend(ServerPlayer player, ItemStack stack, ContainerDef def) {
         if (def.uses() <= 0) { return true; }
         int used = used(stack);
         if (used >= def.uses()) { return false; }
-        stack.getOrCreateTag().putInt(USES, used + 1);
+        worn(stack, used + 1);
         if (def.breaks() && used + 1 >= def.uses()) {
             if (!def.ender()) {
                 for (ItemStack kept : ContentPouchInventory.held(stack)) { player.drop(kept, false); }
