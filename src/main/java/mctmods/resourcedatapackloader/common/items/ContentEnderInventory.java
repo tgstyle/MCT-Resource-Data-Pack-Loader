@@ -20,13 +20,15 @@ public final class ContentEnderInventory implements Container {
     private final UUID owner;
     private final NonNullList<ItemStack> items;
     private final int size;
+    @Nullable private final Container chest;
     @Nullable private final Container at;
     private final ContainerDef def;
 
     public ContentEnderInventory(Level level, UUID owner, ContainerDef def, @Nullable Container at) {
         this.store = ContentEnderStore.get(Objects.requireNonNull(level.getServer()));
         this.owner = owner;
-        this.items = store.swept(owner);
+        this.chest = EnderChestList.chest(level, owner, def);
+        this.items = chest == null ? store.swept(owner) : EnderChestList.of(chest);
         this.size = Math.min(STORE, def.size());
         this.at = at;
         this.def = def;
@@ -66,7 +68,10 @@ public final class ContentEnderInventory implements Container {
         setChanged();
     }
 
-    @Override public void setChanged() { store.changed(owner); }
+    @Override public void setChanged() {
+        if (chest == null) { store.changed(owner); }
+        else { chest.setChanged(); }
+    }
 
     @Override public boolean stillValid(@Nonnull Player player) { return at == null || at.stillValid(player); }
 

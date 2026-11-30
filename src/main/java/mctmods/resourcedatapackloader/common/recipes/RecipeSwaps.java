@@ -165,7 +165,7 @@ public final class RecipeSwaps {
                 if (loud) { ContentLog.LOGGER.error("The to item {} of a recipe swap is matched by its own from tags, skipping it", entry.to()); }
                 continue;
             }
-            if (!matched.isEmpty()) { swaps.add(new Swap(entry, new RecipeSwapJson(matched, entry.to(), entry.output(), entry.tagged(), active), targets)); }
+            if (!matched.isEmpty()) { swaps.add(new Swap(entry, new RecipeSwapJson(matched, entry.to(), entry.data(), entry.output(), entry.tagged(), active), targets)); }
         }
         return swaps;
     }
@@ -173,6 +173,7 @@ public final class RecipeSwaps {
     @Nullable private static JsonObject swap(Swap swap, ResourceLocation id, JsonObject current, BiFunction<ResourceLocation, JsonElement, Recipe<?>> parse) {
         SwapEntry entry = swap.entry();
         RecipeSwapJson walker = swap.walker();
+        if (entry.excepts() && entry.excludes(id, parsed(id, current, parse, "swap scope"), RecipeSwapJson.made(current))) { return null; }
         String type = type(current);
         JsonObject copy = entry.foreign(type) ? walker.walkForeign(current, entry.paths()) : walker.walk(current);
         for (String path : walker.missing()) { ContentLog.LOGGER.debug("Recipe {} has no {} for the swap in {}, leaving that path", id, path, entry.key()); }
