@@ -134,10 +134,7 @@ public final class RecipeSwaps {
                 if (held == null) { ContentLog.LOGGER.debug("Recipe swap tag {} is no item tag", tag); }
                 else { matched.addAll(held); }
             }
-            if (!entry.tagged() && matched.contains(entry.to())) {
-                ContentLog.LOGGER.error("The to item {} of a recipe swap is matched by its own from tags, skipping it", entry.to());
-                continue;
-            }
+            if (!entry.tagged()) { matched.remove(entry.to()); }
             if (!matched.isEmpty()) { swaps.add(new Swap(entry, new RecipeSwapJson(matched, entry.to(), entry.data(), entry.output(), entry.tagged(), active), targets, matched)); }
         }
         return swaps;

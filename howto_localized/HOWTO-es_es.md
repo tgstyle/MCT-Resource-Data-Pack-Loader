@@ -3574,7 +3574,7 @@ Una ranura que solo admite ítems de `from` pasa a ser `to`. Una ranura que tamb
 
 Un `to` escrito como `#etiqueta` es un intercambio de etiqueta, no de ítem. Cada ranura que tomaba un ítem sustituido toma la etiqueta en su lugar, y una ranura que también admitía otros ítems los conserva y recibe la etiqueta añadida. Una ranura que ya está escrita como etiqueta se queda como está, y el log lo dice.
 
-Una entrada cuyo `to` coincide con su propio `from` se omite, y el registro lo indica. Una entrada de horno no se intercambia cuando `to` ya es la entrada de otra receta del mismo tipo (fundición, horno alto, ahumador o fogata), y el registro nombra esa receta.
+Un `to` que coincide con su propio `from` se conserva: los demás ítems de `from` se reemplazan, y una ranura que solo contiene `to` queda como está. Una entrada de horno no se intercambia cuando `to` ya es la entrada de otra receta del mismo tipo (fundición, horno alto, ahumador o fogata), y el registro nombra esa receta.
 
 Los intercambios reescriben los archivos de recetas al cargarse, así que se vuelven a ejecutar con cada `/reload`. La eliminación y el bloqueo de recetas juzgan una receta por lo que fabricaba antes del intercambio, como en 1.12.2; [Bloques e ítems desactivados](#bloques-e-ítems-desactivados), los [archivos de horno](#recetas-de-horno-y-combustibles) y los [bloqueos de recetas](#bloqueos-de-recetas) ven la receta ya intercambiada.
 

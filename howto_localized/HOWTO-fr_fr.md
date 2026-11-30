@@ -3572,7 +3572,7 @@ Un emplacement qui n'accepte que des objets `from` devient `to`. Un emplacement 
 
 Un `to` écrit comme `#tag` est un échange de tag, et non d'objet. Chaque emplacement qui prenait un objet remplacé prend le tag à la place, et un emplacement qui prenait aussi d'autres objets les garde et reçoit le tag en plus. Un emplacement lui-même écrit comme un tag est laissé tel quel, et le journal le dit.
 
-Une entrée dont `to` correspond à son propre `from` est ignorée, et le journal le signale. Un ingrédient de cuisson n'est pas échangé quand `to` est déjà l'ingrédient d'une autre recette du même type, fusion, haut-fourneau, fumoir ou feu de camp, et le journal nomme cette recette.
+Un `to` qui correspond à son propre `from` est conservé : les autres objets de `from` sont remplacés, et un emplacement qui ne contient que `to` reste tel quel. Un ingrédient de cuisson n'est pas échangé quand `to` est déjà l'ingrédient d'une autre recette du même type, fusion, haut-fourneau, fumoir ou feu de camp, et le journal nomme cette recette.
 
 Les échanges réécrivent les fichiers de recettes au chargement, donc ils s'exécutent à nouveau à chaque `/reload`. Les suppressions et le blocage de recettes jugent une recette d'après ce qu'elle produisait avant l'échange, comme sur 1.12.2 ; [Blocs et objets désactivés](#blocs-et-objets-désactivés), les [fichiers de four](#recettes-de-fourneau-et-combustibles) et les [verrous de recettes](#verrous-de-recettes) voient la recette échangée.
 
