@@ -4600,19 +4600,20 @@ O nome do arquivo você escolhe, só a pasta é lida, e vários arquivos se acum
 }
 ```
 
-| Chave                  | Tipo                         | Significado                                                                                                                                                             |
-| ---------------------- | ---------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `entities`             | lista, obrigatória           | IDs e tipos de mob a que o arquivo se aplica. Um tipo é escrito como `#monster`.                                                                                        |
-| `strip`                | lista de IDs ou tags de item | Tirados do que esses mobs largam. Uma entrada `#namespace:tag` tira todo item da tag.                                                                                   |
-| `stripTagged`          | booleano, padrão `false`     | Com `true`, uma pilha com NBT além do dano (encantada, com nome) perde esse NBT; com `false`, ela é mantida.                                                            |
-| `adds`                 | lista de objetos             | Pilhas acrescentadas ao que cai.                                                                                                                                        |
-| `adds[].item`          | texto, obrigatório           | O item acrescentado.                                                                                                                                                    |
-| `adds[].count`         | int ou `{min, max}`          | Tamanho da pilha, padrão `1`.                                                                                                                                           |
-| `adds[].chance`        | float de 0 a 1               | Sorteado a cada abate, padrão `1.0`.                                                                                                                                    |
-| `adds[].killerHolds`   | lista de IDs ou tags de item | A mão principal do matador segura um destes.                                                                                                                            |
-| `adds[].damageTypes`   | lista de IDs de tipo de dano | O dano que matou é um destes. Um nome sem namespace quer dizer `minecraft:`, então os tipos de dano de um mod também batem. O dano de fogos de artifício é `fireworks`. |
-| `adds[].requireAll`    | booleano, padrão `false`     | `false`: basta `killerHolds` ou `damageTypes`; `true`: precisa dos dois. Sem nenhum dos dois, o acréscimo é incondicional.                                              |
-| `adds[].unlessDropped` | lista de IDs ou tags de item | Pula o acréscimo quando o que cai, incluindo acréscimos anteriores, já tem um destes.                                                                                   |
+| Chave                  | Tipo                                             | Significado                                                                                                                                                             |
+| ---------------------- | ------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `entities`             | lista, obrigatória                               | IDs e tipos de mob a que o arquivo se aplica. Um tipo é escrito como `#monster`.                                                                                        |
+| `strip`                | lista de IDs ou tags de item                     | Tirados do que esses mobs largam. Uma entrada `#namespace:tag` tira todo item da tag.                                                                                   |
+| `stripTagged`          | booleano, padrão `false`                         | Com `true`, uma pilha com NBT além do dano (encantada, com nome) perde esse NBT; com `false`, ela é mantida.                                                            |
+| `except`               | lista de nomes, tipos, times ou tags de entidade | Mobs que o arquivo deixa de fora mesmo que `entities` os cite, nas mesmas formas.                                                                                       |
+| `adds`                 | lista de objetos                                 | Pilhas acrescentadas ao que cai.                                                                                                                                        |
+| `adds[].item`          | texto, obrigatório                               | O item acrescentado.                                                                                                                                                    |
+| `adds[].count`         | int ou `{min, max}`                              | Tamanho da pilha, padrão `1`.                                                                                                                                           |
+| `adds[].chance`        | float de 0 a 1                                   | Sorteado a cada abate, padrão `1.0`.                                                                                                                                    |
+| `adds[].killerHolds`   | lista de IDs ou tags de item                     | A mão principal do matador segura um destes.                                                                                                                            |
+| `adds[].damageTypes`   | lista de IDs de tipo de dano                     | O dano que matou é um destes. Um nome sem namespace quer dizer `minecraft:`, então os tipos de dano de um mod também batem. O dano de fogos de artifício é `fireworks`. |
+| `adds[].requireAll`    | booleano, padrão `false`                         | `false`: basta `killerHolds` ou `damageTypes`; `true`: precisa dos dois. Sem nenhum dos dois, o acréscimo é incondicional.                                              |
+| `adds[].unlessDropped` | lista de IDs ou tags de item                     | Pula o acréscimo quando o que cai, incluindo acréscimos anteriores, já tem um destes.                                                                                   |
 
 - Nada é tirado nem acrescentado sem que um arquivo nomeie o mob, então um pacote sem a pasta não muda nada.
 - Uma pilha é tirada só pelo item; a quantidade e o dano dela não importam.

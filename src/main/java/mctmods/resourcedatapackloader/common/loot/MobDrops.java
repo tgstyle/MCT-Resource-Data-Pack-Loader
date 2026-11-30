@@ -41,7 +41,7 @@ public final class MobDrops {
     private static final String ENTITIES = "entities";
     private static final String DAMAGE = "Damage";
     private static final String WHERE = "where";
-    private static final List<String> FILE_KEYS = List.of("requires", ENTITIES, "adds", "strip", "stripTagged", "ranks", "includeVariants", WHERE);
+    private static final List<String> FILE_KEYS = List.of("requires", ENTITIES, "except", "adds", "strip", "stripTagged", "ranks", "includeVariants", WHERE);
     private static final List<String> ADD_KEYS = List.of("item", "count", "chance", "killerHolds", "damageTypes", "requireAll", "unlessDropped", "killerWears", "advancement", Json.RUNS, "looting", "playerOnly", WHERE, "team", "notTeam", "anyTeam", "tag", "objective", "scoreAtLeast", "scoreOf", "dietAtLeast", "dietCount");
     private static final List<MobDropsDef> DEFS = new ArrayList<>();
     private static final PackGeneration GENERATION = new PackGeneration();
@@ -72,6 +72,8 @@ public final class MobDrops {
             ContentLog.LOGGER.error("{} names no entities, ignoring it", owner);
             return;
         }
+        List<String> except = MobStats.except(owner, json, "file");
+        if (except == null) { return; }
         List<MobDropsDef.Add> adds = new ArrayList<>();
         JsonArray listed = Json.getJsonArray(json, "adds", new JsonArray());
         for (JsonElement element : listed) {
@@ -79,7 +81,7 @@ public final class MobDrops {
             if (add == null) { ContentLog.LOGGER.error("{} has an adds entry that is not an object with a valid item, skipping it", owner); }
             else { adds.add(add); }
         }
-        DEFS.add(new MobDropsDef(key, entities, matches(key, json, "strip"), Json.getBoolean(json, "stripTagged", false), adds, Json.strings(json, "ranks"), WhereRule.parseMember(json, WHERE), Json.getBoolean(json, "includeVariants", false)));
+        DEFS.add(new MobDropsDef(key, entities, except, matches(key, json, "strip"), Json.getBoolean(json, "stripTagged", false), adds, Json.strings(json, "ranks"), WhereRule.parseMember(json, WHERE), Json.getBoolean(json, "includeVariants", false)));
     }
 
     @Nullable private static MobDropsDef.Add add(ResourceLocation key, JsonObject json) {
@@ -115,7 +117,7 @@ public final class MobDrops {
         LivingEntity mob = event.getEntity();
         List<MobDropsDef> hits = new ArrayList<>();
         for (MobDropsDef def : DEFS) {
-            if (MobStats.targets(def.entities(), mob, def.includeVariants()) && (def.ranks().isEmpty() || def.ranks().contains(ContentRanks.rankOf(mob))) && def.where().met(mob.level(), mob.blockPosition())) { hits.add(def); }
+            if (MobStats.targets(def.entities(), mob, def.includeVariants()) && !MobStats.targets(def.except(), mob, def.includeVariants()) && (def.ranks().isEmpty() || def.ranks().contains(ContentRanks.rankOf(mob))) && def.where().met(mob.level(), mob.blockPosition())) { hits.add(def); }
         }
         if (hits.isEmpty()) { return; }
         Collection<ItemEntity> drops = event.getDrops();

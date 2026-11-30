@@ -4600,19 +4600,20 @@ Der Dateiname ist frei wählbar, nur der Ordner wird gelesen, und mehrere Dateie
 }
 ```
 
-| Schlüssel              | Typ                          | Bedeutung                                                                                                                                                            |
-| ---------------------- | ---------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `entities`             | Liste, Pflicht               | Mob-IDs und Arten, für die die Datei gilt. Eine Art wird wie `#monster` geschrieben.                                                                                 |
-| `strip`                | Liste von Item-IDs oder Tags | Wird aus der Beute dieser Mobs entfernt. Ein Eintrag `#namespace:tag` entfernt jedes Item im Tag.                                                                    |
-| `stripTagged`          | boolean, Standard `false`    | `true`: Ein Stapel mit anderen NBT-Daten als Schaden (verzaubert, benannt) wird davon befreit. `false`: Er bleibt erhalten.                                          |
-| `adds`                 | Liste von Objekten           | Stacks, die zur Beute hinzugefügt werden.                                                                                                                            |
-| `adds[].item`          | Zeichenkette, Pflicht        | Das hinzugefügte Item.                                                                                                                                               |
-| `adds[].count`         | int oder `{min, max}`        | Stackgröße, Standard `1`.                                                                                                                                            |
-| `adds[].chance`        | Float 0 bis 1                | Wird pro Kill gewürfelt, Standard `1.0`.                                                                                                                             |
-| `adds[].killerHolds`   | Liste von Item-IDs oder Tags | Die Haupthand des Killers hält eines davon.                                                                                                                          |
-| `adds[].damageTypes`   | Liste von Schadenstyp-IDs    | Der tödliche Schaden ist einer davon. Ein Name ohne Namensraum bedeutet `minecraft:`, so dass auch Schadenstypen von Mods passen. Feuerwerksschaden ist `fireworks`. |
-| `adds[].requireAll`    | boolean, Standard `false`    | `false`: `killerHolds` oder `damageTypes` reicht; `true`: beides. Ohne eines von beiden gilt der Eintrag bedingungslos.                                              |
-| `adds[].unlessDropped` | Liste von Item-IDs oder Tags | Die Hinzufügung wird übersprungen, wenn die Beute, frühere Hinzufügungen eingeschlossen, schon eines davon enthält.                                                  |
+| Schlüssel              | Typ                                             | Bedeutung                                                                                                                                                            |
+| ---------------------- | ----------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `entities`             | Liste, Pflicht                                  | Mob-IDs und Arten, für die die Datei gilt. Eine Art wird wie `#monster` geschrieben.                                                                                 |
+| `strip`                | Liste von Item-IDs oder Tags                    | Wird aus der Beute dieser Mobs entfernt. Ein Eintrag `#namespace:tag` entfernt jedes Item im Tag.                                                                    |
+| `stripTagged`          | boolean, Standard `false`                       | `true`: Ein Stapel mit anderen NBT-Daten als Schaden (verzaubert, benannt) wird davon befreit. `false`: Er bleibt erhalten.                                          |
+| `except`               | Liste von Entitätsnamen, Arten, Teams oder Tags | Mobs, die die Datei auslässt, auch wenn `entities` sie nennt, in denselben Formen.                                                                                   |
+| `adds`                 | Liste von Objekten                              | Stacks, die zur Beute hinzugefügt werden.                                                                                                                            |
+| `adds[].item`          | Zeichenkette, Pflicht                           | Das hinzugefügte Item.                                                                                                                                               |
+| `adds[].count`         | int oder `{min, max}`                           | Stackgröße, Standard `1`.                                                                                                                                            |
+| `adds[].chance`        | Float 0 bis 1                                   | Wird pro Kill gewürfelt, Standard `1.0`.                                                                                                                             |
+| `adds[].killerHolds`   | Liste von Item-IDs oder Tags                    | Die Haupthand des Killers hält eines davon.                                                                                                                          |
+| `adds[].damageTypes`   | Liste von Schadenstyp-IDs                       | Der tödliche Schaden ist einer davon. Ein Name ohne Namensraum bedeutet `minecraft:`, so dass auch Schadenstypen von Mods passen. Feuerwerksschaden ist `fireworks`. |
+| `adds[].requireAll`    | boolean, Standard `false`                       | `false`: `killerHolds` oder `damageTypes` reicht; `true`: beides. Ohne eines von beiden gilt der Eintrag bedingungslos.                                              |
+| `adds[].unlessDropped` | Liste von Item-IDs oder Tags                    | Die Hinzufügung wird übersprungen, wenn die Beute, frühere Hinzufügungen eingeschlossen, schon eines davon enthält.                                                  |
 
 - Nichts wird entfernt oder hinzugefügt, solange keine Datei den Mob nennt, daher ändert ein Pack ohne den Ordner nichts.
 - Ein Stack wird nur nach Item entfernt; Anzahl und Schaden spielen keine Rolle.

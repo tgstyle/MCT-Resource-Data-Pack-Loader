@@ -4601,19 +4601,20 @@ The file name is yours to choose, only the folder is read, and several files sta
 }
 ```
 
-| Key                    | Type                     | Meaning                                                                                                                                             |
-| ---------------------- | ------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `entities`             | list, required           | Mob ids and kinds the file applies to. A kind is written like `#monster`.                                                                           |
-| `strip`                | list of item ids or tags | Removed from the drops of those mobs. A `#namespace:tag` entry removes every item in the tag.                                                       |
-| `stripTagged`          | boolean, default `false` | With `true` a stack carrying NBT other than damage (enchanted, named) is stripped of it; with `false` it is kept.                                   |
-| `adds`                 | list of objects          | Stacks added to the drops.                                                                                                                          |
-| `adds[].item`          | string, required         | The item added.                                                                                                                                     |
-| `adds[].count`         | int or `{min, max}`      | Stack size, default `1`.                                                                                                                            |
-| `adds[].chance`        | float 0 to 1             | Rolled per kill, default `1.0`.                                                                                                                     |
-| `adds[].killerHolds`   | list of item ids or tags | The killer's main hand holds one of these.                                                                                                          |
-| `adds[].damageTypes`   | list of damage type ids  | The killing damage is one of these. A name with no namespace means `minecraft:`, so a mod's damage types match too. Firework damage is `fireworks`. |
-| `adds[].requireAll`    | boolean, default `false` | `false`: either `killerHolds` or `damageTypes` is enough; `true`: both. With neither given the add is unconditional.                                |
-| `adds[].unlessDropped` | list of item ids or tags | Skips the add when the drops, earlier adds included, already hold one of these.                                                                     |
+| Key                    | Type                                       | Meaning                                                                                                                                             |
+| ---------------------- | ------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `entities`             | list, required                             | Mob ids and kinds the file applies to. A kind is written like `#monster`.                                                                           |
+| `strip`                | list of item ids or tags                   | Removed from the drops of those mobs. A `#namespace:tag` entry removes every item in the tag.                                                       |
+| `stripTagged`          | boolean, default `false`                   | With `true` a stack carrying NBT other than damage (enchanted, named) is stripped of it; with `false` it is kept.                                   |
+| `except`               | list of entity names, kinds, teams or tags | Mobs the file leaves alone even when `entities` names them, in the same forms.                                                                      |
+| `adds`                 | list of objects                            | Stacks added to the drops.                                                                                                                          |
+| `adds[].item`          | string, required                           | The item added.                                                                                                                                     |
+| `adds[].count`         | int or `{min, max}`                        | Stack size, default `1`.                                                                                                                            |
+| `adds[].chance`        | float 0 to 1                               | Rolled per kill, default `1.0`.                                                                                                                     |
+| `adds[].killerHolds`   | list of item ids or tags                   | The killer's main hand holds one of these.                                                                                                          |
+| `adds[].damageTypes`   | list of damage type ids                    | The killing damage is one of these. A name with no namespace means `minecraft:`, so a mod's damage types match too. Firework damage is `fireworks`. |
+| `adds[].requireAll`    | boolean, default `false`                   | `false`: either `killerHolds` or `damageTypes` is enough; `true`: both. With neither given the add is unconditional.                                |
+| `adds[].unlessDropped` | list of item ids or tags                   | Skips the add when the drops, earlier adds included, already hold one of these.                                                                     |
 
 - Nothing is stripped or added unless a file names the mob, so a pack without the folder changes nothing.
 - A stack is stripped by item only; its count and damage do not matter.
