@@ -135,10 +135,6 @@ public final class RecipeSwaps {
                 continue;
             }
             Set<Identifier> from = entry.members(known);
-            if (!entry.tagged() && from.contains(entry.to())) {
-                if (loud) { ContentLog.LOGGER.error("The to item {} of a recipe swap is matched by its own from tags, skipping it", entry.to()); }
-                continue;
-            }
             if (from.isEmpty()) { continue; }
             if (!indexed) { index(recipes, known); }
             Set<Identifier> targets = held == null ? Set.of(entry.to()) : Set.copyOf(held);

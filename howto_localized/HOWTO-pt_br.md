@@ -3545,7 +3545,7 @@ Um slot que aceita só itens `from` vira `to`. Um slot que também aceita outros
 
 Um `to` escrito como `#tag` é uma troca de tag, não de item. Cada slot que recebia um item substituído passa a receber a tag no lugar, e um slot que também recebia outros itens mantém esses e ganha a tag. Um slot que é escrito ele mesmo como tag fica como está, e o log diz isso.
 
-Uma entrada cujo `to` é igual ao próprio `from` é pulada, e o log avisa. Um ingrediente de cozimento não é trocado quando `to` já é o ingrediente de outra receita do mesmo tipo (fundição, alto-forno, defumador ou fogueira), e o log indica essa receita.
+Um `to` que o próprio `from` também inclui é mantido: os outros itens de `from` são trocados, e um slot que só contém `to` fica como está. Um ingrediente de cozimento não é trocado quando `to` já é o ingrediente de outra receita do mesmo tipo (fundição, alto-forno, defumador ou fogueira), e o log indica essa receita.
 
 As trocas reescrevem os arquivos de receitas ao carregar, então rodam de novo a cada `/reload`. Remoções e bloqueios de receitas julgam uma receita pelo que ela produzia antes da troca, como no 1.12.2; [Blocos e itens desativados](#blocos-e-itens-desativados), os [arquivos de fornalha](#receitas-de-fornalha-e-combustíveis) e os [bloqueios de receitas](#bloqueios-de-receitas) enxergam a receita já trocada.
 

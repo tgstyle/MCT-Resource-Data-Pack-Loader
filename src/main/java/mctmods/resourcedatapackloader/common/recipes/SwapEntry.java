@@ -97,6 +97,7 @@ final class SwapEntry {
             if (held == null) { ContentLog.LOGGER.debug("Recipe swap tag {} is no item tag", tag); }
             else { ids.addAll(held); }
         }
+        if (!tagged()) { ids.remove(to); }
         return ids;
     }
 
@@ -151,10 +152,6 @@ final class SwapEntry {
         entry.from.unknown();
         if (entry.from.items().isEmpty() && entry.from.tags().isEmpty()) {
             ContentLog.LOGGER.error("The from of a swap in {} matches no registered item, skipping it", key);
-            return null;
-        }
-        if (!tagged && entry.from.items().contains(id)) {
-            ContentLog.LOGGER.error("The to item {} of a swap in {} is matched by its own from, skipping it", id, key);
             return null;
         }
         if (scoped) { entry.readScope(key, json.getAsJsonObject("recipes")); }
