@@ -41,11 +41,16 @@ public final class ContentContainerItem extends Item {
 
     public static int used(ItemStack stack) { return stack.getOrDefault(DataComponents.CUSTOM_DATA, CustomData.EMPTY).copyTag().getIntOr(USES, 0); }
 
+    public static ItemStack worn(ItemStack stack, int used) {
+        if (used > 0 && stack.getItem() instanceof ContentContainerItem) { CustomData.update(DataComponents.CUSTOM_DATA, stack, tag -> tag.putInt(USES, used)); }
+        return stack;
+    }
+
     public static boolean spend(ServerPlayer player, ItemStack stack, ContainerDef def) {
         if (def.uses() <= 0) { return true; }
         int used = used(stack);
         if (used >= def.uses()) { return false; }
-        CustomData.update(DataComponents.CUSTOM_DATA, stack, tag -> tag.putInt(USES, used + 1));
+        worn(stack, used + 1);
         if (def.breaks() && used + 1 >= def.uses()) {
             if (!def.ender()) {
                 for (ItemStack kept : ContentPouchInventory.held(stack)) { LineCompat.drop(player, kept); }

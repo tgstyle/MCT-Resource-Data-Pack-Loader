@@ -91,6 +91,8 @@ public final class ContainerLinks {
         return new ItemStack(item == null ? block.asItem() : item);
     }
 
+    @Nullable public static ContainerDef wears(ContentContainerBlock block) { return dropFor(block).getItem() instanceof ContentContainerItem item ? item.holds() : null; }
+
     public static InteractionResult place(ContentContainerItem item, UseOnContext use) {
         build();
         Player player = use.getPlayer();

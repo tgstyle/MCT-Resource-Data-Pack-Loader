@@ -6,6 +6,7 @@ import mctmods.resourcedatapackloader.common.containers.ContentContainerUpgrades
 import mctmods.resourcedatapackloader.common.containers.ContentContainers;
 import mctmods.resourcedatapackloader.common.containers.IContentContainer;
 import mctmods.resourcedatapackloader.common.gui.ContentContainerMenu;
+import mctmods.resourcedatapackloader.common.items.ContentContainerItem;
 import mctmods.resourcedatapackloader.common.items.ContentEnderInventory;
 import mctmods.resourcedatapackloader.common.items.ContentPouchInventory;
 import mctmods.resourcedatapackloader.common.pack.definitions.containers.ContainerDef;
@@ -29,6 +30,7 @@ import net.minecraft.network.Connection;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
 import net.minecraft.resources.Identifier;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
@@ -54,6 +56,7 @@ import net.minecraft.world.level.storage.TagValueInput;
 import net.minecraft.world.level.storage.TagValueOutput;
 import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
+import net.neoforged.neoforge.common.util.FakePlayer;
 
 public final class ContentContainerBlockEntity extends RandomizableContainerBlockEntity implements LidBlockEntity, WorldlyContainer {
     private static final String STOCKED = "RdplStocked";
@@ -72,6 +75,8 @@ public final class ContentContainerBlockEntity extends RandomizableContainerBloc
     @Nullable private ContentEnderInventory pipes;
     private int seen;
     @Nullable private Direction opensTo;
+    private int used;
+    private boolean keeps = true;
 
     public ContentContainerBlockEntity(BlockPos pos, BlockState state) {
         super(ContentContainers.TYPE.get(), pos, state);
@@ -154,6 +159,7 @@ public final class ContentContainerBlockEntity extends RandomizableContainerBloc
         this.columns = input.getInt(COLUMNS).map(held -> Math.max(1, held)).orElse(def.columns());
         readOpensTo(input);
         this.owner = input.read(OWNER, UUIDUtil.CODEC).orElse(null);
+        this.used = input.getIntOr(ContentContainerItem.USES, 0);
         this.pipes = null;
         this.items = NonNullList.withSize(rows * columns, ItemStack.EMPTY);
         this.stocked = input.getBooleanOr(STOCKED, false);
@@ -166,6 +172,7 @@ public final class ContentContainerBlockEntity extends RandomizableContainerBloc
         saveSize(output);
         if (opensTo != null) { output.putByte(OPENS_TO, (byte) opensTo.get3DDataValue()); }
         output.storeNullable(OWNER, UUIDUtil.CODEC, owner);
+        if (used > 0) { output.putInt(ContentContainerItem.USES, used); }
         if (!trySaveLootTable(output)) { ContainerHelper.saveAllItems(output, this.items); }
     }
 
@@ -230,8 +237,31 @@ public final class ContentContainerBlockEntity extends RandomizableContainerBloc
     }
 
     @Override public void preRemoveSideEffects(@Nonnull BlockPos pos, @Nonnull BlockState state) {
-        if (level != null && def(state).keepContents() && !ContentContainerUpgrades.swapping() && state.getBlock() instanceof ContentContainerBlock block) { Block.popResource(level, pos, kept(level, pos, ContainerLinks.dropFor(block))); }
+        if (level != null && keeps && def(state).keepContents() && !ContentContainerUpgrades.swapping() && state.getBlock() instanceof ContentContainerBlock block) { Block.popResource(level, pos, kept(level, pos, ContainerLinks.dropFor(block))); }
         super.preRemoveSideEffects(pos, state);
+    }
+
+    public void wear(ItemStack stack) {
+        used = ContentContainerItem.used(stack);
+        setChanged();
+    }
+
+    public ItemStack worn(ItemStack stack) { return ContentContainerItem.worn(stack, used); }
+
+    public boolean opens(ServerPlayer player, @Nullable ContainerDef wears) {
+        if (level == null || wears == null || wears.uses() <= 0 || player.isCreative() || player instanceof FakePlayer) { return true; }
+        if (used >= wears.uses() && !wears.breaks()) {
+            player.sendOverlayMessage(Component.translatable("rdpl.container.worn_out"));
+            return false;
+        }
+        used = Math.min(used + 1, wears.uses());
+        setChanged();
+        if (!wears.breaks() || used < wears.uses()) { return true; }
+        keeps = false;
+        level.playSound(null, worldPosition.getX() + 0.5D, worldPosition.getY() + 0.5D, worldPosition.getZ() + 0.5D, SoundEvents.ITEM_BREAK, SoundSource.BLOCKS, 1.0F, 1.0F);
+        unpackLootTable(player);
+        level.removeBlock(worldPosition, false);
+        return false;
     }
 
     private ItemStack kept(Level world, BlockPos pos, ItemStack block) {
@@ -243,6 +273,7 @@ public final class ContentContainerBlockEntity extends RandomizableContainerBloc
         }
         Component named = getCustomName();
         if (creative && named == null && isEmpty()) { return ItemStack.EMPTY; }
+        worn(block);
         if (!isEmpty()) { ContentPouchInventory.store(block, items); }
         if (rows != def().rows() || columns != def().columns()) {
             TagValueOutput size = TagValueOutput.createWithoutContext(ProblemReporter.DISCARDING);

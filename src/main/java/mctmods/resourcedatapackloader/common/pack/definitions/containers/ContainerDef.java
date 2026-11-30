@@ -8,7 +8,7 @@ import net.minecraft.world.item.ItemStack;
 
 public record ContainerDef(int rows, int columns, String lootTable, boolean chestModel, boolean shulkerModel, @Nullable Identifier modelTexture,
                            @Nullable Identifier guiTexture, int guiWidth, int guiHeight, boolean keepContents, boolean ender, boolean enderAutomation,
-                           boolean contentsLine, int uses, boolean breaks, @Nullable ItemSelection blacklist, ContainerCarryDef carry) {
+                           boolean contentsLine, int uses, boolean breaks, @Nullable ItemSelection blacklist, ContainerCarryDef carry, boolean facing) {
     public static final int MOST_ROWS = 9;
     public static final int MOST_COLUMNS = 12;
     public static final String ANY_SLOT = "curio";
@@ -20,11 +20,13 @@ public record ContainerDef(int rows, int columns, String lootTable, boolean ches
 
     public ContainerDef(int rows, int columns, String lootTable, boolean chestModel, boolean shulkerModel, @Nullable Identifier modelTexture, @Nullable Identifier guiTexture, int guiWidth, int guiHeight, boolean keepContents, boolean ender, boolean enderAutomation) { this(rows, columns, lootTable, chestModel, shulkerModel, modelTexture, guiTexture, guiWidth, guiHeight, keepContents, ender, enderAutomation, false, 0, false, null, ContainerCarryDef.NONE); }
 
+    public ContainerDef(int rows, int columns, String lootTable, boolean chestModel, boolean shulkerModel, @Nullable Identifier modelTexture, @Nullable Identifier guiTexture, int guiWidth, int guiHeight, boolean keepContents, boolean ender, boolean enderAutomation, boolean contentsLine, int uses, boolean breaks, @Nullable ItemSelection blacklist, ContainerCarryDef carry) { this(rows, columns, lootTable, chestModel, shulkerModel, modelTexture, guiTexture, guiWidth, guiHeight, keepContents, ender, enderAutomation, contentsLine, uses, breaks, blacklist, carry, false); }
+
     public int size() { return rows * columns; }
 
     public boolean drawn() { return chestModel || shulkerModel; }
 
     public boolean allows(ItemStack stack) { return blacklist == null || !blacklist.matches(stack); }
 
-    public ContainerDef sized(int rows, int columns) { return new ContainerDef(rows, columns, lootTable, chestModel, shulkerModel, modelTexture, guiTexture, guiWidth, guiHeight, keepContents, ender, enderAutomation, contentsLine, uses, breaks, blacklist, carry); }
+    public ContainerDef sized(int rows, int columns) { return new ContainerDef(rows, columns, lootTable, chestModel, shulkerModel, modelTexture, guiTexture, guiWidth, guiHeight, keepContents, ender, enderAutomation, contentsLine, uses, breaks, blacklist, carry, facing); }
 }

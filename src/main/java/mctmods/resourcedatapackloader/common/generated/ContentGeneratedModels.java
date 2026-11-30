@@ -50,7 +50,7 @@ public final class ContentGeneratedModels {
                 if (held != null && held.drawn()) { blockstate(namespace, name, singleVariant(drawnModel(held))); }
                 else {
                     model(def, namespace, name, cube(def, texture, "cube_all"));
-                    blockstate(namespace, name, singleVariant(main));
+                    blockstate(namespace, name, held != null && held.facing() ? facingStates(main) : singleVariant(main));
                 }
             }
             case ContentBlockTypes.BELL -> {
@@ -356,6 +356,12 @@ public final class ContentGeneratedModels {
     }
 
     private static JsonObject parented(String parent, @Nullable JsonObject textures) { return textures == null ? Json.obj("parent", parent) : Json.obj("parent", parent, "textures", textures); }
+
+    private static JsonObject facingStates(String model) {
+        JsonObject variants = new JsonObject();
+        for (int i = 0; i < FACINGS.length; i++) { variants.add("facing=" + FACINGS[i], rotated(model, (FACING_Y[i] + 90) % 360, false)); }
+        return Json.obj("variants", variants);
+    }
 
     private static JsonObject singleVariant(String model) { return Json.obj("variants", Json.obj("", Json.obj("model", model))); }
 
