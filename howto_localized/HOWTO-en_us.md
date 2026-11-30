@@ -7114,27 +7114,49 @@ A player standing where the light is at or below `brightness` takes `damage` eve
 
 *dimensions*
 
-A `skyEvents` list gives falling stars and meteors. A meteor entry takes the three keys below beside the rest of its entry: `graceDays` keeps it from falling early in a new world, `keepOff` keeps later meteors off the spot it struck, and `summons` brings mobs down with it.
-
 ```json
 {
   "skyEvents": [
-    {
-      "type": "meteor",
-      "chance": 0.01,
-      "graceDays": 3,
-      "keepOff": { "chunks": 2, "ticks": 600 },
-      "summons": [ { "entity": "minecraft:zombie", "min": 1, "max": 3 } ]
-    }
+    { "type": "star", "chance": 0.3, "per": "player_minute", "night": true, "item": "mypack:fallen_star",
+      "height": [32, 64], "sound": "mypack:star_fall", "trail": "firework" },
+    { "type": "meteor", "chance": { "day": 0.004, "night": 0.007 }, "graceDays": 10, "radius": 1000,
+      "keepOff": { "chunks": 14, "ticks": 12000 }, "block": "minecraft:magma_block", "trail": "flame",
+      "structures": [ { "template": "mypack:meteor_small", "weight": 3 }, { "template": "mypack:meteor_big", "weight": 1 } ],
+      "explosion": 4.0, "summons": [ { "entity": "minecraft:zombie", "min": 1, "max": 3 } ],
+      "message": "A meteor has struck the ground!", "sound": "mypack:meteor_impact", "locateAs": "meteor" }
   ]
 }
 ```
 
-| Key         | Required    | Value                                          | Default | What it does                                                                                                                                                                |
-| ----------- | ----------- | ---------------------------------------------- | ------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `graceDays` | meteor only | int, 0 and up                                  | `0`     | Whole days before the meteor can fall at all                                                                                                                                |
-| `keepOff`   | meteor only | object with `chunks` and `ticks`               | none    | After a strike, later meteors stay off the chunks within `chunks` of the spot for `ticks` ticks. Each key defaults to `0`, and both must be above `0` for it to do anything |
-| `summons`   | meteor only | list of objects with `entity`, `min` and `max` | none    | Mobs that come down with the meteor. `min` defaults to `1` and `max` to `min`, up to 64 each. An entry with no entity, or a name that is no entity, is logged and skipped   |
+Each minute, every player has a `chance` of seeing a star fall: an item of the kind `item` appears 16 to 48 blocks away, `height` blocks above them, and drops to the ground with a trail of particles, where anyone can pick it up. Stars are ordinary dropped items and the trail is ordinary particles, so players without the mod see them too. The roll is made for each player in the dimension, only while the dimension (or its [environment](#environments)) lists the event. The falling star is a normal item, so it is saved with the world like any other drop; after a restart it still lies where it fell but shows no trail.
+
+A meteor is a falling block that streaks down and strikes: it explodes, leaves a structure and can bring creatures with it. It lands within `radius` blocks of the player the roll was made for. If that spot is out of loaded land, the meteor waits and strikes the first time the spot is loaded, so meteors also land where nobody is; `locateAs` makes every meteor findable with `/rdplserver locate <name>`, waiting ones included. `keepOff` stops a second meteor from landing near a recent one. No meteors fall during the world's first `graceDays` days. A meteor in the air when the server stops, or when its area unloads, is saved with the world and carries on falling, with its trail, when the area is loaded again; what it does on impact is decided when it is rolled. Meteors are ordinary falling blocks, particles, explosions and chat text, so players without the mod see them too, as long as `block` is a vanilla block.
+
+| Key                                 | Required | Value                                              | Default                 | What it does                                                                                           |
+| ----------------------------------- | -------- | -------------------------------------------------- | ----------------------- | ------------------------------------------------------------------------------------------------------ |
+| `skyEvents[].type`                  | yes      | `star`, `meteor`                                   | none                    | The kind of event. Entries of another type are ignored                                                 |
+| `skyEvents[].item`                  | yes      | item id                                            | none                    | The item that falls. Stars only                                                                        |
+| `skyEvents[].chance`                | no       | float, 0 to 1, or { "day": float, "night": float } | `0.3`                   | Chance per player each time. `1` is every time. The object form gives a chance by day and one by night |
+| `skyEvents[].per`                   | no       | `player_minute`                                    | `player_minute`         | How often the chance is rolled: once a minute for each player                                          |
+| `skyEvents[].night`                 | no       | boolean                                            | `false`                 | `true` lets the event happen only at night (a day chance of 0)                                         |
+| `skyEvents[].height`                | no       | `[min, max]`, 1 to 256                             | `[32, 64]`              | Blocks above the player where a star appears, or above the ground where a meteor appears               |
+| `skyEvents[].sound`                 | no       | sound id                                           | none                    | Sound played near the player when a star falls, or where a meteor strikes                              |
+| `skyEvents[].trail`                 | no       | particle name                                      | none                    | Particle left along the fall, such as `firework`                                                       |
+| `skyEvents[].graceDays`             | no       | whole number, 0 or more                            | `0`                     | Meteors only. Days at the start of the world when no meteor falls                                      |
+| `skyEvents[].radius`                | no       | whole number, 0 to 100000                          | `128`                   | Meteors only. Blocks from the player where the meteor may land                                         |
+| `skyEvents[].block`                 | no       | block id                                           | `minecraft:magma_block` | Meteors only. The block that falls                                                                     |
+| `skyEvents[].keepOff.chunks`        | no       | whole number                                       | `0`                     | Meteors only. No other meteor lands within this many chunks of this one. `0` is off                    |
+| `skyEvents[].keepOff.ticks`         | no       | whole number                                       | `0`                     | Meteors only. How long `keepOff.chunks` holds, in ticks                                                |
+| `skyEvents[].structures`            | no       | array of objects                                   | none                    | Meteors only. Structures left at the impact, one picked by weight, centered on the impact point        |
+| `skyEvents[].structures[].template` | yes      | structure template id                              | none                    | The structure                                                                                          |
+| `skyEvents[].structures[].weight`   | no       | whole number, 1 or more                            | `1`                     | How likely it is picked                                                                                |
+| `skyEvents[].explosion`             | no       | float, 0 to 16                                     | `0`                     | Meteors only. Strength of the explosion at the impact (TNT is 4). `0` is none                          |
+| `skyEvents[].summons`               | no       | array of objects                                   | none                    | Meteors only. Creatures that appear at the impact                                                      |
+| `skyEvents[].summons[].entity`      | yes      | entity id                                          | none                    | The creature                                                                                           |
+| `skyEvents[].summons[].min`         | no       | whole number, 0 to 64                              | `1`                     | Fewest that appear                                                                                     |
+| `skyEvents[].summons[].max`         | no       | whole number, 0 to 64                              | `min`                   | Most that appear                                                                                       |
+| `skyEvents[].message`               | no       | text                                               | none                    | Meteors only. Chat line sent to every player in the dimension at the impact                            |
+| `skyEvents[].locateAs`              | no       | name                                               | none                    | Meteors only. Name `/rdplserver locate` finds the meteor under                                         |
 
 ### The `time` block
 
