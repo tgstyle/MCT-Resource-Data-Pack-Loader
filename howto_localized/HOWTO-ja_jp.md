@@ -7826,7 +7826,7 @@ Galacticraftが読み込まれていると、Galacticraftとそのアドオン�
 {
   "skyEvents": [
     { "type": "star", "chance": 0.3, "per": "player_minute", "night": true, "item": "mypack:fallen_star",
-      "height": [32, 64], "sound": "mypack:star_fall", "trail": "fireworks_spark" },
+      "height": [32, 64], "sound": "mypack:star_fall", "trail": "fireworksSpark" },
     { "type": "meteor", "chance": { "day": 0.004, "night": 0.007 }, "graceDays": 10, "radius": 1000,
       "keepOff": { "chunks": 14, "ticks": 12000 }, "block": "minecraft:magma", "trail": "flame",
       "structures": [ { "template": "mypack:meteor_small", "weight": 3 }, { "template": "mypack:meteor_big", "weight": 1 } ],
@@ -7849,7 +7849,7 @@ Galacticraftが読み込まれていると、Galacticraftとそのアドオン�
 | `skyEvents[].night`                 | いいえ | 真偽値                                            | `false`           | `true` にすると、イベントは夜だけ起こります（昼の確率は 0 になります）                                 |
 | `skyEvents[].height`                | いいえ | `[min, max]`、1〜256                              | `[32, 64]`        | 流れ星が現れる、プレイヤーの上方のブロック数。流星が現れる場合は地面の上方のブロック数                 |
 | `skyEvents[].sound`                 | いいえ | サウンドID                                        | なし              | 流れ星が落ちたときはプレイヤーの近くで、流星が衝突したときは衝突地点で再生されるサウンド               |
-| `skyEvents[].trail`                 | いいえ | パーティクル名                                    | なし              | 落下に沿って残るパーティクル。例：`fireworks_spark`                                                    |
+| `skyEvents[].trail`                 | いいえ | パーティクル名                                    | なし              | 落下に沿って残るパーティクル。例：`fireworksSpark`                                                     |
 | `skyEvents[].graceDays`             | いいえ | 整数、0 以上                                      | `0`               | 流星のみ。ワールドの始まりで流星が落ちない日数                                                         |
 | `skyEvents[].radius`                | いいえ | 整数、0〜100000                                   | `128`             | 流星のみ。流星が着地してよい、プレイヤーからのブロック数                                               |
 | `skyEvents[].block`                 | いいえ | ブロックID                                        | `minecraft:magma` | 流星のみ。落ちるブロック                                                                               |

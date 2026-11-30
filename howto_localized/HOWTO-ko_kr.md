@@ -7826,7 +7826,7 @@ Galacticraft가 로드된 상태에서는 Galacticraft와 그 애드온이 지�
 {
   "skyEvents": [
     { "type": "star", "chance": 0.3, "per": "player_minute", "night": true, "item": "mypack:fallen_star",
-      "height": [32, 64], "sound": "mypack:star_fall", "trail": "fireworks_spark" },
+      "height": [32, 64], "sound": "mypack:star_fall", "trail": "fireworksSpark" },
     { "type": "meteor", "chance": { "day": 0.004, "night": 0.007 }, "graceDays": 10, "radius": 1000,
       "keepOff": { "chunks": 14, "ticks": 12000 }, "block": "minecraft:magma", "trail": "flame",
       "structures": [ { "template": "mypack:meteor_small", "weight": 3 }, { "template": "mypack:meteor_big", "weight": 1 } ],
@@ -7849,7 +7849,7 @@ Galacticraft가 로드된 상태에서는 Galacticraft와 그 애드온이 지�
 | `skyEvents[].night`                 | 아니요 | 불리언                                                | `false`           | `true`이면 이 이벤트는 밤에만 일어납니다(낮 확률은 0)                                              |
 | `skyEvents[].height`                | 아니요 | `[min, max]`, 1에서 256                               | `[32, 64]`        | 별이 나타나는 플레이어 위 블록 높이, 또는 운석이 나타나는 지면 위 블록 높이                        |
 | `skyEvents[].sound`                 | 아니요 | 사운드 id                                             | 없음              | 별이 떨어질 때 플레이어 근처에서, 또는 운석이 떨어질 때 그 지점에서 재생되는 소리                  |
-| `skyEvents[].trail`                 | 아니요 | 파티클 이름                                           | 없음              | 떨어지는 경로를 따라 남는 파티클. 예: `fireworks_spark`                                            |
+| `skyEvents[].trail`                 | 아니요 | 파티클 이름                                           | 없음              | 떨어지는 경로를 따라 남는 파티클. 예: `fireworksSpark`                                             |
 | `skyEvents[].graceDays`             | 아니요 | 정수, 0 이상                                          | `0`               | 운석 전용. 월드 시작 시 운석이 떨어지지 않는 날 수                                                 |
 | `skyEvents[].radius`                | 아니요 | 정수, 0에서 100000                                    | `128`             | 운석 전용. 운석이 떨어질 수 있는, 플레이어에게서 블록 단위 거리                                    |
 | `skyEvents[].block`                 | 아니요 | 블록 id                                               | `minecraft:magma` | 운석 전용. 떨어지는 블록                                                                           |

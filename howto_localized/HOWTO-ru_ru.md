@@ -7826,7 +7826,7 @@ Minecraft и так выбирает вариант по позиции блок
 {
   "skyEvents": [
     { "type": "star", "chance": 0.3, "per": "player_minute", "night": true, "item": "mypack:fallen_star",
-      "height": [32, 64], "sound": "mypack:star_fall", "trail": "fireworks_spark" },
+      "height": [32, 64], "sound": "mypack:star_fall", "trail": "fireworksSpark" },
     { "type": "meteor", "chance": { "day": 0.004, "night": 0.007 }, "graceDays": 10, "radius": 1000,
       "keepOff": { "chunks": 14, "ticks": 12000 }, "block": "minecraft:magma", "trail": "flame",
       "structures": [ { "template": "mypack:meteor_small", "weight": 3 }, { "template": "mypack:meteor_big", "weight": 1 } ],
@@ -7849,7 +7849,7 @@ Minecraft и так выбирает вариант по позиции блок
 | `skyEvents[].night`                 | нет         | логическое значение                                    | `false`           | `true` позволяет событию происходить только ночью (дневной шанс 0)                                               |
 | `skyEvents[].height`                | нет         | `[min, max]`, от 1 до 256                              | `[32, 64]`        | Блоки над игроком, где появляется звезда, или над землёй, где появляется метеорит                                |
 | `skyEvents[].sound`                 | нет         | ID звука                                               | нет               | Звук, проигрываемый рядом с игроком, когда падает звезда, или в месте удара метеорита                            |
-| `skyEvents[].trail`                 | нет         | имя частицы                                            | нет               | Частица, остающаяся вдоль падения, например `fireworks_spark`                                                    |
+| `skyEvents[].trail`                 | нет         | имя частицы                                            | нет               | Частица, остающаяся вдоль падения, например `fireworksSpark`                                                     |
 | `skyEvents[].graceDays`             | нет         | целое число, 0 или больше                              | `0`               | Только для метеоритов. Дни в начале мира, когда метеориты не падают                                              |
 | `skyEvents[].radius`                | нет         | целое число, от 0 до 100000                            | `128`             | Только для метеоритов. Блоки от игрока, в пределах которых может упасть метеорит                                 |
 | `skyEvents[].block`                 | нет         | ID блока                                               | `minecraft:magma` | Только для метеоритов. Падающий блок                                                                             |

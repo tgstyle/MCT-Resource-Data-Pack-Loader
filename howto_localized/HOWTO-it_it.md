@@ -7826,7 +7826,7 @@ Un giocatore fermo dove la luce è pari o inferiore a `brightness` subisce `dama
 {
   "skyEvents": [
     { "type": "star", "chance": 0.3, "per": "player_minute", "night": true, "item": "mypack:fallen_star",
-      "height": [32, 64], "sound": "mypack:star_fall", "trail": "fireworks_spark" },
+      "height": [32, 64], "sound": "mypack:star_fall", "trail": "fireworksSpark" },
     { "type": "meteor", "chance": { "day": 0.004, "night": 0.007 }, "graceDays": 10, "radius": 1000,
       "keepOff": { "chunks": 14, "ticks": 12000 }, "block": "minecraft:magma", "trail": "flame",
       "structures": [ { "template": "mypack:meteor_small", "weight": 3 }, { "template": "mypack:meteor_big", "weight": 1 } ],
@@ -7849,7 +7849,7 @@ Un meteorite è un blocco che cade in picchiata e colpisce: esplode, lascia una 
 | `skyEvents[].night`                 | no           | booleano                                                 | `false`           | `true` permette all'evento di accadere solo di notte (probabilità di giorno pari a 0)                                      |
 | `skyEvents[].height`                | no           | `[min, max]`, da 1 a 256                                 | `[32, 64]`        | Blocchi sopra il giocatore dove compare una stella, o sopra il suolo dove compare un meteorite                             |
 | `skyEvents[].sound`                 | no           | id di suono                                              | nessuno           | Suono riprodotto vicino al giocatore quando cade una stella, o dove colpisce un meteorite                                  |
-| `skyEvents[].trail`                 | no           | nome di particella                                       | nessuno           | Particella lasciata lungo la caduta, come `fireworks_spark`                                                                |
+| `skyEvents[].trail`                 | no           | nome di particella                                       | nessuno           | Particella lasciata lungo la caduta, come `fireworksSpark`                                                                 |
 | `skyEvents[].graceDays`             | no           | numero intero, 0 o più                                   | `0`               | Solo per i meteoriti. Giorni all'inizio del mondo in cui nessun meteorite cade                                             |
 | `skyEvents[].radius`                | no           | numero intero, da 0 a 100000                             | `128`             | Solo per i meteoriti. Blocchi dal giocatore dove il meteorite può atterrare                                                |
 | `skyEvents[].block`                 | no           | id di blocco                                             | `minecraft:magma` | Solo per i meteoriti. Il blocco che cade                                                                                   |

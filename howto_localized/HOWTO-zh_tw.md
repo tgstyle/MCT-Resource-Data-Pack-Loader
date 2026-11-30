@@ -7826,7 +7826,7 @@ RDPL 自有兩種戰利品條件，可用於任何戰利品表的任一池或項
 {
   "skyEvents": [
     { "type": "star", "chance": 0.3, "per": "player_minute", "night": true, "item": "mypack:fallen_star",
-      "height": [32, 64], "sound": "mypack:star_fall", "trail": "fireworks_spark" },
+      "height": [32, 64], "sound": "mypack:star_fall", "trail": "fireworksSpark" },
     { "type": "meteor", "chance": { "day": 0.004, "night": 0.007 }, "graceDays": 10, "radius": 1000,
       "keepOff": { "chunks": 14, "ticks": 12000 }, "block": "minecraft:magma", "trail": "flame",
       "structures": [ { "template": "mypack:meteor_small", "weight": 3 }, { "template": "mypack:meteor_big", "weight": 1 } ],
@@ -7849,7 +7849,7 @@ RDPL 自有兩種戰利品條件，可用於任何戰利品表的任一池或項
 | `skyEvents[].night`                 | 否       | 布林值                                                | `false`           | `true` 讓事件只在夜晚發生（白天機率為 0）                                    |
 | `skyEvents[].height`                | 否       | `[min, max]`，1 到 256                                | `[32, 64]`        | 星星出現的位置距玩家上方的方塊數，或隕石出現的位置距地面上方的方塊數         |
 | `skyEvents[].sound`                 | 否       | 音效 id                                               | 無                | 星星墜落時在玩家附近播放，或隕石撞擊處播放的音效                             |
-| `skyEvents[].trail`                 | 否       | 粒子名稱                                              | 無                | 沿墜落路徑留下的粒子，如 `fireworks_spark`                                   |
+| `skyEvents[].trail`                 | 否       | 粒子名稱                                              | 無                | 沿墜落路徑留下的粒子，如 `fireworksSpark`                                    |
 | `skyEvents[].graceDays`             | 否       | 整數，0 或以上                                        | `0`               | 僅適用於隕石。世界開始時不會有隕石墜落的天數                                 |
 | `skyEvents[].radius`                | 否       | 整數，0 到 100000                                     | `128`             | 僅適用於隕石。隕石可能落下的位置距玩家的方塊數                               |
 | `skyEvents[].block`                 | 否       | 方塊 id                                               | `minecraft:magma` | 僅適用於隕石。墜落的方塊                                                     |

@@ -7826,7 +7826,7 @@ Hráč stojící tam, kde je světlo na úrovni `brightness` nebo nižší, dost
 {
   "skyEvents": [
     { "type": "star", "chance": 0.3, "per": "player_minute", "night": true, "item": "mypack:fallen_star",
-      "height": [32, 64], "sound": "mypack:star_fall", "trail": "fireworks_spark" },
+      "height": [32, 64], "sound": "mypack:star_fall", "trail": "fireworksSpark" },
     { "type": "meteor", "chance": { "day": 0.004, "night": 0.007 }, "graceDays": 10, "radius": 1000,
       "keepOff": { "chunks": 14, "ticks": 12000 }, "block": "minecraft:magma", "trail": "flame",
       "structures": [ { "template": "mypack:meteor_small", "weight": 3 }, { "template": "mypack:meteor_big", "weight": 1 } ],
@@ -7849,7 +7849,7 @@ Meteor je padající blok, který se řítí dolů a udeří: vybuchne, zanechá
 | `skyEvents[].night`                 | ne      | logická hodnota                                                                    | `false`           | `true` nechá událost nastat jen v noci (denní šance 0)                                                               |
 | `skyEvents[].height`                | ne      | `[min, max]`, 1 až 256                                                             | `[32, 64]`        | Bloky nad hráčem, kde se objeví hvězda, nebo nad zemí, kde se objeví meteor                                          |
 | `skyEvents[].sound`                 | ne      | id zvuku                                                                           | žádný             | Zvuk přehrávaný poblíž hráče, když padá hvězda, nebo tam, kde meteor udeří                                           |
-| `skyEvents[].trail`                 | ne      | název částice                                                                      | žádný             | Částice zanechaná podél pádu, například `fireworks_spark`                                                            |
+| `skyEvents[].trail`                 | ne      | název částice                                                                      | žádný             | Částice zanechaná podél pádu, například `fireworksSpark`                                                             |
 | `skyEvents[].graceDays`             | ne      | celé číslo, 0 nebo více                                                            | `0`               | Pouze meteory. Dny na začátku světa, kdy žádný meteor nepadá                                                         |
 | `skyEvents[].radius`                | ne      | celé číslo, 0 až 100000                                                            | `128`             | Pouze meteory. Bloky od hráče, kam může meteor dopadnout                                                             |
 | `skyEvents[].block`                 | ne      | id bloku                                                                           | `minecraft:magma` | Pouze meteory. Blok, který padá                                                                                      |

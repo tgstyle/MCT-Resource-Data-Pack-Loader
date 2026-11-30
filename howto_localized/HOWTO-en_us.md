@@ -7826,7 +7826,7 @@ A player standing where the light is at or below `brightness` takes `damage` eve
 {
   "skyEvents": [
     { "type": "star", "chance": 0.3, "per": "player_minute", "night": true, "item": "mypack:fallen_star",
-      "height": [32, 64], "sound": "mypack:star_fall", "trail": "fireworks_spark" },
+      "height": [32, 64], "sound": "mypack:star_fall", "trail": "fireworksSpark" },
     { "type": "meteor", "chance": { "day": 0.004, "night": 0.007 }, "graceDays": 10, "radius": 1000,
       "keepOff": { "chunks": 14, "ticks": 12000 }, "block": "minecraft:magma", "trail": "flame",
       "structures": [ { "template": "mypack:meteor_small", "weight": 3 }, { "template": "mypack:meteor_big", "weight": 1 } ],
@@ -7849,7 +7849,7 @@ A meteor is a falling block that streaks down and strikes: it explodes, leaves a
 | `skyEvents[].night`                 | no       | boolean                                            | `false`           | `true` lets the event happen only at night (a day chance of 0)                                         |
 | `skyEvents[].height`                | no       | `[min, max]`, 1 to 256                             | `[32, 64]`        | Blocks above the player where a star appears, or above the ground where a meteor appears               |
 | `skyEvents[].sound`                 | no       | sound id                                           | none              | Sound played near the player when a star falls, or where a meteor strikes                              |
-| `skyEvents[].trail`                 | no       | particle name                                      | none              | Particle left along the fall, such as `fireworks_spark`                                                |
+| `skyEvents[].trail`                 | no       | particle name                                      | none              | Particle left along the fall, such as `fireworksSpark`                                                 |
 | `skyEvents[].graceDays`             | no       | whole number, 0 or more                            | `0`               | Meteors only. Days at the start of the world when no meteor falls                                      |
 | `skyEvents[].radius`                | no       | whole number, 0 to 100000                          | `128`             | Meteors only. Blocks from the player where the meteor may land                                         |
 | `skyEvents[].block`                 | no       | block id                                           | `minecraft:magma` | Meteors only. The block that falls                                                                     |

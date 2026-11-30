@@ -7826,7 +7826,7 @@ Dynamic Trees 的树苗始终交给 Dynamic Trees 处理。命中其中一个的
 {
   "skyEvents": [
     { "type": "star", "chance": 0.3, "per": "player_minute", "night": true, "item": "mypack:fallen_star",
-      "height": [32, 64], "sound": "mypack:star_fall", "trail": "fireworks_spark" },
+      "height": [32, 64], "sound": "mypack:star_fall", "trail": "fireworksSpark" },
     { "type": "meteor", "chance": { "day": 0.004, "night": 0.007 }, "graceDays": 10, "radius": 1000,
       "keepOff": { "chunks": 14, "ticks": 12000 }, "block": "minecraft:magma", "trail": "flame",
       "structures": [ { "template": "mypack:meteor_small", "weight": 3 }, { "template": "mypack:meteor_big", "weight": 1 } ],
@@ -7849,7 +7849,7 @@ Dynamic Trees 的树苗始终交给 Dynamic Trees 处理。命中其中一个的
 | `skyEvents[].night`                 | 否   | 布尔值                                              | `false`           | `true` 使该事件只在夜间发生（白天的几率为 0）                              |
 | `skyEvents[].height`                | 否   | `[min, max]`，1 到 256                              | `[32, 64]`        | 星星出现时位于玩家上方的方块数，或陨石出现时位于地面上方的方块数           |
 | `skyEvents[].sound`                 | 否   | 声音 id                                             | 无                | 星星坠落时在玩家附近播放，或陨石撞击时在其落点播放的声音                   |
-| `skyEvents[].trail`                 | 否   | 粒子名称                                            | 无                | 沿坠落路径留下的粒子，如 `fireworks_spark`                                 |
+| `skyEvents[].trail`                 | 否   | 粒子名称                                            | 无                | 沿坠落路径留下的粒子，如 `fireworksSpark`                                  |
 | `skyEvents[].graceDays`             | 否   | 整数，0 或更大                                      | `0`               | 仅陨石。世界开始时不会有陨石坠落的天数                                     |
 | `skyEvents[].radius`                | 否   | 整数，0 到 100000                                   | `128`             | 仅陨石。陨石可能落在距玩家多少个方块之内                                   |
 | `skyEvents[].block`                 | 否   | 方块 id                                             | `minecraft:magma` | 仅陨石。坠落的方块                                                         |

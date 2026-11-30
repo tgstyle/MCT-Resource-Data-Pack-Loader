@@ -7826,7 +7826,7 @@ Um jogador parado onde a luz está igual ou abaixo de `brightness` leva `damage`
 {
   "skyEvents": [
     { "type": "star", "chance": 0.3, "per": "player_minute", "night": true, "item": "mypack:fallen_star",
-      "height": [32, 64], "sound": "mypack:star_fall", "trail": "fireworks_spark" },
+      "height": [32, 64], "sound": "mypack:star_fall", "trail": "fireworksSpark" },
     { "type": "meteor", "chance": { "day": 0.004, "night": 0.007 }, "graceDays": 10, "radius": 1000,
       "keepOff": { "chunks": 14, "ticks": 12000 }, "block": "minecraft:magma", "trail": "flame",
       "structures": [ { "template": "mypack:meteor_small", "weight": 3 }, { "template": "mypack:meteor_big", "weight": 1 } ],
@@ -7849,7 +7849,7 @@ Um meteoro é um bloco que cai riscando o céu e atinge o chão: ele explode, de
 | `skyEvents[].night`                 | não         | booleano                                          | `false`           | `true` faz o evento acontecer só à noite (chance de dia igual a 0)                                    |
 | `skyEvents[].height`                | não         | `[min, max]`, 1 a 256                             | `[32, 64]`        | Blocos acima do jogador onde aparece uma estrela, ou acima do chão onde aparece um meteoro            |
 | `skyEvents[].sound`                 | não         | id de som                                         | nenhum            | Som tocado perto do jogador quando uma estrela cai, ou onde um meteoro atinge                         |
-| `skyEvents[].trail`                 | não         | nome de partícula                                 | nenhum            | Partícula deixada ao longo da queda, como `fireworks_spark`                                           |
+| `skyEvents[].trail`                 | não         | nome de partícula                                 | nenhum            | Partícula deixada ao longo da queda, como `fireworksSpark`                                            |
 | `skyEvents[].graceDays`             | não         | número inteiro, 0 ou mais                         | `0`               | Só meteoros. Dias no início do mundo em que nenhum meteoro cai                                        |
 | `skyEvents[].radius`                | não         | número inteiro, 0 a 100000                        | `128`             | Só meteoros. Blocos a partir do jogador onde o meteoro pode cair                                      |
 | `skyEvents[].block`                 | não         | id de bloco                                       | `minecraft:magma` | Só meteoros. O bloco que cai                                                                          |

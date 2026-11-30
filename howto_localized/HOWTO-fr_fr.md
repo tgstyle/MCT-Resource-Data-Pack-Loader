@@ -7826,7 +7826,7 @@ Un joueur qui se tient là où la lumière est égale ou inférieure à `brightn
 {
   "skyEvents": [
     { "type": "star", "chance": 0.3, "per": "player_minute", "night": true, "item": "mypack:fallen_star",
-      "height": [32, 64], "sound": "mypack:star_fall", "trail": "fireworks_spark" },
+      "height": [32, 64], "sound": "mypack:star_fall", "trail": "fireworksSpark" },
     { "type": "meteor", "chance": { "day": 0.004, "night": 0.007 }, "graceDays": 10, "radius": 1000,
       "keepOff": { "chunks": 14, "ticks": 12000 }, "block": "minecraft:magma", "trail": "flame",
       "structures": [ { "template": "mypack:meteor_small", "weight": 3 }, { "template": "mypack:meteor_big", "weight": 1 } ],
@@ -7849,7 +7849,7 @@ Un météore est un bloc qui fonce vers le sol et frappe : il explose, laisse un
 | `skyEvents[].night`                 | non    | booléen                                                                        | `false`           | `true` ne laisse l'événement se produire que la nuit (une chance de jour de 0)                                         |
 | `skyEvents[].height`                | non    | `[min, max]`, 1 à 256                                                          | `[32, 64]`        | Blocs au-dessus du joueur où apparaît une étoile, ou au-dessus du sol où apparaît un météore                           |
 | `skyEvents[].sound`                 | non    | identifiant de son                                                             | aucun             | Son joué près du joueur quand une étoile tombe, ou à l'endroit où un météore frappe                                    |
-| `skyEvents[].trail`                 | non    | nom de particule                                                               | aucun             | Particule laissée le long de la chute, comme `fireworks_spark`                                                         |
+| `skyEvents[].trail`                 | non    | nom de particule                                                               | aucun             | Particule laissée le long de la chute, comme `fireworksSpark`                                                          |
 | `skyEvents[].graceDays`             | non    | nombre entier, 0 ou plus                                                       | `0`               | Météores uniquement. Jours au début du monde où aucun météore ne tombe                                                 |
 | `skyEvents[].radius`                | non    | nombre entier, 0 à 100000                                                      | `128`             | Météores uniquement. Blocs à partir du joueur où le météore peut tomber                                                |
 | `skyEvents[].block`                 | non    | identifiant de bloc                                                            | `minecraft:magma` | Météores uniquement. Le bloc qui tombe                                                                                 |
