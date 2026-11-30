@@ -1,5 +1,7 @@
 package mctmods.resourcedatapackloader.common.recipes;
 
+import mctmods.resourcedatapackloader.common.pack.io.port.cross.CrossJson;
+import mctmods.resourcedatapackloader.common.pack.io.port.cross.CrossStacks;
 import mctmods.resourcedatapackloader.common.pack.loading.ContentRegistry;
 import mctmods.resourcedatapackloader.common.pack.loading.PackManager;
 import mctmods.resourcedatapackloader.common.stacks.ContentStacks;
@@ -12,27 +14,38 @@ import mctmods.resourcedatapackloader.core.util.json.Json;
 import mctmods.resourcedatapackloader.core.util.json.JsonTree;
 
 import com.google.gson.JsonObject;
+import com.google.gson.JsonPrimitive;
+import com.mojang.brigadier.exceptions.CommandSyntaxException;
+import com.mojang.serialization.JsonOps;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
 import javax.annotation.Nullable;
 import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.NbtOps;
+import net.minecraft.nbt.Tag;
+import net.minecraft.nbt.TagParser;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.Items;
 
 final class SwapEntry {
     static final List<String> FILE_KEYS = List.of("requires", "swaps", "remainder", "transfer", "recipes", "template", "edit", "scriptFile", "script", "types", "before_swaps");
-    private static final List<String> SWAP_KEYS = List.of("from", "to", "output", "recipes", "types", "paths");
+    private static final List<String> SWAP_KEYS = List.of("from", "to", "output", "recipes", "except", "types", "paths");
     private static final List<String> FROM_KEYS = List.of("names", "namespaces", "tags");
     private static final List<String> SCOPE_KEYS = List.of("names", "namespaces", "outputs", "regex", "inputs");
+    private static final String CUSTOM_DATA = "minecraft:custom_data";
     private static final PackGeneration GENERATION = new PackGeneration();
     private static final List<SwapEntry> ALL = new ArrayList<>();
     private final ItemSelection from = new ItemSelection("Recipe swap", "replaces");
     private final RecipeSelector scope = new RecipeSelector();
+    private final RecipeSelector except = new RecipeSelector();
+    @Nullable private JsonObject data;
     private final RecipeTypeFilter types = new RecipeTypeFilter();
     private final List<String> paths = new ArrayList<>();
     private final Identifier key;
@@ -87,6 +100,13 @@ final class SwapEntry {
         return ids;
     }
 
+    boolean excludes(Identifier id, JsonObject recipe, Map<Identifier, List<Identifier>> tags) {
+        if (except.isEmpty()) { return false; }
+        return except.matchesName(id) || except.matchesOutput(RecipeSwapJson.made(recipe), tags) || except.matchesInput(RecipeSwapJson.allInputs(recipe, tags), tags);
+    }
+
+    @Nullable JsonObject data() { return data; }
+
     private static void readFile(Identifier key, JsonObject json) {
         if (!ContentRegistry.available(Json.strings(json, "requires"), key)) { return; }
         if (!json.has("swaps") && (json.has("remainder") || json.has("transfer") || json.has("template") || json.has("edit") || json.has("script") || json.has("scriptFile"))) { return; }
@@ -110,7 +130,8 @@ final class SwapEntry {
         Json.unknownKeys(json.getAsJsonObject("from"), "from", FROM_KEYS);
         String target = Json.getString(json, "to", "");
         boolean tagged = target.startsWith("#");
-        Identifier id = tagged ? Registered.tagId(target) : itemId(key, target);
+        int brace = tagged ? -1 : target.indexOf('{');
+        Identifier id = tagged ? Registered.tagId(target) : itemId(key, brace < 0 ? target : target.substring(0, brace).trim());
         if (id == null) {
             if (tagged) { ContentLog.LOGGER.error("The to tag '{}' of a swap in {} is not a valid name, skipping it", target, key); }
             else { ContentLog.LOGGER.error("A swap in {} needs a valid to item, skipping it", key); }
@@ -137,8 +158,30 @@ final class SwapEntry {
             return null;
         }
         if (scoped) { entry.readScope(key, json.getAsJsonObject("recipes")); }
+        if (json.has("except") && !json.get("except").isJsonObject()) { ContentLog.LOGGER.error("A swap in {} has an except value that is not an object, ignoring it", key); }
+        else if (json.has("except")) {
+            Json.unknownKeys(json.getAsJsonObject("except"), "except", SCOPE_KEYS);
+            entry.except.read(key, json.getAsJsonObject("except"));
+        }
+        if (brace >= 0) { entry.data = data(key, id, target.substring(brace)); }
         entry.readTypes(key, json);
         return entry;
+    }
+
+    @Nullable private static JsonObject data(Identifier key, Identifier id, String written) {
+        try {
+            CompoundTag held = CrossStacks.up(id.toString(), TagParser.parseCompoundFully(written)).getCompoundOrEmpty(CrossJson.COMPONENTS);
+            JsonObject out = new JsonObject();
+            for (String name : held.keySet()) {
+                Tag value = Objects.requireNonNull(held.get(name));
+                out.add(name, CUSTOM_DATA.equals(name) ? new JsonPrimitive(value.toString()) : NbtOps.INSTANCE.convertTo(JsonOps.INSTANCE, value));
+            }
+            return out.isEmpty() ? null : out;
+        }
+        catch (CommandSyntaxException wrong) {
+            ContentLog.LOGGER.error("The item nbt '{}' in {} is not valid, so it is ignored: {}", written, key, wrong.getMessage());
+            return null;
+        }
     }
 
     @Nullable private static Identifier itemId(Identifier key, String target) {

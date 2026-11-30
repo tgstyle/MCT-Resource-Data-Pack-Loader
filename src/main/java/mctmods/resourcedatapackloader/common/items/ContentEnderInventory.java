@@ -25,10 +25,12 @@ public final class ContentEnderInventory implements WorldlyContainer {
     @Nullable private final UUID owner;
     private final NonNullList<ItemStack> items;
     private final int size;
+    @Nullable private final Container chest;
     @Nullable private final Container at;
     @Nullable private final ContainerDef def;
 
     private ContentEnderInventory() {
+        this.chest = null;
         this.store = null;
         this.owner = null;
         this.items = NonNullList.create();
@@ -40,10 +42,11 @@ public final class ContentEnderInventory implements WorldlyContainer {
     public ContentEnderInventory(Level level, @Nullable UUID owner, ContainerDef def, @Nullable Container at) {
         this.store = ContentEnderStore.get(Objects.requireNonNull(level.getServer()));
         this.owner = owner;
-        this.items = store.swept(owner);
+        this.chest = EnderChestList.chest(level, owner, def);
+        this.items = chest == null ? store.swept(owner) : EnderChestList.of(chest);
         this.size = Math.min(STORE, def.size());
         this.at = at;
-        this.def = def;
+        this.def = Objects.requireNonNull(def);
     }
 
     public static int[] every(int size) { return IntStream.range(0, size).toArray(); }
@@ -82,7 +85,10 @@ public final class ContentEnderInventory implements WorldlyContainer {
         setChanged();
     }
 
-    @Override public void setChanged() { if (store != null && owner != null) { store.changed(owner); } }
+    @Override public void setChanged() {
+        if (chest != null) { chest.setChanged(); }
+        else if (store != null && owner != null) { store.changed(owner); }
+    }
 
     @Override @Nonnull public int[] getSlotsForFace(@Nonnull Direction side) { return every(size); }
 

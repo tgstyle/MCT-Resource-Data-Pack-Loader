@@ -27,15 +27,19 @@ final class RecipeSwapJson {
     private static final String TAG = "tag";
     private static final String TYPE = "type";
     private static final String GROUP = "group";
+    private static final String COMPONENTS = "components";
+    private static final String CUSTOM_TYPE = "neoforge:ingredient_type";
     private final Set<Identifier> from;
     private final Identifier to;
+    @Nullable private final JsonObject data;
     private final boolean output;
     private final boolean tagged;
     private final Map<Identifier, List<Identifier>> tags;
     private Outcome outcome = new Outcome();
     private boolean forced;
 
-    RecipeSwapJson(Set<Identifier> from, Identifier to, boolean output, boolean tagged, Map<Identifier, List<Identifier>> tags) {
+    RecipeSwapJson(Set<Identifier> from, Identifier to, @Nullable JsonObject data, boolean output, boolean tagged, Map<Identifier, List<Identifier>> tags) {
+        this.data = data;
         this.from = from;
         this.to = to;
         this.output = output;
@@ -188,6 +192,10 @@ final class RecipeSwapJson {
             outcome.taggedResult = true;
             return value;
         }
+        if (data != null) {
+            outcome.typed = true;
+            return value;
+        }
         outcome.made = id;
         outcome.results++;
         return new JsonPrimitive(to.toString());
@@ -248,7 +256,7 @@ final class RecipeSwapJson {
             outcome.taggedResult = true;
             return slot;
         }
-        if (tagged && ID.equals(key)) {
+        if (tagged && ID.equals(key) || data != null && (!result || !ID.equals(key))) {
             outcome.typed = true;
             return slot;
         }
@@ -263,6 +271,7 @@ final class RecipeSwapJson {
             copy.addProperty(TAG, to.toString());
         }
         else { copy.addProperty(key, to.toString()); }
+        if (data != null) { copy.add(COMPONENTS, data.deepCopy()); }
         return copy;
     }
 
@@ -315,17 +324,39 @@ final class RecipeSwapJson {
         if (!hit) { return null; }
         if (kept.isEmpty()) {
             outcome.slots++;
-            return new JsonPrimitive(tagged ? "#" + to : to.toString());
+            return data == null ? new JsonPrimitive(tagged ? "#" + to : to.toString()) : special();
         }
         if (tagged) {
             outcome.typed = true;
             return null;
         }
         outcome.slots++;
-        kept.add(to);
+        if (data == null) { kept.add(to); }
         JsonArray array = new JsonArray();
         for (Identifier each : kept) { array.add(each.toString()); }
-        return array;
+        if (data == null) { return array; }
+        JsonArray children = new JsonArray();
+        children.add(array);
+        children.add(special());
+        JsonObject compound = new JsonObject();
+        compound.addProperty(CUSTOM_TYPE, "neoforge:compound");
+        compound.add("children", children);
+        return compound;
+    }
+
+    private JsonObject special() {
+        JsonObject entry = new JsonObject();
+        entry.addProperty(CUSTOM_TYPE, "neoforge:components");
+        entry.addProperty("items", to.toString());
+        if (data != null) { entry.add(COMPONENTS, data.deepCopy()); }
+        return entry;
+    }
+
+    @Nullable static Identifier made(JsonObject recipe) {
+        JsonElement held = recipe.get(RESULT);
+        if (held == null || !held.isJsonObject()) { return string(recipe, RESULT); }
+        String key = itemKey(held.getAsJsonObject());
+        return key == null ? null : string(held.getAsJsonObject(), key);
     }
 
     private static boolean writtenAsTag(JsonElement element) {
@@ -347,7 +378,13 @@ final class RecipeSwapJson {
                 outcome.taggedResult = true;
                 return;
             }
-            recipe.addProperty(RESULT, to.toString());
+            if (data == null) { recipe.addProperty(RESULT, to.toString()); }
+            else {
+                JsonObject special = new JsonObject();
+                special.addProperty(ID, to.toString());
+                special.add(COMPONENTS, data.deepCopy());
+                recipe.add(RESULT, special);
+            }
             outcome.made = id;
             outcome.results++;
         }
@@ -360,7 +397,8 @@ final class RecipeSwapJson {
                 return;
             }
             object.addProperty(ID, to.toString());
-            object.remove("components");
+            object.remove(COMPONENTS);
+            if (data != null) { object.add(COMPONENTS, data.deepCopy()); }
             outcome.made = id;
             outcome.results++;
         }

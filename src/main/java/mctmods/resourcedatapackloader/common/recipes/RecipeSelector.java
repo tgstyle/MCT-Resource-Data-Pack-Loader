@@ -115,6 +115,15 @@ final class RecipeSelector {
         return false;
     }
 
+    boolean matchesOutput(@Nullable Identifier id, Map<Identifier, List<Identifier>> tags) {
+        if (id == null) { return false; }
+        if (outputItems.contains(BuiltInRegistries.ITEM.getValue(id))) { return true; }
+        for (TagKey<Item> tag : outputTags) {
+            if (tags.getOrDefault(tag.location(), List.of()).contains(id)) { return true; }
+        }
+        return false;
+    }
+
     boolean matchesType(Recipe<?> recipe) { return !types.isEmpty() && types.contains(BuiltInRegistries.RECIPE_TYPE.getKey(recipe.getType())); }
 
     boolean matchesInput(Recipe<?> recipe) {

@@ -142,7 +142,7 @@ public final class RecipeSwaps {
             if (from.isEmpty()) { continue; }
             if (!indexed) { index(recipes, known); }
             Set<Identifier> targets = held == null ? Set.of(entry.to()) : Set.copyOf(held);
-            RecipeSwapJson walker = new RecipeSwapJson(from, entry.to(), entry.output(), entry.tagged(), known);
+            RecipeSwapJson walker = new RecipeSwapJson(from, entry.to(), entry.data(), entry.output(), entry.tagged(), known);
             for (Map.Entry<Identifier, JsonElement> each : recipes.entrySet()) { swap(entry, walker, targets, each, parse, known); }
         }
     }
@@ -172,6 +172,7 @@ public final class RecipeSwaps {
         if (id.getPath().startsWith("_") || !each.getValue().isJsonObject()) { return; }
         String type = type(each.getValue().getAsJsonObject());
         if (!inputScope(entry, id, each.getValue().getAsJsonObject(), tags) && !entry.foreign(type)) { return; }
+        if (entry.excludes(id, each.getValue().getAsJsonObject(), tags)) { return; }
         JsonObject copy = each.getValue().deepCopy().getAsJsonObject();
         RecipeSwapJson.Outcome found = entry.foreign(type) ? walker.rewriteForeign(copy, entry.paths()) : walker.rewrite(copy);
         for (String path : found.missing) { ContentLog.LOGGER.debug("Recipe {} has no {} for the swap in {}, leaving that path", id, path, entry.key()); }
