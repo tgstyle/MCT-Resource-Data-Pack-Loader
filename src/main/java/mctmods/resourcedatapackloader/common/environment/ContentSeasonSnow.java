@@ -17,6 +17,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.LevelReader;
+import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.IceBlock;
 import net.minecraft.world.level.block.SnowLayerBlock;
@@ -115,9 +116,14 @@ public final class ContentSeasonSnow {
         if (!meltAt(level, top, snow)) { meltAt(level, top.below(), snow); }
     }
 
+    private static boolean warm(ServerLevel level, BlockPos pos) {
+        Biome biome = level.getBiome(pos).value();
+        return biome.warmEnoughToRain(pos) && ContentWeather.chilled(level, pos, biome, Biome.Precipitation.RAIN) == Biome.Precipitation.RAIN;
+    }
+
     private static boolean meltAt(ServerLevel level, BlockPos pos, SnowRuleDef snow) {
         BlockState state = level.getBlockState(pos);
-        if (!snow.meltBlocks().contains(BuiltInRegistries.BLOCK.getKey(state.getBlock()))) { return false; }
+        if (!snow.meltBlocks().contains(BuiltInRegistries.BLOCK.getKey(state.getBlock())) || snow.meltWarm() && !warm(level, pos)) { return false; }
         if (state.hasProperty(SnowLayerBlock.LAYERS) && state.getValue(SnowLayerBlock.LAYERS) > 1) { level.setBlockAndUpdate(pos, state.setValue(SnowLayerBlock.LAYERS, state.getValue(SnowLayerBlock.LAYERS) - 1)); }
         else if (state.getBlock() instanceof IceBlock && !level.dimensionType().ultraWarm()) {
             level.setBlockAndUpdate(pos, Blocks.WATER.defaultBlockState());
