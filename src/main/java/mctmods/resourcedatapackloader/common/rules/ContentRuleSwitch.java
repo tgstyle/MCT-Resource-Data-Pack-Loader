@@ -192,6 +192,7 @@ public final class ContentRuleSwitch {
         int freeze = SnowRuleDef.NONE.freeze();
         boolean whenDry = SnowRuleDef.NONE.whenDry();
         boolean melt = SnowRuleDef.NONE.melt();
+        boolean meltWarm = SnowRuleDef.NONE.meltWarm();
         float meltChance = SnowRuleDef.NONE.meltChance();
         Set<ResourceLocation> meltBlocks = SnowRuleDef.NONE.meltBlocks();
         for (Map.Entry<String, JsonElement> entry : element.getAsJsonObject().entrySet()) {
@@ -203,7 +204,11 @@ public final class ContentRuleSwitch {
                     Boolean held = flag(owner, "rules.snow.whenDry", value);
                     if (held != null) { whenDry = held; }
                 }
-                case "melt" -> melt = named(owner, "rules.snow.melt", value, SnowRuleDef.THAWS, "never or always", 0) == 1;
+                case "melt" -> {
+                    int thaw = named(owner, "rules.snow.melt", value, SnowRuleDef.THAWS, "one of never, always or warm", 0);
+                    melt = thaw > 0;
+                    meltWarm = thaw == SnowRuleDef.WARM;
+                }
                 case "meltChance" -> meltChance = meltChance(owner, value);
                 case "meltBlocks" -> meltBlocks = meltBlocks(owner, value);
                 case "meltArea" -> meltLoaded = named(owner, "rules.snow.meltArea", value, SnowRuleDef.AREAS, "players or loaded", 0) == SnowRuleDef.LOADED;
@@ -211,7 +216,7 @@ public final class ContentRuleSwitch {
                 default -> ContentLog.LOGGER.error("{} gives rules.snow.{}, which is not a snow key, ignoring it", owner, entry.getKey());
             }
         }
-        return new SnowRuleDef(place, freeze, whenDry, melt, meltChance, meltBlocks, meltLoaded, chill);
+        return new SnowRuleDef(place, freeze, whenDry, melt, meltWarm, meltChance, meltBlocks, meltLoaded, chill);
     }
 
     private static int named(String owner, String key, JsonElement value, List<String> names, String expected, int fallback) {
