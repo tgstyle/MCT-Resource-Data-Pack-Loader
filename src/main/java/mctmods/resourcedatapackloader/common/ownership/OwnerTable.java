@@ -214,6 +214,18 @@ public final class OwnerTable extends WorldSavedData {
         if (changed) { markDirty(); }
     }
 
+    public static void clearAll(@Nullable MinecraftServer server) {
+        OwnerTable table = get(server);
+        if (table != null) { table.clear(); }
+    }
+
+    private void clear() {
+        records.clear();
+        liveByKey.clear();
+        sweep = new NBTTagCompound();
+        markDirty();
+    }
+
     public NBTTagCompound sweepCursor() { return sweep.copy(); }
 
     public void setSweepCursor(NBTTagCompound cursor) {

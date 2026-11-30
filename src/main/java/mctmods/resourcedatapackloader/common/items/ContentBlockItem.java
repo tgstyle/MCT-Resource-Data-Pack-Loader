@@ -9,9 +9,14 @@ import mctmods.resourcedatapackloader.core.util.text.Lang;
 
 import javax.annotation.Nonnull;
 import net.minecraft.block.Block;
+import net.minecraft.block.state.IBlockState;
+import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.item.EnumRarity;
 import net.minecraft.item.ItemBlock;
 import net.minecraft.item.ItemStack;
+import net.minecraft.util.EnumFacing;
+import net.minecraft.util.math.BlockPos;
+import net.minecraft.world.World;
 
 @SuppressWarnings("deprecation") public class ContentBlockItem extends ItemBlock {
     private final BlockDef def;
@@ -33,6 +38,12 @@ import net.minecraft.item.ItemStack;
     @Override @Nonnull public EnumRarity getRarity(@Nonnull ItemStack stack) { return def.at(stack.getMetadata()).rarity; }
 
     @Override public int getItemStackLimit(@Nonnull ItemStack stack) { return ContentContainerBlock.holdsKept(stack) ? 1 : def.at(stack.getMetadata()).maxSize; }
+
+    @Override public boolean placeBlockAt(@Nonnull ItemStack stack, @Nonnull EntityPlayer player, @Nonnull World world, @Nonnull BlockPos pos, @Nonnull EnumFacing side, float hitX, float hitY, float hitZ, @Nonnull IBlockState newState) {
+        if (!super.placeBlockAt(stack, player, world, pos, side, hitX, hitY, hitZ, newState)) { return false; }
+        if (block instanceof ContentContainerBlock) { ((ContentContainerBlock) block).placedOn(world, pos, side); }
+        return true;
+    }
 
     @Override public int getMetadata(int damage) { return damage; }
 }

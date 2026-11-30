@@ -58,7 +58,8 @@ final class GameCommand {
 
     static void run(MinecraftServer server, ICommandSender sender, String[] args) throws CommandException {
         if (args.length < 2 || !ROLLS.contains(args[1])) { throw refused(sender, "usage"); }
-        if (!sender.canUseCommand(level(sub(args)), CommandShared.NAME)) { throw refused(sender, "notallowed"); }
+        int needed = level(sub(args));
+        if (needed > 0 && !sender.canUseCommand(needed, CommandShared.NAME)) { throw refused(sender, "notallowed"); }
         if ("pass".equals(args[1])) {
             String refusal = ContentTurns.pass(server, sender);
             if (refusal != null) { throw refused(sender, refusal); }
@@ -144,7 +145,7 @@ final class GameCommand {
         if (args.length == 2) {
             List<String> open = new ArrayList<>();
             for (String roll : ROLLS) {
-                if (sender.canUseCommand(lowestOf(roll), CommandShared.NAME)) { open.add(roll); }
+                if (lowestOf(roll) <= 0 || sender.canUseCommand(lowestOf(roll), CommandShared.NAME)) { open.add(roll); }
             }
             return CommandBase.getListOfStringsMatchingLastWord(args, open);
         }

@@ -16,6 +16,7 @@ import mctmods.resourcedatapackloader.common.worldgen.structure.dungeon.plan.Pla
 import mctmods.resourcedatapackloader.common.worldgen.structure.dungeon.plan.PlanRecords.Entrance;
 import mctmods.resourcedatapackloader.common.worldgen.structure.dungeon.plan.PlanRecords.Feature;
 import mctmods.resourcedatapackloader.common.worldgen.structure.dungeon.plan.PlanRecords.Shaft;
+import mctmods.resourcedatapackloader.core.util.ContentLog;
 import mctmods.resourcedatapackloader.core.util.Registries;
 import mctmods.resourcedatapackloader.core.util.math.MathUtil;
 
@@ -26,6 +27,8 @@ import java.util.HashMap;
 import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
 import javax.annotation.Nullable;
 import net.minecraft.block.Block;
 import net.minecraft.block.BlockStoneSlab;
@@ -187,6 +190,7 @@ public final class DungeonShapes {
         for (Feature f : room.features) {
             feature(f, x, y, z, palette, hit);
         }
+        if (palette.swampy) { flood(plan, bucket, room, x, y, z, palette, slot, hit); }
     }
 
     private static void box(Room room, int x, int y, int z, Palette.Kit palette, int slot, Hit hit) {
@@ -194,6 +198,13 @@ public final class DungeonShapes {
         boolean inside = x >= room.x0 && x <= room.x1 && z >= room.z0 && z <= room.z1 && y >= room.y0 && y <= room.y1;
         if (inside) { hit.offer(RANK_AIR, palette.state(Palette.AIR, 0)); }
         else { hit.offer(RANK_SHELL, palette.state(surface(y, room.y0, room.y1), slot)); }
+    }
+
+    private static void flood(DungeonPlan plan, DungeonPlan.Bucket bucket, Room room, int x, int y, int z, Palette.Kit palette, int slot, Hit hit) {
+        boolean liquidRow = y == room.y0 - 1;
+        if (!liquidRow && y != room.y0 - 2) { return; }
+        if (isCave(room, room.features) || room.entrance || room.boss || pitRect(room) != null || !room.contains(x, z) || solidShape(room, x, z) || kept(plan, bucket, room, x, z)) { return; }
+        hit.offer(liquidRow ? RANK_LIQUID : RANK_SHELL, palette.state(liquidRow ? Palette.LIQUID : Palette.FLOORS, slot));
     }
 
     private static void shape(DungeonPlan plan, DungeonPlan.Bucket bucket, Room room, int x, int y, int z, Palette.Kit palette, int slot, Hit hit) {
@@ -436,6 +447,7 @@ public final class DungeonShapes {
         public static final String STAIRS = "stairs";
         public static final String SLABS = "slabs";
         public static final IBlockState DEFAULT_SLAB = Blocks.STONE_SLAB.getDefaultState().withProperty(BlockStoneSlab.VARIANT, BlockStoneSlab.EnumType.SMOOTHBRICK);
+        private static final Set<String> MISSING = ConcurrentHashMap.newKeySet();
         public static final String AIR = "air";
         private static final int SLOTS = VARIANT_SLOTS + 1;
         private final Map<Object, Kit> owners = new IdentityHashMap<>();
@@ -473,9 +485,11 @@ public final class DungeonShapes {
         }
 
         public static final class Kit {
+            public final boolean swampy;
             private final Map<String, IBlockState[]> states = new HashMap<>();
 
             private Kit(@Nullable DungeonThemeDef theme, long seed) {
+                this.swampy = theme != null && theme.isSwampy();
                 IBlockState[] walls = resolve(theme, WALLS, seed, filled(Blocks.STONE.getDefaultState()));
                 states.put(WALLS, walls);
                 for (String family : Arrays.asList(FLOORS, CEILINGS, PILLARS, FENCING, CAVE)) {
@@ -501,7 +515,10 @@ public final class DungeonShapes {
             List<IBlockState> found = new ArrayList<>();
             for (BlockWeightDef entry : theme.blocks.getOrDefault(family, Collections.emptyList())) {
                 Block block = Registries.find(ForgeRegistries.BLOCKS, entry.block);
-                if (block == null) { continue; }
+                if (block == null) {
+                    ContentLog.LOGGER.errorOnce(MISSING, theme.key + ">" + entry.block, "Dungeon theme {} family '{}' names block {}, which nothing registers, so it is left out and the family falls back", theme.key, family, entry.block);
+                    continue;
+                }
                 found.add(ContentStates.of(block, entry.meta, entry.properties, theme.key));
                 if (weights != null) { weights.add(entry.weight); }
             }

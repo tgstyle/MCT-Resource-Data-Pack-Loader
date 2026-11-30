@@ -2,13 +2,19 @@ package mctmods.resourcedatapackloader.common.entities;
 
 import mctmods.resourcedatapackloader.ResourceDataPackLoader;
 import mctmods.resourcedatapackloader.common.carry.ContentCarry;
+import mctmods.resourcedatapackloader.common.entities.orders.ContentOrders;
+import mctmods.resourcedatapackloader.common.gui.ContainerPack;
 import mctmods.resourcedatapackloader.common.gui.PackGuiHandler;
+import mctmods.resourcedatapackloader.common.ownership.claims.ClaimProtection;
 import mctmods.resourcedatapackloader.common.pack.definitions.containers.FilterDef;
 import mctmods.resourcedatapackloader.common.pack.definitions.containers.StorageDef;
 import mctmods.resourcedatapackloader.common.pack.definitions.entities.EntityVariantDef;
+import mctmods.resourcedatapackloader.common.zones.ZoneGuard;
+import mctmods.resourcedatapackloader.common.util.ContentDisabled;
 import mctmods.resourcedatapackloader.core.util.math.MathUtil;
 
 import com.google.common.collect.MapMaker;
+import java.lang.ref.WeakReference;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -30,6 +36,7 @@ import net.minecraft.util.EnumFacing;
 import net.minecraft.util.EnumHand;
 import net.minecraft.util.ResourceLocation;
 import net.minecraft.util.math.MathHelper;
+import net.minecraft.util.text.TextComponentTranslation;
 import net.minecraftforge.common.capabilities.Capability;
 import net.minecraftforge.common.capabilities.ICapabilitySerializable;
 import net.minecraftforge.energy.CapabilityEnergy;
@@ -53,6 +60,7 @@ import net.minecraftforge.items.ItemStackHandler;
 public final class EntityStorage implements ICapabilitySerializable<NBTTagCompound> {
     private static final ResourceLocation KEY = ResourceDataPackLoader.id("storage");
     private static final String ITEMS = "Items";
+    private static final String NOT_OWNER = "rdpl.storage.not_owner";
     private static final String FLUID = "Fluid";
     private static final String ENERGY = "Energy";
     private static final UUID SLOWED = UUID.fromString("5c3f1a2e-8d47-4b61-9f0a-2e7d6c1b8a94");
@@ -67,8 +75,8 @@ public final class EntityStorage implements ICapabilitySerializable<NBTTagCompou
     private final int energyUse;
     private final StorageDef.Dry runsDry;
 
-    private EntityStorage(StorageDef def) {
-        this.items = def.slots() > 0 ? new Items(def.slots(), def.items) : null;
+    private EntityStorage(StorageDef def, Entity entity) {
+        this.items = def.slots() > 0 ? new Items(def.slots(), def.items, entity, def.nesting) : null;
         this.tank = def.fluidCapacity > 0 ? new Tank(def.fluidCapacity, def.fluids) : null;
         this.energy = def.energyCapacity > 0 ? new Energy(def.energyCapacity, def.energyTransfer) : null;
         this.buckets = def.buckets;
@@ -143,7 +151,7 @@ public final class EntityStorage implements ICapabilitySerializable<NBTTagCompou
     @SubscribeEvent public static void onAttach(AttachCapabilitiesEvent<Entity> event) {
         StorageDef def = def(event.getObject());
         if (def == null) { return; }
-        EntityStorage storage = new EntityStorage(def);
+        EntityStorage storage = new EntityStorage(def, event.getObject());
         HELD.put(event.getObject(), storage);
         event.addCapability(KEY, storage);
     }
@@ -179,8 +187,20 @@ public final class EntityStorage implements ICapabilitySerializable<NBTTagCompou
     }
 
     @SubscribeEvent public static void onInteract(PlayerInteractEvent.EntityInteract event) {
-        if (event.getHand() != EnumHand.MAIN_HAND || def(event.getTarget()) == null) { return; }
+        StorageDef def = def(event.getTarget());
+        if (event.getHand() != EnumHand.MAIN_HAND || def == null) { return; }
         if (event.getEntityPlayer().isSneaking() && event.getEntityPlayer().getHeldItemMainhand().isEmpty() && ContentCarry.listsMob(event.getTarget())) { return; }
+        if (!event.getWorld().isRemote && (ClaimProtection.refusesStorage(event.getEntityPlayer(), event.getTarget()) || ZoneGuard.refusesOpening(event.getEntityPlayer(), event.getTarget()))) {
+            event.setCanceled(true);
+            event.setCancellationResult(EnumActionResult.FAIL);
+            return;
+        }
+        if (!event.getWorld().isRemote && def.ownerOnly && ContentOrders.boundToOther(event.getTarget(), event.getEntityPlayer())) {
+            event.getEntityPlayer().sendStatusMessage(new TextComponentTranslation(NOT_OWNER), true);
+            event.setCanceled(true);
+            event.setCancellationResult(EnumActionResult.FAIL);
+            return;
+        }
         if (!event.getEntityPlayer().isSneaking()) {
             if (poured(event)) {
                 event.setCanceled(true);
@@ -216,16 +236,23 @@ public final class EntityStorage implements ICapabilitySerializable<NBTTagCompou
     private static final class Items extends ItemStackHandler {
         private final int slots;
         private final FilterDef filter;
+        private final WeakReference<Entity> owner;
+        private final boolean nesting;
 
-        private Items(int slots, FilterDef filter) {
+        private Items(int slots, FilterDef filter, Entity owner, boolean nesting) {
             super(slots);
             this.slots = slots;
             this.filter = filter;
+            this.owner = new WeakReference<>(owner);
+            this.nesting = nesting;
         }
 
         @Override public void setSize(int size) { super.setSize(slots); }
 
         @Override @Nonnull public ItemStack insertItem(int slot, @Nonnull ItemStack stack, boolean simulate) {
+            Entity holder = owner.get();
+            if (holder != null && ContentDisabled.disabled(stack, holder.world)) { return stack; }
+            if (!nesting && !ContainerPack.storable(stack)) { return stack; }
             int room = filter.room(stack, stacks);
             if (room >= stack.getCount()) { return super.insertItem(slot, stack, simulate); }
             if (room <= 0) { return stack; }

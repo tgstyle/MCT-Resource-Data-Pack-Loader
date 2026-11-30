@@ -125,8 +125,8 @@ public final class WorkOrder {
 
     private boolean still(World world, BlockPos pos) {
         if (!world.isBlockLoaded(pos)) { return false; }
-        if (def.job != OrderDef.Job.HAUL) { return OrderItems.wanted(def, world, pos, world.getBlockState(pos)); }
-        return OrderItems.handler(world, pos) != null;
+        if (def.job != OrderDef.Job.HAUL) { return OrderItems.wanted(this, world, pos, world.getBlockState(pos)); }
+        return OrderItems.handler(world, pos) != null && OrderClaims.allows(this, world, pos, world.getBlockState(pos));
     }
 
     int fill(World world, int budget) {
@@ -154,7 +154,7 @@ public final class WorkOrder {
             used++;
             at.setPos(chest.getX() - radius + index % side, high - index / (side * side), chest.getZ() - radius + index / side % side);
             if (!world.isBlockLoaded(at)) { continue; }
-            if (OrderItems.wanted(def, world, at, world.getBlockState(at)) && !queue.contains(at)) { queue.addLast(at.toImmutable()); }
+            if (OrderItems.wanted(this, world, at, world.getBlockState(at)) && !queue.contains(at)) { queue.addLast(at.toImmutable()); }
         }
         return used;
     }
@@ -170,7 +170,7 @@ public final class WorkOrder {
             BlockPos pos = tile.getPos();
             if (beyond(pos, radius) || ContentOrders.isOrderChest(world, pos) || queue.contains(pos)) { return true; }
             IItemHandler items = OrderItems.handler(world, pos);
-            if (items != null && holds(items, wants)) { queue.addLast(pos); }
+            if (items != null && OrderClaims.allows(this, world, pos, world.getBlockState(pos)) && holds(items, wants)) { queue.addLast(pos); }
             return true;
         });
     }

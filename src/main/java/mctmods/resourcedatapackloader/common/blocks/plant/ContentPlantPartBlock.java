@@ -4,11 +4,14 @@ import mctmods.resourcedatapackloader.common.blocks.BlockVariants;
 import mctmods.resourcedatapackloader.common.blocks.ContentSetup;
 import mctmods.resourcedatapackloader.common.blocks.IContentBlock;
 import mctmods.resourcedatapackloader.common.pack.definitions.blocks.BlockDef;
+import mctmods.resourcedatapackloader.common.util.block.EnchantPower;
+import mctmods.resourcedatapackloader.common.pack.definitions.blocks.GrowthDef;
 import mctmods.resourcedatapackloader.common.pack.definitions.blocks.TallDef;
 import mctmods.resourcedatapackloader.common.types.PropertyVariant;
 import mctmods.resourcedatapackloader.common.util.plant.CropStacks;
 import mctmods.resourcedatapackloader.common.util.plant.TallPlants;
 import mctmods.resourcedatapackloader.common.util.world.BlockFlags;
+import mctmods.resourcedatapackloader.common.util.world.BlockEffects;
 import mctmods.resourcedatapackloader.common.util.world.BlockSupport;
 
 import java.util.Random;
@@ -61,6 +64,13 @@ import net.minecraftforge.fml.relauncher.SideOnly;
 
     @Override public BlockDef getDef() { return def; }
 
+    @Override public float getEnchantPowerBonus(@Nonnull World world, @Nonnull BlockPos pos) { return EnchantPower.of(getDef()); }
+
+    @Override @SideOnly(Side.CLIENT) public void randomDisplayTick(@Nonnull IBlockState state, @Nonnull World world, @Nonnull BlockPos pos, @Nonnull Random rand) {
+        super.randomDisplayTick(state, world, pos, rand);
+        BlockEffects.display(state, world, pos, rand);
+    }
+
     @Override @Nullable public ItemBlock createItem() { return null; }
 
     @Override @SideOnly(Side.CLIENT) @Nonnull public BlockRenderLayer getRenderLayer() { return def.renderLayer; }
@@ -96,7 +106,7 @@ import net.minecraftforge.fml.relauncher.SideOnly;
     @Override public void getDrops(@Nonnull NonNullList<ItemStack> drops, @Nonnull IBlockAccess world, @Nonnull BlockPos pos, @Nonnull IBlockState state, int fortune) {
         TallDef tall = def.tall;
         if (variant != null || tall == null || !TallDef.FROM_ALL.equals(tall.produceFrom)) { return; }
-        if (state.getValue(BlockCrops.AGE) >= def.cropMaxAge) { drops.add(stacks.crop()); }
+        if (state.getValue(BlockCrops.AGE) >= def.cropMaxAge) { stacks.addCrop(drops, GrowthDef.orBush(def).produce, world instanceof World ? ((World) world).rand : BlockCrops.RANDOM); }
     }
 
     @Override public boolean removedByPlayer(@Nonnull IBlockState state, @Nonnull World world, @Nonnull BlockPos pos, @Nonnull EntityPlayer player, boolean willHarvest) {

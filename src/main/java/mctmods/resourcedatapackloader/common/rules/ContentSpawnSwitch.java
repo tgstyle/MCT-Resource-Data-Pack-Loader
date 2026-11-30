@@ -29,6 +29,8 @@ import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
 
 public final class ContentSpawnSwitch {
     private static final String WEIGHTS = "weights";
+    private static final String MIN_DISTANCE = "minDistance";
+    private static final float FARTHEST = 128.0F;
     static final List<String> RATES = Arrays.asList("surfaceDayMonsterRate", "surfaceNightMonsterRate", "undergroundDayMonsterRate", "undergroundNightMonsterRate");
     static final List<String> CAPS = Arrays.asList("monsterCap", "creatureCap", "ambientCap", "waterCreatureCap");
     private static final int VANILLA_DIV = 289;
@@ -48,11 +50,12 @@ public final class ContentSpawnSwitch {
 
     @Nullable public static SpawnSwitchDef parse(String owner, @Nullable JsonElement element) {
         if (element == null) { return null; }
-        JsonObject json = Json.object(owner, "spawning", element, "an object of rate, cap and weights keys");
+        JsonObject json = Json.object(owner, "spawning", element, "an object of rate, cap, weights and minDistance keys");
         if (json == null) { return null; }
         float[] rates = SpawnSwitchDef.filled(-1.0F);
         int[] caps = SpawnSwitchDef.filled(-1);
         Map<String, Float> weights = new LinkedHashMap<>();
+        float minDistance = -1.0F;
         for (Map.Entry<String, JsonElement> entry : json.entrySet()) {
             String key = entry.getKey();
             int rate = RATES.indexOf(key);
@@ -66,9 +69,13 @@ public final class ContentSpawnSwitch {
                 if (value != null) { caps[cap] = value.intValue(); }
             }
             else if (WEIGHTS.equals(key)) { weigh(owner, entry.getValue(), weights); }
+            else if (MIN_DISTANCE.equals(key)) {
+                Float value = Json.within(owner, "spawning." + key, entry.getValue(), false, 0.0F, FARTHEST);
+                if (value != null) { minDistance = value; }
+            }
             else { ContentLog.LOGGER.error("{} gives spawning.{}, which is not a spawning key, ignoring it", owner, key); }
         }
-        return new SpawnSwitchDef(owner, rates, caps, weights);
+        return new SpawnSwitchDef(owner, rates, caps, weights, minDistance);
     }
 
     private static void weigh(String owner, JsonElement value, Map<String, Float> into) {
@@ -100,6 +107,11 @@ public final class ContentSpawnSwitch {
     public static float rate(World world, BlockPos pos, boolean sky, boolean day) {
         SpawnSwitchDef def = at(world, pos);
         return def == null ? -1.0F : def.rate(sky, day);
+    }
+
+    public static double minDistance(World world, BlockPos pos, double vanilla) {
+        SpawnSwitchDef def = at(world, pos);
+        return def == null || def.minDistance < 0.0F ? vanilla : def.minDistance;
     }
 
     public static int ceiling(int dimension, EnumCreatureType type) {

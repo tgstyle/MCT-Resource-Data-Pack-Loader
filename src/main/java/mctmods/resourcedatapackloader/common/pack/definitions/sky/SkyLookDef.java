@@ -6,6 +6,9 @@ import javax.annotation.Nullable;
 
 public final class SkyLookDef {
     public static final int UNSET = -1;
+    public static final int MULTIPLY = 0;
+    public static final int OVERLAY = 1;
+    public static final int ABSOLUTE = 2;
     public final boolean sampleFog;
     public final float fogDensity;
     public final float fogGroundWeight;
@@ -39,8 +42,10 @@ public final class SkyLookDef {
     public final int foliageTint;
     public final int birchTint;
     public final int nightVisionColor;
+    public final int tintMode;
+    public final boolean nightVisionFog;
 
-    public SkyLookDef(boolean sampleFog, float fogDensity, float fogGroundWeight, int lightSkyColor, int lightBlockColor, float skyFactor, float cloudSpeed, List<CloudLayer> cloudLayers, float sunBrightness, float moonBrightness, @Nullable Heat heat, int snowColor, int waterFogColor, int lavaFogColor, int starColor, float starTwinkle, int lightningColor, @Nullable Skybox skybox, @Nullable Aurora aurora, boolean rainbow, int sunColor, int sunAuraColor, float sunAuraSize, float sunAuraHorizon, int sunLineCount, float sunLineStart, float sunLineLength, float sunLineWidth, int sunLineColor, int grassTint, int foliageTint, int birchTint, int nightVisionColor) {
+    public SkyLookDef(boolean sampleFog, float fogDensity, float fogGroundWeight, int lightSkyColor, int lightBlockColor, float skyFactor, float cloudSpeed, List<CloudLayer> cloudLayers, float sunBrightness, float moonBrightness, @Nullable Heat heat, int snowColor, int waterFogColor, int lavaFogColor, int starColor, float starTwinkle, int lightningColor, @Nullable Skybox skybox, @Nullable Aurora aurora, boolean rainbow, int sunColor, int sunAuraColor, float sunAuraSize, float sunAuraHorizon, int sunLineCount, float sunLineStart, float sunLineLength, float sunLineWidth, int sunLineColor, int grassTint, int foliageTint, int birchTint, int nightVisionColor, int tintMode, boolean nightVisionFog) {
         this.sampleFog = sampleFog;
         this.fogDensity = fogDensity;
         this.fogGroundWeight = fogGroundWeight;
@@ -74,6 +79,8 @@ public final class SkyLookDef {
         this.foliageTint = foliageTint;
         this.birchTint = birchTint;
         this.nightVisionColor = nightVisionColor;
+        this.tintMode = tintMode;
+        this.nightVisionFog = nightVisionFog;
     }
 
     public boolean tintsPlants() { return grassTint != UNSET || foliageTint != UNSET || birchTint != UNSET; }

@@ -77,8 +77,19 @@ public final class BaublesPouch {
         return -1;
     }
 
+    public static int slots(EntityPlayer player) { return BaublesApi.getBaublesHandler(player).getSlots(); }
+
+    public static void setWorn(EntityPlayer player, int slot, ItemStack stack) { BaublesApi.getBaublesHandler(player).setStackInSlot(slot, stack); }
+
     @Nonnull public static ItemStack worn(EntityPlayer player, int slot) {
         IBaublesItemHandler held = BaublesApi.getBaublesHandler(player);
         return slot >= 0 && slot < held.getSlots() ? held.getStackInSlot(slot) : ItemStack.EMPTY;
+    }
+
+    @Nonnull public static ItemStack backStack(EntityPlayer player) {
+        for (ItemStack stack : wornStacks(player)) {
+            if (stack.getItem() instanceof ContentContainerItem && ((ContentContainerItem) stack.getItem()).holds(stack).carry.wornModel) { return stack; }
+        }
+        return ItemStack.EMPTY;
     }
 }

@@ -1,6 +1,7 @@
 package mctmods.resourcedatapackloader.common.pack.loading.parsers;
 
 import mctmods.resourcedatapackloader.common.entities.behavior.ContentRanks;
+import mctmods.resourcedatapackloader.common.entities.behavior.MobStats;
 import mctmods.resourcedatapackloader.common.pack.definitions.entities.DownDef;
 import mctmods.resourcedatapackloader.common.pack.definitions.games.DiceDef;
 import mctmods.resourcedatapackloader.common.pack.definitions.games.RoundResetDef;
@@ -10,11 +11,13 @@ import mctmods.resourcedatapackloader.common.pack.definitions.games.TurnsDef;
 import mctmods.resourcedatapackloader.common.pack.definitions.items.ItemGiveDef;
 import mctmods.resourcedatapackloader.common.pack.definitions.villages.BaseDef;
 import mctmods.resourcedatapackloader.common.pack.definitions.villages.RaidDef;
+import mctmods.resourcedatapackloader.common.pack.loading.ContentRegistry;
 import mctmods.resourcedatapackloader.common.raids.RaidTarget;
 import mctmods.resourcedatapackloader.common.types.ContentTypes;
 import mctmods.resourcedatapackloader.common.util.messages.BossBars;
 import mctmods.resourcedatapackloader.core.config.Settings;
 import mctmods.resourcedatapackloader.core.util.ContentLog;
+import mctmods.resourcedatapackloader.core.util.IdNames;
 import mctmods.resourcedatapackloader.core.util.json.Json;
 
 import com.google.gson.JsonElement;
@@ -51,21 +54,21 @@ public final class ContentParserGames {
 
     private static final List<String> SCORE_KEYS = Collections.unmodifiableList(Arrays.asList("name", "displayName", "criterion", "display", "render", "teamTotals", "individuals", "carries", "awardsTo", "tiebreak", "results", "points", "ends", "opens", "reset", "turns", BossBars.KEY));
     private static final List<String> RESULTS_KEYS = Collections.unmodifiableList(Arrays.asList("card", "title", "icon", "image", "background", "seconds"));
-    private static final List<String> POINTS_KEYS = Collections.unmodifiableList(Arrays.asList("kill", "death", "revive", "ownKill", "raid", "order"));
-    private static final List<String> ENDS_KEYS = Collections.unmodifiableList(Arrays.asList("atScore", "afterMinutes", "afterRounds", "resets", "intermissionSeconds", "locksTeams", "intermissionSays", "startsSays", "lastStanding", "outSays"));
+    private static final List<String> POINTS_KEYS = Collections.unmodifiableList(Arrays.asList("kill", "death", "revive", "ownKill", "raid", "order", "dimensions"));
+    private static final List<String> ENDS_KEYS = Collections.unmodifiableList(Arrays.asList("atScore", "watchesBoard", "afterMinutes", "afterRounds", "resets", "intermissionSeconds", "locksTeams", "intermissionSays", "startsSays", "lastStanding", "outSays"));
     private static final List<String> OPENS_KEYS = Collections.unmodifiableList(Arrays.asList("by", "says", "leaderSays", "lobby", "lobbyJoins", "joinsSays"));
     private static final List<String> RESET_KEYS = Collections.unmodifiableList(Arrays.asList("lead", "players", "teams", "passPercent", "voteSeconds", "cooldownSeconds", "leadSays", "voteSays", "tallySays", "passSays", "failSays"));
-    private static final List<String> TURNS_KEYS = Collections.unmodifiableList(Arrays.asList("order", "seconds", "gapSeconds", "held", "endsAtScore", "cycles", "mobTags", "mobTypes"));
-    private static final List<String> RAID_KEYS = Collections.unmodifiableList(Arrays.asList("omen", "name", "color", "waves", "waveDelay", "spawnDistance", "reach", "timeout", "sound", "wins", "loses", "bell", "points", "loot", "anywhere", "target", "base", BossBars.KEY));
+    private static final List<String> TURNS_KEYS = Collections.unmodifiableList(Arrays.asList("order", "seconds", "gapSeconds", "held", "endsAtScore", "cycles", "mobTags", "mobTypes", "skipDead", "starts", "ends"));
+    private static final List<String> RAID_KEYS = Collections.unmodifiableList(Arrays.asList("requires", "omen", "name", "color", "waves", "waveDelay", "spawnDistance", "reach", "timeout", "sound", "wins", "loses", "bell", "points", "loot", "anywhere", "target", "base", "starts", "onWave", "waveLoot", "when", BossBars.KEY));
     private static final List<String> GROUP_KEYS = Collections.unmodifiableList(Arrays.asList("entity", "count"));
     private static final List<String> BASE_KEYS = Collections.unmodifiableList(Arrays.asList("claims", "minScore", "fullScore", "radius", "weights", "decayDays", "cellFloor", "cellCap", "creative", "chance", "rollEvery", "cooldown", "onlineOnly", "loss", "loseGrace", "rewardAll", "onLogoff", "logoffGrace", "follow", "hostileToAll", "insideSpawn", "breakClaimed", "breakable", "share"));
     private static final List<String> WEIGHT_KEYS = Collections.unmodifiableList(Arrays.asList("bed", "spawn", "chest", "placed", "minutes", "claim"));
-    private static final List<String> TEAM_KEYS = Collections.unmodifiableList(Arrays.asList("name", "displayName", "color", "prefix", "suffix", "friendlyFire", "mobFriendlyFire", "seeFriendlyInvisibles", "nameTags", "deathMessages", "collision", "entities", "players", "spawnBox", "joinable", "lead", "leadOn", "leadIs", "leadSays", "leadRuns", "balance", "scoreboard", "picks", "picksFrom", "gives", "standIn", "spawn", "down"));
-    private static final List<String> DOWN_KEYS = Collections.unmodifiableList(Arrays.asList("seconds", "reviveSeconds", "says", "revivedSays"));
+    private static final List<String> TEAM_KEYS = Collections.unmodifiableList(Arrays.asList("name", "displayName", "color", "prefix", "suffix", "friendlyFire", "mobFriendlyFire", "seeFriendlyInvisibles", "nameTags", "deathMessages", "collision", "entities", "players", "spawnBox", "joinable", "lead", "leadOn", "leadIs", "leadSays", "leadRuns", "balance", "scoreboard", "picks", "picksFrom", "gives", "standIn", "spawn", "down", "adoptsOutside"));
+    private static final List<String> DOWN_KEYS = Collections.unmodifiableList(Arrays.asList("seconds", "reviveSeconds", "says", "revivedSays", "bleedOutAs"));
     private static final List<String> STAND_IN_KEYS = Collections.unmodifiableList(Arrays.asList("entity", "at"));
     private static final List<String> GIVE_KEYS = Collections.unmodifiableList(Arrays.asList("item", "count", "unbreakable"));
-    private static final List<String> DICE_KEYS = Collections.unmodifiableList(Arrays.asList("audience", "says", "dice", "decks"));
-    private static final List<String> DECK_KEYS = Collections.unmodifiableList(Arrays.asList("cards", "reshuffle"));
+    private static final List<String> DICE_KEYS = Collections.unmodifiableList(Arrays.asList("requires", "audience", "says", "dice", "decks"));
+    private static final List<String> DECK_KEYS = Collections.unmodifiableList(Arrays.asList("cards", "reshuffle", "runs", "loot"));
 
     private ContentParserGames() {}
 
@@ -100,7 +103,14 @@ public final class ContentParserGames {
         Json.unknownKeys(ends, "ends", ENDS_KEYS);
         Json.unknownKeys(opens, "opens", OPENS_KEYS);
         Map<String, Integer> kills = new LinkedHashMap<>();
-        for (Map.Entry<String, JsonElement> entry : Json.getJsonObject(points, "kill", new JsonObject()).entrySet()) { kills.put(ContentRanks.killKey(key.getNamespace(), entry.getKey().trim()), Json.asInt(entry.getValue(), entry.getKey(), 0)); }
+        for (Map.Entry<String, JsonElement> entry : Json.getJsonObject(points, "kill", new JsonObject()).entrySet()) {
+            String killKey = ContentRanks.killKey(key.getNamespace(), entry.getKey().trim());
+            if (IdNames.isTag(killKey) && !MobStats.knownKind(killKey)) {
+                ContentLog.LOGGER.error("Score file {} points.kill gives the kind '{}', which is not one of #monster, #creature, #ambient or #water_creature, so it is left out", key, killKey);
+                continue;
+            }
+            kills.put(killKey, Json.asInt(entry.getValue(), entry.getKey(), 0));
+        }
         return new ScoreDef(name, Json.getString(json, "displayName", name), criterion, slot, render,
                 Json.getBoolean(json, "teamTotals", true),
                 Json.getBoolean(json, "individuals", false),
@@ -137,7 +147,9 @@ public final class ContentParserGames {
                 turns(key, json),
                 Json.getBoolean(points, "raid", false),
                 Json.getBoolean(points, "order", false),
-                BossBars.read("Score file " + key, json));
+                BossBars.read("Score file " + key, json),
+                Json.getBoolean(ends, "watchesBoard", false),
+                Json.dimensions(points));
     }
 
     @Nullable private static TurnsDef turns(ResourceLocation key, JsonObject json) {
@@ -148,7 +160,8 @@ public final class ContentParserGames {
         String order = Json.choice(turns, "order", TurnsDef.FIXED, owner, TurnsDef.ORDERS);
         String held = Json.choice(turns, "held", TurnsDef.FROZEN, owner, TurnsDef.HOLDS);
         return new TurnsDef(order, Json.atLeast(turns, "seconds", 60, 1), Json.atLeast(turns, "gapSeconds", 3, 0), held,
-                Json.atLeast(turns, "endsAtScore", 0, 0), Json.atLeast(turns, "cycles", 0, 0), Json.names(turns, "mobTags"), Json.names(turns, "mobTypes"));
+                Json.atLeast(turns, "endsAtScore", 0, 0), Json.atLeast(turns, "cycles", 0, 0), Json.names(turns, "mobTags"), Json.names(turns, "mobTypes"), Json.getBoolean(turns, "skipDead", false),
+                Json.strings(turns, "starts"), Json.strings(turns, "ends"));
     }
 
     private static RoundResetDef roundReset(ResourceLocation key, JsonObject reset) {
@@ -178,6 +191,7 @@ public final class ContentParserGames {
         JsonObject json = Json.object(key, contents, "raid file");
         if (json == null) { return null; }
         Json.unknownKeys(json, "the top level", RAID_KEYS);
+        if (!ContentRegistry.available(json, key)) { return null; }
         String omen = Json.getString(json, "omen", "").trim();
         if (omen.isEmpty()) {
             ContentLog.LOGGER.error("Raid {} names no omen effect, and nothing else starts a raid, so it is left out", key);
@@ -228,7 +242,11 @@ public final class ContentParserGames {
                 Json.getBoolean(json, "anywhere", false),
                 BossBars.read("Raid " + key, json, color, BossInfo.Overlay.NOTCHED_10),
                 target,
-                RaidTarget.Kind.anyGuarded(target) ? baseDef(Json.object(json, "base"), "Raid " + key + " base") : null);
+                RaidTarget.Kind.anyGuarded(target) ? baseDef(Json.object(json, "base"), "Raid " + key + " base") : null,
+                Json.getString(json, "starts", "").trim(),
+                Json.getString(json, "onWave", "").trim(),
+                Json.getString(json, "waveLoot", "").trim(),
+                json.has("when") ? CardParser.when(Json.getJsonObject(json, "when"), key, "Raid") : null);
     }
 
     private static List<RaidTarget.Kind> raidTargets(JsonObject json, ResourceLocation key) {
@@ -340,7 +358,7 @@ public final class ContentParserGames {
                 Json.atLeast(json, "picks", 0, 0),
                 Json.names(json, "picksFrom"),
                 gives(key, json),
-                standIn(json), standInAt(key, json), spawnAt(key, json), down(json));
+                standIn(json), standInAt(key, json), spawnAt(key, json), down(json), Json.getBoolean(json, "adoptsOutside", false));
     }
 
     @Nullable private static DownDef down(JsonObject json) {
@@ -351,26 +369,37 @@ public final class ContentParserGames {
         if (seconds == 0) { return null; }
         return new DownDef(seconds, Json.atLeast(asked, "reviveSeconds", 5, 1),
                 Json.getString(asked, "says", "You are down and bleed out in {seconds} seconds unless a teammate revives you"),
-                Json.getString(asked, "revivedSays", "You were revived"));
+                Json.getString(asked, "revivedSays", "You were revived"),
+                DownDef.CAUSE.equals(Json.choice(asked, "bleedOutAs", DownDef.OUT_OF_WORLD, "down", Arrays.asList(DownDef.OUT_OF_WORLD, DownDef.CAUSE))));
     }
 
     @Nullable private static int[] lobbyAt(ResourceLocation key, JsonObject opens) {
-        String asked = Json.getString(opens, "lobby", "").trim();
+        return dimensionPoint(key, Json.getString(opens, "lobby", ""),
+                "Score file {} gives opens.lobby '{}', whose dimension is not a whole number, so the lobby has no area of its own",
+                "Score file {} gives opens.lobby '{}', which is not three whole numbers x,y,z, so the lobby has no area of its own");
+    }
+
+    @Nullable private static int[] dimensionPoint(ResourceLocation key, String given, String badDimension, String refused) {
+        String asked = given.trim();
         int colon = asked.indexOf(':');
         int dimension = 0;
         if (colon > 0) {
             try { dimension = Integer.parseInt(asked.substring(0, colon).trim()); }
             catch (NumberFormatException notADimension) {
-                ContentLog.LOGGER.error("Score file {} gives opens.lobby '{}', whose dimension is not a whole number, so the lobby has no area of its own", key, asked);
+                ContentLog.LOGGER.error(badDimension, key, asked);
                 return null;
             }
             asked = asked.substring(colon + 1);
         }
-        int[] at = point(key, asked, "Score file {} gives opens.lobby '{}', which is not three whole numbers x,y,z, so the lobby has no area of its own");
+        int[] at = point(key, asked, refused);
         return at == null ? null : new int[] { dimension, at[0], at[1], at[2] };
     }
 
-    @Nullable private static int[] spawnAt(ResourceLocation key, JsonObject json) { return point(key, Json.getString(json, "spawn", ""), "Team file {} gives spawn '{}', which is not three whole numbers x,y,z, so the side has no spawn of its own"); }
+    @Nullable private static int[] spawnAt(ResourceLocation key, JsonObject json) {
+        return dimensionPoint(key, Json.getString(json, "spawn", ""),
+                "Team file {} gives spawn '{}', whose dimension is not a whole number, so the side has no spawn of its own",
+                "Team file {} gives spawn '{}', which is not dim:x,y,z or three whole numbers x,y,z, so the side has no spawn of its own");
+    }
 
     @Nullable private static int[] point(ResourceLocation key, String asked, String refused) {
         String at = asked.trim();
@@ -395,7 +424,8 @@ public final class ContentParserGames {
         JsonObject held = Json.objectOrNull(json, "standIn");
         if (held == null) { return null; }
         String at = Json.getString(held, "at", "");
-        int[] found = point(key, at, "Team file {} gives standIn an 'at' of '{}', which is not three whole numbers x,y,z, so no stand-in is kept");
+        int[] found = dimensionPoint(key, at, "Team file {} gives standIn an 'at' of '{}', whose dimension is not a whole number, so no stand-in is kept",
+                "Team file {} gives standIn an 'at' of '{}', which is not dim:x,y,z or three whole numbers x,y,z, so no stand-in is kept");
         if (found == null && at.trim().isEmpty()) { ContentLog.LOGGER.error("Team file {} gives standIn no 'at', so no stand-in is kept", key); }
         return found;
     }
@@ -456,6 +486,7 @@ public final class ContentParserGames {
         JsonObject json = Json.object(key, contents, "dice file");
         if (json == null) { return null; }
         Json.unknownKeys(json, "the top level", DICE_KEYS);
+        if (!ContentRegistry.available(json, key)) { return null; }
         Map<String, String> says = new LinkedHashMap<>();
         for (Map.Entry<String, JsonElement> entry : Json.getJsonObject(json, "says", new JsonObject()).entrySet()) {
             if (entry.getValue().isJsonPrimitive()) { says.put(entry.getKey().trim(), entry.getValue().getAsString()); }
@@ -479,6 +510,8 @@ public final class ContentParserGames {
         Map<String, List<String>> decks = new LinkedHashMap<>();
         JsonObject held = Json.getJsonObject(json, "decks", new JsonObject());
         Set<String> fixed = new HashSet<>();
+        Map<String, Map<String, String>> cardRuns = new LinkedHashMap<>();
+        Map<String, Map<String, String>> cardLoot = new LinkedHashMap<>();
         for (Map.Entry<String, JsonElement> deck : held.entrySet()) {
             boolean object = deck.getValue().isJsonObject();
             if (object) { Json.unknownKeys(deck.getValue().getAsJsonObject(), "decks." + deck.getKey(), DECK_KEYS); }
@@ -487,8 +520,21 @@ public final class ContentParserGames {
             else {
                 decks.put(deck.getKey().trim(), cards);
                 if (object && !Json.getBoolean(deck.getValue().getAsJsonObject(), "reshuffle", true)) { fixed.add(deck.getKey().trim()); }
+                if (object) {
+                    cardRuns.put(deck.getKey().trim(), perCard(key, deck.getKey(), cards, deck.getValue().getAsJsonObject(), "runs"));
+                    cardLoot.put(deck.getKey().trim(), perCard(key, deck.getKey(), cards, deck.getValue().getAsJsonObject(), "loot"));
+                }
             }
         }
-        return new DiceDef(Json.getString(json, "audience", "").trim(), says, dice, decks, fixed);
+        return new DiceDef(Json.getString(json, "audience", "").trim(), says, dice, decks, fixed, cardRuns, cardLoot);
+    }
+
+    private static Map<String, String> perCard(ResourceLocation key, String deck, List<String> cards, JsonObject object, String member) {
+        Map<String, String> given = new LinkedHashMap<>();
+        for (Map.Entry<String, String> entry : Json.map(object, member).entrySet()) {
+            if (cards.contains(entry.getKey())) { given.put(entry.getKey(), entry.getValue().trim()); }
+            else { ContentLog.LOGGER.error("Dice file {} gives the deck '{}' {} for the card '{}', which is not one of its cards, so it is left out", key, deck, member, entry.getKey()); }
+        }
+        return given;
     }
 }

@@ -18,6 +18,9 @@ public final class GateDef {
     public static final String ALONE = "alone";
     public static final String WITH = "with";
     public static final String REFUSE = "refuse";
+    public static final String ALLOW = "allow";
+    public static final String INVENTORY = "inventory";
+    public static final String CONTENTS = "contents";
     public final ResourceLocation registryName;
     public final int dimension;
     public final String name;
@@ -25,9 +28,13 @@ public final class GateDef {
     public final String teamless;
     public final boolean open;
     public final String craft;
+    public final String pickup;
+    public final String use;
+    public final String smelt;
     public final String consume;
     public final int consumeCount;
     public final String hold;
+    public final boolean holdInContents;
     public final String advancement;
     public final String killed;
     public final int killedCount;
@@ -45,8 +52,13 @@ public final class GateDef {
     public final GateStay stay;
     public final GateLoot loot;
     public final List<DataCheck> data;
+    public final List<String> environments;
+    public final List<String> seasons;
+    public final String seasonsIn;
+    public final boolean stations;
+    public final String unmanned;
 
-    public GateDef(ResourceLocation registryName, int dimension, String name, String scope, String teamless, boolean open, String craft, String consume, int consumeCount, String hold, String advancement, String killed, int killedCount, String killedDrops, String killedTally, String killedRank, Standing standing, String teamAndScore, List<String> portalBlocks, String blockedMessage, String unlockedMessage, boolean safeReturn, List<String> requires, WornCheck worn, GateStay stay, GateLoot loot, List<DataCheck> data) {
+    public GateDef(ResourceLocation registryName, int dimension, String name, String scope, String teamless, boolean open, String craft, String pickup, String use, String smelt, String consume, int consumeCount, String hold, boolean holdInContents, String advancement, String killed, int killedCount, String killedDrops, String killedTally, String killedRank, Standing standing, String teamAndScore, List<String> portalBlocks, String blockedMessage, String unlockedMessage, boolean safeReturn, List<String> requires, WornCheck worn, GateStay stay, GateLoot loot, List<DataCheck> data, List<String> environments, List<String> seasons, String seasonsIn, boolean stations, String unmanned) {
         this.registryName = registryName;
         this.dimension = dimension;
         this.name = name;
@@ -54,9 +66,13 @@ public final class GateDef {
         this.teamless = teamless;
         this.open = open;
         this.craft = craft;
+        this.pickup = pickup;
+        this.use = use;
+        this.smelt = smelt;
         this.consume = consume;
         this.consumeCount = consumeCount;
         this.hold = hold;
+        this.holdInContents = holdInContents;
         this.advancement = advancement;
         this.killed = killed;
         this.killedCount = killedCount;
@@ -74,6 +90,11 @@ public final class GateDef {
         this.stay = stay;
         this.loot = loot;
         this.data = data;
+        this.environments = environments;
+        this.seasons = seasons;
+        this.seasonsIn = seasonsIn;
+        this.stations = stations;
+        this.unmanned = unmanned;
     }
 
     public String getKey() { return registryName.toString(); }

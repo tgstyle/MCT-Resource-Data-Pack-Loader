@@ -1,6 +1,8 @@
 package mctmods.resourcedatapackloader.common.sleeping;
 
+import mctmods.resourcedatapackloader.common.dimension.ContentDimensionRules;
 import mctmods.resourcedatapackloader.common.pack.loading.PackManager;
+import mctmods.resourcedatapackloader.common.util.worldgen.PackGeneration;
 import mctmods.resourcedatapackloader.common.util.entity.SpawnPoints;
 import mctmods.resourcedatapackloader.core.network.BedStateMessage;
 import mctmods.resourcedatapackloader.core.network.RDPLNetwork;
@@ -55,6 +57,7 @@ public final class ContentSleep {
     private static final int NO_HEIGHT = Integer.MIN_VALUE;
     private static final Map<Integer, Map<UUID, String>> SLEEPERS = new HashMap<>();
     private static final Set<Integer> SKIPPED = new HashSet<>();
+    private static final PackGeneration GENERATION = new PackGeneration();
     private static boolean bedSetsSpawn = true;
     private static boolean bedSpawnByDay;
     private static int sleepShare = WHOLE_SHARE;
@@ -68,6 +71,7 @@ public final class ContentSleep {
     private ContentSleep() {}
 
     public static void load() {
+        if (!GENERATION.stale()) { return; }
         bedSetsSpawn = true;
         bedSpawnByDay = false;
         sleepShare = WHOLE_SHARE;
@@ -185,7 +189,7 @@ public final class ContentSleep {
         World world = event.getWorld();
         EntityPlayer player = event.getEntityPlayer();
         if (bedSetsSpawn || !bedSpawnByDay || world.isRemote || event.getHand() != EnumHand.MAIN_HAND || player.isSneaking() || !(player instanceof EntityPlayerMP)) { return; }
-        if (!world.isDaytime() || !world.provider.canRespawnHere()) { return; }
+        if (!world.isDaytime() || ContentDimensionRules.sleepDenied(world.provider, player, event.getPos())) { return; }
         BlockPos at = head(world, event.getPos(), player);
         if (at == null || spawnIs(player, at)) { return; }
         spawnAt(player, at);

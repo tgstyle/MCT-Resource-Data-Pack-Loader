@@ -4,6 +4,7 @@ import mctmods.resourcedatapackloader.common.pack.loading.ContentRegistry;
 import mctmods.resourcedatapackloader.common.pack.loading.PackManager;
 import mctmods.resourcedatapackloader.common.pack.loading.RDPLPack;
 import mctmods.resourcedatapackloader.core.util.ContentLog;
+import mctmods.resourcedatapackloader.core.util.Summary;
 import mctmods.resourcedatapackloader.core.util.json.Json;
 
 import com.google.gson.JsonObject;
@@ -23,6 +24,8 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Properties;
+import java.util.Set;
+import java.util.TreeSet;
 import java.util.regex.Pattern;
 import javax.annotation.Nullable;
 import net.minecraft.util.ResourceLocation;
@@ -31,6 +34,7 @@ import org.apache.commons.io.IOUtils;
 public final class LangGates {
     private static final String PREFIX = PackManager.LANGGATES + "/";
     private static final String GATE_FILE = "gate.json";
+    private static final List<String> GATE_KEYS = Collections.singletonList("requires");
     private static final String LANG_SUFFIX = ".lang";
     private static final String ESCAPES = "PARSE_ESCAPES";
     private static final Pattern FORMAT = Pattern.compile("%(\\d+\\$)?[\\d.]*[df]");
@@ -57,6 +61,23 @@ public final class LangGates {
         }
         normal = builtNormal;
         overriding = builtOverriding;
+    }
+
+    public static void logActive() {
+        Set<String> all = new TreeSet<>();
+        Set<String> active = new TreeSet<>();
+        for (Map<String, Map<String, List<Gate>>> tier : Arrays.asList(normal, overriding)) {
+            for (Map<String, List<Gate>> paths : tier.values()) {
+                for (List<Gate> gates : paths.values()) {
+                    for (Gate gate : gates) {
+                        String name = gate.namespace + ":" + gate.name;
+                        all.add(name);
+                        if (holds(gate)) { active.add(name); }
+                    }
+                }
+            }
+        }
+        if (!all.isEmpty()) { Summary.info("langgates", "Language gates active: " + active + " of " + all.size() + " loaded"); }
     }
 
     public static void clear() {
@@ -94,7 +115,9 @@ public final class LangGates {
     @Nullable private static List<String> requires(RDPLPack pack, String namespace, String config) {
         try {
             JsonObject json = Json.GSON.fromJson(pack.read(namespace, config), JsonObject.class);
-            return json == null ? Collections.emptyList() : Json.strings(json, "requires");
+            if (json == null) { return Collections.emptyList(); }
+            Json.unknown("Pack '" + pack.getName() + "' " + namespace + ":" + config, json, GATE_KEYS);
+            return Json.strings(json, "requires");
         }
         catch (IOException | RuntimeException ex) {
             ContentLog.LOGGER.warn("Pack '{}': could not read {}:{}, so that language gate is ignored: {}", pack.getName(), namespace, config, ex.getMessage());

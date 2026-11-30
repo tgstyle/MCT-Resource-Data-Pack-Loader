@@ -14,6 +14,7 @@ import mctmods.resourcedatapackloader.common.worldgen.structure.city.road.BeardR
 import mctmods.resourcedatapackloader.common.worldgen.structure.city.road.IDrawnRoad;
 import mctmods.resourcedatapackloader.common.worldgen.structure.map.ContentCityMaps;
 import mctmods.resourcedatapackloader.core.config.Config;
+import mctmods.resourcedatapackloader.core.config.Settings;
 import mctmods.resourcedatapackloader.common.util.worldgen.GenHeights;
 import mctmods.resourcedatapackloader.core.util.ContentLog;
 import mctmods.resourcedatapackloader.core.util.math.MathUtil;
@@ -48,8 +49,12 @@ public final class CityLayout {
     private static final int HIGH_END = 4;
     private static final Set<String> MISSING_MAPS = new HashSet<>();
     private static final Set<String> MISSING_PLOTS = new HashSet<>();
+    private static String chosen = "";
+    private static String parsedFrom = "";
+    private static List<PickDef> parsed = new ArrayList<>();
     private static boolean laying;
     private static boolean drawn;
+    private static boolean laid;
 
     private CityLayout() {}
 
@@ -59,12 +64,39 @@ public final class CityLayout {
 
     public static boolean drawn() { return drawn; }
 
-    public static String named() { return ContentControl.text(ContentControl.VILLAGES, ContentControl.LAYOUT, Config.worldgen.villageLayout).trim(); }
+    public static boolean laid() { return laid; }
 
-    public static boolean wanted() { return !named().isEmpty(); }
+    public static String named() {
+        List<PickDef> entries = entries();
+        if (entries.isEmpty()) { return ""; }
+        for (PickDef entry : entries) {
+            if (entry.name.equals(chosen)) { return chosen; }
+        }
+        return entries.get(0).name;
+    }
+
+    public static boolean wanted() { return !entries().isEmpty(); }
+
+    public static void choose(World world, int chunkX, int chunkZ) { chosen = PickDef.pick(entries(), new Random(MathUtil.mix(world.getSeed(), chunkX, 11, chunkZ)), ""); }
+
+    private static List<PickDef> entries() {
+        String text = ContentControl.text(ContentControl.VILLAGES, ContentControl.LAYOUT, Config.worldgen.villageLayout).trim();
+        if (text.equals(parsedFrom)) { return parsed; }
+        List<PickDef> found = new ArrayList<>();
+        for (String part : text.split(",")) {
+            Settings.Weighted entry = Settings.weighted(part, 1);
+            if (entry.name.isEmpty()) { continue; }
+            if (entry.unreadable) { ContentLog.LOGGER.error("villageLayout entry '{}' gives a weight that is not a whole number, so it weighs 1", part.trim()); }
+            found.add(new PickDef(entry.name, entry.weight));
+        }
+        parsed = found;
+        parsedFrom = text;
+        return found;
+    }
 
     public static boolean lay(StructureStart held, World world, Random rand) {
         drawn = false;
+        laid = false;
         String name = named();
         if (name.isEmpty()) { return false; }
         CityMapDef def = ContentCityMaps.byName(name);
@@ -198,7 +230,8 @@ public final class CityLayout {
                 plots++;
             }
         }
-        if (held instanceof MapGenVillage.Start && streets + alleys + plazas + plots > 0) { ((MapGenVillage.Start) held).hasMoreThanTwoComponents = true; }
+        laid = streets + alleys + plazas + plots > 0;
+        if (held instanceof MapGenVillage.Start && laid) { ((MapGenVillage.Start) held).hasMoreThanTwoComponents = true; }
         held.updateBoundingBox();
         ContentLog.LOGGER.debug("City map {} laid the village at {}, {} turned {}: {} street(s), {} alley(s), {} plaza(s) besides the start, {} plot(s), {} raised stretch(es){}", def.key, well.minX, well.minZ, turn, streets, alleys, plazas, plots, lifts.boxes.length, grows ? ", with cells left to grow" : "");
         drawn = !grows;

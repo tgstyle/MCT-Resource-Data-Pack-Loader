@@ -2,6 +2,8 @@ package mctmods.resourcedatapackloader.common.blocks.fluid;
 
 import mctmods.resourcedatapackloader.common.pack.definitions.blocks.FluidBehaviorDef;
 import mctmods.resourcedatapackloader.common.pack.definitions.blocks.FluidDef;
+import mctmods.resourcedatapackloader.common.pack.definitions.blocks.FluidRain;
+import mctmods.resourcedatapackloader.common.util.world.BlockFlags;
 
 import java.util.List;
 import java.util.Random;
@@ -52,44 +54,53 @@ public class ContentFluidBlock extends BlockFluidClassic {
 
     public boolean lavaBurnOff() { return lavaBurnOff; }
 
-    private void enter(World world) {
-        if (behavior.byDimension.isEmpty()) { return; }
-        FluidBehaviorDef.Row row = behavior.rowFor(world.provider.getDimension());
+    private void enter(World world, BlockPos pos) {
+        if (behavior.byDimension.isEmpty() && behavior.infiniteIn == null) { return; }
+        int dimension = world.provider.getDimension();
+        FluidBehaviorDef.Row row = behavior.rowFor(world, pos);
         tickRate = row != null && row.flowTicks > 0 ? row.flowTicks : fluidTicks;
-        canCreateSources = row != null && row.infinite != null ? row.infinite : behavior.infinite;
+        boolean infinite = row != null && row.infinite != null ? row.infinite : behavior.infinite;
+        canCreateSources = infinite || behavior.infiniteIn != null && behavior.infiniteIn.matches(world.getBiome(pos), dimension);
     }
 
-    private int reach(World world) {
-        FluidBehaviorDef.Row row = behavior.rowFor(world.provider.getDimension());
+    @Override public void fillWithRain(@Nonnull World world, @Nonnull BlockPos pos) {
+        FluidRain rain = behavior.rain;
+        if (rain == null || world.isRemote || !world.isRainingAt(pos.up())) { return; }
+        int level = world.getBlockState(pos).getValue(LEVEL);
+        if (rain.accepts(world, pos, level, world.getBiome(pos), world.provider.getDimension()) && rain.roll(world)) { world.setBlockState(pos, getDefaultState(), BlockFlags.UPDATE_ALL); }
+    }
+
+    private int reach(World world, BlockPos pos) {
+        FluidBehaviorDef.Row row = behavior.rowFor(world, pos);
         return row != null && row.spread > 0 ? row.spread : fluidReach;
     }
 
     @Override public void updateTick(@Nonnull World world, @Nonnull BlockPos pos, @Nonnull IBlockState state, @Nonnull Random rand) {
         if (!world.isRemote) {
-            enter(world);
+            enter(world, pos);
             if (!behavior.reactions.isEmpty() && FluidReactions.check(world, pos, state, false)) { return; }
         }
         super.updateTick(world, pos, state, rand);
     }
 
     @Override public void randomTick(@Nonnull World world, @Nonnull BlockPos pos, @Nonnull IBlockState state, @Nonnull Random random) {
-        enter(world);
+        enter(world, pos);
         if (!behavior.reactions.isEmpty() && FluidReactions.check(world, pos, state, true)) { return; }
         super.updateTick(world, pos, state, random);
     }
 
     @Override public void onBlockAdded(@Nonnull World world, @Nonnull BlockPos pos, @Nonnull IBlockState state) {
-        if (!world.isRemote) { enter(world); }
+        if (!world.isRemote) { enter(world, pos); }
         super.onBlockAdded(world, pos, state);
     }
 
     @Override public void neighborChanged(@Nonnull IBlockState state, @Nonnull World world, @Nonnull BlockPos pos, @Nonnull Block block, @Nonnull BlockPos from) {
-        if (!world.isRemote) { enter(world); }
+        if (!world.isRemote) { enter(world, pos); }
         super.neighborChanged(state, world, pos, block, from);
     }
 
     @Override protected void flowIntoBlock(@Nonnull World world, @Nonnull BlockPos pos, int meta) {
-        if (!behavior.byDimension.isEmpty() && meta > reach(world)) { return; }
+        if (!behavior.byDimension.isEmpty() && meta > reach(world, pos)) { return; }
         super.flowIntoBlock(world, pos, meta);
     }
 

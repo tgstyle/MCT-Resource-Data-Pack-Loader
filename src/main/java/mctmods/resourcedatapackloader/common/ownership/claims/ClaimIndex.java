@@ -9,6 +9,10 @@ import mctmods.resourcedatapackloader.common.util.world.Coords;
 import mctmods.resourcedatapackloader.common.util.world.SavedData;
 import mctmods.resourcedatapackloader.core.util.math.Longs;
 
+import java.io.File;
+import java.io.IOException;
+import java.io.InputStream;
+import java.nio.file.Files;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
@@ -17,8 +21,10 @@ import java.util.Map;
 import java.util.Set;
 import javax.annotation.Nonnull;
 import javax.annotation.Nullable;
+import net.minecraft.nbt.CompressedStreamTools;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.nbt.NBTTagList;
+import net.minecraft.server.MinecraftServer;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.ChunkPos;
 import net.minecraft.world.World;
@@ -130,6 +136,21 @@ public final class ClaimIndex extends WorldSavedData {
         return index;
     }
 
+    @Nullable public static ClaimIndex storedFor(MinecraftServer server, int dimension) {
+        WorldServer loaded = DimensionManager.getWorld(dimension);
+        if (loaded != null) { return obtain(loaded); }
+        String saveFolder = DimensionManager.createProviderFor(dimension).getSaveFolder();
+        File root = server.getWorld(0).getSaveHandler().getWorldDirectory();
+        File file = new File(saveFolder == null ? root : new File(root, saveFolder), "data/" + NAME + ".dat");
+        if (!file.isFile()) { return null; }
+        try (InputStream in = Files.newInputStream(file.toPath())) {
+            ClaimIndex index = new ClaimIndex(NAME);
+            index.readFromNBT(CompressedStreamTools.readCompressed(in).getCompoundTag("data"));
+            return index;
+        }
+        catch (IOException unreadable) { return null; }
+    }
+
     private void attach(@Nullable OwnerTable owners) {
         boolean fresh = table == null;
         table = owners;
@@ -203,6 +224,25 @@ public final class ClaimIndex extends WorldSavedData {
     }
 
     public boolean isEmpty() { return handleAt.isEmpty() && anchors.isEmpty() && pending.isEmpty(); }
+
+    public static void clearAll() {
+        for (WorldServer world : DimensionManager.getWorlds()) { obtain(world).clear(); }
+    }
+
+    private void clear() {
+        if (isEmpty()) { return; }
+        if (table != null) {
+            for (Map.Entry<Integer, LongLinkedOpenHashSet> entry : chunks.entrySet()) {
+                for (int held = entry.getValue().size(); held > 0; held--) { table.claimRemoved(entry.getKey()); }
+            }
+        }
+        handleAt.clear();
+        viaAt.clear();
+        chunks.clear();
+        anchors.clear();
+        pending.clear();
+        markDirty();
+    }
 
     public void moveHandle(int from, int to) {
         if (from == 0 || to == 0 || from == to) { return; }

@@ -1,6 +1,7 @@
 package mctmods.resourcedatapackloader.common.items.derived;
 
 import mctmods.resourcedatapackloader.common.blocks.ContentSetup;
+import mctmods.resourcedatapackloader.common.fireworks.ContentFireworks;
 import mctmods.resourcedatapackloader.common.pack.definitions.items.DerivedDef;
 import mctmods.resourcedatapackloader.common.pack.definitions.items.ItemDef;
 import mctmods.resourcedatapackloader.common.pack.loading.ContentOwners;
@@ -76,6 +77,7 @@ public final class DerivedItems {
         ContentSetup.apply(item, def.creativeTab);
         registry.register(item);
         ContentRegistry.indexItem(key, item);
+        if (def.firework != null) { ContentFireworks.index(item, def.firework); }
         return item;
     }
 

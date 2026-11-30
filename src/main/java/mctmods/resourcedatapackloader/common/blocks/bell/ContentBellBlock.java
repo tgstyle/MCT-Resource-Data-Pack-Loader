@@ -5,14 +5,18 @@ import mctmods.resourcedatapackloader.common.blocks.IContentBlock;
 import mctmods.resourcedatapackloader.common.blocks.bell.logic.TileEntityPackBell;
 import mctmods.resourcedatapackloader.common.pack.definitions.blocks.BellDef;
 import mctmods.resourcedatapackloader.common.pack.definitions.blocks.BlockDef;
+import mctmods.resourcedatapackloader.common.util.block.EnchantPower;
+import mctmods.resourcedatapackloader.common.scripts.ScriptEventHandlers;
 import mctmods.resourcedatapackloader.common.util.world.BlockFlags;
 import mctmods.resourcedatapackloader.common.util.world.BlockSupport;
+import mctmods.resourcedatapackloader.common.util.world.BlockEffects;
 import mctmods.resourcedatapackloader.core.util.Registries;
 
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
 import java.util.Locale;
+import java.util.Random;
 import javax.annotation.Nonnull;
 import javax.annotation.Nullable;
 import net.minecraft.block.Block;
@@ -85,6 +89,13 @@ import net.minecraftforge.fml.relauncher.SideOnly;
 
     @Override public BlockDef getDef() { return def; }
 
+    @Override public float getEnchantPowerBonus(@Nonnull World world, @Nonnull BlockPos pos) { return EnchantPower.of(getDef()); }
+
+    @Override @SideOnly(Side.CLIENT) public void randomDisplayTick(@Nonnull IBlockState state, @Nonnull World world, @Nonnull BlockPos pos, @Nonnull Random rand) {
+        super.randomDisplayTick(state, world, pos, rand);
+        BlockEffects.display(state, world, pos, rand);
+    }
+
     @Override @Nullable public ItemBlock createItem() { return new ItemBlock(this); }
 
     public boolean swings() { return bell.swing; }
@@ -105,7 +116,7 @@ import net.minecraftforge.fml.relauncher.SideOnly;
 
     @Override public boolean eventReceived(@Nonnull IBlockState state, @Nonnull World world, @Nonnull BlockPos pos, int id, int value) { return ContentSetup.forwardEvent(world, pos, id, value); }
 
-    @Override public boolean onBlockActivated(@Nonnull World world, @Nonnull BlockPos pos, @Nonnull IBlockState state, @Nonnull EntityPlayer player, @Nonnull EnumHand hand, @Nonnull EnumFacing facing, float hitX, float hitY, float hitZ) { return hit(world, pos, state, facing, hitY); }
+    @Override public boolean onBlockActivated(@Nonnull World world, @Nonnull BlockPos pos, @Nonnull IBlockState state, @Nonnull EntityPlayer player, @Nonnull EnumHand hand, @Nonnull EnumFacing facing, float hitX, float hitY, float hitZ) { return hit(world, pos, state, facing, hitY, player); }
 
     @SubscribeEvent public static void onImpact(ProjectileImpactEvent event) {
         RayTraceResult ray = event.getRayTraceResult();
@@ -114,12 +125,12 @@ import net.minecraftforge.fml.relauncher.SideOnly;
         BlockPos pos = ray.getBlockPos();
         IBlockState state = world.getBlockState(pos);
         if (!(state.getBlock() instanceof ContentBellBlock)) { return; }
-        ((ContentBellBlock) state.getBlock()).hit(world, pos, state, ray.sideHit, (float) (ray.hitVec.y - pos.getY()));
+        ((ContentBellBlock) state.getBlock()).hit(world, pos, state, ray.sideHit, (float) (ray.hitVec.y - pos.getY()), null);
     }
 
-    private boolean hit(World world, BlockPos pos, IBlockState state, EnumFacing side, float hitY) {
+    private boolean hit(World world, BlockPos pos, IBlockState state, EnumFacing side, float hitY, @Nullable EntityPlayer player) {
         if (!properHit(state, side, hitY)) { return false; }
-        ring(world, pos, side);
+        ring(world, pos, side, player);
         return true;
     }
 
@@ -134,9 +145,9 @@ import net.minecraftforge.fml.relauncher.SideOnly;
         }
     }
 
-    public void ring(World world, BlockPos pos, @Nullable EnumFacing side) {
+    public void ring(World world, BlockPos pos, @Nullable EnumFacing side, @Nullable EntityPlayer player) {
         TileEntity tile = world.getTileEntity(pos);
-        if (world.isRemote || !(tile instanceof TileEntityPackBell)) { return; }
+        if (world.isRemote || !(tile instanceof TileEntityPackBell) || ScriptEventHandlers.bellRing(world, pos, world.getBlockState(pos), player)) { return; }
         ((TileEntityPackBell) tile).hit(side == null ? world.getBlockState(pos).getValue(FACING) : side);
         play(world, pos, bell.sound, 2.0F);
     }
@@ -162,7 +173,7 @@ import net.minecraftforge.fml.relauncher.SideOnly;
         TileEntityPackBell held = (TileEntityPackBell) tile;
         boolean powered = world.isBlockPowered(pos);
         if (powered == held.powered()) { return; }
-        if (powered) { ring(world, pos, null); }
+        if (powered) { ring(world, pos, null, null); }
         held.power(powered);
     }
 

@@ -3,14 +3,16 @@ package mctmods.resourcedatapackloader.common.worldgen.structure.dungeon;
 import mctmods.resourcedatapackloader.common.pack.definitions.games.PickDef;
 import mctmods.resourcedatapackloader.common.pack.definitions.blocks.BlockWeightDef;
 import mctmods.resourcedatapackloader.common.pack.definitions.worlds.DungeonThemeDef;
+import mctmods.resourcedatapackloader.common.pack.loading.ContentRegistry;
 import mctmods.resourcedatapackloader.common.pack.loading.PackManager;
+import mctmods.resourcedatapackloader.common.util.worldgen.PackGeneration;
 import mctmods.resourcedatapackloader.common.pack.loading.parsers.ContentParserDungeons;
-import mctmods.resourcedatapackloader.common.pack.loading.parsers.ContentParserWorldgen;
 import mctmods.resourcedatapackloader.common.worldgen.structure.dungeon.plan.DungeonPopulation;
 import mctmods.resourcedatapackloader.core.config.Settings;
 import mctmods.resourcedatapackloader.core.util.ContentLog;
 import mctmods.resourcedatapackloader.core.util.Fallbacks;
 import mctmods.resourcedatapackloader.core.util.json.Json;
+import mctmods.resourcedatapackloader.core.util.json.JsonDimensions;
 import mctmods.resourcedatapackloader.core.util.json.JsonTree;
 
 import com.google.gson.JsonArray;
@@ -39,16 +41,16 @@ public class ContentDungeonThemes {
     private static final List<String> TIERS = DungeonPopulation.TIERS;
     private static final List<String> DECORATOR_TYPES = Arrays.asList("wallLine", "floorPatch", "scatter", "pillarsRow", "bannerLine", "torchLine", "fill");
     private static final List<String> SURFACES = Arrays.asList("floor", "ceiling", "wall");
-    private static final List<String> THEME_KEYS = Collections.unmodifiableList(Arrays.asList("name", "weight", "dimensions", "dimensionsAreBlacklist", "biomes", "biomeTypes", "notBiomes", "notBiomeTypes", "minY", "maxY", "blocks", "mobs", "spawnGroups", "loot", "lootLevels", "lootBonus", "decorators", "rolls", "difficulty", "decay", "append"));
-    private static final List<String> SPAWN_GROUP_KEYS = Collections.unmodifiableList(Arrays.asList("name", "tier", "minDepth", "maxDepth", "kinds", "mobs", "weight"));
+    private static final List<String> THEME_KEYS = Collections.unmodifiableList(Arrays.asList("requires", "name", "weight", "dimensions", "dimensionsAreBlacklist", "biomes", "biomeTypes", "notBiomes", "notBiomeTypes", "minY", "maxY", "blocks", "mobs", "spawnGroups", "loot", "lootLevels", "lootBonus", "decorators", "rolls", "difficulty", "decay", "append", "swampy"));
+    private static final List<String> SPAWN_GROUP_KEYS = Collections.unmodifiableList(Arrays.asList("name", "tier", "minDepth", "maxDepth", "kinds", "mobs", "weight", "chance"));
     private static final List<String> LOOT_KEYS = Collections.unmodifiableList(Arrays.asList("table", "weight", "minLevel", "maxLevel"));
     private static final List<String> DECORATOR_NUMBERS = Collections.unmodifiableList(Arrays.asList("height", "gap", "percent", "per100"));
     private static final List<String> DECORATOR_KEYS = Collections.unmodifiableList(Arrays.asList("type", "block", "on", "loot", "height", "gap", "percent", "per100"));
-    private static boolean loaded = false;
+    private static final PackGeneration GENERATION = new PackGeneration();
 
     public static void load() {
-        if (loaded) { return; }
-        loaded = true;
+        if (!GENERATION.stale()) { return; }
+        THEMES.clear();
         List<DungeonThemeDef> appends = new ArrayList<>();
         Json.eachObject(PackManager.DUNGEONTHEMES, "dungeon theme", (key, json) -> {
             DungeonThemeDef def = new Reader(key, json).theme();
@@ -128,7 +130,7 @@ public class ContentDungeonThemes {
             else { kept.put(held.getKey(), decorator); }
         }
         if (kept.size() == theme.decorators.size()) { return theme; }
-        return new DungeonThemeDef(theme.key, theme.name, theme.weight, theme.dimensions, theme.dimensionsAreBlacklist, theme.biomes, theme.biomeTypes, theme.notBiomes, theme.notBiomeTypes, theme.minY, theme.maxY, theme.blocks, theme.mobs, theme.spawnGroups, theme.loot, Collections.unmodifiableMap(kept), theme.rolls, theme.difficulty, theme.decay, theme.lootLevels, theme.lootBonus, theme.append, theme.removals);
+        return new DungeonThemeDef(theme.key, theme.name, theme.weight, theme.dimensions, theme.dimensionsAreBlacklist, theme.biomes, theme.biomeTypes, theme.notBiomes, theme.notBiomeTypes, theme.minY, theme.maxY, theme.blocks, theme.mobs, theme.spawnGroups, theme.loot, Collections.unmodifiableMap(kept), theme.rolls, theme.difficulty, theme.decay, theme.lootLevels, theme.lootBonus, theme.append, theme.removals, theme.swampy);
     }
 
     private static DungeonThemeDef merged(DungeonThemeDef base, DungeonThemeDef add) {
@@ -145,7 +147,7 @@ public class ContentDungeonThemes {
                 decorators(base.decorators, add),
                 Fallbacks.orDefault(add.rolls, base.rolls), Fallbacks.orDefault(add.difficulty, base.difficulty), Fallbacks.orDefault(add.decay, base.decay),
                 Fallbacks.orDefault(add.lootLevels, base.lootLevels), Fallbacks.orDefault(add.lootBonus, base.lootBonus),
-                Collections.emptyList(), Collections.emptyMap());
+                Collections.emptyList(), Collections.emptyMap(), Fallbacks.orDefault(add.swampy, base.swampy));
     }
 
     private static Set<String> removed(DungeonThemeDef from, String... keys) {
@@ -200,6 +202,7 @@ public class ContentDungeonThemes {
         }
 
         @Nullable private DungeonThemeDef theme() {
+            if (!ContentRegistry.available(json, key)) { return null; }
             JsonObject written = new JsonObject();
             for (Map.Entry<String, JsonElement> held : json.entrySet()) {
                 if (!held.getKey().startsWith(DungeonThemeDef.REMOVE_PREFIX)) { written.add(held.getKey(), held.getValue()); }
@@ -217,7 +220,7 @@ public class ContentDungeonThemes {
                     picks("biomes"), picks("biomeTypes"), picks("notBiomes"), picks("notBiomeTypes"), integer("minY", Integer.MIN_VALUE, Integer.MAX_VALUE), integer("maxY", Integer.MIN_VALUE, Integer.MAX_VALUE),
                     blocks, mobs(), spawnGroups(), loot(), decorators(), json.has("rolls") ? ContentParserDungeons.rolls(owner, json) : null,
                     json.has("difficulty") ? ContentParserDungeons.difficulty(owner, json.get("difficulty")) : null, json.has("decay") ? ContentParserDungeons.decay(owner, json.get("decay")) : null,
-                    integer("lootLevels", 1, DungeonThemeDef.MAX_LOOT_LEVELS), integer("lootBonus", Integer.MIN_VALUE, Integer.MAX_VALUE), append, removals);
+                    integer("lootLevels", 1, DungeonThemeDef.MAX_LOOT_LEVELS), integer("lootBonus", Integer.MIN_VALUE, Integer.MAX_VALUE), append, removals, json.has("swampy") ? Json.flag(json, "swampy") : null);
         }
 
         private List<ResourceLocation> targets() {
@@ -242,7 +245,7 @@ public class ContentDungeonThemes {
 
         private List<PickDef> picks(String member) { return ContentParserDungeons.picks(owner, json, member, null); }
 
-        private Set<Integer> dimensions() { return Collections.unmodifiableSet(new LinkedHashSet<>(Json.ints(Json.getJsonArray(json, "dimensions", new JsonArray()), "dimensions"))); }
+        private Set<Integer> dimensions() { return Collections.unmodifiableSet(new LinkedHashSet<>(JsonDimensions.ids(Json.getJsonArray(json, "dimensions", new JsonArray()), "dimensions"))); }
 
         private int number(String text, String member, String entry) {
             try { return Integer.parseInt(text.trim()); }
@@ -257,9 +260,45 @@ public class ContentDungeonThemes {
             Map<String, List<BlockWeightDef>> blocks = new LinkedHashMap<>();
             Json.unknownKeys(object, "blocks", FAMILIES);
             for (String family : JsonTree.keys(object)) {
-                if (FAMILIES.contains(family)) { blocks.put(family, ContentParserWorldgen.weights(object, family)); }
+                if (FAMILIES.contains(family)) { blocks.put(family, weights(object, family)); }
             }
             return Collections.unmodifiableMap(blocks);
+        }
+
+        private List<BlockWeightDef> weights(JsonObject object, String family) {
+            List<BlockWeightDef> values = new ArrayList<>();
+            for (JsonElement element : Json.getJsonArray(object, family, new JsonArray())) {
+                BlockWeightDef entry = element.isJsonObject() ? blockObject(element.getAsJsonObject()) : blockText(element, family);
+                if (entry != null) { values.add(entry); }
+            }
+            return Collections.unmodifiableList(values);
+        }
+
+        @Nullable private BlockWeightDef blockObject(JsonObject entry) {
+            String name = Json.getString(entry, "block", "");
+            if (name.isEmpty()) { return null; }
+            return block(name, Json.getInt(entry, "meta", 0), Json.atLeast(entry, "weight", 1, 1), Json.map(entry, "properties"));
+        }
+
+        @Nullable private BlockWeightDef blockText(JsonElement element, String family) {
+            if (!element.isJsonPrimitive()) {
+                ContentLog.LOGGER.error("Dungeon theme {} blocks.{} has an entry that is neither an object nor text, leaving it out", key, family);
+                return null;
+            }
+            String text = element.getAsString().trim();
+            int split = text.indexOf('=');
+            int weight = split < 0 ? 1 : Math.max(1, number(text.substring(split + 1), family, text));
+            String name = split < 0 ? text : text.substring(0, split).trim();
+            return name.isEmpty() ? null : block(name, 0, weight, Collections.emptyMap());
+        }
+
+        private BlockWeightDef block(String text, int meta, int weight, Map<String, String> properties) {
+            int last = text.lastIndexOf(':');
+            if (last > text.indexOf(':')) {
+                try { return new BlockWeightDef(new ResourceLocation(text.substring(0, last)), Integer.parseInt(text.substring(last + 1).trim()), weight, properties); }
+                catch (NumberFormatException bad) { ContentLog.LOGGER.error("Dungeon theme {} block '{}' ends in something that is not a meta number, reading it as written", key, text); }
+            }
+            return new BlockWeightDef(new ResourceLocation(text), meta, weight, properties);
         }
 
         private Map<String, List<DungeonThemeDef.Mob>> mobs() {
@@ -315,7 +354,7 @@ public class ContentDungeonThemes {
                 }
                 List<String> kinds = new ArrayList<>();
                 for (String kind : Json.strings(group, "kinds")) { kinds.add(Settings.lower(kind)); }
-                groups.add(new DungeonThemeDef.SpawnGroup(name, mobList(group, "mobs"), Math.max(1, Json.number(group, "weight", 1)), minDepth, maxDepth, Collections.unmodifiableList(kinds), tier.isEmpty() ? null : tier));
+                groups.add(new DungeonThemeDef.SpawnGroup(name, mobList(group, "mobs"), Math.max(1, Json.number(group, "weight", 1)), minDepth, maxDepth, Collections.unmodifiableList(kinds), tier.isEmpty() ? null : tier, chance(group, name)));
             }
             return Collections.unmodifiableList(groups);
         }
@@ -326,6 +365,14 @@ public class ContentDungeonThemes {
             if (value >= 0.0D && value <= 1.0D) { return value; }
             ContentLog.LOGGER.error("Dungeon theme {} spawn group '{}' sets {} to {}, which is outside 0 to 1, using {}", key, name, member, value, fallback);
             return fallback;
+        }
+
+        private int chance(JsonObject group, String name) {
+            if (!group.has("chance")) { return DungeonThemeDef.SpawnGroup.ALWAYS; }
+            int value = Json.number(group, "chance", DungeonThemeDef.SpawnGroup.ALWAYS);
+            if (value >= 0 && value <= DungeonThemeDef.SpawnGroup.ALWAYS) { return value; }
+            ContentLog.LOGGER.error("Dungeon theme {} spawn group '{}' sets chance to {}, which is outside 0 to 100, using {}", key, name, value, DungeonThemeDef.SpawnGroup.ALWAYS);
+            return DungeonThemeDef.SpawnGroup.ALWAYS;
         }
 
         private Map<String, List<DungeonThemeDef.LootEntry>> loot() {

@@ -1,7 +1,10 @@
 package mctmods.resourcedatapackloader.common.hardness;
 
+import mctmods.resourcedatapackloader.common.carry.ContentCarry;
 import mctmods.resourcedatapackloader.common.pack.loading.ContentRegistry;
 import mctmods.resourcedatapackloader.common.pack.loading.PackManager;
+import mctmods.resourcedatapackloader.common.util.entity.Advancements;
+import mctmods.resourcedatapackloader.common.util.entity.Standing;
 import mctmods.resourcedatapackloader.common.util.loot.CropHarvest;
 import mctmods.resourcedatapackloader.common.util.worldgen.PackGeneration;
 import mctmods.resourcedatapackloader.core.util.ContentLog;
@@ -19,6 +22,7 @@ import net.minecraft.block.Block;
 import net.minecraft.block.state.IBlockState;
 import net.minecraft.enchantment.EnchantmentHelper;
 import net.minecraft.entity.player.EntityPlayer;
+import net.minecraft.entity.player.EntityPlayerMP;
 import net.minecraft.init.Enchantments;
 import net.minecraft.util.EnumActionResult;
 import net.minecraft.util.EnumHand;
@@ -33,7 +37,8 @@ public final class ContentHarvests {
     private static final String CROPS = "crops";
     private static final String AGE = "age";
     private static final String REPLANT = "replant";
-    private static final List<String> HARVEST_KEYS = Collections.unmodifiableList(Arrays.asList(CROPS, AGE, REPLANT, "requires"));
+    private static final String ADVANCEMENT = "advancement";
+    private static final List<String> HARVEST_KEYS = Collections.unmodifiableList(Arrays.asList(CROPS, AGE, REPLANT, "requires", ADVANCEMENT, "team", "notTeam", "anyTeam", "tag", "objective", "scoreAtLeast", "scoreOf", "dietAtLeast", "dietCount"));
     private static final Map<Block, Rule> BY_BLOCK = new HashMap<>();
     private static final PackGeneration GENERATION = new PackGeneration();
 
@@ -42,10 +47,14 @@ public final class ContentHarvests {
     private static final class Rule {
         final int age;
         final boolean replant;
+        final String advancement;
+        final Standing standing;
 
-        Rule(int age, boolean replant) {
+        Rule(int age, boolean replant, String advancement, Standing standing) {
             this.age = age;
             this.replant = replant;
+            this.advancement = advancement;
+            this.standing = standing;
         }
     }
 
@@ -63,7 +72,12 @@ public final class ContentHarvests {
             ContentLog.LOGGER.error("Crop harvest {} names no crops, ignoring it", key);
             return;
         }
-        Rule rule = new Rule(Json.getInt(json, AGE, -1), Json.getBoolean(json, REPLANT, true));
+        Standing standing = Standing.parse(json);
+        if (standing.halfScore()) {
+            ContentLog.LOGGER.error("Crop harvest {} sets only one of objective and scoreAtLeast, so it leaves the score condition out", key);
+            standing = standing.withoutScore();
+        }
+        Rule rule = new Rule(Json.getInt(json, AGE, -1), Json.getBoolean(json, REPLANT, true), Json.getString(json, ADVANCEMENT, "").trim(), standing);
         for (JsonElement element : Json.getJsonArray(json, CROPS)) {
             ResourceLocation name = new ResourceLocation(Json.getString(element, CROPS));
             if (!ForgeRegistries.BLOCKS.containsKey(name)) {
@@ -84,8 +98,10 @@ public final class ContentHarvests {
         IBlockState state = world.getBlockState(pos);
         Rule rule = BY_BLOCK.get(state.getBlock());
         if (rule == null || !CropHarvest.ripe(state, rule.age) || !world.isBlockModifiable(player, pos)) { return; }
+        if (!world.isRemote && Advancements.lacks(player, rule.advancement, rule.standing)) { return; }
         event.setCanceled(true);
         event.setCancellationResult(EnumActionResult.SUCCESS);
-        if (world.isRemote) { return; }
-        CropHarvest.harvest(world, pos, state, player, EnchantmentHelper.getEnchantmentLevel(Enchantments.FORTUNE, player.getHeldItemMainhand()), rule.replant);    }
+        if (world.isRemote || !ContentCarry.asks((EntityPlayerMP) player, pos)) { return; }
+        CropHarvest.harvest(world, pos, state, player, EnchantmentHelper.getEnchantmentLevel(Enchantments.FORTUNE, player.getHeldItemMainhand()), rule.replant);
+    }
 }

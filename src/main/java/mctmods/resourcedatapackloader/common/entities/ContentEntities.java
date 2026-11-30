@@ -6,6 +6,7 @@ import mctmods.resourcedatapackloader.common.entities.behavior.ContentEntityBars
 import mctmods.resourcedatapackloader.common.entities.behavior.ContentEntityBehavior;
 import mctmods.resourcedatapackloader.common.entities.behavior.ContentEntityPhases;
 import mctmods.resourcedatapackloader.common.entities.behavior.ContentMobExperience;
+import mctmods.resourcedatapackloader.common.entities.behavior.MobStats;
 import mctmods.resourcedatapackloader.common.entities.spawning.EntitySwap;
 import mctmods.resourcedatapackloader.common.pack.definitions.entities.EntityVariantDef;
 import mctmods.resourcedatapackloader.common.pack.definitions.entities.SpawnGateDef;
@@ -22,7 +23,6 @@ import mctmods.resourcedatapackloader.common.util.ContentAttributes;
 import mctmods.resourcedatapackloader.common.util.ServerTicks;
 import mctmods.resourcedatapackloader.core.util.ContentLog;
 import mctmods.resourcedatapackloader.core.util.Enums;
-import mctmods.resourcedatapackloader.core.util.IdNames;
 import mctmods.resourcedatapackloader.core.util.Registries;
 import mctmods.resourcedatapackloader.core.util.Summary;
 import mctmods.resourcedatapackloader.core.util.json.Json;
@@ -49,7 +49,6 @@ import net.minecraft.entity.SharedMonsterAttributes;
 import net.minecraft.entity.ai.attributes.IAttributeInstance;
 import net.minecraft.entity.item.EntityTNTPrimed;
 import net.minecraft.entity.monster.EntityEnderman;
-import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.entity.projectile.EntityArrow;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.server.MinecraftServer;
@@ -67,7 +66,6 @@ import net.minecraftforge.fml.common.FMLCommonHandler;
 import net.minecraftforge.fml.common.eventhandler.Event;
 import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
 import net.minecraftforge.fml.common.gameevent.TickEvent;
-import net.minecraftforge.fml.common.registry.EntityEntry;
 import net.minecraftforge.fml.common.registry.ForgeRegistries;
 
 public final class ContentEntities {
@@ -109,6 +107,11 @@ public final class ContentEntities {
     @Nullable public static EntityVariantDef variantOf(Entity entity) { return BY_CLASS.get(entity.getClass()); }
 
     public static Collection<EntityVariantDef> variants() { return DEFS.values(); }
+
+    @Nullable public static ResourceLocation baseOf(ResourceLocation variant) {
+        EntityVariantDef def = DEFS.get(variant);
+        return def == null ? null : def.base;
+    }
 
     @Nullable public static ResourceLocation texture(Entity entity) {
         EntityVariantDef def = variantOf(entity);
@@ -545,7 +548,7 @@ public final class ContentEntities {
             ContentLog.LOGGER.error("Entity variant {} can become {}, which nothing registers, so it stays as it is", def.registryName, chosen);
             return false;
         }
-        if (!EntitySwap.spawn(event.getWorld(), event.getEntity(), wanted, false)) { return false; }
+        if (!EntitySwap.spawn(event.getWorld(), event.getEntity(), wanted, false, null)) { return false; }
         event.setCanceled(true);
         return true;
     }
@@ -576,15 +579,12 @@ public final class ContentEntities {
         return now - held.getLong(BORN) >= def.despawnTicks;
     }
 
-    @Nullable public static Class<? extends EntityLivingBase> living(String name, EntityVariantDef def) {
-        ResourceLocation location = new ResourceLocation(name);
-        if (IdNames.VANILLA.equals(location.getNamespace()) && "player".equals(location.getPath())) { return EntityPlayer.class; }
-        EntityEntry entry = Registries.find(ForgeRegistries.ENTITIES, location);
-        if (entry == null || !EntityLivingBase.class.isAssignableFrom(entry.getEntityClass())) {
-            ContentLog.LOGGER.error("Entity variant {} wants to attack '{}', which is not a living entity that is registered", def.registryName, name);
-            return null;
-        }
-        return entry.getEntityClass().asSubclass(EntityLivingBase.class);
+    @Nullable public static Class<? extends EntityLivingBase> living(String name, EntityVariantDef def) { return living(name, "Entity variant " + def.registryName); }
+
+    @Nullable public static Class<? extends EntityLivingBase> living(String name, String owner) {
+        Class<? extends EntityLivingBase> found = MobStats.livingClass(name);
+        if (found == null) { ContentLog.LOGGER.error("{} wants to attack '{}', which is not a living entity that is registered", owner, name); }
+        return found;
     }
 
     private static boolean missing(EntityVariantDef def) { return !ContentRegistry.available(def.requires, def.registryName); }

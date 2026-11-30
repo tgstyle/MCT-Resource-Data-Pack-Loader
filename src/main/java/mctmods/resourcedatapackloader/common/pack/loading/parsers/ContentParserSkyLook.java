@@ -26,7 +26,7 @@ public final class ContentParserSkyLook {
     private static final List<String> HEAT_KEYS = Collections.unmodifiableList(Arrays.asList("strength", "minTemperature", "dayOnly", "mode", "startDistance"));
     private static final List<String> LAYER_KEYS = Collections.unmodifiableList(Arrays.asList("color", "height", "speed"));
     static final List<String> SKY_KEYS = Collections.unmodifiableList(Arrays.asList("skyColor", "cloudColor", "fogColor", "cloudHeight", "hasSkyLight", "surfaceWorld", "respawn", "spawning", "groundLevel", "movementFactor", "fixedTime", "sunriseColors", "nether", "beds", "waterVaporizes", "showFog", "ambientLight", "starBrightness", "respawnDimension", "renderSky", "renderClouds", "renderWeather",
-            "fogDensity", "fogGroundWeight", "lightSkyColor", "lightBlockColor", "skyFactor", "cloudSpeed", "cloudLayers", "sunBrightness", "moonBrightness", "heat", "snowColor", "waterFogColor", "lavaFogColor", "starColor", "starTwinkle", "lightningColor", "skybox", "aurora", "rainbow", "grassTint", "foliageTint", "birchTint", "nightVisionColor",
+            "fogDensity", "fogGroundWeight", "lightSkyColor", "lightBlockColor", "skyFactor", "cloudSpeed", "cloudLayers", "sunBrightness", "moonBrightness", "heat", "snowColor", "waterFogColor", "lavaFogColor", "starColor", "starTwinkle", "lightningColor", "skybox", "aurora", "rainbow", "grassTint", "foliageTint", "birchTint", "nightVisionColor", "tintMode", "nightVisionFog",
             "sun", "moon", "bodies", "stars", "darkness"));
     private static final int AURORA = 0x40FF90;
     private static final int AURORA_TOP = 0x8040FF;
@@ -44,6 +44,7 @@ public final class ContentParserSkyLook {
     private static final String VERTICAL = "vertical";
     private static final String BOTH = "both";
     private static final List<String> FLIPS = Arrays.asList(HORIZONTAL, VERTICAL, BOTH);
+    private static final List<String> TINT_MODES = Arrays.asList("multiply", "overlay", "absolute");
 
     private ContentParserSkyLook() {}
 
@@ -88,7 +89,9 @@ public final class ContentParserSkyLook {
                 color(key, sky, "grassTint"),
                 color(key, sky, "foliageTint"),
                 color(key, sky, "birchTint"),
-                color(key, sky, "nightVisionColor"));
+                color(key, sky, "nightVisionColor"),
+                tintMode(key, sky),
+                Json.getBoolean(sky, "nightVisionFog", true));
     }
 
     @Nullable private static SkyLookDef.Skybox skybox(ResourceLocation key, JsonObject sky) {
@@ -145,6 +148,8 @@ public final class ContentParserSkyLook {
     private static boolean flipsU(String flip) { return HORIZONTAL.equals(flip) || BOTH.equals(flip); }
 
     private static boolean flipsV(String flip) { return VERTICAL.equals(flip) || BOTH.equals(flip); }
+
+    private static int tintMode(ResourceLocation key, JsonObject sky) { return TINT_MODES.indexOf(Json.choice(sky, "tintMode", TINT_MODES.get(SkyLookDef.MULTIPLY), "Dimension " + key + " sky", TINT_MODES)); }
 
     static float unit(ResourceLocation key, JsonObject json, String member, float fallback) { return Json.ranged(json, member, fallback, 0.0F, 1.0F, "Dimension " + key + " sky"); }
 

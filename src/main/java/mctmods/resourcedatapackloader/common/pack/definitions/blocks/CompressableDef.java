@@ -12,8 +12,9 @@ public final class CompressableDef {
     public final int layers;
     @Nullable public final String texture;
     public final boolean recipes;
+    public final boolean scaledWeight;
 
-    public CompressableDef(ResourceLocation key, @Nullable ResourceLocation of, int ofMeta, @Nullable ResourceLocation item, int itemMeta, int layers, @Nullable String texture, boolean recipes) {
+    public CompressableDef(ResourceLocation key, @Nullable ResourceLocation of, int ofMeta, @Nullable ResourceLocation item, int itemMeta, int layers, @Nullable String texture, boolean recipes, boolean scaledWeight) {
         this.key = key;
         this.of = of;
         this.ofMeta = ofMeta;
@@ -22,5 +23,6 @@ public final class CompressableDef {
         this.layers = layers;
         this.texture = texture;
         this.recipes = recipes;
+        this.scaledWeight = scaledWeight;
     }
 }

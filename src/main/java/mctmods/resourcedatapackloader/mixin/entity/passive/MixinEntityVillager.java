@@ -1,6 +1,7 @@
 package mctmods.resourcedatapackloader.mixin.entity.passive;
 
 import mctmods.resourcedatapackloader.common.rules.ContentTradeSwitch;
+import mctmods.resourcedatapackloader.common.trades.ContentVillagers;
 import mctmods.resourcedatapackloader.common.trades.ITradeSwitchHolder;
 import mctmods.resourcedatapackloader.common.util.ContentDisabled;
 
@@ -28,6 +29,8 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
     @Inject(method = "readEntityFromNBT", at = @At("TAIL")) private void rdpl$readTradeSwitch(NBTTagCompound compound, CallbackInfo ci) { ContentTradeSwitch.read((EntityVillager) (Object) this, compound); }
 
     @Inject(method = "updateAITasks", at = @At(value = "INVOKE", target = "Lnet/minecraft/entity/passive/EntityVillager;populateBuyingList()V")) private void rdpl$restockTradeSwitch(CallbackInfo ci) { ContentTradeSwitch.restock((EntityVillager) (Object) this); }
+
+    @Inject(method = "useRecipe", at = @At("TAIL")) private void rdpl$traded(MerchantRecipe recipe, CallbackInfo ci) { ContentVillagers.traded((EntityVillager) (Object) this, recipe); }
 
     @Inject(method = "getRecipes", at = @At("RETURN")) private void rdpl$stripDisabled(EntityPlayer player, CallbackInfoReturnable<MerchantRecipeList> cir) {
         MerchantRecipeList trades = cir.getReturnValue();

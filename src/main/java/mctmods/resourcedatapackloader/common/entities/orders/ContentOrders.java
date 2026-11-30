@@ -3,8 +3,10 @@ package mctmods.resourcedatapackloader.common.entities.orders;
 import mctmods.resourcedatapackloader.ResourceDataPackLoader;
 import mctmods.resourcedatapackloader.common.entities.ContentEntities;
 import mctmods.resourcedatapackloader.common.pack.definitions.entities.EntityVariantDef;
+import mctmods.resourcedatapackloader.common.pack.definitions.entities.SpawnGateDef;
 import mctmods.resourcedatapackloader.common.pack.definitions.villages.OrderDef;
 import mctmods.resourcedatapackloader.common.pack.loading.PackManager;
+import mctmods.resourcedatapackloader.common.util.worldgen.PackGeneration;
 import mctmods.resourcedatapackloader.common.stacks.ContentStacks;
 import mctmods.resourcedatapackloader.common.util.Lists;
 import mctmods.resourcedatapackloader.common.util.Nbts;
@@ -30,6 +32,7 @@ import java.util.UUID;
 import javax.annotation.Nullable;
 import net.minecraft.block.BlockWallSign;
 import net.minecraft.block.state.IBlockState;
+import net.minecraft.entity.Entity;
 import net.minecraft.entity.EntityCreature;
 import net.minecraft.entity.EntityLiving;
 import net.minecraft.entity.player.EntityPlayer;
@@ -60,9 +63,11 @@ public final class ContentOrders {
     private static final String TEAM = "team:";
     private static final String TAG = "tag:";
     private static final List<String> FILE_KEYS = Collections.unmodifiableList(Arrays.asList("stockName", "hire", "spawnCap", "orders"));
-    private static final List<String> ORDER_KEYS = Collections.unmodifiableList(Arrays.asList("job", "blocks", "takers", "deliver", "areaByTier", "area", "limit", "standing", "workers", "priority", "sign", "speed", "tool", "wins", "points", "loot"));
+    private static final List<String> ORDER_KEYS = orderKeys();
+    private static final List<String> CLAIMS = Collections.unmodifiableList(Arrays.asList("ignore", "owner"));
     private static final int SIGN_WAIT = 2400;
     private static final int CHECK = 20;
+    private static final PackGeneration GENERATION = new PackGeneration();
     private static final Map<String, OrderDef> DEFS = new LinkedHashMap<>();
     private static final Map<Integer, Map<BlockPos, Pending>> PENDING = new HashMap<>();
     private static final String DEFAULT_STOCK_NAME = "Stock";
@@ -74,7 +79,14 @@ public final class ContentOrders {
 
     private ContentOrders() {}
 
+    private static List<String> orderKeys() {
+        List<String> keys = new ArrayList<>(Arrays.asList("job", "blocks", "takers", "deliver", "areaByTier", "area", "limit", "standing", "workers", "priority", "sign", "speed", "tool", "wins", "points", "loot", "claims", "advancement", "team", "objective", "scoreAtLeast", "dietAtLeast", "dietCount", "gate", "data", "seasons", "dimensions"));
+        keys.addAll(Standing.KEYS);
+        return Collections.unmodifiableList(keys);
+    }
+
     public static boolean load() {
+        if (!GENERATION.stale()) { return !DEFS.isEmpty(); }
         DEFS.clear();
         OrderItems.forget();
         anyGrouped = false;
@@ -97,14 +109,14 @@ public final class ContentOrders {
         JsonArray list = Json.getJsonArray(json, "orders");
         for (int i = 0; i < list.size(); i++) {
             String name = key + "#" + i;
-            OrderDef def = list.get(i).isJsonObject() ? order(name, list.get(i).getAsJsonObject()) : null;
+            OrderDef def = list.get(i).isJsonObject() ? order(key, name, list.get(i).getAsJsonObject()) : null;
             if (def == null) { continue; }
             DEFS.put(name, def);
             for (String taker : def.takers) { anyGrouped |= grouped(taker); }
         }
     }
 
-    @Nullable private static OrderDef order(String name, JsonObject json) {
+    @Nullable private static OrderDef order(ResourceLocation key, String name, JsonObject json) {
         Json.unknownKeys(json, "orders", ORDER_KEYS);
         String named = Json.getString(json, "job", "");
         OrderDef.Job job = Enums.byName(OrderDef.Job.class, named);
@@ -133,7 +145,8 @@ public final class ContentOrders {
         return new OrderDef(name, job, blocks, Json.atLeast(json, "area", 16, 1), byTier, "self".equalsIgnoreCase(deliver), Json.atLeast(json, "limit", 64, 1),
                 Json.atLeast(json, "standing", 0, 0), Json.atLeast(json, "workers", 1, 1), Json.getInt(json, "priority", 0), takers,
                 Json.getString(json, "sign", "").trim(), Json.atLeast(json, "speed", 1.0F, 0.01F), Json.getString(json, "tool", "").trim(),
-                Json.getString(json, "wins", "").trim(), Json.getInt(json, "points", 0), Json.getString(json, "loot", "").trim());
+                Json.getString(json, "wins", "").trim(), Json.getInt(json, "points", 0), Json.getString(json, "loot", "").trim(),
+                "owner".equals(Json.choice(json, "claims", "ignore", "Order " + name, CLAIMS)), SpawnGateDef.read(key, json, "Order file"));
     }
 
     @Nullable static OrderDef def(String name) { return DEFS.get(name); }
@@ -193,6 +206,11 @@ public final class ContentOrders {
         String kept = mob.getEntityData().getString(BOSS);
         if (kept.isEmpty()) { return null; }
         return Nbts.uuid(kept);
+    }
+
+    public static boolean boundToOther(Entity target, EntityPlayer player) {
+        UUID boss = target instanceof EntityLiving ? boss((EntityLiving) target) : null;
+        return boss != null && !boss.equals(player.getUniqueID());
     }
 
     static void bind(EntityLiving mob, UUID player) {
@@ -351,14 +369,15 @@ public final class ContentOrders {
         if (side == null && boss != null && !boss.equals(player.getUniqueID())) { return false; }
         BlockPos chest = nearestChest(mob.world, new BlockPos(mob), def.widest());
         if (chest == null) { return false; }
+        OrderBoard board = OrderBoard.of(mob.world);
+        WorkOrder order = board.open(mob.world, def, chest, null, player, false);
+        if (order == null) { return false; }
         if (free(mob)) { enlist(player, mob); }
         ItemStack old = mob.getHeldItemMainhand();
         mob.setItemStackToSlot(EntityEquipmentSlot.MAINHAND, held.copy());
         OrderItems.keepHeld(mob, EntityEquipmentSlot.MAINHAND);
         if (!player.capabilities.isCreativeMode) { player.setHeldItem(EnumHand.MAIN_HAND, ItemStack.EMPTY); }
         if (!old.isEmpty() && !player.addItemStackToInventory(old)) { player.dropItem(old, false); }
-        OrderBoard board = OrderBoard.of(mob.world);
-        WorkOrder order = board.open(mob.world, def, chest, null, player, false);
         OrderBoard.release(mob, board.byId(mob.getEntityData().getInteger(OrderBoard.ORDER)));
         board.lease(mob, order, mob.world.getTotalWorldTime());
         ContentLog.LOGGER.info("{} handed {} a {} and the job {}, anchored to the chest at {}, {}, {}", player.getName(), mob.getName(), def.tool, def.name, chest.getX(), chest.getY(), chest.getZ());

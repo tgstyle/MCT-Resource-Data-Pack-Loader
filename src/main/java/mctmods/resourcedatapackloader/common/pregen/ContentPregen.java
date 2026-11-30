@@ -526,7 +526,7 @@ public final class ContentPregen implements WorldWorkerManager.IWorker {
                 ending += Lang.tr("rdpl.pregen.tooktime", took / 3600L, took / 60L % 60L, took % 60L);
             }
             chainBegun = 0L;
-            ContentPregenHold.tell(TextFormatting.GREEN, ending);
+            ContentPregenHold.tell(TextFormatting.GREEN, ending, !stopping);
             if (!stopping) { keepPristine(); }
             ContentPregenHold.releaseEveryone(!stopping);
         }

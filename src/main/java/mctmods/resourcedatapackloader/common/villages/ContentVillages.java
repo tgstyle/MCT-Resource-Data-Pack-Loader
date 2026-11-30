@@ -68,7 +68,7 @@ public final class ContentVillages {
     private static final String BLOCKS_KEY = "villageBlocks";
     private static final String BLOCK_SIZES_KEY = "villageBlockSizes";
     private static final WeightedPicks BLOCK_SIZES = new WeightedPicks(BLOCK_SIZES_KEY);
-    private static final List<String> VILLAGE_KEYS = Collections.unmodifiableList(Arrays.asList("type", "structure", "orderSign", "weight", "leastCount", "mostCount", "width", "height", "depth", "apron", "crops", "edge", "soil", "water", "rowWidth", "ground", "integrity", "villagers", "villagerEntity", "villagerX", "villagerY", "villagerZ", "requires", "lootTable", "orderX", "orderY", "orderZ", "respawn"));
+    private static final List<String> VILLAGE_KEYS = Collections.unmodifiableList(Arrays.asList("type", "structure", "orderSign", "weight", "leastCount", "mostCount", "width", "height", "depth", "apron", "crops", "edge", "soil", "water", "rowWidth", "ground", "integrity", "villagers", "villagerEntity", "villagerX", "villagerY", "villagerZ", "requires", "lootTable", "orderX", "orderY", "orderZ", "profession", "career", "respawn"));
     private static boolean loaded;
     private static boolean registered;
 

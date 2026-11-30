@@ -161,6 +161,14 @@ public final class GateStorage extends WorldSavedData {
         data.markDirty();
     }
 
+    public static void clearTeams(World world) {
+        GateStorage data = get(world);
+        if (data == null) { return; }
+        data.teams = new NBTTagCompound();
+        data.teamKills = new NBTTagCompound();
+        data.markDirty();
+    }
+
     private static GateStorage get(World world) {
         return SavedData.of(world.getMapStorage(), GateStorage.class, NAME, GateStorage::new);
     }

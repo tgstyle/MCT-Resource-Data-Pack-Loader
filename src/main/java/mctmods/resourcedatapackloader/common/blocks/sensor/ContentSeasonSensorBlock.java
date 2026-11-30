@@ -5,7 +5,9 @@ import mctmods.resourcedatapackloader.common.blocks.IContentBlock;
 import mctmods.resourcedatapackloader.common.environment.ContentSeasons;
 import mctmods.resourcedatapackloader.common.environment.SeasonState;
 import mctmods.resourcedatapackloader.common.pack.definitions.blocks.BlockDef;
+import mctmods.resourcedatapackloader.common.util.block.EnchantPower;
 import mctmods.resourcedatapackloader.common.pack.definitions.blocks.SeasonSensorDef;
+import mctmods.resourcedatapackloader.common.util.world.BlockEffects;
 import mctmods.resourcedatapackloader.common.util.world.BlockFlags;
 
 import java.util.Random;
@@ -20,6 +22,8 @@ import net.minecraft.util.EnumFacing;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.world.IBlockAccess;
 import net.minecraft.world.World;
+import net.minecraftforge.fml.relauncher.Side;
+import net.minecraftforge.fml.relauncher.SideOnly;
 
 @SuppressWarnings("deprecation") public class ContentSeasonSensorBlock extends Block implements IContentBlock {
     public static final int MAX_VARIANTS = 1;
@@ -37,6 +41,13 @@ import net.minecraft.world.World;
     }
 
     @Override public BlockDef getDef() { return def; }
+
+    @Override public float getEnchantPowerBonus(@Nonnull World world, @Nonnull BlockPos pos) { return EnchantPower.of(getDef()); }
+
+    @Override @SideOnly(Side.CLIENT) public void randomDisplayTick(@Nonnull IBlockState state, @Nonnull World world, @Nonnull BlockPos pos, @Nonnull Random rand) {
+        super.randomDisplayTick(state, world, pos, rand);
+        BlockEffects.display(state, world, pos, rand);
+    }
 
     @Override @Nullable public ItemBlock createItem() { return new ItemBlock(this); }
 

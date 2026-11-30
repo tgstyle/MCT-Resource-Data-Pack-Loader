@@ -19,7 +19,6 @@ import net.minecraft.util.EnumHand;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.world.EnumDifficulty;
 import net.minecraft.world.WorldServer;
-import net.minecraftforge.event.ForgeEventFactory;
 
 public final class RaidBreakDoorGoal extends EntityAIBase {
     private static final int BREAK_TICKS = 240;
@@ -112,7 +111,7 @@ public final class RaidBreakDoorGoal extends EntityAIBase {
     private boolean breakable() {
         IBlockState state = mob.world.getBlockState(door);
         mob.getEntityData().setLong(ActiveRaid.DOOR, door.toLong());
-        return hardEnough() && ForgeEventFactory.getMobGriefingEvent(mob.world, mob) && state.getBlock().canEntityDestroy(state, mob.world, door, mob) && ForgeEventFactory.onEntityDestroyBlock(mob, door, state);
+        return hardEnough() && MobGriefing.mayBreak(mob, door, state);
     }
 
     private boolean hardEnough() { return mob.world.getDifficulty().getId() >= EnumDifficulty.NORMAL.getId(); }

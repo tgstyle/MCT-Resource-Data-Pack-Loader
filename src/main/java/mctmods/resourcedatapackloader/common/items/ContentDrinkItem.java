@@ -56,14 +56,11 @@ import net.minecraft.world.World;
 
     @Override @Nonnull public ItemStack onItemUseFinish(@Nonnull ItemStack stack, @Nonnull World world, @Nonnull EntityLivingBase entity) {
         if (!world.isRemote) { ItemVariants.applyPotion(variant(stack), entity); }
-        ItemVariants.cooldown(entity, this, def.cooldown);
+        ItemVariants.feed(variant(stack), entity);
+        ItemVariants.used(this, def, world, entity, stack);
         if (entity instanceof EntityPlayer && ((EntityPlayer) entity).capabilities.isCreativeMode) { return stack; }
         stack.shrink(1);
-        ItemStack container = def.getResolvedContainer();
-        if (container.isEmpty()) { return stack; }
-        if (stack.isEmpty()) { return container.copy(); }
-        if (entity instanceof EntityPlayer && !((EntityPlayer) entity).inventory.addItemStackToInventory(container.copy())) { ((EntityPlayer) entity).dropItem(container.copy(), false); }
-        return stack;
+        return ItemVariants.withContainer(def, stack, entity);
     }
 
     @Override public void addInformation(@Nonnull ItemStack stack, World world, @Nonnull List<String> tooltip, @Nonnull ITooltipFlag flag) { IContentItem.potionTooltip(variant(stack), tooltip); }

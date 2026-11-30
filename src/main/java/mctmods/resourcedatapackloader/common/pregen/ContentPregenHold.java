@@ -7,7 +7,9 @@ import mctmods.resourcedatapackloader.common.pack.loading.ContentControl;
 import mctmods.resourcedatapackloader.common.pack.loading.ContentServer;
 import mctmods.resourcedatapackloader.common.scoring.ContentScoring;
 import mctmods.resourcedatapackloader.common.scoring.ContentTeams;
+import mctmods.resourcedatapackloader.common.scripts.ScriptEventHandlers;
 import mctmods.resourcedatapackloader.common.util.PlayerLogout;
+import mctmods.resourcedatapackloader.common.util.entity.Functions;
 import mctmods.resourcedatapackloader.common.util.messages.Says;
 import mctmods.resourcedatapackloader.core.config.Config;
 import mctmods.resourcedatapackloader.core.config.Settings;
@@ -288,7 +290,14 @@ public final class ContentPregenHold {
         }
     }
 
-    public static void tell(TextFormatting color, String said) { Says.tellAll(CardIds.PREGEN_ENDED, color, said); }
+    public static void tell(TextFormatting color, String said, boolean finished) {
+        Says.tellAll(CardIds.PREGEN_ENDED, color, said);
+        MinecraftServer server = FMLCommonHandler.instance().getMinecraftServerInstance();
+        if (!finished || server == null) { return; }
+        String runs = ContentPregenProgress.says(ContentControl.PREGEN_RUNS, "");
+        if (!runs.isEmpty()) { Functions.run(server, runs, "The pregeneration"); }
+        ScriptEventHandlers.pregenDone(server);
+    }
 
     @SubscribeEvent public static void onLogin(PlayerEvent.PlayerLoggedInEvent event) {
         ContentPregenDimensions.startWhenEntered(event.player.dimension);

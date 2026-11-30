@@ -48,7 +48,7 @@ public final class ContentWorldTemplates {
             if (def != null) { DEFS.put(key, def); }
         });
         active = select();
-        ContentControl.check(active);
+        for (WorldTemplateDef def : DEFS.values()) { ContentControl.check(def); }
         ContentStructures.load();
         if (active != null) { Summary.info("worldtemplate", "Using world template " + active.getKey() + " (" + active.name + ") to fill biomes that blocking removes"); }
     }
@@ -74,6 +74,15 @@ public final class ContentWorldTemplates {
         if (active == null) { return false; }
         if (active.dimensions.isEmpty()) { return true; }
         return active.dimensions.contains(dimension);
+    }
+
+    public static Map<Integer, Map<String, String>> gameRules() {
+        Map<Integer, Map<String, String>> found = new LinkedHashMap<>();
+        if (active == null) { return found; }
+        for (Map.Entry<Integer, Map<String, String>> entry : active.gameRules.entrySet()) {
+            if (appliesTo(entry.getKey())) { found.put(entry.getKey(), entry.getValue()); }
+        }
+        return found;
     }
 
     @Nullable private static Biome replacementFor(Biome blocked, List<String> missing) {
@@ -142,7 +151,7 @@ public final class ContentWorldTemplates {
         return list;
     }
 
-    private static WorldTemplateDef built(String path, String name, String fallback, Map<String, String> roles) { return new WorldTemplateDef(ResourceDataPackLoader.rdpl(path), name, fallback, Collections.unmodifiableMap(roles), Collections.emptyMap(), null, Collections.emptyList(), Collections.emptyList()); }
+    private static WorldTemplateDef built(String path, String name, String fallback, Map<String, String> roles) { return new WorldTemplateDef(ResourceDataPackLoader.rdpl(path), name, fallback, Collections.unmodifiableMap(roles), Collections.emptyMap(), null, Collections.emptyList(), Collections.emptyList(), Collections.emptyMap()); }
 
     private static Map<String, BiomeDictionary.Type> roles() {
         Map<String, BiomeDictionary.Type> map = new LinkedHashMap<>();

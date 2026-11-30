@@ -13,17 +13,13 @@ import static mctmods.resourcedatapackloader.common.command.CommandShared.findBi
 import static mctmods.resourcedatapackloader.common.command.CommandShared.rescan;
 import static mctmods.resourcedatapackloader.common.command.CommandShared.send;
 import static mctmods.resourcedatapackloader.common.command.CommandShared.unused;
-import mctmods.resourcedatapackloader.common.dimension.ContentDimensions;
-import mctmods.resourcedatapackloader.common.intro.ContentIntroPlay;
 import mctmods.resourcedatapackloader.common.locate.ContentBiomeSearch;
 import mctmods.resourcedatapackloader.common.locate.ContentLocate;
 import mctmods.resourcedatapackloader.common.locate.ContentStructureSearch;
 import mctmods.resourcedatapackloader.common.worldgen.structure.dungeon.ContentDungeons;
 import mctmods.resourcedatapackloader.common.ownership.OwnershipCommand;
 import mctmods.resourcedatapackloader.common.ownership.claims.ClaimCommand;
-import mctmods.resourcedatapackloader.common.ownership.claims.ClaimSettings;
 import mctmods.resourcedatapackloader.common.pack.definitions.games.TeamDef;
-import mctmods.resourcedatapackloader.common.pack.definitions.worlds.DimensionDef;
 import mctmods.resourcedatapackloader.common.pack.definitions.worlds.WorldgenDef;
 import mctmods.resourcedatapackloader.common.pack.loading.ContentControl;
 import mctmods.resourcedatapackloader.common.pack.loading.PackManager;
@@ -50,11 +46,9 @@ import java.util.Arrays;
 import java.util.Collections;
 import java.util.Comparator;
 import java.util.HashMap;
-import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.function.Consumer;
-import java.util.function.IntSupplier;
 import java.util.function.ToIntFunction;
 import javax.annotation.Nonnull;
 import javax.annotation.Nullable;
@@ -66,13 +60,11 @@ import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.entity.player.EntityPlayerMP;
 import net.minecraft.network.rcon.RConConsoleSource;
 import net.minecraft.server.MinecraftServer;
-import net.minecraft.util.ResourceLocation;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.MathHelper;
 import net.minecraft.util.text.TextFormatting;
 import net.minecraft.world.World;
 import net.minecraft.world.biome.Biome;
-import net.minecraftforge.common.DimensionManager;
 
 public class ServerCommands extends CommandBase {
     static final int OPERATOR = 3;
@@ -86,8 +78,6 @@ public class ServerCommands extends CommandBase {
     private static final List<String> PREGEN_ACTIONS = Arrays.asList("stop", "status");
     private static final List<String> CONFIG_ACTIONS = Arrays.asList("unused", "prune");
     private static final List<String> BIOME_ACTIONS = Arrays.asList("list", "here", "find");
-    private static final List<String> TEAM_ACTIONS = Arrays.asList("list", "join", "leave", "vote", "claim");
-    private static final List<String> ROUND_ACTIONS = Arrays.asList("start", "reset", "vote");
     private static final List<String> STRUCTURE_NAMES = Arrays.asList("Village", "Temple", "Mansion", "Monument", "Mineshaft", "Stronghold", "Fortress", "EndCity");
     private static final Map<String, String> STRUCTURE_ALIASES = new HashMap<>();
     static {
@@ -99,15 +89,6 @@ public class ServerCommands extends CommandBase {
         STRUCTURE_ALIASES.put("strongholds", "Stronghold");
         STRUCTURE_ALIASES.put("netherbridges", "Fortress");
         STRUCTURE_ALIASES.put("endcities", "EndCity");
-    }
-
-    private static final Map<String, IntSupplier> LEVELS = new LinkedHashMap<>();
-    static {
-        LEVELS.put("card", () -> CardCommand.LEVEL);
-        LEVELS.put("data", () -> CardCommand.LEVEL);
-        LEVELS.put("portway", () -> PortwayCommand.LEVEL);
-        LEVELS.put("environment", () -> EnvironmentCommand.LEVEL);
-        for (String name : ClaimCommand.NAMES) { LEVELS.put(name, ClaimSettings::commandLevel); }
     }
 
     private interface Run { void run(MinecraftServer server, ICommandSender sender, String[] args, String usage) throws CommandException; }
@@ -122,12 +103,20 @@ public class ServerCommands extends CommandBase {
         RUNNERS.put("data", DataCommand::run);
         RUNNERS.put("game", (server, sender, args, usage) -> GameCommand.run(server, sender, args));
         RUNNERS.put("raid", RaidCommand::run);
+        RUNNERS.put("intro", IntroCommand::run);
         RUNNERS.put("environment", EnvironmentCommand::run);
+        RUNNERS.put("season", EnvironmentCommand::season);
+        RUNNERS.put("ender", EnderCommand::run);
+        RUNNERS.put("locks", LockCommand::run);
+        RUNNERS.put("portal", PortalCommand::run);
         RUNNERS.put("talk", TalkCommand::run);
         RUNNERS.put("weight", (server, sender, args, usage) -> { if (args.length > 2) { throw new WrongUsageException(usage); } WeightCommand.run(server, sender, args); });
         RUNNERS.put("sneak", (server, sender, args, usage) -> { if (!SneakCommand.valid(args)) { throw new WrongUsageException(usage); } SneakCommand.run(sender, args); });
         RUNNERS.put("tree", (server, sender, args, usage) -> { if (!TreeCommand.valid(args)) { throw new WrongUsageException(usage); } TreeCommand.run(sender, args); });
         RUNNERS.put("ownership", OwnershipCommand::run);
+        RUNNERS.put("scriptdata", ScriptDataCommand::run);
+        RUNNERS.put("schedule", ScheduleCommand::run);
+        for (String name : Arrays.asList("diet", "hearts", "exposure")) { RUNNERS.put(name, StateCommand::run); }
     }
 
     private static final Map<String, Complete> COMPLETERS = new HashMap<>();
@@ -135,6 +124,10 @@ public class ServerCommands extends CommandBase {
         COMPLETERS.put("data", (server, sender, args, targetPos) -> DataCommand.complete(server, args));
         COMPLETERS.put("game", (server, sender, args, targetPos) -> GameCommand.complete(server, sender, args));
         COMPLETERS.put("environment", (server, sender, args, targetPos) -> EnvironmentCommand.complete(args));
+        COMPLETERS.put("season", (server, sender, args, targetPos) -> EnvironmentCommand.completeSeason(args));
+        COMPLETERS.put("ender", (server, sender, args, targetPos) -> EnderCommand.complete(server, args));
+        COMPLETERS.put("locks", (server, sender, args, targetPos) -> LockCommand.complete(server, args));
+        COMPLETERS.put("portal", (server, sender, args, targetPos) -> PortalCommand.complete(server, args));
         COMPLETERS.put("gate", (server, sender, args, targetPos) -> GateCommand.complete(server, args));
         COMPLETERS.put("portway", (server, sender, args, targetPos) -> PortwayCommand.complete(server, args));
         COMPLETERS.put("talk", (server, sender, args, targetPos) -> TalkCommand.complete(server, args));
@@ -143,10 +136,16 @@ public class ServerCommands extends CommandBase {
         COMPLETERS.put("tree", (server, sender, args, targetPos) -> TreeCommand.complete(args, targetPos));
         COMPLETERS.put("ownership", (server, sender, args, targetPos) -> OwnershipCommand.complete(args));
         COMPLETERS.put("raid", (server, sender, args, targetPos) -> RaidCommand.complete(server, args));
+        COMPLETERS.put("intro", (server, sender, args, targetPos) -> IntroCommand.complete(server, sender, args));
+        COMPLETERS.put("team", (server, sender, args, targetPos) -> TeamCommand.complete(server, args));
+        COMPLETERS.put("round", (server, sender, args, targetPos) -> RoundCommand.complete(args));
+        COMPLETERS.put("scriptdata", (server, sender, args, targetPos) -> ScriptDataCommand.complete(server, args));
+        COMPLETERS.put("schedule", (server, sender, args, targetPos) -> ScheduleCommand.complete(args));
+        for (String name : Arrays.asList("diet", "hearts", "exposure")) { COMPLETERS.put(name, (server, sender, args, targetPos) -> StateCommand.complete(server, args)); }
     }
 
     private static List<String> subcommands() {
-        List<String> names = new ArrayList<>(Arrays.asList("reload", "list", "which", "unused", "oregen", "generators", "gate", "dimensions", "biome", "pregen", "intro", "config", "goto", "vein", "team", "reset", "round", "card", "data", "environment", "game", "raid", "portway", "talk", "sneak", "weight", "ownership"));
+        List<String> names = new ArrayList<>(Arrays.asList("reload", "list", "which", "unused", "oregen", "generators", "gate", "dimensions", "biome", "pregen", "intro", "config", "goto", "vein", "team", "reset", "round", "card", "data", "environment", "game", "raid", "portway", "talk", "sneak", "weight", "ownership", "season", "ender", "locks", "portal", "scriptdata", "diet", "hearts", "exposure", "schedule"));
         names.addAll(ClaimCommand.NAMES);
         names.addAll(Arrays.asList("dumpregistry", "tree"));
         return names;
@@ -230,18 +229,21 @@ public class ServerCommands extends CommandBase {
 
     private List<String> openTo(ICommandSender sender) {
         List<String> open = new ArrayList<>();
-        open.add("intro");
-        open.add("talk");
-        open.add("sneak");
-        if (ContentTeams.any()) { open.add("team"); }
-        if (ContentScoring.any()) { open.add("round"); }
-        if (ClaimCommand.listed() && sender.canUseCommand(ClaimSettings.commandLevel(), getName())) { open.addAll(ClaimCommand.NAMES); }
-        if (sender.canUseCommand(lowestGotoLevel(), getName())) { open.add("goto"); }
-        if (sender.canUseCommand(GameCommand.lowest(), getName())) { open.add("game"); }
+        for (String name : forOperator()) {
+            if ("round".equals(name) && !ContentScoring.any()) { continue; }
+            if (shownLevel(name) <= 0 || sender.canUseCommand(shownLevel(name), getName())) { open.add(name); }
+        }
         return open;
     }
 
-    private void allow(ICommandSender sender, int needed) throws CommandException { if (!sender.canUseCommand(needed, getName())) { throw new CommandException(Lang.tr(sender, "rdpl.command.notallowed")); } }
+    private static int shownLevel(String name) {
+        if ("goto".equals(name)) { return lowestGotoLevel(); }
+        if ("game".equals(name)) { return Math.max(CommandLevels.named(name), GameCommand.lowest()); }
+        if ("weight".equals(name)) { return Math.min(CommandLevels.named(name), CommandLevels.named(name + " own")); }
+        return CommandLevels.named(name);
+    }
+
+    private void allow(ICommandSender sender, int needed) throws CommandException { if (needed > 0 && !sender.canUseCommand(needed, getName())) { throw new CommandException(Lang.tr(sender, "rdpl.command.notallowed")); } }
 
     @Override @Nonnull public List<String> getTabCompletions(@Nonnull MinecraftServer server, @Nonnull ICommandSender sender, String[] args, @Nullable BlockPos targetPos) {
         if (args.length == 1) { return getListOfStringsMatchingLastWord(args, sender.canUseCommand(OPERATOR, getName()) ? forOperator() : openTo(sender)); }
@@ -249,15 +251,11 @@ public class ServerCommands extends CommandBase {
         if (args.length >= 2 && ClaimCommand.handles(args[0])) { return ClaimCommand.complete(server, sender, args); }
         if (args.length == 2 && "card".equals(args[0])) { return getListOfStringsMatchingLastWord(args, CardRules.keys()); }
         if (args.length == 3 && "card".equals(args[0])) { return getListOfStringsMatchingLastWord(args, server.getOnlinePlayerNames()); }
+        if (args.length == 2 && "which".equals(args[0])) { return getListOfStringsMatchingLastWord(args, CommandShared.packIds()); }
         if (args.length == 2 && "pregen".equals(args[0])) { return getListOfStringsMatchingLastWord(args, PREGEN_ACTIONS); }
         if (args.length == 2 && "vein".equals(args[0])) { return getListOfStringsMatchingLastWord(args, ContentWorldgen.veinNames()); }
         if (args.length == 2 && "config".equals(args[0])) { return getListOfStringsMatchingLastWord(args, CONFIG_ACTIONS); }
         if (args.length == 2 && "biome".equals(args[0])) { return getListOfStringsMatchingLastWord(args, BIOME_ACTIONS); }
-        if (args.length == 2 && "team".equals(args[0])) { return getListOfStringsMatchingLastWord(args, TEAM_ACTIONS); }
-        if (args.length == 2 && "round".equals(args[0])) { return getListOfStringsMatchingLastWord(args, ROUND_ACTIONS); }
-        if (args.length == 3 && "round".equals(args[0]) && "vote".equals(args[1])) { return getListOfStringsMatchingLastWord(args, Arrays.asList("yes", "no")); }
-        if (args.length == 3 && "team".equals(args[0]) && "join".equals(args[1])) { return getListOfStringsMatchingLastWord(args, ContentTeams.joinableNames()); }
-        if (args.length == 3 && "team".equals(args[0]) && "vote".equals(args[1])) { return getListOfStringsMatchingLastWord(args, Arrays.asList(server.getOnlinePlayerNames())); }
         if (args.length == 3 && "biome".equals(args[0]) && "list".equals(args[1])) { return getListOfStringsMatchingLastWord(args, Collections.singletonList("all")); }
         if (args.length == 3 && "biome".equals(args[0]) && "find".equals(args[1])) { return getListOfStringsMatchingLastWord(args, biomeNames()); }
         if (args.length == 3 && "biome".equals(args[0]) && "here".equals(args[1])) { return getListOfStringsMatchingLastWord(args, server.getOnlinePlayerNames()); }
@@ -267,7 +265,7 @@ public class ServerCommands extends CommandBase {
             known.addAll(ContentLocate.names(sender.getEntityWorld()));
             known.addAll(ContentDungeons.locateNames(sender.getEntityWorld()));
             known.addAll(biomeNames());
-            known.removeIf(place -> !sender.canUseCommand(neededFor(place, GOTO_LEVEL, Config.commands.gotoLevel), getName()));
+            known.removeIf(place -> { int needed = neededFor(place, GOTO_LEVEL, Config.commands.gotoLevel); return needed > 0 && !sender.canUseCommand(needed, getName()); });
             return getListOfStringsMatchingLastWord(args, known);
         }
         if (args.length == 3 && "goto".equals(args[0])) { return getListOfStringsMatchingLastWord(args, Arrays.asList("next", "back")); }
@@ -285,9 +283,7 @@ public class ServerCommands extends CommandBase {
             else if ("back".equals(direction)) { allowGoto(sender, neededFor(place, GOTO_BACK_LEVEL, Config.commands.gotoBackLevel)); }
             else { allowGoto(sender, neededFor(place, GOTO_LEVEL, Config.commands.gotoLevel)); }
         }
-        else if (LEVELS.containsKey(args[0])) { allow(sender, LEVELS.get(args[0]).getAsInt()); }
-        else if ("talk".equals(args[0]) && TalkCommand.opens(args)) { allow(sender, CardCommand.LEVEL); }
-        else if (!"team".equals(args[0]) && !"round".equals(args[0]) && !"game".equals(args[0]) && !"talk".equals(args[0]) && !"sneak".equals(args[0]) && (args.length != 1 || !"intro".equals(args[0]))) { allow(sender, OPERATOR); }
+        else { allow(sender, CommandLevels.of(args)); }
         if (args.length == 1 && "reload".equals(args[0])) { reload(server, sender); }
         else if (ClaimCommand.handles(args[0])) { ClaimCommand.run(server, sender, args, getUsage(sender)); }
         else if (args.length == 1 && "list".equals(args[0])) { list(sender); }
@@ -296,19 +292,19 @@ public class ServerCommands extends CommandBase {
         else if (args.length == 1 && "oregen".equals(args[0])) { oregen(sender); }
         else if (args.length == 1 && "generators".equals(args[0])) { generators(sender); }
         else if (RUNNERS.containsKey(args[0])) { RUNNERS.get(args[0]).run(server, sender, args, getUsage(sender)); }
-        else if (args.length == 1 && "dimensions".equals(args[0])) { dimensions(sender); }
+        else if (args.length == 1 && "dimensions".equals(args[0])) { DimensionsReport.run(sender); }
         else if (args.length == 1 && "biome".equals(args[0])) { biome(sender); }
         else if (args.length >= 2 && "biome".equals(args[0]) && "list".equals(args[1])) { biomeList(sender, args.length > 2 && "all".equals(args[2])); }
         else if (args.length == 2 && "biome".equals(args[0]) && "here".equals(args[1])) { here(sender); }
         else if (args.length == 3 && "biome".equals(args[0]) && "here".equals(args[1])) { hereFor(server, sender, args[2]); }
         else if (args.length == 3 && "biome".equals(args[0]) && "find".equals(args[1])) { biomeFind(sender, args[2]); }
         else if (args.length == 1 && "reset".equals(args[0])) { reset(server, sender); }
-        else if ("team".equals(args[0])) { team(sender, args); }
+        else if ("team".equals(args[0])) { team(server, sender, args); }
+        else if (RoundCommand.handles(args)) { RoundCommand.run(server, sender, args); }
         else if (args.length == 2 && "round".equals(args[0]) && "start".equals(args[1])) { round(server, sender); }
         else if (args.length == 2 && "round".equals(args[0]) && "reset".equals(args[1])) { roundReset(server, sender); }
         else if (args.length == 3 && "round".equals(args[0]) && "vote".equals(args[1]) && ("yes".equals(args[2]) || "no".equals(args[2]))) { roundVote(server, sender, "yes".equals(args[2])); }
         else if ("pregen".equals(args[0])) { pregen(sender, args); }
-        else if (args.length == 1 && "intro".equals(args[0])) { intro(sender); }
         else if (args.length == 2 && "config".equals(args[0])) { config(sender, args[1], getUsage(sender), "rdpl.command.config.servernote"); }
         else if ("goto".equals(args[0])) { goWhere(sender, args); }
         else if ((args.length == 2 || args.length == 3) && "vein".equals(args[0])) { vein(sender, args[1], args.length == 3 ? parseInt(args[2], 1, 64) : 8); }
@@ -416,11 +412,12 @@ public class ServerCommands extends CommandBase {
 
     private static void say(ICommandSender sender, RoundSay said) { send(sender, said.good ? TextFormatting.GREEN : TextFormatting.RED, Lang.tr(sender, said.key, said.args)); }
 
-    private void team(ICommandSender sender, String[] args) throws CommandException {
+    private void team(MinecraftServer server, ICommandSender sender, String[] args) throws CommandException {
         if (!ContentTeams.any()) {
             send(sender, TextFormatting.RED, Lang.tr(sender, "rdpl.team.none"));
             return;
         }
+        if (TeamCommand.run(server, sender, args, getUsage(sender))) { return; }
         if (args.length == 1 || "list".equals(args[1])) {
             for (TeamDef def : ContentTeams.all().values()) {
                 String standing = def.joinable ? "" : Lang.tr(sender, "rdpl.team.closed");
@@ -527,11 +524,8 @@ public class ServerCommands extends CommandBase {
     }
 
     private void list(ICommandSender sender) {
-        CommandShared.listPacks(sender, (pack, label) -> send(sender, TextFormatting.WHITE, label
-                + TextFormatting.GRAY + "  advancements=" + pack.count(PackManager.ADVANCEMENTS, PackManager.JSON)
-                + " loot_tables=" + pack.count(PackManager.LOOT_TABLES, PackManager.JSON)
-                + " functions=" + pack.count(PackManager.FUNCTIONS, PackManager.MCFUNCTION)
-                + " namespaces=" + pack.getNamespaces()));
+        CommandShared.listPacks(sender, (pack, label) -> send(sender, TextFormatting.WHITE, label + TextFormatting.GRAY + Lang.tr(sender, "rdpl.command.listcounts",
+                pack.count(PackManager.ADVANCEMENTS, PackManager.JSON), pack.count(PackManager.LOOT_TABLES, PackManager.JSON), pack.count(PackManager.FUNCTIONS, PackManager.MCFUNCTION), pack.getNamespaces())));
     }
 
     private void oregen(ICommandSender sender) { blockedReport(sender, ContentOreControl.blocked(), "rdpl.command.orenone", "rdpl.command.oreblocked"); }
@@ -565,22 +559,6 @@ public class ServerCommands extends CommandBase {
 
     private void biome(ICommandSender sender) { for (String line : ContentBiomeControl.inspect(sender.getEntityWorld(), sender.getPosition())) { send(sender, TextFormatting.WHITE, line); } }
 
-    private void dimensions(ICommandSender sender) {
-        Map<ResourceLocation, DimensionDef> defs = ContentDimensions.all();
-        if (defs.isEmpty()) {
-            send(sender, TextFormatting.YELLOW, Lang.tr(sender, "rdpl.command.nodims"));
-            return;
-        }
-        send(sender, TextFormatting.GREEN, Lang.tr(sender, "rdpl.command.dims", defs.size()));
-        for (Map.Entry<ResourceLocation, DimensionDef> entry : defs.entrySet()) {
-            DimensionDef def = entry.getValue();
-            boolean live = DimensionManager.isDimensionRegistered(def.id);
-            send(sender, live ? TextFormatting.WHITE : TextFormatting.GRAY, "  " + entry.getKey() + TextFormatting.GRAY
-                    + "  id=" + def.id + " terrain=" + def.terrain + " biomes=" + def.biomeSource
-                    + Lang.tr(sender, live ? "rdpl.command.registered" : "rdpl.command.unregistered"));
-        }
-    }
-
     private void here(ICommandSender sender) throws CommandException {
         if (sender instanceof MinecraftServer || sender instanceof RConConsoleSource) { throw new CommandException(Lang.tr(sender, "rdpl.command.hereplayer")); }
         biomeHere(sender);
@@ -589,12 +567,5 @@ public class ServerCommands extends CommandBase {
     private void hereFor(MinecraftServer server, ICommandSender sender, String name) throws CommandException {
         EntityPlayerMP player = getPlayer(server, sender, name);
         biomeAt(sender, player.world, player.getPosition());
-    }
-
-    private void intro(ICommandSender sender) throws CommandException {
-        if (!ContentIntroPlay.enabled()) { throw new CommandException(Lang.tr(sender, "rdpl.command.intronone")); }
-        if (!(sender instanceof EntityPlayerMP)) { throw new CommandException(Lang.tr(sender, "rdpl.command.introplayer")); }
-        ContentIntroPlay.replay((EntityPlayerMP) sender);
-        send(sender, TextFormatting.GREEN, Lang.tr(sender, "rdpl.command.introagain"));
     }
 }

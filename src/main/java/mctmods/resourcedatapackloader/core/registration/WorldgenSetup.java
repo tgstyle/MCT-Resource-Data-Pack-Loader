@@ -6,6 +6,7 @@ import mctmods.resourcedatapackloader.common.pack.loading.ContentRegistry;
 import mctmods.resourcedatapackloader.common.pregen.ContentPregen;
 import mctmods.resourcedatapackloader.common.pregen.ContentPregenDimensions;
 import mctmods.resourcedatapackloader.common.pregen.ContentPregenHold;
+import mctmods.resourcedatapackloader.common.util.worldgen.PackGeneration;
 import mctmods.resourcedatapackloader.common.worldgen.biome.ContentBiomeControl;
 import mctmods.resourcedatapackloader.common.worldgen.biome.ContentBiomes;
 import mctmods.resourcedatapackloader.common.worldgen.carver.ContentCaveAmbience;
@@ -27,10 +28,14 @@ import mctmods.resourcedatapackloader.core.util.ContentLog;
 
 import java.util.Collections;
 import java.util.List;
+import javax.annotation.Nullable;
 import net.minecraftforge.common.MinecraftForge;
 import net.minecraftforge.fml.common.registry.GameRegistry;
 
 public class WorldgenSetup {
+    private static final PackGeneration VEIN_GENERATION = new PackGeneration();
+    @Nullable private static ContentWorldgen generator;
+
     public static void applyPlacement() {
         ContentBiomes.applyPlacement();
     }
@@ -69,14 +74,31 @@ public class WorldgenSetup {
         ModSetup.registerIf(MinecraftForge.ORE_GEN_BUS, ContentOreControl.enabled(), ContentOreControl.class);
         MinecraftForge.EVENT_BUS.register(ContentVoidWorld.class);
         ModSetup.registerIf(MinecraftForge.EVENT_BUS, ContentBedrock.enabled(), ContentBedrock.class);
-        List<WorldgenDef> veins = Config.content.load && Config.worldgen.load ? ContentRegistry.resolveWorldgen() : Collections.emptyList();
-        if (veins.isEmpty() && ContentStructureMaps.none() && ContentDungeons.none() && !ContentCaveRegions.any()) { ContentRetrogen.setup(veins, null); }
-        else {
-            ContentWorldgen worldgen = new ContentWorldgen(veins);
-            GameRegistry.registerWorldGenerator(worldgen, 3);
-            ContentRetrogen.setup(veins, worldgen);
-        }
+        VEIN_GENERATION.stale();
+        List<WorldgenDef> veins = resolveVeins();
+        registerVeins(veins);
         if (Config.worldgen.blockOres && veins.isEmpty()) { ContentLog.LOGGER.warn("blockOres is on and no pack vein survived, so nothing will generate ore at all. Check the skipped entries above"); }
+    }
+
+    private static List<WorldgenDef> resolveVeins() { return Config.content.load && Config.worldgen.load ? ContentRegistry.resolveWorldgen() : Collections.emptyList(); }
+
+    private static void registerVeins(List<WorldgenDef> veins) {
+        if (generator != null) {
+            generator.reload(veins);
+            ContentRetrogen.setup(veins, generator);
+        }
+        else if (veins.isEmpty() && ContentStructureMaps.none() && ContentDungeons.none() && !ContentCaveRegions.any()) { ContentRetrogen.setup(veins, null); }
+        else {
+            generator = new ContentWorldgen(veins);
+            GameRegistry.registerWorldGenerator(generator, 3);
+            ContentRetrogen.setup(veins, generator);
+        }
+    }
+
+    public static void reloadVeins() {
+        if (!VEIN_GENERATION.stale()) { return; }
+        ContentRegistry.reloadWorldgen();
+        registerVeins(resolveVeins());
     }
 
     public static void replacements() {

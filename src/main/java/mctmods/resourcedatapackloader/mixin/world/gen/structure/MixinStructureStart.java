@@ -1,5 +1,6 @@
 package mctmods.resourcedatapackloader.mixin.world.gen.structure;
 
+import mctmods.resourcedatapackloader.common.villages.CityLayout;
 import mctmods.resourcedatapackloader.common.worldgen.structure.city.ContentBeard;
 import mctmods.resourcedatapackloader.common.worldgen.structure.city.layout.BeardKeep;
 import mctmods.resourcedatapackloader.common.worldgen.structure.city.rail.BeardRails;
@@ -8,6 +9,7 @@ import mctmods.resourcedatapackloader.core.util.ContentLog;
 import java.util.Random;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.world.World;
+import net.minecraft.world.gen.structure.MapGenVillage;
 import net.minecraft.world.gen.structure.StructureBoundingBox;
 import net.minecraft.world.gen.structure.StructureComponent;
 import net.minecraft.world.gen.structure.StructureStart;
@@ -19,6 +21,11 @@ import org.spongepowered.asm.mixin.injection.Redirect;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 @Mixin(StructureStart.class) public abstract class MixinStructureStart {
+    @Inject(method = "generateStructure", at = @At("HEAD")) private void rdpl$ownMap(World worldIn, Random rand, StructureBoundingBox structurebb, CallbackInfo ci) {
+        StructureStart self = (StructureStart) (Object) this;
+        if (self instanceof MapGenVillage.Start && ContentBeard.wanted() && CityLayout.wanted()) { CityLayout.choose(worldIn, self.getChunkPosX(), self.getChunkPosZ()); }
+    }
+
     @Redirect(method = "generateStructure(Lnet/minecraft/world/World;Ljava/util/Random;Lnet/minecraft/world/gen/structure/StructureBoundingBox;)V", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/gen/structure/StructureComponent;getBoundingBox()Lnet/minecraft/world/gen/structure/StructureBoundingBox;")) private StructureBoundingBox rdpl$dressedBox(StructureComponent piece) { return BeardRails.dressed(piece); }
 
     @Inject(method = "updateBoundingBox", at = @At("RETURN")) private void rdpl$dressedStart(CallbackInfo ci) { BeardRails.dress((StructureStart) (Object) this); }

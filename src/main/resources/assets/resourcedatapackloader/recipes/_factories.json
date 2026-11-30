@@ -1,0 +1,6 @@
+{
+  "recipes": {
+    "firework_rocket": "mctmods.resourcedatapackloader.common.recipes.FireworkRecipeFactories$Rocket",
+    "firework_star": "mctmods.resourcedatapackloader.common.recipes.FireworkRecipeFactories$Star"
+  }
+}

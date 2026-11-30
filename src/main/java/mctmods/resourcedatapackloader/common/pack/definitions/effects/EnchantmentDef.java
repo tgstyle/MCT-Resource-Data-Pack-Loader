@@ -18,8 +18,9 @@ public final class EnchantmentDef {
     public final boolean treasure;
     public final List<EnchantmentEffectDef> effects;
     public final List<String> requires;
+    public final List<String> incompatible;
 
-    public EnchantmentDef(ResourceLocation registryName, String name, int maxLevel, String rarity, List<String> slots, String category, List<String> items, int minBase, int minPerLevel, int maxBase, int maxPerLevel, boolean treasure, List<EnchantmentEffectDef> effects, List<String> requires) {
+    public EnchantmentDef(ResourceLocation registryName, String name, int maxLevel, String rarity, List<String> slots, String category, List<String> items, int minBase, int minPerLevel, int maxBase, int maxPerLevel, boolean treasure, List<EnchantmentEffectDef> effects, List<String> requires, List<String> incompatible) {
         this.registryName = registryName;
         this.name = name;
         this.maxLevel = maxLevel;
@@ -34,5 +35,6 @@ public final class EnchantmentDef {
         this.treasure = treasure;
         this.effects = effects;
         this.requires = requires;
+        this.incompatible = incompatible;
     }
 }

@@ -41,7 +41,7 @@ public final class CityGrid {
 
     private CityGrid() {}
 
-    public static boolean on() { return ContentBeard.wanted() && ContentControl.number(ContentControl.VILLAGES, "villageCitySpacing", Config.worldgen.villageCitySpacing) == 1; }
+    public static boolean on() { return ContentBeard.wanted() && ContentControl.number(ContentControl.VILLAGES, ContentControl.CITY_SPACING, Config.worldgen.villageCitySpacing) == 1; }
 
     public static int spacing() { return 2 * ContentVillages.largestPlot() + 2 * ContentBeard.plazaReach() + 2 * BeardRoads.pathFullWidth(); }
 

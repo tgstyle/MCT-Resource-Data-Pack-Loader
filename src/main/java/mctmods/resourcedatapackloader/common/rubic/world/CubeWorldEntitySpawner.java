@@ -111,7 +111,7 @@ public class CubeWorldEntitySpawner implements IWorldEntitySpawner {
                     blockPos.setPos(entityBlockX, blockY, entityBlockZ);
                     float entityX = (float) entityBlockX + 0.5F;
                     float entityZ = (float) entityBlockZ + 0.5F;
-                    if (world.isAnyPlayerWithinRangeAt(entityX, blockY, entityZ, 24.0D) ||
+                    if (world.isAnyPlayerWithinRangeAt(entityX, blockY, entityZ, ContentSpawnSwitch.minDistance(world, blockPos, 24.0D)) ||
                             spawnPoint.distanceSq(entityX, blockY, entityZ) < 576.0D) { continue; }
                     if (biomeMobs == null) {
                         biomeMobs = world.getSpawnListEntryForTypeAt(mobType, blockPos);

@@ -1,5 +1,6 @@
 package mctmods.resourcedatapackloader.common.pack.definitions.villages;
 
+import mctmods.resourcedatapackloader.common.cards.CardWhen;
 import mctmods.resourcedatapackloader.common.pack.definitions.entities.BossBarDef;
 import mctmods.resourcedatapackloader.common.pack.definitions.items.AmountDef;
 import mctmods.resourcedatapackloader.common.raids.RaidTarget;
@@ -28,10 +29,18 @@ public final class RaidDef {
     public final boolean anywhere;
     @Nullable public final BossBarDef bossBar;
     public final String title;
+    public final String starts;
+    public final String onWave;
+    public final String waveLoot;
+    @Nullable public final CardWhen when;
     private final List<RaidTarget.Kind> target;
     @Nullable private final BaseDef base;
 
-    public RaidDef(ResourceLocation registryName, String omen, String name, BossInfo.Color color, List<List<Group>> waves, int waveDelay, int spawnDistance, int reach, int timeout, String sound, String wins, String loses, List<String> bells, int points, String loot, boolean anywhere, @Nullable BossBarDef bossBar, List<RaidTarget.Kind> target, @Nullable BaseDef base) {
+    public RaidDef(ResourceLocation registryName, String omen, String name, BossInfo.Color color, List<List<Group>> waves, int waveDelay, int spawnDistance, int reach, int timeout, String sound, String wins, String loses, List<String> bells, int points, String loot, boolean anywhere, @Nullable BossBarDef bossBar, List<RaidTarget.Kind> target, @Nullable BaseDef base, String starts, String onWave, String waveLoot, @Nullable CardWhen when) {
+        this.starts = starts;
+        this.onWave = onWave;
+        this.waveLoot = waveLoot;
+        this.when = when;
         this.registryName = registryName;
         this.omen = omen;
         this.name = name;

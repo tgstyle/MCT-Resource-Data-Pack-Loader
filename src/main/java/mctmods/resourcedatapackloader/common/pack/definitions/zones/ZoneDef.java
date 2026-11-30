@@ -18,8 +18,10 @@ public final class ZoneDef {
     public final String message;
     public final EnumSet<ZoneTool> denyTools;
     @Nullable public final ZoneDamageDef damage;
+    public final ZoneScope scope;
 
-    public ZoneDef(String id, String dimension, @Nullable int[] box, boolean claim, boolean exceptCreative, String exceptTag, @Nullable ZoneListDef breaks, @Nullable ZoneListDef places, @Nullable ZoneListDef uses, @Nullable ZoneListDef opens, boolean noFly, String message, EnumSet<ZoneTool> denyTools, @Nullable ZoneDamageDef damage) {
+    public ZoneDef(String id, String dimension, @Nullable int[] box, boolean claim, boolean exceptCreative, String exceptTag, @Nullable ZoneListDef breaks, @Nullable ZoneListDef places, @Nullable ZoneListDef uses, @Nullable ZoneListDef opens, boolean noFly, String message, EnumSet<ZoneTool> denyTools, @Nullable ZoneDamageDef damage, ZoneScope scope) {
+        this.scope = scope;
         this.denyTools = denyTools;
         this.damage = damage;
         this.id = id;

@@ -26,6 +26,8 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Random;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.atomic.AtomicInteger;
 import javax.annotation.Nullable;
 import net.minecraft.block.material.Material;
 import net.minecraft.block.state.IBlockState;
@@ -42,10 +44,16 @@ import net.minecraft.world.gen.structure.template.Template;
 
 public final class ContentCaveRegions {
     private static final int MEMO_LIMIT = 4096;
-    private static final ThreadLocal<Map<Integer, Map<Long, Object>>> MEMO =ThreadLocal.withInitial(HashMap::new);
+    private static final ThreadLocal<Memo> MEMO = ThreadLocal.withInitial(Memo::new);
+    private static final AtomicInteger EPOCH = new AtomicInteger();
     private static final Object NONE = new Object();
-    private static final Map<Integer, List<CaveRegionDef>> BY_DIMENSION = new HashMap<>();
+    private static final Map<Integer, List<CaveRegionDef>> BY_DIMENSION = new ConcurrentHashMap<>();
     private static final PackGeneration GENERATION = new PackGeneration();
+
+    private static final class Memo {
+        private int epoch = -1;
+        private final Map<Integer, Map<Long, Object>> byDimension = new HashMap<>();
+    }
 
     private ContentCaveRegions() {}
 
@@ -81,7 +89,13 @@ public final class ContentCaveRegions {
         int qy = y >> 2;
         int qz = z >> 2;
         long memoKey = ((long) (qx & 0xFFFFFF) << 40) | ((long) (qz & 0xFFFFFF) << 16) | (qy & 0xFFFF);
-        Map<Long, Object> memo = MEMO.get().computeIfAbsent(world.provider.getDimension(), dimension -> new HashMap<>());
+        Memo mine = MEMO.get();
+        int epoch = EPOCH.get();
+        if (mine.epoch != epoch) {
+            mine.byDimension.clear();
+            mine.epoch = epoch;
+        }
+        Map<Long, Object> memo = mine.byDimension.computeIfAbsent(world.provider.getDimension(), dimension -> new HashMap<>());
         Object held = memo.get(memoKey);
         if (held != null) {
             CaveRegionDef cached = held == NONE ? null : (CaveRegionDef) held;
@@ -308,9 +322,11 @@ public final class ContentCaveRegions {
     }
 
     private static List<CaveRegionDef> forDimension(int dimension) {
-        if (GENERATION.stale()) {
-            BY_DIMENSION.clear();
-            MEMO.get().clear();
+        synchronized (GENERATION) {
+            if (GENERATION.stale()) {
+                BY_DIMENSION.clear();
+                EPOCH.incrementAndGet();
+            }
         }
         List<CaveRegionDef> cached = BY_DIMENSION.get(dimension);
         if (cached != null) { return cached; }

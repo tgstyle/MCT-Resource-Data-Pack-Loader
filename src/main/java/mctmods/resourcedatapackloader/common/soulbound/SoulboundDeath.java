@@ -1,6 +1,8 @@
 package mctmods.resourcedatapackloader.common.soulbound;
 
+import mctmods.resourcedatapackloader.common.items.ContentContainerItem;
 import mctmods.resourcedatapackloader.common.loot.PlayerLoot;
+import mctmods.resourcedatapackloader.core.integration.baubles.BaublesPouch;
 import mctmods.resourcedatapackloader.core.util.ContentLog;
 
 import java.util.ArrayList;
@@ -27,6 +29,7 @@ import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
 
 public final class SoulboundDeath {
     private static final String STASH = "rdpl_soulbound";
+    private static final int BAUBLES = 1000;
     private static final String SLOT = "Slot";
     private static final String STACK = "Stack";
     private static final Map<UUID, List<Held>> RECORDS = new HashMap<>();
@@ -39,18 +42,17 @@ public final class SoulboundDeath {
         player.getEntityData().removeTag(STASH);
         RECORDS.remove(player.getUniqueID());
         if (PlayerLoot.keeping(player)) { return; }
-        InventoryPlayer inventory = player.inventory;
         NBTTagList stash = new NBTTagList();
         List<Held> recorded = new ArrayList<>();
-        for (int slot = 0; slot < inventory.getSizeInventory(); slot++) {
-            ItemStack stack = inventory.getStackInSlot(slot);
-            List<SoulboundMark> marks = ContentSoulbound.matching(stack);
+        for (int slot : slotsOf(player)) {
+            ItemStack stack = stackAt(player, slot);
+            List<SoulboundMark> marks = marksAt(player, slot, stack);
             if (marks.isEmpty()) { continue; }
             if (graveOnly(marks) && !EnchantmentHelper.hasVanishingCurse(stack)) {
                 recorded.add(new Held(slot, stack.copy()));
                 continue;
             }
-            inventory.setInventorySlotContents(slot, ItemStack.EMPTY);
+            clear(player, slot);
             stash.appendTag(entry(slot, stack));
         }
         if (stash.tagCount() > 0) { player.getEntityData().setTag(STASH, stash); }
@@ -69,10 +71,9 @@ public final class SoulboundDeath {
     }
 
     private static void rollKept(EntityPlayerMP player) {
-        InventoryPlayer inventory = player.inventory;
-        for (int slot = 0; slot < inventory.getSizeInventory(); slot++) {
-            ItemStack stack = inventory.getStackInSlot(slot);
-            ContentSoulbound.roll(ContentSoulbound.matching(stack), mark -> mark.rollOnKeepInventory, stack, player.getRNG());
+        for (int slot : slotsOf(player)) {
+            ItemStack stack = stackAt(player, slot);
+            ContentSoulbound.roll(marksAt(player, slot, stack), mark -> mark.rollOnKeepInventory, stack, player.getRNG());
         }
     }
 
@@ -86,14 +87,15 @@ public final class SoulboundDeath {
                 kept.appendTag(saved);
                 continue;
             }
-            ContentSoulbound.roll(ContentSoulbound.matching(stack), mark -> mark.loseFirst, stack, player.getRNG());
-            List<SoulboundMark> marks = ContentSoulbound.matching(stack);
+            int slot = saved.getInteger(SLOT);
+            ContentSoulbound.roll(marksAt(player, slot, stack), mark -> mark.loseFirst, stack, player.getRNG());
+            List<SoulboundMark> marks = marksAt(player, slot, stack);
             if (marks.isEmpty()) {
-                give(player, saved.getInteger(SLOT), stack);
+                give(player, slot, stack);
                 continue;
             }
             ContentSoulbound.roll(marks, mark -> !mark.loseFirst, stack, player.getRNG());
-            kept.appendTag(entry(saved.getInteger(SLOT), stack));
+            kept.appendTag(entry(slot, stack));
         }
         if (kept.tagCount() > 0) { player.getEntityData().setTag(STASH, kept); }
         else { player.getEntityData().removeTag(STASH); }
@@ -109,9 +111,9 @@ public final class SoulboundDeath {
             ItemStack stack = drops.next().getItem();
             Held held = take(recorded, stack);
             if (held == null) { continue; }
-            List<SoulboundMark> marks = ContentSoulbound.matching(stack);
+            List<SoulboundMark> marks = marksAt(player, held.slot, stack);
             ContentSoulbound.roll(marks, mark -> mark.loseFirst, stack, player.getRNG());
-            marks = ContentSoulbound.matching(stack);
+            marks = marksAt(player, held.slot, stack);
             if (marks.isEmpty()) { continue; }
             drops.remove();
             ContentSoulbound.roll(marks, mark -> !mark.loseFirst, stack, player.getRNG());
@@ -171,7 +173,33 @@ public final class SoulboundDeath {
         return stack;
     }
 
+    private static List<Integer> slotsOf(EntityPlayer player) {
+        List<Integer> slots = new ArrayList<>();
+        for (int slot = 0; slot < player.inventory.getSizeInventory(); slot++) { slots.add(slot); }
+        if (ContentContainerItem.baubled()) {
+            for (int slot = 0; slot < BaublesPouch.slots(player); slot++) { slots.add(BAUBLES + slot); }
+        }
+        return slots;
+    }
+
+    private static ItemStack stackAt(EntityPlayer player, int slot) { return slot >= BAUBLES ? BaublesPouch.worn(player, slot - BAUBLES) : player.inventory.getStackInSlot(slot); }
+
+    private static void clear(EntityPlayer player, int slot) {
+        if (slot >= BAUBLES) { BaublesPouch.setWorn(player, slot - BAUBLES, ItemStack.EMPTY); }
+        else { player.inventory.setInventorySlotContents(slot, ItemStack.EMPTY); }
+    }
+
+    private static List<SoulboundMark> marksAt(EntityPlayer player, int slot, ItemStack stack) {
+        List<SoulboundMark> marks = ContentSoulbound.matching(stack, player);
+        if (slot >= BAUBLES) { marks.removeIf(mark -> !mark.baubles); }
+        return marks;
+    }
+
     private static void give(EntityPlayer player, int slot, ItemStack stack) {
+        if (slot >= BAUBLES && ContentContainerItem.baubled() && slot - BAUBLES < BaublesPouch.slots(player) && BaublesPouch.worn(player, slot - BAUBLES).isEmpty()) {
+            BaublesPouch.setWorn(player, slot - BAUBLES, stack);
+            return;
+        }
         InventoryPlayer inventory = player.inventory;
         if (slot >= 0 && slot < inventory.getSizeInventory() && inventory.getStackInSlot(slot).isEmpty()) { inventory.setInventorySlotContents(slot, stack); }
         else if (!inventory.addItemStackToInventory(stack)) { player.dropItem(stack, false); }

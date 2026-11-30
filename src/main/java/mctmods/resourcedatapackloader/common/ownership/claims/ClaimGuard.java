@@ -26,7 +26,18 @@ public final class ClaimGuard {
         return claim == 0 || ClaimOwners.passes(player, claim);
     }
 
-    public static boolean refusesGriefing(Entity mob) { return ClaimSettings.protectMobGriefing() && covers(mob.world, mob.getPosition()) != 0; }
+    public static boolean refusesGriefing(Entity mob) { return ClaimSettings.protectMobGriefing() && ClaimSettings.mobGriefingAt() != ClaimSettings.GriefingAt.BLOCK && claimedAgainst(mob, mob.getPosition()); }
+
+    public static boolean refusesGriefing(Entity mob, BlockPos pos) {
+        if (!ClaimSettings.protectMobGriefing()) { return false; }
+        ClaimSettings.GriefingAt at = ClaimSettings.mobGriefingAt();
+        return at != ClaimSettings.GriefingAt.BLOCK && claimedAgainst(mob, mob.getPosition()) || at != ClaimSettings.GriefingAt.MOB && claimedAgainst(mob, pos);
+    }
+
+    private static boolean claimedAgainst(Entity mob, BlockPos pos) {
+        int claim = covers(mob.world, pos);
+        return claim != 0 && !(ClaimSettings.mobGriefingOwners() && ClaimOwners.mobTeamHolds(mob, claim));
+    }
 
     public static boolean sameOwnerAcross(World world, BlockPos from, BlockPos to) {
         int target = covers(world, to);

@@ -3,6 +3,8 @@ package mctmods.resourcedatapackloader.common.pack.definitions.containers;
 public final class StorageDef {
     public static final int PER_ROW = 9;
     public static final int BANDS = 3;
+    public static final String ANYONE = "anyone";
+    public static final String OWNER = "owner";
     public final boolean hasItems;
     public final FilterDef items;
     public final int fluidCapacity;
@@ -14,8 +16,12 @@ public final class StorageDef {
     public final int fluidUse;
     public final int energyUse;
     public final Dry runsDry;
+    public final boolean ownerOnly;
+    public final boolean nesting;
 
-    public StorageDef(boolean hasItems, FilterDef items, int fluidCapacity, FilterDef fluids, int energyCapacity, int energyTransfer, boolean buckets, boolean dropsOnDeath, int fluidUse, int energyUse, Dry runsDry) {
+    public StorageDef(boolean hasItems, FilterDef items, int fluidCapacity, FilterDef fluids, int energyCapacity, int energyTransfer, boolean buckets, boolean dropsOnDeath, int fluidUse, int energyUse, Dry runsDry, boolean ownerOnly, boolean nesting) {
+        this.ownerOnly = ownerOnly;
+        this.nesting = nesting;
         this.fluidUse = fluidUse;
         this.energyUse = energyUse;
         this.runsDry = runsDry;

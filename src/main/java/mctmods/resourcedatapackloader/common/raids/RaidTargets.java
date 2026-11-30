@@ -20,6 +20,11 @@ public final class RaidTargets {
     private RaidTargets() {}
 
     @Nullable public static RaidTarget resolve(WorldServer world, EntityPlayerMP player, RaidDef def) {
+        if (def.when != null && def.when.fails(player)) { return null; }
+        return commanded(world, player, def);
+    }
+
+    @Nullable public static RaidTarget commanded(WorldServer world, EntityPlayerMP player, RaidDef def) {
         for (RaidTarget.Kind kind : def.target()) {
             RaidTarget found = resolve(world, player, def, kind);
             if (found != null) { return found; }

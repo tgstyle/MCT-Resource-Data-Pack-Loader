@@ -4,15 +4,16 @@ import mctmods.resourcedatapackloader.common.pack.loading.ContentRegistry;
 import mctmods.resourcedatapackloader.common.pack.loading.PackManager;
 import mctmods.resourcedatapackloader.common.util.ItemSelection;
 import mctmods.resourcedatapackloader.common.util.entity.Advancements;
+import mctmods.resourcedatapackloader.common.util.entity.LockCondition;
 import mctmods.resourcedatapackloader.core.config.Config;
 import mctmods.resourcedatapackloader.core.network.AbstractStringListMessage;
 import mctmods.resourcedatapackloader.core.util.ContentLog;
 import mctmods.resourcedatapackloader.core.util.Summary;
+import mctmods.resourcedatapackloader.core.util.VanillaClients;
 import mctmods.resourcedatapackloader.core.util.json.Json;
 
 import com.google.gson.JsonObject;
 import java.util.ArrayList;
-import java.util.Arrays;
 import java.util.Collections;
 import java.util.HashSet;
 import java.util.List;
@@ -23,7 +24,7 @@ import net.minecraft.server.MinecraftServer;
 import net.minecraft.util.ResourceLocation;
 
 public final class ContentItemLocks {
-    private static final List<String> LOCK_KEYS = Collections.unmodifiableList(Arrays.asList("requires", "names", "namespaces", "oreDict", "advancement"));
+    private static final List<String> LOCK_KEYS = LockCondition.keys("requires", "names", "namespaces", "oreDict", "fluids", "advancement", "recipes", "tooltip");
     private static volatile List<Group> groups = Collections.emptyList();
 
     private ContentItemLocks() {}
@@ -38,7 +39,9 @@ public final class ContentItemLocks {
 
     public static void report(MinecraftServer server) {
         for (Group group : groups) {
-            if (group.advancement.isEmpty()) { ContentLog.LOGGER.error("Item lock file {} names no advancement, so it stays locked for everyone", group.id); }
+            if (group.advancement.isEmpty()) {
+                if (!group.condition.any()) { ContentLog.LOGGER.error("Item lock file {} names no advancement, so it stays locked for everyone", group.id); }
+            }
             else if (server.getAdvancementManager().getAdvancement(new ResourceLocation(group.advancement)) == null) { ContentLog.LOGGER.error("Item lock file {} names the advancement {}, which no pack defines, so it stays locked for everyone", group.id, group.advancement); }
         }
     }
@@ -50,7 +53,7 @@ public final class ContentItemLocks {
     public static Set<String> open(EntityPlayer player) {
         Set<String> open = new HashSet<>();
         for (Group group : groups) {
-            if (Advancements.has(player, group.advancement)) { open.add(group.id); }
+            if (group.opens(player)) { open.add(group.id); }
         }
         return open;
     }
@@ -60,6 +63,21 @@ public final class ContentItemLocks {
             if (!open.contains(group.id) && group.selection.matches(stack)) { return true; }
         }
         return false;
+    }
+
+    public static boolean recipeClosed(EntityPlayer player, ItemStack result) {
+        for (Group group : groups) {
+            if (group.recipes && group.selection.matches(result) && !group.opens(player)) { return true; }
+        }
+        return false;
+    }
+
+    public static List<String> tooltips(ItemStack stack, EntityPlayer player) {
+        List<String> lines = new ArrayList<>();
+        for (Group group : groups) {
+            if (!group.tooltip.isEmpty() && group.selection.matches(stack) && group.condition.standingFails(player)) { lines.add(group.tooltip); }
+        }
+        return lines;
     }
 
     private static void read(List<Group> into, ResourceLocation key, JsonObject json) {
@@ -72,18 +90,27 @@ public final class ContentItemLocks {
             return;
         }
         selection.resolve();
-        into.add(new Group(key.toString(), Json.getString(json, "advancement", "").trim(), selection));
+        VanillaClients.clientDrawn("Item lock file " + key, "locked item hiding");
+        into.add(new Group(key.toString(), Json.getString(json, "advancement", "").trim(), selection, LockCondition.parse(json, key, "Item lock"), Json.getBoolean(json, "recipes", false), Json.getString(json, "tooltip", "").trim()));
     }
 
     private static final class Group {
         final String id;
         final String advancement;
         final ItemSelection selection;
+        final LockCondition condition;
+        final boolean recipes;
+        final String tooltip;
 
-        Group(String id, String advancement, ItemSelection selection) {
+        Group(String id, String advancement, ItemSelection selection, LockCondition condition, boolean recipes, String tooltip) {
             this.id = id;
             this.advancement = advancement;
             this.selection = selection;
+            this.condition = condition;
+            this.recipes = recipes;
+            this.tooltip = tooltip;
         }
+
+        boolean opens(EntityPlayer player) { return (advancement.isEmpty() ? condition.any() : Advancements.has(player, advancement)) && condition.met(player); }
     }
 }

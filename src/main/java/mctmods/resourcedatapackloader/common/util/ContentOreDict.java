@@ -1,6 +1,7 @@
 package mctmods.resourcedatapackloader.common.util;
 
 import mctmods.resourcedatapackloader.common.pack.io.port.Ids;
+import mctmods.resourcedatapackloader.common.pack.loading.ContentRegistry;
 import mctmods.resourcedatapackloader.common.pack.loading.PackManager;
 import mctmods.resourcedatapackloader.common.stacks.ContentStacks;
 import mctmods.resourcedatapackloader.common.util.loot.Stacks;
@@ -34,7 +35,7 @@ import net.minecraftforge.fml.common.registry.ForgeRegistries;
 import net.minecraftforge.oredict.OreDictionary;
 
 public final class ContentOreDict {
-    private static final List<String> COPY_KEYS = Collections.unmodifiableList(Arrays.asList("tag", "matches", "from"));
+    private static final List<String> COPY_KEYS = Collections.unmodifiableList(Arrays.asList("tag", "matches", "from", "requires"));
     private static final List<Copy> COPIES = new ArrayList<>();
     private static boolean applied;
     private static boolean copied;
@@ -56,12 +57,14 @@ public final class ContentOreDict {
         if (json == null) { return; }
         if (JsonUtils.isJsonPrimitive(json, "tag")) {
             Json.unknownKeys(json, "the top level", COPY_KEYS);
+            if (!ContentRegistry.available(json, key)) { return; }
             copy(key, json);
             return;
         }
+        if (!ContentRegistry.available(json, key)) { return; }
         for (Map.Entry<String, JsonElement> entry : json.entrySet()) {
             String name = entry.getKey();
-            if (name.startsWith("_")) { continue; }
+            if (name.startsWith("_") || name.equals("requires")) { continue; }
             if (!entry.getValue().isJsonArray()) {
                 ContentLog.LOGGER.error("Ore dictionary name '{}' in {} is not an array, skipping it", name, key);
                 continue;

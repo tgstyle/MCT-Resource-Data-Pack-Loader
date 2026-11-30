@@ -9,6 +9,7 @@ import mctmods.resourcedatapackloader.common.cards.CardLook;
 import mctmods.resourcedatapackloader.common.cards.CardRules;
 import mctmods.resourcedatapackloader.common.downed.ContentDowned;
 import mctmods.resourcedatapackloader.common.entities.behavior.ContentRanks;
+import mctmods.resourcedatapackloader.common.hearts.ContentHearts;
 import mctmods.resourcedatapackloader.common.pack.definitions.games.ScoreDef;
 import mctmods.resourcedatapackloader.common.pack.loading.ContentControl;
 import mctmods.resourcedatapackloader.common.pack.loading.PackManager;
@@ -63,24 +64,25 @@ import net.minecraftforge.fml.common.gameevent.TickEvent;
 public final class ContentScoring {
     private static boolean armed;
     private static final Map<String, ScoreDef> BY_NAME = new LinkedHashMap<>();
-    private static final Set<String> FINISHED = new LinkedHashSet<>();
-    private static final Map<String, Integer> KILLS = new LinkedHashMap<>();
-    private static final Map<String, Integer> DEATHS = new LinkedHashMap<>();
-    private static final Map<String, Integer> OWN = new LinkedHashMap<>();
+    static final Set<String> FINISHED = new LinkedHashSet<>();
+    static final Map<String, Integer> KILLS = new LinkedHashMap<>();
+    static final Map<String, Integer> DEATHS = new LinkedHashMap<>();
+    static final Map<String, Integer> OWN = new LinkedHashMap<>();
     private static final int OPENS_IN = 5;
     private static final int SETTLE_TICKS = 3;
     private static final Map<java.util.UUID, Integer> SETTLING = new LinkedHashMap<>();
-    private static int starting;
-    @Nullable private static ScoreDef opening;
+    static int starting;
+    @Nullable static ScoreDef opening;
     static final int MINUTE_TICKS = 20 * 60;
-    private static boolean live;
-    private static int ticks;
+    static boolean live;
+    static int ticks;
     private static int beat;
-    private static int waiting;
-    @Nullable private static ScoreDef resetting;
-    private static boolean closed;
+    private static int settleBeat;
+    static int waiting;
+    @Nullable static ScoreDef resetting;
+    static boolean closed;
     public static final Map<String, GameType> OUT = new LinkedHashMap<>();
-    private static final Set<String> IN_PLAY = new LinkedHashSet<>();
+    static final Set<String> IN_PLAY = new LinkedHashSet<>();
     private static boolean lobbied;
     private static final String RESET = "reset";
 
@@ -89,7 +91,6 @@ public final class ContentScoring {
     public static void load() {
         ContentScoringBar.clear();
         BY_NAME.clear();
-        FINISHED.clear();
         ContentRoundReset.clear();
         Json.eachFile(PackManager.SCORING, "score file", (key, contents) -> {
             ScoreDef def = ContentParserGames.scoreFile(key, contents);
@@ -100,9 +101,10 @@ public final class ContentScoring {
             }
             BY_NAME.put(def.name, def);
         });
+        FINISHED.retainAll(BY_NAME.keySet());
         if (!BY_NAME.isEmpty()) { Summary.info("scoring", "Keeping " + BY_NAME.size() + " score(s): " + BY_NAME.keySet()); }
         lobbied = lobbyDef() != null;
-        if (!BY_NAME.isEmpty() && !armed) {
+        if (!armed) {
             net.minecraftforge.common.MinecraftForge.EVENT_BUS.register(ContentScoring.class);
             armed = true;
         }
@@ -129,15 +131,13 @@ public final class ContentScoring {
         ResourceLocation id = died instanceof EntityPlayer ? null : EntityList.getKey(died);
         String killed = id == null ? IdNames.PLAYER : id.toString();
         Entity killer = event.getSource() == null ? null : event.getSource().getTrueSource();
-        String rank = ContentRanks.rankOf(died);
         String killerSide = killer == null ? null : sideOf(died.world, killer, ContentTeams.memberName(killer));
         String diedSide = sideOf(died.world, died, ContentTeams.memberName(died));
         boolean own = killerSide != null && killerSide.equals(diedSide);
         boolean scored = false;
         for (ScoreDef def : BY_NAME.values()) {
             if (def.unfed()) { continue; }
-            Integer worth = rank.isEmpty() ? null : def.killPoints.get(killed + "@" + rank);
-            if (worth == null) { worth = def.killPoints.get(killed); }
+            Integer worth = ContentRanks.killWorth(def.killPoints, died, killed);
             if (worth != null && killer != null) {
                 scored = true;
                 int points = own ? def.ownKillPoints : worth;
@@ -169,8 +169,8 @@ public final class ContentScoring {
         }
     }
 
-    private static void credit(World world, ScoreDef def, Entity who, int points) {
-        if (closed || def.ends() && FINISHED.contains(def.name)) { return; }
+    static void credit(World world, ScoreDef def, Entity who, int points) {
+        if (closed || def.ends() && FINISHED.contains(def.name) || !def.scoresIn(world.provider.getDimension())) { return; }
         Scoreboard board = world.getScoreboard();
         ScoreObjective objective = board.getObjective(def.name);
         if (objective == null) { return; }
@@ -180,6 +180,11 @@ public final class ContentScoring {
         String side = sideOf(world, who, member);
         if (side == null) { return; }
         watch(def, bump(board, objective, side, points));
+    }
+
+    public static void creditPlayer(EntityPlayer player, String objective, int points) {
+        ScoreDef def = BY_NAME.get(objective);
+        if (def != null) { credit(player.world, def, player, points); }
     }
 
     @Nullable public static String sideOf(World world, Entity who, String member) {
@@ -193,18 +198,18 @@ public final class ContentScoring {
         return claiming.isEmpty() ? null : claiming.get(0).name;
     }
 
-    private static int bump(Scoreboard board, ScoreObjective objective, String row, int points) {
+    static int bump(Scoreboard board, ScoreObjective objective, String row, int points) {
         Score score = board.getOrCreateScore(row, objective);
         score.setScorePoints(score.getScorePoints() + points);
         return score.getScorePoints();
     }
 
     @SubscribeEvent public static void onServerTick(TickEvent.ServerTickEvent event) {
+        if (event.phase == TickEvent.Phase.END && !SETTLING.isEmpty() && ++settleBeat % 20 == 0) { settling(FMLCommonHandler.instance().getMinecraftServerInstance()); }
         if (event.phase != TickEvent.Phase.END || BY_NAME.isEmpty() || !live) { return; }
         ContentScoringLobby.keepStill(FMLCommonHandler.instance().getMinecraftServerInstance());
         if (!closed && starting == 0 && waiting == 0 && !mctmods.resourcedatapackloader.common.pregen.ContentPregen.busy()) { ticks++; }
         if (++beat % 20 != 0) { return; }
-        settling(FMLCommonHandler.instance().getMinecraftServerInstance());
         ContentRoundReset.second(FMLCommonHandler.instance().getMinecraftServerInstance());
         if (closed && lobbied) {
             ContentScoringLobby.gather(FMLCommonHandler.instance().getMinecraftServerInstance());
@@ -225,16 +230,18 @@ public final class ContentScoring {
             if (!resetting.intermissionSays.isEmpty()) { mctmods.resourcedatapackloader.common.pregen.ContentPregenHold.tellBar(FMLCommonHandler.instance().getMinecraftServerInstance(), resetting.intermissionSays.replace("{seconds}", Integer.toString(waiting))); }
         }
         ContentTurns.second(FMLCommonHandler.instance().getMinecraftServerInstance(), !closed && waiting == 0);
+        ScoringState.mark();
         if (closed) { return; }
         for (ScoreDef def : BY_NAME.values()) {
             if (def.endsAfterMinutes <= 0 || FINISHED.contains(def.name)) { continue; }
             if (ticks >= def.endsAfterMinutes * MINUTE_TICKS) { finish(def, "time", null); }
         }
+        ContentScoringPay.watchBoards(FMLCommonHandler.instance().getMinecraftServerInstance());
         ContentScoringBar.second(FMLCommonHandler.instance().getMinecraftServerInstance(), BY_NAME.values(), FINISHED, ticks);
         if (starting == 0) { standing(FMLCommonHandler.instance().getMinecraftServerInstance()); }
     }
 
-    private static void watch(ScoreDef def, int standing) {
+    static void watch(ScoreDef def, int standing) {
         if (def.endsAtScore <= 0 || standing < def.endsAtScore || FINISHED.contains(def.name)) { return; }
         finish(def, "score", null);
     }
@@ -246,6 +253,7 @@ public final class ContentScoring {
         if (server == null) { return; }
         ContentDowned.clear(server);
         ContentTurns.over(server, def, winner);
+        ScoringState.mark();
         List<String> lines = standings(server, def);
         if (def.endsLastStanding) { backIn(server); }
         if (winner != null) { lines.add(0, ContentTurns.shown(winner) + " stood last"); }
@@ -260,6 +268,7 @@ public final class ContentScoring {
             armReset(def);
             ContentLog.LOGGER.info("The map is reset in {} second(s), so the scores can be read first", def.endsIntermission);
         }
+        CardEvents.roundEnded(server, def, RESET.equals(why) ? "" : winner);
         ItemStack icon = def.resultsIcon.isEmpty() ? ItemStack.EMPTY
                 : ContentStacks.parse(ResourceDataPackLoader.id("results"), def.resultsIcon, 1);
         if (!CardRules.unset(CardIds.SCORING_RESULTS)) {
@@ -306,19 +315,6 @@ public final class ContentScoring {
         else { watch(whole, held); }
     }
 
-    public static void award(MinecraftServer server, String objective, String row, int points) {
-        Scoreboard board = ContentTeams.board(server);
-        ScoreObjective held = board.getObjective(objective);
-        if (held == null) {
-            ContentLog.LOGGER.error("A board game pays {} points to {}, which is not an objective this world keeps, so nothing is paid", points, objective);
-            return;
-        }
-        int total = bump(board, held, row, points);
-        ContentLog.LOGGER.info("{} is paid {} in {} for a board game", row, points, objective);
-        ScoreDef def = BY_NAME.get(objective);
-        if (def != null) { watch(def, total); }
-    }
-
     public static void starting(MinecraftServer server) {
         ScoreDef lobby = lobbyDef();
         if (lobby != null) {
@@ -345,15 +341,20 @@ public final class ContentScoring {
             if (!def.carries && (def.ends() || def == offered)) { finish(def, RESET, null); }
         }
         MinecraftServer server = FMLCommonHandler.instance().getMinecraftServerInstance();
-        if (server != null) { ContentDowned.clear(server); }
+        if (server != null) {
+            ContentDowned.clear(server);
+            ContentHearts.forgetAll(server);
+        }
         armReset(offered);
         ContentLog.LOGGER.info("The round was reset, so the map is reset in {} second(s)", waiting);
     }
 
-    private static void armReset(ScoreDef def) {
+    static void armReset(ScoreDef def) {
         resetting = def;
         waiting = Math.max(1, def.endsIntermission);
     }
+
+    static void forget() { KILLS.clear(); DEATHS.clear(); OWN.clear(); SETTLING.clear(); beat = 0; settleBeat = 0; }
 
     @Nullable static ScoreDef lobbyDef() {
         for (ScoreDef def : BY_NAME.values()) {
@@ -424,7 +425,8 @@ public final class ContentScoring {
     @SubscribeEvent public static void onBack(net.minecraftforge.fml.common.gameevent.PlayerEvent.PlayerLoggedInEvent event) {
         if (!(event.player instanceof EntityPlayerMP)) { return; }
         EntityPlayerMP player = (EntityPlayerMP) event.player;
-        if (!eliminating() && OUT.containsKey(player.getName())) { player.setGameType(OUT.remove(player.getName())); }
+        if (OUT.containsKey(player.getName())) { player.setGameType(eliminating() ? GameType.SPECTATOR : OUT.remove(player.getName())); }
+        ContentTurns.rehold(player);
         SETTLING.put(player.getUniqueID(), SETTLE_TICKS);
     }
 
@@ -526,6 +528,7 @@ public final class ContentScoring {
         ContentScoringLobby.sendBack(server);
         if (ContentControl.flag(ContentControl.CHUNKS, "resetClearsEntities", Config.chunks.resetClearsEntities)) { mctmods.resourcedatapackloader.common.pregen.ContentReset.sweep(server); }
         roundOver();
+        ContentHearts.forgetAll(server);
         mctmods.resourcedatapackloader.common.scoring.ContentTeams.placeAtSpawns(server);
         mctmods.resourcedatapackloader.common.scoring.ContentTeams.standInsNow(server);
         CardEvents.roundStart(server);
@@ -572,7 +575,7 @@ public final class ContentScoring {
         if (BY_NAME.isEmpty() || world.isRemote) { return; }
         if (!live) {
             live = true;
-            if (lobbyDef() != null) { closed = true; }
+            if (!ScoringState.restore(world) && lobbyDef() != null) { closed = true; }
         }
         Scoreboard board = world.getScoreboard();
         for (ScoreDef def : BY_NAME.values()) {

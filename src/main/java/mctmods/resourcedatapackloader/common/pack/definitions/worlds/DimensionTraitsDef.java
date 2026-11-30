@@ -2,7 +2,9 @@ package mctmods.resourcedatapackloader.common.pack.definitions.worlds;
 
 import mctmods.resourcedatapackloader.common.pack.definitions.sky.AmbienceDef;
 import mctmods.resourcedatapackloader.common.pack.definitions.sky.RainDef;
+import mctmods.resourcedatapackloader.common.pack.definitions.sky.SkyEventDef;
 import mctmods.resourcedatapackloader.common.pack.definitions.sky.SkyPoseDef;
+import mctmods.resourcedatapackloader.common.util.entity.Immunity;
 
 import java.util.List;
 import javax.annotation.Nullable;
@@ -36,9 +38,10 @@ public final class DimensionTraitsDef {
     @Nullable public final Moon moon;
     @Nullable public final AmbienceDef ambience;
     @Nullable public final DarkDamage darkDamage;
+    public final List<SkyEventDef> skyEvents;
 
     public DimensionTraitsDef(double gravity, double fallDamage, double arrowGravity, long dayLength, boolean precipitation, boolean lightning, boolean snow, boolean freeze, boolean alwaysRain, @Nullable Cycle cycle, @Nullable RainDef rain,
-                              @Nullable Sky sky, @Nullable Moon moon, @Nullable AmbienceDef ambience, @Nullable DarkDamage darkDamage) {
+                              @Nullable Sky sky, @Nullable Moon moon, @Nullable AmbienceDef ambience, @Nullable DarkDamage darkDamage, List<SkyEventDef> skyEvents) {
         this.gravity = gravity;
         this.fallDamage = fallDamage;
         this.arrowGravity = arrowGravity;
@@ -54,6 +57,7 @@ public final class DimensionTraitsDef {
         this.moon = moon;
         this.ambience = ambience;
         this.darkDamage = darkDamage;
+        this.skyEvents = skyEvents;
     }
 
     public static final class Moon {
@@ -61,12 +65,14 @@ public final class DimensionTraitsDef {
         public final float size;
         public final float tilt;
         public final SkyPoseDef pose;
+        public final boolean phases;
 
-        public Moon(ResourceLocation texture, float size, float tilt, SkyPoseDef pose) {
+        public Moon(ResourceLocation texture, float size, float tilt, SkyPoseDef pose, boolean phases) {
             this.texture = texture;
             this.size = size;
             this.tilt = tilt;
             this.pose = pose;
+            this.phases = phases;
         }
     }
 
@@ -142,11 +148,13 @@ public final class DimensionTraitsDef {
         public final float damage;
         public final int interval;
         public final float brightness;
+        public final Immunity immunity;
 
-        public DarkDamage(float damage, int interval, float brightness) {
+        public DarkDamage(float damage, int interval, float brightness, Immunity immunity) {
             this.damage = damage;
             this.interval = interval;
             this.brightness = brightness;
+            this.immunity = immunity;
         }
     }
 }

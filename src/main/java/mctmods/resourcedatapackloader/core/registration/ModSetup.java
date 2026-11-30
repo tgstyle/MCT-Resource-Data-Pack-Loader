@@ -27,6 +27,7 @@ import mctmods.resourcedatapackloader.common.cards.CardScan;
 import mctmods.resourcedatapackloader.common.carry.ContentCarry;
 import mctmods.resourcedatapackloader.common.command.ServerCommands;
 import mctmods.resourcedatapackloader.common.command.custom.CommandGuards;
+import mctmods.resourcedatapackloader.common.containers.ContainerWashing;
 import mctmods.resourcedatapackloader.common.containers.ContentStorageSwap;
 import mctmods.resourcedatapackloader.common.dialogs.ContentDialogs;
 import mctmods.resourcedatapackloader.common.dialogs.DialogEvents;
@@ -36,6 +37,7 @@ import mctmods.resourcedatapackloader.common.dimension.ContentEnvironments;
 import mctmods.resourcedatapackloader.common.dimension.ContentWorldTemplates;
 import mctmods.resourcedatapackloader.common.enchantments.ContentEnchanting;
 import mctmods.resourcedatapackloader.common.enchantments.TableLapis;
+import mctmods.resourcedatapackloader.common.entities.ContentBreeding;
 import mctmods.resourcedatapackloader.common.entities.ContentEntities;
 import mctmods.resourcedatapackloader.common.entities.ContentEntityTypes;
 import mctmods.resourcedatapackloader.common.entities.EntityStorage;
@@ -52,6 +54,8 @@ import mctmods.resourcedatapackloader.common.entities.spawning.SpawnSwaps;
 import mctmods.resourcedatapackloader.common.environment.ContentCelestial;
 import mctmods.resourcedatapackloader.common.environment.ContentDarkDamage;
 import mctmods.resourcedatapackloader.common.environment.ContentPhysics;
+import mctmods.resourcedatapackloader.common.environment.ContentSkyEvents;
+import mctmods.resourcedatapackloader.common.blocks.BlockContactEvents;
 import mctmods.resourcedatapackloader.common.blocks.shield.ShieldEvents;
 import mctmods.resourcedatapackloader.common.blocks.shield.ShieldIndexes;
 import mctmods.resourcedatapackloader.common.respawn.RespawnEvents;
@@ -88,6 +92,8 @@ import mctmods.resourcedatapackloader.common.loot.LootInjections;
 import mctmods.resourcedatapackloader.common.loot.LootRemovals;
 import mctmods.resourcedatapackloader.common.loot.MobDrops;
 import mctmods.resourcedatapackloader.common.loot.PlayerLoot;
+import mctmods.resourcedatapackloader.common.loot.StandingCondition;
+import mctmods.resourcedatapackloader.common.loot.WhereCondition;
 import mctmods.resourcedatapackloader.common.soulbound.SoulboundDeath;
 import mctmods.resourcedatapackloader.common.ownership.ContentOwnership;
 import mctmods.resourcedatapackloader.common.ownership.DissolvePass;
@@ -99,12 +105,15 @@ import mctmods.resourcedatapackloader.common.ownership.claims.ClaimTools;
 import mctmods.resourcedatapackloader.common.ownership.claims.ClaimWorldProtection;
 import mctmods.resourcedatapackloader.common.ownership.claims.ContentClaims;
 import mctmods.resourcedatapackloader.common.ownership.claims.ClaimSettings;
+import mctmods.resourcedatapackloader.common.pack.definitions.LangGates;
 import mctmods.resourcedatapackloader.common.pack.loading.ContentRegistry;
 import mctmods.resourcedatapackloader.common.pack.loading.ContentServer;
 import mctmods.resourcedatapackloader.common.pack.loading.PackManager;
 import mctmods.resourcedatapackloader.common.portals.ContentPortalFrames;
 import mctmods.resourcedatapackloader.common.portals.ContentPortals;
+import mctmods.resourcedatapackloader.common.potions.BrewingRecipes;
 import mctmods.resourcedatapackloader.common.potions.ContentPotions;
+import mctmods.resourcedatapackloader.common.potions.PotionBehaviors;
 import mctmods.resourcedatapackloader.common.pregen.ContentChunkSaves;
 import mctmods.resourcedatapackloader.common.pregen.ContentChunkWatch;
 import mctmods.resourcedatapackloader.common.pregen.ContentPristine;
@@ -114,6 +123,8 @@ import mctmods.resourcedatapackloader.common.recipes.FurnaceBlocking;
 import mctmods.resourcedatapackloader.common.recipes.FurnaceRecipes;
 import mctmods.resourcedatapackloader.common.recipes.FurnaceSwaps;
 import mctmods.resourcedatapackloader.common.recipes.RecipeDisabled;
+import mctmods.resourcedatapackloader.common.recipes.RecipeLocks;
+import mctmods.resourcedatapackloader.common.recipes.RecipeRemovals;
 import mctmods.resourcedatapackloader.common.recipes.RecipeSwaps;
 import mctmods.resourcedatapackloader.common.rubic.Rubic;
 import mctmods.resourcedatapackloader.common.rubic.server.chunkio.CubicChunksWorld;
@@ -132,6 +143,7 @@ import mctmods.resourcedatapackloader.common.command.custom.PackCommands;
 import mctmods.resourcedatapackloader.common.schedules.PackSchedules;
 import mctmods.resourcedatapackloader.common.scoring.ContentScoring;
 import mctmods.resourcedatapackloader.common.scoring.ContentTeams;
+import mctmods.resourcedatapackloader.common.scoring.ScoringState;
 import mctmods.resourcedatapackloader.common.scripts.ScriptEventHandlers;
 import mctmods.resourcedatapackloader.common.scripts.ScriptEvents;
 import mctmods.resourcedatapackloader.common.scripts.ScriptModEvents;
@@ -141,6 +153,8 @@ import mctmods.resourcedatapackloader.common.sleeping.ContentSleep;
 import mctmods.resourcedatapackloader.common.sleeping.ContentSleepingBags;
 import mctmods.resourcedatapackloader.common.trades.ContentTradeGate;
 import mctmods.resourcedatapackloader.common.trades.ContentVillagers;
+import mctmods.resourcedatapackloader.common.util.ContentDisabled;
+import mctmods.resourcedatapackloader.common.util.ContentDisabledEvents;
 import mctmods.resourcedatapackloader.common.util.ContentOreDict;
 import mctmods.resourcedatapackloader.common.util.messages.Toasts;
 import mctmods.resourcedatapackloader.common.villages.ContentPierCargo;
@@ -163,14 +177,21 @@ import mctmods.resourcedatapackloader.core.integration.forgemultipartcbe.CbmpRub
 import mctmods.resourcedatapackloader.core.integration.ftblib.ContentFtbLib;
 import mctmods.resourcedatapackloader.core.integration.ftbutilities.ContentFtbUtilities;
 import mctmods.resourcedatapackloader.core.integration.streams.StreamsRubicValleys;
+import mctmods.resourcedatapackloader.core.integration.top.ClaimProbeTop;
 import mctmods.resourcedatapackloader.core.integration.thuttech.ThutRubicLifts;
 import mctmods.resourcedatapackloader.core.network.RDPLNetwork;
 import mctmods.resourcedatapackloader.core.util.ContentLog;
 import mctmods.resourcedatapackloader.core.util.SideUtils;
 
 import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Set;
+import java.util.function.BooleanSupplier;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.world.storage.loot.LootTableList;
+import net.minecraft.world.storage.loot.conditions.LootConditionManager;
 import net.minecraft.world.storage.loot.functions.LootFunctionManager;
 import net.minecraftforge.common.MinecraftForge;
 import net.minecraftforge.fluids.FluidRegistry;
@@ -182,6 +203,9 @@ import net.minecraftforge.fml.common.network.NetworkRegistry;
 import net.minecraftforge.fml.common.registry.GameRegistry;
 
 public class ModSetup {
+    private static final Set<Class<?>> REGISTERED = new HashSet<>();
+    private static final List<Late> LATE = new ArrayList<>();
+
     public static void buckets() {
         try {
             if (ContentRegistry.wantsBuckets()) { FluidRegistry.enableUniversalBucket(); }
@@ -193,6 +217,7 @@ public class ModSetup {
 
     public static void preInit() {
         Rubic.preInit();
+        if (Loader.isModLoaded("theoneprobe")) { ClaimProbeTop.register(); }
     }
 
     public static void init() {
@@ -206,7 +231,8 @@ public class ModSetup {
         MinecraftForge.EVENT_BUS.register(ContentVeins.class);
         MinecraftForge.EVENT_BUS.register(ContentColumns.class);
         MinecraftForge.EVENT_BUS.register(ContentPairedDoors.class);
-        registerIf(MinecraftForge.EVENT_BUS, ContentLeafDecay.load(), LeafDecays.class);
+        registerWhen(ContentLeafDecay::load, LeafDecays.class);
+        MinecraftForge.EVENT_BUS.register(ContainerWashing.class);
         MinecraftForge.EVENT_BUS.register(ContentTreeStore.class);
         MinecraftForge.EVENT_BUS.register(ContentTreeClock.class);
         MinecraftForge.EVENT_BUS.register(ContentTreeEvents.class);
@@ -219,18 +245,22 @@ public class ModSetup {
         MinecraftForge.EVENT_BUS.register(ContentStorageSwap.class);
         MinecraftForge.EVENT_BUS.register(PlayerLoot.class);
         MinecraftForge.EVENT_BUS.register(SoulboundDeath.class);
+        MinecraftForge.EVENT_BUS.register(PotionBehaviors.class);
         LootFunctionManager.registerFunction(new KilledName.Serializer());
+        LootConditionManager.registerCondition(new StandingCondition.Serializer());
+        LootConditionManager.registerCondition(new WhereCondition.Serializer());
         LootTableList.register(ContentPierCargo.LOOT_TABLE);
         RegistryRemaps.reload();
         FurnaceRecipes.reload();
-        registerIf(MinecraftForge.EVENT_BUS, ContentFuels.load(), ContentFuels.class);
+        registerWhen(ContentFuels::load, ContentFuels.class);
+        registerWhen(ContentBreeding::load, ContentBreeding.class);
         StructureSetup.villagePieces();
         GameRegistry.registerTileEntity(TileEntityPackContainer.class, ResourceDataPackLoader.id("container"));
         GameRegistry.registerTileEntity(TileEntityPackBell.class, ResourceDataPackLoader.id("bell"));
         GameRegistry.registerTileEntity(TileEntityPortway.class, ResourceDataPackLoader.id("portway"));
         NetworkRegistry.INSTANCE.registerGuiHandler(ResourceDataPackLoader.INSTANCE, new PackGuiHandler());
         ContentPotions.registerContainers();
-        ContentPotions.applyBrewing();
+        BrewingRecipes.apply();
         ContentRegistry.resolveItemPotions();
         WorldgenSetup.applyPlacement();
         ContentWorldTemplates.load();
@@ -249,7 +279,7 @@ public class ModSetup {
         MinecraftForge.EVENT_BUS.register(ContentMobSwitch.class);
         MinecraftForge.EVENT_BUS.register(ContentTradeSwitch.class);
         MinecraftForge.EVENT_BUS.register(AnvilCosts.class);
-        registerIf(MinecraftForge.EVENT_BUS, ContentIntroPlay.enabled(), ContentIntroPlay.class);
+        MinecraftForge.EVENT_BUS.register(ContentIntroPlay.class);
         WorldgenSetup.applyBiomeControl();
         ContentSetup.applyFire();
         WorldgenSetup.terrainListeners();
@@ -261,17 +291,19 @@ public class ModSetup {
             MinecraftForge.EVENT_BUS.register(ContentSpawnSwitch.class);
         }
         MinecraftForge.EVENT_BUS.register(ShieldEvents.class);
+        registerIf(MinecraftForge.EVENT_BUS, BlockContactEvents.enabled(), BlockContactEvents.class);
         MinecraftForge.EVENT_BUS.register(RespawnEvents.class);
-        registerIf(MinecraftForge.EVENT_BUS, ContentPhysics.enabled(), ContentPhysics.class);
-        registerIf(MinecraftForge.EVENT_BUS, ContentDarkDamage.enabled(), ContentDarkDamage.class);
+        registerWhen(ContentPhysics::enabled, ContentPhysics.class);
+        registerWhen(ContentDarkDamage::enabled, ContentDarkDamage.class);
+        registerWhen(ContentSkyEvents::enabled, ContentSkyEvents.class);
         VanillaFluidRules.load();
-        registerIf(MinecraftForge.EVENT_BUS, VanillaFluidRules.wanted() || VanillaFluidRules.sourcesWanted(), VanillaFluidRules.class);
-        registerIf(MinecraftForge.EVENT_BUS, FluidReactionQueue.wanted(), FluidReactionQueue.class);
+        registerWhen(() -> VanillaFluidRules.wanted() || VanillaFluidRules.sourcesWanted(), VanillaFluidRules.class);
+        registerWhen(FluidReactionQueue::wanted, FluidReactionQueue.class);
         WorldgenSetup.caveAmbience();
         MinecraftForge.EVENT_BUS.register(ContentProspect.class);
         WorldgenSetup.seams();
-        registerIf(MinecraftForge.EVENT_BUS, ContentExposures.enabled(), ContentExposures.class);
-        registerIf(MinecraftForge.EVENT_BUS, ContentExposures.spreads(), ContentExposures.Mobs.class);
+        registerWhen(ContentExposures::enabled, ContentExposures.class);
+        registerWhen(ContentExposures::spreads, ContentExposures.Mobs.class);
         WorldgenSetup.biomeListeners();
         WorldgenSetup.worldTypeListeners();
         ContentDimensions.load();
@@ -280,9 +312,9 @@ public class ModSetup {
         ContentScoring.load();
         ContentDice.load();
         ContentBoards.load();
-        registerIf(MinecraftForge.EVENT_BUS, ContentRaids.load(), ContentRaids.class);
+        registerWhen(ContentRaids::load, ContentRaids.class);
         MinecraftForge.EVENT_BUS.register(BaseSignals.class);
-        registerIf(MinecraftForge.EVENT_BUS, ContentRaids.belled(), ContentBellBlock.class);
+        registerWhen(ContentRaids::belled, ContentBellBlock.class);
         SpawnLocks.load();
         SpawnSwaps.load();
         MinecraftForge.EVENT_BUS.register(SpawnSwaps.class);
@@ -310,10 +342,10 @@ public class ModSetup {
             MinecraftForge.EVENT_BUS.register(ContentMobExperience.class);
             MinecraftForge.EVENT_BUS.register(ContentBlink.class);
             MinecraftForge.EVENT_BUS.register(EntityStorage.class);
-            registerIf(MinecraftForge.EVENT_BUS, ContentOrders.load(), ContentOrders.class);
         }
-        registerIf(MinecraftForge.EVENT_BUS, ContentRanks.load(), ContentRanks.class);
-        registerIf(MinecraftForge.EVENT_BUS, ContentRanks.stealing(), RankSteal.class);
+        registerWhen(() -> ContentEntities.load() && ContentOrders.load(), ContentOrders.class);
+        registerWhen(ContentRanks::load, ContentRanks.class);
+        registerWhen(ContentRanks::stealing, RankSteal.class);
         ContentHearts.load();
         MinecraftForge.EVENT_BUS.register(ContentHearts.class);
         StructureSetup.villages();
@@ -321,8 +353,8 @@ public class ModSetup {
         ContentFtbLib.install();
         ContentFtbUtilities.install();
         ContentGates.load();
-        registerIf(MinecraftForge.EVENT_BUS, ContentGates.enabled(), GateEvents.class);
-        registerIf(MinecraftForge.EVENT_BUS, ContentGates.looting(), GateLoot.class);
+        registerWhen(ContentGates::enabled, GateEvents.class);
+        registerWhen(ContentGates::looting, GateLoot.class);
         MinecraftForge.EVENT_BUS.register(GateSync.class);
         MinecraftForge.EVENT_BUS.register(SyncDataEvents.class);
         MinecraftForge.EVENT_BUS.register(ItemLockSync.class);
@@ -340,17 +372,16 @@ public class ModSetup {
         ThutRubicLifts.register();
         StructureSetup.pathListeners();
         WorldgenSetup.generators();
-        boolean anvils = ContentAnvils.load();
-        registerIf(MinecraftForge.EVENT_BUS, ContentAffixes.load(), ContentAffixes.class);
-        registerIf(MinecraftForge.EVENT_BUS, anvils || ContentAffixes.sockets(), ContentAnvils.class);
+        registerWhen(ContentAffixes::load, ContentAffixes.class);
+        registerWhen(() -> ContentAnvils.load() || ContentAffixes.sockets(), ContentAnvils.class);
         ContentEnchanting.load();
         ContentSleep.load();
         MinecraftForge.EVENT_BUS.register(TableLapis.class);
         if (ContentHardness.load()) {
             ContentHardness.resolve();
-            MinecraftForge.EVENT_BUS.register(ContentHardness.class);
             if (ContentHardness.anySwaps()) { GameRegistry.registerWorldGenerator(new ContentHardness.Swaps(), 100); }
         }
+        registerWhen(ContentHardness::load, ContentHardness.class);
         ContentOverrides.reload();
         WorldgenSetup.replacements();
         MinecraftForge.EVENT_BUS.register(ContentChunkSaves.class);
@@ -384,10 +415,14 @@ public class ModSetup {
 
     public static void loadComplete() {
         ContentVillagers.applyTrades();
-        registerIf(MinecraftForge.EVENT_BUS, ContentTradeGate.active(), ContentTradeGate.class);
+        registerWhen(ContentTradeGate::active, ContentTradeGate.class);
         ContentOreDict.copyMatching();
+        ContentItemLocks.load();
         RecipeSwaps.apply();
+        RecipeRemovals.applyLate();
         RecipeDisabled.apply();
+        if (ContentDisabled.any()) { GameRegistry.registerWorldGenerator(new ContentDisabledEvents.Populated(), 100); }
+        ContentHardness.reportDisabled();
         FurnaceBlocking.apply();
         FurnaceSwaps.apply();
         ContentSpawners.apply();
@@ -413,16 +448,20 @@ public class ModSetup {
         if (root == null) { return; }
         PackManager.get().scan(root);
         PackManager.get().report();
+        LangGates.logActive();
         RegistryRemaps.reload();
         FurnaceRecipes.reload();
         FurnaceBlocking.apply();
         FurnaceSwaps.apply();
         RecipeDisabled.furnace();
+        BrewingRecipes.reload();
         ContentOverrides.reload();
         OwnershipSettings.reload();
         ClaimSettings.reload();
         ContentWeights.load();
+        ContentItemLocks.load();
         WorldgenSetup.reloadReplacements();
+        WorldgenSetup.reloadVeins();
         StructureSetup.reloadPlacement();
         ContentEntityTicks.reload();
         StructureSetup.reloadVillages();
@@ -453,6 +492,8 @@ public class ModSetup {
         ContentLootSwitch.serverStarted(server);
         ContentTradeSwitch.serverStarted();
         ContentItemLocks.report(server);
+        RecipeLocks.report(server);
+        ContentWeights.report(server);
         FunctionOverrides.serverStarted(server);
     }
 
@@ -473,11 +514,31 @@ public class ModSetup {
         GateEvents.serverStopped();
         SyncData.stopped();
         DissolvePass.clear();
+        ScoringState.stopped();
         if (SideUtils.isClient()) { return; }
         PackManager.get().close();
     }
 
     static void registerIf(EventBus bus, boolean when, Class<?> listener) {
-        if (when) { bus.register(listener); }
+        if (when && REGISTERED.add(listener)) { bus.register(listener); }
+    }
+
+    static void registerWhen(BooleanSupplier when, Class<?> listener) {
+        LATE.add(new Late(when, listener));
+        registerIf(MinecraftForge.EVENT_BUS, when.getAsBoolean(), listener);
+    }
+
+    public static void registerLate() {
+        for (Late late : LATE) { registerIf(MinecraftForge.EVENT_BUS, late.when.getAsBoolean(), late.listener); }
+    }
+
+    private static final class Late {
+        private final BooleanSupplier when;
+        private final Class<?> listener;
+
+        private Late(BooleanSupplier when, Class<?> listener) {
+            this.when = when;
+            this.listener = listener;
+        }
     }
 }

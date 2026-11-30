@@ -1,8 +1,29 @@
 package mctmods.resourcedatapackloader.common.command;
 
+import mctmods.resourcedatapackloader.common.affixes.ContentAffixes;
+import mctmods.resourcedatapackloader.common.anvils.ContentAnvils;
 import mctmods.resourcedatapackloader.common.blocks.ContentOverrides;
+import mctmods.resourcedatapackloader.common.blocks.fluid.VanillaFluidRules;
+import mctmods.resourcedatapackloader.common.enchantments.ContentEnchanting;
+import mctmods.resourcedatapackloader.common.entities.behavior.ContentRanks;
+import mctmods.resourcedatapackloader.common.exposures.ContentExposures;
+import mctmods.resourcedatapackloader.common.gates.ContentGates;
+import mctmods.resourcedatapackloader.common.hardness.ContentHardness;
+import mctmods.resourcedatapackloader.common.intro.ContentWorldIntro;
+import mctmods.resourcedatapackloader.common.loot.MobDrops;
+import mctmods.resourcedatapackloader.common.raids.ContentRaids;
+import mctmods.resourcedatapackloader.common.sleeping.ContentSleep;
+import mctmods.resourcedatapackloader.common.util.ContentDisabled;
+import mctmods.resourcedatapackloader.common.weights.WeightSync;
+import mctmods.resourcedatapackloader.common.worldgen.structure.dungeon.ContentDungeons;
+import mctmods.resourcedatapackloader.common.worldgen.structure.map.ContentStructureMaps;
+import mctmods.resourcedatapackloader.core.registration.ModSetup;
 import mctmods.resourcedatapackloader.common.ownership.OwnershipSettings;
 import mctmods.resourcedatapackloader.common.ownership.claims.ClaimSettings;
+import mctmods.resourcedatapackloader.common.cards.CardPlace;
+import mctmods.resourcedatapackloader.common.locate.ContentLocate;
+import mctmods.resourcedatapackloader.common.pack.definitions.worlds.CaveRegionDef;
+import mctmods.resourcedatapackloader.common.worldgen.carver.ContentCaveRegions;
 import mctmods.resourcedatapackloader.common.board.ContentBoards;
 import mctmods.resourcedatapackloader.common.board.ContentDice;
 import mctmods.resourcedatapackloader.common.cards.CardRules;
@@ -14,13 +35,16 @@ import mctmods.resourcedatapackloader.common.entities.spawning.SpawnSwaps;
 import mctmods.resourcedatapackloader.common.hearts.ContentHearts;
 import mctmods.resourcedatapackloader.common.itemlocks.ContentItemLocks;
 import mctmods.resourcedatapackloader.common.itemlocks.ItemLockSync;
+import mctmods.resourcedatapackloader.common.pack.definitions.LangGates;
 import mctmods.resourcedatapackloader.common.pack.definitions.PackOptions;
 import mctmods.resourcedatapackloader.common.pack.loading.PackManager;
 import mctmods.resourcedatapackloader.common.pack.loading.RDPLPack;
+import mctmods.resourcedatapackloader.common.potions.BrewingRecipes;
 import mctmods.resourcedatapackloader.common.recipes.RecipeLocks;
 import mctmods.resourcedatapackloader.common.schedules.PackSchedules;
 import mctmods.resourcedatapackloader.common.scoring.ContentScoring;
 import mctmods.resourcedatapackloader.common.scoring.ContentTeams;
+import mctmods.resourcedatapackloader.common.command.custom.PackCommands;
 import mctmods.resourcedatapackloader.common.scripts.ScriptEvents;
 import mctmods.resourcedatapackloader.common.scripts.ScriptScheduler;
 import mctmods.resourcedatapackloader.common.syncdata.SyncDataEvents;
@@ -114,12 +138,36 @@ public final class CommandShared {
         PackSchedules.load();
         ScriptScheduler.clear();
         ScriptEvents.load();
+        PackCommands.reload(server);
         SyncDataEvents.reloaded(server);
         ZoneRules.load();
         RecipeLocks.reload();
+        BrewingRecipes.reload();
         ContentItemLocks.load();
         ContentWeights.load();
+        WeightSync.resendAll(server);
+        ContentAnvils.load();
+        ContentAffixes.load();
+        ContentEnchanting.load();
+        ContentSleep.load();
+        ContentHardness.load();
+        ContentHardness.resolve();
+        ContentRaids.load();
+        ContentRanks.load();
+        ContentRanks.verify();
+        ContentExposures.load();
+        ContentGates.load();
+        ContentWorldIntro.load();
+        ContentDisabled.load();
+        VanillaFluidRules.load();
+        VanillaFluidRules.resolve();
+        MobDrops.load();
+        ContentStructureMaps.load();
+        ContentDungeons.load();
+        ModSetup.registerLate();
         ContentItemLocks.report(server);
+        RecipeLocks.report(server);
+        ContentWeights.report(server);
         ItemLockSync.resendAll(server);
         for (WorldServer world : server.worlds) {
             ContentTeams.field(world);
@@ -132,9 +180,22 @@ public final class CommandShared {
         if (root == null) { throw new CommandException(Lang.tr(sender, "rdpl.command.noroot")); }
         PackManager.get().scan(root);
         PackManager.get().report();
+        LangGates.logActive();
         ContentOverrides.reload();
         OwnershipSettings.reload();
         ClaimSettings.reload();
+    }
+
+    static List<String> packIds() {
+        List<String> ids = new ArrayList<>();
+        String prefix = "assets/";
+        for (boolean overriding : new boolean[] {false, true}) {
+            for (String path : PackManager.get().rawPaths(overriding)) {
+                int slash = path.indexOf('/', prefix.length());
+                if (path.startsWith(prefix) && slash > 0) { ids.add(path.substring(prefix.length(), slash) + ":" + path.substring(slash + 1)); }
+            }
+        }
+        return ids;
     }
 
     public static void which(ICommandSender sender, String target, boolean clientSide) {
@@ -197,6 +258,17 @@ public final class CommandShared {
     static void biomeAt(ICommandSender sender, World world, BlockPos pos) {
         Biome biome = world.getBiome(pos);
         send(sender, TextFormatting.WHITE, Lang.tr(sender, "rdpl.command.here", ContentBiomeControl.shownName(biome), biome.getRegistryName(), Biome.getIdForBiome(biome)));
+        if (!(world instanceof WorldServer)) { return; }
+        CaveRegionDef region = ContentCaveRegions.regionAt(world, pos.getX(), pos.getY(), pos.getZ());
+        send(sender, TextFormatting.WHITE, Lang.tr(sender, "rdpl.command.hereregion", region == null ? Lang.tr(sender, "rdpl.command.herenone") : region.key));
+        List<String> inside = new ArrayList<>();
+        for (String name : CardPlace.vanillaNames()) {
+            if (CardPlace.inStructure(world, pos, Collections.singletonList(name), 0)) { inside.add(name); }
+        }
+        for (String name : ContentLocate.names(world)) {
+            if (CardPlace.inStructure(world, pos, Collections.singletonList(name), CardPlace.NEAR)) { inside.add(name); }
+        }
+        send(sender, TextFormatting.WHITE, Lang.tr(sender, "rdpl.command.herestructure", inside.isEmpty() ? Lang.tr(sender, "rdpl.command.herenone") : String.join(", ", inside)));
     }
 
     public static void biomeList(ICommandSender sender, boolean all) {

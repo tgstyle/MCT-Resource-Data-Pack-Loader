@@ -9,6 +9,7 @@ import net.minecraft.block.state.IBlockState;
 import net.minecraft.init.Items;
 import net.minecraft.item.Item;
 import net.minecraft.item.ItemStack;
+import net.minecraft.util.ResourceLocation;
 
 public final class ZoneListDef {
     @Nullable private final ItemSelection allow;
@@ -16,8 +17,10 @@ public final class ZoneListDef {
     private final boolean denyAll;
     @Nullable private final ItemSelection on;
     public final boolean close;
+    @Nullable private final ZoneEntityIds entityIds;
 
-    public ZoneListDef(@Nullable ItemSelection allow, @Nullable ItemSelection deny, boolean denyAll, @Nullable ItemSelection on, boolean close) {
+    public ZoneListDef(@Nullable ItemSelection allow, @Nullable ItemSelection deny, boolean denyAll, @Nullable ItemSelection on, boolean close, @Nullable ZoneEntityIds entityIds) {
+        this.entityIds = entityIds;
         this.close = close;
         this.allow = allow;
         this.deny = deny;
@@ -30,6 +33,8 @@ public final class ZoneListDef {
     public boolean refusesBlock(IBlockState state) { return refuses(selection -> listed(selection, state)); }
 
     public boolean refusesItem(ItemStack stack) { return refuses(selection -> selection.matches(stack)); }
+
+    public boolean refusesEntity(ResourceLocation id) { return entityIds != null && entityIds.refuses(id, denyAll); }
 
     public boolean sitsOff(IBlockState below) { return on != null && !listed(on, below); }
 

@@ -10,6 +10,7 @@ import mctmods.resourcedatapackloader.core.config.Config;
 import mctmods.resourcedatapackloader.core.util.ContentLog;
 import mctmods.resourcedatapackloader.core.util.Enums;
 import mctmods.resourcedatapackloader.core.util.Summary;
+import mctmods.resourcedatapackloader.core.util.VanillaClients;
 import mctmods.resourcedatapackloader.core.util.json.Json;
 
 import com.google.gson.JsonElement;
@@ -77,18 +78,26 @@ public final class ContentBlastPlaster {
             for (Map.Entry<String, JsonElement> entry : held.entrySet()) {
                 if (!"dimensions".equals(entry.getKey())) {
                     EVERYWHERE.put(entry.getKey(), entry.getValue());
+                    flash(file, entry.getKey());
                     continue;
                 }
                 for (Map.Entry<String, JsonElement> given : entry.getValue().getAsJsonObject().entrySet()) {
                     int dimension = Integer.parseInt(given.getKey().trim());
                     Json.unknownKeys(given.getValue().getAsJsonObject(), "dimensions", SETTING_KEYS);
                     Map<String, JsonElement> section = PER_DIMENSION.computeIfAbsent(dimension, unused -> new LinkedHashMap<>());
-                    for (Map.Entry<String, JsonElement> inner : given.getValue().getAsJsonObject().entrySet()) { section.put(inner.getKey(), inner.getValue()); }
+                    for (Map.Entry<String, JsonElement> inner : given.getValue().getAsJsonObject().entrySet()) {
+                        section.put(inner.getKey(), inner.getValue());
+                        flash(file, inner.getKey());
+                    }
                 }
             }
             read[0]++;
         });
         Summary.loaded("blastplaster", read[0], "Blast Plaster settings file(s) from packs");
+    }
+
+    private static void flash(Object file, String setting) {
+        if (setting.startsWith("explosionFlash") || "enableExplosionFlash".equals(setting)) { VanillaClients.clientDrawn("Blast Plaster settings file " + file, setting); }
     }
 
     private static final class PackView implements View {

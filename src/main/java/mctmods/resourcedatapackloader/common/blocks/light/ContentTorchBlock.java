@@ -3,6 +3,8 @@ package mctmods.resourcedatapackloader.common.blocks.light;
 import mctmods.resourcedatapackloader.common.blocks.ContentSetup;
 import mctmods.resourcedatapackloader.common.blocks.IContentBlock;
 import mctmods.resourcedatapackloader.common.pack.definitions.blocks.BlockDef;
+import mctmods.resourcedatapackloader.common.util.block.EnchantPower;
+import mctmods.resourcedatapackloader.common.util.world.BlockEffects;
 import mctmods.resourcedatapackloader.core.util.math.Colors;
 
 import java.util.Objects;
@@ -32,11 +34,14 @@ public class ContentTorchBlock extends BlockTorch implements IContentBlock {
 
     @Override public BlockDef getDef() { return def; }
 
+    @Override public float getEnchantPowerBonus(@Nonnull World world, @Nonnull BlockPos pos) { return EnchantPower.of(getDef()); }
+
     @Override @Nullable public ItemBlock createItem() { return new ItemBlock(this); }
 
     @Override @SideOnly(Side.CLIENT) @Nonnull public BlockRenderLayer getRenderLayer() { return def.renderLayer; }
 
     @Override @SideOnly(Side.CLIENT) public void randomDisplayTick(@Nonnull IBlockState state, @Nonnull World world, @Nonnull BlockPos pos, @Nonnull Random rand) {
+        BlockEffects.display(state, world, pos, rand);
         if (Objects.equals(def.torchParticle, BlockDef.PARTICLE_NONE)) { return; }
         EnumFacing facing = state.getValue(FACING);
         double x = pos.getX() + 0.5;

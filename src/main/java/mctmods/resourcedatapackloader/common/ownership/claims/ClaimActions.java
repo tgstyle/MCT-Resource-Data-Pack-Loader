@@ -138,11 +138,12 @@ public final class ClaimActions {
         String label = ClaimOwners.labelOf(server, handle);
         List<Result> lines = new ArrayList<>();
         int total = 0;
-        for (WorldServer world : DimensionManager.getWorlds()) {
-            List<ChunkPos> chunks = ClaimIndex.obtain(world).chunksOf(handle);
+        for (int dimension : DimensionManager.getStaticDimensionIDs()) {
+            ClaimIndex index = server == null ? null : ClaimIndex.storedFor(server, dimension);
+            List<ChunkPos> chunks = index == null ? new ArrayList<>() : index.chunksOf(handle);
             if (chunks.isEmpty()) { continue; }
             total += chunks.size();
-            lines.add(Result.yes(LIST_DIMENSION, Portways.dimensionName(world.provider.getDimension()), runs(chunks)));
+            lines.add(Result.yes(LIST_DIMENSION, Portways.dimensionName(dimension), runs(chunks)));
         }
         if (total == 0) { return Collections.singletonList(Result.yes(LIST_NONE, label)); }
         lines.add(0, Result.yes(LIST_HEAD, label, total, ClaimRules.limitFor(server, handle)));

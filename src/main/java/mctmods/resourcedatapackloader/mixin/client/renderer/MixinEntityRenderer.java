@@ -29,6 +29,7 @@ import net.minecraft.util.math.MathHelper;
 import net.minecraft.util.math.Vec3d;
 import net.minecraft.world.World;
 import net.minecraft.world.WorldProvider;
+import net.minecraft.world.biome.Biome;
 import org.objectweb.asm.Opcodes;
 import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
@@ -86,6 +87,8 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
         return rdpl$shields.shut(pos.getX(), pos.getZ()) ? rdpl$shutHeight(pos) : original.call(world, pos);
     }
 
+    @WrapOperation(method = {"renderRainSnow", "addRainParticles"}, at = @At(value = "INVOKE", target = "Lnet/minecraft/world/biome/Biome;getTemperature(Lnet/minecraft/util/math/BlockPos;)F")) private float rdpl$seasonChill(Biome biome, BlockPos pos, Operation<Float> original) { return ContentDimensionRules.chilled(mc.world, pos, original.call(biome, pos)); }
+
     @Inject(method = "addRainParticles", at = @At("HEAD"), cancellable = true) private void rdpl$skipWeatherParticles(CallbackInfo ci) {
         Minecraft mc = Minecraft.getMinecraft();
         rdpl$fillShields(10);
@@ -106,7 +109,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
     @ModifyExpressionValue(method = "updateFogColor", at = {@At(value = "FIELD", target = "Lnet/minecraft/client/renderer/EntityRenderer;fogColor1:F", opcode = Opcodes.GETFIELD), @At(value = "FIELD", target = "Lnet/minecraft/client/renderer/EntityRenderer;fogColor2:F", opcode = Opcodes.GETFIELD)}) private float rdpl$existingFogLight(float own) { return ContentDimensionRules.existingFogLight(mc.world, own); }
 
-    @ModifyExpressionValue(method = "updateFogColor(F)V", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/renderer/EntityRenderer;getNightVisionBrightness(Lnet/minecraft/entity/EntityLivingBase;F)F")) private float rdpl$tintedVisionFog(float own) { return ContentDimensionRulesClient.tintsVision(mc.world) ? 0.0F : own; }
+    @ModifyExpressionValue(method = "updateFogColor(F)V", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/renderer/EntityRenderer;getNightVisionBrightness(Lnet/minecraft/entity/EntityLivingBase;F)F")) private float rdpl$tintedVisionFog(float own) { return ContentDimensionRulesClient.tintsFog(mc.world) ? 0.0F : own; }
 
     @WrapOperation(method = "updateLightmap", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/WorldProvider;getLightmapColors(FFFF[F)V", remap = false)) private void rdpl$existingLightmap(WorldProvider provider, float partialTicks, float sunBrightness, float skyLight, float blockLight, float[] colors, Operation<Void> original) {
         original.call(provider, partialTicks, sunBrightness, skyLight, blockLight, colors);

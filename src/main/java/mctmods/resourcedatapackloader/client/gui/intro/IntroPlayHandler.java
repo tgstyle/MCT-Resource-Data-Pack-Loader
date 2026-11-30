@@ -10,5 +10,5 @@ import net.minecraftforge.fml.relauncher.Side;
 import net.minecraftforge.fml.relauncher.SideOnly;
 
 @SideOnly(Side.CLIENT) public class IntroPlayHandler extends AbstractClientMessageHandler<IntroPlayMessage> {
-    @Override public void handleClientMessage(World world, EntityPlayer player, IntroPlayMessage message, MessageContext ctx) { GuiWorldIntro.open(message.held); }
+    @Override public void handleClientMessage(World world, EntityPlayer player, IntroPlayMessage message, MessageContext ctx) { GuiWorldIntro.open(message.held, message.keys); }
 }

@@ -2,6 +2,7 @@ package mctmods.resourcedatapackloader.core.integration.galacticraftcore;
 
 import mctmods.resourcedatapackloader.client.util.GcRings;
 import mctmods.resourcedatapackloader.common.dimension.ContentDimensions;
+import mctmods.resourcedatapackloader.common.pack.definitions.portals.GateDef;
 import mctmods.resourcedatapackloader.common.pack.definitions.sky.CelestialDef;
 import mctmods.resourcedatapackloader.common.pack.definitions.sky.GalacticraftDef;
 import mctmods.resourcedatapackloader.common.pack.definitions.sky.GalaxySpaceDef;
@@ -70,6 +71,15 @@ public final class GcCelestial {
             if (satellite.getDimensionID() == dimension || satellite.getDimensionIdStatic() == dimension) { return true; }
         }
         return false;
+    }
+
+    public static int stationHome(int dimension) {
+        if (!DimensionManager.isDimensionRegistered(dimension)) { return GateDef.NO_DIMENSION; }
+        int type = DimensionManager.getProviderType(dimension).getId();
+        for (Satellite satellite : GalaxyRegistry.getSatellites()) {
+            if (satellite.getDimensionID() == type || satellite.getDimensionIdStatic() == type) { return stationHome(satellite).getDimensionID(); }
+        }
+        return GateDef.NO_DIMENSION;
     }
 
     public static void register(List<CelestialDef> files, List<DimensionDef> dimensions) {

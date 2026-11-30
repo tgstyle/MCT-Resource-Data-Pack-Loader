@@ -16,22 +16,20 @@ public final class FireworkDispensing {
 
     public static void register() {
         for (Map.Entry<Item, FireworkDef> entry : ContentFireworks.dispensing().entrySet()) {
-            BlockDispenser.DISPENSE_BEHAVIOR_REGISTRY.putObject(entry.getKey(), new Launch(entry.getKey(), entry.getValue()));
+            BlockDispenser.DISPENSE_BEHAVIOR_REGISTRY.putObject(entry.getKey(), new Launch(entry.getValue()));
         }
     }
 
     private static final class Launch extends BehaviorDefaultDispenseItem {
-        private final Item item;
         private final FireworkDef def;
 
-        Launch(Item item, FireworkDef def) {
-            this.item = item;
+        Launch(FireworkDef def) {
             this.def = def;
         }
 
         @Override @Nonnull protected ItemStack dispenseStack(@Nonnull IBlockSource source, @Nonnull ItemStack stack) {
             EnumFacing facing = source.getBlockState().getValue(BlockDispenser.FACING);
-            FireworkRockets.dispense(source.getWorld(), source.getBlockPos(), facing, FireworkRockets.stack(item, def), def.bursts());
+            FireworkRockets.dispense(source.getWorld(), source.getBlockPos(), facing, FireworkRockets.stack(stack, def), def.bursts());
             stack.shrink(1);
             return stack;
         }

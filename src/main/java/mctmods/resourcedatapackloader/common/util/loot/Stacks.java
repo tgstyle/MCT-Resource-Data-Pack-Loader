@@ -1,9 +1,12 @@
 package mctmods.resourcedatapackloader.common.util.loot;
 
 import mctmods.resourcedatapackloader.common.stacks.ContentStacks;
+import mctmods.resourcedatapackloader.common.util.entity.Worn;
 import net.minecraft.entity.item.EntityItem;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.item.ItemStack;
+import net.minecraft.nbt.NBTTagCompound;
+import net.minecraft.nbt.NBTUtil;
 import net.minecraft.util.ResourceLocation;
 import net.minecraft.world.World;
 import net.minecraftforge.oredict.OreDictionary;
@@ -29,6 +32,32 @@ public final class Stacks {
                 if (!stack.isEmpty()) { all.add(stack); }
             }
         }
+        all.addAll(Worn.baubles(player));
+        return all;
+    }
+
+    public static boolean lacks(EntityPlayer player, ItemStack wanted) {
+        int found = 0;
+        for (ItemStack stack : carried(player)) {
+            if (matches(wanted, stack)) { found += stack.getCount(); }
+        }
+        return found < wanted.getCount();
+    }
+
+    public static void take(EntityPlayer player, ItemStack wanted) {
+        int owed = wanted.getCount();
+        for (ItemStack stack : carried(player)) {
+            if (owed <= 0) { return; }
+            if (!matches(wanted, stack)) { continue; }
+            int taken = Math.min(owed, stack.getCount());
+            stack.shrink(taken);
+            owed -= taken;
+        }
+    }
+
+    private static List<ItemStack> carried(EntityPlayer player) {
+        List<ItemStack> all = new ArrayList<>(player.inventory.mainInventory);
+        all.addAll(player.inventory.offHandInventory);
         return all;
     }
 
@@ -40,6 +69,9 @@ public final class Stacks {
 
     public static boolean matches(ItemStack wanted, ItemStack found) {
         if (wanted.isEmpty() || found.isEmpty() || wanted.getItem() != found.getItem()) { return false; }
+        NBTTagCompound tag = wanted.getTagCompound();
+        NBTTagCompound have = found.getTagCompound();
+        if (tag != null && (have == null || !NBTUtil.areNBTEquals(tag, have, true))) { return false; }
         return found.getItemDamage() == OreDictionary.WILDCARD_VALUE || ContentStacks.matches(found, wanted.getItem(), wanted.getItemDamage());
     }
 }

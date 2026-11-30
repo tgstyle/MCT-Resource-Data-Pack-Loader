@@ -1,6 +1,7 @@
 package mctmods.resourcedatapackloader.mixin.world;
 
 import mctmods.resourcedatapackloader.common.dimension.ContentDimensionRules;
+import mctmods.resourcedatapackloader.common.rules.ContentRuleSwitch;
 import mctmods.resourcedatapackloader.common.rubic.lighting.LightingManager;
 import mctmods.resourcedatapackloader.common.rubic.world.cube.BlankCube;
 import mctmods.resourcedatapackloader.common.rubic.world.cube.Cube;
@@ -330,9 +331,11 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
     @SuppressWarnings("DisallowedTargetInsn") @ModifyConstant(method = {"canSnowAtBody", "canBlockFreezeBody"}, constant = @Constant(expandZeroConditions = Constant.Condition.GREATER_THAN_OR_EQUAL_TO_ZERO), remap = false) private int rdpl$canSnowAt_getMinHeight(int zero) { return rdpl$getMinHeight(); }
 
-    @WrapOperation(method = "canSnowAtBody(Lnet/minecraft/util/math/BlockPos;Z)Z", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/biome/Biome;getTemperature(Lnet/minecraft/util/math/BlockPos;)F", remap = true), remap = false) private float rdpl$snowWhereAny(Biome biome, BlockPos pos, Operation<Float> original) { return ContentDimensionRules.snowsAnywhere((World) (Object) this, pos) ? -1.0F : original.call(biome, pos); }
+    @WrapOperation(method = "canSnowAtBody(Lnet/minecraft/util/math/BlockPos;Z)Z", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/biome/Biome;getTemperature(Lnet/minecraft/util/math/BlockPos;)F", remap = true), remap = false) private float rdpl$snowWhereAny(Biome biome, BlockPos pos, Operation<Float> original) { return ContentDimensionRules.snowTemperature((World) (Object) this, pos, original.call(biome, pos)); }
 
-    @WrapOperation(method = "canBlockFreezeBody(Lnet/minecraft/util/math/BlockPos;Z)Z", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/biome/Biome;getTemperature(Lnet/minecraft/util/math/BlockPos;)F", remap = true), remap = false) private float rdpl$freezeWhereAny(Biome biome, BlockPos pos, Operation<Float> original) { return ContentDimensionRules.freezesAnywhere((World) (Object) this, pos) ? -1.0F : original.call(biome, pos); }
+    @WrapOperation(method = "canBlockFreezeBody(Lnet/minecraft/util/math/BlockPos;Z)Z", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/biome/Biome;getTemperature(Lnet/minecraft/util/math/BlockPos;)F", remap = true), remap = false) private float rdpl$freezeWhereAny(Biome biome, BlockPos pos, Operation<Float> original) { return ContentDimensionRules.freezeTemperature((World) (Object) this, pos, original.call(biome, pos)); }
+
+    @WrapOperation(method = "calculateSkylightSubtracted", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/WorldProvider;getSunBrightnessFactor(F)F", remap = false)) private float rdpl$daylight(WorldProvider provider, float par1, Operation<Float> original) { return ContentRuleSwitch.daylight((World) (Object) this, original.call(provider, par1)); }
 
     @Redirect(method = "spawnEntity", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/World;isChunkLoaded(IIZ)Z")) private boolean rdpl$spawnEntity_isChunkLoaded(World world, int chunkX, int chunkZ, boolean allowEmpty, Entity entityIn) {
         assert this == (Object) world;

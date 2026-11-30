@@ -1,5 +1,6 @@
 package mctmods.resourcedatapackloader.common.environment;
 
+import mctmods.resourcedatapackloader.common.pack.definitions.portals.GateDef;
 import mctmods.resourcedatapackloader.common.pack.definitions.sky.CelestialDef;
 import mctmods.resourcedatapackloader.common.pack.definitions.worlds.DimensionDef;
 import mctmods.resourcedatapackloader.common.pack.loading.ContentRegistry;
@@ -30,6 +31,8 @@ public final class ContentCelestial {
     public static boolean holds(int dimension) { return present() && GcCelestial.holds(dimension); }
 
     public static boolean stationType(int dimension) { return present() && GcCelestial.stationType(dimension); }
+
+    public static int stationHome(int dimension) { return present() ? GcCelestial.stationHome(dimension) : GateDef.NO_DIMENSION; }
 
     public static void defer(DimensionDef def) { BODIED.add(def); }
 

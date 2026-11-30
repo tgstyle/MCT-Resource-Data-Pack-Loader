@@ -6,6 +6,7 @@ import mctmods.resourcedatapackloader.common.syncdata.DataSets;
 import java.util.List;
 import java.util.Map;
 import javax.annotation.Nullable;
+import net.minecraft.item.ItemStack;
 
 public final class DialogDef {
     public final String key;
@@ -24,8 +25,14 @@ public final class DialogDef {
     @Nullable public final Boolean history;
     public final List<String> requires;
     public final Map<String, Node> nodes;
+    public final List<Start> starts;
+    public final String opens;
+    public final String closes;
 
-    public DialogDef(String key, String start, @Nullable String title, @Nullable String icon, @Nullable String color, @Nullable String image, @Nullable Boolean background, @Nullable String font, @Nullable String titleColor, @Nullable String textColor, @Nullable String replyColor, @Nullable String hoverColor, @Nullable String hoverBackground, @Nullable Boolean history, List<String> requires, Map<String, Node> nodes) {
+    public DialogDef(String key, String start, @Nullable String title, @Nullable String icon, @Nullable String color, @Nullable String image, @Nullable Boolean background, @Nullable String font, @Nullable String titleColor, @Nullable String textColor, @Nullable String replyColor, @Nullable String hoverColor, @Nullable String hoverBackground, @Nullable Boolean history, List<String> requires, Map<String, Node> nodes, List<Start> starts, String opens, String closes) {
+        this.starts = starts;
+        this.opens = opens;
+        this.closes = closes;
         this.key = key;
         this.start = start;
         this.title = title;
@@ -42,6 +49,16 @@ public final class DialogDef {
         this.history = history;
         this.requires = requires;
         this.nodes = nodes;
+    }
+
+    public static final class Start {
+        public final String node;
+        @Nullable public final CardWhen when;
+
+        public Start(String node, @Nullable CardWhen when) {
+            this.node = node;
+            this.when = when;
+        }
     }
 
     public static final class Node {
@@ -65,8 +82,12 @@ public final class DialogDef {
         public final boolean close;
         public final boolean trade;
         public final DataSets sets;
+        public final ItemStack takes;
+        public final String loot;
 
-        public Reply(String text, String target, String card, String runs, @Nullable CardWhen when, boolean close, boolean trade, DataSets sets) {
+        public Reply(String text, String target, String card, String runs, @Nullable CardWhen when, boolean close, boolean trade, DataSets sets, ItemStack takes, String loot) {
+            this.takes = takes;
+            this.loot = loot;
             this.text = text;
             this.target = target;
             this.card = card;

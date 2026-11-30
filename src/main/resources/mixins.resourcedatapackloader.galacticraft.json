@@ -10,6 +10,7 @@
     "integration.galacticraft.MixinChunkProviderAsteroids",
     "integration.galacticraft.MixinContainerRocketInventory",
     "integration.galacticraft.MixinEntityAutoRocket",
+    "integration.galacticraft.MixinEntityCargoRocket",
     "integration.galacticraft.MixinEntityTieredRocket",
     "integration.galacticraft.MixinTeleportTypeAsteroids",
     "integration.galacticraft.MixinThreadFindSeal",

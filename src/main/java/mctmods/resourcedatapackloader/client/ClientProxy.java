@@ -11,9 +11,11 @@ import mctmods.resourcedatapackloader.client.gui.hud.CenterCard;
 import mctmods.resourcedatapackloader.client.gui.hud.HeartsHud;
 import mctmods.resourcedatapackloader.client.gui.hud.HoldView;
 import mctmods.resourcedatapackloader.client.gui.hud.PackTooltips;
+import mctmods.resourcedatapackloader.client.gui.hud.ShadowHandOverlay;
 import mctmods.resourcedatapackloader.client.gui.hud.WeightHud;
 import mctmods.resourcedatapackloader.client.gui.hud.ProspectTooltip;
 import mctmods.resourcedatapackloader.client.gui.packlist.PackListEntries;
+import mctmods.resourcedatapackloader.client.renderer.WornContainers;
 import mctmods.resourcedatapackloader.client.renderer.sky.ContentDimensionAmbience;
 import mctmods.resourcedatapackloader.client.renderer.sky.ContentFogSampler;
 import mctmods.resourcedatapackloader.client.renderer.sky.ContentHeatShimmer;
@@ -53,7 +55,11 @@ public class ClientProxy {
         MinecraftForge.EVENT_BUS.register(PackListEntries.Handler.class);
         MinecraftForge.EVENT_BUS.register(PackListClient.class);
         MinecraftForge.EVENT_BUS.register(WeightHud.class);
-        if (ContentContainerItem.baubled()) { PouchKey.register(); }
+        MinecraftForge.EVENT_BUS.register(ShadowHandOverlay.class);
+        if (ContentContainerItem.baubled()) {
+            PouchKey.register();
+            MinecraftForge.EVENT_BUS.register(WornContainers.class);
+        }
     }
 
     public static void reload() { ContentSkyRenderers.reload(); }

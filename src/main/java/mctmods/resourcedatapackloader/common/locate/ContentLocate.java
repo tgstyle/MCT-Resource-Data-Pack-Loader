@@ -1,5 +1,6 @@
 package mctmods.resourcedatapackloader.common.locate;
 
+import mctmods.resourcedatapackloader.common.util.world.Coords;
 import mctmods.resourcedatapackloader.common.util.world.SavedData;
 import mctmods.resourcedatapackloader.core.util.math.Longs;
 
@@ -29,6 +30,10 @@ public class ContentLocate extends WorldSavedData {
     public static void record(World world, String name, BlockPos at) {
         ContentLocate held = of(world);
         long[] known = Longs.fromInts(held.placed.getIntArray(name));
+        for (long packed : known) {
+            BlockPos seen = BlockPos.fromLong(packed);
+            if (seen.getX() == at.getX() && seen.getZ() == at.getZ()) { return; }
+        }
         long[] grown = new long[known.length + 1];
         System.arraycopy(known, 0, grown, 0, known.length);
         grown[known.length] = at.toLong();
@@ -46,7 +51,7 @@ public class ContentLocate extends WorldSavedData {
         double closest = Double.MAX_VALUE;
         for (long packed : known) {
             BlockPos at = BlockPos.fromLong(packed);
-            double away = at.distanceSq(from);
+            double away = Coords.awaySq(at.getX(), at.getZ(), from.getX(), from.getZ());
             if (away < beyond * beyond) { continue; }
             if (away < closest) {
                 closest = away;

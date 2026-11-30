@@ -44,11 +44,14 @@ public final class ContentWorldgen implements IWorldGenerator {
     private static final int EDGE_REACH = 16;
     private static int deepestAsked = 0;
     private static int highestAsked = 0;
-    private final List<WorldgenDef> defs;
+    private List<WorldgenDef> defs;
     private final Map<Integer, List<WorldgenDef>> byDimension = new HashMap<>();
 
-    public ContentWorldgen(List<WorldgenDef> defs) {
+    public ContentWorldgen(List<WorldgenDef> defs) { reload(defs); }
+
+    public void reload(List<WorldgenDef> defs) {
         this.defs = defs;
+        byDimension.clear();
         int lowest = 0;
         int highest = 0;
         for (WorldgenDef def : defs) {

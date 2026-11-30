@@ -18,6 +18,7 @@ import net.minecraftforge.common.EnumPlantType;
 
 public final class BlockDef {
     public static final int MAX_META = 16;
+    public static final float MAX_ENCHANT_POWER = 15.0F;
     public static final String PARTICLE_NONE = "none";
     public static final String PARTICLE_FLAME = "flame";
     public static final String PARTICLE_COLORED = "colored";
@@ -74,8 +75,11 @@ public final class BlockDef {
     @Nullable public final SpawnShieldDef blocksSpawns;
     @Nullable public final WeatherShieldDef blocksWeather;
     public final boolean tagged;
+    public final float enchantPower;
+    @Nullable public final ContactDamageDef contactDamage;
+    @Nullable public final List<AmbientParticleDef> particles;
 
-    public BlockDef(ResourceLocation registryName, String type, Material material, MapColor mapColor, @Nullable SoundType soundType, String creativeTab, String harvestTool, int harvestToolLevel, boolean silkHarvest, int expDropMin, int expDropMax, float explosionResistanceDivisor, BlockVariant[] byMeta, List<BlockVariant> visible, List<String> requires, BlockRenderLayer renderLayer, boolean opaque, boolean fullCube, int lightOpacity, float slipperiness, @Nullable AxisAlignedBB bounds, int flammability, int fireSpread, String modelBlock, int modelMeta, boolean itemModelFromFile, String torchParticle, boolean torchSmoke, int torchColor, String cropSeed, String cropProduce, int cropMaxAge, @Nullable SaplingDef sapling, @Nullable PortalDef portal, @Nullable GrowthDef growth, List<String> plantTypes, List<String> behavesAs, String tint, String leafSapling, int leafSaplingChance, @Nullable ResourceLocation opensWith, String openSound, @Nullable ContainerDef container, @Nullable BellDef bell, @Nullable SeasonSensorDef sensor, List<String> spreadsOnto, boolean needsOxygen, @Nullable PortwayDef portway, int weight, @Nullable TallDef tall, @Nullable SpawnShieldDef blocksSpawns, @Nullable WeatherShieldDef blocksWeather, boolean tagged) {
+    public BlockDef(ResourceLocation registryName, String type, Material material, MapColor mapColor, @Nullable SoundType soundType, String creativeTab, String harvestTool, int harvestToolLevel, boolean silkHarvest, int expDropMin, int expDropMax, float explosionResistanceDivisor, BlockVariant[] byMeta, List<BlockVariant> visible, List<String> requires, BlockRenderLayer renderLayer, boolean opaque, boolean fullCube, int lightOpacity, float slipperiness, @Nullable AxisAlignedBB bounds, int flammability, int fireSpread, String modelBlock, int modelMeta, boolean itemModelFromFile, String torchParticle, boolean torchSmoke, int torchColor, String cropSeed, String cropProduce, int cropMaxAge, @Nullable SaplingDef sapling, @Nullable PortalDef portal, @Nullable GrowthDef growth, List<String> plantTypes, List<String> behavesAs, String tint, String leafSapling, int leafSaplingChance, @Nullable ResourceLocation opensWith, String openSound, @Nullable ContainerDef container, @Nullable BellDef bell, @Nullable SeasonSensorDef sensor, List<String> spreadsOnto, boolean needsOxygen, @Nullable PortwayDef portway, int weight, @Nullable TallDef tall, @Nullable SpawnShieldDef blocksSpawns, @Nullable WeatherShieldDef blocksWeather, boolean tagged, float enchantPower, @Nullable ContactDamageDef contactDamage, @Nullable List<AmbientParticleDef> particles) {
         this.registryName = registryName;
         this.type = type;
         this.material = material;
@@ -129,6 +133,9 @@ public final class BlockDef {
         this.blocksSpawns = blocksSpawns;
         this.blocksWeather = blocksWeather;
         this.tagged = tagged;
+        this.enchantPower = enchantPower;
+        this.contactDamage = contactDamage;
+        this.particles = particles;
     }
 
     public BlockVariant at(int meta) { return byMeta[meta < 0 || meta >= byMeta.length ? 0 : meta]; }

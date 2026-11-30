@@ -17,6 +17,7 @@ import java.util.List;
 import javax.annotation.Nullable;
 import net.minecraft.item.ItemStack;
 import net.minecraft.util.ResourceLocation;
+import net.minecraftforge.fml.common.registry.ForgeRegistries;
 import net.minecraftforge.oredict.OreDictionary;
 
 final class SwapEntry {
@@ -24,7 +25,7 @@ final class SwapEntry {
     static final List<String> FILE_KEYS = Collections.unmodifiableList(Arrays.asList("requires", "swaps", "remainder", "transfer", "recipes", "template", "edit", "scriptFile", "script"));
     private static final List<String> SWAP_KEYS = Collections.unmodifiableList(Arrays.asList("from", "to", "output", "recipes", "types", "paths"));
     private static final List<String> FROM_KEYS = Collections.unmodifiableList(Arrays.asList("names", "namespaces", "oreDict"));
-    private static final List<String> SCOPE_KEYS = Collections.unmodifiableList(Arrays.asList("names", "namespaces", "outputs"));
+    private static final List<String> SCOPE_KEYS = Collections.unmodifiableList(Arrays.asList("names", "namespaces", "outputs", "regex", "inputs"));
     private static final PackGeneration GENERATION = new PackGeneration();
     private static final List<SwapEntry> ALL = new ArrayList<>();
     private final ItemSelection from = new ItemSelection("Recipe swap", "replaces");
@@ -53,7 +54,7 @@ final class SwapEntry {
 
     boolean scoped() { return scoped; }
 
-    boolean inScope(ResourceLocation key) { return !scoped || scope.matches(key, ItemStack.EMPTY); }
+    boolean inScope(ResourceLocation key) { return !scoped || scope.matches(key, ForgeRegistries.RECIPES.getValue(key)); }
 
     ItemStack result(int count) { return new ItemStack(to.getItem(), count, to.getMetadata()); }
 
@@ -129,7 +130,7 @@ final class SwapEntry {
         Json.unknownKeys(recipes, "recipes", SCOPE_KEYS);
         if (recipes.has("outputs")) { ContentLog.LOGGER.error("A swap in {} has outputs in its recipes, which a swap does not read, ignoring it", key); }
         JsonObject limits = new JsonObject();
-        for (String member : new String[] {"names", "namespaces"}) {
+        for (String member : new String[] {"names", "namespaces", "regex", "inputs"}) {
             if (recipes.has(member)) { limits.add(member, recipes.get(member)); }
         }
         scope.read(key, limits);

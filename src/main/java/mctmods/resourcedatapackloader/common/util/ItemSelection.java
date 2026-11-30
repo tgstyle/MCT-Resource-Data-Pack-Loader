@@ -23,6 +23,9 @@ import net.minecraft.item.Item;
 import net.minecraft.item.ItemBlock;
 import net.minecraft.item.ItemStack;
 import net.minecraft.util.ResourceLocation;
+import net.minecraftforge.fluids.FluidRegistry;
+import net.minecraftforge.fluids.FluidStack;
+import net.minecraftforge.fluids.FluidUtil;
 import net.minecraftforge.fml.common.registry.ForgeRegistries;
 import net.minecraftforge.oredict.OreDictionary;
 
@@ -33,6 +36,8 @@ public final class ItemSelection {
     private final Set<String> prefixes = new LinkedHashSet<>();
     private final Map<String, Set<Integer>> namedMetas = new LinkedHashMap<>();
     private final Set<String> oreNames = new LinkedHashSet<>();
+    private final Set<String> fluidNames = new LinkedHashSet<>();
+    private final Set<String> fluids = new HashSet<>();
     private final Set<Item> items = Collections.newSetFromMap(new IdentityHashMap<>());
     private final Map<Item, Set<Integer>> metas = new IdentityHashMap<>();
     private final Set<Block> blocks = Collections.newSetFromMap(new IdentityHashMap<>());
@@ -42,10 +47,23 @@ public final class ItemSelection {
         this.verb = verb;
     }
 
+    public void clear() {
+        names.clear();
+        prefixes.clear();
+        namedMetas.clear();
+        oreNames.clear();
+        fluidNames.clear();
+        fluids.clear();
+        items.clear();
+        metas.clear();
+        blocks.clear();
+    }
+
     public void read(JsonObject json, ResourceLocation key) {
         readNames(Json.strings(json, "names"), key);
         for (String namespace : Json.strings(json, "namespaces")) { prefixes.add(Settings.lower(namespace) + ":"); }
         oreNames.addAll(Json.strings(json, "oreDict"));
+        for (String fluid : Json.strings(json, "fluids")) { fluidNames.add(Settings.lower(fluid)); }
     }
 
     public static ItemSelection fromText(String kind, ResourceLocation key, Iterable<String> texts) {
@@ -79,9 +97,9 @@ public final class ItemSelection {
 
     public static boolean isPrefixName(String name) { return Settings.lower(name).endsWith("*") && Settings.lower(name).split(":").length == 2; }
 
-    public boolean unnamed() { return names.isEmpty() && prefixes.isEmpty() && namedMetas.isEmpty() && oreNames.isEmpty(); }
+    public boolean unnamed() { return names.isEmpty() && prefixes.isEmpty() && namedMetas.isEmpty() && oreNames.isEmpty() && fluidNames.isEmpty(); }
 
-    public boolean any() { return !items.isEmpty() || !metas.isEmpty() || !blocks.isEmpty(); }
+    public boolean any() { return !items.isEmpty() || !metas.isEmpty() || !blocks.isEmpty() || !fluids.isEmpty(); }
 
     public Set<String> oreNames() { return Collections.unmodifiableSet(oreNames); }
 
@@ -100,7 +118,10 @@ public final class ItemSelection {
         Item item = stack.getItem();
         if (items.contains(item)) { return true; }
         Set<Integer> held = metas.get(item);
-        return held != null && held.contains(stack.getMetadata());
+        if (held != null && held.contains(stack.getMetadata())) { return true; }
+        if (fluids.isEmpty()) { return false; }
+        FluidStack contained = FluidUtil.getFluidContained(stack);
+        return contained != null && fluids.contains(contained.getFluid().getName());
     }
 
     public boolean matches(Block block) { return blocks.contains(block); }
@@ -142,6 +163,10 @@ public final class ItemSelection {
             }
         }
         metas.keySet().removeAll(items);
+        for (String fluid : fluidNames) {
+            if (FluidRegistry.isFluidRegistered(fluid)) { fluids.add(fluid); }
+            else { ContentLog.LOGGER.error("{} fluid '{}' is not a registered fluid, so it {} nothing", kind, fluid, verb); }
+        }
         for (String name : names) {
             if (!found.contains(name)) { ContentLog.LOGGER.error("{} name {} is no registered block or item, so it {} nothing", kind, name, verb); }
         }

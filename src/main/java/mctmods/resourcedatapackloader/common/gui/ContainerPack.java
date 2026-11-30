@@ -1,11 +1,13 @@
 package mctmods.resourcedatapackloader.common.gui;
 
 import mctmods.resourcedatapackloader.common.blocks.container.logic.TileEntityPackContainer;
+import mctmods.resourcedatapackloader.common.pack.definitions.containers.ContainerDef;
 
 import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Predicate;
 import javax.annotation.Nonnull;
+import javax.annotation.Nullable;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.entity.player.InventoryPlayer;
 import net.minecraft.inventory.Container;
@@ -20,6 +22,7 @@ public class ContainerPack extends Container {
     private final IInventory held;
     private final int rows;
     private final int columns;
+    @Nullable private final ContainerDef def;
 
     public interface IPlayerSlot { Slot create(InventoryPlayer player, int index, int x, int y); }
 
@@ -28,22 +31,23 @@ public class ContainerPack extends Container {
     public interface IMerge { boolean into(ItemStack stack, int from, int to, boolean reverse); }
 
     public ContainerPack(InventoryPlayer player, TileEntityPackContainer tile) {
-        this(player, tile, tile.rows(), tile.columns());
+        this(player, tile, tile.rows(), tile.columns(), tile.containerDef());
         tile.openInventory(player.player);
     }
 
     public ContainerPack(InventoryPlayer player, EnderInventory ender) {
-        this(player, ender, ender.rows(), ender.columns());
+        this(player, ender, ender.rows(), ender.columns(), ender.def());
         ender.openInventory(player.player);
     }
 
-    protected ContainerPack(InventoryPlayer player, IInventory held, int rows, int columns) {
+    protected ContainerPack(InventoryPlayer player, IInventory held, int rows, int columns, @Nullable ContainerDef def) {
         this.held = held;
         this.rows = Math.max(1, rows);
         this.columns = Math.max(1, columns);
+        this.def = def;
         int wide = width(this.columns);
         for (Slot slot : gridSlots(wide, this.columns, this.rows * this.columns, false, (index, x, y) -> new Slot(held, index, x, y) {
-            @Override public boolean isItemValid(@Nonnull ItemStack stack) { return storable(stack); }
+            @Override public boolean isItemValid(@Nonnull ItemStack stack) { return storable(stack, def); }
         })) { addSlotToContainer(slot); }
         for (Slot slot : playerSlots(player, wide, height(this.rows), this::playerSlot)) { addSlotToContainer(slot); }
     }
@@ -79,6 +83,8 @@ public class ContainerPack extends Container {
                 || !(((net.minecraft.item.ItemBlock) item).getBlock() instanceof mctmods.resourcedatapackloader.common.blocks.container.ContentContainerBlock);
     }
 
+    public static boolean storable(net.minecraft.item.ItemStack stack, @Nullable ContainerDef def) { return storable(stack) && (def == null || def.allows(stack)); }
+
     public static int width(int columns) { return Math.max(VANILLA_WIDE, columns * SLOT + 14); }
 
     public static int height(int rows) { return 114 + rows * SLOT; }
@@ -92,7 +98,7 @@ public class ContainerPack extends Container {
 
     @Override @Nonnull public ItemStack transferStackInSlot(@Nonnull EntityPlayer player, int index) {
         int mine = rows * columns;
-        return transfer(this, index, mine, this::mergeItemStack, stack -> storable(stack) && mergeItemStack(stack, 0, mine, false));
+        return transfer(this, index, mine, this::mergeItemStack, stack -> storable(stack, def) && mergeItemStack(stack, 0, mine, false));
     }
 
     @Nonnull public static ItemStack transfer(Container container, int index, int mine, IMerge merge, Predicate<ItemStack> store) {

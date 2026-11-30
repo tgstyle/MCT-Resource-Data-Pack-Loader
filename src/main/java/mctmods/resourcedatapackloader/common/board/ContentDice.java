@@ -9,6 +9,10 @@ import mctmods.resourcedatapackloader.common.pack.loading.parsers.ContentParserG
 import mctmods.resourcedatapackloader.common.scoring.ContentScoring;
 import mctmods.resourcedatapackloader.common.scoring.ContentScoringTie;
 import mctmods.resourcedatapackloader.common.scoring.ContentTeams;
+import mctmods.resourcedatapackloader.common.scripts.ScriptEventHandlers;
+import mctmods.resourcedatapackloader.common.util.LastWins;
+import mctmods.resourcedatapackloader.common.util.entity.Functions;
+import mctmods.resourcedatapackloader.common.util.loot.Rewards;
 import mctmods.resourcedatapackloader.common.util.messages.Says;
 import mctmods.resourcedatapackloader.common.util.worldgen.WeightedPicks;
 import mctmods.resourcedatapackloader.core.util.ContentLog;
@@ -21,8 +25,10 @@ import java.text.SimpleDateFormat;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Collections;
 import java.util.Date;
 import java.util.Deque;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -63,7 +69,10 @@ public final class ContentDice {
     private static final Map<String, Map<String, Integer>> DICE = new LinkedHashMap<>();
     private static final Map<String, List<String>> DECKS = new LinkedHashMap<>();
     private static final Set<String> FIXED = new HashSet<>();
+    private static final Map<String, Map<String, String>> CARD_RUNS = new HashMap<>();
+    private static final Map<String, Map<String, String>> CARD_LOOT = new HashMap<>();
     private static final Map<String, String> SAYS = new LinkedHashMap<>();
+    private static final Map<String, ResourceLocation> OWNERS = new HashMap<>();
     private static final Deque<String> RECENT = new ArrayDeque<>();
     private static Audience heard = new Audience(ALL, 0);
     @Nullable private static ResourceLocation heardFrom;
@@ -74,7 +83,10 @@ public final class ContentDice {
         DICE.clear();
         DECKS.clear();
         FIXED.clear();
+        CARD_RUNS.clear();
+        CARD_LOOT.clear();
         SAYS.clear();
+        OWNERS.clear();
         heard = new Audience(ALL, 0);
         heardFrom = null;
         Json.eachFile(PackManager.DICE, "dice file", (key, contents) -> {
@@ -96,20 +108,28 @@ public final class ContentDice {
             else { ContentLog.LOGGER.error("Dice file {} sets audience too, and {} already set it, so the first one is kept", key, heardFrom); }
         }
         for (Map.Entry<String, Map<String, Integer>> die : def.dice.entrySet()) {
-            if (taken(die.getKey())) { ContentLog.LOGGER.error("Dice file {} names the die '{}', which another pack already named, so the later one is left out", key, die.getKey()); }
-            else { DICE.put(die.getKey(), die.getValue()); }
-        }
-        for (Map.Entry<String, List<String>> deck : def.decks.entrySet()) {
-            if (taken(deck.getKey())) { ContentLog.LOGGER.error("Dice file {} names the deck '{}', which another pack already named, so the later one is left out", key, deck.getKey()); }
+            if (DECKS.containsKey(die.getKey()) || COIN.equals(die.getKey())) { ContentLog.LOGGER.error("Dice file {} names the die '{}', which another pack already named, so it is left out", key, die.getKey()); }
             else {
-                DECKS.put(deck.getKey(), deck.getValue());
-                if (def.fixed.contains(deck.getKey())) { FIXED.add(deck.getKey()); }
+                LastWins.claim(OWNERS, "Die", die.getKey(), key);
+                DICE.put(die.getKey(), die.getValue());
             }
         }
-        for (Map.Entry<String, String> said : def.says.entrySet()) { SAYS.putIfAbsent(said.getKey(), said.getValue()); }
+        for (Map.Entry<String, List<String>> deck : def.decks.entrySet()) {
+            if (DICE.containsKey(deck.getKey()) || COIN.equals(deck.getKey())) { ContentLog.LOGGER.error("Dice file {} names the deck '{}', which another pack already named, so it is left out", key, deck.getKey()); }
+            else {
+                LastWins.claim(OWNERS, "Deck", deck.getKey(), key);
+                DECKS.put(deck.getKey(), deck.getValue());
+                if (def.fixed.contains(deck.getKey())) { FIXED.add(deck.getKey()); }
+                else { FIXED.remove(deck.getKey()); }
+                CARD_RUNS.put(deck.getKey(), def.cardRuns.getOrDefault(deck.getKey(), Collections.emptyMap()));
+                CARD_LOOT.put(deck.getKey(), def.cardLoot.getOrDefault(deck.getKey(), Collections.emptyMap()));
+            }
+        }
+        for (Map.Entry<String, String> said : def.says.entrySet()) {
+            LastWins.claim(OWNERS, "Say", said.getKey(), key);
+            SAYS.put(said.getKey(), said.getValue());
+        }
     }
-
-    private static boolean taken(String name) { return DICE.containsKey(name) || DECKS.containsKey(name) || COIN.equals(name); }
 
     public static List<String> dieNames() { return new ArrayList<>(DICE.keySet()); }
 
@@ -209,7 +229,7 @@ public final class ContentDice {
             card = ContentDicePile.draw(world, deck, cards.size(), world.rand);
         }
         if (card < 0) { return Result.refused("empty", "deck", deck); }
-        return new Result(card + 1).as(deck).say(again ? "reshuffled" : "draw", "deck", deck, "result", cards.get(card), "left", ContentDicePile.left(world, deck, cards.size()));
+        return new Result(card + 1).as(deck).drew(cards.get(card)).say(again ? "reshuffled" : "draw", "deck", deck, "result", cards.get(card), "left", ContentDicePile.left(world, deck, cards.size()));
     }
 
     public static Result shuffle(World world, String deck) {
@@ -310,13 +330,29 @@ public final class ContentDice {
             ScoreObjective objective = board.getObjective(store);
             if (objective != null) { board.getOrCreateScore(who, objective).setScorePoints(result.value); }
         }
-        if (sender instanceof EntityPlayerMP) { CardEvents.rolled((EntityPlayerMP) sender, result.what, result.value); }
+        if (sender instanceof EntityPlayerMP) { CardEvents.rolled((EntityPlayerMP) sender, result.what, result.value, result.drew); }
+        dealt(server, sender, result);
+        ScriptEventHandlers.diceRoll(sender.getEntityWorld(), sender instanceof EntityPlayerMP ? (EntityPlayerMP) sender : null, sender.getPosition(), result.what, result.value);
         if (SILENT.equals(audience.mode)) { return; }
         for (EntityPlayerMP hearer : hearers(server, sender, audience)) {
             for (Line line : result.lines) { Says.chat(hearer, TextFormatting.YELLOW, said(hearer, line, who)); }
         }
         if (sender instanceof EntityPlayerMP) { return; }
         for (Line line : result.lines) { Says.line(sender, TextFormatting.YELLOW, said(null, line, who)); }
+    }
+
+    private static void dealt(MinecraftServer server, ICommandSender sender, Result result) {
+        if (result.drew.isEmpty()) { return; }
+        String function = CARD_RUNS.getOrDefault(result.what, Collections.emptyMap()).get(result.drew);
+        String table = CARD_LOOT.getOrDefault(result.what, Collections.emptyMap()).get(result.drew);
+        if (table != null && sender instanceof EntityPlayerMP) {
+            EntityPlayerMP player = (EntityPlayerMP) sender;
+            Rewards.loot(player.getServerWorld(), player, table);
+        }
+        if (function == null) { return; }
+        String asking = "Deck " + result.what + " card " + result.drew;
+        if (sender instanceof EntityPlayerMP) { Functions.runAs((EntityPlayerMP) sender, function, asking); }
+        else { Functions.run(server, function, asking); }
     }
 
     public static void byItem(EntityPlayerMP player, String rolls, String store) {
@@ -423,8 +459,14 @@ public final class ContentDice {
         private int value;
         private boolean refused;
         private String what = "";
+        private String drew = "";
 
         Result(int value) { this.value = value; }
+
+        Result drew(String card) {
+            this.drew = card;
+            return this;
+        }
 
         Result as(String what) {
             this.what = what;

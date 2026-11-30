@@ -73,6 +73,7 @@ public final class ShapeDef {
     public String crystal = "";
     public float crystalChance = 0.35F;
     public float crack = 0.0F;
+    public boolean vines = false;
     public final List<PickDef> structures;
     public final List<PickDef> turns;
     public final List<PickDef> mirrors;
@@ -119,6 +120,11 @@ public final class ShapeDef {
     }
 
     public static ShapeDef cluster() { return new ShapeDef(CLUSTER, AmountDef.of(4), AmountDef.of(1), AmountDef.of(12), CIRCLE, false, "", "", Collections.emptyList(), AmountDef.of(1), true, true, 8, 4, 8, "", "", false, "", Collections.emptyList(), Collections.emptyList(), Collections.emptyList(), STRAIGHT, FULL_INTEGRITY, 0, false, null, 0.5F, "", null); }
+
+    public static int radiusLimit(String type) {
+        if (BASIN.equals(type)) { return MOST_REACH * 2; }
+        return PLATE.equals(type) || SPIRE.equals(type) || VENT.equals(type) || NODULE.equals(type) ? MOST_REACH : 0;
+    }
 
     public boolean isRound() { return CIRCLE.equals(plane); }
 

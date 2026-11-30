@@ -19,15 +19,18 @@ import mctmods.resourcedatapackloader.common.pack.definitions.items.ItemDef;
 import mctmods.resourcedatapackloader.common.pack.definitions.items.ItemVariant;
 import mctmods.resourcedatapackloader.common.pack.definitions.items.LocatorDef;
 import mctmods.resourcedatapackloader.common.pack.definitions.portals.PortalDef;
+import mctmods.resourcedatapackloader.common.pack.definitions.portals.PortalEntities;
 import mctmods.resourcedatapackloader.common.pack.definitions.scripts.ScriptRef;
 import mctmods.resourcedatapackloader.common.rules.ContentSpawning;
 import mctmods.resourcedatapackloader.common.types.ContentBlockTypes;
 import mctmods.resourcedatapackloader.common.types.ContentItemTypes;
 import mctmods.resourcedatapackloader.common.types.ContentTypes;
+import mctmods.resourcedatapackloader.common.util.entity.Immunity;
 import mctmods.resourcedatapackloader.core.config.Settings;
 import mctmods.resourcedatapackloader.core.util.ContentLog;
 import mctmods.resourcedatapackloader.core.util.IdNames;
 import mctmods.resourcedatapackloader.core.util.json.Json;
+import mctmods.resourcedatapackloader.core.util.json.JsonDimensions;
 import static mctmods.resourcedatapackloader.core.util.json.Json.strings;
 import mctmods.resourcedatapackloader.core.util.math.IntRange;
 
@@ -63,14 +66,16 @@ public final class ContentParser {
     static final String STONE = "minecraft:stone";
     private static final int[] NO_CHANCE = new int[0];
     private static final List<String> PORTAL_LANDINGS = Collections.unmodifiableList(Arrays.asList("surface", "same"));
+    private static final List<String> PORTAL_HEIGHTS = Collections.unmodifiableList(Arrays.asList("absolute", "window"));
     private static final List<String> PORTAL_RETURNS = Collections.unmodifiableList(Arrays.asList("fixed", "origin"));
+    private static final List<String> PORTAL_ALLOWS = Collections.unmodifiableList(Arrays.asList(PortalDef.OWNER, PortalDef.TEAM, PortalDef.EVERYONE));
     private static final List<String> BELL_KEYS = Collections.unmodifiableList(Arrays.asList("swing", "sound", "resonateSound"));
     private static final List<String> EXP_DROP_KEYS = Collections.unmodifiableList(Arrays.asList("min", "max"));
-    private static final List<String> GROWTH_KEYS = Collections.unmodifiableList(Arrays.asList("maxHeight", "stages", "soil", "needsWater", "waterRange", "needsSky", "damage", "damageAmount", "breaksNeighbors", "spread", "drop", "dropCount"));
-    private static final List<String> PORTAL_KEYS = Collections.unmodifiableList(Arrays.asList("dimension", "returnDimension", "gate", "cooldown", "platform", "platformBlock", "sound", "owned", "walkIn", "landing", "torches", "useRange", "mounted", "returnTo"));
+    private static final List<String> GROWTH_KEYS = Collections.unmodifiableList(Arrays.asList("maxHeight", "stages", "soil", "needsWater", "waterRange", "needsSky", "damage", "damageAmount", "breaksNeighbors", "spread", "drop", "dropCount", "chance", "produceCount"));
+    private static final List<String> PORTAL_KEYS = Collections.unmodifiableList(Arrays.asList("dimension", "returnDimension", "gate", "cooldown", "platform", "platformBlock", "sound", "owned", "walkIn", "landing", "sameHeight", "avoidStructures", "torches", "useRange", "mounted", "returnTo", "allow", "entities"));
     private static final List<String> SAPLING_KEYS = Collections.unmodifiableList(Arrays.asList("soil", "stages", "chance", "light", "structure", "structures", "log", "leaves", "height", "trees", "steps", "blocked", "growBy", "stepTicks", "catchUp", "catchUpLimit", "bonemeal", "bonemealTicks", "bonemealChecks", "biomes", "needsSky", "needsWater", "waterRange"));
-    private static final List<String> BLOCK_VARIANT_KEYS = Collections.unmodifiableList(Arrays.asList("meta", "rarity", "maxSize", "oreDict", "hardness", "resistance", "harvestLevel", "light", "portal", "drops"));
-    private static final List<String> ITEM_VARIANT_KEYS = Collections.unmodifiableList(Arrays.asList("meta", "rarity", "maxSize", "oreDict", "healAmount", "saturation", "potion"));
+    private static final List<String> BLOCK_VARIANT_KEYS = Collections.unmodifiableList(Arrays.asList("meta", "rarity", "maxSize", "oreDict", "hardness", "resistance", "harvestLevel", "light", "portal", "drops", "contactDamage", "particles"));
+    private static final List<String> ITEM_VARIANT_KEYS = Collections.unmodifiableList(Arrays.asList("meta", "rarity", "maxSize", "oreDict", "healAmount", "saturation", "potion", "potions", "container"));
     private static final List<String> MATCH_KEYS = Collections.unmodifiableList(Arrays.asList("block", "meta", "properties"));
     private static final List<String> DROP_KEYS = Collections.unmodifiableList(Arrays.asList("block", "entity", "meta", "amount", "chance", "weight", "bonusChance", "guaranteed"));
 
@@ -153,7 +158,7 @@ public final class ContentParser {
                 MathHelper.clamp(Json.getInt(json, "leafSaplingChance", 5), 0, 100),
                 Json.location(json, "opensWith"),
                 Json.getString(json, "openSound", "").trim(),
-                ContentParserContainers.container(key, json),
+                ContentParserContainers.blockContainer(key, json),
                 bell(json),
                 ContentParserSeasons.sensor(json),
                 Collections.unmodifiableList(strings(json, "spreadsOnto")),
@@ -163,7 +168,10 @@ public final class ContentParser {
                 ContentParserCrops.tall(json, key, maxAge),
                 ContentParserShields.spawns(json, key),
                 ContentParserShields.weather(json),
-                Json.getBoolean(json, "tagged", true));
+                Json.getBoolean(json, "tagged", true),
+                Json.clamped(json, "enchantPower", 0.0F, 0.0F, BlockDef.MAX_ENCHANT_POWER),
+                ContentParserEffects.contact(json, key.toString()),
+                ContentParserEffects.particles(json, key.toString()));
     }
 
     @Nullable private static BellDef bell(JsonObject json) {
@@ -194,10 +202,14 @@ public final class ContentParser {
                 Json.getBoolean(entry, "owned", ownedDefault),
                 Json.getBoolean(entry, "walkIn", walkInDefault),
                 Json.choiceIs(entry, "landing", "surface", owner, PORTAL_LANDINGS, "same"),
+                Json.choiceIs(entry, "sameHeight", "absolute", owner, PORTAL_HEIGHTS, "window"),
+                Json.getBoolean(entry, "avoidStructures", false),
                 Json.getBoolean(entry, "torches", false),
                 Json.atLeast(entry, "useRange", 0, 0),
                 Json.getBoolean(entry, "mounted", true),
-                Json.choiceIs(entry, "returnTo", "fixed", owner, PORTAL_RETURNS, "origin"));
+                Json.choiceIs(entry, "returnTo", "fixed", owner, PORTAL_RETURNS, "origin"),
+                Json.choice(entry, "allow", PortalDef.EVERYONE, owner, PORTAL_ALLOWS),
+                PortalEntities.parse(entry, owner));
     }
 
     public static List<PotionEffectDef> effects(ResourceLocation key, JsonArray array, int durationDefault, boolean particlesDefault) {
@@ -257,7 +269,9 @@ public final class ContentParser {
                 Json.getBoolean(entry, "breaksNeighbors", false),
                 Json.atLeast(entry, "spread", 0, 0),
                 Json.getString(entry, "drop", ""),
-                Json.atLeast(entry, "dropCount", 1, 1));
+                Json.atLeast(entry, "dropCount", 1, 1),
+                Json.atLeast(entry, "chance", 1, 1),
+                amount(entry, "produceCount", 1, 0));
     }
 
     @Nullable private static SaplingDef sapling(JsonObject json) {
@@ -295,7 +309,9 @@ public final class ContentParser {
                 Json.getInt(json, "harvestLevel", 0),
                 Json.getInt(json, "light", 0),
                 portal(json),
-                Collections.unmodifiableList(drops), false);
+                Collections.unmodifiableList(drops), false,
+                ContentParserEffects.contact(json, key + " " + name),
+                ContentParserEffects.particles(json, key + " " + name));
     }
 
     @Nullable private static DropDef drop(ResourceLocation key, String name, JsonObject json) {
@@ -335,7 +351,9 @@ public final class ContentParser {
                 strings(variant, "oreDict"),
                 Json.getInt(variant, "healAmount", 0),
                 Json.getFloat(variant, "saturation", 0.0F),
-                potion(variant)));
+                potion(variant),
+                ContentParserVariantPotions.potions(key, name, variant),
+                ContentParserContainers.variantHolds(key, json, name, variant)));
         List<ItemVariant> visible = new ArrayList<>(byMeta.values());
         String type = Json.getString(json, "type", ContentItemTypes.DEFAULT);
         ContentItemTypes.get(type, key);
@@ -373,7 +391,11 @@ public final class ContentParser {
                 ContentParserSeasons.clock(json),
                 Json.getString(json, Json.RUNS, "").trim(),
                 ScriptRef.read(key, json),
-                ContentParserRecords.record(key, type, json));
+                ContentParserRecords.record(key, type, json),
+                ContentParserItemNeeds.needs(key, json),
+                Json.getString(json, "splash", ""),
+                Json.getString(json, "lingering", ""),
+                ContentParserWear.wear(key, type, json), ContentParserBows.bow(key, type, json));
     }
 
     @Nullable public static FluidDef fluid(ResourceLocation key, String contents) {
@@ -406,6 +428,7 @@ public final class ContentParser {
     @Nullable public static ExposureDef exposure(ResourceLocation key, String contents) {
         JsonObject json = Json.object(key, contents, "exposure definition");
         if (json == null) { return null; }
+        Json.unknown("Exposure " + key, json, ExposureDef.KEYS);
         List<ExposureLevelDef> levels = new ArrayList<>();
         for (JsonObject level : Json.objectsOrSkip(Json.getJsonArray(json, "levels", new JsonArray()), "A level in {} is not an object, skipping it", key)) {
             String effect = Json.getString(level, "effect", "");
@@ -425,45 +448,37 @@ public final class ContentParser {
             return null;
         }
         Map<ResourceLocation, Integer> blocks = leveled(key, json, "blocks", ResourceLocation::new);
-        Map<ResourceLocation, Integer> items = leveled(key, json, "items", ResourceLocation::new);
-        Map<Integer, Integer> dimensions = leveled(key, json, "dimensions", named -> dimension(key, named));
+        Map<String, Integer> items = leveled(key, json, "items", named -> named);
+        Map<Integer, Integer> dimensions = leveled(key, json, "dimensions", named -> JsonDimensions.id(named, "dimensions"));
         Map<ResourceLocation, Integer> carriers = leveled(key, json, "carriers", ResourceLocation::new);
         Map<String, Integer> weather = leveled(key, json, "weather", named -> weather(key, named));
         Map<String, Integer> biomes = leveled(key, json, "biomes", named -> named);
         Map<String, Integer> environments = leveled(key, json, "environments", named -> named);
         Map<String, Integer> structures = leveled(key, json, "structures", named -> named);
         Map<ResourceLocation, Integer> caveRegions = leveled(key, json, "caveRegions", named -> new ResourceLocation(named.contains(":") ? named : key.getNamespace() + ":" + named));
+        Map<String, Integer> seasons = leveled(key, json, "seasons", named -> named.toLowerCase(Locale.ROOT));
         List<ExposureBandDef> heights = bands(key, json);
-        if (blocks.isEmpty() && items.isEmpty() && dimensions.isEmpty() && carriers.isEmpty() && weather.isEmpty() && biomes.isEmpty() && environments.isEmpty() && structures.isEmpty() && caveRegions.isEmpty() && heights.isEmpty()) {
-            ContentLog.LOGGER.error("Exposure {} names no blocks, items, dimensions, carriers, weather, biomes, environments, structures, caveRegions or heights, ignoring it", key);
+        if (blocks.isEmpty() && items.isEmpty() && dimensions.isEmpty() && carriers.isEmpty() && weather.isEmpty() && biomes.isEmpty() && environments.isEmpty() && structures.isEmpty() && caveRegions.isEmpty() && heights.isEmpty() && seasons.isEmpty()) {
+            ContentLog.LOGGER.error("Exposure {} names no blocks, items, dimensions, carriers, weather, biomes, environments, structures, caveRegions, heights or seasons, ignoring it", key);
             return null;
         }
         Set<ResourceLocation> catchers = new LinkedHashSet<>();
         for (String named : json.has("catchers") ? strings(json, "catchers") : Collections.singletonList(IdNames.PLAYER)) { catchers.add(new ResourceLocation(named.trim())); }
-        Set<Integer> weatherDimensions = new LinkedHashSet<>();
-        for (String named : strings(json, "weatherDimensions")) {
-            Integer dimension = dimension(key, named.trim());
-            if (dimension != null) { weatherDimensions.add(dimension); }
-        }
-        Set<ResourceLocation> immuneItems = new LinkedHashSet<>();
-        for (String named : strings(json, "immuneItems")) { immuneItems.add(new ResourceLocation(named.trim())); }
-        Set<String> immuneTeams = new LinkedHashSet<>();
-        for (String named : strings(json, "immuneTeams")) {
-            if (!named.trim().isEmpty()) { immuneTeams.add(named.trim()); }
-        }
+        Set<Integer> weatherDimensions = JsonDimensions.set(json, "weatherDimensions");
+        Set<Integer> inDimensions = JsonDimensions.set(json, "inDimensions");
         return new ExposureDef(key,
                 Json.atLeast(json, "scanInterval", 20, 1),
                 Json.atLeast(json, "range", 10, 0),
                 Json.getBoolean(json, "skipsCreative", true),
                 Json.atLeast(json, "sourcesForNextLevel", 0, 0),
-                Json.getString(json, "immunity", "").trim(),
+                Immunity.parse(key, json),
                 blocks, items, dimensions, Collections.unmodifiableList(levels),
                 carriers, Json.getBoolean(json, "contagious", false), catchers,
                 Json.atLeast(json, "contagionRange", 4, 0),
                 Json.chance(json, "contagionChance", 0.1F),
                 Json.atLeast(json, "contagionDuration", 1200, 1),
-                weather, weatherDimensions, biomes, environments, structures, caveRegions, Collections.unmodifiableList(heights),
-                immuneItems, immuneTeams, Json.getString(json, "onClear", "").trim());
+                weather, weatherDimensions, inDimensions, biomes, environments, structures, caveRegions, Collections.unmodifiableList(heights),
+                seasons, Json.location(json, "seasonDimension"), Json.getString(json, "onClear", "").trim());
     }
 
     private static List<ExposureBandDef> bands(ResourceLocation key, JsonObject json) {
@@ -497,16 +512,6 @@ public final class ContentParser {
         return null;
     }
 
-    @Nullable private static Integer dimension(ResourceLocation key, String named) {
-        try {
-            return Integer.parseInt(named);
-        }
-        catch (NumberFormatException bad) {
-            ContentLog.LOGGER.error("The dimensions entry '{}' in {} is not a numeric dimension id, so it is ignored", named, key);
-            return null;
-        }
-    }
-
     private static <T> Map<T, Integer> leveled(ResourceLocation key, JsonObject json, String member, Function<String, T> parse) {
         Map<T, Integer> out = new LinkedHashMap<>();
         for (String entry : strings(json, member)) {
@@ -522,7 +527,7 @@ public final class ContentParser {
     public static AmountDef amount(JsonObject json, String key, int fallback, int floor) {
         if (!json.has(key)) { return AmountDef.of(Math.max(floor, fallback)); }
         JsonElement element = json.get(key);
-        if (!element.isJsonObject()) { return AmountDef.of(Math.max(floor, Json.asInt(element, key, floor))); }
+        if (!element.isJsonObject()) { return AmountDef.of(Math.max(floor, Json.asInt(element, key, fallback))); }
         JsonObject range = element.getAsJsonObject();
         int least = Json.atLeast(range, "min", fallback, floor);
         return new AmountDef(least, Json.atLeast(range, "max", least, least));
@@ -538,18 +543,22 @@ public final class ContentParser {
         return new IntRange(minHeight, maxHeight);
     }
 
-    public static List<PickDef> picks(JsonObject entry, String listKey, String nameKey) {
+    public static List<PickDef> picks(JsonObject entry, String listKey, String nameKey) { return picks(entry, listKey, nameKey, (name, weight, held) -> new PickDef(name, weight)); }
+
+    public static <T> List<T> picks(JsonObject entry, String listKey, String nameKey, PickMaker<T> maker) {
         if (!entry.has(listKey)) { return Collections.emptyList(); }
-        List<PickDef> picked = new ArrayList<>();
+        List<T> picked = new ArrayList<>();
         for (JsonElement element : Json.getJsonArray(entry, listKey)) {
-            if (element.isJsonPrimitive()) { picked.add(new PickDef(Settings.lower(element.getAsString()), 1)); }
+            if (element.isJsonPrimitive()) { picked.add(maker.make(Settings.lower(element.getAsString()), 1, null)); }
             else {
                 JsonObject held = element.getAsJsonObject();
-                picked.add(new PickDef(Settings.lower(Json.getString(held, nameKey, "")),Json.getInt(held, "weight", 1)));
+                picked.add(maker.make(Settings.lower(Json.getString(held, nameKey, "")), Json.getInt(held, "weight", 1), held));
             }
         }
         return Collections.unmodifiableList(picked);
     }
+
+    public interface PickMaker<T> { T make(String name, int weight, @Nullable JsonObject held); }
 
     public static BlockMatchDef match(ResourceLocation key, JsonElement element) {
         if (!element.isJsonObject()) { return match(key, element.getAsString()); }
@@ -609,7 +618,9 @@ public final class ContentParser {
             int min = Json.atLeast(entry, "min", 1, 1);
             spawns.add(new SpawnEntryDef(Json.getString(entry, typeKey, "creature"), entity,
                     Json.atLeast(entry, "weight", 8, 1),
-                    min, Json.atLeast(entry, "max", 4, min)));
+                    min, Json.atLeast(entry, "max", 4, min),
+                    needsEntity ? Collections.emptyList() : Json.strings(entry, "seasons"),
+                    needsEntity ? Collections.emptyList() : Json.strings(entry, "dimensions")));
         }
         return spawns;
     }

@@ -6,8 +6,10 @@ import mctmods.resourcedatapackloader.common.pack.definitions.sky.RainDef;
 import mctmods.resourcedatapackloader.common.pack.definitions.sky.WindDef;
 import mctmods.resourcedatapackloader.common.pack.definitions.worlds.DimensionTraitsDef;
 import mctmods.resourcedatapackloader.common.types.ContentTypes;
+import mctmods.resourcedatapackloader.common.util.entity.Immunity;
 import mctmods.resourcedatapackloader.core.config.Settings;
 import mctmods.resourcedatapackloader.core.util.ContentLog;
+import mctmods.resourcedatapackloader.core.util.VanillaClients;
 import mctmods.resourcedatapackloader.core.util.json.Json;
 
 import com.google.gson.JsonArray;
@@ -36,8 +38,8 @@ public final class ContentParserDimensionTraits {
     private static final List<String> RAIN_KEYS = Collections.unmodifiableList(Arrays.asList("particle", "sound", "volume", "interval", "color", "snowColor", "splashColor", "colorMode", "angle", "heading", "splashUpward"));
     private static final List<String> WIND_KEYS = Collections.unmodifiableList(Arrays.asList("gust", "every", "swing"));
     private static final List<String> AMBIENCE_KEYS = Collections.unmodifiableList(Arrays.asList("music", "musicDelay", "loopSound", "ambientSound", "soundChance", "particle", "particleChance", "particleColor"));
-    private static final List<String> DARK_DAMAGE_KEYS = Collections.unmodifiableList(Arrays.asList("damage", "interval", "brightness"));
-    private static final List<String> MOON_KEYS = Collections.unmodifiableList(Arrays.asList("texture", "size", "tilt", "roll", "spin", "flip"));
+    private static final List<String> DARK_DAMAGE_KEYS = Collections.unmodifiableList(Arrays.asList("damage", "interval", "brightness", "immunity", "immuneItems", "immuneTeams"));
+    private static final List<String> MOON_KEYS = Collections.unmodifiableList(Arrays.asList("texture", "size", "tilt", "roll", "spin", "flip", "phases"));
     private static final List<String> STARS_KEYS = Collections.unmodifiableList(Arrays.asList("count", "size"));
     private static final List<String> BODY_KEYS = Collections.unmodifiableList(Arrays.asList("texture", "size", "angle", "tilt", "followsTime", "roll", "spin", "flip", "body", "gate"));
     private static final String RAIN_PARTICLE = "droplet";
@@ -83,6 +85,8 @@ public final class ContentParserDimensionTraits {
             ContentLog.LOGGER.error("Dimension {} asks for alwaysRain with precipitation off, so it stays dry", key);
             alwaysRain = false;
         }
+        if (sky.has("sun") || sky.has("moon") || sky.has("bodies") || sky.has("stars")) { VanillaClients.clientDrawn("Dimension file " + key, "sky"); }
+        if (json.has("ambience")) { VanillaClients.clientDrawn("Dimension file " + key, "ambience"); }
         return new DimensionTraitsDef(
                 factor(key, physics, "gravity"),
                 factor(key, physics, "fallDamage"),
@@ -98,7 +102,8 @@ public final class ContentParserDimensionTraits {
                 sky(key, sky),
                 sky.has("moon") ? moon(key, Json.getJsonObject(sky, "moon")) : null,
                 json.has("ambience") ? ambience(key, Json.getJsonObject(json, "ambience")) : null,
-                json.has("darkDamage") ? darkDamage(key, Json.getJsonObject(json, "darkDamage")) : null);
+                json.has("darkDamage") ? darkDamage(key, Json.getJsonObject(json, "darkDamage")) : null,
+                ContentParserSkyEvents.parse(key, json));
     }
 
     private static DimensionTraitsDef.DarkDamage darkDamage(ResourceLocation key, JsonObject json) {
@@ -113,13 +118,13 @@ public final class ContentParserDimensionTraits {
             ContentLog.LOGGER.error("Dimension {} gives darkDamage.interval of {}, which is below 1, using {}", key, interval, DARK_INTERVAL);
             interval = DARK_INTERVAL;
         }
-        return new DimensionTraitsDef.DarkDamage(damage, interval, Json.ranged(json, "brightness", DARK_BRIGHTNESS, 0.0F, 1.0F, "Dimension " + key + " darkDamage"));
+        return new DimensionTraitsDef.DarkDamage(damage, interval, Json.ranged(json, "brightness", DARK_BRIGHTNESS, 0.0F, 1.0F, "Dimension " + key + " darkDamage"), Immunity.parse(key, json));
     }
 
     private static DimensionTraitsDef.Moon moon(ResourceLocation key, JsonObject moon) {
         Json.unknownKeys(moon, "moon", MOON_KEYS);
         return new DimensionTraitsDef.Moon(new ResourceLocation(Json.getString(moon, "texture", DimensionTraitsDef.VANILLA_MOON_TEXTURE.toString()).trim()), Json.atLeast(moon, "size", DimensionTraitsDef.VANILLA_MOON, 0.0F),
-                ContentParserSkyLook.finite(key, moon, "sky.moon", "tilt"), ContentParserSkyLook.pose(key, moon, "sky.moon"));
+                ContentParserSkyLook.finite(key, moon, "sky.moon", "tilt"), ContentParserSkyLook.pose(key, moon, "sky.moon"), Json.getBoolean(moon, "phases", true));
     }
 
     private static AmbienceDef ambience(ResourceLocation key, JsonObject json) {
@@ -238,7 +243,10 @@ public final class ContentParserDimensionTraits {
                 Json.unknownKeys(body, "bodies", BODY_KEYS);
                 String ringBody = Json.getString(body, "body", "").trim();
                 String gate = Json.getString(body, "gate", "").trim();
-                if (!gate.isEmpty()) { GateSync.watch(gate); }
+                if (!gate.isEmpty()) {
+                    GateSync.watch(gate);
+                    VanillaClients.clientDrawn("Dimension file " + key, "sky.bodies.gate");
+                }
                 found.add(new DimensionTraitsDef.Body(new ResourceLocation(Json.getString(body, "texture").trim()),
                         Json.atLeast(body, "size", 20.0F, 0.0F),
                         Json.getFloat(body, "angle", 180.0F),

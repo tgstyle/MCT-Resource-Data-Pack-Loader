@@ -20,6 +20,7 @@ import net.minecraft.item.ItemStack;
 import net.minecraft.tileentity.TileEntity;
 import net.minecraft.util.EnumHand;
 import net.minecraft.util.math.BlockPos;
+import net.minecraft.util.text.TextComponentTranslation;
 import net.minecraft.world.World;
 import net.minecraftforge.fml.common.network.IGuiHandler;
 
@@ -32,6 +33,7 @@ public class PackGuiHandler implements IGuiHandler {
     public static final int PORTWAY = 6;
     public static final int PORTWAY_MAIN = 7;
     public static final int PORTWAY_OFF = 8;
+    private static boolean reopening;
 
     public static void openHand(EntityPlayer player, World world, EnumHand hand, int mainId, int offId) {
         player.openGui(ResourceDataPackLoader.INSTANCE, hand == EnumHand.MAIN_HAND ? mainId : offId, world, 0, 0, 0);
@@ -49,7 +51,13 @@ public class PackGuiHandler implements IGuiHandler {
     private static EnumHand hand(int id, int offId) { return id == offId ? EnumHand.OFF_HAND : EnumHand.MAIN_HAND; }
 
     private static ContainerPouch pouchContainer(EntityPlayer player, Pouch pouch, int id, int x) {
-        return new ContainerPouch(player.inventory, pouch.inventory, pouch.stack, pouch.source, pouch.def.rows, pouch.def.columns).worn(id == POUCH_BAUBLE ? x : -1);
+        return new ContainerPouch(player.inventory, pouch.inventory, pouch.stack, pouch.source, pouch.def.rows, pouch.def.columns, pouch.def).worn(id == POUCH_BAUBLE ? x : -1).from(id, x);
+    }
+
+    public static void reopen(EntityPlayer player, int id, int x) {
+        reopening = true;
+        try { player.openGui(ResourceDataPackLoader.INSTANCE, id, player.world, x, 0, 0); }
+        finally { reopening = false; }
     }
 
     @Nullable private static ContainerEntityStorage storage(EntityPlayer player, World world, int entityId) {
@@ -62,7 +70,14 @@ public class PackGuiHandler implements IGuiHandler {
         if (id == ENTITY) { return storage(player, world, x); }
         if (id == PORTWAY || id == PORTWAY_MAIN || id == PORTWAY_OFF) { return portway(player, world, id, x, y, z); }
         Pouch pouch = id == POUCH_BAUBLE ? bauble(player, x) : id == POUCH_MAIN || id == POUCH_OFF ? pouch(player, id) : null;
-        if (id == POUCH_MAIN || id == POUCH_OFF || id == POUCH_BAUBLE) { return pouch == null ? null : pouchContainer(player, pouch, id, x); }
+        if (id == POUCH_MAIN || id == POUCH_OFF || id == POUCH_BAUBLE) {
+            if (pouch == null) { return null; }
+            if (!reopening && !ContentContainerItem.spend(player, pouch.stack, pouch.def)) {
+                player.sendStatusMessage(new TextComponentTranslation("rdpl.container.worn_out"), true);
+                return null;
+            }
+            return pouchContainer(player, pouch, id, x);
+        }
         TileEntityPackContainer tile = held(world, x, y, z);
         if (id != CONTAINER || tile == null) { return null; }
         return tile.createContainer(player.inventory, player);
@@ -94,9 +109,9 @@ public class PackGuiHandler implements IGuiHandler {
 
     @Nullable private static Pouch of(EntityPlayer player, ItemStack stack, ContainerPouch.ISource source) {
         if (!(stack.getItem() instanceof ContentContainerItem)) { return null; }
-        ContainerDef def = ((ContentContainerItem) stack.getItem()).holds();
+        ContainerDef def = ((ContentContainerItem) stack.getItem()).holds(stack);
         String named = Lang.nameKey(stack.getTranslationKey());
-        IInventory inventory = def.ender ? new EnderInventory(player.world, player.getUniqueID(), def.rows, def.columns, PouchInventory.title(stack, named), stack.hasDisplayName(), null) : new PouchInventory(stack, def, named);
+        IInventory inventory = def.ender ? new EnderInventory(player.world, player.getUniqueID(), def.rows, def.columns, PouchInventory.title(stack, named), stack.hasDisplayName(), null, def) : new PouchInventory(stack, def, named);
         return new Pouch(inventory, stack, def, source);
     }
 

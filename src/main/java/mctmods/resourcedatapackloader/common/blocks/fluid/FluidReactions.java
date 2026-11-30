@@ -1,13 +1,16 @@
 package mctmods.resourcedatapackloader.common.blocks.fluid;
 
 import mctmods.resourcedatapackloader.common.blocks.ContentStates;
+import mctmods.resourcedatapackloader.common.ownership.claims.ClaimGuard;
 import mctmods.resourcedatapackloader.common.pack.definitions.blocks.FluidDef;
 import mctmods.resourcedatapackloader.common.pack.definitions.blocks.FluidReactionDef;
 import mctmods.resourcedatapackloader.common.pack.io.port.Ids;
 import mctmods.resourcedatapackloader.common.pack.loading.ContentRegistry;
 import mctmods.resourcedatapackloader.common.portways.PortwayFx;
+import mctmods.resourcedatapackloader.common.util.ContentDisabled;
 import mctmods.resourcedatapackloader.common.util.entity.Functions;
 import mctmods.resourcedatapackloader.common.util.world.BlockFlags;
+import mctmods.resourcedatapackloader.core.util.ContentLog;
 
 import java.util.Collections;
 import java.util.List;
@@ -43,8 +46,15 @@ public final class FluidReactions {
         IBlockState source = named(rule.source, owner);
         IBlockState flowing = named(rule.flowing, owner);
         if (becomes == null && !rule.becomes.isEmpty() || source == null && !rule.source.isEmpty() || flowing == null && !rule.flowing.isEmpty()) { return false; }
+        refused(becomes, owner);
+        refused(source, owner);
+        refused(flowing, owner);
         rule.resolve(touch, becomes, source, flowing);
         return true;
+    }
+
+    private static void refused(@Nullable IBlockState state, Object owner) {
+        if (state != null && ContentDisabled.disabled(state.getBlock())) { ContentLog.LOGGER.error("{} places the disabled block {}, which is refused wherever it is disabled", owner, state.getBlock().getRegistryName()); }
     }
 
     public static boolean check(World world, BlockPos pos, IBlockState state, boolean intervalOnly) {
@@ -52,7 +62,7 @@ public final class FluidReactions {
         if (intervalOnly && FluidReactionQueue.watching(world, pos)) { return false; }
         for (FluidReactionDef rule : rulesOf(state)) {
             FluidTouch touch = rule.touch();
-            if (touch == null || intervalOnly && rule.interval <= 0) { continue; }
+            if (touch == null || intervalOnly && rule.interval <= 0 || !rule.scope.met(world, pos)) { continue; }
             BlockPos touched = contact(world, pos, rule, touch);
             if (touched == null) { continue; }
             if (rule.interval > 0) { FluidReactionQueue.watch(world, pos, rule.interval, true); }
@@ -86,11 +96,13 @@ public final class FluidReactions {
                 world.newExplosion(null, at.getX() + 0.5D, at.getY() + 0.5D, at.getZ() + 0.5D, rule.explosion.power, rule.explosion.fire, rule.explosion.grief);
             }
             if (!rule.function.isEmpty()) { Functions.runAt(world, pos, rule.function, "A fluid reaction at " + state.getBlock().getRegistryName()); }
-            if (rule.becomesState() != null) { place(world, touched, pos, rule.becomesState(), rule.drops); }
-            if (self != null) { place(world, pos, pos, self, false); }
+            if (rule.becomesState() != null && mayPlace(world, touched, rule)) { place(world, touched, pos, rule.becomesState(), rule.drops); }
+            if (self != null && mayPlace(world, pos, rule)) { place(world, pos, pos, self, false); }
         }
         finally { firing = false; }
     }
+
+    private static boolean mayPlace(World world, BlockPos at, FluidReactionDef rule) { return !rule.respectsClaims || ClaimGuard.covers(world, at) == 0; }
 
     private static void effects(World world, BlockPos pos, FluidReactionDef rule) {
         double x = pos.getX() + 0.5D;
@@ -102,6 +114,7 @@ public final class FluidReactions {
     }
 
     private static void place(World world, BlockPos at, BlockPos liquid, IBlockState wanted, boolean drops) {
+        if (ContentDisabled.disabled(wanted.getBlock(), world)) { return; }
         IBlockState current = world.getBlockState(at);
         IBlockState placed = ForgeEventFactory.fireFluidPlaceBlockEvent(world, at, liquid, wanted);
         if (placed == current) { return; }

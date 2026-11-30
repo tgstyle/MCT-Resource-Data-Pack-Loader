@@ -2,6 +2,7 @@ package mctmods.resourcedatapackloader.common.pack.definitions.games;
 
 import mctmods.resourcedatapackloader.common.pack.definitions.entities.BossBarDef;
 
+import java.util.List;
 import java.util.Map;
 import javax.annotation.Nullable;
 import net.minecraft.scoreboard.IScoreCriteria;
@@ -48,6 +49,8 @@ public final class ScoreDef {
     public final boolean raidPoints;
     public final boolean orderPoints;
     @Nullable public final BossBarDef bossBar;
+    public final boolean watchesBoard;
+    public final List<Integer> dimensions;
 
     public ScoreDef(String name, String displayName, IScoreCriteria criterion, String slot,
                     @Nullable IScoreCriteria.EnumRenderType render, boolean teamTotals, boolean individuals,
@@ -55,7 +58,7 @@ public final class ScoreDef {
                     boolean resultsCard, String resultsTitle, String resultsIcon, String resultsImage,
                     int resultsBackground, int resultsTicks,
                     boolean carries, boolean endsResets, int endsIntermission, String awardsTo, boolean endsLocksTeams,
-                    int ownKillPoints, String intermissionSays, String startsSays, String opensBy, String opensSays, String opensLeaderSays, @Nullable int[] opensLobby, boolean opensLobbyJoins, String opensJoinsSays, boolean endsLastStanding, String endsOutSays, RoundResetDef reset, boolean tiebreak, @Nullable TurnsDef turns, boolean raidPoints, boolean orderPoints, @Nullable BossBarDef bossBar) {
+                    int ownKillPoints, String intermissionSays, String startsSays, String opensBy, String opensSays, String opensLeaderSays, @Nullable int[] opensLobby, boolean opensLobbyJoins, String opensJoinsSays, boolean endsLastStanding, String endsOutSays, RoundResetDef reset, boolean tiebreak, @Nullable TurnsDef turns, boolean raidPoints, boolean orderPoints, @Nullable BossBarDef bossBar, boolean watchesBoard, List<Integer> dimensions) {
         this.name = name;
         this.displayName = displayName;
         this.criterion = criterion;
@@ -97,7 +100,11 @@ public final class ScoreDef {
         this.raidPoints = raidPoints;
         this.orderPoints = orderPoints;
         this.bossBar = bossBar;
+        this.watchesBoard = watchesBoard;
+        this.dimensions = dimensions;
     }
+
+    public boolean scoresIn(int dimension) { return dimensions.isEmpty() || dimensions.contains(dimension); }
 
     public boolean ends() { return endsAtScore > 0 || endsAfterMinutes > 0 || endsAfterRounds > 0 || endsLastStanding || turns != null && turns.ends(); }
 

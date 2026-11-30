@@ -199,6 +199,7 @@ import org.lwjgl.opengl.GL11;
     }
 
     @Override public void updateScreen() {
+        if (talk.npc < 0) { return; }
         Entity speaker = mc.world == null ? null : mc.world.getEntityByID(talk.npc);
         if (speaker == null || speaker.isDead || speaker.getDistance(mc.player) > REACH) {
             if (waiting) { closeAfter = true; }

@@ -1,9 +1,11 @@
 package mctmods.resourcedatapackloader.common.entities.ai;
 
 import mctmods.resourcedatapackloader.common.entities.ContentEntities;
+import mctmods.resourcedatapackloader.common.entities.behavior.DigRules;
 import mctmods.resourcedatapackloader.common.entities.orders.OrderItems;
 import mctmods.resourcedatapackloader.common.hardness.ContentHardness;
 import mctmods.resourcedatapackloader.common.util.entity.Looking;
+import mctmods.resourcedatapackloader.common.util.world.WorldEvents;
 
 import javax.annotation.Nullable;
 import net.minecraft.block.material.Material;
@@ -11,37 +13,44 @@ import net.minecraft.block.state.IBlockState;
 import net.minecraft.entity.EntityCreature;
 import net.minecraft.entity.EntityLivingBase;
 import net.minecraft.entity.ai.EntityAIBase;
+import net.minecraft.init.Blocks;
 import net.minecraft.item.ItemStack;
 import net.minecraft.util.EnumFacing;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.MathHelper;
+import net.minecraft.world.WorldServer;
 
 public final class DigGoal extends EntityAIBase {
     private static final int LOOK = 10;
     private static final double SPEED = 1.0D;
     private final EntityCreature mob;
+    private final DigRules rules;
     @Nullable private EntityLivingBase target;
     @Nullable private BlockPos digging;
     private int total;
     private int left;
-    private int rest;
+    private long next;
 
-    public DigGoal(EntityCreature mob) {
+    public DigGoal(EntityCreature mob, DigRules rules) {
         this.mob = mob;
+        this.rules = rules;
         setMutexBits(1);
     }
 
     @Override public boolean shouldExecute() {
-        if (--rest > 0) { return false; }
-        rest = LOOK;
+        long now = mob.world.getTotalWorldTime();
+        if (now < next) { return false; }
+        next = now + LOOK;
         EntityLivingBase found = mob.getAttackTarget();
         if (unwanted(found)) { return false; }
+        if (rules.whenBlocked && PathReach.reaches(mob, found)) { return false; }
         target = found;
         return true;
     }
 
     @Override public boolean shouldContinueExecuting() {
         if (unwanted(target)) { return false; }
+        if (rules.whenBlocked && digging == null && PathReach.reaches(mob, target)) { return false; }
         return digging == null || diggable(digging);
     }
 
@@ -66,10 +75,19 @@ public final class DigGoal extends EntityAIBase {
         }
         left = BlockBreak.step(mob, pos, total, left);
         if (left > 0) { return; }
-        ContentHardness.dig(mob, pos);
+        if (rules.repair > 0) { quiet(pos); }
+        else { ContentHardness.dig(mob, pos); }
         mob.getHeldItemMainhand().damageItem(1, mob);
         digging = null;
         begin(pick());
+    }
+
+    private void quiet(BlockPos pos) {
+        if (!(mob.world instanceof WorldServer)) { return; }
+        IBlockState state = mob.world.getBlockState(pos);
+        WorldEvents.breakEffect(mob.world, null, pos, state);
+        mob.world.setBlockState(pos, Blocks.AIR.getDefaultState(), 2);
+        BlockRestore.get((WorldServer) mob.world).add(pos, state, BlockRestore.AIR, mob.world.getTotalWorldTime() + rules.repair);
     }
 
     private void advance(EntityLivingBase aim) {
@@ -121,10 +139,12 @@ public final class DigGoal extends EntityAIBase {
     private boolean diggable(BlockPos pos) {
         IBlockState state = mob.world.getBlockState(pos);
         if (state.getMaterial() == Material.AIR || state.getMaterial().isLiquid() || state.getBlockHardness(mob.world, pos) < 0.0F) { return false; }
+        if (!rules.allows(state)) { return false; }
+        if (rules.repair > 0 && (!(mob.world instanceof WorldServer) || BlockRestore.get((WorldServer) mob.world).full())) { return false; }
         ItemStack tool = mob.getHeldItemMainhand();
-        if (ContentHardness.digBarred(mob, state, tool)) { return false; }
+        if (ContentHardness.digBarred(mob, state, tool) || !MobGriefing.mayBreak(mob, pos, state)) { return false; }
         String needed = state.getBlock().getHarvestTool(state);
-        if (needed == null) { return tool.getItem().canHarvestBlock(state, tool); }
+        if (needed == null) { return state.getMaterial().isToolNotRequired() || tool.getItem().canHarvestBlock(state, tool); }
         if (!tool.getItem().getToolClasses(tool).contains(needed)) { return false; }
         return tool.getItem().getHarvestLevel(tool, needed, null, state) >= state.getBlock().getHarvestLevel(state);
     }

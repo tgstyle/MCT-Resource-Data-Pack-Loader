@@ -1,12 +1,16 @@
 package mctmods.resourcedatapackloader.common.gui;
 
+import mctmods.resourcedatapackloader.common.util.ContentDisabled;
 import mctmods.resourcedatapackloader.common.util.world.SavedData;
 
+import java.util.Collections;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import javax.annotation.Nonnull;
 import javax.annotation.Nullable;
+import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.inventory.ItemStackHelper;
 import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.NBTTagCompound;
@@ -27,12 +31,40 @@ public final class EnderStore extends WorldSavedData {
         return SavedData.of(world.getMapStorage(), EnderStore.class, NAME, EnderStore::new);
     }
 
+    public static List<ItemStack> stacks(World world, UUID owner) {
+        EnderStore store = get(world);
+        return store == null ? Collections.emptyList() : store.items(owner);
+    }
+
+    public static void touch(World world, UUID owner) {
+        EnderStore store = get(world);
+        if (store != null) { store.changed(owner); }
+    }
+
     NonNullList<ItemStack> items(UUID owner) {
         return stores.computeIfAbsent(owner, key -> {
             NonNullList<ItemStack> items = NonNullList.withSize(EnderInventory.STORE, ItemStack.EMPTY);
             ItemStackHelper.loadAllItems(saved.getCompoundTag(key.toString()), items);
             return items;
         });
+    }
+
+    NonNullList<ItemStack> swept(UUID owner, World world) {
+        NonNullList<ItemStack> items = items(owner);
+        if (!ContentDisabled.any()) { return items; }
+        boolean cleared = false;
+        for (int slot = 0; slot < items.size(); slot++) {
+            if (!ContentDisabled.disabled(items.get(slot), world)) { continue; }
+            items.set(slot, ItemStack.EMPTY);
+            cleared = true;
+        }
+        if (cleared) { changed(owner); }
+        return items;
+    }
+
+    public static void sweep(EntityPlayer player) {
+        EnderStore store = player.world.isRemote ? null : get(player.world);
+        if (store != null) { store.swept(player.getUniqueID(), player.world); }
     }
 
     int version(UUID owner) { return versions.getOrDefault(owner, 0); }

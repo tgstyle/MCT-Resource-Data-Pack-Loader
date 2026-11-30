@@ -61,8 +61,15 @@ import net.minecraftforge.fml.common.registry.ForgeRegistries;
     private static void run(WorldServer world, double x, double y, double z, FireworkDef.Burst burst) {
         ContentLog.LOGGER.debug("FireworkBursts fired a {} burst at {} {} {} in dimension {}", burst.pattern, x, y, z, world.provider.getDimension());
         playSound(world, x, y, z, burst.sound);
-        Item item = Registries.find(ForgeRegistries.ITEMS, burst.particle);
-        if (item == null) { return; }
+        int itemId = -1;
+        String texture = "";
+        if (burst.texture != null) {
+            texture = burst.texture.toString();
+        } else {
+            Item item = Registries.find(ForgeRegistries.ITEMS, burst.particle);
+            if (item == null) { return; }
+            itemId = Item.getIdFromItem(item);
+        }
         List<Float> velocities = new ArrayList<>();
         if (FireworkDef.PATTERN_POINTS.equals(burst.pattern)) {
             for (float[] point : burst.points) {
@@ -77,10 +84,10 @@ import net.minecraftforge.fml.common.registry.ForgeRegistries;
         }
         float[] flat = new float[velocities.size()];
         for (int i = 0; i < flat.length; i++) { flat[i] = velocities.get(i); }
-        if (FireworkDef.PATTERN_FOUNTAIN.equals(burst.pattern)) {
-            spawnFountain(world, x, y, z, Item.getIdFromItem(item), flat);
+        if (FireworkDef.PATTERN_FOUNTAIN.equals(burst.pattern) && burst.texture == null) {
+            spawnFountain(world, x, y, z, itemId, flat);
         } else {
-            RDPLNetwork.sendFireworkBurst(world, x, y, z, Item.getIdFromItem(item), flat);
+            RDPLNetwork.sendFireworkBurst(world, x, y, z, itemId, texture, flat);
         }
     }
 

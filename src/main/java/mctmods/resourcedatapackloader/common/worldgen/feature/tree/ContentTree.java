@@ -29,6 +29,7 @@ public final class ContentTree implements IContentShape {
     @Nullable private final IBlockState log;
     @Nullable private final IBlockState leaves;
     private final boolean templated;
+    private final boolean vines;
     private final ContentImprint imprint;
 
     public ContentTree(AmountDef count, ShapeDef shape, Set<Block> surface, ResourceLocation key, ContentImprint imprint) {
@@ -40,6 +41,7 @@ public final class ContentTree implements IContentShape {
         this.drift = Math.max(1, shape.scatterY);
         this.templated = !shape.structures.isEmpty() || !shape.structure.isEmpty();
         this.imprint = imprint;
+        this.vines = shape.vines;
         this.log = ContentStates.parse(shape.log, key);
         this.leaves = ContentStates.parse(shape.leaves, key);
         if (!templated && (this.log == null || this.leaves == null)) { ContentLog.LOGGER.error("Worldgen {} grows a tree but its log '{}' or leaves '{}' are not registered, so nothing generates", key, shape.log, shape.leaves); }
@@ -79,7 +81,7 @@ public final class ContentTree implements IContentShape {
             if (!world.isAirBlock(top)) { continue; }
             if (templated) { placed |= imprint.generate(world, random, top); }
             else {
-                ContentTreeGenerator tree = new ContentTreeGenerator(true, Math.max(1, height.pick(random)), log, leaves, surface);
+                ContentTreeGenerator tree = new ContentTreeGenerator(true, Math.max(1, height.pick(random)), log, leaves, surface, vines);
                 placed |= tree.generate(world, random, top);
             }
         }

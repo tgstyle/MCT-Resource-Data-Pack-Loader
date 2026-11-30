@@ -1,6 +1,7 @@
 package mctmods.resourcedatapackloader.core.util.json;
 
 import mctmods.resourcedatapackloader.common.pack.loading.ContentInherits;
+import mctmods.resourcedatapackloader.common.pack.loading.PackFolders;
 import mctmods.resourcedatapackloader.common.pack.loading.PackManager;
 import mctmods.resourcedatapackloader.core.util.ContentLog;
 import mctmods.resourcedatapackloader.core.util.Enums;
@@ -63,7 +64,7 @@ public final class Json {
         }
     }
 
-    private static String where() {
+    static String where() {
         String held = WHERE.get();
         return held == null ? NO_CONTEXT : held;
     }
@@ -402,7 +403,7 @@ public final class Json {
 
     public static List<Integer> dimensions(JsonObject json) {
         if (!json.has("dimensions")) { return Collections.emptyList(); }
-        return Collections.unmodifiableList(ints(getJsonArray(json, "dimensions"), "dimensions"));
+        return Collections.unmodifiableList(JsonDimensions.ids(getJsonArray(json, "dimensions"), "dimensions"));
     }
 
     public static void putOrRemove(JsonObject json, String key, JsonArray values) {
@@ -540,7 +541,10 @@ public final class Json {
 
     @Nullable public static <T> T byName(Map<String, T> defs, @Nullable String name) { return name == null || name.isEmpty() ? null : defs.get(name.toLowerCase(Locale.ROOT)); }
 
-    public static void eachFile(String type, String kind, BiConsumer<ResourceLocation, String> reader) { PackManager.get().forEach(type, PackManager.JSON, (namespace, path, contents) -> read(new ResourceLocation(namespace, path), contents, kind, reader)); }
+    public static void eachFile(String type, String kind, BiConsumer<ResourceLocation, String> reader) {
+        if (PackFolders.off(type)) { return; }
+        PackManager.get().forEach(type, PackManager.JSON, (namespace, path, contents) -> read(new ResourceLocation(namespace, path), contents, kind, reader));
+    }
 
     public static <T> void loadDefs(Map<String, T> defs, String type, String label, BiFunction<ResourceLocation, String, T> parser) {
         eachFile(type, label, (key, contents) -> {

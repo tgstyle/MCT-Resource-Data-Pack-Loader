@@ -7,6 +7,7 @@ import mctmods.resourcedatapackloader.common.pack.loading.ContentControl;
 import mctmods.resourcedatapackloader.common.stacks.ContentStacks;
 import mctmods.resourcedatapackloader.common.util.PlayerLogout;
 import mctmods.resourcedatapackloader.common.util.ServerTicks;
+import mctmods.resourcedatapackloader.common.util.entity.Worn;
 import mctmods.resourcedatapackloader.common.util.messages.Says;
 import mctmods.resourcedatapackloader.common.util.worldgen.TemplateMemo;
 import mctmods.resourcedatapackloader.core.config.Config;
@@ -207,6 +208,7 @@ public final class ContentThreat {
             tally(held, player.inventory.mainInventory);
             tally(held, player.inventory.armorInventory);
             tally(held, player.inventory.offHandInventory);
+            tally(held, Worn.baubles(player));
         }
         else if (entity instanceof EntityItem) { tally(held, ((EntityItem) entity).getItem()); }
         else if (entity.hasCapability(CapabilityItemHandler.ITEM_HANDLER_CAPABILITY, null)) {

@@ -28,6 +28,8 @@ public final class Advancements {
         return SideUtils.isClient() && ClientAdvancements.has(name);
     }
 
+    public static boolean lacks(EntityPlayer player, String name, Standing standing) { return !name.isEmpty() && !has(player, name) || !standing.met(player); }
+
     public static void grant(EntityPlayerMP player, String name, String asking) {
         MinecraftServer server = player.getServer();
         if (server == null) { return; }

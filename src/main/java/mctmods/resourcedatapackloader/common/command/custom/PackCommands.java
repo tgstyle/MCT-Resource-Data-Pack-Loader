@@ -14,12 +14,17 @@ import com.google.gson.JsonObject;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
+import java.util.HashMap;
 import java.util.HashSet;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
+import javax.annotation.Nullable;
 import net.minecraft.command.CommandHandler;
+import net.minecraft.server.MinecraftServer;
 import net.minecraft.util.ResourceLocation;
 import net.minecraftforge.fml.common.event.FMLServerStartingEvent;
 
@@ -29,14 +34,40 @@ public final class PackCommands {
     private static final List<String> ARG_KEYS = Collections.unmodifiableList(Arrays.asList("name", "optional", "type", "default"));
     private static final List<String> TYPES = Arrays.asList(CommandArg.PLAYER, CommandArg.INT, CommandArg.NUMBER, CommandArg.STRING, CommandArg.TEXT);
 
+    private static final Map<String, CommandDef> DEFS = new HashMap<>();
+    private static final Map<String, PackCommand> INSTANCES = new HashMap<>();
+
     private PackCommands() {}
 
     public static void register(FMLServerStartingEvent event) {
-        CommandHandler handler = (CommandHandler) event.getServer().getCommandManager();
-        Json.eachObject(PackManager.COMMANDS, "command file", (key, json) -> read(event, handler, key, json));
+        INSTANCES.clear();
+        DEFS.clear();
+        reload(event.getServer());
     }
 
-    private static void read(FMLServerStartingEvent event, CommandHandler handler, ResourceLocation key, JsonObject json) {
+    public static void reload(MinecraftServer server) {
+        CommandHandler handler = (CommandHandler) server.getCommandManager();
+        Map<String, CommandDef> found = new LinkedHashMap<>();
+        Json.eachObject(PackManager.COMMANDS, "command file", (key, json) -> read(handler, found, key, json));
+        for (Map.Entry<String, PackCommand> entry : INSTANCES.entrySet()) {
+            if (!found.containsKey(entry.getKey()) && handler.getCommands().get(entry.getKey()) == entry.getValue()) { handler.getCommands().remove(entry.getKey()); }
+        }
+        DEFS.clear();
+        DEFS.putAll(found);
+        for (String name : found.keySet()) {
+            PackCommand command = INSTANCES.get(name);
+            if (command == null) {
+                command = new PackCommand(name);
+                INSTANCES.put(name, command);
+                handler.registerCommand(command);
+            }
+            else if (handler.getCommands().get(name) != command) { handler.getCommands().put(name, command); }
+        }
+    }
+
+    @Nullable static CommandDef def(String name) { return DEFS.get(name); }
+
+    private static void read(CommandHandler handler, Map<String, CommandDef> found, ResourceLocation key, JsonObject json) {
         Json.unknownKeys(json, "the top level", COMMAND_KEYS);
         if (!ContentRegistry.available(json, key)) { return; }
         String runs = Json.getString(json, Json.RUNS, "").trim();
@@ -59,13 +90,13 @@ public final class PackCommands {
             ContentLog.LOGGER.error("Command file {} has the name '{}', which is not lowercase letters, digits and underscores, ignoring it", key, name);
             return;
         }
-        if (handler.getCommands().containsKey(name)) {
+        if (found.containsKey(name) || handler.getCommands().containsKey(name) && handler.getCommands().get(name) != INSTANCES.get(name)) {
             ContentLog.LOGGER.error("Command file {} names the command /{}, which another command already uses, ignoring it", key, name);
             return;
         }
         List<CommandArg> args = arguments(key, json, hasScript);
         if (!hasScript) { warnPlaceholders(key, runs, args); }
-        event.registerServerCommand(new PackCommand(name, permission(key, json), args, hasScript ? null : runs, script));
+        found.put(name, new CommandDef(name, permission(key, json), args, hasScript ? null : runs, script));
     }
 
     private static int permission(ResourceLocation key, JsonObject json) {

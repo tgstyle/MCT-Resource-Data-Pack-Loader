@@ -27,7 +27,7 @@ public final class ContentDarkDamage {
         EntityPlayer player = event.player;
         DimensionDef def = ContentDimensions.of(player.world);
         DimensionTraitsDef.DarkDamage dark = def == null ? null : def.traits.darkDamage;
-        if (dark == null || player.isCreative() || player.isSpectator() || player.ticksExisted % dark.interval != 0) { return; }
+        if (dark == null || player.isCreative() || player.isSpectator() || player.ticksExisted % dark.interval != 0 || dark.immunity.covers(player)) { return; }
         if (player.getBrightness() <= dark.brightness) { player.attackEntityFrom(SOURCE, dark.damage); }
     }
 }

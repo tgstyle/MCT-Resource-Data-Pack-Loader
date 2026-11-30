@@ -2,6 +2,8 @@ package mctmods.resourcedatapackloader.common.pack.definitions.entities;
 
 import mctmods.resourcedatapackloader.core.util.ContentLog;
 
+import java.util.Collections;
+import java.util.List;
 import java.util.Locale;
 import javax.annotation.Nullable;
 import net.minecraft.entity.EntityLiving;
@@ -16,14 +18,22 @@ public final class SpawnEntryDef {
     public final int weight;
     public final int min;
     public final int max;
+    public final List<String> seasons;
+    public final List<String> dimensions;
 
-    public SpawnEntryDef(String creatureType, String entity, int weight, int min, int max) {
+    public SpawnEntryDef(String creatureType, String entity, int weight, int min, int max) { this(creatureType, entity, weight, min, max, Collections.emptyList(), Collections.emptyList()); }
+
+    public SpawnEntryDef(String creatureType, String entity, int weight, int min, int max, List<String> seasons, List<String> dimensions) {
         this.creatureType = creatureType;
         this.entity = entity;
         this.weight = weight;
         this.min = min;
         this.max = max;
+        this.seasons = Collections.unmodifiableList(seasons);
+        this.dimensions = Collections.unmodifiableList(dimensions);
     }
+
+    public boolean gated() { return !seasons.isEmpty() || !dimensions.isEmpty(); }
 
     @Nullable public static EnumCreatureType creatureType(String name) {
         String wanted = name.trim().replace("_", "").toLowerCase(Locale.ROOT);

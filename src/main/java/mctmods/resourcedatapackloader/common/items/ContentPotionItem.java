@@ -9,12 +9,14 @@ import java.util.List;
 import javax.annotation.Nonnull;
 import javax.annotation.Nullable;
 import net.minecraft.creativetab.CreativeTabs;
+import net.minecraft.entity.EntityLivingBase;
 import net.minecraft.item.ItemPotion;
 import net.minecraft.item.ItemStack;
 import net.minecraft.potion.PotionType;
 import net.minecraft.potion.PotionUtils;
 import net.minecraft.util.NonNullList;
 import net.minecraft.util.ResourceLocation;
+import net.minecraft.world.World;
 import net.minecraftforge.fml.common.registry.ForgeRegistries;
 
 public class ContentPotionItem extends ItemPotion implements IContentItem {
@@ -31,6 +33,13 @@ public class ContentPotionItem extends ItemPotion implements IContentItem {
     @Override public void getSubItems(@Nonnull CreativeTabs tab, @Nonnull NonNullList<ItemStack> items) {
         if (!isInCreativeTab(tab)) { return; }
         for (PotionType type : types()) { items.add(PotionUtils.addPotionToItemStack(new ItemStack(this), type)); }
+    }
+
+    @Override @Nonnull public ItemStack onItemUseFinish(@Nonnull ItemStack stack, @Nonnull World world, @Nonnull EntityLivingBase entity) {
+        ItemStack drunk = stack.copy();
+        ItemStack left = super.onItemUseFinish(stack, world, entity);
+        ItemVariants.used(this, def, world, entity, drunk);
+        return left;
     }
 
     private List<PotionType> types() {

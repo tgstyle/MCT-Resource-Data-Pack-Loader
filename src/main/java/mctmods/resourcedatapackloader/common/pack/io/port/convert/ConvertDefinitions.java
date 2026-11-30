@@ -162,6 +162,26 @@ final class ConvertDefinitions {
         }
     }
 
+    static void names(JsonObject json, Ported pack, String where) {
+        for (String key : new String[] {"names", "untag"}) {
+            if (!JsonUtils.isJsonArray(json, key)) { continue; }
+            JsonArray out = new JsonArray();
+            for (JsonElement element : json.getAsJsonArray(key)) {
+                out.add(element.isJsonPrimitive() && element.getAsJsonPrimitive().isString() ? new JsonPrimitive(listed(element.getAsString(), pack, where)) : element);
+            }
+            json.add(key, out);
+        }
+    }
+
+    private static String listed(String text, Ported pack, String where) {
+        String trimmed = text.trim();
+        String[] parts = trimmed.split(":", -1);
+        if (trimmed.isEmpty() || trimmed.startsWith("#") || "*".equals(trimmed) || trimmed.endsWith("*") && parts.length == 2) { return text; }
+        if (parts.length == 3 && !"*".equals(parts[2])) { return text; }
+        Convert.Ref ref = Convert.item(trimmed, pack, where);
+        return ref == null ? text : ref.text();
+    }
+
     static void remap(JsonObject json, Ported pack, String where) {
         String registry = Json.text(json, "registry");
         if ((IdNames.MINECRAFT + "block").equals(registry) || (IdNames.MINECRAFT + "item").equals(registry)) { json.addProperty("registry", registry + "s"); }

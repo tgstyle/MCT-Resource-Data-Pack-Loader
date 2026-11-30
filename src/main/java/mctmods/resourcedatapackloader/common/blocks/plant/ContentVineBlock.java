@@ -3,8 +3,10 @@ package mctmods.resourcedatapackloader.common.blocks.plant;
 import mctmods.resourcedatapackloader.common.blocks.ContentSetup;
 import mctmods.resourcedatapackloader.common.blocks.IContentBlock;
 import mctmods.resourcedatapackloader.common.pack.definitions.blocks.BlockDef;
+import mctmods.resourcedatapackloader.common.util.block.EnchantPower;
 import mctmods.resourcedatapackloader.common.pack.definitions.blocks.GrowthDef;
 import mctmods.resourcedatapackloader.common.util.plant.TallPlants;
+import mctmods.resourcedatapackloader.common.util.world.BlockEffects;
 import mctmods.resourcedatapackloader.common.util.world.BlockFlags;
 
 import java.util.Random;
@@ -21,6 +23,7 @@ import net.minecraft.util.NonNullList;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.world.IBlockAccess;
 import net.minecraft.world.World;
+import net.minecraftforge.common.ForgeHooks;
 import net.minecraftforge.fml.relauncher.Side;
 import net.minecraftforge.fml.relauncher.SideOnly;
 
@@ -40,6 +43,13 @@ import net.minecraftforge.fml.relauncher.SideOnly;
 
     @Override public BlockDef getDef() { return def; }
 
+    @Override public float getEnchantPowerBonus(@Nonnull World world, @Nonnull BlockPos pos) { return EnchantPower.of(getDef()); }
+
+    @Override @SideOnly(Side.CLIENT) public void randomDisplayTick(@Nonnull IBlockState state, @Nonnull World world, @Nonnull BlockPos pos, @Nonnull Random rand) {
+        super.randomDisplayTick(state, world, pos, rand);
+        BlockEffects.display(state, world, pos, rand);
+    }
+
     public static boolean attachable(IBlockAccess world, BlockPos pos, EnumFacing face) {
         IBlockState state = world.getBlockState(pos);
         return state.getBlockFaceShape(world, pos, face) == BlockFaceShape.SOLID && !isExceptBlockForAttaching(state.getBlock());
@@ -55,7 +65,9 @@ import net.minecraftforge.fml.relauncher.SideOnly;
         BlockPos below = pos.down();
         if (!world.isAirBlock(below)) { return; }
         if (TallPlants.run(world, pos, this, EnumFacing.UP) >= growth.maxHeight) { return; }
+        if (!ForgeHooks.onCropsGrowPre(world, pos, state, true)) { return; }
         world.setBlockState(below, state, BlockFlags.UPDATE_CLIENTS);
+        ForgeHooks.onCropsGrowPost(world, pos, state, state);
     }
 
     private boolean spread(World world, BlockPos pos, Random random) {
@@ -71,7 +83,10 @@ import net.minecraftforge.fml.relauncher.SideOnly;
             anchored = true;
         }
         if (!anchored) { return false; }
+        IBlockState here = world.getBlockState(pos);
+        if (!ForgeHooks.onCropsGrowPre(world, pos, here, true)) { return true; }
         world.setBlockState(beside, carried, BlockFlags.UPDATE_CLIENTS);
+        ForgeHooks.onCropsGrowPost(world, pos, here, carried);
         return true;
     }
 

@@ -1,12 +1,16 @@
 package mctmods.resourcedatapackloader.common.portways;
 
 import mctmods.resourcedatapackloader.common.cards.CardFire;
+import mctmods.resourcedatapackloader.common.gui.EnderStore;
 import mctmods.resourcedatapackloader.common.pack.definitions.effects.CostPart;
 import mctmods.resourcedatapackloader.common.pack.definitions.portals.PortwayCost;
+import mctmods.resourcedatapackloader.common.util.ItemHandlers;
 import mctmods.resourcedatapackloader.common.util.entity.PlayerPersisted;
 import mctmods.resourcedatapackloader.core.util.Registries;
 import mctmods.resourcedatapackloader.core.util.text.Lang;
 
+import java.util.ArrayList;
+import java.util.List;
 import javax.annotation.Nullable;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.item.Item;
@@ -48,9 +52,17 @@ public final class PortwayCosts {
 
     public static boolean exempt(EntityPlayer player) { return player.isCreative() || player.isSpectator(); }
 
-    private static int carried(EntityPlayer player, Item item) {
+    private static List<ItemStack> sources(EntityPlayer player, boolean ender) {
+        List<ItemStack> all = new ArrayList<>(player.inventory.mainInventory);
+        if (!ender) { return all; }
+        all.addAll(ItemHandlers.stacks(player.getInventoryEnderChest()));
+        all.addAll(EnderStore.stacks(player.world, player.getUniqueID()));
+        return all;
+    }
+
+    private static int carried(EntityPlayer player, Item item, boolean ender) {
         int total = 0;
-        for (ItemStack held : player.inventory.mainInventory) {
+        for (ItemStack held : sources(player, ender)) {
             if (held.getItem() == item) { total += held.getCount(); }
         }
         return total;
@@ -83,7 +95,7 @@ public final class PortwayCosts {
         if (xp > 0 && (cost.xp.points ? points(player) : player.experienceLevel) < xp) { return new Refusal("cost", Lang.tr(player, Portways.counted(cost.xp.points ? "rdpl.portway.cost.xp.points" : "rdpl.portway.cost.xp", xp), xp)); }
         Item item = Registries.item(cost.item.id);
         int count = costOf(cost.item, distance, cross);
-        if (item != null && count > 0 && carried(player, item) < count) { return new Refusal("cost", Lang.tr(player, "rdpl.portway.cost.item", count, new ItemStack(item).getDisplayName())); }
+        if (item != null && count > 0 && carried(player, item, cost.item.fromEnder) < count) { return new Refusal("cost", Lang.tr(player, "rdpl.portway.cost.item", count, new ItemStack(item).getDisplayName())); }
         return null;
     }
 
@@ -95,13 +107,14 @@ public final class PortwayCosts {
         Item item = Registries.item(cost.item.id);
         int count = costOf(cost.item, distance, cross);
         int owed = count;
-        for (ItemStack held : player.inventory.mainInventory) {
+        for (ItemStack held : sources(player, cost.item.fromEnder)) {
             if (count <= 0) { break; }
             if (held.getItem() != item) { continue; }
             int taken = Math.min(count, held.getCount());
             held.shrink(taken);
             count -= taken;
         }
+        if (cost.item.fromEnder && count < owed) { EnderStore.touch(player.world, player.getUniqueID()); }
         float hurt = Math.min(costOf(cost.health, distance, cross), player.getHealth() - 1.0F);
         if (hurt > 0.0F) { player.setHealth(player.getHealth() - hurt); }
         int hungry = Math.min(costOf(cost.hunger, distance, cross), player.getFoodStats().getFoodLevel());

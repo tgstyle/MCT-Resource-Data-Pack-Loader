@@ -5,8 +5,11 @@ import mctmods.resourcedatapackloader.common.rubic.server.CubeProviderServer;
 import mctmods.resourcedatapackloader.common.rubic.worldgen.generator.VanillaCompatibilityGenerator;
 import mctmods.resourcedatapackloader.common.rubic.worldgen.interfaces.ICubeGenerator;
 import mctmods.resourcedatapackloader.common.util.world.Coords;
+import mctmods.resourcedatapackloader.common.util.worldgen.GenHeights;
+import mctmods.resourcedatapackloader.common.util.worldgen.GroundLevel;
 import mctmods.resourcedatapackloader.common.util.worldgen.IPackingStructureData;
 import mctmods.resourcedatapackloader.common.villages.CityGrid;
+import mctmods.resourcedatapackloader.common.villages.ContentVillagePiece;
 import mctmods.resourcedatapackloader.common.villages.RailPiece;
 import mctmods.resourcedatapackloader.common.worldgen.placement.ContentSites;
 import mctmods.resourcedatapackloader.common.worldgen.placement.ContentStructurePlacement;
@@ -92,7 +95,10 @@ public final class ContentStructureSearch extends LocateWorker {
     public static boolean looking() { return running != null; }
 
     public static boolean point(EntityPlayerMP player, String name, String key) {
-        if (looking()) { return false; }
+        if (looking() || ContentBiomeSearch.looking()) {
+            tell(player, TextFormatting.RED, Lang.tr(player, "rdpl.command.gotobusy"));
+            return true;
+        }
         reporting = true;
         try { start(player, name, key, false, false); }
         finally { reporting = false; }
@@ -256,21 +262,23 @@ public final class ContentStructureSearch extends LocateWorker {
 
     public static void forget() { VISITED.clear(); }
 
+    private static String visitedKey(EntityPlayerMP player, String name) { return player.getUniqueID() + ":" + player.dimension + ":" + name; }
+
     public static void remember(EntityPlayerMP player, String name, BlockPos site) {
-        Deque<BlockPos> held = VISITED.computeIfAbsent(player.getUniqueID() + ":" + name, unused -> new ArrayDeque<>());
+        Deque<BlockPos> held = VISITED.computeIfAbsent(visitedKey(player, name), unused -> new ArrayDeque<>());
         BlockPos last = held.peekLast();
         if (last == null || last.distanceSq(site) > BEEN_NEAR) { held.addLast(site.toImmutable()); }
     }
 
     public static BlockPos stepBack(EntityPlayerMP player, String name) {
-        Deque<BlockPos> held = VISITED.get(player.getUniqueID() + ":" + name);
+        Deque<BlockPos> held = VISITED.get(visitedKey(player, name));
         if (held == null || held.size() < 2) { return null; }
         held.pollLast();
         return held.peekLast();
     }
 
     static List<BlockPos> been(EntityPlayerMP player, String name) {
-        Deque<BlockPos> held = VISITED.get(player.getUniqueID() + ":" + name);
+        Deque<BlockPos> held = VISITED.get(visitedKey(player, name));
         return held == null ? new ArrayList<>() : new ArrayList<>(held);
     }
 
@@ -313,9 +321,9 @@ public final class ContentStructureSearch extends LocateWorker {
     }
 
     @Nullable private static BlockPos footing(World world, int x, int z) {
-        int start = world.provider.hasSkyLight() ? world.getActualHeight() - 1 : 118;
+        int start = world.provider.hasSkyLight() ? GroundLevel.inWindow(world, new BlockPos(x, 0, z)).getY() : 118;
         BlockPos.MutableBlockPos ground = new BlockPos.MutableBlockPos();
-        for (int y = start; y > 0; y--) {
+        for (int y = start; y >= GenHeights.floor(world, 1); y--) {
             if (open(world, ground.setPos(x, y, z))) { continue; }
             if (open(world, ground.setPos(x, y + 1, z)) && open(world, ground.setPos(x, y + 2, z))) { return new BlockPos(x, y + 1, z); }
         }
@@ -377,6 +385,18 @@ public final class ContentStructureSearch extends LocateWorker {
         if (found == null || CityGrid.alone()) { return Collections.emptyList(); }
         return found.structureMap.values();
     }
+
+    public static boolean inPlot(World world, BlockPos at, String plot) {
+        for (StructureStart village : villageStarts(world)) {
+            if (!village.getBoundingBox().intersectsWith(at.getX(), at.getZ(), at.getX(), at.getZ())) { continue; }
+            for (StructureComponent piece : village.getComponents()) {
+                if (piece instanceof ContentVillagePiece && ((ContentVillagePiece) piece).isPlot(plot) && piece.getBoundingBox().intersectsWith(at.getX(), at.getZ(), at.getX(), at.getZ())) { return true; }
+            }
+        }
+        return false;
+    }
+
+    public static int villageCount(World world) { return villageStarts(world).size(); }
 
     public static void store(World world, StructureStart village) {
         MapGenStructure found = villages(world);

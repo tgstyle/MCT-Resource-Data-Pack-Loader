@@ -169,11 +169,15 @@ public final class ContentEntityBehavior {
     }
 
     private static void stalks(EntityLiving living, EntityVariantDef def) {
-        if (def.fleesLight <= 0 && def.followsPlayers <= 0 && !def.pulls) { return; }
+        if (def.fleesLight <= 0 && def.followsPlayers <= 0 && !def.throwsHands()) { return; }
         EntityCreature creature = creature(living, def, "asks to flee light, follow players or pull", "those behaviors need");
         if (creature == null) { return; }
         if (def.fleesLight > 0) { living.tasks.addTask(1, new FleeLightGoal(creature, def.fleesLight, 1.2D)); }
         if (def.followsPlayers > 0) { living.tasks.addTask(3, new FollowPlayerGoal(creature, def.followsPlayers, def.fleesLight, 1.0D)); }
+        if (def.shadowHand != null) {
+            living.tasks.addTask(1, new PullGoal(creature, pullStack(def), def.shadowHand));
+            return;
+        }
         if (!def.pulls) { return; }
         if (!def.hostile && def.followsPlayers <= 0) {
             ContentLog.LOGGER.error("Entity variant {} asks to pull, but is neither hostile nor follows players, so it never has anyone to pull", def.registryName);

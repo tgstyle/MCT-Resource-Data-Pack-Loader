@@ -1,7 +1,10 @@
 package mctmods.resourcedatapackloader.common.scoring;
 
 import mctmods.resourcedatapackloader.ResourceDataPackLoader;
+import mctmods.resourcedatapackloader.common.board.ContentBoards;
+import mctmods.resourcedatapackloader.common.cards.CardEvents;
 import mctmods.resourcedatapackloader.common.cards.CardIds;
+import mctmods.resourcedatapackloader.common.cards.CardRule;
 import mctmods.resourcedatapackloader.common.downed.ContentDowned;
 import mctmods.resourcedatapackloader.common.ownership.TeamDissolve;
 import mctmods.resourcedatapackloader.common.pack.definitions.games.TeamDef;
@@ -57,6 +60,8 @@ public final class ContentTeams {
     private static final Map<String, String> DECIDED = new LinkedHashMap<>();
     private static final Set<String> UNMADE = new HashSet<>();
     private static final int DECIDED_EVERY = 20;
+    private static final Map<String, Set<String>> ADOPTED = new LinkedHashMap<>();
+    private static boolean seeded;
     static final Map<String, TeamDef> BY_NAME = new LinkedHashMap<>();
 
     private ContentTeams() {}
@@ -67,6 +72,8 @@ public final class ContentTeams {
         CLAIMED.clear();
         DECIDED.clear();
         UNMADE.clear();
+        ADOPTED.clear();
+        seeded = false;
         ContentTeamsPicks.clear();
         Json.eachFile(PackManager.TEAMS, "team file", (key, contents) -> {
             TeamDef def = ContentParserGames.teamFile(key, contents);
@@ -199,11 +206,14 @@ public final class ContentTeams {
         Set<String> gone = ContentTeamsPicks.LEFT.get(def.name);
         if (gone != null) { gone.remove(member); }
         board.addPlayerToTeam(member, def.name);
+        ADOPTED.computeIfAbsent(def.name, name -> new HashSet<>()).add(member);
         EntityPlayerMP player = online(member);
         if (player == null) { return; }
+        if (held != null) { CardEvents.teamChanged(player, CardRule.TEAM_LEFT, held.getName()); }
         give(player, def);
         seated(member, def);
         tellLead(world, def, member);
+        CardEvents.teamChanged(player, CardRule.TEAM_JOINED, def.name);
     }
 
     static void seated(String member, TeamDef def) {
@@ -215,6 +225,11 @@ public final class ContentTeams {
     @Nullable private static EntityPlayerMP online(String member) {
         MinecraftServer server = net.minecraftforge.fml.common.FMLCommonHandler.instance().getMinecraftServerInstance();
         return server == null ? null : server.getPlayerList().getPlayerByUsername(member);
+    }
+
+    static void leftTeam(String member, String team) {
+        EntityPlayerMP player = online(member);
+        if (player != null) { CardEvents.teamChanged(player, CardRule.TEAM_LEFT, team); }
     }
 
     static void tellLead(World world, TeamDef def, String member) {
@@ -279,7 +294,7 @@ public final class ContentTeams {
         for (EntityPlayerMP player : server.getPlayerList().getPlayers()) {
             TeamDef def = defOf(player);
             if (def == null || def.spawnAt == null) { continue; }
-            mctmods.resourcedatapackloader.common.util.dimension.Travel.to(player, 0, def.spawnAt[0] + 0.5D, def.spawnAt[1], def.spawnAt[2] + 0.5D, player.rotationYaw, player.rotationPitch);
+            mctmods.resourcedatapackloader.common.util.dimension.Travel.to(player, def.spawnAt[0], def.spawnAt[1] + 0.5D, def.spawnAt[2], def.spawnAt[3] + 0.5D, player.rotationYaw, player.rotationPitch);
         }
     }
 
@@ -310,7 +325,7 @@ public final class ContentTeams {
     static void eachNonPlayer(MinecraftServer server, BiConsumer<WorldServer, Entity> action) {
         for (WorldServer world : server.worlds) {
             for (Entity one : world.loadedEntityList) {
-                if (!(one instanceof EntityPlayer) && !one.isDead) { action.accept(world, one); }
+                if (!(one instanceof EntityPlayer) && !one.isDead && !ContentBoards.piece(one)) { action.accept(world, one); }
             }
         }
     }
@@ -448,6 +463,7 @@ public final class ContentTeams {
         board.removePlayerFromTeam(player.getName(), held);
         TeamDef def = BY_NAME.get(held.getName());
         if (def != null) { ContentTeamsPicks.stoodDown(def, player.getName()); }
+        CardEvents.teamChanged(player, CardRule.TEAM_LEFT, held.getName());
         return true;
     }
 
@@ -456,9 +472,10 @@ public final class ContentTeams {
         MinecraftServer server = event.world.getMinecraftServer();
         if (server == null) { return; }
         if (event.world.getTotalWorldTime() % DECIDED_EVERY == 0) { decided(server, event.world); }
+        if (event.world.getTotalWorldTime() % DECIDED_EVERY == 0) { adopt(event.world); }
         if (event.world.getTotalWorldTime() % STAND_IN_EVERY != 0) { return; }
         for (TeamDef def : BY_NAME.values()) {
-            if (def.standsIn() && def.scoreboard) { standIn(server, (net.minecraft.world.WorldServer) event.world, def, false); }
+            if (def.standsIn() && def.scoreboard) { standIn(server, def, false); }
         }
     }
 
@@ -480,13 +497,41 @@ public final class ContentTeams {
     }
 
     public static void standInsNow(MinecraftServer server) {
-        net.minecraft.world.WorldServer world = server.getWorld(0);
         for (TeamDef def : BY_NAME.values()) {
-            if (def.standsIn() && def.scoreboard) { standIn(server, world, def, true); }
+            if (def.standsIn() && def.scoreboard) { standIn(server, def, true); }
         }
     }
 
-    private static void standIn(MinecraftServer server, net.minecraft.world.WorldServer world, TeamDef def, boolean now) {
+    private static void adopt(World world) {
+        boolean seeding = !seeded;
+        seeded = true;
+        for (TeamDef def : BY_NAME.values()) {
+            ScorePlayerTeam team = def.adoptsOutside && def.scoreboard ? world.getScoreboard().getTeam(def.name) : null;
+            if (team == null) { continue; }
+            Set<String> held = new HashSet<>(team.getMembershipCollection());
+            Set<String> known = ADOPTED.computeIfAbsent(def.name, name -> new HashSet<>());
+            known.retainAll(held);
+            for (String member : held) {
+                if (known.contains(member)) { continue; }
+                if (seeding || entityMember(member)) {
+                    known.add(member);
+                    continue;
+                }
+                EntityPlayerMP player = online(member);
+                if (player == null) { continue; }
+                known.add(member);
+                ContentLog.LOGGER.info("{} joined {} outside RDPL, so it gets what joining gives", member, def.displayName);
+                give(player, def);
+                seated(member, def);
+                tellLead(world, def, member);
+            }
+        }
+    }
+
+    private static void standIn(MinecraftServer server, TeamDef def, boolean now) {
+        int[] at = def.standInAt;
+        net.minecraft.world.WorldServer world = at == null ? null : net.minecraftforge.common.DimensionManager.getWorld(at[0]);
+        if (world == null) { return; }
         boolean manned = false;
         for (EntityPlayerMP player : server.getPlayerList().getPlayers()) {
             if (onTeam(player.world, player.getName(), def)) { manned = true; break; }
@@ -503,16 +548,15 @@ public final class ContentTeams {
             return;
         }
         if (!standing.isEmpty() || ContentScoring.standInWaits() && !now) { return; }
-        int[] at = def.standInAt;
-        if (at == null || !world.isBlockLoaded(new net.minecraft.util.math.BlockPos(at[0], at[1], at[2]))) { return; }
-        Entity made = Spawns.placed(world, id, at[0] + 0.5D, at[1], at[2] + 0.5D, 0.0F, 0.0F, true);
+        if (!world.isBlockLoaded(new net.minecraft.util.math.BlockPos(at[1], at[2], at[3]))) { return; }
+        Entity made = Spawns.placed(world, id, at[1] + 0.5D, at[2], at[3] + 0.5D, 0.0F, 0.0F, true);
         if (made == null) {
             ContentLog.LOGGER.errorOnce(UNMADE, def.name, "Team {} names {} as its stand-in, which nothing registers, so the side has none; this is said once", def.name, def.standIn);
             return;
         }
         world.spawnEntity(made);
         join(world, made.getCachedUniqueIdString(), def);
-        ContentLog.LOGGER.info("No player stands on {}, so a {} stands in at {}, {}, {}", def.displayName, def.standIn, at[0], at[1], at[2]);
+        ContentLog.LOGGER.info("No player stands on {}, so a {} stands in at {}, {}, {}", def.displayName, def.standIn, at[1], at[2], at[3]);
     }
 
     public static List<TeamDef> claiming(String entityId) {

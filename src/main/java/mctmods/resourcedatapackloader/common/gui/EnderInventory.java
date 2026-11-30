@@ -22,12 +22,12 @@ public class EnderInventory extends StackListInventory {
     private final boolean custom;
     @Nullable private final TileEntityPackContainer at;
 
-    public EnderInventory(World world, UUID owner, int rows, int columns, ITextComponent title, boolean custom, @Nullable TileEntityPackContainer at) {
-        this(world.isRemote ? null : EnderStore.get(world), owner, rows, columns, title, custom, at);
+    public EnderInventory(World world, UUID owner, int rows, int columns, ITextComponent title, boolean custom, @Nullable TileEntityPackContainer at, @Nullable ContainerDef def) {
+        this(world, world.isRemote ? null : EnderStore.get(world), owner, rows, columns, title, custom, at, def);
     }
 
-    private EnderInventory(@Nullable EnderStore store, UUID owner, int rows, int columns, ITextComponent title, boolean custom, @Nullable TileEntityPackContainer at) {
-        super(store == null ? NonNullList.withSize(STORE, ItemStack.EMPTY) : store.items(owner));
+    private EnderInventory(World world, @Nullable EnderStore store, UUID owner, int rows, int columns, ITextComponent title, boolean custom, @Nullable TileEntityPackContainer at, @Nullable ContainerDef def) {
+        super(store == null ? NonNullList.withSize(STORE, ItemStack.EMPTY) : store.swept(owner, world), def);
         this.store = store;
         this.owner = owner;
         this.rows = Math.max(1, rows);

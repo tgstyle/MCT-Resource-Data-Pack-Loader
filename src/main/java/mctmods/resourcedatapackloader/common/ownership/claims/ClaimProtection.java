@@ -1,5 +1,6 @@
 package mctmods.resourcedatapackloader.common.ownership.claims;
 
+import mctmods.resourcedatapackloader.common.items.RocketCargo;
 import mctmods.resourcedatapackloader.common.util.ItemUseGate;
 import mctmods.resourcedatapackloader.common.util.world.PlacePositions;
 
@@ -32,7 +33,7 @@ public final class ClaimProtection {
 
     @SubscribeEvent public static void onAttack(AttackEntityEvent event) {
         Entity target = event.getTarget();
-        ItemUseGate.cancel(event, ClaimSettings.protectBreak() && (target instanceof EntityHanging || target instanceof EntityArmorStand) && refuse(event.getEntityPlayer(), target.getPosition()));
+        ItemUseGate.cancel(event, ClaimSettings.protectBreak() && (target instanceof EntityHanging || target instanceof EntityArmorStand || RocketCargo.def(target) != null) && refuse(event.getEntityPlayer(), target.getPosition()));
     }
 
     @SubscribeEvent public static void onPlace(BlockEvent.EntityPlaceEvent event) {
@@ -82,9 +83,13 @@ public final class ClaimProtection {
     }
 
     private static void useEntity(PlayerInteractEvent event, EntityPlayer player, Entity target) {
-        boolean holds = target instanceof EntityItemFrame || target instanceof EntityArmorStand || target instanceof EntityMinecartContainer;
+        boolean holds = target instanceof EntityItemFrame || target instanceof EntityArmorStand || target instanceof EntityMinecartContainer || RocketCargo.def(target) != null;
         ItemUseGate.cancel(event, ClaimSettings.protectUse() && holds && refuse(player, target.getPosition()));
     }
+
+    public static boolean refusesStorage(EntityPlayer player, Entity target) { return ClaimSettings.protectStorageMobs() && refuse(player, target.getPosition()); }
+
+    public static boolean refusesPlacing(EntityPlayer player, BlockPos pos) { return !ClaimSettings.placeOpen() && refuse(player, pos); }
 
     private static boolean refuse(EntityPlayer player, BlockPos pos) {
         if (ClaimGuard.passes(player, player.world, pos)) { return false; }

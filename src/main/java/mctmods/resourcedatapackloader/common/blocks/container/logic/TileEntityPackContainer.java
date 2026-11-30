@@ -14,6 +14,7 @@ import javax.annotation.Nullable;
 import net.minecraft.block.state.IBlockState;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.entity.player.InventoryPlayer;
+import net.minecraft.init.SoundEvents;
 import net.minecraft.inventory.Container;
 import net.minecraft.inventory.IInventory;
 import net.minecraft.inventory.InventoryHelper;
@@ -26,6 +27,8 @@ import net.minecraft.util.EnumFacing;
 import net.minecraft.util.ITickable;
 import net.minecraft.util.NonNullList;
 import net.minecraft.util.ResourceLocation;
+import net.minecraft.util.SoundCategory;
+import net.minecraft.util.SoundEvent;
 import net.minecraft.util.math.BlockPos;
 import net.minecraftforge.common.capabilities.Capability;
 import net.minecraftforge.common.util.Constants;
@@ -38,6 +41,7 @@ public class TileEntityPackContainer extends TileEntityLockableLoot implements I
     private static final String COLUMNS = "RdplColumns";
     private static final String NAMED = "RdplNamed";
     private static final String FACING = "RdplFacing";
+    private static final String OPENS_TO = "RdplOpensTo";
     private static final String CUSTOM_NAME = "CustomName";
     private static final String OWNER = "RdplOwner";
     private NonNullList<ItemStack> items = NonNullList.withSize(27, ItemStack.EMPTY);
@@ -46,6 +50,7 @@ public class TileEntityPackContainer extends TileEntityLockableLoot implements I
     private String named = "";
     private int watchers;
     private EnumFacing facing = EnumFacing.SOUTH;
+    @Nullable private EnumFacing opensTo;
     private float lid;
     private float lidBefore;
     private boolean creative;
@@ -72,6 +77,8 @@ public class TileEntityPackContainer extends TileEntityLockableLoot implements I
         return state != null && state.getBlock() instanceof ContentContainerBlock ? ((ContentContainerBlock) state.getBlock()).container() : null;
     }
 
+    @Nullable public ContainerDef containerDef() { return def(); }
+
     @Override public int getSizeInventory() { return items.size(); }
 
     @Override public boolean isEmpty() { return StackLists.empty(items, items.size()); }
@@ -84,7 +91,7 @@ public class TileEntityPackContainer extends TileEntityLockableLoot implements I
 
     @Override public boolean isItemValidForSlot(int index, @Nonnull ItemStack stack) {
         ContainerDef def = def();
-        return def == null || !def.ender && (!def.keepContents || ContainerPack.storable(stack));
+        return def == null || (!def.ender && (!def.keepContents || ContainerPack.storable(stack)) && def.allows(stack));
     }
 
     @Override @Nonnull public String getName() {
@@ -101,7 +108,7 @@ public class TileEntityPackContainer extends TileEntityLockableLoot implements I
 
     @Nullable public EnderInventory ender(EntityPlayer opening) {
         ContainerDef def = def();
-        return def == null || !def.ender ? null : new EnderInventory(world, opening.getUniqueID(), def.rows, def.columns, getDisplayName(), hasCustomName(), this);
+        return def == null || !def.ender ? null : new EnderInventory(world, opening.getUniqueID(), def.rows, def.columns, getDisplayName(), hasCustomName(), this, def);
     }
 
     public void own(UUID placer) {
@@ -114,7 +121,7 @@ public class TileEntityPackContainer extends TileEntityLockableLoot implements I
     @Nullable private EnderInventory pipes() {
         if (pipes != null || owner == null || world == null || world.isRemote) { return pipes; }
         ContainerDef def = def();
-        if (def != null && def.ender && def.enderAutomation) { pipes = new EnderInventory(world, owner, def.rows, def.columns, getDisplayName(), hasCustomName(), null); }
+        if (def != null && def.ender && def.enderAutomation) { pipes = new EnderInventory(world, owner, def.rows, def.columns, getDisplayName(), hasCustomName(), null, def); }
         return pipes;
     }
 
@@ -168,6 +175,7 @@ public class TileEntityPackContainer extends TileEntityLockableLoot implements I
         readSize(tag);
         named = tag.getString(NAMED);
         facing = EnumFacing.byHorizontalIndex(tag.getInteger(FACING));
+        opensTo = tag.hasKey(OPENS_TO, Constants.NBT.TAG_BYTE) ? EnumFacing.byIndex(tag.getByte(OPENS_TO)) : null;
         customName = tag.hasKey(CUSTOM_NAME, Constants.NBT.TAG_STRING) ? tag.getString(CUSTOM_NAME) : null;
     }
 
@@ -175,6 +183,7 @@ public class TileEntityPackContainer extends TileEntityLockableLoot implements I
         writeSize(tag);
         tag.setString(NAMED, named);
         tag.setInteger(FACING, facing.getHorizontalIndex());
+        if (opensTo != null) { tag.setByte(OPENS_TO, (byte) opensTo.getIndex()); }
         if (hasCustomName()) { tag.setString(CUSTOM_NAME, customName); }
     }
 
@@ -192,12 +201,14 @@ public class TileEntityPackContainer extends TileEntityLockableLoot implements I
         if (player.isSpectator()) { return; }
         watchers = Math.max(0, watchers) + 1;
         tell();
+        if (watchers == 1 && shulker()) { sound(SoundEvents.BLOCK_SHULKER_BOX_OPEN); }
     }
 
     @Override public void closeInventory(@Nonnull EntityPlayer player) {
         if (player.isSpectator()) { return; }
         watchers = Math.max(0, watchers - 1);
         tell();
+        if (watchers == 0 && shulker()) { sound(SoundEvents.BLOCK_SHULKER_BOX_CLOSE); }
     }
 
     private void tell() {
@@ -206,12 +217,11 @@ public class TileEntityPackContainer extends TileEntityLockableLoot implements I
         world.notifyNeighborsOfStateChange(pos, getBlockType(), false);
     }
 
-    private void sound(boolean opening) {
-        ContainerDef def = def();
-        if (world == null || world.isRemote || def == null || !def.chestModel) { return; }
-        world.playSound(null, pos, opening ? net.minecraft.init.SoundEvents.BLOCK_CHEST_OPEN : net.minecraft.init.SoundEvents.BLOCK_CHEST_CLOSE,
-                net.minecraft.util.SoundCategory.BLOCKS, 0.5F, world.rand.nextFloat() * 0.1F + 0.9F);
-    }
+    private void sound(SoundEvent event) { if (world != null && !world.isRemote) { world.playSound(null, pos, event, SoundCategory.BLOCKS, 0.5F, world.rand.nextFloat() * 0.1F + 0.9F); } }
+
+    private boolean chest() { ContainerDef def = def(); return def != null && def.chestModel; }
+
+    private boolean shulker() { ContainerDef def = def(); return def != null && def.shulkerModel; }
 
     @Override public boolean receiveClientEvent(int id, int value) {
         if (id != 1) { return super.receiveClientEvent(id, value); }
@@ -222,10 +232,10 @@ public class TileEntityPackContainer extends TileEntityLockableLoot implements I
     @Override public void update() {
         if (owner != null && !world.isRemote) { signal(); }
         lidBefore = lid;
-        if (watchers > 0 && lid == 0.0F) { sound(true); }
+        if (watchers > 0 && lid == 0.0F && chest()) { sound(SoundEvents.BLOCK_CHEST_OPEN); }
         if (watchers == 0 && lid > 0.0F || watchers > 0 && lid < 1.0F) {
             lid = net.minecraft.util.math.MathHelper.clamp(lid + (watchers > 0 ? 0.1F : -0.1F), 0.0F, 1.0F);
-            if (lid < 0.5F && lidBefore >= 0.5F && watchers == 0) { sound(false); }
+            if (lid < 0.5F && lidBefore >= 0.5F && watchers == 0 && chest()) { sound(SoundEvents.BLOCK_CHEST_CLOSE); }
         }
     }
 
@@ -292,9 +302,15 @@ public class TileEntityPackContainer extends TileEntityLockableLoot implements I
         PouchInventory.load(stack, items);
     }
 
-    @Nonnull public EnumFacing facing() { return facing; }
+    @Nonnull public EnumFacing facing() {
+        if (!shulker()) { return facing; }
+        return opensTo == null ? EnumFacing.UP : opensTo;
+    }
 
-    public void face(@Nonnull EnumFacing turned) { facing = turned.getAxis().isHorizontal() ? turned : EnumFacing.SOUTH; }
+    public void face(@Nonnull EnumFacing turned) {
+        if (shulker()) { opensTo = turned; }
+        else { facing = turned.getAxis().isHorizontal() ? turned : EnumFacing.SOUTH; }
+    }
 
     @Override public boolean isUsableByPlayer(@Nonnull EntityPlayer player) {
         if (world == null || world.getTileEntity(pos) != this) { return false; }

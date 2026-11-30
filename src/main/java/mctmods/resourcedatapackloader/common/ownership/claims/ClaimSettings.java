@@ -40,6 +40,8 @@ public final class ClaimSettings {
 
     public enum FakePlayerBlocks { SOURCE, NONE }
 
+    public enum GriefingAt { MOB, BLOCK, EITHER }
+
     public enum Entities { KEEP, REMOVE }
 
     public enum FtbPolicy { INDEPENDENT, YIELD, EXCLUSIVE }
@@ -82,10 +84,16 @@ public final class ClaimSettings {
         private boolean protectUse;
         private boolean protectExplosions;
         private boolean protectMobGriefing;
+        private GriefingAt mobGriefingAt;
+        private boolean mobGriefingOwners;
         private boolean protectFluids;
         private boolean protectPistons;
         private boolean protectFire;
+        private boolean protectGrowth;
+        private boolean protectMobSpawning;
+        private boolean gateSpawners;
         private boolean protectPvp;
+        private boolean protectStorageMobs;
         private BlockSelection useBlocks;
         private BlockSelection useExceptions;
         private boolean message;
@@ -176,13 +184,25 @@ public final class ClaimSettings {
 
     public static boolean protectMobGriefing() { return view.protectMobGriefing; }
 
+    public static GriefingAt mobGriefingAt() { return view.mobGriefingAt; }
+
+    public static boolean mobGriefingOwners() { return view.mobGriefingOwners; }
+
     public static boolean fluidsOpen() { return !view.protectFluids; }
 
     public static boolean protectPistons() { return view.protectPistons; }
 
     public static boolean protectFire() { return view.protectFire; }
 
+    public static boolean protectGrowth() { return view.protectGrowth; }
+
+    public static boolean protectMobSpawning() { return view.protectMobSpawning; }
+
+    public static boolean gateSpawners() { return view.gateSpawners; }
+
     public static boolean protectPvp() { return view.protectPvp; }
+
+    public static boolean protectStorageMobs() { return view.protectStorageMobs; }
 
     public static boolean useProtects(Block block) {
         View held = view;
@@ -241,7 +261,7 @@ public final class ClaimSettings {
         built.minDistance = ContentControl.ranged(GROUP, "minDistance", set.minDistance, 0, RADIUS_MOST);
         built.spawnRadius = ContentControl.ranged(GROUP, "spawnRadius", set.spawnRadius, 0, RADIUS_MOST);
         built.dimensions = new HashSet<>();
-        for (int dimension : ContentControl.numbers(GROUP, "dimensions", set.dimensions)) { built.dimensions.add(dimension); }
+        for (int dimension : ContentControl.dimensions(GROUP, "dimensions", set.dimensions)) { built.dimensions.add(dimension); }
         built.dimensionsAreBlacklist = ContentControl.flag(GROUP, "dimensionsAreBlacklist", set.dimensionsAreBlacklist);
         built.orphanAccess = ContentControl.choice(GROUP, "orphanAccess", set.orphanAccess, Orphan.LOCKED);
         built.fakePlayers = ContentControl.choice(GROUP, "fakePlayers", set.fakePlayers, FakePlayers.DENY);
@@ -251,10 +271,16 @@ public final class ClaimSettings {
         built.protectUse = ContentControl.flag(GROUP, "protectUse", set.protectUse);
         built.protectExplosions = ContentControl.flag(GROUP, "protectExplosions", set.protectExplosions);
         built.protectMobGriefing = ContentControl.flag(GROUP, "protectMobGriefing", set.protectMobGriefing);
+        built.mobGriefingAt = ContentControl.choice(GROUP, "mobGriefingAt", "mob", GriefingAt.MOB);
+        built.mobGriefingOwners = ContentControl.flag(GROUP, "mobGriefingOwners", false);
         built.protectFluids = ContentControl.flag(GROUP, "protectFluids", set.protectFluids);
         built.protectPistons = ContentControl.flag(GROUP, "protectPistons", set.protectPistons);
         built.protectFire = ContentControl.flag(GROUP, "protectFire", set.protectFire);
+        built.protectGrowth = ContentControl.flag(GROUP, "protectGrowth", false);
+        built.protectMobSpawning = ContentControl.flag(GROUP, "protectMobSpawning", false);
+        built.gateSpawners = ContentControl.flag(GROUP, "gateSpawners", false);
         built.protectPvp = ContentControl.flag(GROUP, "protectPvp", set.protectPvp);
+        built.protectStorageMobs = ContentControl.flag(GROUP, "protectStorageMobs", false);
         built.useBlocks = new BlockSelection(GROUP, "protects", ContentControl.list(GROUP, "useBlocks", set.useBlocks), key);
         built.useExceptions = new BlockSelection(GROUP, "excepts", ContentControl.list(GROUP, "useExceptions", set.useExceptions), key);
         built.message = ContentControl.flag(GROUP, "message", set.message);

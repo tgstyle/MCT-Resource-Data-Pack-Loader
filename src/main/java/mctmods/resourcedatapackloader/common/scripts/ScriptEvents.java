@@ -29,12 +29,14 @@ public final class ScriptEvents {
     static final String ENTITY = "entity";
     static final String PLAYER = "player";
     static final String POS = "pos";
+    static final String ITEM = "item";
     static final String STATE = "state";
     static final String FROM = "from";
     static final String TO = "to";
     static final String ATTACKER = "attacker";
     static final String DAMAGE_TYPE = "damageType";
     static final String DROPS = "drops";
+    static final String RAID = "raid";
 
     private ScriptEvents() {}
 
@@ -42,6 +44,13 @@ public final class ScriptEvents {
         Map<String, Object> bindings = new HashMap<>();
         bindings.put(RDPL, new RdplApi(world, player));
         return bindings;
+    }
+
+    static void complete(Map<String, Object> bindings, BlockPos pos, @Nullable Entity entity, ItemStack item, @Nullable EntityPlayer player) {
+        bindings.putIfAbsent(POS, pos);
+        bindings.putIfAbsent(ENTITY, entity);
+        bindings.putIfAbsent(ITEM, item);
+        bindings.putIfAbsent(PLAYER, entity instanceof EntityPlayer ? entity : player);
     }
 
     public static void load() {
@@ -71,10 +80,11 @@ public final class ScriptEvents {
         int dimension = world.provider.getDimension();
         boolean cancelled = false;
         boolean disable = ScriptEventDef.disablesOnError(kind);
+        boolean cancels = ScriptEventDef.cancellable(kind);
         for (ScriptEventDef entry : entries) {
             if (!entry.due(world.getTotalWorldTime())) { continue; }
-            if (!entry.filter.matches(world, pos, dimension, state, entity, item)) { continue; }
-            if (ScriptEngine.CANCEL.equals(ScriptEngine.run(entry.script, bindings, disable))) { cancelled = true; }
+            if (!entry.filter.matches(world, pos, dimension, state, entity, item) || !entry.filter.matchesRaid(bindings.get(RAID)) || !entry.filter.named(bindings)) { continue; }
+            if (ScriptEngine.CANCEL.equals(ScriptEngine.run(entry.script, bindings, disable)) && cancels) { cancelled = true; }
         }
         return cancelled;
     }

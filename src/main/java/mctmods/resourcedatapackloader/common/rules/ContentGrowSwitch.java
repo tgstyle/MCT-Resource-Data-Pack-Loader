@@ -35,7 +35,7 @@ import mctmods.resourcedatapackloader.core.util.SideUtils;
 import net.minecraftforge.fml.common.gameevent.TickEvent;
 
 public final class ContentGrowSwitch {
-    private static final List<String> KEYS = Arrays.asList("crops", "saplings", "animals", "breeding");
+    private static final List<String> KEYS = Arrays.asList("crops", "saplings", "animals", "breeding", "mushrooms", "grass");
     private static final String GROWTH = "growth";
     private static final String BY_BLOCK = "byBlock";
     private static final String TOOLTIP = "tooltip";
@@ -129,7 +129,7 @@ public final class ContentGrowSwitch {
 
     @Nullable public static GrowSwitchDef parse(String owner, @Nullable JsonElement element) {
         if (element == null) { return null; }
-        JsonObject json = Json.object(owner, "growth", element, "an object of crops, saplings, animals, breeding, byBlock, tooltip, waiver, water and sneak keys");
+        JsonObject json = Json.object(owner, "growth", element, "an object of crops, saplings, animals, breeding, mushrooms, grass, byBlock, tooltip, waiver, water and sneak keys");
         if (json == null) { return null; }
         float[] scales = GrowSwitchDef.filled(1.0F);
         List<GrowSwitchDef.Match> matches = new ArrayList<>();
@@ -200,9 +200,11 @@ public final class ContentGrowSwitch {
         return fraction <= 0.0F ? whole : whole + (rand.nextFloat() < fraction ? 1 : 0);
     }
 
-    public static boolean skips(World world, BlockPos pos, Block block, Random rand) {
+    public static boolean skips(World world, BlockPos pos, Block block, Random rand) { return skips(world, pos, block, GrowSwitchDef.SAPLINGS, rand); }
+
+    public static boolean skips(World world, BlockPos pos, Block block, int kind, Random rand) {
         if (draining || world.isRemote) { return false; }
-        return rollQueued(world, pos, block, GrowSwitchDef.SAPLINGS, rand) <= 0;
+        return rollQueued(world, pos, block, kind, rand) <= 0;
     }
 
     private static int rollQueued(World world, BlockPos pos, Block block, int kind, Random rand) {

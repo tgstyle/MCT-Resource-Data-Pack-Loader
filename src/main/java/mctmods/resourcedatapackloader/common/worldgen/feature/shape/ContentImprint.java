@@ -60,14 +60,19 @@ public final class ContentImprint implements IContentShape {
 
     public static int backZ(Rotation rotation, BlockPos span) { return rotation == Rotation.CLOCKWISE_180 || rotation == Rotation.COUNTERCLOCKWISE_90 ? span.getZ() - 1 : 0; }
 
-    public static void place(World world, Template template, int cornerX, int cornerZ, int y, Rotation turn, Random random, StructureBoundingBox box, @Nullable ITemplateProcessor first, @Nullable ITemplateProcessor filter) {
+    public enum Mobs { PLACE, SKIP, ONLY }
+
+    public static void place(World world, Template template, int cornerX, int cornerZ, int y, Rotation turn, Random random, StructureBoundingBox box, @Nullable ITemplateProcessor first, @Nullable ITemplateProcessor filter) { place(world, template, cornerX, cornerZ, y, turn, random, box, first, filter, Mobs.PLACE); }
+
+    public static void place(World world, Template template, int cornerX, int cornerZ, int y, Rotation turn, Random random, StructureBoundingBox box, @Nullable ITemplateProcessor first, @Nullable ITemplateProcessor filter, Mobs mobs) {
         BlockPos span = template.transformedSize(turn);
         PlacementSettings settings = new PlacementSettings();
         settings.setRotation(turn);
         settings.setRandom(random);
         settings.setBoundingBox(box);
+        settings.setIgnoreEntities(mobs == Mobs.SKIP);
         BlockPos placeAt = new BlockPos(cornerX + backX(turn, span), y, cornerZ + backZ(turn, span));
-        ITemplateProcessor base = first != null ? first : new BlockRotationProcessor(placeAt, settings);
+        ITemplateProcessor base = mobs == Mobs.ONLY ? (holder, at, info) -> null : first != null ? first : new BlockRotationProcessor(placeAt, settings);
         template.addBlocksToWorld(world, placeAt, TemplateFilters.chain(base, filter), settings, BlockFlags.UPDATE_CLIENTS);
     }
 

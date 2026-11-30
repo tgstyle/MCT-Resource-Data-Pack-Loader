@@ -30,7 +30,7 @@ public final class AnvilWorkGoal extends EntityAIBase {
     }
 
     @Override public boolean shouldExecute() {
-        if (mob.ticksExisted % LOOK_EVERY != 0) { return false; }
+        if (mob.ticksExisted % LOOK_EVERY != 0 || !MobGriefing.allowed(mob)) { return false; }
         work = ContentAnvils.affordable(mob, ContentMobExperience.level(mob));
         if (work == null) { return false; }
         anvil = nearestAnvil();
@@ -41,12 +41,12 @@ public final class AnvilWorkGoal extends EntityAIBase {
         BlockPos feet = new BlockPos(mob);
         List<BlockPos> anvils = new ArrayList<>();
         for (BlockPos.MutableBlockPos at : BlockPos.getAllInBoxMutable(feet.add(-REACH, -RISE, -REACH), feet.add(REACH, RISE, REACH))) {
-            if (mob.world.getBlockState(at).getBlock() == Blocks.ANVIL) { anvils.add(at.toImmutable()); }
+            if (mob.world.getBlockState(at).getBlock() == Blocks.ANVIL && MobGriefing.allowed(mob, at)) { anvils.add(at.toImmutable()); }
         }
         return Walking.nearest(anvils, at -> at.distanceSq(feet), Double.MAX_VALUE);
     }
 
-    @Override public boolean shouldContinueExecuting() { return anvil != null && walked < GIVE_UP && mob.world.getBlockState(anvil).getBlock() == Blocks.ANVIL; }
+    @Override public boolean shouldContinueExecuting() { return anvil != null && walked < GIVE_UP && mob.world.getBlockState(anvil).getBlock() == Blocks.ANVIL && MobGriefing.allowed(mob, anvil); }
 
     @Override public void startExecuting() {
         walked = 0;

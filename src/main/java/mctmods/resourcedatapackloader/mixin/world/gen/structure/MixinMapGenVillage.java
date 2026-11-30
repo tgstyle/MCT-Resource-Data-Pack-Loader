@@ -55,7 +55,9 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
     @Unique private void rdpl$grow(StructureStart grown) {
         if (world == null) { return; }
         boolean grid = CityGrid.alone();
-        if (CityLayout.lay(grown, world, rand) || grid) {
+        boolean drawn = CityLayout.lay(grown, world, rand);
+        boolean laid = CityLayout.laid();
+        if (drawn || grid) {
             if (grid) { CityGrid.avenues(grown, world, rand); }
             CityGrowth.backRows(grown, rand);
         }
@@ -75,7 +77,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
         BeardRoadsTunnels.standOff(world, grown);
         BeardSite.standOff(world, grown);
         grown.updateBoundingBox();
-        rdpl$sizeUp(grown, grid);
+        rdpl$sizeUp(grown, grid || laid);
     }
 
     @Unique private static void rdpl$sizeUp(StructureStart grown, boolean grid) {

@@ -1,6 +1,5 @@
 package mctmods.resourcedatapackloader.common.command.custom;
 
-import mctmods.resourcedatapackloader.common.pack.definitions.scripts.ScriptRef;
 import mctmods.resourcedatapackloader.common.util.entity.Functions;
 
 import java.util.Collections;
@@ -17,48 +16,46 @@ import net.minecraft.server.MinecraftServer;
 import net.minecraft.util.math.BlockPos;
 
 final class PackCommand extends CommandBase {
+    private static final int GONE = 5;
     private final String name;
-    private final int permission;
-    private final List<CommandArg> args;
-    @Nullable private final String runs;
-    @Nullable private final ScriptRef script;
-    private final String usage;
 
-    PackCommand(String name, int permission, List<CommandArg> args, @Nullable String runs, @Nullable ScriptRef script) {
-        this.name = name;
-        this.permission = permission;
-        this.args = args;
-        this.runs = runs;
-        this.script = script;
-        StringBuilder text = new StringBuilder("/").append(name);
-        for (CommandArg arg : args) { text.append(arg.optional ? " [" : " <").append(arg.name).append(arg.optional ? "]" : ">"); }
-        this.usage = text.toString();
-    }
+    PackCommand(String name) { this.name = name; }
+
+    @Nullable private CommandDef def() { return PackCommands.def(name); }
 
     @Override @Nonnull public String getName() { return name; }
 
-    @Override @Nonnull public String getUsage(@Nonnull ICommandSender sender) { return usage; }
+    @Override @Nonnull public String getUsage(@Nonnull ICommandSender sender) {
+        CommandDef def = def();
+        return def == null ? "/" + name : def.usage;
+    }
 
-    @Override public int getRequiredPermissionLevel() { return permission; }
+    @Override public int getRequiredPermissionLevel() {
+        CommandDef def = def();
+        return def == null ? GONE : def.permission;
+    }
 
     @Override public boolean checkPermission(@Nonnull MinecraftServer server, @Nonnull ICommandSender sender) {
-        return permission == 0 || sender.canUseCommand(permission, name);
+        CommandDef def = def();
+        return def != null && (def.permission == 0 || sender.canUseCommand(def.permission, name));
     }
 
     @Override public void execute(@Nonnull MinecraftServer server, @Nonnull ICommandSender sender, @Nonnull String[] given) throws CommandException {
+        CommandDef def = def();
+        if (def == null) { throw new CommandException("The command /" + name + " is no longer defined by any pack"); }
         int required = 0;
-        for (CommandArg arg : args) {
+        for (CommandArg arg : def.args) {
             if (!arg.optional) { required++; }
         }
-        boolean open = !args.isEmpty() && args.get(args.size() - 1).text();
-        if (given.length < required || !open && given.length > args.size()) { throw new WrongUsageException(usage); }
+        boolean open = !def.args.isEmpty() && def.args.get(def.args.size() - 1).text();
+        if (given.length < required || !open && given.length > def.args.size()) { throw new WrongUsageException(def.usage); }
         Map<String, String> values = new LinkedHashMap<>();
-        for (int i = 0; i < args.size(); i++) {
-            CommandArg arg = args.get(i);
-            values.put(arg.name, arg.value(server, sender, given, i, usage, runs == null));
+        for (int i = 0; i < def.args.size(); i++) {
+            CommandArg arg = def.args.get(i);
+            values.put(arg.name, arg.value(server, sender, given, i, def.usage, def.runs == null));
         }
-        if (runs != null) { Functions.runWith(sender, runs, "The command /" + name, values); }
-        else { CommandScript.run(server, sender, name, script, args, values); }
+        if (def.runs != null) { Functions.runWith(sender, def.runs, "The command /" + name, values); }
+        else { CommandScript.run(server, sender, name, def.script, def.args, values); }
     }
 
     @Override @Nonnull public List<String> getTabCompletions(@Nonnull MinecraftServer server, @Nonnull ICommandSender sender, @Nonnull String[] given, @Nullable BlockPos target) {
@@ -72,9 +69,7 @@ final class PackCommand extends CommandBase {
     }
 
     @Nullable private CommandArg at(int index) {
-        if (index < 0 || args.isEmpty()) { return null; }
-        CommandArg last = args.get(args.size() - 1);
-        if (index < args.size()) { return args.get(index); }
-        return last.text() ? last : null;
+        CommandDef def = def();
+        return def == null ? null : def.at(index);
     }
 }

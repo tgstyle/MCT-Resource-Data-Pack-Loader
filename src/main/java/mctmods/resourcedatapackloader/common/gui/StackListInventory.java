@@ -1,8 +1,10 @@
 package mctmods.resourcedatapackloader.common.gui;
 
+import mctmods.resourcedatapackloader.common.pack.definitions.containers.ContainerDef;
 import mctmods.resourcedatapackloader.common.util.StackLists;
 
 import javax.annotation.Nonnull;
+import javax.annotation.Nullable;
 import net.minecraft.inventory.IInventory;
 import net.minecraft.inventory.ItemStackHelper;
 import net.minecraft.item.ItemStack;
@@ -10,8 +12,14 @@ import net.minecraft.util.NonNullList;
 
 abstract class StackListInventory implements IInventory {
     protected final NonNullList<ItemStack> items;
+    @Nullable protected final ContainerDef def;
 
-    protected StackListInventory(NonNullList<ItemStack> items) { this.items = items; }
+    protected StackListInventory(NonNullList<ItemStack> items, @Nullable ContainerDef def) {
+        this.items = items;
+        this.def = def;
+    }
+
+    @Nullable public ContainerDef def() { return def; }
 
     private boolean inRange(int slot) { return slot >= 0 && slot < getSizeInventory(); }
 
@@ -37,7 +45,7 @@ abstract class StackListInventory implements IInventory {
 
     @Override public int getInventoryStackLimit() { return 64; }
 
-    @Override public boolean isItemValidForSlot(int slot, @Nonnull ItemStack stack) { return ContainerPack.storable(stack); }
+    @Override public boolean isItemValidForSlot(int slot, @Nonnull ItemStack stack) { return ContainerPack.storable(stack, def); }
 
     @Override public int getField(int id) { return 0; }
 

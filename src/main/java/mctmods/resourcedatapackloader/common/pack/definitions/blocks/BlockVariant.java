@@ -20,8 +20,10 @@ public final class BlockVariant {
     @Nullable public final PortalDef portal;
     public final List<DropDef> drops;
     public final boolean hidden;
+    @Nullable public final ContactDamageDef contactDamage;
+    @Nullable public final List<AmbientParticleDef> particles;
 
-    public BlockVariant(String name, int meta, EnumRarity rarity, int maxSize, List<String> oreDict, float hardness, float resistance, int harvestLevel, int light, @Nullable PortalDef portal, List<DropDef> drops, boolean hidden) {
+    public BlockVariant(String name, int meta, EnumRarity rarity, int maxSize, List<String> oreDict, float hardness, float resistance, int harvestLevel, int light, @Nullable PortalDef portal, List<DropDef> drops, boolean hidden, @Nullable ContactDamageDef contactDamage, @Nullable List<AmbientParticleDef> particles) {
         this.name = name;
         this.meta = meta;
         this.rarity = rarity;
@@ -34,7 +36,9 @@ public final class BlockVariant {
         this.portal = portal;
         this.drops = drops;
         this.hidden = hidden;
+        this.contactDamage = contactDamage;
+        this.particles = particles;
     }
 
-    public static BlockVariant placeholder(String name, int meta) { return new BlockVariant(name, meta, EnumRarity.COMMON, 64, Collections.emptyList(), 1.0F, 5.0F, 0, 0, null, Collections.emptyList(), true); }
+    public static BlockVariant placeholder(String name, int meta) { return new BlockVariant(name, meta, EnumRarity.COMMON, 64, Collections.emptyList(), 1.0F, 5.0F, 0, 0, null, Collections.emptyList(), true, null, null); }
 }

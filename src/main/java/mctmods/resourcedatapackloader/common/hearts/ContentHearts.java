@@ -1,10 +1,13 @@
 package mctmods.resourcedatapackloader.common.hearts;
 
+import mctmods.resourcedatapackloader.common.cards.CardEvents;
 import mctmods.resourcedatapackloader.common.diet.ContentDiet;
+import mctmods.resourcedatapackloader.common.gates.GateStorage;
 import mctmods.resourcedatapackloader.common.pack.definitions.entities.HeartReward;
 import mctmods.resourcedatapackloader.common.pack.definitions.entities.HeartsDef;
 import mctmods.resourcedatapackloader.common.pack.loading.ContentRegistry;
 import mctmods.resourcedatapackloader.common.pack.loading.PackManager;
+import mctmods.resourcedatapackloader.common.util.LastWins;
 import mctmods.resourcedatapackloader.common.util.NbtStrings;
 import mctmods.resourcedatapackloader.common.util.PlayerLogout;
 import mctmods.resourcedatapackloader.common.util.entity.PlayerPersisted;
@@ -59,6 +62,7 @@ public final class ContentHearts {
     public static final int[] DEFAULT_COLORS = {0xE8C33A, 0x3AA8E8, 0x5FD35F, 0xB05FE8};
     private static final String SECTION = "rdplHearts";
     private static final String NAME = "RDPL hearts";
+    private static final String ROUNDS = "rdpl:heartrounds";
     private static final UUID ID = UUID.nameUUIDFromBytes("rdpl:hearts".getBytes(StandardCharsets.UTF_8));
     private static final int POLL = 100;
     private static final String CHAT = "chat";
@@ -69,6 +73,7 @@ public final class ContentHearts {
     @Nullable private static Float cap;
     private static float floor = 0.5F;
     private static boolean keep = true;
+    private static boolean keepRound = true;
     private static boolean debt;
     private static boolean kills;
     private static boolean scale;
@@ -90,6 +95,7 @@ public final class ContentHearts {
         cap = null;
         floor = 0.5F;
         keep = true;
+        keepRound = true;
         debt = false;
         kills = false;
         scale = false;
@@ -123,6 +129,7 @@ public final class ContentHearts {
         take("cap", key, def.cap, value -> cap = value);
         take("floor", key, def.floor, value -> floor = value);
         take("keepOnDeath", key, def.keepOnDeath, value -> keep = value);
+        take("keepOnRound", key, def.keepOnRound, value -> keepRound = value);
         take("floorDebt", key, def.floorDebt, value -> debt = value);
         take("floorKills", key, def.floorKills, value -> kills = value);
         take("lossHealth", key, def.lossHealth, value -> scale = "scale".equals(value));
@@ -144,14 +151,9 @@ public final class ContentHearts {
     }
 
     private static <T> void take(String name, ResourceLocation key, @Nullable T value, Consumer<T> set) {
-        if (value != null && first(name, key)) { set.accept(value); }
-    }
-
-    private static boolean first(String name, ResourceLocation file) {
-        ResourceLocation had = OWNERS.putIfAbsent(name, file);
-        if (had == null) { return true; }
-        ContentLog.LOGGER.error("Hearts file {} gives {}, but {} already did, so the first one is kept", file, name, had);
-        return false;
+        if (value == null) { return; }
+        LastWins.claim(OWNERS, "Hearts setting", name, key);
+        set.accept(value);
     }
 
     public static int[] colors() { return colors.clone(); }
@@ -160,13 +162,41 @@ public final class ContentHearts {
         for (EntityPlayerMP player : server.getPlayerList().getPlayers()) { sync(player); }
     }
 
+    public static void forgetAll(MinecraftServer server) {
+        if (keepRound) { return; }
+        int count = GateStorage.tallyGlobally(server.getWorld(0), ROUNDS);
+        for (EntityPlayerMP player : server.getPlayerList().getPlayers()) {
+            forget(player);
+            apply(player, true);
+            GateStorage.noteFor(player, ROUNDS, count);
+        }
+    }
+
+    public static void reset(EntityPlayerMP player) {
+        forget(player);
+        apply(player, true);
+    }
+
+    private static void forgetMissed(EntityPlayerMP player) {
+        MinecraftServer server = player.getServer();
+        if (server == null) { return; }
+        int count = GateStorage.countGlobally(server.getWorld(0), ROUNDS);
+        if (count <= 0 || GateStorage.notedFor(player, ROUNDS) >= count) { return; }
+        GateStorage.noteFor(player, ROUNDS, count);
+        forget(player);
+    }
+
     private static void sync(EntityPlayerMP player) {
         catchUp(player);
         apply(player, REWARDS.stream().noneMatch(r -> r.whileMet));
         RDPLNetwork.sendHeartColors(player);
     }
 
-    @SubscribeEvent public static void onLogin(PlayerEvent.PlayerLoggedInEvent event) { if (event.player instanceof EntityPlayerMP) { sync((EntityPlayerMP) event.player); } }
+    @SubscribeEvent public static void onLogin(PlayerEvent.PlayerLoggedInEvent event) {
+        if (!(event.player instanceof EntityPlayerMP)) { return; }
+        forgetMissed((EntityPlayerMP) event.player);
+        sync((EntityPlayerMP) event.player);
+    }
 
     @SubscribeEvent public static void onClone(net.minecraftforge.event.entity.player.PlayerEvent.Clone event) {
         EntityPlayer next = event.getEntityPlayer();
@@ -292,7 +322,7 @@ public final class ContentHearts {
                     else { met.remove(reward.key); }
                     break;
             }
-            if (absent && reached && !reward.invert && !reward.whileMet) { award(player, reward); }
+            if (absent && reached && !reward.invert && !reward.whileMet && !reward.refused(player)) { award(player, reward); }
         }
     }
 
@@ -320,11 +350,22 @@ public final class ContentHearts {
             && hearts(player) - reward.hearts < floor;
     }
 
+    public static boolean grantById(EntityPlayerMP player, String id) {
+        for (HeartReward reward : REWARDS) {
+            if (!reward.whileMet && (reward.id.equals(id) || reward.key.equals(id))) { return give(player, reward); }
+        }
+        return false;
+    }
+
     private static void grant(EntityPlayerMP player, HeartReward reward) {
+        if (reward.trigger == HeartReward.Trigger.CONDITION || !reward.refused(player)) { give(player, reward); }
+    }
+
+    private static boolean give(EntityPlayerMP player, HeartReward reward) {
         boolean fatal = fatal(player, reward);
         if (!reward.whileMet && !award(player, reward)) {
             if (fatal) { player.onKillCommand(); }
-            return;
+            return false;
         }
         apply(player, true);
         if (!reward.message.isEmpty()) { player.sendStatusMessage(new TextComponentString(Lang.tr(player, reward.message)), !CHAT.equals(style)); }
@@ -334,10 +375,12 @@ public final class ContentHearts {
         if (heard != null) { player.world.playSound(null, player.posX, player.posY, player.posZ, heard, SoundCategory.PLAYERS, 1.0F, 1.0F); }
         EnumParticleTypes shown = shownName.isEmpty() ? null : EnumParticleTypes.getByName(shownName);
         if (shown != null) { ((WorldServer) player.world).spawnParticle(shown, player.posX, player.posY + 1.0D, player.posZ, 8, 0.4D, 0.5D, 0.4D, 0.0D); }
+        CardEvents.heartsChanged(player, reward.id, reward.loss);
         if (fatal) { player.onKillCommand(); }
+        return true;
     }
 
-    private static double hearts(EntityPlayer player) {
+    public static double hearts(EntityPlayer player) {
         NBTTagCompound section = PlayerPersisted.read(player, SECTION);
         Set<String> met = MET.get(player.getUniqueID());
         double earned = start;

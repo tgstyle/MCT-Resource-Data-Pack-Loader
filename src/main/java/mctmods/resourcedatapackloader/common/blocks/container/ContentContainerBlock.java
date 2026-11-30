@@ -5,11 +5,13 @@ import mctmods.resourcedatapackloader.common.blocks.BlockVariants;
 import mctmods.resourcedatapackloader.common.blocks.ContentBlock;
 import mctmods.resourcedatapackloader.common.blocks.ContentSetup;
 import mctmods.resourcedatapackloader.common.blocks.container.logic.TileEntityPackContainer;
+import mctmods.resourcedatapackloader.common.containers.ContainerLinks;
 import mctmods.resourcedatapackloader.common.containers.ContentContainerUpgrades;
 import mctmods.resourcedatapackloader.common.gui.PackGuiHandler;
 import mctmods.resourcedatapackloader.common.gui.PouchInventory;
 import mctmods.resourcedatapackloader.common.pack.definitions.blocks.BlockDef;
 import mctmods.resourcedatapackloader.common.pack.definitions.containers.ContainerDef;
+import mctmods.resourcedatapackloader.common.scripts.ScriptEventHandlers;
 import mctmods.resourcedatapackloader.core.util.text.Lang;
 import mctmods.resourcedatapackloader.common.util.world.BlockFlags;
 
@@ -20,6 +22,7 @@ import net.minecraft.block.state.IBlockState;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.inventory.Container;
 import net.minecraft.inventory.InventoryHelper;
+import net.minecraft.item.Item;
 import net.minecraft.item.ItemStack;
 import net.minecraft.tileentity.TileEntity;
 import net.minecraft.util.EnumFacing;
@@ -74,6 +77,7 @@ import net.minecraftforge.common.util.FakePlayer;
         if (world.isRemote) { return true; }
         TileEntity tile = world.getTileEntity(pos);
         if (!(tile instanceof TileEntityPackContainer)) { return false; }
+        ScriptEventHandlers.containerOpen(player, pos, String.valueOf(getRegistryName()));
         player.openGui(ResourceDataPackLoader.INSTANCE, PackGuiHandler.CONTAINER, world, pos.getX(), pos.getY(), pos.getZ());
         return true;
     }
@@ -85,9 +89,18 @@ import net.minecraftforge.common.util.FakePlayer;
         ((TileEntityPackContainer) tile).unloot();
         ((TileEntityPackContainer) tile).restore(stack);
         if (held().ender && placer instanceof EntityPlayer && !(placer instanceof FakePlayer)) { ((TileEntityPackContainer) tile).own(placer.getUniqueID()); }
-        ((TileEntityPackContainer) tile).face(placer.getHorizontalFacing().getOpposite());
+        if (!held().shulkerModel) { ((TileEntityPackContainer) tile).face(placer.getHorizontalFacing().getOpposite()); }
         if (stack.hasDisplayName()) { ((TileEntityPackContainer) tile).setCustomName(stack.getDisplayName()); }
         tile.markDirty();
+        world.notifyBlockUpdate(pos, state, state, BlockFlags.UPDATE_ALL);
+    }
+
+    public void placedOn(@Nonnull World world, @Nonnull BlockPos pos, @Nonnull EnumFacing side) {
+        TileEntity tile = world.getTileEntity(pos);
+        if (!held().shulkerModel || !(tile instanceof TileEntityPackContainer)) { return; }
+        ((TileEntityPackContainer) tile).face(side);
+        tile.markDirty();
+        IBlockState state = world.getBlockState(pos);
         world.notifyBlockUpdate(pos, state, state, BlockFlags.UPDATE_ALL);
     }
 
@@ -100,25 +113,33 @@ import net.minecraftforge.common.util.FakePlayer;
     @Override public void breakBlock(@Nonnull World world, @Nonnull BlockPos pos, @Nonnull IBlockState state) {
         TileEntity tile = world.getTileEntity(pos);
         if (tile instanceof TileEntityPackContainer && ContentContainerUpgrades.dropsAllowed()) {
-            if (held().keepContents) { spawnAsEntity(world, pos, ((TileEntityPackContainer) tile).kept(new ItemStack(this, 1, damageDropped(state)), held())); }
+            if (held().keepContents) { spawnAsEntity(world, pos, ((TileEntityPackContainer) tile).kept(ContainerLinks.dropFor(this, damageDropped(state)), held())); }
             else { InventoryHelper.dropInventoryItems(world, pos, (TileEntityPackContainer) tile); }
         }
         super.breakBlock(world, pos, state);
     }
 
-    @Override public void getDrops(@Nonnull NonNullList<ItemStack> drops, @Nonnull IBlockAccess world, @Nonnull BlockPos pos, @Nonnull IBlockState state, int fortune) { if (!held().keepContents) { super.getDrops(drops, world, pos, state, fortune); } }
+    @Override public void getDrops(@Nonnull NonNullList<ItemStack> drops, @Nonnull IBlockAccess world, @Nonnull BlockPos pos, @Nonnull IBlockState state, int fortune) {
+        if (held().keepContents) { return; }
+        ItemStack back = ContainerLinks.dropFor(this, damageDropped(state));
+        if (back.getItem() != Item.getItemFromBlock(this)) {
+            drops.add(back);
+            return;
+        }
+        super.getDrops(drops, world, pos, state, fortune);
+    }
 
     @Override public boolean canSilkHarvest(@Nonnull World world, @Nonnull BlockPos pos, @Nonnull IBlockState state, @Nonnull EntityPlayer player) { return !held().keepContents && super.canSilkHarvest(world, pos, state, player); }
 
-    @Override @Nonnull public net.minecraft.util.EnumBlockRenderType getRenderType(@Nonnull IBlockState state) { return held().chestModel ? net.minecraft.util.EnumBlockRenderType.ENTITYBLOCK_ANIMATED : super.getRenderType(state); }
+    @Override @Nonnull public net.minecraft.util.EnumBlockRenderType getRenderType(@Nonnull IBlockState state) { return held().drawn() ? net.minecraft.util.EnumBlockRenderType.ENTITYBLOCK_ANIMATED : super.getRenderType(state); }
 
-    @Override public boolean isOpaqueCube(@Nonnull IBlockState state) { return !held().chestModel && super.isOpaqueCube(state); }
+    @Override public boolean isOpaqueCube(@Nonnull IBlockState state) { return !held().drawn() && super.isOpaqueCube(state); }
 
-    @Override public boolean isFullCube(@Nonnull IBlockState state) { return !held().chestModel && super.isFullCube(state); }
+    @Override public boolean isFullCube(@Nonnull IBlockState state) { return !held().drawn() && super.isFullCube(state); }
 
-    @Override public int getLightOpacity(@Nonnull IBlockState state) { return held().chestModel ? 0 : super.getLightOpacity(state); }
+    @Override public int getLightOpacity(@Nonnull IBlockState state) { return held().drawn() ? 0 : super.getLightOpacity(state); }
 
-    @Override public boolean getUseNeighborBrightness(@Nonnull IBlockState state) { return held().chestModel || super.getUseNeighborBrightness(state); }
+    @Override public boolean getUseNeighborBrightness(@Nonnull IBlockState state) { return held().drawn() || super.getUseNeighborBrightness(state); }
 
     @Override public boolean hasComparatorInputOverride(@Nonnull IBlockState state) { return true; }
 

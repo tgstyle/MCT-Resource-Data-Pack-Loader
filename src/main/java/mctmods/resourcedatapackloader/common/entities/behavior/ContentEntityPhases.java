@@ -4,7 +4,9 @@ import mctmods.resourcedatapackloader.common.pack.definitions.entities.BossBarDe
 import mctmods.resourcedatapackloader.common.pack.definitions.entities.EntityVariantDef;
 import mctmods.resourcedatapackloader.common.pack.definitions.entities.PhaseDef;
 import mctmods.resourcedatapackloader.common.util.ContentAttributes;
+import mctmods.resourcedatapackloader.common.scripts.ScriptEventHandlers;
 import mctmods.resourcedatapackloader.common.util.entity.AiTasks;
+import mctmods.resourcedatapackloader.common.util.entity.Functions;
 import mctmods.resourcedatapackloader.core.util.ContentLog;
 
 import java.nio.charset.StandardCharsets;
@@ -56,7 +58,8 @@ public final class ContentEntityPhases {
         float fraction = MobStats.health(living);
         int target = -1;
         for (int i = 0; i < def.phases.size(); i++) {
-            if (fraction < def.phases.get(i).below) { target = i; }
+            PhaseDef phase = def.phases.get(i);
+            if (fraction < phase.below && (phase.when == null || !phase.when.failsForMob(living))) { target = i; }
         }
         int was = state.current;
         if (target == was) { return; }
@@ -66,6 +69,13 @@ public final class ContentEntityPhases {
         state.current = target;
         if (bar(living, def) != shown) { ContentEntityBars.drop(id); }
         if (ContentLog.LOGGER.debugEnabled()) { report(living, def, target, was); }
+        announce(living, def, was, target);
+    }
+
+    private static void announce(EntityLiving living, EntityVariantDef def, int was, int target) {
+        if (was >= 0 && !def.phases.get(was).leaveRuns.isEmpty()) { Functions.runAs(living, def.phases.get(was).leaveRuns, "Leaving phase " + (was + 1) + " of " + def.registryName); }
+        if (target >= 0 && !def.phases.get(target).runs.isEmpty()) { Functions.runAs(living, def.phases.get(target).runs, "Entering phase " + (target + 1) + " of " + def.registryName); }
+        ScriptEventHandlers.entityPhase(living, was + 1, target + 1);
     }
 
     public static void sweep(MinecraftServer server) {

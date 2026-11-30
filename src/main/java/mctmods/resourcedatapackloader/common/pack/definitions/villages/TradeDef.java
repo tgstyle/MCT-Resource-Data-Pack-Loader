@@ -18,9 +18,15 @@ public final class TradeDef {
     public final List<String> requires;
     public final String advancement;
     public final Standing standing;
+    public final List<String> dimensions;
+    public final List<String> environments;
+    public final List<String> seasons;
     @Nullable public final PriceScaleDef scale;
 
-    public TradeDef(ResourceLocation key, String profession, String career, int level, TradeStackDef buy, TradeStackDef buySecondary, TradeStackDef sell, int maxUses, List<String> requires, String advancement, Standing standing, @Nullable PriceScaleDef scale) {
+    public TradeDef(ResourceLocation key, String profession, String career, int level, TradeStackDef buy, TradeStackDef buySecondary, TradeStackDef sell, int maxUses, List<String> requires, String advancement, Standing standing, List<String> dimensions, List<String> environments, List<String> seasons, @Nullable PriceScaleDef scale) {
+        this.dimensions = dimensions;
+        this.environments = environments;
+        this.seasons = seasons;
         this.key = key;
         this.profession = profession;
         this.career = career;
@@ -35,5 +41,5 @@ public final class TradeDef {
         this.scale = scale;
     }
 
-    public boolean gated() { return !advancement.isEmpty() || standing.any() || scale != null; }
+    public boolean gated() { return !advancement.isEmpty() || standing.any() || !dimensions.isEmpty() || !environments.isEmpty() || !seasons.isEmpty() || scale != null; }
 }

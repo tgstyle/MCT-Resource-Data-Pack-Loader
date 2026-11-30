@@ -45,12 +45,14 @@ public final class TeamDef {
     @Nullable public final int[] standInAt;
     @Nullable public final int[] spawnAt;
     @Nullable public final DownDef down;
+    public final boolean adoptsOutside;
 
     public TeamDef(String name, String displayName, TextFormatting color, String prefix, String suffix,
                    boolean friendlyFire, boolean mobFriendlyFire, boolean seeFriendlyInvisibles, Team.EnumVisible nameTags,
                    Team.EnumVisible deathMessages, Team.CollisionRule collision,
                    List<String> entities, List<String> players, int[] spawnBox, boolean joinable,
-                   String lead, String leadOn, String leadIs, String leadSays, String leadRuns, boolean balance, boolean scoreboard, int picks, List<String> picksFrom, List<ItemGiveDef> gives, String standIn, @Nullable int[] standInAt, @Nullable int[] spawnAt, @Nullable DownDef down) {
+                   String lead, String leadOn, String leadIs, String leadSays, String leadRuns, boolean balance, boolean scoreboard, int picks, List<String> picksFrom, List<ItemGiveDef> gives, String standIn, @Nullable int[] standInAt, @Nullable int[] spawnAt, @Nullable DownDef down, boolean adoptsOutside) {
+        this.adoptsOutside = adoptsOutside;
         this.name = name;
         this.displayName = displayName;
         this.color = color;

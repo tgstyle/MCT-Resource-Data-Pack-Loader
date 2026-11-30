@@ -30,6 +30,14 @@ public final class RaidStorage extends WorldSavedData {
         return null;
     }
 
+    public List<ActiveRaid> active() {
+        List<ActiveRaid> live = new ArrayList<>();
+        for (ActiveRaid raid : raids) {
+            if (!raid.stopped()) { live.add(raid); }
+        }
+        return live;
+    }
+
     @Nullable public ActiveRaid near(BlockPos center, int within) { return first(raid -> raid.center().distanceSq(center) <= (double) within * within); }
 
     @Nullable public ActiveRaid ownerRaid(int handle) {

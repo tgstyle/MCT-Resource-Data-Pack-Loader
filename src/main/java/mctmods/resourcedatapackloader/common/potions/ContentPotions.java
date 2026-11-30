@@ -2,16 +2,16 @@ package mctmods.resourcedatapackloader.common.potions;
 
 import mctmods.resourcedatapackloader.ResourceDataPackLoader;
 import mctmods.resourcedatapackloader.common.items.ContentPotionItem;
-import mctmods.resourcedatapackloader.common.pack.definitions.effects.BrewingDef;
 import mctmods.resourcedatapackloader.common.pack.definitions.effects.PotionDef;
 import mctmods.resourcedatapackloader.common.pack.definitions.effects.PotionEffectDef;
 import mctmods.resourcedatapackloader.common.pack.definitions.effects.PotionTypeDef;
 import mctmods.resourcedatapackloader.common.pack.definitions.items.AttributeDef;
+import mctmods.resourcedatapackloader.common.pack.definitions.items.ItemDef;
 import mctmods.resourcedatapackloader.common.pack.loading.ContentOwners;
 import mctmods.resourcedatapackloader.common.pack.loading.ContentRegistry;
 import mctmods.resourcedatapackloader.common.pack.loading.PackManager;
+import mctmods.resourcedatapackloader.common.pack.loading.Registered;
 import mctmods.resourcedatapackloader.common.pack.loading.parsers.ContentParser;
-import mctmods.resourcedatapackloader.common.stacks.ContentStacks;
 import mctmods.resourcedatapackloader.common.types.ContentTypes;
 import mctmods.resourcedatapackloader.common.util.entity.PotionEffects;
 import mctmods.resourcedatapackloader.core.config.Config;
@@ -29,30 +29,31 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import javax.annotation.Nullable;
+import net.minecraft.init.Items;
 import net.minecraft.item.Item;
-import net.minecraft.item.ItemStack;
-import net.minecraft.item.crafting.Ingredient;
+import net.minecraft.item.ItemPotion;
 import net.minecraft.potion.Potion;
 import net.minecraft.potion.PotionEffect;
 import net.minecraft.potion.PotionHelper;
 import net.minecraft.potion.PotionType;
 import net.minecraft.util.ResourceLocation;
-import net.minecraftforge.common.brewing.BrewingRecipeRegistry;
 import net.minecraftforge.event.RegistryEvent;
 import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
 import net.minecraftforge.fml.common.registry.ForgeRegistries;
 
 public final class ContentPotions {
-    private static final List<String> POTION_KEYS = Collections.unmodifiableList(Arrays.asList("attributes", "name", "badEffect", "beneficial", "color", "icon", "iconTexture", "instant", "effectiveness", "requires"));
+    private static final List<String> POTION_KEYS = Collections.unmodifiableList(Arrays.asList("attributes", "name", "badEffect", "beneficial", "color", "icon", "iconTexture", "instant", "effectiveness", "requires", "tickDamage", "breakSpeed", "jump", "blocksSprint", "noAI"));
     private static final List<String> ATTRIBUTE_KEYS = Collections.unmodifiableList(Arrays.asList("uuid", "attribute", "amount", "operation"));
+    private static final List<String> TICK_DAMAGE_KEYS = Collections.unmodifiableList(Arrays.asList("amount", "perAmplifier", "every", "halvesPerAmplifier", "damageType", "fireImmuneMultiplier", "ignoresHurtTime"));
+    private static final float MOST_DAMAGE = 1000.0F;
+    private static final float MOST_TICKS = 72000.0F;
+    private static final float MOST_MULTIPLIER = 100.0F;
+    private static final float MOST_SCALE = 16.0F;
     private static final List<String> ICON_KEYS = Collections.unmodifiableList(Arrays.asList("x", "y"));
     private static final List<String> TYPE_KEYS = Collections.unmodifiableList(Arrays.asList("baseName", "effects", "requires"));
     private static final List<String> EFFECT_KEYS = Collections.unmodifiableList(Arrays.asList("potion", "duration", "amplifier", "ambient", "showParticles"));
-    private static final List<String> BREWING_FILE_KEYS = Collections.singletonList("brewing");
-    private static final List<String> BREWING_KEYS = Collections.unmodifiableList(Arrays.asList("from", "to", "ingredient", "input", "output", "requires"));
     private static final Map<ResourceLocation, PotionDef> POTIONS = new LinkedHashMap<>();
     private static final Map<ResourceLocation, PotionTypeDef> TYPES = new LinkedHashMap<>();
-    private static final List<BrewingDef> BREWING = new ArrayList<>();
     private static boolean loaded;
 
     private ContentPotions() {}
@@ -67,18 +68,12 @@ public final class ContentPotions {
         Json.eachObject(PackManager.POTION_TYPES, "potion type file", (key, json) -> {
             if (!ContentOwners.reserved(key)) { readType(key, json); }
         });
-        if (Config.content.brewing) {
-            Json.eachObject(PackManager.BREWING, "brewing file", (key, json) -> {
-                if (!ContentOwners.reserved(key)) { readBrewing(key, json); }
-            });
-        }
         Summary.loaded("potions", POTIONS.size(), "potion effect(s) from packs");
         Summary.loaded("potion_types", TYPES.size(), "potion type(s) from packs");
-        Summary.loaded("brewing", BREWING.size(), "brewing recipe(s) from packs");
         return wanted();
     }
 
-    public static boolean wanted() { return !POTIONS.isEmpty() || !TYPES.isEmpty() || !BREWING.isEmpty(); }
+    public static boolean wanted() { return !POTIONS.isEmpty() || !TYPES.isEmpty(); }
 
     private static void readPotion(ResourceLocation key, JsonObject json) {
         Json.unknownKeys(json, "the top level", POTION_KEYS);
@@ -109,7 +104,26 @@ public final class ContentPotions {
                 Json.getBoolean(json, "instant", false),
                 Json.getFloat(json, "effectiveness", 0.5F),
                 Collections.unmodifiableList(attributes),
-                strings(json, "requires")));
+                strings(json, "requires"),
+                tickDamage(key, json),
+                Json.ranged(json, "breakSpeed", 1.0F, 0.0F, MOST_SCALE, key),
+                Json.ranged(json, "jump", 1.0F, 0.0F, MOST_SCALE, key),
+                Json.getBoolean(json, "blocksSprint", false),
+                Json.getBoolean(json, "noAI", false)));
+    }
+
+    @Nullable private static PotionDef.TickDamage tickDamage(ResourceLocation key, JsonObject json) {
+        if (!json.has("tickDamage")) { return null; }
+        JsonObject tick = Json.getJsonObject(json, "tickDamage", new JsonObject());
+        Json.unknownKeys(tick, "tickDamage", TICK_DAMAGE_KEYS);
+        return new PotionDef.TickDamage(
+                Json.ranged(tick, "amount", 1.0F, 0.0F, MOST_DAMAGE, key),
+                Json.ranged(tick, "perAmplifier", 0.0F, 0.0F, MOST_DAMAGE, key),
+                (int) Json.ranged(tick, "every", 20.0F, 1.0F, MOST_TICKS, key),
+                Json.getBoolean(tick, "halvesPerAmplifier", false),
+                Json.getString(tick, "damageType", "magic"),
+                Json.ranged(tick, "fireImmuneMultiplier", 1.0F, 0.0F, MOST_MULTIPLIER, key),
+                Json.getBoolean(tick, "ignoresHurtTime", false));
     }
 
     private static void readType(ResourceLocation key, JsonObject json) {
@@ -128,29 +142,6 @@ public final class ContentPotions {
                 strings(json, "requires")));
     }
 
-    private static void readBrewing(ResourceLocation key, JsonObject json) {
-        Json.unknownKeys(json, "the top level", BREWING_FILE_KEYS);
-        for (JsonObject entry : Json.objectsOrSkip(Json.getJsonArray(json, "brewing"), "A brewing recipe in {} is not an object, skipping it", key)) {
-            Json.unknownKeys(entry, "brewing", BREWING_KEYS);
-            BrewingDef def = new BrewingDef(key,
-                    Json.getString(entry, "from", ""),
-                    Json.getString(entry, "to", ""),
-                    Json.getString(entry, "ingredient", ""),
-                    Json.getString(entry, "input", ""),
-                    Json.getString(entry, "output", ""),
-                    strings(entry, "requires"));
-            if (def.ingredient.isEmpty()) {
-                ContentLog.LOGGER.error("A brewing recipe in {} has no ingredient, skipping it", key);
-                continue;
-            }
-            if (!def.isMix() && (def.input.isEmpty() || def.output.isEmpty())) {
-                ContentLog.LOGGER.error("A brewing recipe in {} needs either from and to, or input and output, skipping it", key);
-                continue;
-            }
-            BREWING.add(def);
-        }
-    }
-
     @SubscribeEvent public static void registerPotions(RegistryEvent.Register<Potion> event) {
         int count = 0;
         for (PotionDef def : POTIONS.values()) {
@@ -159,7 +150,11 @@ public final class ContentPotions {
                 ContentLog.LOGGER.debug("Potion {} is already registered, leaving it alone", def.registryName);
                 continue;
             }
-            ContentOwners.as(def.registryName.getNamespace(), () -> event.getRegistry().register(new ContentPotion(def)));
+            ContentOwners.as(def.registryName.getNamespace(), () -> {
+                ContentPotion potion = new ContentPotion(def);
+                event.getRegistry().register(potion);
+                PotionBehaviors.add(potion);
+            });
             count++;
         }
         if (count > 0) { Summary.info("content_potions", "Registered " + count + " potion effect(s) from packs"); }
@@ -198,43 +193,38 @@ public final class ContentPotions {
 
     public static void registerContainers() {
         int count = 0;
-        for (Map.Entry<ResourceLocation, Item> entry : ContentRegistry.registeredItems()) {
+        for (Registered<Item, ItemDef> entry : ContentRegistry.definedItems()) {
             if (!(entry.getValue() instanceof ContentPotionItem)) { continue; }
-            PotionHelper.addContainer((ContentPotionItem) entry.getValue());
+            ContentPotionItem bottle = (ContentPotionItem) entry.getValue();
+            PotionHelper.addContainer(bottle);
             count++;
+            count += conversions(entry.getKey(), bottle, entry.def);
         }
         if (count > 0) { Summary.info("content_potion_containers", "Registered " + count + " potion container item(s) from packs"); }
     }
 
-    public static void applyBrewing() {
+    private static int conversions(ResourceLocation key, ItemPotion bottle, ItemDef def) {
+        ItemPotion splash = container(key, "splash", def.splash);
+        ItemPotion lingering = container(key, "lingering", def.lingering);
         int count = 0;
-        for (BrewingDef def : BREWING) {
-            if (!ContentRegistry.available(def.requires, def.key)) { continue; }
-            ItemStack ingredient = ContentStacks.parse(def.key, def.ingredient, 1);
-            if (ingredient.isEmpty()) { continue; }
-            if (def.isMix()) {
-                PotionType from = type(def.key, def.from);
-                PotionType to = type(def.key, def.to);
-                if (from == null || to == null) { continue; }
-                PotionHelper.addMix(from, Ingredient.fromStacks(ingredient), to);
-                count++;
-                continue;
-            }
-            ItemStack input = ContentStacks.parse(def.key, def.input, 1);
-            ItemStack output = ContentStacks.parse(def.key, def.output, 1);
-            if (input.isEmpty() || output.isEmpty()) { continue; }
-            BrewingRecipeRegistry.addRecipe(input, ingredient, output);
+        if (splash != null) {
+            PotionHelper.addContainerRecipe(bottle, Items.GUNPOWDER, splash);
             count++;
         }
-        if (count > 0) { Summary.info("content_brewing", "Added " + count + " brewing recipe(s) from packs"); }
+        if (lingering != null && splash == null) { ContentLog.LOGGER.error("Item {} sets lingering without splash, which the lingering form is brewed from, skipping lingering", key); }
+        else if (lingering != null) {
+            PotionHelper.addContainerRecipe(splash, Items.DRAGON_BREATH, lingering);
+            count++;
+        }
+        return count;
     }
 
-    @Nullable private static PotionType type(ResourceLocation key, String name) {
-        ResourceLocation location = new ResourceLocation(name);
-        if (!ForgeRegistries.POTION_TYPES.containsKey(location)) {
-            ContentLog.LOGGER.error("Brewing recipe in {} names potion type '{}', which is not registered, skipping it", key, name);
-            return null;
-        }
-        return ForgeRegistries.POTION_TYPES.getValue(location);
+    @Nullable private static ItemPotion container(ResourceLocation key, String what, String name) {
+        if (name.isEmpty()) { return null; }
+        Item item = ForgeRegistries.ITEMS.getValue(new ResourceLocation(name));
+        if (item instanceof ItemPotion) { return (ItemPotion) item; }
+        ContentLog.LOGGER.error("Item {} names {} '{}', which is not a registered potion item, skipping it", key, what, name);
+        return null;
     }
+
 }

@@ -85,7 +85,9 @@ public final class OrderItems {
         return ids;
     }
 
-    public static boolean wanted(OrderDef def, World world, BlockPos pos, IBlockState state) {
+    public static boolean wanted(WorkOrder order, World world, BlockPos pos, IBlockState state) { return matching(order.def, world, pos, state) && OrderClaims.allows(order, world, pos, state); }
+
+    private static boolean matching(OrderDef def, World world, BlockPos pos, IBlockState state) {
         Block block = state.getBlock();
         if (block.isAir(state, world, pos) || state.getMaterial().isLiquid() || state.getBlockHardness(world, pos) < 0.0F) { return false; }
         if (def.job == OrderDef.Job.FARM) {
@@ -128,7 +130,7 @@ public final class OrderItems {
 
     public static int fortune(EntityLiving mob) { return level(Enchantments.FORTUNE, mob.getHeldItemMainhand()); }
 
-    private static int level(@Nullable Enchantment enchantment, ItemStack tool) { return enchantment == null ? 0 : EnchantmentHelper.getEnchantmentLevel(enchantment, tool); }
+    public static int level(@Nullable Enchantment enchantment, ItemStack tool) { return enchantment == null ? 0 : EnchantmentHelper.getEnchantmentLevel(enchantment, tool); }
 
     public static int tier(ItemStack tool) {
         int tier = -1;

@@ -2,16 +2,21 @@ package mctmods.resourcedatapackloader.common.gates;
 
 import mctmods.resourcedatapackloader.common.blocks.portal.ContentPortalBlock;
 import mctmods.resourcedatapackloader.common.util.Nbts;
+import mctmods.resourcedatapackloader.common.util.entity.PlayerPersisted;
 import mctmods.resourcedatapackloader.common.util.world.Coords;
 import mctmods.resourcedatapackloader.common.util.world.SavedData;
 
+import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.TreeMap;
 import java.util.UUID;
 import javax.annotation.Nonnull;
 import javax.annotation.Nullable;
+import net.minecraft.entity.Entity;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.nbt.NBTTagList;
 import net.minecraft.util.math.BlockPos;
@@ -69,6 +74,36 @@ public final class PortalStorage extends WorldSavedData {
             data.markDirty();
         }
         return best;
+    }
+
+    public static List<BlockPos> ownedBy(World world, UUID owner) {
+        List<BlockPos> owned = new ArrayList<>();
+        String wanted = owner.toString();
+        for (Map.Entry<Long, String> stored : get(world).positions.entrySet()) {
+            if (wanted.equals(stored.getValue())) { owned.add(BlockPos.fromLong(stored.getKey())); }
+        }
+        return owned;
+    }
+
+    public static Map<Integer, BlockPos> remembered(Entity player) {
+        NBTTagCompound section = PlayerPersisted.read(player, ContentTeleporter.PORTALS);
+        Map<Integer, BlockPos> found = new TreeMap<>();
+        for (String key : section.getKeySet()) {
+            if (!key.matches("-?\\d+")) { continue; }
+            found.put(Integer.parseInt(key), BlockPos.fromLong(section.getLong(key)));
+        }
+        return found;
+    }
+
+    public static int forgetRemembered(Entity player, @Nullable Integer dimension) {
+        NBTTagCompound section = PlayerPersisted.section(player, ContentTeleporter.PORTALS);
+        int removed = 0;
+        for (String key : new ArrayList<>(section.getKeySet())) {
+            if (dimension != null && !String.valueOf(dimension).equals(key)) { continue; }
+            section.removeTag(key);
+            removed++;
+        }
+        return removed;
     }
 
     private static PortalStorage get(World world) {

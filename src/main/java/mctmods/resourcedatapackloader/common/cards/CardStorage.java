@@ -1,12 +1,15 @@
 package mctmods.resourcedatapackloader.common.cards;
 
+import mctmods.resourcedatapackloader.common.util.Nbts;
 import mctmods.resourcedatapackloader.common.util.entity.PlayerPersisted;
+import mctmods.resourcedatapackloader.common.util.entity.Standing;
 import mctmods.resourcedatapackloader.common.util.world.SavedData;
 
 import javax.annotation.Nonnull;
 import javax.annotation.Nullable;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.nbt.NBTTagCompound;
+import net.minecraft.scoreboard.ScorePlayerTeam;
 import net.minecraft.world.World;
 import net.minecraft.world.storage.MapStorage;
 import net.minecraft.world.storage.WorldSavedData;
@@ -16,7 +19,9 @@ public final class CardStorage extends WorldSavedData {
     private static final String NAME = "rdpl_cards";
     private static final String TAG = "rdplCards";
     private static final String KILLS = "rdplCardKills";
+    private static final String TEAMS = "rdplCardTeams";
     private NBTTagCompound fired = new NBTTagCompound();
+    private NBTTagCompound teams = new NBTTagCompound();
 
     public CardStorage(String name) { super(name); }
 
@@ -42,16 +47,47 @@ public final class CardStorage extends WorldSavedData {
         data.markDirty();
     }
 
+    static boolean firedForTeam(EntityPlayer player, String key) {
+        ScorePlayerTeam side = Standing.team(player);
+        if (side == null) { return firedFor(player, key); }
+        CardStorage data = get(player.world);
+        return data != null && data.teams.getCompoundTag(key).hasKey(side.getName());
+    }
+
+    static void stampTeam(EntityPlayer player, String key, long now) {
+        ScorePlayerTeam side = Standing.team(player);
+        if (side == null) {
+            stampFor(player, key, now);
+            return;
+        }
+        CardStorage data = get(player.world);
+        if (data == null) { return; }
+        Nbts.child(data.teams, key).setLong(side.getName(), now);
+        data.markDirty();
+    }
+
+    public static void clearWorld(World world) {
+        CardStorage data = get(world);
+        if (data == null) { return; }
+        data.fired = new NBTTagCompound();
+        data.teams = new NBTTagCompound();
+        data.markDirty();
+    }
+
     @Nullable private static CardStorage get(World world) {
         World overworld = DimensionManager.getWorld(0);
         MapStorage storage = overworld == null ? world.getMapStorage() : overworld.getMapStorage();
         return SavedData.of(storage, CardStorage.class, NAME, CardStorage::new);
     }
 
-    @Override public void readFromNBT(@Nonnull NBTTagCompound compound) { fired = compound.getCompoundTag(TAG); }
+    @Override public void readFromNBT(@Nonnull NBTTagCompound compound) {
+        fired = compound.getCompoundTag(TAG);
+        teams = compound.getCompoundTag(TEAMS);
+    }
 
     @Override @Nonnull public NBTTagCompound writeToNBT(@Nonnull NBTTagCompound compound) {
         compound.setTag(TAG, fired);
+        compound.setTag(TEAMS, teams);
         return compound;
     }
 }

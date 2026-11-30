@@ -4,6 +4,7 @@ import mctmods.resourcedatapackloader.common.pack.definitions.scripts.ScriptRef;
 import mctmods.resourcedatapackloader.common.scripts.ScriptEvents;
 import mctmods.resourcedatapackloader.common.scripts.ScriptSender;
 import mctmods.resourcedatapackloader.common.scripts.engine.ScriptEngine;
+import mctmods.resourcedatapackloader.core.util.text.Lang;
 
 import java.util.List;
 import java.util.Map;
@@ -23,6 +24,6 @@ final class CommandScript {
         Map<String, Object> bindings = ScriptEvents.bind(level, who.player());
         for (CommandArg arg : args) { bindings.put(arg.name, arg.typed(values.get(arg.name))); }
         bindings.put(ScriptEvents.SENDER, who);
-        if (ScriptEngine.failed(script, bindings)) { throw new CommandException("The command /" + name + " failed; the server log names the script"); }
+        if (ScriptEngine.failed(script, bindings)) { throw new CommandException(Lang.tr(sender, "rdpl.command.scriptfailed", name)); }
     }
 }

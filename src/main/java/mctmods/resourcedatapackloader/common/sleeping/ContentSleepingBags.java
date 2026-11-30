@@ -1,5 +1,6 @@
 package mctmods.resourcedatapackloader.common.sleeping;
 
+import mctmods.resourcedatapackloader.common.dimension.ContentDimensionRules;
 import mctmods.resourcedatapackloader.common.util.PlayerLogout;
 
 import net.minecraft.block.state.IBlockState;
@@ -28,6 +29,10 @@ public final class ContentSleepingBags {
         BlockPos target = clicked.up();
         IBlockState below = world.getBlockState(clicked);
         if (!world.getBlockState(target).getBlock().isReplaceable(world, target) || !below.isSideSolid(world, clicked, EnumFacing.UP)) { return EnumActionResult.PASS; }
+        if (ContentDimensionRules.sleepDenied(world.provider, player, target)) {
+            player.sendStatusMessage(new TextComponentTranslation("tile.bed.explode"), true);
+            return EnumActionResult.FAIL;
+        }
         EntityPlayer.SleepResult result = player.trySleep(target);
         if (result == EntityPlayer.SleepResult.OK) {
             SLEEPERS.put(player.getUniqueID(), target);

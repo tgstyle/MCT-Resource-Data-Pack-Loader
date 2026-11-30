@@ -1,5 +1,6 @@
 package mctmods.resourcedatapackloader.common.cards;
 
+import mctmods.resourcedatapackloader.common.board.ContentTurns;
 import mctmods.resourcedatapackloader.common.intro.ContentIntroPlay;
 import mctmods.resourcedatapackloader.common.stacks.ContentStacks;
 import mctmods.resourcedatapackloader.common.syncdata.DataReader;
@@ -18,6 +19,8 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 import net.minecraft.entity.player.EntityPlayerMP;
 import net.minecraft.item.ItemStack;
 import net.minecraft.network.play.server.SPacketCustomSound;
@@ -29,11 +32,10 @@ public final class CardSend {
     private static final int FADE_IN = 10;
     private static final int FADE_OUT = 20;
     private static final String TEXT = "{text}";
+    private static final Pattern SCORE = Pattern.compile("\\{score:([^}]+)}");
     private static final Map<UUID, List<CardLook>> HELD = PlayerLogout.track(new HashMap<>());
 
     private CardSend() {}
-
-    static void dress(CardLook look, CardRule rule, EntityPlayerMP subject) { dress(look, rule, subject, Collections.emptyMap()); }
 
     static void dress(CardLook look, CardRule rule, EntityPlayerMP subject, Map<String, String> args) {
         List<String> said = look.lines;
@@ -63,12 +65,27 @@ public final class CardSend {
         if (line.indexOf('{') < 0) { return line; }
         String given = line;
         for (Map.Entry<String, String> arg : args.entrySet()) { given = given.replace("{" + arg.getKey() + "}", arg.getValue()); }
-        String done = given.replace(TEXT, String.join(" ", said))
+        String team = Standing.teamOf(subject);
+        String done = scores(given, subject).replace(TEXT, String.join(" ", said))
                 .replace("{player}", subject.getName())
+                .replace("{team}", team)
+                .replace("{teamName}", ContentTurns.shown(team))
+                .replace("{winner}", "")
                 .replace("{dim}", DimensionNames.dimensionName(subject.dimension))
                 .replace("{biome}", CardPlace.biomeName(subject))
                 .replace("{day}", Long.toString(CardPlace.day(subject.world)));
         return done.contains(DataText.OPEN) ? DataText.fill(done, DataReader.server(subject)) : done;
+    }
+
+    private static String scores(String line, EntityPlayerMP subject) {
+        Matcher found = SCORE.matcher(line);
+        StringBuffer out = new StringBuffer();
+        while (found.find()) {
+            Integer points = Standing.score(subject, found.group(1).trim());
+            found.appendReplacement(out, Integer.toString(points == null ? 0 : points));
+        }
+        found.appendTail(out);
+        return out.toString();
     }
 
     static List<EntityPlayerMP> audience(CardRule rule, EntityPlayerMP subject) {

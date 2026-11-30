@@ -96,7 +96,9 @@ public final class ContentTradeSwitch {
             List<Listed> found = new ArrayList<>();
             for (TradeDef trade : def.trades) {
                 ContentTrade listing = ContentVillagers.known(trade) ? ContentVillagers.listing(trade) : null;
-                if (listing != null) { found.add(new Listed(new ResourceLocation(trade.profession), trade.career, trade.level, listing)); }
+                if (listing == null) { continue; }
+                listing.gate(def.set);
+                found.add(new Listed(new ResourceLocation(trade.profession), trade.career, trade.level, listing));
             }
             found.sort(Comparator.comparingInt(listed -> listed.level));
             LISTED.put(def, found);

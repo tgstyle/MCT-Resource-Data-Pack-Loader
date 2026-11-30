@@ -5,11 +5,13 @@ import mctmods.resourcedatapackloader.common.environment.ContentTimeWindows;
 import mctmods.resourcedatapackloader.common.intro.ContentIntroPlay;
 import mctmods.resourcedatapackloader.common.pack.definitions.worlds.DimensionTraitsDef;
 import mctmods.resourcedatapackloader.common.util.PlayerLogout;
+import mctmods.resourcedatapackloader.common.util.dimension.WorldWhere;
 import mctmods.resourcedatapackloader.common.util.entity.PlayerPersisted;
 import mctmods.resourcedatapackloader.common.util.entity.Standing;
 import mctmods.resourcedatapackloader.common.util.worldgen.BiomeNames;
 
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -66,10 +68,11 @@ public final class CardScan {
         switch (rule.trigger) {
             case CardRule.BIOME_ENTER: return BiomeNames.matches(rule.biomes, player.world.getBiome(player.getPosition()));
             case CardRule.STRUCTURE_ENTER: return CardPlace.inStructure(player, rule.structures, rule.radius);
+            case CardRule.CAVE_REGION_ENTER: return WorldWhere.inCaveRegions(player.world, player.getPosition(), rule.caveRegions);
             case CardRule.Y_LEVEL: return rule.below != null && player.posY < rule.below || rule.above != null && player.posY > rule.above;
             case CardRule.PLAY_TIME: return (played(player) - PlayerPersisted.of(player).getInteger(PLAY_FROM)) / MINUTE_TICKS >= rule.minutes;
             default:
-                Integer score = Standing.score(player, rule.objective);
+                Integer score = Standing.score(player, rule.scoreOfTeam, rule.objective);
                 return score != null && score >= rule.score;
         }
     }
@@ -108,9 +111,11 @@ public final class CardScan {
         }
     }
 
-    static void fireAll(CardRule rule, List<EntityPlayerMP> here) {
+    static void fireAll(CardRule rule, List<EntityPlayerMP> here) { fireAll(rule, here, Collections.emptyMap()); }
+
+    static void fireAll(CardRule rule, List<EntityPlayerMP> here, Map<String, String> args) {
         for (EntityPlayerMP player : here) {
-            CardFire.fire(rule, player);
+            CardFire.fire(rule, player, player.getPosition(), args);
             if (!CardRule.PLAYER.equals(rule.audience)) { return; }
         }
     }

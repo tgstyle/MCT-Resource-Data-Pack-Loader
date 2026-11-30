@@ -1,5 +1,6 @@
 package mctmods.resourcedatapackloader.common.recipes;
 
+import mctmods.resourcedatapackloader.common.pack.loading.ContentRegistry;
 import mctmods.resourcedatapackloader.common.pack.loading.PackManager;
 import mctmods.resourcedatapackloader.common.util.ItemSelection;
 import mctmods.resourcedatapackloader.core.config.Config;
@@ -70,6 +71,7 @@ public final class RecipeTransfer {
     private static void read(ResourceLocation key, JsonObject json) {
         if (!json.has(KEY)) { return; }
         if (!json.has("swaps")) { Json.unknownKeys(json, "the top level", SwapEntry.FILE_KEYS); }
+        if (!ContentRegistry.available(json, key)) { return; }
         if (RecipeSelector.lacksRecipes(KIND, key, json)) { return; }
         if (json.get(KEY).isJsonObject()) { Json.unknownKeys(json.getAsJsonObject(KEY), "transfer", TRANSFER_KEYS); }
         Transfer transfer = json.get(KEY).isJsonObject() ? transfer(key, json.getAsJsonObject(KEY)) : null;

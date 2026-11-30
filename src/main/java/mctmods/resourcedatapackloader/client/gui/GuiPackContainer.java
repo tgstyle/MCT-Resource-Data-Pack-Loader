@@ -9,7 +9,9 @@ import mctmods.resourcedatapackloader.core.network.RDPLNetwork;
 import mctmods.resourcedatapackloader.core.util.math.MathUtil;
 
 import java.io.IOException;
+import javax.annotation.Nonnull;
 import javax.annotation.Nullable;
+import net.minecraft.client.gui.GuiButton;
 import net.minecraft.client.gui.inventory.GuiContainer;
 import net.minecraft.client.renderer.GlStateManager;
 import net.minecraft.client.resources.I18n;
@@ -43,6 +45,8 @@ public class GuiPackContainer extends GuiContainer {
     private int slots = -1;
     @Nullable private String cutTitle;
     @Nullable private final ResourceLocation texture;
+    private final boolean renames;
+    @Nullable private GuiButton renameButton;
 
     public GuiPackContainer(InventoryPlayer player, TileEntityPackContainer tile, @Nullable ContainerDef def) { this(new ContainerPack(player, tile), tile, Math.max(1, tile.rows()), Math.max(1, tile.columns()), def); }
 
@@ -64,7 +68,22 @@ public class GuiPackContainer extends GuiContainer {
         this.texture = def == null ? null : def.guiTexture;
         this.xSize = def != null && def.guiTexture != null && def.guiWidth > 0 ? def.guiWidth : ContainerPack.width(this.columns);
         this.ySize = def != null && def.guiTexture != null && def.guiHeight > 0 ? def.guiHeight : ContainerPack.height(this.rows);
+        this.renames = def != null && def.carry.rename && container instanceof ContainerPouch;
         this.allowUserInput = false;
+    }
+
+    @Override public void initGui() {
+        super.initGui();
+        renameButton = null;
+        if (renames) {
+            renameButton = new GuiButton(1, guiLeft + xSize - 24, guiTop + 3, 16, 12, "Aa");
+            buttonList.add(renameButton);
+        }
+    }
+
+    @Override protected void actionPerformed(@Nonnull GuiButton button) throws IOException {
+        if (button == renameButton) { mc.displayGuiScreen(new GuiRenamePouch(this, ((ContainerPouch) inventorySlots).held(mc.player))); }
+        else { super.actionPerformed(button); }
     }
 
     @Override protected void drawGuiContainerForegroundLayer(int mouseX, int mouseY) {
@@ -79,7 +98,7 @@ public class GuiPackContainer extends GuiContainer {
         fontRenderer.drawString(I18n.format("container.inventory"), 8, ySize - 94, TITLE_TEXT);
     }
 
-    protected int titleWidth() { return xSize - 16; }
+    protected int titleWidth() { return xSize - 16 - (renames ? 18 : 0); }
 
     @Override protected void drawGuiContainerBackgroundLayer(float partial, int mouseX, int mouseY) {
         GlStateManager.color(1.0F, 1.0F, 1.0F, 1.0F);
@@ -142,5 +161,6 @@ public class GuiPackContainer extends GuiContainer {
         int across = mouseX - guiLeft;
         int down = mouseY - guiTop;
         if (cutTitle != null && MathUtil.inside(across, down, 8, 6, titleWidth(), fontRenderer.FONT_HEIGHT)) { drawHoveringText(cutTitle, mouseX, mouseY); }
+        if (renameButton != null && renameButton.isMouseOver()) { drawHoveringText(I18n.format("rdpl.container.rename"), mouseX, mouseY); }
     }
 }

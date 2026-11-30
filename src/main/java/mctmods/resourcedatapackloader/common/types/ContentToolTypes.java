@@ -13,6 +13,7 @@ import net.minecraft.init.Blocks;
 import net.minecraft.inventory.EntityEquipmentSlot;
 
 public final class ContentToolTypes {
+    public static final String HOE = "hoe";
     private static final Map<String, Profile> TOOLS = new LinkedHashMap<>();
     private static final Map<String, EntityEquipmentSlot> SLOTS = new LinkedHashMap<>();
 
@@ -31,6 +32,7 @@ public final class ContentToolTypes {
                 Blocks.CLAY, Blocks.DIRT, Blocks.FARMLAND, Blocks.GRASS, Blocks.GRAVEL, Blocks.MYCELIUM,
                 Blocks.SAND, Blocks.SNOW, Blocks.SNOW_LAYER, Blocks.SOUL_SAND, Blocks.GRASS_PATH, Blocks.CONCRETE_POWDER)));
         TOOLS.put("sword", new Profile("sword", 3.0F, -2.4F, Collections.emptySet()));
+        TOOLS.put(HOE, new Profile(HOE, 0.0F, 0.0F, Collections.emptySet()));
         SLOTS.put("helmet", EntityEquipmentSlot.HEAD);
         SLOTS.put("head", EntityEquipmentSlot.HEAD);
         SLOTS.put("chestplate", EntityEquipmentSlot.CHEST);
@@ -54,12 +56,14 @@ public final class ContentToolTypes {
         public final float damage;
         public final float speed;
         public final Set<Block> effective;
+        public final boolean sword;
 
         private Profile(String toolClass, float damage, float speed, Set<Block> effective) {
             this.toolClass = toolClass;
             this.damage = damage;
             this.speed = speed;
             this.effective = effective;
+            this.sword = "sword".equals(toolClass);
         }
     }
 }

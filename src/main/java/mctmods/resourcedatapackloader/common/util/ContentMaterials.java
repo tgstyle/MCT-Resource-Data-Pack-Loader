@@ -3,6 +3,7 @@ package mctmods.resourcedatapackloader.common.util;
 import mctmods.resourcedatapackloader.common.pack.definitions.blocks.MaterialDef;
 import mctmods.resourcedatapackloader.common.pack.loading.ContentRegistry;
 import mctmods.resourcedatapackloader.common.pack.loading.PackManager;
+import mctmods.resourcedatapackloader.common.sounds.ContentSounds;
 import mctmods.resourcedatapackloader.common.stacks.ContentStacks;
 import mctmods.resourcedatapackloader.core.config.Config;
 import mctmods.resourcedatapackloader.core.util.ContentLog;
@@ -96,10 +97,11 @@ public final class ContentMaterials {
         }
     }
 
-    public static boolean repairsByOre(String materialName, ItemStack repair) {
-        String ore = REPAIR_ORES.get(materialName);
-        if (ore == null || repair.isEmpty()) { return false; }
-        for (int id : OreDictionary.getOreIDs(repair)) {
+    public static boolean repairsByOre(String materialName, ItemStack repair) { return hasOre(REPAIR_ORES.get(materialName), repair); }
+
+    public static boolean hasOre(@Nullable String ore, ItemStack stack) {
+        if (ore == null || ore.isEmpty() || stack.isEmpty()) { return false; }
+        for (int id : OreDictionary.getOreIDs(stack)) {
             if (OreDictionary.getOreName(id).equals(ore)) { return true; }
         }
         return false;
@@ -111,7 +113,9 @@ public final class ContentMaterials {
     }
 
     private static SoundEvent sound(String name) {
-        SoundEvent found = Registries.find(ForgeRegistries.SOUND_EVENTS, new ResourceLocation(name));
+        ResourceLocation id = new ResourceLocation(name);
+        SoundEvent found = Registries.find(ForgeRegistries.SOUND_EVENTS, id);
+        if (found == null) { found = ContentSounds.requested(id); }
         if (found != null) { return found; }
         ContentLog.LOGGER.error("Unknown equip sound '{}', using item.armor.equip_iron", name);
         return SoundEvents.ITEM_ARMOR_EQUIP_IRON;

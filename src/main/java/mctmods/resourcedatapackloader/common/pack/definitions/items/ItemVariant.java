@@ -1,5 +1,7 @@
 package mctmods.resourcedatapackloader.common.pack.definitions.items;
 
+import mctmods.resourcedatapackloader.common.pack.definitions.containers.ContainerDef;
+
 import net.minecraft.item.EnumRarity;
 import net.minecraft.potion.PotionEffect;
 import java.util.List;
@@ -14,9 +16,12 @@ public final class ItemVariant {
     public final int healAmount;
     public final float saturation;
     @Nullable public final String potion;
+    public final List<VariantPotion> potions;
+    @Nullable public final ContainerDef holds;
     @Nullable private PotionEffect resolvedPotion;
 
-    public ItemVariant(String name, int meta, EnumRarity rarity, int maxSize, List<String> oreDict, int healAmount, float saturation, @Nullable String potion) {
+    public ItemVariant(String name, int meta, EnumRarity rarity, int maxSize, List<String> oreDict, int healAmount, float saturation, @Nullable String potion, List<VariantPotion> potions, @Nullable ContainerDef holds) {
+        this.potions = potions;
         this.name = name;
         this.meta = meta;
         this.rarity = rarity;
@@ -25,6 +30,7 @@ public final class ItemVariant {
         this.healAmount = healAmount;
         this.saturation = saturation;
         this.potion = potion;
+        this.holds = holds;
     }
 
     public void resolvePotion(@Nullable PotionEffect effect) { this.resolvedPotion = effect; }

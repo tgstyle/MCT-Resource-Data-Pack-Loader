@@ -3,6 +3,7 @@ package mctmods.resourcedatapackloader.mixin.entity;
 import mctmods.resourcedatapackloader.common.board.ContentBoards;
 import mctmods.resourcedatapackloader.common.dimension.ContentDimensionRules;
 import mctmods.resourcedatapackloader.common.entities.ContentEntities;
+import mctmods.resourcedatapackloader.common.rules.ContentMobSwitch;
 
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
@@ -16,7 +17,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 @Mixin(Entity.class) public abstract class MixinEntity {
     @Inject(method = "setFire", at = @At("HEAD"), cancellable = true) private void rdpl$neverCatchesFire(int seconds, CallbackInfo ci) {
         Entity self = (Entity) (Object) this;
-        if (ContentEntities.fireproof(self) || ContentEntities.struckFireless(self) || ContentBoards.piece(self)) { ci.cancel(); }
+        if (ContentEntities.fireproof(self) || ContentEntities.struckFireless(self) || ContentBoards.piece(self) || ContentMobSwitch.fireImmune(self)) { ci.cancel(); }
     }
 
     @WrapOperation(method = "changeDimension(ILnet/minecraftforge/common/util/ITeleporter;)Lnet/minecraft/entity/Entity;", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/WorldProvider;getMovementFactor()D"), remap = false) private double rdpl$existingMovementFactor(WorldProvider provider, Operation<Double> original) { return ContentDimensionRules.existingMovementFactor(provider, original.call(provider)); }

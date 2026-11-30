@@ -2,6 +2,8 @@ package mctmods.resourcedatapackloader.common.environment;
 
 import mctmods.resourcedatapackloader.common.pack.definitions.sky.SeasonDef;
 
+import java.util.List;
+
 public final class SeasonState {
     private final SeasonDef def;
     private final int index;
@@ -14,6 +16,13 @@ public final class SeasonState {
     }
 
     public String name() { return def.order.get(index).get(0); }
+
+    public boolean isOneOf(List<String> names) {
+        for (String season : names) {
+            if (season.equalsIgnoreCase(name())) { return true; }
+        }
+        return false;
+    }
 
     public int index() { return index; }
 

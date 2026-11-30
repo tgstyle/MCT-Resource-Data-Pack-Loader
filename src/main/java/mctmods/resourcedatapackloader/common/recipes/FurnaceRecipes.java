@@ -1,7 +1,9 @@
 package mctmods.resourcedatapackloader.common.recipes;
 
+import mctmods.resourcedatapackloader.common.pack.loading.ContentRegistry;
 import mctmods.resourcedatapackloader.common.pack.loading.PackManager;
 import mctmods.resourcedatapackloader.common.stacks.ContentStacks;
+import mctmods.resourcedatapackloader.common.util.ItemSelection;
 import mctmods.resourcedatapackloader.common.util.loot.Stacks;
 import mctmods.resourcedatapackloader.common.util.worldgen.PackGeneration;
 import mctmods.resourcedatapackloader.core.config.Config;
@@ -11,6 +13,7 @@ import mctmods.resourcedatapackloader.core.util.json.Json;
 
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.Iterator;
@@ -20,9 +23,10 @@ import java.util.Map;
 import java.util.function.BiPredicate;
 import net.minecraft.item.ItemStack;
 import net.minecraft.util.ResourceLocation;
+import net.minecraftforge.oredict.OreDictionary;
 
 public final class FurnaceRecipes {
-    private static final List<String> FILE_KEYS = Collections.unmodifiableList(Arrays.asList("remove", "add"));
+    private static final List<String> FILE_KEYS = Collections.unmodifiableList(Arrays.asList("requires", "remove", "add"));
     private static final List<String> REMOVE_KEYS = Collections.unmodifiableList(Arrays.asList("result", "input"));
     private static final List<String> ADD_KEYS = Collections.unmodifiableList(Arrays.asList("input", "output", "count", "experience"));
     private static final PackGeneration GENERATION = new PackGeneration();
@@ -47,8 +51,9 @@ public final class FurnaceRecipes {
 
     private static void apply(ResourceLocation key, JsonObject json, int[] counts) {
         Json.unknownKeys(json, "the top level", FILE_KEYS);
+        if (!ContentRegistry.available(json, key)) { return; }
         if (json.has("remove")) { for (JsonElement element : Json.getJsonArray(json, "remove")) { counts[0] += remove(key, element); } }
-        if (json.has("add")) { for (JsonObject element : Json.objectsOrSkip(Json.getJsonArray(json, "add"), "An addition in {} is not an object, skipping it", key)) { if (add(key, element)) { counts[1]++; } } }
+        if (json.has("add")) { for (JsonObject element : Json.objectsOrSkip(Json.getJsonArray(json, "add"), "An addition in {} is not an object, skipping it", key)) { counts[1] += add(key, element); } }
     }
 
     private static int remove(ResourceLocation key, JsonElement element) {
@@ -57,12 +62,12 @@ public final class FurnaceRecipes {
         String result = json == null ? element.getAsString() : Json.getString(json, "result", "");
         String input = json == null ? "" : Json.getString(json, "input", "");
         ItemStack resultStack = result.isEmpty() ? ItemStack.EMPTY : ContentStacks.parse(key, result, 1);
-        ItemStack inputStack = input.isEmpty() ? ItemStack.EMPTY : ContentStacks.parse(key, input, 1);
-        if (resultStack.isEmpty() && inputStack.isEmpty()) {
+        List<ItemStack> inputStacks = input.isEmpty() ? Collections.emptyList() : stacks(key, input);
+        if (resultStack.isEmpty() && inputStacks.isEmpty()) {
             ContentLog.LOGGER.error("A removal in {} names neither an input nor a result, skipping it", key);
             return 0;
         }
-        int removed = removeWhere((in, out) -> (resultStack.isEmpty() || Stacks.matches(resultStack, out)) && (inputStack.isEmpty() || Stacks.matches(inputStack, in)));
+        int removed = removeWhere((in, out) -> (resultStack.isEmpty() || Stacks.matches(resultStack, out)) && (inputStacks.isEmpty() || inputStacks.stream().anyMatch(wanted -> Stacks.matches(wanted, in))));
         if (removed == 0) { ContentLog.LOGGER.debug("No furnace recipe matched the removal {} in {}", result.isEmpty() ? input : result, key); }
         return removed;
     }
@@ -82,23 +87,39 @@ public final class FurnaceRecipes {
         return removed;
     }
 
-    private static boolean add(ResourceLocation key, JsonObject json) {
+    private static List<ItemStack> stacks(ResourceLocation key, String text) {
+        String ore = ItemSelection.oreName(text);
+        if (ore == null) {
+            ItemStack stack = ContentStacks.parse(key, text, 1);
+            return stack.isEmpty() ? Collections.emptyList() : Collections.singletonList(stack);
+        }
+        List<ItemStack> found = new ArrayList<>();
+        for (ItemStack entry : OreDictionary.getOres(ore)) { found.add(entry.copy()); }
+        if (found.isEmpty()) { ContentLog.LOGGER.error("The ore {} in {} has no members, so it names no item", ore, key); }
+        return found;
+    }
+
+    private static int add(ResourceLocation key, JsonObject json) {
         Json.unknownKeys(json, "add", ADD_KEYS);
         String inputName = Json.getString(json, "input", "");
         String outputName = Json.getString(json, "output", "");
         if (inputName.isEmpty() || outputName.isEmpty()) {
             ContentLog.LOGGER.error("An addition in {} needs both an input and an output, skipping it", key);
-            return false;
+            return 0;
         }
-        ItemStack input = ContentStacks.parse(key, inputName, 1);
+        List<ItemStack> inputs = stacks(key, inputName);
         ItemStack output = ContentStacks.parse(key, outputName, Json.getInt(json, "count", 1));
-        if (input.isEmpty() || output.isEmpty()) { return false; }
-        ItemStack existing = net.minecraft.item.crafting.FurnaceRecipes.instance().getSmeltingResult(input);
-        if (!existing.isEmpty()) {
-            ContentLog.LOGGER.info("Ignored the furnace addition {} -> {} in {}: its input already smelts into {}. Remove that recipe under remove to replace it", inputName, outputName, key, existing);
-            return false;
+        if (inputs.isEmpty() || output.isEmpty()) { return 0; }
+        int added = 0;
+        for (ItemStack input : inputs) {
+            ItemStack existing = net.minecraft.item.crafting.FurnaceRecipes.instance().getSmeltingResult(input);
+            if (!existing.isEmpty()) {
+                ContentLog.LOGGER.info("Ignored the furnace addition {} -> {} in {}: its input already smelts into {}. Remove that recipe under remove to replace it", inputName, outputName, key, existing);
+                continue;
+            }
+            net.minecraft.item.crafting.FurnaceRecipes.instance().addSmeltingRecipe(input, output.copy(), Json.getFloat(json, "experience", 0.0F));
+            added++;
         }
-        net.minecraft.item.crafting.FurnaceRecipes.instance().addSmeltingRecipe(input, output, Json.getFloat(json, "experience", 0.0F));
-        return true;
+        return added;
     }
 }

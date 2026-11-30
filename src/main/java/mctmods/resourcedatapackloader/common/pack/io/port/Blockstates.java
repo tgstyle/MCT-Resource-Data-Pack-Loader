@@ -32,6 +32,10 @@ final class Blockstates {
     private static final int CANE_AGES = 16;
 
     private static final String BANNER = "banner";
+    private static final String WALL_SUFFIX = "_wall";
+    private static final String[] BANNER_FACINGS = {"south", "west", "north", "east"};
+    private static final int BANNER_TURNS = 16;
+    private static final double BANNER_STEP = 22.5D;
     private static final String ITEM_GENERATED = "item/generated";
     private static final Map<String, BiConsumer<Maker, String>> SINGLE_STATE = singleStateBuilders();
 
@@ -175,7 +179,6 @@ final class Blockstates {
                     if (single == null) { cube(); } else { single.accept(this, first); }
                     break;
             }
-            if (BANNER.equals(type)) { return; }
             if (!missing.isEmpty()) { pack.note("The generated blockstate " + namespace + ":" + PackManager.STATE_FOLDER + file + ".json points at the textures " + String.join(", ", missing) + " under textures/block, which the pack does not have; add them or edit the blockstate"); }
             else { pack.note("The block file " + namespace + ":blocks/" + file + " had its blockstate and models generated on the modern line, so a 1.12.2 blockstate is generated for it"); }
         }
@@ -320,7 +323,13 @@ final class Blockstates {
         }
 
         private void banner(String variant) {
-            pack.note("The banner " + namespace + ":" + file + " is drawn by its tile entity on 1.12.2, so no blockstate is generated for it");
+            JsonObject rotation = new JsonObject();
+            for (int turn = 0; turn < BANNER_TURNS; turn++) { rotation.add(String.valueOf(turn), obj("transform", obj("rotation", obj("y", 0.0D - BANNER_STEP * turn)))); }
+            state(obj("forge_marker", 1, "defaults", obj("model", own(file)), "variants", obj("rotation", rotation)));
+            JsonObject hanging = new JsonObject();
+            for (int i = 0; i < BANNER_FACINGS.length; i++) { hanging.add("facing=" + BANNER_FACINGS[i], rotated(own(file + WALL_SUFFIX), FACING_Y[i], false)); }
+            state(file + WALL_SUFFIX, obj("variants", hanging));
+            itemModel(flatItem(face(variant)));
         }
 
         private void cane(String variant) {

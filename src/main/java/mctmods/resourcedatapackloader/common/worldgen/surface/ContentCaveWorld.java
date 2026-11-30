@@ -26,9 +26,12 @@ import net.minecraft.world.chunk.Chunk;
 import net.minecraft.world.chunk.ChunkPrimer;
 import net.minecraft.world.gen.IChunkGenerator;
 import net.minecraft.world.gen.NoiseGeneratorOctaves;
+import net.minecraft.world.gen.feature.WorldGenDungeons;
+import net.minecraft.world.gen.feature.WorldGenLakes;
 import net.minecraft.world.gen.structure.MapGenMineshaft;
 import net.minecraftforge.event.ForgeEventFactory;
 import net.minecraftforge.event.terraingen.InitMapGenEvent;
+import net.minecraftforge.event.terraingen.PopulateChunkEvent;
 import net.minecraftforge.event.terraingen.TerrainGen;
 
 public final class ContentCaveWorld implements IChunkGenerator {
@@ -43,6 +46,9 @@ public final class ContentCaveWorld implements IChunkGenerator {
     private final IBlockState fill;
     private final IBlockState sea;
     private final int seaLevel;
+    private final int waterLakeChance;
+    private final int lavaLakeChance;
+    private final int dungeonAttempts;
     private final boolean structures;
     private final ContentCaveTunnels tunnels;
     private MapGenMineshaft mineshaft = new MapGenMineshaft();
@@ -56,6 +62,9 @@ public final class ContentCaveWorld implements IChunkGenerator {
         this.fill = fill(def.registryName, cave);
         this.sea = sea(def.registryName, cave);
         this.seaLevel = cave.seaLevel;
+        this.waterLakeChance = cave.waterLakeChance;
+        this.lavaLakeChance = cave.lavaLakeChance;
+        this.dungeonAttempts = cave.dungeonAttempts;
         this.structures = def.structures;
         this.tunnels = new ContentCaveTunnels(fill, sea, seaLevel);
         world.setSeaLevel(seaLevel);
@@ -152,10 +161,17 @@ public final class ContentCaveWorld implements IChunkGenerator {
         long seedZ = rand.nextLong() / 2L * 2L + 1L;
         rand.setSeed(x * seedX + z * seedZ ^ world.getSeed());
         if (structures) { mineshaft.generateStructure(world, rand, new ChunkPos(x, z)); }
+        if (lake(waterLakeChance, x, z, PopulateChunkEvent.Populate.EventType.LAKE)) { new WorldGenLakes(Blocks.WATER).generate(world, rand, origin.add(rand.nextInt(16) + 8, rand.nextInt(HEIGHT - 20) + 10, rand.nextInt(16) + 8)); }
+        if (lake(lavaLakeChance, x, z, PopulateChunkEvent.Populate.EventType.LAVA)) { new WorldGenLakes(Blocks.LAVA).generate(world, rand, origin.add(rand.nextInt(16) + 8, rand.nextInt(HEIGHT - 20) + 10, rand.nextInt(16) + 8)); }
+        if (dungeonAttempts > 0 && TerrainGen.populate(this, world, rand, x, z, false, PopulateChunkEvent.Populate.EventType.DUNGEON)) {
+            for (int attempt = 0; attempt < dungeonAttempts; attempt++) { new WorldGenDungeons().generate(world, rand, origin.add(rand.nextInt(16) + 8, rand.nextInt(HEIGHT), rand.nextInt(16) + 8)); }
+        }
         biome.decorate(world, rand, origin);
         ForgeEventFactory.onChunkPopulate(false, this, world, rand, x, z, false);
         BlockFalling.fallInstantly = false;
     }
+
+    private boolean lake(int chance, int x, int z, PopulateChunkEvent.Populate.EventType type) { return chance > 0 && rand.nextInt(chance) == 0 && TerrainGen.populate(this, world, rand, x, z, false, type); }
 
     @Override public boolean generateStructures(@Nonnull Chunk chunk, int x, int z) { return false; }
 

@@ -37,6 +37,7 @@ import org.lwjgl.opengl.GL11;
     private boolean floor = true;
     private final float moonTilt;
     private final SkyPoseDef moonPose;
+    private final boolean moonPhases;
 
     ContentSkyRenderer(DimensionTraitsDef.Sky sky, @Nullable DimensionTraitsDef.Moon moon) {
         this.sky = sky;
@@ -44,14 +45,15 @@ import org.lwjgl.opengl.GL11;
         moonSize = moon == null ? DimensionTraitsDef.VANILLA_MOON : moon.size;
         moonTilt = moon == null ? 0.0F : moon.tilt;
         moonPose = moon == null ? SkyPoseDef.NONE : moon.pose;
-        starField = new ContentStars(sky.starCount, sky.starSize, occluders(sky, moonTexture, moonSize, moonTilt, moonPose));
+        moonPhases = moon == null || moon.phases;
+        starField = new ContentStars(sky.starCount, sky.starSize, occluders(sky, moonTexture, moonSize, moonTilt, moonPose, moonPhases));
     }
 
-    private static SkyOccluder[] occluders(DimensionTraitsDef.Sky sky, ResourceLocation moonTexture, float moonSize, float moonTilt, SkyPoseDef moonPose) {
+    private static SkyOccluder[] occluders(DimensionTraitsDef.Sky sky, ResourceLocation moonTexture, float moonSize, float moonTilt, SkyPoseDef moonPose, boolean moonPhases) {
         List<SkyOccluder> bodies = new ArrayList<>();
         if (sky.sunSize > 0.0F) { bodies.add(new SkyOccluder(0.0F, (float) Math.toRadians(sky.sunTilt), sky.sunSize, sky.sunPose, false, false, new ResourceLocation[] {sky.sunTexture}, 1, 1)); }
         if (sky.bodies == null) {
-            if (moonSize > 0.0F) { bodies.add(new SkyOccluder((float) Math.PI, (float) Math.toRadians(moonTilt), moonSize, moonPose, true, false, new ResourceLocation[] {moonTexture}, 4, 2)); }
+            if (moonSize > 0.0F) { bodies.add(new SkyOccluder((float) Math.PI, (float) Math.toRadians(moonTilt), moonSize, moonPose, true, false, new ResourceLocation[] {moonTexture}, moonPhases ? 4 : 1, moonPhases ? 2 : 1)); }
         }
         else {
             for (DimensionTraitsDef.Body body : sky.bodies) {
@@ -196,13 +198,15 @@ import org.lwjgl.opengl.GL11;
     private void moon(WorldClient world, Minecraft mc, BufferBuilder buffer, Tessellator tessellator, double ticks) {
         float size = moonSize;
         mc.renderEngine.bindTexture(moonTexture);
-        int phase = world.getMoonPhase();
+        int columns = moonPhases ? 4 : 1;
+        int rows = moonPhases ? 2 : 1;
+        int phase = moonPhases ? world.getMoonPhase() : 0;
         int column = phase % 4;
         int row = phase / 4 % 2;
-        float left = (column + moonPose.u(0.0F)) / 4.0F;
-        float top = (row + moonPose.v(0.0F)) / 2.0F;
-        float right = (column + moonPose.u(1.0F)) / 4.0F;
-        float bottom = (row + moonPose.v(1.0F)) / 2.0F;
+        float left = (column + moonPose.u(0.0F)) / columns;
+        float top = (row + moonPose.v(0.0F)) / rows;
+        float right = (column + moonPose.u(1.0F)) / columns;
+        float bottom = (row + moonPose.v(1.0F)) / rows;
         GlStateManager.pushMatrix();
         GlStateManager.rotate(-moonTilt, 0.0F, 0.0F, 1.0F);
         GlStateManager.rotate(-moonPose.degrees(ticks), 0.0F, 1.0F, 0.0F);

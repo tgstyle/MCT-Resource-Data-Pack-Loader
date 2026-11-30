@@ -1,6 +1,8 @@
 package mctmods.resourcedatapackloader.common.scoring;
 
+import mctmods.resourcedatapackloader.common.cards.CardEvents;
 import mctmods.resourcedatapackloader.common.cards.CardIds;
+import mctmods.resourcedatapackloader.common.cards.CardRule;
 import mctmods.resourcedatapackloader.common.pack.definitions.games.TeamDef;
 import mctmods.resourcedatapackloader.common.util.Nbts;
 import mctmods.resourcedatapackloader.common.util.messages.Says;
@@ -99,6 +101,7 @@ public final class ContentTeamsPicks {
                     if (mctmods.resourcedatapackloader.common.pregen.ContentPregenHold.arrived((EntityPlayerMP) one)) { Says.tell((EntityPlayerMP) one, CardIds.TEAM_PICKED, def.color, "You were picked for " + def.displayName); }
                     ContentTeams.give((EntityPlayerMP) one, def);
                     newlySeated.add(member);
+                    CardEvents.teamChanged((EntityPlayerMP) one, CardRule.TEAM_JOINED, def.name);
                 }
             }
             ContentLog.LOGGER.info("{} was picked for {}", one.getName(), def.displayName);
@@ -113,6 +116,7 @@ public final class ContentTeamsPicks {
             ScorePlayerTeam standing = board.getPlayersTeam(one.getKey());
             if (standing == null || !standing.getName().equals(def.name)) { continue; }
             board.removePlayerFromTeam(one.getKey(), standing);
+            ContentTeams.leftTeam(one.getKey(), def.name);
             if (!one.getValue().isEmpty()) { board.addPlayerToTeam(one.getKey(), one.getValue()); }
         }
         held.clear();

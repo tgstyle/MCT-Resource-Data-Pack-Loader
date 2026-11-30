@@ -28,6 +28,7 @@ import mctmods.resourcedatapackloader.common.pack.definitions.blocks.ShapeDef;
 import mctmods.resourcedatapackloader.common.pack.definitions.entities.ExposureDef;
 import mctmods.resourcedatapackloader.common.pack.definitions.items.ItemDef;
 import mctmods.resourcedatapackloader.common.pack.definitions.items.ItemVariant;
+import mctmods.resourcedatapackloader.common.pack.definitions.items.VariantPotion;
 import mctmods.resourcedatapackloader.common.pack.definitions.worlds.CaveRegionDef;
 import mctmods.resourcedatapackloader.common.pack.definitions.worlds.DimensionDef;
 import mctmods.resourcedatapackloader.common.pack.definitions.worlds.WorldgenDef;
@@ -36,6 +37,7 @@ import mctmods.resourcedatapackloader.common.pack.loading.parsers.ContentParserW
 import mctmods.resourcedatapackloader.common.portals.ContentPortals;
 import mctmods.resourcedatapackloader.common.rules.ContentSpawning;
 import mctmods.resourcedatapackloader.common.stacks.ContentStacks;
+import mctmods.resourcedatapackloader.common.tabs.ContentTabs;
 import mctmods.resourcedatapackloader.common.types.ContentBlockTypes;
 import mctmods.resourcedatapackloader.common.types.ContentItemTypes;
 import mctmods.resourcedatapackloader.common.util.ContentMaterials;
@@ -68,6 +70,8 @@ import net.minecraft.util.ResourceLocation;
 import net.minecraftforge.event.RegistryEvent;
 import net.minecraftforge.fluids.Fluid;
 import net.minecraftforge.fluids.FluidRegistry;
+import net.minecraftforge.fluids.FluidStack;
+import net.minecraftforge.fluids.FluidUtil;
 import net.minecraftforge.fml.common.Loader;
 import net.minecraftforge.fml.common.eventhandler.EventPriority;
 import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
@@ -102,8 +106,8 @@ public final class ContentRegistry {
     public static void resolveItemPotions() {
         for (ItemDef def : ITEM_DEFS.values()) {
             for (ItemVariant variant : def.visible) {
-                if (variant.potion == null) { continue; }
-                variant.resolvePotion(potion(def.registryName, variant.name, variant.potion));
+                if (variant.potion != null) { variant.resolvePotion(potion(def.registryName, variant.name, variant.potion)); }
+                for (VariantPotion each : variant.potions) { each.resolve(potion(def.registryName, variant.name, each.potion + "," + each.duration + "," + each.amplifier)); }
             }
         }
     }
@@ -128,15 +132,7 @@ public final class ContentRegistry {
             FluidDef def = ContentParser.fluid(key, contents);
             if (def != null) { FLUID_DEFS.put(key, def); }
         });
-        Json.eachFile(PackManager.WORLDGEN, "worldgen definition", (key, contents) -> {
-            if (ContentOwners.reserved(key)) { return; }
-            if (key.getPath().indexOf('/') >= 0) {
-                ContentLog.LOGGER.error("Worldgen definition {} sits in a subfolder of worldgen, which is not read. Move it to {}:worldgen/{}.json, with a name of its own", key, key.getNamespace(), ContentInherits.tail(key));
-                return;
-            }
-            WorldgenDef def = ContentParserWorldgen.worldgen(key, contents);
-            if (def != null) { WORLDGEN_DEFS.put(key, def); }
-        });
+        parseWorldgen();
         Json.eachFile(PackManager.EXPOSURES, "exposure definition", (key, contents) -> {
             ExposureDef def = ContentParser.exposure(key, contents);
             if (def != null) { EXPOSURE_DEFS.put(key, def); }
@@ -156,6 +152,33 @@ public final class ContentRegistry {
             }
         }
         if (!BLOCK_DEFS.isEmpty() || !ITEM_DEFS.isEmpty() || !FLUID_DEFS.isEmpty() || !WORLDGEN_DEFS.isEmpty()) { Summary.info("content", "Loaded " + BLOCK_DEFS.size() + " block, " + ITEM_DEFS.size() + " item, " + FLUID_DEFS.size() + " fluid and " + WORLDGEN_DEFS.size() + " worldgen definition(s)"); }
+    }
+
+    private static void parseWorldgen() {
+        Json.eachFile(PackManager.WORLDGEN, "worldgen definition", (key, contents) -> {
+            if (ContentOwners.reserved(key)) { return; }
+            if (key.getPath().indexOf('/') >= 0) {
+                ContentLog.LOGGER.error("Worldgen definition {} sits in a subfolder of worldgen, which is not read. Move it to {}:worldgen/{}.json, with a name of its own", key, key.getNamespace(), ContentInherits.tail(key));
+                return;
+            }
+            WorldgenDef def = ContentParserWorldgen.worldgen(key, contents);
+            if (def != null) { WORLDGEN_DEFS.put(key, def); }
+        });
+    }
+
+    public static void reloadExposures() {
+        if (!loaded || !Config.registersToClients()) { return; }
+        EXPOSURE_DEFS.clear();
+        Json.eachFile(PackManager.EXPOSURES, "exposure definition", (key, contents) -> {
+            ExposureDef def = ContentParser.exposure(key, contents);
+            if (def != null) { EXPOSURE_DEFS.put(key, def); }
+        });
+    }
+
+    public static void reloadWorldgen() {
+        if (!loaded || !Config.registersToClients()) { return; }
+        WORLDGEN_DEFS.clear();
+        parseWorldgen();
     }
 
     @Nullable private static BlockDef block(ResourceLocation key, String contents) { return ContentCompressables.read(key, contents) ? null : ContentParser.block(key, contents); }
@@ -232,6 +255,10 @@ public final class ContentRegistry {
                 return made;
             });
             if (registered) {
+                if (def.bucket && !def.creativeTab.isEmpty()) {
+                    ContentTabs.addBucket(def.creativeTab, fluid);
+                    ContentSetup.tab(def.creativeTab, () -> FluidUtil.getFilledBucket(new FluidStack(fluid, Fluid.BUCKET_VOLUME)));
+                }
                 def.resolve(fluid);
                 continue;
             }
@@ -443,6 +470,10 @@ public final class ContentRegistry {
     }
 
     private static void resolve() {
+        for (ItemDef def : ITEM_DEFS.values()) {
+            Item worn = ITEMS_BY_NAME.get(def.registryName);
+            if (worn != null && def.weapon != null && def.weapon.unbreakable) { worn.setMaxDamage(0); }
+        }
         for (BlockDef def : BLOCK_DEFS.values()) {
             if (def.weight >= 0) { ContentWeights.define(def.registryName, def.weight); }
             for (BlockVariant variant : def.visible) {
@@ -464,6 +495,7 @@ public final class ContentRegistry {
         for (ItemDef def : ITEM_DEFS.values()) {
             if (def.weight >= 0) { ContentWeights.define(def.registryName, def.weight); }
             if (!def.container.isEmpty()) { def.resolveContainer(ContentStacks.parse(def.registryName, def.container, 1)); }
+            if (def.bow != null && !def.bow.repairItem.isEmpty()) { def.bow.resolveRepair(ContentStacks.parse(def.registryName, def.bow.repairItem, 1)); }
             if (def.upgrade != null) { ContentContainerUpgrades.check(def); }
         }
         for (Map.Entry<ResourceLocation, ContentFluidBlock> entry : FLUID_BLOCKS.entrySet()) {

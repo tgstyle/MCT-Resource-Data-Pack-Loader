@@ -1,11 +1,11 @@
 package mctmods.resourcedatapackloader.common.blocks.fluid;
 
-import mctmods.resourcedatapackloader.common.cards.CardPlace;
-import mctmods.resourcedatapackloader.common.ownership.claims.ClaimGuard;
+import mctmods.resourcedatapackloader.common.pack.definitions.blocks.FluidPlace;
+import mctmods.resourcedatapackloader.common.pack.definitions.blocks.FluidRain;
 import mctmods.resourcedatapackloader.common.pack.definitions.blocks.FluidReactionDef;
 import mctmods.resourcedatapackloader.common.pack.loading.PackManager;
+import mctmods.resourcedatapackloader.common.util.worldgen.PackGeneration;
 import mctmods.resourcedatapackloader.common.util.world.BlockFlags;
-import mctmods.resourcedatapackloader.common.util.worldgen.BiomeNames;
 import mctmods.resourcedatapackloader.common.pack.loading.parsers.ContentParserFluids;
 import mctmods.resourcedatapackloader.core.config.Config;
 import mctmods.resourcedatapackloader.core.util.ContentLog;
@@ -31,7 +31,6 @@ import net.minecraft.init.Blocks;
 import net.minecraft.util.EnumFacing;
 import net.minecraft.util.ResourceLocation;
 import net.minecraft.util.math.BlockPos;
-import net.minecraft.util.math.MathHelper;
 import net.minecraft.world.World;
 import net.minecraft.world.biome.Biome;
 import net.minecraftforge.event.world.BlockEvent;
@@ -43,21 +42,16 @@ public final class VanillaFluidRules {
     private static final ResourceLocation LAVA_ID = new ResourceLocation(IdNames.VANILLA, "lava");
     private static final List<FluidReactionDef> WATER = new ArrayList<>();
     private static final List<FluidReactionDef> LAVA = new ArrayList<>();
-    private static final List<Place> SOURCES = new ArrayList<>();
-    private static final List<Rain> RAIN = new ArrayList<>();
+    private static final List<FluidPlace> SOURCES = new ArrayList<>();
+    private static final List<FluidRain> RAIN = new ArrayList<>();
+    private static final PackGeneration GENERATION = new PackGeneration();
     private static final String BIOMES = "biomes";
     private static final String DIMENSIONS = "dimensions";
-    private static final String CHANCE = "chance";
-    private static final String MAX_LEVEL = "maxLevel";
-    private static final String MIN_HEIGHT = "minHeight";
-    private static final String MAX_HEIGHT = "maxHeight";
-    private static final String SEA_LEVEL = "seaLevel";
-    private static final String IN_CLAIMS = "inClaims";
     private static final String INFINITE = "infinite";
     private static final String RAIN_KEY = "rain";
     private static final String FLUID = "fluid";
     private static final Set<String> INFINITE_MEMBERS = new HashSet<>(Arrays.asList(BIOMES, DIMENSIONS));
-    private static final Set<String> RAIN_MEMBERS = new HashSet<>(Arrays.asList(BIOMES, DIMENSIONS, CHANCE, MAX_LEVEL, MIN_HEIGHT, MAX_HEIGHT, SEA_LEVEL, IN_CLAIMS));
+    private static final Set<String> RAIN_MEMBERS = new HashSet<>(FluidRain.MEMBERS);
     private static final List<String> RULE_KEYS = Collections.unmodifiableList(Arrays.asList(FLUID, INFINITE, RAIN_KEY, "reactions"));
     private static final Map<IBlockState, Boolean> TOUCHED = new ConcurrentHashMap<>();
 
@@ -68,6 +62,7 @@ public final class VanillaFluidRules {
     public static boolean sourcesWanted() { return !SOURCES.isEmpty(); }
 
     public static void load() {
+        if (!GENERATION.stale()) { return; }
         WATER.clear();
         LAVA.clear();
         SOURCES.clear();
@@ -113,7 +108,7 @@ public final class VanillaFluidRules {
         if (SOURCES.isEmpty() || event.getState().getBlock() != Blocks.FLOWING_WATER || world.isRemote) { return; }
         Biome biome = world.getBiome(event.getPos());
         int dimension = world.provider.getDimension();
-        for (Place place : SOURCES) {
+        for (FluidPlace place : SOURCES) {
             if (place.matches(biome, dimension)) { return; }
         }
         event.setResult(Event.Result.DENY);
@@ -144,25 +139,13 @@ public final class VanillaFluidRules {
             ContentLog.LOGGER.error("Fluid rule {} has an 'infinite' that names no biomes and no dimensions, so the entry is ignored", key);
             return;
         }
-        SOURCES.add(new Place(biomes, dimensions));
-    }
-
-    private static int clamped(ResourceLocation key, JsonObject rain, String member, int fallback, int high) {
-        int value = Json.number(rain, member, fallback);
-        int fitted = MathHelper.clamp(value, 1, high);
-        if (fitted != value) { ContentLog.LOGGER.error("Fluid rule {} sets '{}' to {} in 'rain', which is outside 1 to {}, so it is clamped to {}", key, member, value, high, fitted); }
-        return fitted;
+        SOURCES.add(new FluidPlace(biomes, dimensions));
     }
 
     private static void readRain(ResourceLocation key, JsonObject json, boolean water) {
         JsonObject rain = member(key, json, RAIN_KEY, water, RAIN_MEMBERS);
         if (rain == null) { return; }
-        int chance = clamped(key, rain, CHANCE, 160, Integer.MAX_VALUE);
-        int maxLevel = clamped(key, rain, MAX_LEVEL, 4, 7);
-        int minHeight = Json.number(rain, MIN_HEIGHT, Integer.MIN_VALUE);
-        int maxHeight = Json.number(rain, MAX_HEIGHT, Integer.MAX_VALUE);
-        boolean outsideClaims = rain.has(IN_CLAIMS) && !Json.flag(rain, IN_CLAIMS);
-        RAIN.add(new Rain(new Place(Json.names(rain, BIOMES), Json.names(rain, DIMENSIONS)), chance, maxLevel, minHeight, maxHeight, Json.flag(rain, SEA_LEVEL), outsideClaims));
+        RAIN.add(FluidRain.read(key, rain, FluidRain.VANILLA_LEVELS));
     }
 
     public static void rained(World world, BlockPos pos) {
@@ -172,9 +155,9 @@ public final class VanillaFluidRules {
         int level = state.getValue(BlockLiquid.LEVEL);
         Biome biome = world.getBiome(pos);
         int dimension = world.provider.getDimension();
-        for (Rain rule : RAIN) {
+        for (FluidRain rule : RAIN) {
             if (!rule.accepts(world, pos, level, biome, dimension)) { continue; }
-            if (world.rand.nextInt(rule.chance) == 0) { world.setBlockState(pos, Blocks.WATER.getDefaultState(), BlockFlags.UPDATE_ALL); }
+            if (rule.roll(world)) { world.setBlockState(pos, Blocks.WATER.getDefaultState(), BlockFlags.UPDATE_ALL); }
             return;
         }
     }
@@ -195,43 +178,5 @@ public final class VanillaFluidRules {
             if (!rule.sound.isEmpty() && !IdNames.VANILLA.equals(new ResourceLocation(rule.sound).getNamespace())) { VanillaClients.clientDrawn(key, "sound " + rule.sound); }
         }
         into.addAll(rules);
-    }
-
-    private static final class Place {
-        private final List<String> biomes;
-        private final List<String> dimensions;
-
-        private Place(List<String> biomes, List<String> dimensions) {
-            this.biomes = biomes;
-            this.dimensions = dimensions;
-        }
-
-        private boolean matches(Biome biome, int dimension) { return BiomeNames.matches(biomes, biome) && (dimensions.isEmpty() || CardPlace.inAny(dimensions, dimension)); }
-    }
-
-    private static final class Rain {
-        private final Place place;
-        private final int chance;
-        private final int maxLevel;
-        private final int minHeight;
-        private final int maxHeight;
-        private final boolean seaLevel;
-        private final boolean outsideClaims;
-
-        private Rain(Place place, int chance, int maxLevel, int minHeight, int maxHeight, boolean seaLevel, boolean outsideClaims) {
-            this.place = place;
-            this.chance = chance;
-            this.maxLevel = maxLevel;
-            this.minHeight = minHeight;
-            this.maxHeight = maxHeight;
-            this.seaLevel = seaLevel;
-            this.outsideClaims = outsideClaims;
-        }
-
-        private boolean accepts(World world, BlockPos pos, int level, Biome biome, int dimension) {
-            if (level < 1 || level > maxLevel || pos.getY() < minHeight || pos.getY() > maxHeight || !place.matches(biome, dimension)) { return false; }
-            if (seaLevel && pos.getY() > world.getSeaLevel()) { return false; }
-            return !outsideClaims || ClaimGuard.covers(world, pos) == 0;
-        }
     }
 }

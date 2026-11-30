@@ -1,5 +1,6 @@
 package mctmods.resourcedatapackloader.common.loot;
 
+import mctmods.resourcedatapackloader.common.pack.loading.ContentRegistry;
 import mctmods.resourcedatapackloader.common.pack.loading.PackManager;
 import mctmods.resourcedatapackloader.common.util.worldgen.PackGeneration;
 import mctmods.resourcedatapackloader.core.config.Config;
@@ -32,7 +33,7 @@ public final class LootRemovals {
     private static final String ITEMS = "items";
     private static final String MAIN = "main";
     private static final String POOL_PREFIX = "pool";
-    private static final List<String> REMOVAL_KEYS = Collections.unmodifiableList(Arrays.asList(TARGET, CLEAR, ENTRIES, ITEMS));
+    private static final List<String> REMOVAL_KEYS = Collections.unmodifiableList(Arrays.asList("requires", TARGET, CLEAR, ENTRIES, ITEMS));
     private static final List<String> PICK_KEYS = Collections.unmodifiableList(Arrays.asList("pool", "entry"));
     private static final Map<ResourceLocation, Removal> BY_TABLE = new LinkedHashMap<>();
     private static final PackGeneration GENERATION = new PackGeneration();
@@ -66,6 +67,7 @@ public final class LootRemovals {
 
     private static void read(ResourceLocation key, JsonObject json, int[] count) {
         Json.unknownKeys(json, "the top level", REMOVAL_KEYS);
+        if (!ContentRegistry.available(json, key)) { return; }
         String target = Json.required(json, TARGET, key, "Loot removal {} has no target table, ignoring it");
         if (target.isEmpty()) { return; }
         if (!json.has(CLEAR) && !json.has(ENTRIES) && !json.has(ITEMS)) {

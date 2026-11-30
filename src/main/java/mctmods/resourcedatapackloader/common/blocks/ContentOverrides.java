@@ -1,10 +1,12 @@
 package mctmods.resourcedatapackloader.common.blocks;
 
+import mctmods.resourcedatapackloader.common.blocks.shield.ShieldIndexes;
 import mctmods.resourcedatapackloader.common.pack.definitions.blocks.OverrideDef;
 import mctmods.resourcedatapackloader.common.pack.definitions.effects.PotionEffectDef;
 import mctmods.resourcedatapackloader.common.pack.loading.ContentRegistry;
 import mctmods.resourcedatapackloader.common.pack.loading.PackManager;
 import mctmods.resourcedatapackloader.common.pack.loading.parsers.ContentParser;
+import mctmods.resourcedatapackloader.common.pack.loading.parsers.ContentParserShields;
 import mctmods.resourcedatapackloader.common.pack.loading.parsers.ContentParserWeights;
 import mctmods.resourcedatapackloader.common.stacks.ContentStacks;
 import mctmods.resourcedatapackloader.common.types.ContentTypes;
@@ -51,7 +53,7 @@ public final class ContentOverrides {
     private static final Map<PotionType, ImmutableList<PotionEffect>> TYPES = new IdentityHashMap<>();
     private static final Map<Item, OverrideDef.FoodDef> EDIBLE = new IdentityHashMap<>();
     private static final PackGeneration GENERATION = new PackGeneration();
-    private static final List<String> OVERRIDE_KEYS = Collections.unmodifiableList(Arrays.asList("hardness", "resistance", "slipperiness", "light", "lightOpacity", "soundType", "harvestTool", "harvestToolLevel", "flammability", "fireSpread", "maxStackSize", "maxDamage", "containerItem", "effects", "food", "requires", "weight"));
+    private static final List<String> OVERRIDE_KEYS = Collections.unmodifiableList(Arrays.asList("hardness", "resistance", "slipperiness", "light", "lightOpacity", "soundType", "harvestTool", "harvestToolLevel", "flammability", "fireSpread", "maxStackSize", "maxDamage", "containerItem", "effects", "food", "requires", "weight", "blocksSpawns", "blocksWeather"));
     private static final List<String> FOOD_KEYS = Collections.unmodifiableList(Arrays.asList("heal", "saturation", "alwaysEdible", "effects"));
 
     private ContentOverrides() {}
@@ -64,7 +66,11 @@ public final class ContentOverrides {
         DEFS.clear();
         EDIBLE.clear();
         ContentWeights.clearOverrides();
-        if (!Config.content.overrides) { return; }
+        if (Config.content.overrides) { applyAll(); }
+        ShieldIndexes.rebuild();
+    }
+
+    private static void applyAll() {
         PackManager.get().forEach(PackManager.OVERRIDES, PackManager.JSON, (namespace, path, contents) -> {
             ResourceLocation source = new ResourceLocation(namespace, PackManager.OVERRIDES + "/" + path);
             int split = path.indexOf('/');
@@ -110,7 +116,9 @@ public final class ContentOverrides {
                 json.has("effects") ? effects(source, json) : null,
                 json.has("food") ? food(source, Json.getJsonObject(json, "food")) : null,
                 Json.strings(json, "requires"),
-                ContentParserWeights.weight(json, source));
+                ContentParserWeights.weight(json, source),
+                ContentParserShields.spawns(json, source),
+                ContentParserShields.weather(json));
         if (!def.touchesBlock() && !def.touchesItem() && !def.touchesPotionType()) {
             ContentLog.LOGGER.error("Override file {} changes nothing it knows how to change, ignoring it", source);
             return null;
@@ -144,6 +152,7 @@ public final class ContentOverrides {
             FIRE.computeIfAbsent(block, FireSnapshot::of);
             fire().setFireInfo(block, def.fireSpread, def.flammability);
         }
+        if (def.blocksSpawns != null || def.blocksWeather != null) { ShieldIndexes.override(block, def.blocksSpawns, def.blocksWeather); }
         return true;
     }
 
@@ -208,6 +217,7 @@ public final class ContentOverrides {
         ITEMS.clear();
         FOODS.clear();
         TYPES.clear();
+        ShieldIndexes.clearOverrides();
     }
 
     @Nullable private static List<PotionEffectDef> effects(ResourceLocation source, JsonObject json) {

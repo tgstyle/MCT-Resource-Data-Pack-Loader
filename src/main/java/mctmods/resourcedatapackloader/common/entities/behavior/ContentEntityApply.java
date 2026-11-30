@@ -12,6 +12,7 @@ import mctmods.resourcedatapackloader.core.util.Registries;
 import java.util.Arrays;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import javax.annotation.Nullable;
@@ -33,6 +34,7 @@ import net.minecraft.entity.passive.EntityRabbit;
 import net.minecraft.entity.passive.EntityVillager;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.pathfinding.PathNavigate;
+import net.minecraft.village.MerchantRecipeList;
 import net.minecraft.pathfinding.PathNavigateClimber;
 import net.minecraft.pathfinding.PathNavigateFlying;
 import net.minecraft.pathfinding.PathNavigateGround;
@@ -142,15 +144,41 @@ public final class ContentEntityApply {
         else if (living instanceof EntityAgeable) { ((EntityAgeable) living).setGrowingAge(-24000); }
     }
 
-    private static void profession(EntityVillager villager, EntityVariantDef def) {
-        ResourceLocation key = new ResourceLocation(def.profession);
-        VillagerRegistry.VillagerProfession found = Registries.find(ForgeRegistries.VILLAGER_PROFESSIONS, key);
-        if (found == null) {
-            ContentLog.LOGGER.error("Entity variant {} names profession {}, which nothing registers", def.registryName, key);
-            return;
+    private static void profession(EntityVillager villager, EntityVariantDef def) { profession(villager, def.profession, def.career, "Entity variant " + def.registryName); }
+
+    public static void profession(EntityVillager villager, String professionName, int wantedCareer, String owner) {
+        VillagerRegistry.VillagerProfession found;
+        ResourceLocation key;
+        if (professionName.isEmpty()) {
+            found = villager.getProfessionForge();
+            key = found.getRegistryName();
         }
-        villager.setProfession(found);
-        if (def.career > 0) { villager.careerId = def.career; }
+        else {
+            key = new ResourceLocation(professionName);
+            found = Registries.find(ForgeRegistries.VILLAGER_PROFESSIONS, key);
+            if (found == null) {
+                ContentLog.LOGGER.error("{} names profession {}, which nothing registers", owner, key);
+                return;
+            }
+            villager.setProfession(found);
+        }
+        if (wantedCareer <= 0) { return; }
+        int count = careers(found);
+        int career = Math.min(wantedCareer, count);
+        if (career != wantedCareer) { ContentLog.LOGGER.error("{} names career {}, but profession {} has {} career(s), so it takes career {}", owner, wantedCareer, key, count, career); }
+        if (villager.careerLevel > 0) { return; }
+        villager.careerId = career;
+        villager.careerLevel = 1;
+        if (villager.buyingList == null) { villager.buyingList = new MerchantRecipeList(); }
+        List<EntityVillager.ITradeList> trades = found.getCareer(career - 1).getTrades(0);
+        if (trades == null) { return; }
+        for (EntityVillager.ITradeList trade : trades) { trade.addMerchantRecipe(villager, villager.buyingList, villager.getRNG()); }
+    }
+
+    private static int careers(VillagerRegistry.VillagerProfession profession) {
+        int count = 1;
+        while (profession.getCareer(count) != profession.getCareer(0)) { count++; }
+        return count;
     }
 
     public static void remember(Entity entity, EntityVariantDef def) {

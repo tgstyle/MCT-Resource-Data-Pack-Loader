@@ -2,6 +2,7 @@ package mctmods.resourcedatapackloader.common.blocks.shield;
 
 import mctmods.resourcedatapackloader.common.pack.definitions.blocks.BlockDef;
 import mctmods.resourcedatapackloader.common.pack.definitions.blocks.SpawnShieldDef;
+import mctmods.resourcedatapackloader.common.pack.definitions.blocks.WeatherShieldDef;
 import mctmods.resourcedatapackloader.common.pack.loading.ContentRegistry;
 import mctmods.resourcedatapackloader.common.pack.loading.Registered;
 import mctmods.resourcedatapackloader.common.rubic.world.cube.Cube;
@@ -28,6 +29,10 @@ import net.minecraft.world.chunk.storage.ExtendedBlockStorage;
 
 public final class ShieldIndexes {
     private static final Map<Block, BlockShield> TABLE = new HashMap<>();
+    private static final Map<Block, SpawnShieldDef> SPAWNS = new HashMap<>();
+    private static final Map<Block, WeatherShieldDef> WEATHER = new HashMap<>();
+    private static final Map<Block, SpawnShieldDef> OVER_SPAWNS = new HashMap<>();
+    private static final Map<Block, WeatherShieldDef> OVER_WEATHER = new HashMap<>();
     private static int maxSpawnRadius;
     private static int maxWeatherRadius;
     private static boolean active;
@@ -35,26 +40,51 @@ public final class ShieldIndexes {
     private ShieldIndexes() {}
 
     public static void resolve() {
+        SPAWNS.clear();
+        WEATHER.clear();
+        for (Registered<Block, BlockDef> entry : ContentRegistry.definedBlocks()) {
+            BlockDef def = entry.def;
+            if (def.blocksSpawns != null) { SPAWNS.put(entry.getValue(), def.blocksSpawns); }
+            if (def.blocksWeather != null) { WEATHER.put(entry.getValue(), def.blocksWeather); }
+        }
+        rebuild();
+    }
+
+    public static void override(Block block, @Nullable SpawnShieldDef spawns, @Nullable WeatherShieldDef weather) {
+        if (spawns != null) { OVER_SPAWNS.put(block, spawns); }
+        if (weather != null) { OVER_WEATHER.put(block, weather); }
+    }
+
+    public static void clearOverrides() {
+        OVER_SPAWNS.clear();
+        OVER_WEATHER.clear();
+    }
+
+    public static void rebuild() {
         TABLE.clear();
         maxSpawnRadius = 0;
         maxWeatherRadius = 0;
-        for (Registered<Block, BlockDef> entry : ContentRegistry.definedBlocks()) {
-            BlockDef def = entry.def;
-            if (def.blocksSpawns == null && def.blocksWeather == null) { continue; }
+        Set<Block> blocks = new HashSet<>(SPAWNS.keySet());
+        blocks.addAll(WEATHER.keySet());
+        blocks.addAll(OVER_SPAWNS.keySet());
+        blocks.addAll(OVER_WEATHER.keySet());
+        for (Block block : blocks) {
+            SpawnShieldDef spawns = OVER_SPAWNS.getOrDefault(block, SPAWNS.get(block));
+            WeatherShieldDef weather = OVER_WEATHER.getOrDefault(block, WEATHER.get(block));
+            ResourceLocation name = block.getRegistryName();
             int spawnRadius = 0;
-            SpawnShieldDef spawns = def.blocksSpawns;
             Set<ResourceLocation> entities = new HashSet<>();
             if (spawns != null) {
                 for (ResourceLocation id : spawns.entities) {
                     if (EntityList.isRegistered(id)) { entities.add(id); }
-                    else { ContentLog.LOGGER.error("Block {} blocksSpawns lists the unknown entity '{}', so it is skipped", entry.getKey(), id); }
+                    else { ContentLog.LOGGER.error("Block {} blocksSpawns lists the unknown entity '{}', so it is skipped", name, id); }
                 }
                 if (spawns.entities.isEmpty() || !entities.isEmpty()) { spawnRadius = spawns.radius; }
-                else { ContentLog.LOGGER.error("Block {} blocksSpawns lists no known entity, so it blocks no spawns", entry.getKey()); }
+                else { ContentLog.LOGGER.error("Block {} blocksSpawns lists no known entity, so it blocks no spawns", name); }
             }
-            int weatherRadius = def.blocksWeather == null ? 0 : def.blocksWeather.radius;
+            int weatherRadius = weather == null ? 0 : weather.radius;
             if (spawnRadius == 0 && weatherRadius == 0) { continue; }
-            TABLE.put(entry.getValue(), new BlockShield(spawnRadius, spawns == null ? SpawnShieldDef.Mobs.ALL : spawns.mobs, entities, weatherRadius));
+            TABLE.put(block, new BlockShield(spawnRadius, spawns == null ? SpawnShieldDef.Mobs.ALL : spawns.mobs, entities, weatherRadius));
             maxSpawnRadius = Math.max(maxSpawnRadius, spawnRadius);
             maxWeatherRadius = Math.max(maxWeatherRadius, weatherRadius);
         }

@@ -23,6 +23,7 @@ import java.util.function.Function;
 import java.util.function.Predicate;
 import java.util.function.Supplier;
 import javax.annotation.Nullable;
+import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.init.Biomes;
 import net.minecraft.util.ResourceLocation;
 import net.minecraft.util.math.BlockPos;
@@ -171,16 +172,17 @@ public final class ContentDimensionRules {
         DimensionTraitsDef traits = def.traits;
         TimeWindowDef window = ContentTimeWindows.active(world, def);
         int steps = ContentRuleSwitch.speed(world);
+        int calm = ContentRuleSwitch.calmSpeed(world, steps);
         if (!traits.precipitation) { ContentWeatherCycle.clear(world); }
         else if (window != null && window.holdsDry()) { ContentWeatherCycle.dry(world); }
         else if (window != null && window.gives(TimeWindowDef.ALWAYS_RAIN) ? window.alwaysRain : traits.alwaysRain) {
-            ContentWeatherCycle.hurry(world, steps);
+            ContentWeatherCycle.hurry(world, steps, calm);
             own.run();
             ContentWeatherCycle.pour(world);
         }
-        else if (traits.cycle != null) { cycle.tick(world, traits.cycle, steps); }
+        else if (traits.cycle != null) { cycle.tick(world, traits.cycle, steps, calm); }
         else {
-            ContentWeatherCycle.hurry(world, steps);
+            ContentWeatherCycle.hurry(world, steps, calm);
             own.run();
         }
     }
@@ -245,9 +247,17 @@ public final class ContentDimensionRules {
         return own && trait;
     }
 
-    public static boolean snowsAnywhere(World world, BlockPos pos) { return ContentEnvironments.rules(world, pos).snow.place == SnowRuleDef.ANY; }
+    public static float snowTemperature(World world, BlockPos pos, float own) {
+        SnowRuleDef snow = ContentEnvironments.rules(world, pos).snow;
+        return snow.place == SnowRuleDef.ANY ? -1.0F : own - snow.chill;
+    }
 
-    public static boolean freezesAnywhere(World world, BlockPos pos) { return ContentEnvironments.rules(world, pos).snow.freeze == SnowRuleDef.ANY; }
+    public static float freezeTemperature(World world, BlockPos pos, float own) {
+        SnowRuleDef snow = ContentEnvironments.rules(world, pos).snow;
+        return snow.freeze == SnowRuleDef.ANY ? -1.0F : own - snow.chill;
+    }
+
+    public static float chilled(World world, BlockPos pos, float own) { return own - ContentEnvironments.rules(world, pos).snow.chill; }
 
     public static boolean existingLightning(World world, boolean own) { return own && lightning(ContentDimensions.overlay(world)); }
 
@@ -264,6 +274,8 @@ public final class ContentDimensionRules {
     public static boolean existingSurface(WorldProvider provider, boolean own) { return surface(ContentDimensions.overlay(provider.getDimension()), false, own); }
 
     public static boolean existingBedsExplode(WorldProvider provider) { return bedsExplode(ContentDimensions.overlay(provider.getDimension())); }
+
+    public static boolean sleepDenied(WorldProvider provider, EntityPlayer player, BlockPos pos) { return existingBedsExplode(provider) || provider.canSleepAt(player, pos) != WorldProvider.WorldSleepResult.ALLOW; }
 
     @SideOnly(Side.CLIENT) public static Vec3d existingSkyColor(World world, float partialTicks, Vec3d own) { return skyColor(world, ContentDimensions.overlay(world), partialTicks, own); }
 

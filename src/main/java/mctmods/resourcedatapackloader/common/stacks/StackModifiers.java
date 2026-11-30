@@ -23,16 +23,18 @@ import net.minecraftforge.common.util.Constants;
 public final class StackModifiers {
     private static final String MODIFIERS = "AttributeModifiers";
     public static final String ANY = "any";
+    public static final String WORN = "worn";
 
     private StackModifiers() {}
 
     @Nullable public static List<EntityEquipmentSlot> slots(ResourceLocation key, String text) {
         String named = text.trim();
         if (named.isEmpty() || ANY.equalsIgnoreCase(named)) { return Collections.unmodifiableList(Arrays.asList(EntityEquipmentSlot.values())); }
+        if (WORN.equalsIgnoreCase(named)) { return Collections.emptyList(); }
         for (EntityEquipmentSlot slot : EntityEquipmentSlot.values()) {
             if (slot.getName().equalsIgnoreCase(named)) { return Collections.singletonList(slot); }
         }
-        ContentLog.LOGGER.error("Unknown slot '{}' in {}, which takes mainhand, offhand, head, chest, legs, feet or {}", text, key, ANY);
+        ContentLog.LOGGER.error("Unknown slot '{}' in {}, which takes mainhand, offhand, head, chest, legs, feet, {} or {}", text, key, WORN, ANY);
         return null;
     }
 
@@ -46,6 +48,7 @@ public final class StackModifiers {
     }
 
     public static void add(ItemStack stack, String name, IAttribute attribute, double amount, int operation, List<EntityEquipmentSlot> slots, String idSeed) {
+        if (slots.isEmpty()) { return; }
         seed(stack);
         for (EntityEquipmentSlot slot : slots) {
             UUID id = UUID.nameUUIDFromBytes((idSeed + ":" + slot.getName()).getBytes(StandardCharsets.UTF_8));

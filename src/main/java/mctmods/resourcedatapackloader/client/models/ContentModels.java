@@ -10,6 +10,7 @@ import mctmods.resourcedatapackloader.common.blocks.shape.ContentDoorBlock;
 import mctmods.resourcedatapackloader.common.blocks.shape.ContentFenceGateBlock;
 import mctmods.resourcedatapackloader.common.blocks.shape.ContentWallBlock;
 import mctmods.resourcedatapackloader.common.blocks.wood.ContentLeavesBlock;
+import mctmods.resourcedatapackloader.common.fireworks.ContentFireworks;
 import mctmods.resourcedatapackloader.common.items.ContentPotionItem;
 import mctmods.resourcedatapackloader.common.pack.definitions.blocks.BlockDef;
 import mctmods.resourcedatapackloader.common.pack.definitions.blocks.BlockVariant;
@@ -142,6 +143,7 @@ import net.minecraftforge.fml.relauncher.SideOnly;
             event.getMap().registerSprite(def.still);
             event.getMap().registerSprite(def.flowing);
         }
+        for (ResourceLocation texture : ContentFireworks.textures()) { event.getMap().registerSprite(texture); }
     }
 
     @SubscribeEvent public static void bakeFluidModels(ModelBakeEvent event) {

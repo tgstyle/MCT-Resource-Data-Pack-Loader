@@ -6,6 +6,7 @@ import mctmods.resourcedatapackloader.common.blocks.ContentStates;
 import mctmods.resourcedatapackloader.common.blocks.IContentBlock;
 import mctmods.resourcedatapackloader.common.blocks.IContentSoil;
 import mctmods.resourcedatapackloader.common.pack.definitions.blocks.BlockDef;
+import mctmods.resourcedatapackloader.common.util.block.EnchantPower;
 import mctmods.resourcedatapackloader.common.pack.definitions.blocks.SaplingDef;
 import mctmods.resourcedatapackloader.common.util.world.BlockFlags;
 import mctmods.resourcedatapackloader.common.rules.ContentGrowSwitch;
@@ -13,6 +14,7 @@ import mctmods.resourcedatapackloader.common.rules.ContentTreeRules;
 import mctmods.resourcedatapackloader.common.worldgen.feature.tree.ContentTreeGenerator;
 import mctmods.resourcedatapackloader.common.worldgen.feature.tree.ContentTreeGrowth;
 import mctmods.resourcedatapackloader.common.worldgen.feature.tree.TreeRecorder;
+import mctmods.resourcedatapackloader.common.util.world.BlockEffects;
 import mctmods.resourcedatapackloader.core.util.ContentLog;
 
 import java.util.Objects;
@@ -64,6 +66,13 @@ import net.minecraftforge.fml.relauncher.SideOnly;
     }
 
     @Override public BlockDef getDef() { return def; }
+
+    @Override public float getEnchantPowerBonus(@Nonnull World world, @Nonnull BlockPos pos) { return EnchantPower.of(getDef()); }
+
+    @Override @SideOnly(Side.CLIENT) public void randomDisplayTick(@Nonnull IBlockState state, @Nonnull World world, @Nonnull BlockPos pos, @Nonnull Random rand) {
+        super.randomDisplayTick(state, world, pos, rand);
+        BlockEffects.display(state, world, pos, rand);
+    }
 
     @Override @Nullable public ItemBlock createItem() { return new ItemBlock(this); }
 

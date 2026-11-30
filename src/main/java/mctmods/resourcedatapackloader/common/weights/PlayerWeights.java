@@ -1,6 +1,9 @@
 package mctmods.resourcedatapackloader.common.weights;
 
 import mctmods.resourcedatapackloader.common.pack.definitions.weights.WeightDef;
+import mctmods.resourcedatapackloader.common.syncdata.DataCheck;
+import mctmods.resourcedatapackloader.common.syncdata.DataReader;
+import mctmods.resourcedatapackloader.common.util.ItemSelection;
 import mctmods.resourcedatapackloader.common.util.PlayerLogout;
 import mctmods.resourcedatapackloader.common.util.entity.Advancements;
 import mctmods.resourcedatapackloader.common.util.entity.Worn;
@@ -8,9 +11,9 @@ import mctmods.resourcedatapackloader.core.util.ContentLog;
 
 import java.util.HashMap;
 import java.util.List;
-import java.util.Locale;
 import java.util.Map;
 import java.util.UUID;
+import javax.annotation.Nullable;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.item.ItemStack;
@@ -67,26 +70,31 @@ public final class PlayerWeights {
         entryOf((EntityPlayer) entity).dirty = true;
     }
 
+    public static String thousandths(int value) { return value / 1000 + "." + String.format("%03d", value % 1000); }
+
     static boolean counted(EntityPlayer player, WeightDef settings) { return !player.isSpectator() && (!player.isCreative() || settings.creative); }
 
     private static int limitOf(EntityPlayer player, WeightDef settings, List<ItemStack> worn) {
         if (!settings.limited()) { return 0; }
         long limit = settings.limit;
         for (WeightDef.Bonus bonus : settings.bonuses) {
-            if (bonus.advancement != null && Advancements.has(player, bonus.advancement) || wearing(player, worn, bonus.worn)) { limit += bonus.add; }
+            if (earned(player, worn, bonus)) { limit += bonus.add; }
         }
         return (int) Math.max(1L, Math.min(Integer.MAX_VALUE, limit));
     }
 
-    private static boolean wearing(EntityPlayer player, List<ItemStack> worn, List<String> names) {
-        if (names.isEmpty()) { return false; }
-        for (ItemStack stack : worn) {
-            if (named(stack, names)) { return true; }
-        }
-        return named(player.getHeldItemOffhand(), names);
+    private static boolean earned(EntityPlayer player, List<ItemStack> worn, WeightDef.Bonus bonus) {
+        boolean triggered = !bonus.triggered() || bonus.advancement != null && Advancements.has(player, bonus.advancement) || wearing(player, worn, bonus.worn);
+        return triggered && bonus.standing.met(player) && DataCheck.met(bonus.data, DataReader.server(player));
     }
 
-    private static boolean named(ItemStack stack, List<String> names) { return !stack.isEmpty() && names.contains(String.valueOf(stack.getItem().getRegistryName()).toLowerCase(Locale.ROOT)); }
+    private static boolean wearing(EntityPlayer player, List<ItemStack> worn, @Nullable ItemSelection selection) {
+        if (selection == null) { return false; }
+        for (ItemStack stack : worn) {
+            if (selection.matches(stack)) { return true; }
+        }
+        return selection.matches(player.getHeldItemOffhand());
+    }
 
     private static void refresh(EntityPlayer player, Entry entry) {
         long started = System.nanoTime();

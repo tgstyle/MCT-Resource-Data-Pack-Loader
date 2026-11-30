@@ -1,6 +1,8 @@
 package mctmods.resourcedatapackloader.common.rules;
 
 import mctmods.resourcedatapackloader.common.dimension.ContentDimensions;
+import mctmods.resourcedatapackloader.common.dimension.ContentEnvironments;
+import mctmods.resourcedatapackloader.common.dimension.ContentWorldTemplates;
 import mctmods.resourcedatapackloader.common.pack.definitions.worlds.DimensionDef;
 import mctmods.resourcedatapackloader.common.pack.loading.PackManager;
 import mctmods.resourcedatapackloader.common.pack.loading.parsers.ContentParserWorlds;
@@ -8,9 +10,11 @@ import mctmods.resourcedatapackloader.core.util.ContentLog;
 import mctmods.resourcedatapackloader.core.util.Summary;
 import mctmods.resourcedatapackloader.core.util.json.Json;
 
+import java.util.Collections;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.Map;
+import java.util.Set;
 import javax.annotation.Nullable;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.world.GameRules;
@@ -19,6 +23,7 @@ import net.minecraft.world.World;
 public final class ContentGameRules {
     private static final Map<Integer, GameRules> BY_DIMENSION = new HashMap<>();
     private static final Map<Integer, Map<String, String>> PACK = new HashMap<>();
+    private static final Map<Integer, Set<String>> COVERED = new HashMap<>();
 
     private ContentGameRules() {}
 
@@ -26,13 +31,14 @@ public final class ContentGameRules {
         BY_DIMENSION.clear();
         PACK.clear();
         Map<Integer, Map<String, String>> wanted = new LinkedHashMap<>();
-        Json.eachFile(PackManager.GAMERULES, "game rule file", (key, contents) -> {
-            for (Map.Entry<Integer, Map<String, String>> entry : ContentParserWorlds.gameRuleFile(key, contents).entrySet()) { wanted.computeIfAbsent(entry.getKey(), id -> new LinkedHashMap<>()).putAll(entry.getValue()); }
-        });
+        merge(wanted, ContentWorldTemplates.gameRules());
+        Json.eachFile(PackManager.GAMERULES, "game rule file", (key, contents) -> merge(wanted, ContentParserWorlds.gameRuleFile(key, contents)));
         for (DimensionDef def : ContentDimensions.available().values()) {
-            if (def.gameRules.isEmpty()) { continue; }
-            wanted.computeIfAbsent(def.id, id -> new LinkedHashMap<>()).putAll(def.gameRules);
+            if (!def.gameRules.isEmpty()) { merge(wanted, Collections.singletonMap(def.id, def.gameRules)); }
         }
+        COVERED.clear();
+        COVERED.putAll(ContentEnvironments.gameRuled());
+        for (int dimension : COVERED.keySet()) { wanted.computeIfAbsent(dimension, id -> new LinkedHashMap<>()); }
         GameRules blank = new GameRules();
         for (Map.Entry<Integer, Map<String, String>> entry : wanted.entrySet()) {
             Map<String, String> known = new LinkedHashMap<>();
@@ -54,16 +60,28 @@ public final class ContentGameRules {
         return BY_DIMENSION.get(world.provider.getDimension());
     }
 
+    public static void environmentChanged(MinecraftServer server, int dimension) {
+        GameRuleStorage storage = PACK.containsKey(dimension) ? GameRuleStorage.get(server) : null;
+        if (storage != null) { storage.overlay(String.valueOf(dimension), ContentEnvironments.wide(dimension).gameRules); }
+    }
+
     public static void serverStarted(MinecraftServer server) {
         if (BY_DIMENSION.isEmpty()) { return; }
         GameRuleStorage storage = GameRuleStorage.get(server);
-        if (storage == null) { return; }
         for (Map.Entry<Integer, GameRules> entry : BY_DIMENSION.entrySet()) {
+            Map<String, String> overlay = ContentEnvironments.wide(entry.getKey()).gameRules;
+            apply(entry.getValue(), overlay);
+            if (storage == null) { continue; }
             String dimension = String.valueOf(entry.getKey());
             apply(entry.getValue(), storage.saved(dimension));
-            storage.watch(dimension, entry.getValue(), GameRuleStorage.values(build(PACK.get(entry.getKey()))));
+            storage.watch(dimension, entry.getValue(), GameRuleStorage.values(build(PACK.get(entry.getKey()))), COVERED.getOrDefault(entry.getKey(), Collections.emptySet()), overlay);
         }
+        if (storage == null) { return; }
         for (String dimension : storage.unwatched()) { ContentLog.LOGGER.warn("Dimension {} was saved with its own game rules, but no pack gives it any now, so they are dropped", dimension); }
+    }
+
+    private static void merge(Map<Integer, Map<String, String>> into, Map<Integer, Map<String, String>> from) {
+        for (Map.Entry<Integer, Map<String, String>> entry : from.entrySet()) { into.computeIfAbsent(entry.getKey(), id -> new LinkedHashMap<>()).putAll(entry.getValue()); }
     }
 
     public static void serverStopped() {

@@ -4,6 +4,7 @@ import mctmods.resourcedatapackloader.common.stacks.ContentStacks;
 import mctmods.resourcedatapackloader.core.util.ContentLog;
 import mctmods.resourcedatapackloader.core.util.IdNames;
 
+import java.util.Collections;
 import java.util.List;
 import java.util.function.Function;
 import javax.annotation.Nullable;
@@ -56,6 +57,11 @@ public final class ItemMatch {
         if (rank == ANY_RANK) { return true; }
         if (rank == TAG_RANK) { return ContentStacks.inOres(OreDictionary.getOres(ore, false), stack); }
         return ContentStacks.matches(stack, item.getItem(), item.getMetadata());
+    }
+
+    public List<ItemStack> stacks() {
+        if (rank == TAG_RANK) { return OreDictionary.getOres(ore, false); }
+        return rank == ITEM_RANK ? Collections.singletonList(item) : Collections.emptyList();
     }
 
     @Nullable public static <T> T pick(List<T> rules, Function<T, ItemMatch> match, ItemStack stack) {

@@ -1,6 +1,7 @@
 package mctmods.resourcedatapackloader.common.gates;
 
 import mctmods.resourcedatapackloader.common.entities.behavior.ContentRanks;
+import mctmods.resourcedatapackloader.common.entities.behavior.MobStats;
 import mctmods.resourcedatapackloader.common.environment.ContentCelestial;
 import mctmods.resourcedatapackloader.common.pack.definitions.portals.GateDef;
 import mctmods.resourcedatapackloader.common.stacks.ContentStacks;
@@ -10,14 +11,18 @@ import mctmods.resourcedatapackloader.common.util.entity.Players;
 import mctmods.resourcedatapackloader.common.util.entity.SpawnPoints;
 import mctmods.resourcedatapackloader.common.util.entity.Walking;
 import mctmods.resourcedatapackloader.common.util.loot.Stacks;
+import mctmods.resourcedatapackloader.common.util.worldgen.GenHeights;
+import mctmods.resourcedatapackloader.common.util.worldgen.GroundLevel;
 import mctmods.resourcedatapackloader.core.integration.galacticraftcore.GcCamera;
 import mctmods.resourcedatapackloader.core.util.ContentLog;
 
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import java.util.function.Function;
 import javax.annotation.Nullable;
 import net.minecraft.block.Block;
 import net.minecraft.entity.Entity;
@@ -35,6 +40,7 @@ import net.minecraftforge.common.DimensionManager;
 import net.minecraftforge.event.entity.EntityTravelToDimensionEvent;
 import net.minecraftforge.event.entity.living.LivingDeathEvent;
 import net.minecraftforge.event.entity.player.AdvancementEvent;
+import net.minecraftforge.event.entity.player.EntityItemPickupEvent;
 import net.minecraftforge.event.entity.player.PlayerInteractEvent;
 import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
 import net.minecraftforge.fml.common.gameevent.PlayerEvent;
@@ -112,7 +118,7 @@ public final class GateEvents {
         }
         if (ContentCelestial.present()) { returned.addAll(GcCamera.chestCargo(player)); }
         player.dismountRidingEntity();
-        boolean sent = spot != null && spot.getY() > 0 && Travel.to(player, fromDimension, spot, player.rotationYaw, player.rotationPitch);
+        boolean sent = spot != null && GenHeights.within(spot.getY(), GenHeights.floor(from, 1), GenHeights.ceiling(from, GenHeights.WORLD_TOP + 1)) && Travel.to(player, fromDimension, spot, player.rotationYaw, player.rotationPitch);
         if (!sent) {
             World overworld = server.getWorld(0);
             BlockPos home = ground(overworld, overworld.getSpawnPoint());
@@ -165,8 +171,8 @@ public final class GateEvents {
         ResourceLocation fallen = EntityList.getKey(event.getEntity());
         if (fallen == null) { return; }
         for (GateDef def : ContentGates.all().values()) {
-            if (def.killed.isEmpty() || ContentGates.unlocked(player, def)) { continue; }
-            if (!fallen.equals(new ResourceLocation(def.killed))) { continue; }
+            if (def.killed.isEmpty() && def.killedRank.isEmpty() || ContentGates.unlocked(player, def)) { continue; }
+            if (!def.killed.isEmpty() && !MobStats.targets(Collections.singletonList(def.killed), event.getEntity())) { continue; }
             if (!def.killedRank.isEmpty() && !def.killedRank.equals(ContentRanks.rankOf(event.getEntity()))) { continue; }
             int slain = GateStorage.tally(player, def);
             if (slain < def.killedCount) { continue; }
@@ -185,14 +191,24 @@ public final class GateEvents {
         Stacks.dropAt(player.world, player.posX, player.posY, player.posZ, key, 10);
     }
 
-    @SubscribeEvent public static void onCraft(PlayerEvent.ItemCraftedEvent event) {
-        EntityPlayer player = event.player;
-        if (!(player instanceof EntityPlayerMP)) { return; }
+    private static void unlockOnItem(EntityPlayer player, ItemStack stack, Function<GateDef, String> key) {
+        if (!(player instanceof EntityPlayerMP) || stack.isEmpty()) { return; }
         for (GateDef def : ContentGates.all().values()) {
-            if (def.craft.isEmpty() || ContentGates.unlocked(player, def)) { continue; }
-            if (!Stacks.matches(ContentGates.stack(def.craft), event.crafting)) { continue; }
+            String wanted = key.apply(def);
+            if (wanted.isEmpty() || ContentGates.unlocked(player, def)) { continue; }
+            if (!Stacks.matches(ContentGates.stack(wanted), stack)) { continue; }
             ContentGates.unlock(player, def, true);
         }
+    }
+
+    @SubscribeEvent public static void onCraft(PlayerEvent.ItemCraftedEvent event) { unlockOnItem(event.player, event.crafting, def -> def.craft); }
+
+    @SubscribeEvent public static void onSmelt(PlayerEvent.ItemSmeltedEvent event) { unlockOnItem(event.player, event.smelting, def -> def.smelt); }
+
+    @SubscribeEvent public static void onPickup(EntityItemPickupEvent event) { unlockOnItem(event.getEntityPlayer(), event.getItem().getItem(), def -> def.pickup); }
+
+    @SubscribeEvent public static void onUse(PlayerInteractEvent.RightClickItem event) {
+        if (!event.getWorld().isRemote) { unlockOnItem(event.getEntityPlayer(), event.getItemStack(), def -> def.use); }
     }
 
     @SubscribeEvent public static void onRightClick(PlayerInteractEvent.RightClickBlock event) {
@@ -200,6 +216,7 @@ public final class GateEvents {
         if (event.getWorld().isRemote || !(player instanceof EntityPlayerMP)) { return; }
         ItemStack held = event.getItemStack();
         if (held.isEmpty()) { return; }
+        unlockOnItem(player, held, def -> def.use);
         BlockPos pos = event.getPos();
         Block clicked = event.getWorld().getBlockState(pos).getBlock();
         ResourceLocation name = clicked.getRegistryName();
@@ -238,7 +255,7 @@ public final class GateEvents {
         return ground(world, bed == null ? world.getSpawnPoint() : bed);
     }
 
-    private static BlockPos ground(World world, BlockPos target) { return new BlockPos(target.getX(), world.getTopSolidOrLiquidBlock(target).getY(), target.getZ()); }
+    private static BlockPos ground(World world, BlockPos target) { return new BlockPos(target.getX(), GroundLevel.inWindow(world, target).getY(), target.getZ()); }
 
     private static boolean quiet(EntityPlayerMP player) {
         long now = System.currentTimeMillis();

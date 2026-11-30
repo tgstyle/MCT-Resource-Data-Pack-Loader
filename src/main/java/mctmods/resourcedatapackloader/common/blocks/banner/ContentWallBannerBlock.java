@@ -3,6 +3,8 @@ package mctmods.resourcedatapackloader.common.blocks.banner;
 import mctmods.resourcedatapackloader.common.blocks.ContentSetup;
 import mctmods.resourcedatapackloader.common.blocks.IContentBlock;
 import mctmods.resourcedatapackloader.common.pack.definitions.blocks.BlockDef;
+import mctmods.resourcedatapackloader.common.util.block.EnchantPower;
+import mctmods.resourcedatapackloader.common.util.world.BlockEffects;
 
 import java.util.Random;
 import javax.annotation.Nonnull;
@@ -42,6 +44,13 @@ import net.minecraftforge.fml.relauncher.SideOnly;
     @Nullable private Item item() { return standing == null ? null : standing.getBannerItem(); }
 
     @Override public BlockDef getDef() { return def; }
+
+    @Override public float getEnchantPowerBonus(@Nonnull World world, @Nonnull BlockPos pos) { return EnchantPower.of(getDef()); }
+
+    @Override @SideOnly(Side.CLIENT) public void randomDisplayTick(@Nonnull IBlockState state, @Nonnull World world, @Nonnull BlockPos pos, @Nonnull Random rand) {
+        super.randomDisplayTick(state, world, pos, rand);
+        BlockEffects.display(state, world, pos, rand);
+    }
 
     @Override @Nullable public Item createItem() { return null; }
 

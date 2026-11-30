@@ -1,9 +1,15 @@
 package mctmods.resourcedatapackloader.common.pregen;
 
+import mctmods.resourcedatapackloader.common.cards.CardStorage;
 import mctmods.resourcedatapackloader.common.gates.GateStorage;
+import mctmods.resourcedatapackloader.common.ownership.OwnerTable;
+import mctmods.resourcedatapackloader.common.ownership.claims.ClaimIndex;
+import mctmods.resourcedatapackloader.common.scripts.ScriptData;
 import mctmods.resourcedatapackloader.common.pack.definitions.games.ScoreDef;
+import mctmods.resourcedatapackloader.common.pack.definitions.games.TeamDef;
 import mctmods.resourcedatapackloader.common.pack.loading.ContentControl;
 import mctmods.resourcedatapackloader.common.scoring.ContentScoring;
+import mctmods.resourcedatapackloader.common.scripts.ScriptEventHandlers;
 import mctmods.resourcedatapackloader.common.scoring.ContentTeams;
 import mctmods.resourcedatapackloader.common.util.dimension.Travel;
 import mctmods.resourcedatapackloader.common.util.entity.Functions;
@@ -37,15 +43,17 @@ public final class ContentReset {
         int swept = 0;
         if (ContentControl.flag(ContentControl.CHUNKS, ContentControl.RESET_CLEARS_ENTITIES, Config.chunks.resetClearsEntities)) { swept = sweep(server); }
         if (ContentControl.flag(ContentControl.CHUNKS, ContentControl.RESET_CLEARS_SCORES, Config.chunks.resetClearsScores)) { wipe(server); }
-        boolean inventory = ContentControl.flag(ContentControl.CHUNKS, ContentControl.RESET_CLEARS_INVENTORY, Config.chunks.resetClearsInventory);
-        strip(server, inventory, ContentControl.flag(ContentControl.CHUNKS, ContentControl.RESET_CLEARS_EXPERIENCE, Config.chunks.resetClearsExperience));
+        boolean inventory = clearsInventory();
+        strip(server, inventory, clearsExperience(), clearsEnderChest());
         if (inventory) { ContentTeams.giveAll(server); }
+        forgetStores(server);
         String runs = ContentPregenProgress.says(ContentControl.RESET_RUNS, Config.chunks.resetRuns).trim();
         if (!runs.isEmpty()) { Functions.run(server, runs, "The reset"); }
         place(server);
         noted(server);
         ContentPregenHold.releaseEveryone(true);
         ContentScoring.starting(server);
+        ScriptEventHandlers.mapReset(server, swept);
         ContentLog.LOGGER.info("The map was reset: {} entity(s) swept", swept);
         return swept;
     }
@@ -61,6 +69,10 @@ public final class ContentReset {
         int count = GateStorage.countGlobally(server.getWorld(0), RESETS);
         if (count <= 0 || GateStorage.notedFor(player, RESETS) >= count) { return; }
         GateStorage.noteFor(player, RESETS, count);
+        boolean inventory = clearsInventory();
+        strip(player, inventory, clearsExperience(), clearsEnderChest());
+        TeamDef side = ContentTeams.defOf(player);
+        if (inventory && side != null) { ContentTeams.give(player, side); }
         Landing landing = landingFor(server, ContentPregenProgress.says(ContentControl.RESET_SENDS_TO, Config.chunks.resetSendsTo).trim(), player);
         if (landing == null) { return; }
         send(player, landing);
@@ -91,15 +103,36 @@ public final class ContentReset {
         ContentScoring.keep(world);
     }
 
-    private static void strip(MinecraftServer server, boolean inventory, boolean experience) {
-        if (!inventory && !experience) { return; }
-        for (EntityPlayerMP player : server.getPlayerList().getPlayers()) {
-            if (inventory) {
-                player.inventory.clear();
-                player.inventory.setItemStack(ItemStack.EMPTY);
-            }
-            if (experience) { player.addExperienceLevel(-(player.experienceLevel + 1)); }
+    private static boolean clearsInventory() { return ContentControl.flag(ContentControl.CHUNKS, ContentControl.RESET_CLEARS_INVENTORY, Config.chunks.resetClearsInventory); }
+
+    private static boolean clearsExperience() { return ContentControl.flag(ContentControl.CHUNKS, ContentControl.RESET_CLEARS_EXPERIENCE, Config.chunks.resetClearsExperience); }
+
+    private static boolean clearsEnderChest() { return ContentControl.flag(ContentControl.CHUNKS, ContentControl.RESET_CLEARS_ENDER_CHEST, Config.chunks.resetClearsEnderChest); }
+
+    private static void strip(MinecraftServer server, boolean inventory, boolean experience, boolean enderChest) {
+        for (EntityPlayerMP player : server.getPlayerList().getPlayers()) { strip(player, inventory, experience, enderChest); }
+    }
+
+    private static void strip(EntityPlayerMP player, boolean inventory, boolean experience, boolean enderChest) {
+        if (inventory) {
+            player.inventory.clear();
+            player.inventory.setItemStack(ItemStack.EMPTY);
         }
+        if (experience) { player.addExperienceLevel(-(player.experienceLevel + 1)); }
+        if (enderChest) { player.getInventoryEnderChest().clear(); }
+    }
+
+    @SuppressWarnings({"ConstantConditions", "ConstantValue"}) private static void forgetStores(MinecraftServer server) {
+        WorldServer world = server.getWorld(0);
+        if (world == null) { return; }
+        if (ContentControl.flag(ContentControl.CHUNKS, ContentControl.RESET_CLEARS_GATES, Config.chunks.resetClearsGates)) { GateStorage.clearTeams(world); }
+        if (ContentControl.flag(ContentControl.CHUNKS, ContentControl.RESET_CLEARS_CARDS, Config.chunks.resetClearsCards)) { CardStorage.clearWorld(world); }
+        if (ContentControl.flag(ContentControl.CHUNKS, ContentControl.RESET_CLEARS_DATA, Config.chunks.resetClearsData)) {
+            ScriptData data = ScriptData.get(world);
+            if (data != null) { data.clearAll(); }
+        }
+        if (ContentControl.flag(ContentControl.CHUNKS, ContentControl.RESET_CLEARS_CLAIMS, Config.chunks.resetClearsClaims)) { ClaimIndex.clearAll(); }
+        if (ContentControl.flag(ContentControl.CHUNKS, ContentControl.RESET_CLEARS_OWNERSHIP, Config.chunks.resetClearsOwnership)) { OwnerTable.clearAll(server); }
     }
 
     private static void place(MinecraftServer server) {

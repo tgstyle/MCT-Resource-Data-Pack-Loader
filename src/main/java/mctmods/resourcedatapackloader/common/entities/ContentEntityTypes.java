@@ -1,6 +1,7 @@
 package mctmods.resourcedatapackloader.common.entities;
 
 import mctmods.resourcedatapackloader.ResourceDataPackLoader;
+import mctmods.resourcedatapackloader.common.entities.spawning.GatedSpawnEntry;
 import mctmods.resourcedatapackloader.common.pack.definitions.entities.EntityVariantDef;
 import mctmods.resourcedatapackloader.common.pack.definitions.entities.SpawnEntryDef;
 import mctmods.resourcedatapackloader.common.worldgen.biome.ContentBiomeControl;
@@ -89,7 +90,7 @@ public final class ContentEntityTypes {
 
     private static boolean pulling() {
         for (EntityVariantDef def : ContentEntities.DEFS.values()) {
-            if (def.pulls) { return true; }
+            if (def.throwsHands()) { return true; }
         }
         return false;
     }
@@ -104,7 +105,12 @@ public final class ContentEntityTypes {
                 ContentLog.LOGGER.error("Entity variant {} has spawn type '{}', which is not one of monster, creature, ambient or water", def.registryName, entry.creatureType);
                 continue;
             }
-            EntityRegistry.addSpawn(type.asSubclass(EntityLiving.class), entry.weight, entry.min, entry.max, creature, biomes.toArray(new Biome[0]));
+            Class<? extends EntityLiving> living = type.asSubclass(EntityLiving.class);
+            if (!entry.gated()) {
+                EntityRegistry.addSpawn(living, entry.weight, entry.min, entry.max, creature, biomes.toArray(new Biome[0]));
+                continue;
+            }
+            for (Biome biome : biomes) { biome.getSpawnableList(creature).add(new GatedSpawnEntry(living, entry)); }
         }
     }
 

@@ -10,8 +10,12 @@ public final class DiceDef {
     public final Map<String, Map<String, Integer>> dice;
     public final Map<String, List<String>> decks;
     public final Set<String> fixed;
+    public final Map<String, Map<String, String>> cardRuns;
+    public final Map<String, Map<String, String>> cardLoot;
 
-    public DiceDef(String audience, Map<String, String> says, Map<String, Map<String, Integer>> dice, Map<String, List<String>> decks, Set<String> fixed) {
+    public DiceDef(String audience, Map<String, String> says, Map<String, Map<String, Integer>> dice, Map<String, List<String>> decks, Set<String> fixed, Map<String, Map<String, String>> cardRuns, Map<String, Map<String, String>> cardLoot) {
+        this.cardRuns = cardRuns;
+        this.cardLoot = cardLoot;
         this.audience = audience;
         this.says = says;
         this.dice = dice;

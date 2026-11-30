@@ -3,6 +3,8 @@ package mctmods.resourcedatapackloader.common.tooltips;
 import mctmods.resourcedatapackloader.common.pack.loading.PackManager;
 import mctmods.resourcedatapackloader.common.stacks.ContentStacks;
 import mctmods.resourcedatapackloader.common.syncdata.DataCheck;
+import mctmods.resourcedatapackloader.common.util.ItemMatch;
+import mctmods.resourcedatapackloader.common.util.entity.WornCheck;
 import mctmods.resourcedatapackloader.common.util.worldgen.PackGeneration;
 import mctmods.resourcedatapackloader.core.config.Config;
 import mctmods.resourcedatapackloader.core.util.ContentLog;
@@ -22,6 +24,8 @@ import java.util.Map;
 import javax.annotation.Nullable;
 import net.minecraft.enchantment.Enchantment;
 import net.minecraft.item.ItemStack;
+import net.minecraft.potion.PotionType;
+import net.minecraft.potion.PotionUtils;
 import net.minecraft.util.ResourceLocation;
 import net.minecraftforge.fml.common.registry.ForgeRegistries;
 
@@ -30,9 +34,13 @@ public final class ContentTooltips {
     private static final String SHIFT = "shift";
     private static final String POSITION = "position";
     private static final String REPLACE = "replace";
+    private static final String POTION = "potion";
     private static final String DATA = "data";
+    private static final String HOLDS = "holds";
+    private static final String ADVANCEMENT = "advancement";
+    private static final List<String> WHEN_KEYS = Collections.unmodifiableList(Arrays.asList(DATA, "worn", HOLDS, ADVANCEMENT));
     private static final List<String> FILE_KEYS = Collections.unmodifiableList(Arrays.asList("items", "enchantments"));
-    private static final List<String> ITEM_KEYS = Collections.unmodifiableList(Arrays.asList("item", "lines", SHIFT, POSITION, REPLACE, "when"));
+    private static final List<String> ITEM_KEYS = Collections.unmodifiableList(Arrays.asList("item", POTION, "lines", SHIFT, POSITION, REPLACE, "when"));
     private static final List<String> ENCHANTMENT_KEYS = Collections.unmodifiableList(Arrays.asList("enchantment", "lines", SHIFT, POSITION, REPLACE, "when"));
     private static final List<Entry> ITEMS = new ArrayList<>();
     private static final Map<Enchantment, List<Rule>> ENCHANTMENTS = new HashMap<>();
@@ -69,15 +77,23 @@ public final class ContentTooltips {
         List<DataCheck> data = Collections.emptyList();
         JsonObject when = Json.object(entry, "when");
         for (Map.Entry<String, JsonElement> each : when.entrySet()) {
-            if (!DATA.equals(each.getKey())) {
+            if (!WHEN_KEYS.contains(each.getKey())) {
                 ContentLog.LOGGER.error("A tooltip entry in {} has a when key '{}', which tooltips cannot test, skipping the entry", key, each.getKey());
                 return null;
             }
-            data = DataCheck.parse(each.getValue(), "A tooltip entry", "when", key);
+        }
+        if (when.has(DATA)) { data = DataCheck.parse(when.get(DATA), "A tooltip entry", "when", key); }
+        ItemStack holds = ItemStack.EMPTY;
+        if (when.has(HOLDS)) {
+            holds = ContentStacks.parse(key, Json.trimmed(when, HOLDS, ""), 1);
+            if (holds.isEmpty()) {
+                ContentLog.LOGGER.error("A tooltip entry in {} has a when holds that is not an item, skipping the entry", key);
+                return null;
+            }
         }
         List<Line> parsed = new ArrayList<>();
         for (String raw : lines) { parsed.add(new Line(key, raw)); }
-        return new Rule(parsed, shift, position, replace, data);
+        return new Rule(parsed, shift, position, replace, data, WornCheck.parse(when, key, "Tooltip"), holds, Json.trimmed(when, ADVANCEMENT, ""));
     }
 
     private static void read(ResourceLocation key, JsonObject json) {
@@ -89,9 +105,15 @@ public final class ContentTooltips {
                 ContentLog.LOGGER.error("An items entry in {} has no lines, skipping it", key);
                 continue;
             }
-            ItemStack stack = ContentStacks.parse(key, Json.getString(entry, "item", ""), 1);
-            Rule rule = stack.isEmpty() ? null : rule(key, entry, "items", lines);
-            if (rule != null) { ITEMS.add(new Entry(stack, rule)); }
+            ItemMatch match = ItemMatch.parse(key, Json.getString(entry, "item", ""));
+            String named = Json.trimmed(entry, POTION, "");
+            PotionType potion = named.isEmpty() ? null : Registries.find(ForgeRegistries.POTION_TYPES, new ResourceLocation(named));
+            if (!named.isEmpty() && potion == null) {
+                ContentLog.LOGGER.error("An items entry in {} names the potion '{}', which is not a known potion type, skipping it", key, named);
+                continue;
+            }
+            Rule rule = match == null ? null : rule(key, entry, "items", lines);
+            if (rule != null) { ITEMS.add(new Entry(match, potion, rule)); }
         }
         for (JsonObject entry : Json.objectsOrSkip(Json.getJsonArray(json, "enchantments", new JsonArray()), "An enchantments entry in {} is not an object, skipping it", key)) {
             Json.unknownKeys(entry, "enchantments", ENCHANTMENT_KEYS);
@@ -110,7 +132,7 @@ public final class ContentTooltips {
     public static List<Rule> forItem(ItemStack stack) {
         List<Rule> rules = new ArrayList<>();
         for (Entry entry : ITEMS) {
-            if (ContentStacks.matches(stack, entry.stack.getItem(), entry.stack.getMetadata())) { rules.add(entry.rule); }
+            if (entry.match.matches(stack) && (entry.potion == null || PotionUtils.getPotionFromItem(stack) == entry.potion)) { rules.add(entry.rule); }
         }
         return rules;
     }
@@ -148,9 +170,15 @@ public final class ContentTooltips {
         public final int position;
         public final boolean replace;
         public final List<DataCheck> data;
+        public final WornCheck worn;
+        public final ItemStack holds;
+        public final String advancement;
 
-        private Rule(List<Line> lines, boolean shift, int position, boolean replace, List<DataCheck> data) {
+        private Rule(List<Line> lines, boolean shift, int position, boolean replace, List<DataCheck> data, WornCheck worn, ItemStack holds, String advancement) {
             this.data = data;
+            this.worn = worn;
+            this.holds = holds;
+            this.advancement = advancement;
             this.lines = lines;
             this.shift = shift;
             this.position = position;
@@ -159,11 +187,13 @@ public final class ContentTooltips {
     }
 
     private static final class Entry {
-        private final ItemStack stack;
+        private final ItemMatch match;
+        @Nullable private final PotionType potion;
         private final Rule rule;
 
-        private Entry(ItemStack stack, Rule rule) {
-            this.stack = stack;
+        private Entry(ItemMatch match, @Nullable PotionType potion, Rule rule) {
+            this.match = match;
+            this.potion = potion;
             this.rule = rule;
         }
     }

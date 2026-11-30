@@ -51,6 +51,13 @@ public final class RegistryRemaps {
         return count;
     }
 
+    @Nullable public static ResourceLocation renamed(ResourceLocation registry, ResourceLocation from) {
+        if (!Config.data.registryRemaps) { return null; }
+        if (GENERATION.stale()) { reload(); }
+        Map<ResourceLocation, ResourceLocation> target = REMAPS.get(registry);
+        return target == null ? null : follow(target, from);
+    }
+
     @Nullable private static ResourceLocation follow(Map<ResourceLocation, ResourceLocation> target, ResourceLocation from) {
         ResourceLocation current = target.get(from);
         if (current == null) { return null; }

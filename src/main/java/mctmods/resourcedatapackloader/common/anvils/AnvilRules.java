@@ -1,5 +1,7 @@
 package mctmods.resourcedatapackloader.common.anvils;
 
+import mctmods.resourcedatapackloader.common.pack.definitions.items.ItemNeed;
+import mctmods.resourcedatapackloader.common.pack.loading.parsers.ContentParserItemNeeds;
 import mctmods.resourcedatapackloader.common.util.ItemMatch;
 import mctmods.resourcedatapackloader.core.util.ContentLog;
 import mctmods.resourcedatapackloader.core.util.json.Json;
@@ -35,10 +37,12 @@ public final class AnvilRules {
     private static final class Entry {
         private final ItemMatch match;
         private final AnvilMath.Rule rule;
+        @Nullable private final ItemNeed needs;
 
-        private Entry(ItemMatch match, AnvilMath.Rule rule) {
+        private Entry(ItemMatch match, AnvilMath.Rule rule, @Nullable ItemNeed needs) {
             this.match = match;
             this.rule = rule;
+            this.needs = needs;
         }
     }
 
@@ -56,8 +60,8 @@ public final class AnvilRules {
             with = ItemMatch.parse(key, Json.text(json, REPAIR_WITH, ""));
             if (with == null) { return; }
         }
-        AnvilMath.Rule rule = new AnvilMath.Rule(with, Json.ranged(json, PER_UNIT, 0.0F, Float.MIN_VALUE, 1.0F, key), cost(key, json, "repairCost"), cost(key, json, "combineCost"), cost(key, json, "bookCost"), growth(key, json), Json.getBoolean(json, "repair", true), Json.getBoolean(json, "combine", true));
-        RULES.add(new Entry(match, rule));
+        AnvilMath.Rule rule = new AnvilMath.Rule(with, Json.ranged(json, PER_UNIT, 0.25F, Float.MIN_VALUE, 1.0F, key), cost(key, json, "repairCost"), cost(key, json, "combineCost"), cost(key, json, "bookCost"), growth(key, json), Json.getBoolean(json, "repair", true), Json.getBoolean(json, "combine", true));
+        RULES.add(new Entry(match, rule, ContentParserItemNeeds.gate("Anvil rule " + key, json)));
     }
 
     private static AnvilMath.Cost cost(ResourceLocation key, JsonObject json, String name) {
@@ -109,6 +113,7 @@ public final class AnvilRules {
         if (RULES.isEmpty() || player == null || event.getLeft().isEmpty() || event.getRight().isEmpty()) { return; }
         Entry entry = ItemMatch.pick(RULES, each -> each.match, event.getLeft());
         if (entry == null) { return; }
+        if (entry.needs != null && !entry.needs.met(player)) { return; }
         AnvilMath.Worked worked = AnvilMath.work(event.getLeft(), event.getRight(), event.getName(), player, entry.rule);
         if (worked.output.isEmpty()) {
             REFUSED.set(worked.cost);

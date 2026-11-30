@@ -1,0 +1,58 @@
+package mctmods.resourcedatapackloader.common.pack.loading.parsers;
+
+import mctmods.resourcedatapackloader.common.pack.definitions.entities.ShootDef;
+import mctmods.resourcedatapackloader.common.pack.definitions.entities.ShootKind;
+import mctmods.resourcedatapackloader.common.types.ContentTypes;
+import mctmods.resourcedatapackloader.core.config.Settings;
+import mctmods.resourcedatapackloader.core.util.ContentLog;
+import mctmods.resourcedatapackloader.core.util.Particles;
+import mctmods.resourcedatapackloader.core.util.json.Json;
+
+import com.google.gson.JsonObject;
+import java.util.Arrays;
+import java.util.Collections;
+import java.util.List;
+import javax.annotation.Nullable;
+import net.minecraft.util.EnumParticleTypes;
+
+public final class ContentParserShoots {
+    private static final List<String> KEYS = Collections.unmodifiableList(Arrays.asList("kind", "damage", "damageType", "range", "cooldown", "chargeTicks", "particles", "color", "sound"));
+    private static final float MAX_RANGE = 64.0F;
+
+    private ContentParserShoots() {}
+
+    @Nullable public static ShootDef read(String owner, JsonObject json) {
+        if (!json.has("shoots")) { return null; }
+        JsonObject entry = Json.objectOrNull(json, "shoots");
+        if (entry == null) {
+            ContentLog.LOGGER.error("{} has a shoots that is not an object, ignoring it", owner);
+            return null;
+        }
+        Json.unknownKeys(entry, "shoots", KEYS);
+        String named = Settings.lower(Json.getString(entry, "kind", ShootKind.BEAM.id));
+        ShootKind kind = ShootKind.of(named.indexOf(':') < 0 && !named.equals(ShootKind.BEAM.id) ? "minecraft:" + named : named);
+        if (kind == null) {
+            ContentLog.LOGGER.error("{} shoots kind '{}', which is not one of {}, so it never shoots", owner, named, ShootKind.names());
+            return null;
+        }
+        EnumParticleTypes particles = particles(owner, entry);
+        ignored(owner, entry, "damage", kind == ShootKind.SMALL_FIREBALL || kind == ShootKind.SNOWBALL, kind.id);
+        ignored(owner, entry, "damageType", kind != ShootKind.BEAM, kind.id);
+        ignored(owner, entry, "color", particles != EnumParticleTypes.REDSTONE, "particles other than redstone");
+        return new ShootDef(kind, Json.atLeast(entry, "damage", 4.0F, 0.0F), Json.getString(entry, "damageType", "magic"), Json.clamped(entry, "range", 16.0F, 1.0F, MAX_RANGE),
+                Json.atLeast(entry, "cooldown", 40, 1), Json.atLeast(entry, "chargeTicks", 0, 0), particles, entry.has("color") ? ContentTypes.rgb(Json.getString(entry, "color", ""), owner + " shoots color") : 0xFFFFFF,
+                Json.getString(entry, "sound", ""));
+    }
+
+    @Nullable private static EnumParticleTypes particles(String owner, JsonObject entry) {
+        String name = Json.getString(entry, "particles", "redstone");
+        if (name.isEmpty() || name.equals("none")) { return null; }
+        EnumParticleTypes type = Particles.simple(name.equals("redstone") ? "reddust" : name);
+        if (type == null) { ContentLog.LOGGER.error("{} shoots particles '{}', which is not a particle name that takes no arguments, so its shots draw nothing", owner, name); }
+        return type;
+    }
+
+    private static void ignored(String owner, JsonObject entry, String key, boolean unread, String why) {
+        if (unread && entry.has(key)) { ContentLog.LOGGER.warn("{} sets shoots {} for {}, which does not read it, ignoring it", owner, key, why); }
+    }
+}

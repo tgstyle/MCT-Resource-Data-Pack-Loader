@@ -1,12 +1,11 @@
 package mctmods.resourcedatapackloader.common.scripts.engine;
 
+import mctmods.resourcedatapackloader.core.config.Config;
 import mctmods.resourcedatapackloader.core.rhino.Context;
 import mctmods.resourcedatapackloader.core.rhino.ContextFactory;
 import mctmods.resourcedatapackloader.core.rhino.WrapFactory;
 
 public class ScriptFactory extends ContextFactory {
-    static final long TIME_LIMIT_MS = 50L;
-    private static final long TIME_LIMIT_NANOS = TIME_LIMIT_MS * 1_000_000L;
     private static final int OBSERVER_THRESHOLD = 10000;
     private static final int MAX_STACK_DEPTH = 200;
     private static final WrapFactory WRAP_FACTORY = new ScriptWrapFactory();
@@ -19,8 +18,10 @@ public class ScriptFactory extends ContextFactory {
         }
     }
 
+    static long limitMs() { return Math.max(1, Config.scripts.timeLimitMs); }
+
     public static void arm(Context cx) {
-        ((TimedContext) cx).deadline = System.nanoTime() + TIME_LIMIT_NANOS;
+        ((TimedContext) cx).deadline = System.nanoTime() + limitMs() * 1_000_000L;
     }
 
     @Override

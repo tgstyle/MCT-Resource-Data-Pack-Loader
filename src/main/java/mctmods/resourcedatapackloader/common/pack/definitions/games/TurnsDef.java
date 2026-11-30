@@ -20,8 +20,14 @@ public final class TurnsDef {
     public final int cycles;
     public final List<String> mobTags;
     public final List<String> mobTypes;
+    public final boolean skipDead;
+    public final List<String> starts;
+    public final List<String> ends;
 
-    public TurnsDef(String order, int seconds, int gapSeconds, String held, int endsAtScore, int cycles, List<String> mobTags, List<String> mobTypes) {
+    public TurnsDef(String order, int seconds, int gapSeconds, String held, int endsAtScore, int cycles, List<String> mobTags, List<String> mobTypes, boolean skipDead, List<String> starts, List<String> ends) {
+        this.skipDead = skipDead;
+        this.starts = starts;
+        this.ends = ends;
         this.order = order;
         this.seconds = seconds;
         this.gapSeconds = gapSeconds;

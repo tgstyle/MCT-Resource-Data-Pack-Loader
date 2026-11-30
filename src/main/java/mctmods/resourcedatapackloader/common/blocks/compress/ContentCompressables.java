@@ -96,7 +96,7 @@ import net.minecraftforge.fml.common.registry.ForgeRegistries;
         for (int layer = first; layer <= last; layer++) {
             int meta = set.meta(layer);
             DropDef own = new DropDef(name, null, meta, AmountDef.of(1), 100, 0, new int[0]);
-            BlockVariant variant = new BlockVariant(set.variantName(layer), meta, EnumRarity.COMMON, 64, Collections.singletonList("compressed" + ore + set.oreLevel(layer) + "x"), source.hardness * set.scale(layer), source.resistance * set.scale(layer), source.harvestLevel, 0, null, Collections.singletonList(own), false);
+            BlockVariant variant = new BlockVariant(set.variantName(layer), meta, EnumRarity.COMMON, 64, Collections.singletonList("compressed" + ore + set.oreLevel(layer) + "x"), source.hardness * set.scale(layer), source.resistance * set.scale(layer), source.harvestLevel, 0, null, Collections.singletonList(own), false, null, null);
             byMeta[meta] = variant;
             visible.add(variant);
         }
@@ -109,6 +109,6 @@ import net.minecraftforge.fml.common.registry.ForgeRegistries;
         }
         return new BlockDef(name, ContentBlockTypes.DEFAULT, source.material, source.mapColor, source.sound, source.creativeTab, source.tool, source.toolLevel, true, 0, 0, 1.0F, byMeta, Collections.unmodifiableList(visible), source.requires,
                 ContentBlockTypes.defaultLayer(ContentBlockTypes.DEFAULT, true), true, true, 255, 0.6F, null, 0, 0, "minecraft:stone", 0, false, BlockDef.PARTICLE_FLAME, true, 0xFFFFFF, "", "", 7, null, null, null,
-                Collections.emptyList(), Collections.emptyList(), "", "", 5, null, "", null, null, null, Collections.emptyList(), true, null, -1, null, null, null, true);
+                Collections.emptyList(), Collections.emptyList(), "", "", 5, null, "", null, null, null, Collections.emptyList(), true, null, -1, null, null, null, true, 0.0F, null, null);
     }
 }

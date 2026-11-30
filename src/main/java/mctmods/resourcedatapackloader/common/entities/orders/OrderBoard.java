@@ -25,6 +25,7 @@ import net.minecraft.util.EnumFacing;
 import net.minecraft.util.ResourceLocation;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.text.TextComponentString;
+import net.minecraft.util.text.TextComponentTranslation;
 import net.minecraft.world.World;
 import net.minecraft.world.storage.WorldSavedData;
 import net.minecraftforge.common.util.Constants;
@@ -35,6 +36,7 @@ public final class OrderBoard extends WorldSavedData {
     private static final String ORDERS = "Orders";
     private static final String NEXT = "NextId";
     static final String ORDER = "rdplOrder";
+    private static final String REFUSED = "rdpl.order.refused";
     private static final String PAUSED = "rdplOrderPaused";
     private static final int PAUSE = 1200;
     private static final int BUDGET = 2048;
@@ -69,9 +71,14 @@ public final class OrderBoard extends WorldSavedData {
         return compound;
     }
 
-    public WorkOrder open(World world, OrderDef def, BlockPos chest, @Nullable BlockPos sign, @Nullable EntityPlayer by, boolean stock) {
+    @Nullable public WorkOrder open(World world, OrderDef def, BlockPos chest, @Nullable BlockPos sign, @Nullable EntityPlayer by, boolean stock) {
         for (WorkOrder order : orders) {
             if (order.def == def && order.chest.equals(chest) && order.stock == stock) { return order; }
+        }
+        if (by != null && !def.gate.holds(by)) {
+            by.sendStatusMessage(new TextComponentTranslation(REFUSED), true);
+            ContentLog.LOGGER.info("{} may not open the {} order {} yet, so it stays closed", by.getName(), def.job.name().toLowerCase(Locale.ROOT), def.name);
+            return null;
         }
         ScorePlayerTeam side = by == null ? null : ContentOrders.teamOf(by);
         WorkOrder order = new WorkOrder(nextId++, def, chest.toImmutable(), sign == null ? null : sign.toImmutable(), side == null ? "" : side.getName(), by == null ? null : by.getUniqueID(), stock, def.limit);

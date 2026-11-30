@@ -12,8 +12,12 @@ public final class RespawnDef {
     public final boolean mobs;
     public final int mobCap;
     public final Rebuild rebuild;
+    public final boolean keepPortals;
+    public final boolean skipClaimed;
 
-    public RespawnDef(int after, int playerDistance, Loot loot, boolean spawners, boolean mobs, int mobCap, Rebuild rebuild) {
+    public RespawnDef(int after, int playerDistance, Loot loot, boolean spawners, boolean mobs, int mobCap, Rebuild rebuild, boolean keepPortals, boolean skipClaimed) {
+        this.keepPortals = keepPortals;
+        this.skipClaimed = skipClaimed;
         this.after = after;
         this.playerDistance = playerDistance;
         this.loot = loot;

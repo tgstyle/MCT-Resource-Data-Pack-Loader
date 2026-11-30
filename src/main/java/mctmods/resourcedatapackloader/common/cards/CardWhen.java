@@ -1,27 +1,37 @@
 package mctmods.resourcedatapackloader.common.cards;
 
-import mctmods.resourcedatapackloader.common.dimension.ContentDimensions;
-import mctmods.resourcedatapackloader.common.dimension.ContentEnvironments;
-import mctmods.resourcedatapackloader.common.environment.ContentSeasons;
-import mctmods.resourcedatapackloader.common.environment.SeasonState;
-import mctmods.resourcedatapackloader.common.pack.definitions.worlds.DimensionDef;
+import mctmods.resourcedatapackloader.common.gates.ContentGates;
+import mctmods.resourcedatapackloader.common.pack.definitions.portals.GateDef;
 import mctmods.resourcedatapackloader.common.portways.Portways;
 import mctmods.resourcedatapackloader.common.syncdata.DataCheck;
 import mctmods.resourcedatapackloader.common.syncdata.DataReader;
+import mctmods.resourcedatapackloader.common.util.dimension.WorldWhere;
 import mctmods.resourcedatapackloader.common.util.entity.Advancements;
 import mctmods.resourcedatapackloader.common.util.entity.Standing;
 import mctmods.resourcedatapackloader.common.util.entity.WornCheck;
-import mctmods.resourcedatapackloader.common.util.worldgen.BiomeNames;
+import mctmods.resourcedatapackloader.common.util.loot.Stacks;
 
 import java.util.Collections;
 import java.util.List;
+import net.minecraft.entity.Entity;
 import net.minecraft.entity.player.EntityPlayerMP;
+import net.minecraft.item.ItemStack;
 import net.minecraft.util.ResourceLocation;
+import net.minecraft.util.math.BlockPos;
+import net.minecraft.world.World;
 
 public final class CardWhen {
     public List<String> biomes = Collections.emptyList();
     public List<String> environments = Collections.emptyList();
     public List<String> seasons = Collections.emptyList();
+    public List<String> structures = Collections.emptyList();
+    public List<ResourceLocation> caveRegions = Collections.emptyList();
+    public List<String> gate = Collections.emptyList();
+    public List<String> dimensionIs = Collections.emptyList();
+    public List<String> tag = Collections.emptyList();
+    public List<String> noTag = Collections.emptyList();
+    public ItemStack holds = ItemStack.EMPTY;
+    public int radius = CardPlace.NEAR;
     public String dimension = "";
     public int timeFrom = -1;
     public int timeTo = -1;
@@ -30,36 +40,59 @@ public final class CardWhen {
     public String gameMode = "";
     public String portway = "";
     public String network = "";
+    public String via = "";
     public Standing standing = Standing.NONE;
     public WornCheck worn = WornCheck.NONE;
     public List<DataCheck> data = Collections.emptyList();
 
-    public boolean fails(EntityPlayerMP player) {
-        if (!biomes.isEmpty() && !BiomeNames.matches(biomes, player.world.getBiome(player.getPosition()))) { return true; }
-        if (!environments.isEmpty() && Collections.disjoint(environments, ContentEnvironments.active(player.dimension))) { return true; }
-        if (!seasons.isEmpty() && !inSeason(player)) { return true; }
-        if (timeFrom >= 0 && timeTo >= 0 && !CardPlace.within(CardPlace.timeOfDay(player.world), timeFrom, timeTo)) { return true; }
-        if (dayAtLeast >= 0L && CardPlace.day(player.world) < dayAtLeast) { return true; }
+    public boolean fails(EntityPlayerMP player) { return fails(player, player.getPosition()); }
+
+    public boolean fails(EntityPlayerMP player, BlockPos place) {
+        World world = player.world;
+        if (worldFails(world, place)) { return true; }
         if (!advancement.isEmpty() && !Advancements.has(player, advancement)) { return true; }
         if (!gameMode.isEmpty() && !gameMode.equalsIgnoreCase(player.interactionManager.getGameType().getName())) { return true; }
         if ((!portway.isEmpty() || !network.isEmpty()) && Portways.unknown(player, portway, network)) { return true; }
+        if (playerFails(player)) { return true; }
         if (!worn.met(player)) { return true; }
         if (!DataCheck.met(data, DataReader.server(player))) { return true; }
         return !standing.met(player);
     }
 
-    private boolean inSeason(EntityPlayerMP player) {
-        int id = player.dimension;
-        if (!dimension.isEmpty()) {
-            DimensionDef def = ContentDimensions.all().get(new ResourceLocation(dimension));
-            if (def == null) { return false; }
-            id = def.id;
-        }
-        SeasonState state = ContentSeasons.state(id);
-        if (state == null) { return false; }
-        for (String season : seasons) {
-            if (season.equalsIgnoreCase(state.name())) { return true; }
-        }
-        return false;
+    public boolean failsForMob(Entity entity) {
+        World world = entity.world;
+        return worldFails(world, entity.getPosition()) || tagsFail(entity) || !DataCheck.met(data, DataReader.world(world));
     }
+
+    private boolean worldFails(World world, BlockPos place) {
+        if (placeFails(world, place)) { return true; }
+        if (!seasons.isEmpty() && WorldWhere.outsideSeasons(world, dimension, seasons)) { return true; }
+        if (timeFrom >= 0 && timeTo >= 0 && !CardPlace.within(CardPlace.timeOfDay(world), timeFrom, timeTo)) { return true; }
+        return dayAtLeast >= 0L && CardPlace.day(world) < dayAtLeast;
+    }
+
+    private boolean tagsFail(Entity entity) { return !entity.getTags().containsAll(tag) || !Collections.disjoint(entity.getTags(), noTag); }
+
+    private boolean placeFails(World world, BlockPos pos) {
+        if (!biomes.isEmpty() && WorldWhere.outsideBiomes(world, pos, biomes)) { return true; }
+        if (!environments.isEmpty() && WorldWhere.outsideEnvironments(world, pos, environments)) { return true; }
+        if (!dimensionIs.isEmpty() && !WorldWhere.inDimensions(world, dimensionIs)) { return true; }
+        if (!structures.isEmpty() && !WorldWhere.inStructures(world, pos, structures, radius)) { return true; }
+        return !caveRegions.isEmpty() && !WorldWhere.inCaveRegions(world, pos, caveRegions);
+    }
+
+    private boolean playerFails(EntityPlayerMP player) {
+        for (String key : gate) {
+            GateDef def = ContentGates.find(key);
+            if (def == null || ContentGates.bars(player, def)) { return true; }
+        }
+        if (tagsFail(player)) { return true; }
+        return !holds.isEmpty() && !holding(player);
+    }
+
+    private boolean holding(EntityPlayerMP player) {
+        return held(holds, player.getHeldItemMainhand()) || held(holds, player.getHeldItemOffhand());
+    }
+
+    private static boolean held(ItemStack wanted, ItemStack hand) { return Stacks.matches(wanted, hand) && hand.getCount() >= wanted.getCount(); }
 }

@@ -1,6 +1,7 @@
 package mctmods.resourcedatapackloader.common.util.entity;
 
 import mctmods.resourcedatapackloader.common.pack.loading.PackManager;
+import mctmods.resourcedatapackloader.core.config.Config;
 import mctmods.resourcedatapackloader.core.util.ContentLog;
 import mctmods.resourcedatapackloader.core.util.text.TextLines;
 
@@ -33,9 +34,9 @@ public final class Functions {
         execute(server, named, asking, self -> self);
     }
 
-    public static void runAs(Entity player, String named, String asking) { execute(player.getServer(), named, asking, server -> new As(player, server)); }
+    public static void runAs(Entity player, String named, String asking) { execute(player.getServer(), named, asking, server -> new As(player, server, LEVEL)); }
 
-    public static void runAt(World world, BlockPos pos, String named, String asking) { execute(world.getMinecraftServer(), named, asking, server -> new At(world, pos, server)); }
+    public static void runAt(World world, BlockPos pos, String named, String asking) { execute(world.getMinecraftServer(), named, asking, server -> new At(world, pos, server, LEVEL)); }
 
     private static void execute(@Nullable MinecraftServer server, String named, String asking, Function<MinecraftServer, ICommandSender> sender) {
         FunctionObject function = server == null ? null : find(server, named, asking);
@@ -59,7 +60,7 @@ public final class Functions {
             ContentLog.LOGGER.error("{} runs the function {}, which does not parse after its arguments are filled in ({}), so nothing is run", asking, named, ex.getMessage());
             return;
         }
-        ICommandSender runner = sender.getCommandSenderEntity() instanceof EntityPlayerMP ? new As(sender.getCommandSenderEntity(), server) : server;
+        ICommandSender runner = sender.getCommandSenderEntity() instanceof EntityPlayerMP ? new As(sender.getCommandSenderEntity(), server, LEVEL) : server;
         server.getFunctionManager().execute(function, runner);
     }
 
@@ -77,7 +78,8 @@ public final class Functions {
     public static boolean command(World world, @Nullable Entity player, String command) {
         MinecraftServer server = world.getMinecraftServer();
         if (server == null) { return false; }
-        ICommandSender sender = player == null ? new At(world, world.getSpawnPoint(), server) : new As(player, server);
+        int level = Config.commands.scriptLevel;
+        ICommandSender sender = player == null ? new At(world, world.getSpawnPoint(), server, level) : new As(player, server, level);
         return server.getCommandManager().executeCommand(sender, command) > 0;
     }
 
@@ -91,18 +93,20 @@ public final class Functions {
         private final World world;
         private final BlockPos pos;
         private final MinecraftServer server;
+        private final int level;
 
-        private At(World world, BlockPos pos, MinecraftServer server) {
+        private At(World world, BlockPos pos, MinecraftServer server, int level) {
             this.world = world;
             this.pos = pos;
             this.server = server;
+            this.level = level;
         }
 
         @Override @Nonnull public String getName() { return "Functions"; }
 
         @Override public void sendMessage(@Nonnull ITextComponent component) {}
 
-        @Override public boolean canUseCommand(int permLevel, @Nonnull String commandName) { return permLevel <= LEVEL; }
+        @Override public boolean canUseCommand(int permLevel, @Nonnull String commandName) { return permLevel <= level; }
 
         @Override @Nonnull public BlockPos getPosition() { return pos; }
 
@@ -116,10 +120,12 @@ public final class Functions {
     private static final class As implements ICommandSender {
         private final Entity player;
         private final MinecraftServer server;
+        private final int level;
 
-        private As(Entity player, MinecraftServer server) {
+        private As(Entity player, MinecraftServer server, int level) {
             this.player = player;
             this.server = server;
+            this.level = level;
         }
 
         @Override @Nonnull public String getName() { return player.getName(); }
@@ -128,7 +134,7 @@ public final class Functions {
 
         @Override public void sendMessage(@Nonnull ITextComponent component) {}
 
-        @Override public boolean canUseCommand(int permLevel, @Nonnull String commandName) { return permLevel <= LEVEL; }
+        @Override public boolean canUseCommand(int permLevel, @Nonnull String commandName) { return permLevel <= level; }
 
         @Override @Nonnull public BlockPos getPosition() { return player.getPosition(); }
 

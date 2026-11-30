@@ -116,7 +116,7 @@ import net.minecraftforge.fml.relauncher.SideOnly;
     }
 
     @SubscribeEvent public static void onFogColors(EntityViewRenderEvent.FogColors event) {
-        Vec3d tinted = ContentDimensionRulesClient.vision(Minecraft.getMinecraft().world, (float) event.getRenderPartialTicks(), new Vec3d(event.getRed(), event.getGreen(), event.getBlue()));
+        Vec3d tinted = ContentDimensionRulesClient.visionFog(Minecraft.getMinecraft().world, (float) event.getRenderPartialTicks(), new Vec3d(event.getRed(), event.getGreen(), event.getBlue()));
         event.setRed((float) tinted.x);
         event.setGreen((float) tinted.y);
         event.setBlue((float) tinted.z);

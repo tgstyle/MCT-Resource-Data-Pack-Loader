@@ -25,8 +25,13 @@ public final class RankDef {
     public final boolean steals;
     public final RankRandomDef random;
     @Nullable public final RankScalingDef scaling;
+    public final SpawnGateDef gate;
+    public final Map<String, Float> attributes;
+    public final List<String> except;
+    public final boolean layer;
+    public final RankBehaviorDef behavior;
 
-    public RankDef(ResourceLocation key, List<String> entities, int weight, String label, float health, float damage, Map<String, Integer> effects, float loot, List<String> dimensions, Map<String, String> equipment, float dropChance, @Nullable Boolean picksUpLoot, boolean digs, String digItem, boolean breaksDoors, boolean steals, RankRandomDef random, @Nullable RankScalingDef scaling) {
+    public RankDef(ResourceLocation key, List<String> entities, int weight, String label, float health, float damage, Map<String, Integer> effects, float loot, List<String> dimensions, Map<String, String> equipment, float dropChance, @Nullable Boolean picksUpLoot, boolean digs, String digItem, boolean breaksDoors, boolean steals, RankRandomDef random, @Nullable RankScalingDef scaling, SpawnGateDef gate, Map<String, Float> attributes, List<String> except, boolean layer, RankBehaviorDef behavior) {
         this.key = key;
         this.entities = Collections.unmodifiableList(entities);
         this.weight = weight;
@@ -45,5 +50,10 @@ public final class RankDef {
         this.steals = steals;
         this.random = random;
         this.scaling = scaling;
+        this.gate = gate;
+        this.attributes = Collections.unmodifiableMap(attributes);
+        this.except = Collections.unmodifiableList(except);
+        this.layer = layer;
+        this.behavior = behavior;
     }
 }

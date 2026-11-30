@@ -2,6 +2,7 @@ package mctmods.resourcedatapackloader.common.locate;
 
 import mctmods.resourcedatapackloader.common.util.world.Coords;
 import mctmods.resourcedatapackloader.core.util.math.Longs;
+import mctmods.resourcedatapackloader.core.util.text.Lang;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -10,6 +11,8 @@ import javax.annotation.Nullable;
 import net.minecraft.entity.player.EntityPlayerMP;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.MathHelper;
+import net.minecraft.util.text.TextComponentString;
+import net.minecraft.util.text.TextFormatting;
 import net.minecraft.world.biome.Biome;
 import net.minecraft.world.biome.BiomeProvider;
 import net.minecraftforge.common.WorldWorkerManager;
@@ -39,6 +42,10 @@ public final class ContentBiomeSearch extends LocateWorker {
     public static void start(EntityPlayerMP player, String name, Biome target, boolean next) { start(player, name, target, next, null); }
 
     public static void start(EntityPlayerMP player, String name, Biome target, boolean next, @Nullable Consumer<BlockPos> delivery) {
+        if (looking()) {
+            player.sendMessage(new TextComponentString(TextFormatting.RED + Lang.tr(player, "rdpl.command.gotobusy")));
+            return;
+        }
         running = new ContentBiomeSearch(player, name, target, next, delivery);
         WorldWorkerManager.addWorker(running);
     }

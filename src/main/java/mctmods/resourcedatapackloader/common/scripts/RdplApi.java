@@ -1,24 +1,49 @@
 package mctmods.resourcedatapackloader.common.scripts;
 
+import mctmods.resourcedatapackloader.ResourceDataPackLoader;
 import mctmods.resourcedatapackloader.common.cards.CardFire;
 import mctmods.resourcedatapackloader.common.cards.CardRule;
 import mctmods.resourcedatapackloader.common.cards.CardRules;
+import mctmods.resourcedatapackloader.common.dialogs.ContentDialogs;
+import mctmods.resourcedatapackloader.common.dialogs.DialogTalk;
+import mctmods.resourcedatapackloader.common.dimension.ContentEnvironments;
+import mctmods.resourcedatapackloader.common.pack.definitions.villages.DialogDef;
+import mctmods.resourcedatapackloader.common.entities.behavior.ContentRanks;
+import mctmods.resourcedatapackloader.common.environment.ContentSeasons;
+import mctmods.resourcedatapackloader.common.environment.SeasonState;
+import mctmods.resourcedatapackloader.common.gates.ContentGates;
+import mctmods.resourcedatapackloader.common.hearts.ContentHearts;
+import mctmods.resourcedatapackloader.common.intro.ContentIntroPlay;
+import mctmods.resourcedatapackloader.common.pack.definitions.games.TeamDef;
+import mctmods.resourcedatapackloader.common.pack.definitions.portals.GateDef;
+import mctmods.resourcedatapackloader.common.scoring.ContentScoring;
+import mctmods.resourcedatapackloader.common.scoring.ContentTeams;
+import mctmods.resourcedatapackloader.common.stacks.ContentStacks;
 import mctmods.resourcedatapackloader.common.syncdata.SyncData;
 import mctmods.resourcedatapackloader.common.syncdata.SyncDataRules;
 import mctmods.resourcedatapackloader.common.syncdata.SyncValue;
+import mctmods.resourcedatapackloader.common.util.ContentDisabled;
 import mctmods.resourcedatapackloader.common.util.entity.Functions;
+import mctmods.resourcedatapackloader.common.util.entity.Standing;
+import mctmods.resourcedatapackloader.common.weights.ContentWeights;
+import mctmods.resourcedatapackloader.common.weights.PlayerWeights;
 import mctmods.resourcedatapackloader.core.rhino.Function;
 
+import java.util.ArrayList;
+import java.util.Collections;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import javax.annotation.Nullable;
 import net.minecraft.advancements.Advancement;
+import net.minecraft.entity.Entity;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.entity.player.EntityPlayerMP;
 import net.minecraft.item.Item;
 import net.minecraft.scoreboard.ScoreObjective;
+import net.minecraft.scoreboard.ScorePlayerTeam;
 import net.minecraft.scoreboard.Scoreboard;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.util.ResourceLocation;
@@ -35,7 +60,7 @@ public final class RdplApi {
     public RdplApi(WorldServer level, @Nullable EntityPlayer player) {
         this.level = level;
         this.player = player;
-        this.world = new RdplWorldApi(level);
+        this.world = new RdplWorldApi(level, player);
     }
 
     public boolean runCommand(String command) { return Functions.command(level, player, command); }
@@ -64,6 +89,21 @@ public final class RdplApi {
         return true;
     }
 
+    public boolean dialog(String id) {
+        DialogDef def = ContentDialogs.find(id);
+        if (def == null || !(player instanceof EntityPlayerMP)) { return false; }
+        DialogTalk.open((EntityPlayerMP) player, def);
+        return true;
+    }
+
+    public boolean playIntro() { return player instanceof EntityPlayerMP && ContentIntroPlay.play((EntityPlayerMP) player); }
+
+    public RdplGateApi gate(String name) {
+        GateDef def = ContentGates.find(name);
+        if (def == null) { throw new IllegalArgumentException("Unknown gate: " + name); }
+        return new RdplGateApi(def, player);
+    }
+
     public void schedule(int ticks, Function fn) { ScriptScheduler.schedule(ticks, fn, fn.getParentScope(), player); }
 
     @Nullable public ScriptData.View data() {
@@ -81,6 +121,11 @@ public final class RdplApi {
         return data == null ? null : data.team(team);
     }
 
+    public void clearData(String scope) {
+        ScriptData data = ScriptData.get(level);
+        if (data != null) { data.clear(scope, player); }
+    }
+
     public boolean sync(String name, Object value) { return SyncData.set(level, player, name, plain(name, value), SCRIPT); }
 
     public boolean syncTo(EntityPlayer who, String name, Object value) { return SyncData.set(level, who, name, plain(name, value), SCRIPT); }
@@ -89,14 +134,20 @@ public final class RdplApi {
 
     public boolean unsync(String name) { return SyncData.remove(level, player, name); }
 
+    public boolean unsyncFor(EntityPlayer who, String name) { return SyncData.remove(level, who, name); }
+
+    public boolean unsyncAll(String name) { return SyncData.remove(level, null, name); }
+
+    @Nullable public Object syncedFor(EntityPlayer who, String name) {
+        SyncValue found = SyncData.read(who, name);
+        return found == null ? null : found.raw();
+    }
+
     @Nullable public Object synced(String name) {
-        SyncValue found;
-        if (player != null) { found = SyncData.read(player, name); }
-        else {
-            SyncData data = SyncData.peek(level);
-            found = data == null ? null : data.worldValues().get(name);
-            if (found == null) { found = SyncDataRules.defaultOf(name); }
-        }
+        if (player != null) { return syncedFor(player, name); }
+        SyncData data = SyncData.peek(level);
+        SyncValue found = data == null ? null : data.worldValues().get(name);
+        if (found == null) { found = SyncDataRules.defaultOf(name); }
         return found == null ? null : found.raw();
     }
 
@@ -107,6 +158,15 @@ public final class RdplApi {
         }
         return given;
     }
+
+    public List<String> environment(int dimension) { return Collections.unmodifiableList(new ArrayList<>(ContentEnvironments.active(dimension))); }
+
+    @Nullable public String season(int dimension) {
+        SeasonState state = ContentSeasons.state(dimension);
+        return state == null ? null : state.name();
+    }
+
+    public String rank(@Nullable Entity entity) { return entity == null ? "" : ContentRanks.rankOf(entity); }
 
     public boolean hasStage(String tag) { return player != null && player.getTags().contains(tag); }
 
@@ -129,6 +189,41 @@ public final class RdplApi {
         if (found == null) { throw new IllegalArgumentException("Unknown objective: " + objective); }
         if (player != null) { level.getScoreboard().getOrCreateScore(player.getName(), found).setScorePoints(value); }
     }
+
+    public String team() {
+        ScorePlayerTeam held = player == null ? null : Standing.team(player);
+        return held == null ? "" : held.getName();
+    }
+
+    public boolean joinTeam(String name) {
+        TeamDef def = ContentTeams.named(name);
+        if (def == null || player == null) { return false; }
+        ContentTeams.take(player, def);
+        return true;
+    }
+
+    public int teamScore(String objective) {
+        Scoreboard board = level.getScoreboard();
+        ScoreObjective found = board.getObjective(objective);
+        String held = team();
+        return found == null || held.isEmpty() ? 0 : board.getOrCreateScore(held, found).getScorePoints();
+    }
+
+    public void addScore(String objective, int points) {
+        if (player != null) { ContentScoring.creditPlayer(player, objective, points); }
+    }
+
+    public boolean roundRunning() { return ContentScoring.roundRunning(); }
+
+    public int weight(EntityPlayer who) { return ContentWeights.any() ? PlayerWeights.current(who).total : 0; }
+
+    public int weightLimit(EntityPlayer who) { return ContentWeights.any() ? PlayerWeights.current(who).limit : 0; }
+
+    public boolean isDisabled(String itemId) { return ContentDisabled.disabled(ContentStacks.parse(ResourceDataPackLoader.rdpl("script"), itemId, 1), level); }
+
+    public double hearts() { return player == null ? 0.0D : ContentHearts.hearts(player); }
+
+    public boolean grantHearts(String id) { return player instanceof EntityPlayerMP && ContentHearts.grantById((EntityPlayerMP) player, id); }
 
     public boolean hasAdvancement(String id) {
         MinecraftServer server = level.getMinecraftServer();

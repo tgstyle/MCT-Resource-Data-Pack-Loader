@@ -35,7 +35,7 @@ public final class ContentPregenDimensions {
     static int wantedRadius;
     static boolean chaining;
 
-    public static int[] wantedDimensions() { return ContentControl.numbers(ContentControl.CHUNKS, ContentControl.PREGEN_DIMENSIONS, Config.chunks.pregenDimensions); }
+    public static int[] wantedDimensions() { return ContentControl.dimensions(ContentControl.CHUNKS, ContentControl.PREGEN_DIMENSIONS, Config.chunks.pregenDimensions); }
 
     public static boolean makesEveryDimension() { return ContentControl.flag(ContentControl.CHUNKS, ContentControl.PREGEN_ALL_DIMENSIONS, Config.chunks.pregenAllDimensions); }
 
@@ -52,7 +52,7 @@ public final class ContentPregenDimensions {
         return chosen;
     }
 
-    public static int[] enteredDimensions() { return ContentControl.numbers(ContentControl.CHUNKS, ContentControl.PREGEN_DIMENSIONS_WHEN_ENTERED, Config.chunks.pregenDimensionsWhenEntered); }
+    public static int[] enteredDimensions() { return ContentControl.dimensions(ContentControl.CHUNKS, ContentControl.PREGEN_DIMENSIONS_WHEN_ENTERED, Config.chunks.pregenDimensionsWhenEntered); }
 
     private static boolean madeUpFront(int dimension) {
         for (int later : enteredDimensions()) {

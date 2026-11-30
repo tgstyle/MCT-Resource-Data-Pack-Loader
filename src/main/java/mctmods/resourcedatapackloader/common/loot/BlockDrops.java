@@ -3,10 +3,13 @@ package mctmods.resourcedatapackloader.common.loot;
 import mctmods.resourcedatapackloader.common.pack.definitions.blocks.BlockMatch;
 import mctmods.resourcedatapackloader.common.pack.definitions.items.AmountDef;
 import mctmods.resourcedatapackloader.common.pack.io.port.Ids;
+import mctmods.resourcedatapackloader.common.pack.loading.ContentRegistry;
 import mctmods.resourcedatapackloader.common.pack.loading.PackManager;
 import mctmods.resourcedatapackloader.common.stacks.ContentStacks;
+import mctmods.resourcedatapackloader.common.util.dimension.WhereRule;
 import mctmods.resourcedatapackloader.common.util.entity.Advancements;
 import mctmods.resourcedatapackloader.common.util.entity.Functions;
+import mctmods.resourcedatapackloader.common.util.entity.Standing;
 import mctmods.resourcedatapackloader.common.util.worldgen.PackGeneration;
 import mctmods.resourcedatapackloader.core.config.Config;
 import mctmods.resourcedatapackloader.core.config.Settings;
@@ -60,7 +63,8 @@ public final class BlockDrops {
     private static final String PER = "per";
     private static final String GRANT = "grant";
     private static final String PLAYER = "player";
-    private static final List<String> RULE_KEYS = Collections.unmodifiableList(Arrays.asList(BLOCK, META, REPLACE, DROPS, ONCE, ADVANCEMENT, Json.RUNS));
+    private static final String WHERE = "where";
+    private static final List<String> RULE_KEYS = Collections.unmodifiableList(Arrays.asList("requires", BLOCK, META, REPLACE, DROPS, ONCE, ADVANCEMENT, Json.RUNS, "team", "notTeam", "anyTeam", "tag", "objective", "scoreAtLeast", "scoreOf", "dietAtLeast", "dietCount", WHERE));
     private static final List<String> DROP_KEYS = Collections.unmodifiableList(Arrays.asList(ITEM, EXPERIENCE, COUNT, CHANCE, FORTUNE, SILK_TOUCH));
     private static final List<String> ONCE_KEYS = Collections.unmodifiableList(Arrays.asList(PER, GRANT));
     private static final Map<Block, List<Rule>> BY_BLOCK = new HashMap<>();
@@ -75,15 +79,19 @@ public final class BlockDrops {
         final int meta;
         final boolean replace;
         final String advancement;
+        final Standing standing;
         final String grant;
         final String runs;
         final List<Drop> drops;
+        final WhereRule where;
 
-        Rule(ResourceLocation key, int meta, boolean replace, String advancement, String grant, String runs, List<Drop> drops) {
+        Rule(ResourceLocation key, int meta, boolean replace, String advancement, Standing standing, String grant, String runs, List<Drop> drops, WhereRule where) {
+            this.where = where;
             this.key = key;
             this.meta = meta;
             this.replace = replace;
             this.advancement = advancement;
+            this.standing = standing;
             this.grant = grant;
             this.runs = runs;
             this.drops = drops;
@@ -131,6 +139,7 @@ public final class BlockDrops {
 
     private static void read(ResourceLocation key, JsonObject json, int[] count) {
         Json.unknownKeys(json, "the top level", RULE_KEYS);
+        if (!ContentRegistry.available(json, key)) { return; }
         String name = Json.required(json, BLOCK, key, "Block drops {} names no block, ignoring it");
         if (name.isEmpty()) { return; }
         boolean tag = IdNames.isTag(name);
@@ -152,7 +161,12 @@ public final class BlockDrops {
         }
         String grant = grant(key, json);
         if (grant == null) { return; }
-        Rule rule = new Rule(key, Json.getInt(json, META, -1), Json.getBoolean(json, REPLACE, false), Json.getString(json, ADVANCEMENT, "").trim(), grant, Json.getString(json, Json.RUNS, "").trim(), drops);
+        Standing standing = Standing.parse(json);
+        if (standing.halfScore()) {
+            ContentLog.LOGGER.error("Block drops {} sets only one of objective and scoreAtLeast, so it leaves the score condition out", key);
+            standing = standing.withoutScore();
+        }
+        Rule rule = new Rule(key, Json.getInt(json, META, -1), Json.getBoolean(json, REPLACE, false), Json.getString(json, ADVANCEMENT, "").trim(), standing, grant, Json.getString(json, Json.RUNS, "").trim(), drops, WhereRule.parseMember(json, WHERE));
         if (tag) { BY_TAG.add(new TagRule(BlockMatch.group(ore), rule)); }
         else { BY_BLOCK.computeIfAbsent(block, k -> new ArrayList<>()).add(rule); }
         count[0]++;
@@ -283,8 +297,9 @@ public final class BlockDrops {
         Random random = event.getWorld().rand;
         Set<String> grants = null;
         for (Rule rule : rules) {
-            if (rule.meta >= 0 && rule.meta != meta) { continue; }
+            if (rule.meta >= 0 && rule.meta != meta || !rule.where.met(event.getWorld(), event.getPos())) { continue; }
             if (!rule.advancement.isEmpty() && (event.getHarvester() == null || !Advancements.has(event.getHarvester(), rule.advancement))) { continue; }
+            if (rule.standing.any() && (event.getHarvester() == null || !rule.standing.met(event.getHarvester()))) { continue; }
             if (!rule.grant.isEmpty() && !open(event, rule)) { continue; }
             roll(event, rule, random);
             run(event, rule);

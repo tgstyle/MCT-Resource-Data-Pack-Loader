@@ -3,7 +3,6 @@ package mctmods.resourcedatapackloader.common.fireworks;
 import mctmods.resourcedatapackloader.common.pack.definitions.items.FireworkDef;
 import net.minecraft.entity.item.EntityFireworkRocket;
 import net.minecraft.init.Items;
-import net.minecraft.item.Item;
 import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.nbt.NBTTagList;
@@ -16,21 +15,14 @@ public final class FireworkRockets {
 
     private FireworkRockets() {}
 
-    public static ItemStack stack(Item source, FireworkDef def) {
+    public static ItemStack stack(ItemStack source, FireworkDef def) {
         ItemStack stack = new ItemStack(Items.FIREWORKS);
-        NBTTagCompound fireworks = new NBTTagCompound();
-        NBTTagList explosions = new NBTTagList();
-        for (FireworkDef.Explosion explosion : def.explosions) {
-            explosions.appendTag(explosionTag(explosion));
-        }
-        if (explosions.tagCount() > 0) {
-            fireworks.setTag("Explosions", explosions);
-        }
-        fireworks.setByte("Flight", (byte) def.flight);
+        NBTTagCompound crafted = source.getSubCompound("Fireworks");
+        NBTTagCompound fireworks = crafted == null ? fireworksTag(def) : crafted.copy();
         NBTTagCompound root = new NBTTagCompound();
         root.setTag("Fireworks", fireworks);
-        if (source.getRegistryName() != null) {
-            root.setString(TAG_SOURCE, source.getRegistryName().toString());
+        if (source.getItem().getRegistryName() != null) {
+            root.setString(TAG_SOURCE, source.getItem().getRegistryName().toString());
         }
         stack.setTagCompound(root);
         return stack;
@@ -53,6 +45,19 @@ public final class FireworkRockets {
         world.playEvent(1004, dispenserPos, 0);
     }
 
+    private static NBTTagCompound fireworksTag(FireworkDef def) {
+        NBTTagCompound fireworks = new NBTTagCompound();
+        NBTTagList explosions = new NBTTagList();
+        for (FireworkDef.Explosion explosion : def.explosions) {
+            explosions.appendTag(explosionTag(explosion));
+        }
+        if (explosions.tagCount() > 0) {
+            fireworks.setTag("Explosions", explosions);
+        }
+        fireworks.setByte("Flight", (byte) def.flight);
+        return fireworks;
+    }
+
     private static NBTTagCompound explosionTag(FireworkDef.Explosion explosion) {
         NBTTagCompound tag = new NBTTagCompound();
         if (explosion.twinkle) {
@@ -69,7 +74,7 @@ public final class FireworkRockets {
         return tag;
     }
 
-    private static int shapeType(String shape) {
+    public static int shapeType(String shape) {
         switch (shape) {
             case FireworkDef.SHAPE_LARGE_BALL:
                 return 1;

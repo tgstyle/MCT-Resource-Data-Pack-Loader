@@ -3,6 +3,7 @@ package mctmods.resourcedatapackloader.common.ownership.claims;
 import mctmods.resourcedatapackloader.common.raids.RaidClaimWaiver;
 
 import net.minecraft.entity.Entity;
+import net.minecraft.entity.EntityLivingBase;
 import net.minecraftforge.event.entity.EntityMobGriefingEvent;
 import net.minecraftforge.event.world.BlockEvent;
 import net.minecraftforge.event.world.ExplosionEvent;
@@ -13,8 +14,11 @@ public final class ClaimWorldProtection {
     private ClaimWorldProtection() {}
 
     @SubscribeEvent public static void onDetonate(ExplosionEvent.Detonate event) {
-        if (!ClaimSettings.any() || !ClaimSettings.protectExplosions() || event.getWorld().isRemote) { return; }
-        event.getAffectedBlocks().removeIf(pos -> ClaimGuard.covers(event.getWorld(), pos) != 0);
+        if (!ClaimSettings.any() || event.getWorld().isRemote) { return; }
+        boolean shield = ClaimSettings.protectExplosions();
+        EntityLivingBase mob = event.getExplosion().getExplosivePlacedBy();
+        if (!shield && mob == null) { return; }
+        event.getAffectedBlocks().removeIf(pos -> shield && ClaimGuard.covers(event.getWorld(), pos) != 0 || mob != null && ClaimGuard.refusesGriefing(mob, pos) && !RaidClaimWaiver.lifts(mob));
     }
 
     @SubscribeEvent public static void onMobGriefing(EntityMobGriefingEvent event) {

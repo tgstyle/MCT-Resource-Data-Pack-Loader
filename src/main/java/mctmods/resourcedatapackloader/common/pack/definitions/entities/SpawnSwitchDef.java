@@ -7,19 +7,21 @@ import java.util.IdentityHashMap;
 import java.util.Map;
 
 public final class SpawnSwitchDef {
-    public static final SpawnSwitchDef NONE = new SpawnSwitchDef("", filled(-1.0F), filled(-1), Collections.emptyMap());
+    public static final SpawnSwitchDef NONE = new SpawnSwitchDef("", filled(-1.0F), filled(-1), Collections.emptyMap(), -1.0F);
     public static final int SLOTS = 4;
     public final String owner;
     private final float[] rates;
     private final int[] caps;
     public final Map<String, Float> weights;
+    public final float minDistance;
     private final Map<Biome.SpawnListEntry, Biome.SpawnListEntry> memo = Collections.synchronizedMap(new IdentityHashMap<>());
 
-    public SpawnSwitchDef(String owner, float[] rates, int[] caps, Map<String, Float> weights) {
+    public SpawnSwitchDef(String owner, float[] rates, int[] caps, Map<String, Float> weights, float minDistance) {
         this.owner = owner;
         this.rates = rates;
         this.caps = caps;
         this.weights = Collections.unmodifiableMap(weights);
+        this.minDistance = minDistance;
     }
 
     public static float[] filled(float value) {

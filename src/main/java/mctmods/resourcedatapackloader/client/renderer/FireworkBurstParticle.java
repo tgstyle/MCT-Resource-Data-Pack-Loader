@@ -8,6 +8,7 @@ import javax.annotation.Nonnull;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.particle.Particle;
 import net.minecraft.client.renderer.BufferBuilder;
+import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.item.Item;
@@ -20,9 +21,9 @@ public class FireworkBurstParticle extends Particle {
     private static final float GRAVITY = 0.05F;
     private static final float FRICTION = 0.92F;
 
-    public FireworkBurstParticle(World world, double x, double y, double z, double vx, double vy, double vz, Item item) {
+    public FireworkBurstParticle(World world, double x, double y, double z, double vx, double vy, double vz, TextureAtlasSprite sprite) {
         super(world, x, y, z, 0, 0, 0);
-        setParticleTexture(Minecraft.getMinecraft().getRenderItem().getItemModelMesher().getParticleIcon(item, 0));
+        setParticleTexture(sprite);
         particleGravity = GRAVITY;
         particleScale = particleScale / 2.0F * SIZE;
         particleMaxAge = LIFETIME;
@@ -69,10 +70,12 @@ public class FireworkBurstParticle extends Particle {
 
     public static class Handler extends AbstractClientMessageHandler<FireworkBurstMessage> {
         @Override public void handleClientMessage(World world, EntityPlayer player, FireworkBurstMessage message, MessageContext ctx) {
-            Item item = Item.getItemById(message.itemId);
+            TextureAtlasSprite sprite = message.texture.isEmpty()
+                    ? Minecraft.getMinecraft().getRenderItem().getItemModelMesher().getParticleIcon(Item.getItemById(message.itemId), 0)
+                    : Minecraft.getMinecraft().getTextureMapBlocks().getAtlasSprite(message.texture);
             float[] v = message.velocities;
             for (int i = 0; i + 2 < v.length; i += 3) {
-                Minecraft.getMinecraft().effectRenderer.addEffect(new FireworkBurstParticle(world, message.x, message.y, message.z, v[i], v[i + 1], v[i + 2], item));
+                Minecraft.getMinecraft().effectRenderer.addEffect(new FireworkBurstParticle(world, message.x, message.y, message.z, v[i], v[i + 1], v[i + 2], sprite));
             }
         }
     }

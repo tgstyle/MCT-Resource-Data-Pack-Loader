@@ -1,5 +1,6 @@
 package mctmods.resourcedatapackloader.client.gui.hud;
 
+import mctmods.resourcedatapackloader.client.util.ClientAdvancements;
 import mctmods.resourcedatapackloader.client.util.ClientDiet;
 import mctmods.resourcedatapackloader.client.util.ClientText;
 import mctmods.resourcedatapackloader.client.util.ClientWeights;
@@ -9,13 +10,17 @@ import mctmods.resourcedatapackloader.common.diet.ContentDiet;
 import mctmods.resourcedatapackloader.common.dimension.ContentEnvironments;
 import mctmods.resourcedatapackloader.common.environment.ContentSeasons;
 import mctmods.resourcedatapackloader.common.gui.PouchInventory;
+import mctmods.resourcedatapackloader.common.items.ContentContainerItem;
+import mctmods.resourcedatapackloader.common.itemlocks.ContentItemLocks;
 import mctmods.resourcedatapackloader.common.pack.definitions.blocks.BlockMatch;
 import mctmods.resourcedatapackloader.common.pack.definitions.blocks.GrowSwitchDef;
 import mctmods.resourcedatapackloader.common.pack.definitions.blocks.WaterDef;
 import mctmods.resourcedatapackloader.common.pack.definitions.sky.SeasonDef;
+import mctmods.resourcedatapackloader.common.recipes.RecipeLocks;
 import mctmods.resourcedatapackloader.common.pack.definitions.weights.WeightDef;
 import mctmods.resourcedatapackloader.common.rules.ContentGrowWater;
 import mctmods.resourcedatapackloader.common.soulbound.ContentSoulbound;
+import mctmods.resourcedatapackloader.common.stacks.ContentStacks;
 import mctmods.resourcedatapackloader.common.syncdata.DataCheck;
 import mctmods.resourcedatapackloader.common.util.plant.Plants;
 import mctmods.resourcedatapackloader.common.syncdata.DataReader;
@@ -23,6 +28,7 @@ import mctmods.resourcedatapackloader.common.tooltips.ContentTooltips;
 import mctmods.resourcedatapackloader.common.weights.CarriedWeight;
 import mctmods.resourcedatapackloader.common.weights.ContentWeights;
 import mctmods.resourcedatapackloader.core.config.Config;
+import mctmods.resourcedatapackloader.core.util.Registries;
 
 import java.util.List;
 import java.util.Locale;
@@ -36,10 +42,11 @@ import net.minecraft.enchantment.Enchantment;
 import net.minecraft.enchantment.EnchantmentHelper;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.item.Item;
-import net.minecraft.item.ItemFood;
+import net.minecraft.item.ItemFireworkCharge;
 import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.nbt.NBTTagList;
+import net.minecraft.util.EnumHand;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.text.TextFormatting;
 import net.minecraft.world.World;
@@ -79,13 +86,19 @@ import net.minecraftforge.fml.relauncher.SideOnly;
 
     private static void kept(ItemStack stack, List<String> tooltip) {
         NBTTagCompound held = stack.getSubCompound(PouchInventory.HELD);
-        if (held == null || !ContentContainerBlock.holdsKept(stack)) { return; }
+        if (held == null || !(ContentContainerBlock.holdsKept(stack) || ContentContainerItem.listsContents(stack))) { return; }
         int count = held.getTagList(ITEMS, Constants.NBT.TAG_COMPOUND).tagCount();
         if (count > 0) { tooltip.add(grey("rdpl.container.kept", count)); }
     }
 
+    private static void firework(ItemStack stack, List<String> tooltip) {
+        if (stack.getItem() instanceof ItemFireworkCharge) { return; }
+        NBTTagCompound explosion = stack.getSubCompound("Explosion");
+        if (explosion != null) { ItemFireworkCharge.addExplosionInfo(explosion, tooltip); }
+    }
+
     private static void diet(ItemStack stack, List<String> tooltip) {
-        if (!ContentDiet.tooltip() || ClientDiet.waiting() || !(stack.getItem() instanceof ItemFood)) { return; }
+        if (!ContentDiet.tooltip() || ClientDiet.waiting() || ContentDiet.inedible(stack)) { return; }
         String kind = ContentDiet.counted(stack);
         if (kind.isEmpty()) { tooltip.add(grey("rdpl.diet.tooltip.ignored")); }
         else if (ClientDiet.ate(kind)) { tooltip.add(TextFormatting.GREEN + I18n.format("rdpl.diet.tooltip.eaten")); }
@@ -144,7 +157,14 @@ import net.minecraftforge.fml.relauncher.SideOnly;
 
     private static void soulbound(ItemStack stack, List<String> tooltip) {
         if (stack.isEmpty()) { return; }
-        for (String line : ContentSoulbound.tooltips(stack)) { tooltip.add(text(line)); }
+        for (String line : ContentSoulbound.tooltips(stack, Minecraft.getMinecraft().player)) { tooltip.add(text(line)); }
+    }
+
+    private static void locks(ItemStack stack, List<String> tooltip) {
+        EntityPlayer player = Minecraft.getMinecraft().player;
+        if (player == null || stack.isEmpty()) { return; }
+        for (String line : ContentItemLocks.tooltips(stack, player)) { tooltip.add(text(line)); }
+        for (String line : RecipeLocks.tooltips(stack, player)) { tooltip.add(text(line)); }
     }
 
     @SubscribeEvent public static void onTooltip(ItemTooltipEvent event) {
@@ -153,12 +173,18 @@ import net.minecraftforge.fml.relauncher.SideOnly;
         boolean pack = !Config.content.vanillaClients;
         if (pack) { weight(stack, tooltip); }
         kept(stack, tooltip);
+        firework(stack, tooltip);
         if (pack) {
             diet(stack, tooltip);
             fertility(stack, tooltip);
             soulbound(stack, tooltip);
+            locks(stack, tooltip);
         }
-        if (ContentTooltips.none()) { return; }
+        if (!ContentTooltips.none()) { rules(stack, tooltip); }
+        if (pack) { affixes(stack, tooltip); }
+    }
+
+    private static void rules(ItemStack stack, List<String> tooltip) {
         for (Map.Entry<Enchantment, Integer> entry : EnchantmentHelper.getEnchantments(stack).entrySet()) {
             List<ContentTooltips.Rule> rules = ContentTooltips.forEnchantment(entry.getKey());
             int name = rules.isEmpty() ? -1 : tooltip.indexOf(entry.getKey().getTranslatedName(entry.getValue()));
@@ -176,10 +202,20 @@ import net.minecraftforge.fml.relauncher.SideOnly;
         for (ContentTooltips.Rule rule : ContentTooltips.forItem(stack)) {
             if (shown(rule)) { place(tooltip, rule, stack, 1, tooltip.size()); }
         }
-        affixes(stack, tooltip);
     }
 
-    private static boolean shown(ContentTooltips.Rule rule) { return (!rule.shift || GuiScreen.isShiftKeyDown()) && (rule.data.isEmpty() || DataCheck.met(rule.data, DataReader.client())); }
+    private static boolean shown(ContentTooltips.Rule rule) { return (!rule.shift || GuiScreen.isShiftKeyDown()) && (rule.data.isEmpty() || DataCheck.met(rule.data, DataReader.client())) && with(rule, Minecraft.getMinecraft().player); }
+
+    private static boolean with(ContentTooltips.Rule rule, @Nullable EntityPlayer player) {
+        if (!rule.advancement.isEmpty() && !ClientAdvancements.has(rule.advancement)) { return false; }
+        if (rule.worn.present() && (player == null || !rule.worn.met(player))) { return false; }
+        if (rule.holds.isEmpty()) { return true; }
+        if (player == null) { return false; }
+        for (EnumHand hand : EnumHand.values()) {
+            if (ContentStacks.matches(player.getHeldItem(hand), rule.holds.getItem(), rule.holds.getMetadata())) { return true; }
+        }
+        return false;
+    }
 
     private static String line(ContentTooltips.Line line, ItemStack stack) { return TextFormatting.GRAY + line.render(stack, ClientText.shown(line.raw())); }
 
@@ -214,7 +250,14 @@ import net.minecraftforge.fml.relauncher.SideOnly;
         for (int at = 0; at < sockets.tagCount(); at++) {
             NBTTagCompound socket = sockets.getCompoundTagAt(at);
             if (socket.getString(ContentAffixes.GEM).isEmpty()) { tooltip.add(grey("rdpl.socket.empty")); }
-            else { tooltip.add(grey("rdpl.socket.filled", ClientText.shown(socket.getString(ContentAffixes.NAME)))); }
+            else { tooltip.add(grey("rdpl.socket.filled", gemName(socket))); }
         }
+    }
+
+    private static String gemName(NBTTagCompound socket) {
+        String name = socket.getString(ContentAffixes.NAME);
+        if (!name.isEmpty()) { return ClientText.shown(name); }
+        Item gem = Registries.itemNamed(socket.getString(ContentAffixes.GEM));
+        return gem == null ? socket.getString(ContentAffixes.GEM) : new ItemStack(gem, 1, socket.getInteger(ContentAffixes.META)).getDisplayName();
     }
 }

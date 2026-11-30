@@ -8,6 +8,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.function.Predicate;
 import javax.annotation.Nonnull;
 import javax.annotation.Nullable;
 import net.minecraft.nbt.NBTTagCompound;
@@ -65,6 +66,21 @@ public final class PortwayTeam extends WorldSavedData {
         for (List<PortwayStop> stops : data.teams.values()) { changed |= stops.removeIf(lost::contains); }
         data.teams.values().removeIf(List::isEmpty);
         if (changed) { data.markDirty(); }
+    }
+
+    public static List<PortwayStop> forget(@Nullable MinecraftServer server, String team, Predicate<PortwayStop> which) {
+        PortwayTeam data = get(server);
+        List<PortwayStop> stops = data == null ? null : data.teams.get(team);
+        List<PortwayStop> removed = new ArrayList<>();
+        if (stops == null) { return removed; }
+        for (PortwayStop stop : stops) {
+            if (which.test(stop)) { removed.add(stop); }
+        }
+        if (stops.removeAll(removed)) {
+            if (stops.isEmpty()) { data.teams.remove(team); }
+            data.markDirty();
+        }
+        return removed;
     }
 
     @Override public void readFromNBT(@Nonnull NBTTagCompound compound) {

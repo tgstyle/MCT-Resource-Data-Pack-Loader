@@ -2,13 +2,16 @@ package mctmods.resourcedatapackloader.common.types;
 
 import mctmods.resourcedatapackloader.common.blocks.ContentStates;
 import mctmods.resourcedatapackloader.common.items.ContentArmorItem;
+import mctmods.resourcedatapackloader.common.items.ContentBowItem;
 import mctmods.resourcedatapackloader.common.items.ContentDrinkItem;
 import mctmods.resourcedatapackloader.common.items.ContentFoodItem;
+import mctmods.resourcedatapackloader.common.items.ContentHoeItem;
 import mctmods.resourcedatapackloader.common.items.ContentItem;
 import mctmods.resourcedatapackloader.common.items.ContentPotionItem;
 import mctmods.resourcedatapackloader.common.items.ContentRecordItem;
 import mctmods.resourcedatapackloader.common.items.ContentRocketItem;
 import mctmods.resourcedatapackloader.common.items.ContentSeedItem;
+import mctmods.resourcedatapackloader.common.items.ContentSwordItem;
 import mctmods.resourcedatapackloader.common.items.ContentToolItem;
 import mctmods.resourcedatapackloader.common.pack.definitions.blocks.MaterialDef;
 import mctmods.resourcedatapackloader.common.util.ContentMaterials;
@@ -41,7 +44,9 @@ public final class ContentItemTypes {
             MaterialDef material = ContentMaterials.find(def.material, def.registryName);
             ContentToolTypes.Profile profile = ContentToolTypes.tool(def.toolClass, def.registryName);
             if (material == null || profile == null || material.getTool() == null) { return Collections.emptyList(); }
+            if (ContentToolTypes.HOE.equals(profile.toolClass)) { return Collections.singletonList(new ContentHoeItem(def, material.getTool())); }
             float speed = Float.isNaN(def.attackSpeed) ? profile.speed : def.attackSpeed;
+            if (profile.sword) { return Collections.singletonList(new ContentSwordItem(def, material.getTool(), speed)); }
             ContentToolItem tool = new ContentToolItem(def, material.getTool(), profile.damage, speed, profile.effective);
             tool.setHarvestLevel(profile.toolClass, material.harvestLevel);
             return Collections.singletonList(tool);
@@ -67,6 +72,7 @@ public final class ContentItemTypes {
             if (material == null || slot == null || material.getArmor() == null) { return Collections.emptyList(); }
             return Collections.singletonList(new ContentArmorItem(def, material.getArmor(), slot));
         });
+        register("bow", def -> def.bow == null ? Collections.emptyList() : Collections.singletonList(new ContentBowItem(def, def.bow)));
     }
 
     public static void register(String name, IItemType type) { TYPES.register(name, type); }

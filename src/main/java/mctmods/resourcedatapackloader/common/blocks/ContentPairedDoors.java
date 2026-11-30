@@ -5,7 +5,9 @@ import mctmods.resourcedatapackloader.common.pack.definitions.blocks.BlockMatchD
 import mctmods.resourcedatapackloader.common.pack.loading.ContentRegistry;
 import mctmods.resourcedatapackloader.common.pack.loading.PackManager;
 import mctmods.resourcedatapackloader.common.pack.loading.parsers.ContentParser;
+import mctmods.resourcedatapackloader.common.scripts.ScriptEventHandlers;
 import mctmods.resourcedatapackloader.common.util.worldgen.PackGeneration;
+import mctmods.resourcedatapackloader.common.zones.ZoneRules;
 import mctmods.resourcedatapackloader.core.util.ContentLog;
 import mctmods.resourcedatapackloader.core.util.json.Json;
 
@@ -116,9 +118,13 @@ public final class ContentPairedDoors {
         IBlockState partner = DoorPairs.lowerState(world, partnerPos);
         for (Rule rule : RULES) {
             if (rule.misses(door) || rule.misses(partner) || !pairs(door, partner, open) || player != null && rule.unlessSneaking && player.isSneaking() || player == null && !redstone && !rule.mobs) { continue; }
-            if (ClaimGuard.sameOwnerAcross(world, lower, partnerPos) && (player == null || ClaimGuard.passes(player, world, partnerPos))) { follow(world, partnerPos, partner, open); }
+            if (ClaimGuard.sameOwnerAcross(world, lower, partnerPos) && (player == null || ClaimGuard.passes(player, world, partnerPos)) && !zoned(world, player, partnerPos, partner) && !ScriptEventHandlers.partnerRefused(world, partnerPos, partner, player)) { follow(world, partnerPos, partner, open); }
             return;
         }
+    }
+
+    private static boolean zoned(World world, EntityPlayer player, BlockPos partnerPos, IBlockState partner) {
+        return ZoneRules.covering(world, player, partnerPos, zone -> zone.opens != null && zone.opens.refusesBlock(partner)) != null;
     }
 
     private static boolean pairs(IBlockState door, IBlockState partner, boolean open) {

@@ -6,6 +6,7 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 import java.util.Set;
+import java.util.function.Predicate;
 import javax.annotation.Nonnull;
 import javax.annotation.Nullable;
 import net.minecraft.nbt.NBTTagCompound;
@@ -51,6 +52,17 @@ public final class PortwayGlobal extends WorldSavedData {
     public static void remove(@Nullable MinecraftServer server, Set<PortwayStop> lost) {
         PortwayGlobal data = get(server);
         if (data != null && data.stops.removeIf(lost::contains)) { data.markDirty(); }
+    }
+
+    public static List<PortwayStop> forget(@Nullable MinecraftServer server, Predicate<PortwayStop> which) {
+        PortwayGlobal data = get(server);
+        List<PortwayStop> removed = new ArrayList<>();
+        if (data == null) { return removed; }
+        for (PortwayStop stop : data.stops) {
+            if (which.test(stop)) { removed.add(stop); }
+        }
+        if (data.stops.removeAll(removed)) { data.markDirty(); }
+        return removed;
     }
 
     @Override public void readFromNBT(@Nonnull NBTTagCompound compound) {

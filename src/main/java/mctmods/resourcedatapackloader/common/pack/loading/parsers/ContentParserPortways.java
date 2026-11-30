@@ -25,6 +25,8 @@ public final class ContentParserPortways {
     private static final List<String> CARRY_KEYS = Collections.unmodifiableList(Arrays.asList("mount", "leashed", "pets", "crossDimension"));
     private static final List<String> COST_KEYS = Collections.unmodifiableList(Arrays.asList("xp", "item", "health", "hunger", "cooldown"));
     private static final List<String> PART_KEYS = Collections.unmodifiableList(Arrays.asList("id", "amount", "perBlocks", "dimension", "max", "points"));
+    private static final List<String> COST_ITEM_KEYS = Collections.unmodifiableList(Arrays.asList("id", "amount", "perBlocks", "dimension", "max", "points", "from"));
+    private static final List<String> FROM = Collections.unmodifiableList(Arrays.asList(CostPart.INVENTORY, CostPart.ENDER));
     private static final List<String> MENU_KEYS = Collections.unmodifiableList(Arrays.asList("order", "previous", "next", "page", "sort", "locked", "scope", "slots"));
     private static final List<String> SLOT_KEYS = Collections.unmodifiableList(Arrays.asList(BUTTONS));
 
@@ -143,8 +145,10 @@ public final class ContentParserPortways {
     }
 
     private static CostPart part(JsonObject json, String member) {
-        Json.unknownKeys(json, "portway.cost." + member, PART_KEYS);
+        boolean item = "item".equals(member);
+        Json.unknownKeys(json, "portway.cost." + member, item ? COST_ITEM_KEYS : PART_KEYS);
+        boolean fromEnder = item && CostPart.ENDER.equals(Json.choice(json, "from", CostPart.INVENTORY, "portway.cost.item", FROM));
         return new CostPart(Json.getString(json, "id", "").trim(), Json.atLeast(json, "amount", 0, 0), Json.atLeast(json, "perBlocks", 0, 0),
-                Json.atLeast(json, "dimension", 0, 0), Json.atLeast(json, "max", 0, 0), Json.getBoolean(json, "points", false));
+                Json.atLeast(json, "dimension", 0, 0), Json.atLeast(json, "max", 0, 0), Json.getBoolean(json, "points", false), fromEnder);
     }
 }

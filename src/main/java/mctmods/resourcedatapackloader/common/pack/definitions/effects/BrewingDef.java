@@ -11,8 +11,10 @@ public final class BrewingDef {
     public final String input;
     public final String output;
     public final List<String> requires;
+    public final boolean remove;
 
-    public BrewingDef(ResourceLocation key, String from, String to, String ingredient, String input, String output, List<String> requires) {
+    public BrewingDef(ResourceLocation key, String from, String to, String ingredient, String input, String output, List<String> requires, boolean remove) {
+        this.remove = remove;
         this.key = key;
         this.from = from;
         this.to = to;

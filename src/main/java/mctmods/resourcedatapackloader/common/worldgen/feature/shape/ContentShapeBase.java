@@ -17,7 +17,7 @@ abstract class ContentShapeBase extends ContentPlacedShape {
         this.shape = shape;
     }
 
-    final int radius(Random random) { return radius(random, 0, ShapeDef.MOST_REACH); }
+    final int radius(Random random) { return radius(random, 0, ShapeDef.radiusLimit(shape.type)); }
 
     final int radius(Random random, int least, int most) { return radius(random, shape.radius, least, most); }
 

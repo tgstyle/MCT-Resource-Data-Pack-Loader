@@ -1,12 +1,15 @@
 package mctmods.resourcedatapackloader.common.board;
 
+import mctmods.resourcedatapackloader.common.pack.loading.ContentRegistry;
 import mctmods.resourcedatapackloader.common.pack.loading.PackManager;
+import mctmods.resourcedatapackloader.common.util.LastWins;
 import mctmods.resourcedatapackloader.core.util.ContentLog;
 import mctmods.resourcedatapackloader.core.util.Summary;
 import mctmods.resourcedatapackloader.core.util.json.Json;
 import mctmods.resourcedatapackloader.core.util.math.MathUtil;
 
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -18,6 +21,7 @@ import net.minecraft.entity.Entity;
 import net.minecraft.entity.player.EntityPlayerMP;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.util.EnumHand;
+import net.minecraft.util.ResourceLocation;
 import net.minecraft.world.World;
 import net.minecraftforge.common.MinecraftForge;
 import net.minecraftforge.event.entity.EntityJoinWorldEvent;
@@ -29,6 +33,7 @@ import net.minecraftforge.fml.common.gameevent.TickEvent;
 
 public final class ContentBoards {
     private static final Map<String, BoardRules> RULES = new LinkedHashMap<>();
+    private static final Map<String, ResourceLocation> SOURCES = new HashMap<>();
     private static final int SECOND = MathUtil.TICKS_PER_SECOND;
     private static final ExecutorService THINKER = Executors.newSingleThreadExecutor(task -> {
         Thread thread = new Thread(task, "RDPL board AI");
@@ -42,14 +47,14 @@ public final class ContentBoards {
 
     public static void load() {
         RULES.clear();
+        SOURCES.clear();
         Json.eachObject(PackManager.GAMES, "game file", (key, json) -> {
+            if (!ContentRegistry.available(json, key)) { return; }
             String name = key.getPath();
-            if (RULES.containsKey(name)) {
-                ContentLog.LOGGER.error("Game file {} names the game '{}', which another pack already named, so the later one is left out", key, name);
-                return;
-            }
-            BoardRules rules = BoardRules.parse(name, json);
-            if (rules != null) { RULES.put(name, rules); }
+            BoardRules rules = BoardRules.parse(key, json);
+            if (rules == null) { return; }
+            LastWins.claim(SOURCES, "Game", name, key);
+            RULES.put(name, rules);
         });
         if (RULES.isEmpty()) { return; }
         Summary.info("games", "Playing " + RULES.size() + " board game(s) " + RULES.keySet());

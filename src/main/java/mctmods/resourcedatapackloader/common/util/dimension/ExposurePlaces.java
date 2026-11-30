@@ -2,6 +2,8 @@ package mctmods.resourcedatapackloader.common.util.dimension;
 
 import mctmods.resourcedatapackloader.common.cards.CardPlace;
 import mctmods.resourcedatapackloader.common.dimension.ContentEnvironments;
+import mctmods.resourcedatapackloader.common.environment.ContentSeasons;
+import mctmods.resourcedatapackloader.common.environment.SeasonState;
 import mctmods.resourcedatapackloader.common.pack.definitions.entities.ExposureBandDef;
 import mctmods.resourcedatapackloader.common.pack.definitions.entities.ExposureDef;
 import mctmods.resourcedatapackloader.common.pack.definitions.worlds.CaveRegionDef;
@@ -24,10 +26,17 @@ public final class ExposurePlaces {
     private ExposurePlaces() {}
 
     public static int level(ExposureDef def, EntityPlayer player) {
-        if (def.biomes.isEmpty() && def.environments.isEmpty() && def.structures.isEmpty() && def.caveRegions.isEmpty() && def.heights.isEmpty()) { return 0; }
+        if (def.biomes.isEmpty() && def.environments.isEmpty() && def.structures.isEmpty() && def.caveRegions.isEmpty() && def.heights.isEmpty() && def.seasons.isEmpty()) { return 0; }
         warnUnknown(def);
         BlockPos feet = new BlockPos(player.posX, player.posY, player.posZ);
-        return Math.max(Math.max(Math.max(biomeLevel(def, player, feet), environmentLevel(def, player)), structureLevel(def, player, feet)), Math.max(regionLevel(def, player, feet), heightLevel(def, feet.getY())));
+        int level = Math.max(Math.max(Math.max(biomeLevel(def, player, feet), environmentLevel(def, player)), structureLevel(def, player, feet)), Math.max(regionLevel(def, player, feet), heightLevel(def, feet.getY())));
+        return Math.max(level, seasonLevel(def, player));
+    }
+
+    private static int seasonLevel(ExposureDef def, EntityPlayer player) {
+        if (def.seasons.isEmpty()) { return 0; }
+        SeasonState state = ContentSeasons.state(def.seasonDimension, player.dimension);
+        return state == null ? 0 : best(def.seasons, name -> state.isOneOf(Collections.singletonList(name)));
     }
 
     private static int environmentLevel(ExposureDef def, EntityPlayer player) {

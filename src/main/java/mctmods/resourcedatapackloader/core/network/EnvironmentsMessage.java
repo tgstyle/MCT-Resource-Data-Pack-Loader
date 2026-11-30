@@ -1,5 +1,6 @@
 package mctmods.resourcedatapackloader.core.network;
 
+import mctmods.resourcedatapackloader.client.renderer.HardnessSeeds;
 import mctmods.resourcedatapackloader.client.renderer.sky.ContentSeasonTint;
 import mctmods.resourcedatapackloader.common.dimension.ContentEnvironments;
 import mctmods.resourcedatapackloader.core.network.handler.AbstractClientMessageHandler;
@@ -50,6 +51,7 @@ public class EnvironmentsMessage implements IMessage {
             ContentEnvironments.receive(message.active, message.whole);
             ContentEnvironments.refresh(world);
             ContentSeasonTint.changed();
+            HardnessSeeds.environmentsChanged();
         }
     }
 }

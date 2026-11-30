@@ -14,7 +14,7 @@ public final class TaskDef {
     @Nullable public final Float chance;
     @Nullable public final Float leap;
     @Nullable public final Integer cooldown;
-    public final String entity;
+    public final List<String> entity;
     public final List<String> items;
     public final boolean sight;
     public final boolean nearby;
@@ -23,8 +23,9 @@ public final class TaskDef {
     public final boolean close;
     public final boolean nocturnal;
     public final boolean scared;
+    @Nullable public final ShootDef shoots;
 
-    public TaskDef(String name, boolean remove, int priority, @Nullable Double speed, @Nullable Double nearSpeed, @Nullable Float distance, @Nullable Float near, @Nullable Float chance, @Nullable Float leap, @Nullable Integer cooldown, String entity, List<String> items, boolean sight, boolean nearby, boolean help, boolean memory, boolean close, boolean nocturnal, boolean scared) {
+    public TaskDef(String name, boolean remove, int priority, @Nullable Double speed, @Nullable Double nearSpeed, @Nullable Float distance, @Nullable Float near, @Nullable Float chance, @Nullable Float leap, @Nullable Integer cooldown, List<String> entity, List<String> items, boolean sight, boolean nearby, boolean help, boolean memory, boolean close, boolean nocturnal, boolean scared, @Nullable ShootDef shoots) {
         this.name = name;
         this.remove = remove;
         this.priority = priority;
@@ -44,6 +45,7 @@ public final class TaskDef {
         this.close = close;
         this.nocturnal = nocturnal;
         this.scared = scared;
+        this.shoots = shoots;
     }
 
     public double speed(double fallback) { return speed == null ? fallback : speed; }

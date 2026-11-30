@@ -1,6 +1,9 @@
 package mctmods.resourcedatapackloader.common.cards;
 
+import mctmods.resourcedatapackloader.common.dimension.ContentDimensions;
+import mctmods.resourcedatapackloader.common.environment.ContentTimeWindows;
 import mctmods.resourcedatapackloader.common.locate.ContentLocate;
+import mctmods.resourcedatapackloader.common.locate.ContentStructureSearch;
 import mctmods.resourcedatapackloader.common.pack.definitions.worlds.DimensionTraitsDef;
 import mctmods.resourcedatapackloader.common.util.dimension.DimensionNames;
 import mctmods.resourcedatapackloader.core.config.Settings;
@@ -17,6 +20,7 @@ import net.minecraft.world.WorldServer;
 
 public final class CardPlace {
     public static final int NEAR = 32;
+    private static final String PLOT = "plot:";
     private static final List<String> VANILLA_STRUCTURES = Arrays.asList("Village", "Temple", "Mansion", "Monument", "Mineshaft", "Stronghold", "Fortress", "EndCity");
 
     private CardPlace() {}
@@ -47,11 +51,19 @@ public final class CardPlace {
 
     static boolean inStructure(EntityPlayerMP player, List<String> wanted, int radius) { return inStructure(player.world, player.getPosition(), wanted, radius); }
 
+    public static List<String> vanillaNames() { return VANILLA_STRUCTURES; }
+
+    public static boolean vanilla(String name) { return VANILLA_STRUCTURES.contains(name); }
+
     public static boolean inStructure(World level, BlockPos at, List<String> wanted, int radius) {
         if (!(level instanceof WorldServer)) { return false; }
         WorldServer world = (WorldServer) level;
         for (String name : wanted) {
-            if (VANILLA_STRUCTURES.contains(name)) {
+            if (name.startsWith(PLOT)) {
+                if (ContentStructureSearch.inPlot(world, at, name.substring(PLOT.length()))) { return true; }
+                continue;
+            }
+            if (vanilla(name)) {
                 if (world.getChunkProvider().isInsideStructure(world, name, at)) { return true; }
                 continue;
             }
@@ -65,7 +77,7 @@ public final class CardPlace {
 
     public static long day(World world) { return day(world.getWorldTime()); }
 
-    public static int timeOfDay(World world) { return (int) (world.getWorldTime() % DimensionTraitsDef.VANILLA_DAY); }
+    public static int timeOfDay(World world) { return (int) Math.floorMod(ContentTimeWindows.clock(world, ContentDimensions.of(world)), DimensionTraitsDef.VANILLA_DAY); }
 
     public static int tickOf(JsonObject json, String member) { return json.has(member) ? Math.floorMod(Json.getInt(json, member), (int) DimensionTraitsDef.VANILLA_DAY) : -1; }
 

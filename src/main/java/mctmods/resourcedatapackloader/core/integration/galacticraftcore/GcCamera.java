@@ -1,6 +1,7 @@
 package mctmods.resourcedatapackloader.core.integration.galacticraftcore;
 
 import mctmods.resourcedatapackloader.common.gates.GateLoot;
+import mctmods.resourcedatapackloader.common.util.worldgen.GenHeights;
 import micdoodle8.mods.galacticraft.api.entity.ICameraZoomEntity;
 import micdoodle8.mods.galacticraft.api.vector.Vector3;
 import micdoodle8.mods.galacticraft.core.GalacticraftCore;
@@ -25,7 +26,7 @@ public final class GcCamera {
         List<ItemStack> cargo = new ArrayList<>();
         Vector3 spot = GCPlayerStats.get(player).getChestSpawnVector();
         if (spot == null) { return cargo; }
-        AxisAlignedBB box = new AxisAlignedBB(spot.x - CHEST_REACH, 0.0D, spot.z - CHEST_REACH, spot.x + CHEST_REACH, CHEST_HEIGHT, spot.z + CHEST_REACH);
+        AxisAlignedBB box = new AxisAlignedBB(spot.x - CHEST_REACH, 0.0D, spot.z - CHEST_REACH, spot.x + CHEST_REACH, GenHeights.ceiling(player.world, (int) CHEST_HEIGHT), spot.z + CHEST_REACH);
         for (EntityParachest chest : player.world.getEntitiesWithinAABB(EntityParachest.class, box)) {
             boolean left = false;
             for (int slot = 0; slot < chest.cargo.size(); slot++) {

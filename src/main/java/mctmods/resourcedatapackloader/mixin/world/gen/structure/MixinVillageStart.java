@@ -27,7 +27,10 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 @Mixin(MapGenVillage.Start.class) public abstract class MixinVillageStart {
     @Inject(method = "<init>(Lnet/minecraft/world/World;Ljava/util/Random;III)V", at = @At("HEAD")) private static void rdpl$holdTheRoads(World worldIn, Random rand, int x, int z, int size, CallbackInfo ci) {
-        if (ContentBeard.wanted() && CityLayout.wanted()) { CityLayout.laying(true); }
+        if (ContentBeard.wanted() && CityLayout.wanted()) {
+            CityLayout.choose(worldIn, x, z);
+            CityLayout.laying(true);
+        }
     }
 
     @Inject(method = "<init>(Lnet/minecraft/world/World;Ljava/util/Random;III)V", at = @At("TAIL")) private void rdpl$foundAtBirth(World worldIn, Random rand, int x, int z, int size, CallbackInfo ci) {

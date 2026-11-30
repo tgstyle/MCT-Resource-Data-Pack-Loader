@@ -1,11 +1,16 @@
 package mctmods.resourcedatapackloader.common.scripts;
 
 import mctmods.resourcedatapackloader.common.scripts.engine.ScriptEngine;
+import mctmods.resourcedatapackloader.core.config.Config;
 import mctmods.resourcedatapackloader.core.rhino.Function;
 import mctmods.resourcedatapackloader.core.rhino.Scriptable;
 import mctmods.resourcedatapackloader.core.util.ContentLog;
 
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.Map;
 import java.util.PriorityQueue;
+import java.util.Set;
 import javax.annotation.Nullable;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.server.MinecraftServer;
@@ -17,6 +22,8 @@ public final class ScriptScheduler {
     private static final int MAX_PENDING = 1000;
     private static final Object[] NO_ARGS = new Object[0];
     private static final PriorityQueue<Entry> QUEUE = new PriorityQueue<>((a, b) -> a.due != b.due ? Long.compare(a.due, b.due) : Long.compare(a.order, b.order));
+    private static final Map<String, Integer> PENDING = new HashMap<>();
+    private static final Set<String> CAPPED = new HashSet<>();
     private static long clock;
     private static long counter;
     private static boolean dropped;
@@ -24,18 +31,27 @@ public final class ScriptScheduler {
     private ScriptScheduler() {}
 
     public static void schedule(int ticks, Function fn, Scriptable scope, @Nullable EntityPlayer player) {
+        String script = ScriptEngine.current();
         if (QUEUE.size() >= MAX_PENDING) {
             if (!dropped) {
                 dropped = true;
-                ContentLog.LOGGER.error("Script scheduler: too many scheduled script functions, dropped");
+                ContentLog.LOGGER.error("Script scheduler: too many scheduled script functions, dropped one of {}", script);
             }
             return;
         }
-        QUEUE.add(new Entry(clock + Math.max(1, ticks), counter++, fn, scope, player));
+        int cap = Config.scripts.maxScheduledPerScript;
+        if (cap > 0 && PENDING.getOrDefault(script, 0) >= cap) {
+            if (CAPPED.add(script)) { ContentLog.LOGGER.error("Script scheduler: {} has {} scheduled functions waiting, dropped one", script, cap); }
+            return;
+        }
+        PENDING.merge(script, 1, Integer::sum);
+        QUEUE.add(new Entry(clock + Math.max(1, ticks), counter++, fn, scope, player, script));
     }
 
     public static void clear() {
         QUEUE.clear();
+        PENDING.clear();
+        CAPPED.clear();
         dropped = false;
     }
 
@@ -44,13 +60,26 @@ public final class ScriptScheduler {
     }
 
     @SubscribeEvent public static void onTick(TickEvent.ServerTickEvent event) {
-        if (event.phase != TickEvent.Phase.END) { return; }
-        clock++;
-        while (!QUEUE.isEmpty() && QUEUE.peek().due <= clock) {
-            Entry entry = QUEUE.poll();
-            if (entry.player != null && !online(entry.player)) { continue; }
-            ScriptEngine.call(entry.fn, entry.scope, NO_ARGS);
+        if (event.phase == TickEvent.Phase.START) {
+            ScriptEngine.tickStart();
+            return;
         }
+        clock++;
+        for (Entry entry = QUEUE.peek(); entry != null && entry.due <= clock; entry = QUEUE.peek()) {
+            if (ScriptEngine.overBudget()) { return; }
+            QUEUE.poll();
+            release(entry.script);
+            if (entry.player != null && !online(entry.player)) { continue; }
+            ScriptEngine.call(entry.fn, entry.scope, NO_ARGS, entry.script);
+        }
+        if (QUEUE.isEmpty()) {
+            dropped = false;
+            CAPPED.clear();
+        }
+    }
+
+    private static void release(String script) {
+        if (PENDING.merge(script, -1, Integer::sum) <= 0) { PENDING.remove(script); }
     }
 
     private static boolean online(EntityPlayer player) {
@@ -64,9 +93,11 @@ public final class ScriptScheduler {
         private final Function fn;
         private final Scriptable scope;
         @Nullable private final EntityPlayer player;
+        private final String script;
 
-        private Entry(long due, long order, Function fn, Scriptable scope, @Nullable EntityPlayer player) {
+        private Entry(long due, long order, Function fn, Scriptable scope, @Nullable EntityPlayer player, String script) {
             this.player = player;
+            this.script = script;
             this.due = due;
             this.order = order;
             this.fn = fn;

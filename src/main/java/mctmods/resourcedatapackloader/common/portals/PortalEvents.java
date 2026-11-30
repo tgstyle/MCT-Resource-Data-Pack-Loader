@@ -34,10 +34,13 @@ public final class PortalEvents {
             event.setCancellationResult(EnumActionResult.SUCCESS);
             return;
         }
-        if (ContentPortals.lightFailed(world, clicked, event.getFace(), held)) { return; }
         EntityPlayer player = event.getEntityPlayer();
-        world.playSound(null, clicked, SoundEvents.ITEM_FLINTANDSTEEL_USE, SoundCategory.BLOCKS, 1.0F, world.rand.nextFloat() * 0.4F + 0.8F);
-        if (held.isItemStackDamageable()) { held.damageItem(1, player); }
+        ContentPortals.Light lit = ContentPortals.light(world, clicked, event.getFace(), held, player);
+        if (lit == ContentPortals.Light.NONE) { return; }
+        if (lit == ContentPortals.Light.LIT) {
+            world.playSound(null, clicked, SoundEvents.ITEM_FLINTANDSTEEL_USE, SoundCategory.BLOCKS, 1.0F, world.rand.nextFloat() * 0.4F + 0.8F);
+            if (held.isItemStackDamageable()) { held.damageItem(1, player); }
+        }
         event.setCanceled(true);
         event.setCancellationResult(EnumActionResult.SUCCESS);
     }

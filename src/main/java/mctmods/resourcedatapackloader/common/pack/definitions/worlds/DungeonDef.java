@@ -26,6 +26,7 @@ public final class DungeonDef {
     public static final int[] DEFAULT_ROOM_SIZE = {5, 15};
     public static final String DEFAULT_DIFFICULTY = "norm";
     public static final String CAVE = "cave";
+    public static final String TOKEN_PREFIX = "dungeon:";
     public static final List<String> SHAFTS = Collections.unmodifiableList(Arrays.asList("ladder", "spiral", "stairs"));
     public static final List<String> ROLLS = Collections.unmodifiableList(Arrays.asList("outside", "liquids", "subrooms", "islands", "pillars", "symmetry", "variability", "degeneracy", "complexity", "vertical", "entrances", "fences", "naturals"));
     public static int rollIndex(String name) { return ROLLS.indexOf(name); }
@@ -62,8 +63,10 @@ public final class DungeonDef {
     @Nullable public final Decay decay;
     public final List<LevelRule> levelRules;
     @Nullable public final RespawnDef respawn;
+    public final boolean retrogen;
+    private String token;
 
-    public DungeonDef(ResourceLocation key, String name, List<PickDef> themes, Set<Integer> dimensions, boolean dimensionsAreBlacklist, int chance, int minDistance, String group, int minDistanceFromSpawn, boolean noOceans, List<String> biomes, List<String> biomeTypes, boolean biomesAreBlacklist, @Nullable int[][] at, @Nullable String locateAs, List<DungeonSizeDef> sizes, int shrink, int surfaceBuffer, @Nullable Integer minY, int[] levelHeight, int[] roomSize, Corridor corridor, int loops, Map<String, Degree> rolls, List<RoomKindDef> roomKinds, Entrance entrance, @Nullable Boss boss, List<PickDef> shafts, @Nullable Difficulty difficulty, int supportDepth, @Nullable Decay decay, List<LevelRule> levelRules, @Nullable RespawnDef respawn) {
+    public DungeonDef(ResourceLocation key, String name, List<PickDef> themes, Set<Integer> dimensions, boolean dimensionsAreBlacklist, int chance, int minDistance, String group, int minDistanceFromSpawn, boolean noOceans, List<String> biomes, List<String> biomeTypes, boolean biomesAreBlacklist, @Nullable int[][] at, @Nullable String locateAs, List<DungeonSizeDef> sizes, int shrink, int surfaceBuffer, @Nullable Integer minY, int[] levelHeight, int[] roomSize, Corridor corridor, int loops, Map<String, Degree> rolls, List<RoomKindDef> roomKinds, Entrance entrance, @Nullable Boss boss, List<PickDef> shafts, @Nullable Difficulty difficulty, int supportDepth, @Nullable Decay decay, List<LevelRule> levelRules, @Nullable RespawnDef respawn, boolean retrogen) {
         this.key = key;
         this.name = name;
         this.themes = themes;
@@ -97,7 +100,13 @@ public final class DungeonDef {
         this.decay = decay;
         this.levelRules = levelRules;
         this.respawn = respawn;
+        this.retrogen = retrogen;
+        this.token = TOKEN_PREFIX + key;
     }
+
+    public void buildToken(String globalKey) { token = TOKEN_PREFIX + key + "#" + globalKey.trim(); }
+
+    public String getToken() { return token; }
 
     public boolean allowsDimension(int dimension) { return BiomeFilter.allowsDimension(dimensions, dimensionsAreBlacklist, dimension); }
 

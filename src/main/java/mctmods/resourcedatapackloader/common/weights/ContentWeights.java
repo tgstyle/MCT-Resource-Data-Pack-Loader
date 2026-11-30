@@ -1,13 +1,18 @@
 package mctmods.resourcedatapackloader.common.weights;
 
+import mctmods.resourcedatapackloader.common.blocks.compress.CompressedSet;
+import mctmods.resourcedatapackloader.common.blocks.compress.ContentCompressables;
+import mctmods.resourcedatapackloader.common.pack.definitions.blocks.BlockDef;
 import mctmods.resourcedatapackloader.common.pack.definitions.weights.WeightDef;
 import mctmods.resourcedatapackloader.common.pack.loading.ContentRegistry;
 import mctmods.resourcedatapackloader.common.pack.loading.PackManager;
 import mctmods.resourcedatapackloader.common.pack.loading.parsers.ContentParserWeights;
 import mctmods.resourcedatapackloader.common.util.ItemSelection;
+import mctmods.resourcedatapackloader.common.util.entity.Advancements;
 import mctmods.resourcedatapackloader.core.config.Config;
 import mctmods.resourcedatapackloader.core.util.ContentLog;
 import mctmods.resourcedatapackloader.core.util.Summary;
+import mctmods.resourcedatapackloader.core.util.VanillaClients;
 import mctmods.resourcedatapackloader.core.util.json.Json;
 
 import com.google.gson.JsonArray;
@@ -23,6 +28,7 @@ import java.util.concurrent.atomic.AtomicInteger;
 import net.minecraft.init.Items;
 import net.minecraft.item.Item;
 import net.minecraft.item.ItemStack;
+import net.minecraft.server.MinecraftServer;
 import net.minecraft.util.ResourceLocation;
 import net.minecraftforge.fml.common.registry.ForgeRegistries;
 import net.minecraftforge.oredict.OreDictionary;
@@ -70,9 +76,35 @@ public final class ContentWeights {
         }
         Map<Item, Entry> table = new IdentityHashMap<>();
         for (Map.Entry<Item, List<Candidate>> held : candidates.entrySet()) { table.put(held.getKey(), Entry.of(held.getValue())); }
-        state = new State(settings.build(), table, entries);
+        WeightDef built = settings.build();
+        for (CompressedSet set : ContentCompressables.sets()) {
+            if (set.def.scaledWeight) { scale(table, set, built.defaultWeight); }
+        }
+        state = new State(built, table, entries);
         WeightStacks.apply();
         Summary.loaded("weights", entries, "weight entries");
+    }
+
+    private static void scale(Map<Item, Entry> table, CompressedSet set, int fallback) {
+        ItemStack source = set.source();
+        if (source.isEmpty()) { return; }
+        Entry held = table.get(source.getItem());
+        int base = held == null ? -1 : held.at(source.getMetadata());
+        if (base < 0) { base = fallback; }
+        if (base == 0) { return; }
+        for (int index = 0; index < set.blockCount(); index++) {
+            ItemStack first = set.stack(set.first(index));
+            if (first.isEmpty()) { continue; }
+            int[] byMeta = new int[BlockDef.MAX_META];
+            for (int meta = 0; meta < byMeta.length; meta++) { byMeta[meta] = times(base, set.oreLevel(Math.min(set.last(index), set.first(index) + meta))); }
+            table.put(first.getItem(), new Entry(-1, byMeta));
+        }
+    }
+
+    private static int times(int base, int level) {
+        long weight = base;
+        for (int step = 0; step < level && weight < Integer.MAX_VALUE; step++) { weight *= 9; }
+        return (int) Math.min(weight, Integer.MAX_VALUE);
     }
 
     public static boolean any() {
@@ -81,6 +113,12 @@ public final class ContentWeights {
     }
 
     public static WeightDef settings() { return state.settings; }
+
+    public static void report(MinecraftServer server) {
+        for (WeightDef.Bonus bonus : state.settings.bonuses) {
+            if (bonus.advancement != null && Advancements.find(server, bonus.advancement) == null) { ContentLog.LOGGER.error("A weight bonus names the advancement {}, which no pack defines, so that bonus never applies", bonus.advancement); }
+        }
+    }
 
     public static int of(ItemStack stack) {
         State now = state;
@@ -118,6 +156,8 @@ public final class ContentWeights {
     private static void read(WeightDef.Builder settings, List<Source> sources, ResourceLocation key, JsonObject json) {
         if (!ContentRegistry.available(json, key)) { return; }
         boolean defines = ContentParserWeights.apply(settings, key, json);
+        if (json.has("tooltip")) { VanillaClients.clientDrawn("Weight file " + key, "tooltip"); }
+        if (ContentParserWeights.clientHud(json)) { VanillaClients.clientDrawn("Weight file " + key, "hud"); }
         int before = sources.size();
         if (json.has("items")) {
             for (JsonObject element : Json.objectsOrSkip(Json.getJsonArray(json, "items", new JsonArray()), "An items entry in weight file {} is not an object, skipping it", key)) { entry(sources, key, element); }

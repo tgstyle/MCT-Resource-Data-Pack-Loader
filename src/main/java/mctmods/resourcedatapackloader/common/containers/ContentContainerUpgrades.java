@@ -4,8 +4,12 @@ import mctmods.resourcedatapackloader.common.blocks.ContentStates;
 import mctmods.resourcedatapackloader.common.blocks.container.ContentContainerBlock;
 import mctmods.resourcedatapackloader.common.blocks.container.logic.TileEntityPackContainer;
 import mctmods.resourcedatapackloader.common.carry.ContentCarry;
+import mctmods.resourcedatapackloader.common.gates.ContentGates;
+import mctmods.resourcedatapackloader.common.items.ContentContainerItem;
 import mctmods.resourcedatapackloader.common.pack.definitions.containers.ContainerUpgradeDef;
 import mctmods.resourcedatapackloader.common.pack.definitions.items.ItemDef;
+import mctmods.resourcedatapackloader.common.pack.definitions.portals.GateDef;
+import mctmods.resourcedatapackloader.common.util.entity.Advancements;
 import mctmods.resourcedatapackloader.common.util.world.BlockFlags;
 import mctmods.resourcedatapackloader.common.util.world.PlacedBlock;
 import mctmods.resourcedatapackloader.core.util.ContentLog;
@@ -16,6 +20,7 @@ import net.minecraft.block.state.IBlockState;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.entity.player.EntityPlayerMP;
 import net.minecraft.item.Item;
+import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.tileentity.TileEntity;
 import net.minecraft.util.EnumActionResult;
@@ -42,6 +47,8 @@ public final class ContentContainerUpgrades {
         if (!(state.getBlock() instanceof ContentContainerBlock)) { return EnumActionResult.PASS; }
         EnumActionResult early = early(player, kit, world);
         if (early != null) { return early; }
+        EnumActionResult locked = locked((EntityPlayerMP) player, path);
+        if (locked != null) { return locked; }
         TileEntity found = world.getTileEntity(pos);
         if (!(found instanceof TileEntityPackContainer)) { return EnumActionResult.PASS; }
         TileEntityPackContainer old = (TileEntityPackContainer) found;
@@ -64,9 +71,18 @@ public final class ContentContainerUpgrades {
         return player instanceof EntityPlayerMP ? null : EnumActionResult.PASS;
     }
 
+    @Nullable static EnumActionResult locked(EntityPlayerMP player, @Nullable ContainerUpgradeDef.Path path) {
+        if (path == null) { return null; }
+        if (!path.advancement.isEmpty() && !Advancements.has(player, path.advancement)) { return refuse(player, "advancement " + path.advancement + " not earned", "advancement"); }
+        if (path.gate.isEmpty()) { return null; }
+        GateDef gate = ContentGates.find(path.gate);
+        return gate != null && ContentGates.admits(player, gate) ? null : refuse(player, "gate " + path.gate + " is closed", "gate");
+    }
+
     public static void check(ItemDef def) {
         if (def.upgrade == null) { return; }
         for (ContainerUpgradeDef.Path path : def.upgrade.paths) {
+            if (path.item()) { validateItem(def, path); continue; }
             IBlockState from = ContentStates.parse(path.from, def.registryName);
             IBlockState to = ContentStates.parse(path.to, def.registryName);
             if (from == null || to == null) { continue; }
@@ -74,6 +90,17 @@ public final class ContentContainerUpgrades {
             else { validate(def, path, from, to, held -> held.getBlock() instanceof ContentContainerBlock, "is not a container", false); }
         }
     }
+
+    private static void validateItem(ItemDef def, ContainerUpgradeDef.Path path) {
+        ItemStack from = ContentContainerItemUpgrades.stackOf(path.fromItem);
+        ItemStack to = ContentContainerItemUpgrades.stackOf(path.toItem);
+        if (!(from.getItem() instanceof ContentContainerItem)) { ContentLog.LOGGER.error("The container upgrade {} names {} as a fromItem, which is not a container item", def.registryName, path.fromItem); }
+        else if (!(to.getItem() instanceof ContentContainerItem)) { ContentLog.LOGGER.error("The container upgrade {} names {} as a toItem, which is not a container item", def.registryName, path.toItem); }
+        else if (path.fromItem.equals(path.toItem)) { ContentLog.LOGGER.error("The container upgrade {} changes {} into itself", def.registryName, path.fromItem); }
+        else if (slots(to) < slots(from)) { ContentLog.LOGGER.error("The container upgrade {} changes {} into {}, which holds fewer slots", def.registryName, path.fromItem, path.toItem); }
+    }
+
+    private static int slots(ItemStack stack) { return ((ContentContainerItem) stack.getItem()).holds(stack).size(); }
 
     private static void validate(ItemDef def, ContainerUpgradeDef.Path path, IBlockState from, IBlockState to, Predicate<IBlockState> holds, String lacking, boolean storage) {
         if (!holds.test(from)) { ContentLog.LOGGER.error("The container upgrade {} names {} as a fromBlock, which {}", def.registryName, path.from, lacking); }
@@ -88,7 +115,7 @@ public final class ContentContainerUpgrades {
 
     @Nullable private static ContainerUpgradeDef.Path pathFor(ContainerUpgradeDef upgrade, IBlockState state) {
         for (ContainerUpgradeDef.Path path : upgrade.paths) {
-            if (matches(path.from, state)) { return path; }
+            if (!path.item() && matches(path.from, state)) { return path; }
         }
         return null;
     }

@@ -5,10 +5,12 @@ import mctmods.resourcedatapackloader.common.blocks.ContentStates;
 import mctmods.resourcedatapackloader.common.pack.definitions.blocks.BlockMatchDef;
 import mctmods.resourcedatapackloader.common.pack.loading.ContentRegistry;
 import mctmods.resourcedatapackloader.common.pack.loading.PackManager;
+import mctmods.resourcedatapackloader.common.ownership.claims.ClaimProtection;
 import mctmods.resourcedatapackloader.common.pack.loading.parsers.ContentParser;
 import mctmods.resourcedatapackloader.common.util.plant.TallPlants;
 import mctmods.resourcedatapackloader.common.util.world.BlockFlags;
 import mctmods.resourcedatapackloader.common.util.worldgen.PackGeneration;
+import mctmods.resourcedatapackloader.common.zones.ZoneRules;
 import mctmods.resourcedatapackloader.core.util.ContentLog;
 import mctmods.resourcedatapackloader.core.util.Summary;
 import mctmods.resourcedatapackloader.core.util.json.Json;
@@ -23,6 +25,7 @@ import net.minecraft.block.BlockBush;
 import net.minecraft.block.BlockFlower;
 import net.minecraft.block.IGrowable;
 import net.minecraft.block.state.IBlockState;
+import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.init.Blocks;
 import net.minecraft.item.ItemStack;
 import net.minecraft.util.ResourceLocation;
@@ -122,13 +125,17 @@ public final class ContentBoneMealFlowers {
         if (!(target.getBlock() instanceof IGrowable) || !((IGrowable) target.getBlock()).canGrow(world, origin, target, false)) { return; }
         for (Rule rule : RULES) {
             if (rule.on.contains(target)) {
-                spread(world, origin, rule);
+                spread(world, event.getEntityPlayer(), origin, rule);
                 return;
             }
         }
     }
 
-    private static void spread(World world, BlockPos origin, Rule rule) {
+    private static boolean refused(World world, EntityPlayer player, BlockPos pos, IBlockState flower) {
+        return ClaimProtection.refusesPlacing(player, pos) || ZoneRules.covering(world, player, pos, zone -> zone.places != null && zone.places.refusesBlock(flower)) != null;
+    }
+
+    private static void spread(World world, EntityPlayer player, BlockPos origin, Rule rule) {
         List<IBlockState> states = pool(rule);
         if (states.isEmpty()) { return; }
         int placed = 0;
@@ -140,7 +147,7 @@ public final class ContentBoneMealFlowers {
             if (!world.isBlockLoaded(pos) || !world.isAirBlock(pos)) { continue; }
             IBlockState flower = states.get(world.rand.nextInt(states.size()));
             if (flower.getBlock() instanceof BlockBush && !((BlockBush) flower.getBlock()).canBlockStay(world, pos, flower)) { continue; }
-            if (!TallPlants.canPlaceTall(world, pos, flower.getBlock())) { continue; }
+            if (!TallPlants.canPlaceTall(world, pos, flower.getBlock()) || refused(world, player, pos, flower)) { continue; }
             world.setBlockState(pos, flower, BlockFlags.UPDATE_ALL);
             placed++;
         }

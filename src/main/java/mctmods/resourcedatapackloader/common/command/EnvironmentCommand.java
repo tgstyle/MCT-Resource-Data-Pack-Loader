@@ -2,6 +2,9 @@ package mctmods.resourcedatapackloader.common.command;
 
 import mctmods.resourcedatapackloader.common.dimension.ContentDimensions;
 import mctmods.resourcedatapackloader.common.dimension.ContentEnvironments;
+import mctmods.resourcedatapackloader.common.environment.ContentSeasons;
+import mctmods.resourcedatapackloader.common.environment.SeasonState;
+import mctmods.resourcedatapackloader.common.pack.definitions.sky.SeasonDef;
 import mctmods.resourcedatapackloader.common.pack.definitions.worlds.DimensionDef;
 import mctmods.resourcedatapackloader.core.config.Settings;
 import mctmods.resourcedatapackloader.core.util.text.Lang;
@@ -18,7 +21,6 @@ import net.minecraft.server.MinecraftServer;
 import net.minecraft.util.text.TextFormatting;
 
 final class EnvironmentCommand {
-    static final int LEVEL = 2;
     private static final String OFF = "off";
 
     private EnvironmentCommand() {}
@@ -66,8 +68,40 @@ final class EnvironmentCommand {
         List<DimensionDef> found = withEnvironments();
         for (DimensionDef def : found) {
             Set<String> names = ContentEnvironments.names(def);
-            CommandShared.send(sender, TextFormatting.WHITE, Lang.tr(sender, "rdpl.command.environments", def.id, String.join(" + ", ContentEnvironments.active(def.id)), String.join(", ", names)));
+            CommandShared.send(sender, TextFormatting.WHITE, Lang.tr(sender, "rdpl.command.environments", def.id, String.join(" + ", ContentEnvironments.active(def.id)), String.join(", ", names)) + seasonNote(sender, def.id));
         }
         if (found.isEmpty()) { CommandShared.send(sender, TextFormatting.YELLOW, Lang.tr(sender, "rdpl.command.noenvironments")); }
+    }
+
+    static String seasonNote(ICommandSender sender, int dimension) {
+        SeasonState state = ContentSeasons.state(dimension);
+        return state == null ? "" : Lang.tr(sender, "rdpl.command.seasonnote", state.name(), state.dayInSeason() + 1, state.daysPerSeason());
+    }
+
+    static List<String> completeSeason(String[] args) {
+        if (args.length == 2) { return CommandBase.getListOfStringsMatchingLastWord(args, dimensions()); }
+        if (args.length != 3) { return Collections.emptyList(); }
+        List<String> names = new ArrayList<>();
+        try {
+            SeasonDef def = ContentSeasons.def(Integer.parseInt(args[1]));
+            if (def != null) { for (List<String> group : def.order) { names.add(group.get(0)); } }
+        }
+        catch (NumberFormatException ignored) { return Collections.emptyList(); }
+        return CommandBase.getListOfStringsMatchingLastWord(args, names);
+    }
+
+    static void season(MinecraftServer server, ICommandSender sender, String[] args, String usage) throws CommandException {
+        if (args.length != 2 && args.length != 3) { throw new WrongUsageException(usage); }
+        int dimension = CommandBase.parseInt(args[1]);
+        SeasonDef def = ContentSeasons.def(dimension);
+        if (def == null) { throw new CommandException(Lang.tr(sender, "rdpl.command.noseasons", dimension)); }
+        if (args.length == 3) {
+            int index = def.indexOf(args[2]);
+            if (index < 0) { throw new CommandException(Lang.tr(sender, "rdpl.command.noseason", dimension, args[2])); }
+            if (!ContentSeasons.set(server, dimension, index)) { throw new CommandException(Lang.tr(sender, "rdpl.command.seasonfixed", dimension)); }
+        }
+        SeasonState state = ContentSeasons.state(dimension);
+        if (state == null) { throw new CommandException(Lang.tr(sender, "rdpl.command.noseasons", dimension)); }
+        CommandShared.send(sender, args.length == 3 ? TextFormatting.GREEN : TextFormatting.WHITE, Lang.tr(sender, args.length == 3 ? "rdpl.command.seasonset" : "rdpl.command.season", dimension, state.name(), state.dayInSeason() + 1, state.daysPerSeason(), state.index() + 1, state.count()));
     }
 }

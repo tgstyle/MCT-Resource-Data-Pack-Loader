@@ -1,6 +1,7 @@
 package mctmods.resourcedatapackloader.common.command;
 
 import mctmods.resourcedatapackloader.common.gates.ContentGates;
+import mctmods.resourcedatapackloader.common.gates.GateStorage;
 import mctmods.resourcedatapackloader.common.pack.definitions.portals.GateDef;
 import mctmods.resourcedatapackloader.core.util.text.Lang;
 
@@ -41,7 +42,7 @@ final class GateCommand {
         GateDef def = ContentGates.find(args[3]);
         if (def == null) { throw new CommandException(Lang.tr(sender, "rdpl.command.nogate", args[3])); }
         if ("grant".equals(action)) {
-            ContentGates.unlock(player, def, false);
+            if (!ContentGates.unlock(player, def, false)) { throw new CommandException(Lang.tr(sender, "rdpl.command.gatenoteam", def.getKey(), player.getName())); }
             CommandShared.send(sender, TextFormatting.GREEN, Lang.tr(sender, "rdpl.command.gateopened", def.getKey(), player.getName(), def.scope));
         }
         else if ("revoke".equals(action)) {
@@ -69,8 +70,8 @@ final class GateCommand {
     private static void check(ICommandSender sender, EntityPlayerMP player) {
         CommandShared.send(sender, TextFormatting.GREEN, Lang.tr(sender, "rdpl.command.gatesfor", player.getName()));
         for (GateDef def : ContentGates.all().values()) {
-            boolean unlocked = ContentGates.unlocked(player, def);
-            CommandShared.send(sender, unlocked ? TextFormatting.WHITE : TextFormatting.GRAY, "  " + def.getKey() + Lang.tr(sender, unlocked ? "rdpl.command.open" : "rdpl.command.closed"));
+            boolean admitted = !ContentGates.bars(player, def);
+            CommandShared.send(sender, admitted ? TextFormatting.WHITE : TextFormatting.GRAY, "  " + def.getKey() + Lang.tr(sender, admitted ? "rdpl.command.open" : "rdpl.command.closed") + TextFormatting.GRAY + "  granted=" + GateStorage.unlocked(player, def));
         }
     }
 

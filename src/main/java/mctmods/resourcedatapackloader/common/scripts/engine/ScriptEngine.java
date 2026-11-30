@@ -2,6 +2,7 @@ package mctmods.resourcedatapackloader.common.scripts.engine;
 
 import mctmods.resourcedatapackloader.common.pack.definitions.scripts.ScriptRef;
 import mctmods.resourcedatapackloader.common.pack.loading.PackManager;
+import mctmods.resourcedatapackloader.core.config.Config;
 import mctmods.resourcedatapackloader.core.rhino.ClassCache;
 import mctmods.resourcedatapackloader.core.rhino.Context;
 import mctmods.resourcedatapackloader.core.rhino.Function;
@@ -21,7 +22,12 @@ public final class ScriptEngine {
     private static final ScriptFactory FACTORY = new ScriptFactory();
     private static final Map<String, Script> COMPILED = new ConcurrentHashMap<>();
     private static final Set<String> FAILED = ConcurrentHashMap.newKeySet();
+    private static final Map<String, Integer> ERRORS = new ConcurrentHashMap<>();
     private static volatile ScriptableObject sharedScope;
+    private static String current = "";
+    private static int depth;
+    private static long usedNanos;
+    private static boolean tripped;
 
     private ScriptEngine() {
     }
@@ -29,6 +35,7 @@ public final class ScriptEngine {
     public static void reload() {
         COMPILED.clear();
         FAILED.clear();
+        ERRORS.clear();
         try (Context cx = FACTORY.enterContext()) {
             sharedScope = cx.initSafeStandardObjects(null, true);
             ClassCache.get(sharedScope).setMemberRemapper(ScriptNames.get());
@@ -113,6 +120,10 @@ public final class ScriptEngine {
         if (script == null || shared == null) {
             return new Outcome(null, true);
         }
+        if (overBudget()) { return new Outcome(null, false); }
+        String name = sourceName(ref);
+        String outer = current;
+        long started = enter(name);
         try (Context cx = FACTORY.enterContext()) {
             ScriptFactory.arm(cx);
             Scriptable scope = cx.newObject(shared);
@@ -124,14 +135,55 @@ public final class ScriptEngine {
             if (classAccess) { ScriptableObject.putProperty(scope, "java", new ScriptJavaFunction()); }
             return new Outcome(verdict(script.exec(cx, scope, scope)), false);
         } catch (RhinoException e) {
-            logFailure(sourceName(ref), e);
+            logFailure(name, e);
             turnOff(ref, disableOnError);
             return new Outcome(null, true);
         } catch (ScriptTimeout e) {
-            ContentLog.LOGGER.error("Script {} took longer than {} ms, stopped", sourceName(ref), ScriptFactory.TIME_LIMIT_MS);
+            logTimeout("Script " + name);
             turnOff(ref, disableOnError);
             return new Outcome(null, true);
+        } finally {
+            leave(outer, started);
         }
+    }
+
+    public static String current() { return current; }
+
+    public static void tickStart() {
+        usedNanos = 0L;
+        tripped = false;
+    }
+
+    public static boolean overBudget() {
+        long budget = Config.scripts.tickBudgetMs;
+        if (budget <= 0L || usedNanos < budget * 1_000_000L) { return false; }
+        if (!tripped) {
+            tripped = true;
+            ContentLog.LOGGER.error("Scripts used the {} ms budget of this tick, the rest wait for the next tick", budget);
+        }
+        return true;
+    }
+
+    private static long enter(String name) {
+        current = name;
+        return depth++ == 0 ? System.nanoTime() : 0L;
+    }
+
+    private static void leave(String outer, long started) {
+        current = outer;
+        if (--depth == 0) { usedNanos += System.nanoTime() - started; }
+    }
+
+    private static boolean mayLog(String name) {
+        int limit = Config.scripts.errorLogLimit;
+        if (limit <= 0) { return true; }
+        int count = ERRORS.merge(name, 1, Integer::sum);
+        if (count == limit + 1) { ContentLog.LOGGER.error("Script {} has logged {} errors, its later errors are not logged until the next reload", name, limit); }
+        return count <= limit;
+    }
+
+    private static void logTimeout(String name) {
+        if (mayLog(name)) { ContentLog.LOGGER.error("{} took longer than {} ms, stopped", name, ScriptFactory.limitMs()); }
     }
 
     private static void turnOff(ScriptRef ref, boolean disableOnError) {
@@ -141,19 +193,23 @@ public final class ScriptEngine {
     }
 
     @Nullable
-    public static String call(@Nullable Function fn, Scriptable scope, Object[] args) {
+    public static String call(@Nullable Function fn, Scriptable scope, Object[] args, String script) {
         if (fn == null) {
             return null;
         }
+        String outer = current;
+        long started = enter(script);
         try (Context cx = FACTORY.enterContext()) {
             ScriptFactory.arm(cx);
             return verdict(fn.call(cx, scope, scope, args));
         } catch (RhinoException e) {
-            logFailure("scheduled function", e);
+            logFailure("scheduled function of " + script, e);
             return null;
         } catch (ScriptTimeout e) {
-            ContentLog.LOGGER.error("Script scheduled function took longer than {} ms, stopped", ScriptFactory.TIME_LIMIT_MS);
+            logTimeout("Script scheduled function of " + script);
             return null;
+        } finally {
+            leave(outer, started);
         }
     }
 
@@ -163,6 +219,7 @@ public final class ScriptEngine {
     }
 
     private static void logFailure(String sourceName, RhinoException e) {
+        if (!mayLog(sourceName)) { return; }
         ContentLog.LOGGER.error("Script {} failed: {}\n{}", sourceName, e.getMessage(), e.getScriptStackTrace());
     }
 }

@@ -33,6 +33,6 @@ public class ContentRocketItem extends ContentItem {
 
     @Override @Nonnull public EnumActionResult onItemUse(@Nonnull EntityPlayer player, @Nonnull World world, @Nonnull BlockPos pos, @Nonnull EnumHand hand, @Nonnull EnumFacing facing, float hitX, float hitY, float hitZ) {
         if (world.isRemote) { return EnumActionResult.PASS; }
-        return GcRockets.place(player.getHeldItem(hand), world, pos, player.capabilities.isCreativeMode, rocket);
+        return GcRockets.place(player, player.getHeldItem(hand), world, pos, player.capabilities.isCreativeMode, rocket);
     }
 }

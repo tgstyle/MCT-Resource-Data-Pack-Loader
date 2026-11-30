@@ -11,7 +11,7 @@ public final class ContentNodule extends ContentShapeBase {
     public ContentNodule(ContentPlacer placer, ShapeDef shape) { super(placer, shape); }
 
     @Override public boolean generate(World world, Random random, BlockPos origin) {
-        int radius = radius(random, 1, ShapeDef.MOST_REACH);
+        int radius = radius(random, 1, ShapeDef.radiusLimit(shape.type));
         int span = radius * radius;
         int core = shape.slim ? (radius - 1) * (radius - 1) : -1;
         boolean placed = false;

@@ -27,8 +27,9 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
         if (output.isEmpty()) { return; }
         IRecipe recipe = p_192389_4_.getRecipeUsed();
         ResourceLocation id = recipe == null ? null : recipe.getRegistryName();
-        if (id == null || !RecipeLocks.barred(p_192389_2_, id, output)) { return; }
-        p_192389_4_.setInventorySlotContents(0, ItemStack.EMPTY);
-        ((EntityPlayerMP) p_192389_2_).connection.sendPacket(new SPacketSetSlot(windowId, 0, ItemStack.EMPTY));
+        if (id != null && RecipeLocks.refused(p_192389_2_, id, output)) {
+            p_192389_4_.setInventorySlotContents(0, ItemStack.EMPTY);
+            ((EntityPlayerMP) p_192389_2_).connection.sendPacket(new SPacketSetSlot(windowId, 0, ItemStack.EMPTY));
+        }
     }
 }

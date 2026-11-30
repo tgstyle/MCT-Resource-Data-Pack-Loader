@@ -3,6 +3,8 @@ package mctmods.resourcedatapackloader.core.integration.galacticraftcore;
 import mctmods.resourcedatapackloader.common.dimension.ContentDimensions;
 import mctmods.resourcedatapackloader.common.pack.definitions.sky.GalacticraftDef;
 import mctmods.resourcedatapackloader.common.pack.definitions.worlds.DimensionDef;
+import mctmods.resourcedatapackloader.common.rubic.RubicWorldControl;
+import mctmods.resourcedatapackloader.common.util.worldgen.GenHeights;
 import mctmods.resourcedatapackloader.core.integration.extraplanets.EpPlanets;
 
 import java.util.Random;
@@ -24,6 +26,7 @@ public final class GcTeleport implements ITeleportType {
     private static final double LANDER_HEIGHT = 900.0D;
     private static final double PARACHUTE_HEIGHT = 250.0D;
     private static final double CHEST_HEIGHT = 220.0D;
+    private static final int TOP_MARGIN = 8;
     private int landingDimension;
 
     @Nullable private static GalacticraftDef gc(int dimension) {
@@ -36,10 +39,15 @@ public final class GcTeleport implements ITeleportType {
         return ConfigManagerCore.disableLander || gc != null && GalacticraftDef.PARACHUTE.equals(gc.landing);
     }
 
-    private static double height(int dimension) {
+    static double lifted(World world, double height) { return GenHeights.rubic(world) ? capped(world, height + RubicWorldControl.terrainOffsetBlocks()) : height; }
+
+    private static double capped(World world, double height) { return GenHeights.rubic(world) ? Math.min(height, GenHeights.ceiling(world, GenHeights.WORLD_TOP + 1) - TOP_MARGIN) : height; }
+
+    private static double height(World world) {
+        int dimension = world.provider.getDimension();
         GalacticraftDef gc = gc(dimension);
-        if (gc != null && gc.landingHeight > 0.0D) { return gc.landingHeight; }
-        return parachutes(dimension) ? PARACHUTE_HEIGHT : LANDER_HEIGHT;
+        if (gc != null && gc.landingHeight > 0.0D) { return capped(world, gc.landingHeight); }
+        return lifted(world, parachutes(dimension) ? PARACHUTE_HEIGHT : LANDER_HEIGHT);
     }
 
     private static boolean balloons(int dimension) {
@@ -55,7 +63,7 @@ public final class GcTeleport implements ITeleportType {
         landingDimension = world.provider.getDimension();
         if (belt(landingDimension)) { return GcAsteroids.landing().getPlayerSpawnLocation(world, player); }
         if (player == null) { return null; }
-        double height = height(landingDimension);
+        double height = height(world);
         GalacticraftDef gc = gc(landingDimension);
         if (gc != null && GalacticraftDef.SPAWN.equals(gc.arrival)) {
             BlockPos spawn = world.getSpawnPoint();
@@ -88,14 +96,14 @@ public final class GcTeleport implements ITeleportType {
 
     @Override public Vector3 getEntitySpawnLocation(WorldServer world, Entity entity) {
         landingDimension = world.provider.getDimension();
-        return new Vector3(entity.posX, height(landingDimension), entity.posZ);
+        return new Vector3(entity.posX, height(world), entity.posZ);
     }
 
     @Override @Nullable public Vector3 getParaChestSpawnLocation(WorldServer world, EntityPlayerMP player, Random rand) {
         if (belt(world.provider.getDimension()) || !parachutes(world.provider.getDimension())) { return null; }
         double x = (rand.nextDouble() * 2.0D - 1.0D) * 4.0D;
         double z = (rand.nextDouble() * 2.0D - 1.0D) * 4.0D;
-        return new Vector3(player.posX + x, CHEST_HEIGHT, player.posZ + z);
+        return new Vector3(player.posX + x, lifted(world, CHEST_HEIGHT), player.posZ + z);
     }
 
     @Override public void onSpaceDimensionChanged(World newWorld, EntityPlayerMP player, boolean ridingAutoRocket) {

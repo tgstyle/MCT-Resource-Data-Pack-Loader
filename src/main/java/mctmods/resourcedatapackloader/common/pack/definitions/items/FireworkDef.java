@@ -1,5 +1,7 @@
 package mctmods.resourcedatapackloader.common.pack.definitions.items;
 
+import java.util.Arrays;
+import java.util.Collections;
 import java.util.List;
 import javax.annotation.Nullable;
 import net.minecraft.util.ResourceLocation;
@@ -20,6 +22,7 @@ public final class FireworkDef {
     public static final String SHAPE_STAR = "star";
     public static final String SHAPE_CREEPER = "creeper";
     public static final String SHAPE_BURST = "burst";
+    public static final List<String> SHAPES = Collections.unmodifiableList(Arrays.asList(SHAPE_SMALL_BALL, SHAPE_LARGE_BALL, SHAPE_STAR, SHAPE_CREEPER, SHAPE_BURST));
     public static final int MIN_FLIGHT = 0;
     public static final int MAX_FLIGHT = 3;
     public static final int DEFAULT_FLIGHT = 1;
@@ -35,8 +38,10 @@ public final class FireworkDef {
     public final boolean dispense;
     public final List<Explosion> explosions;
     public final List<Burst> bursts;
+    public final String detonate;
 
-    public FireworkDef(boolean replaceUse, String mode, String on, int flight, boolean consume, boolean dispense, List<Explosion> explosions, List<Burst> bursts) {
+    public FireworkDef(boolean replaceUse, String mode, String on, int flight, boolean consume, boolean dispense, List<Explosion> explosions, List<Burst> bursts, String detonate) {
+        this.detonate = detonate;
         this.dispense = dispense;
         this.replaceUse = replaceUse;
         this.mode = mode;
@@ -70,7 +75,8 @@ public final class FireworkDef {
     }
 
     public static final class Burst {
-        public final ResourceLocation particle;
+        @Nullable public final ResourceLocation particle;
+        @Nullable public final ResourceLocation texture;
         public final int count;
         public final float speed;
         public final String pattern;
@@ -79,11 +85,12 @@ public final class FireworkDef {
         public final float spread;
         public final List<float[]> points;
 
-        public Burst(ResourceLocation particle, int count, float speed, String pattern, @Nullable ResourceLocation sound, int delay, float spread, List<float[]> points) {
+        public Burst(@Nullable ResourceLocation particle, @Nullable ResourceLocation texture, int count, float speed, String pattern, @Nullable ResourceLocation sound, int delay, float spread, List<float[]> points) {
             this.delay = delay;
             this.spread = spread;
             this.points = points;
             this.particle = particle;
+            this.texture = texture;
             this.count = count;
             this.speed = speed;
             this.pattern = pattern;

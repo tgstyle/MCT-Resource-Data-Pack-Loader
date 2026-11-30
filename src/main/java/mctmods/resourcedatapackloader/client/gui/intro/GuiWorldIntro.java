@@ -59,18 +59,18 @@ import org.lwjgl.opengl.GL11;
         this.landBeingMade = landBeingMade;
     }
 
-    public static void open(boolean landBeingMade) {
-        List<IntroPageDef> pages = ContentWorldIntro.pages();
+    public static void open(boolean landBeingMade, List<ResourceLocation> keys) {
+        List<IntroPageDef> pages = ContentWorldIntro.pages(keys);
         if (pages.isEmpty()) { return; }
-        Minecraft.getMinecraft().displayGuiScreen(new GuiWorldIntro(pages, track(), landBeingMade));
+        Minecraft.getMinecraft().displayGuiScreen(new GuiWorldIntro(pages, track(keys), landBeingMade));
     }
 
     public static void landMade() { if (Minecraft.getMinecraft().currentScreen instanceof GuiWorldIntro) { ((GuiWorldIntro) Minecraft.getMinecraft().currentScreen).landBeingMade = false; } }
 
     @Override public boolean doesGuiPauseGame() { return !landBeingMade; }
 
-    @Nullable private static ISound track() {
-        ResourceLocation key = ContentWorldIntro.music();
+    @Nullable private static ISound track(List<ResourceLocation> keys) {
+        ResourceLocation key = ContentWorldIntro.music(keys);
         if (key == null) { return null; }
         SoundEvent event = Registries.find(ForgeRegistries.SOUND_EVENTS, key);
         if (event == null) {

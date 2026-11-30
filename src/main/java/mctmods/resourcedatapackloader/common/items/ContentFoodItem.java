@@ -9,6 +9,7 @@ import javax.annotation.Nonnull;
 import javax.annotation.Nullable;
 import net.minecraft.client.util.ITooltipFlag;
 import net.minecraft.creativetab.CreativeTabs;
+import net.minecraft.entity.EntityLivingBase;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.item.EnumRarity;
 import net.minecraft.item.ItemFood;
@@ -50,7 +51,13 @@ import net.minecraft.world.World;
 
     @Override protected void onFoodEaten(@Nonnull ItemStack stack, @Nonnull World world, @Nonnull EntityPlayer player) {
         if (world.isRemote) { return; }
-        ItemVariants.cooldown(player, this, def.cooldown);
+        ItemVariants.used(this, def, world, player, stack);
         ItemVariants.applyPotion(variant(stack), player);
+    }
+
+    @Override @Nonnull public ItemStack onItemUseFinish(@Nonnull ItemStack stack, @Nonnull World world, @Nonnull EntityLivingBase entity) {
+        ItemStack eaten = super.onItemUseFinish(stack, world, entity);
+        if (entity instanceof EntityPlayer && ((EntityPlayer) entity).capabilities.isCreativeMode) { return eaten; }
+        return ItemVariants.withContainer(def, eaten, entity);
     }
 }

@@ -1,5 +1,8 @@
 package mctmods.resourcedatapackloader.common.zones;
 
+import mctmods.resourcedatapackloader.common.blocks.portal.ContentPortwayBlock;
+import mctmods.resourcedatapackloader.common.entities.EntityStorage;
+import mctmods.resourcedatapackloader.common.items.RocketCargo;
 import mctmods.resourcedatapackloader.common.ownership.claims.ClaimProtection;
 import mctmods.resourcedatapackloader.common.pack.definitions.zones.ZoneDef;
 import mctmods.resourcedatapackloader.common.pack.definitions.zones.ZoneListDef;
@@ -13,13 +16,17 @@ import net.minecraft.block.Block;
 import net.minecraft.block.BlockAnvil;
 import net.minecraft.block.BlockWorkbench;
 import net.minecraft.block.state.IBlockState;
+import net.minecraft.entity.Entity;
+import net.minecraft.entity.EntityList;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.inventory.IInventory;
 import net.minecraft.item.ItemStack;
 import net.minecraft.tileentity.TileEntity;
+import net.minecraft.util.ResourceLocation;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.text.TextComponentTranslation;
 import net.minecraft.world.World;
+import net.minecraftforge.event.entity.player.AttackEntityEvent;
 import net.minecraftforge.event.entity.player.PlayerInteractEvent;
 import net.minecraftforge.event.world.BlockEvent;
 import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
@@ -81,6 +88,30 @@ public final class ZoneGuard {
         }
     }
 
+    @SubscribeEvent public static void onInteractEntity(PlayerInteractEvent.EntityInteract event) {
+        if (refusesOpening(event.getEntityPlayer(), event.getTarget())) { event.setCanceled(true); }
+    }
+
+    @SubscribeEvent public static void onAttackEntity(AttackEntityEvent event) {
+        EntityPlayer player = event.getEntityPlayer();
+        ResourceLocation id = ZoneRules.none(player.world) ? null : EntityList.getKey(event.getTarget());
+        if (id == null) { return; }
+        ZoneDef zone = refusing(player, event.getTarget().getPosition(), zoneDef -> zoneDef.breaks, list -> list.refusesEntity(id));
+        if (zone != null) {
+            event.setCanceled(true);
+            tell(player, zone);
+        }
+    }
+
+    public static boolean refusesOpening(EntityPlayer player, Entity target) {
+        if (ZoneRules.none(player.world) || holdsNothing(target)) { return false; }
+        ResourceLocation id = EntityList.getKey(target);
+        ZoneDef zone = id == null ? null : refusing(player, target.getPosition(), zoneDef -> zoneDef.opens, list -> list.refusesEntity(id));
+        if (zone == null) { return false; }
+        tell(player, zone);
+        return true;
+    }
+
     static void tell(EntityPlayer player, ZoneDef zone) {
         long now = player.world.getTotalWorldTime();
         if (!TOLD.ready(player.getName(), now)) { return; }
@@ -102,8 +133,10 @@ public final class ZoneGuard {
         return false;
     }
 
+    private static boolean holdsNothing(Entity entity) { return EntityStorage.of(entity) == null && RocketCargo.def(entity) == null && !(entity instanceof IInventory) && !entity.hasCapability(CapabilityItemHandler.ITEM_HANDLER_CAPABILITY, null); }
+
     static boolean holdsNothing(World world, BlockPos pos, Block block) {
-        if (block instanceof BlockWorkbench || block instanceof BlockAnvil) { return false; }
+        if (block instanceof BlockWorkbench || block instanceof BlockAnvil || block instanceof ContentPortwayBlock) { return false; }
         TileEntity tile = world.getTileEntity(pos);
         return !(tile instanceof IInventory || (tile != null && tile.hasCapability(CapabilityItemHandler.ITEM_HANDLER_CAPABILITY, null)));
     }

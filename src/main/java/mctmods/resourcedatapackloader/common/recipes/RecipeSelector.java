@@ -99,6 +99,10 @@ final class RecipeSelector {
         for (Pattern pattern : patterns) {
             if (pattern.matcher(name).find()) { return true; }
         }
+        return matchesOutput(output);
+    }
+
+    boolean matchesOutput(ItemStack output) {
         if (output.isEmpty()) { return false; }
         for (ItemStack wanted : outputs) {
             if (Stacks.matches(wanted, output)) { return true; }

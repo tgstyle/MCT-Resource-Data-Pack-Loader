@@ -6,6 +6,7 @@ import mctmods.resourcedatapackloader.core.util.ContentLog;
 
 import java.util.Objects;
 import net.minecraft.entity.player.EntityPlayerMP;
+import net.minecraft.server.MinecraftServer;
 import net.minecraftforge.fml.common.FMLCommonHandler;
 import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
 import net.minecraftforge.fml.common.gameevent.PlayerEvent;
@@ -49,6 +50,14 @@ public final class WeightSync {
 
     @SubscribeEvent public static void onLogin(PlayerEvent.PlayerLoggedInEvent event) {
         if (event.player instanceof EntityPlayerMP) { SYNC.fresh((EntityPlayerMP) event.player); }
+    }
+
+    public static void resendAll(MinecraftServer server) {
+        for (EntityPlayerMP player : server.getPlayerList().getPlayers()) {
+            boolean told = SYNC.told(player);
+            SYNC.fresh(player);
+            if (told && !ContentWeights.any()) { send(player, new Snapshot(0, 0, -1, true)); }
+        }
     }
 
     private static Snapshot snapshot(EntityPlayerMP player) {

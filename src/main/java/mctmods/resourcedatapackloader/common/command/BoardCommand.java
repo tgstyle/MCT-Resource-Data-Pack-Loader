@@ -1,5 +1,6 @@
 package mctmods.resourcedatapackloader.common.command;
 
+import mctmods.resourcedatapackloader.common.board.BoardAccess;
 import mctmods.resourcedatapackloader.common.board.BoardGame;
 import mctmods.resourcedatapackloader.common.board.BoardRules;
 import mctmods.resourcedatapackloader.common.board.ContentBoardPlay;
@@ -97,6 +98,7 @@ final class BoardCommand {
         int from = rules.square(args[4]);
         int to = rules.square(args[5]);
         if (from < 0 || to < 0) { throw new CommandException(say(player, "badsquare", "square", from < 0 ? args[4] : args[5], "board", game.name)); }
+        if (!BoardAccess.allows(player, game, rules, from)) { throw new CommandException(say(player, "notallowed")); }
         int promotion = args.length == 7 ? BoardRules.index(rules.pieces, args[6]) : -1;
         if (args.length == 7 && promotion < 0) { throw new CommandException(say(player, "nopiece", "piece", args[6])); }
         ContentBoardPlay.move(player, game, rules, from, to, promotion);

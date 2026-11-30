@@ -40,8 +40,9 @@ public final class DungeonThemeDef {
     @Nullable public final Integer lootBonus;
     public final List<ResourceLocation> append;
     public final Map<String, List<String>> removals;
+    @Nullable public final Boolean swampy;
 
-    public DungeonThemeDef(ResourceLocation key, String name, @Nullable Integer weight, Set<Integer> dimensions, boolean dimensionsAreBlacklist, List<PickDef> biomes, List<PickDef> biomeTypes, List<PickDef> notBiomes, List<PickDef> notBiomeTypes, @Nullable Integer minY, @Nullable Integer maxY, Map<String, List<BlockWeightDef>> blocks, Map<String, List<Mob>> mobs, List<SpawnGroup> spawnGroups, Map<String, List<LootEntry>> loot, Map<String, Decorator> decorators, @Nullable Map<String, DungeonDef.Degree> rolls, @Nullable DungeonDef.Difficulty difficulty, @Nullable DungeonDef.Decay decay, @Nullable Integer lootLevels, @Nullable Integer lootBonus, List<ResourceLocation> append, Map<String, List<String>> removals) {
+    public DungeonThemeDef(ResourceLocation key, String name, @Nullable Integer weight, Set<Integer> dimensions, boolean dimensionsAreBlacklist, List<PickDef> biomes, List<PickDef> biomeTypes, List<PickDef> notBiomes, List<PickDef> notBiomeTypes, @Nullable Integer minY, @Nullable Integer maxY, Map<String, List<BlockWeightDef>> blocks, Map<String, List<Mob>> mobs, List<SpawnGroup> spawnGroups, Map<String, List<LootEntry>> loot, Map<String, Decorator> decorators, @Nullable Map<String, DungeonDef.Degree> rolls, @Nullable DungeonDef.Difficulty difficulty, @Nullable DungeonDef.Decay decay, @Nullable Integer lootLevels, @Nullable Integer lootBonus, List<ResourceLocation> append, Map<String, List<String>> removals, @Nullable Boolean swampy) {
         this.key = key;
         this.name = name;
         this.weight = weight;
@@ -65,6 +66,7 @@ public final class DungeonThemeDef {
         this.lootBonus = lootBonus;
         this.append = append;
         this.removals = removals;
+        this.swampy = swampy;
     }
 
     public boolean appends() { return !append.isEmpty(); }
@@ -74,6 +76,8 @@ public final class DungeonThemeDef {
     public int lootLevelsOrDefault() { return Fallbacks.orDefault(lootLevels, DEFAULT_LOOT_LEVELS); }
 
     public int lootBonusOrDefault() { return Fallbacks.orDefault(lootBonus, DEFAULT_LOOT_BONUS); }
+
+    public boolean isSwampy() { return Boolean.TRUE.equals(swampy); }
 
     public boolean allowsDimension(int dimension) { return BiomeFilter.allowsDimension(dimensions, dimensionsAreBlacklist, dimension); }
 
@@ -90,6 +94,7 @@ public final class DungeonThemeDef {
     }
 
     public static final class SpawnGroup {
+        public static final int ALWAYS = 100;
         public final String name;
         public final List<Mob> mobs;
         public final int weight;
@@ -97,8 +102,9 @@ public final class DungeonThemeDef {
         public final double maxDepth;
         public final List<String> kinds;
         @Nullable public final String tier;
+        public final int chance;
 
-        public SpawnGroup(String name, List<Mob> mobs, int weight, double minDepth, double maxDepth, List<String> kinds, @Nullable String tier) {
+        public SpawnGroup(String name, List<Mob> mobs, int weight, double minDepth, double maxDepth, List<String> kinds, @Nullable String tier, int chance) {
             this.name = name;
             this.mobs = mobs;
             this.weight = weight;
@@ -106,6 +112,7 @@ public final class DungeonThemeDef {
             this.maxDepth = maxDepth;
             this.kinds = kinds;
             this.tier = tier;
+            this.chance = chance;
         }
     }
 

@@ -19,6 +19,8 @@ public final class GameRuleStorage extends WorldSavedData {
     private final Map<String, Map<String, String>> kept = new LinkedHashMap<>();
     private final Map<String, GameRules> live = new LinkedHashMap<>();
     private final Map<String, Map<String, String>> baselines = new LinkedHashMap<>();
+    private final Map<String, Map<String, String>> overlays = new LinkedHashMap<>();
+    private final Map<String, Set<String>> covered = new LinkedHashMap<>();
 
     public GameRuleStorage(String name) { super(name); }
 
@@ -34,9 +36,25 @@ public final class GameRuleStorage extends WorldSavedData {
 
     Map<String, String> saved(String dimension) { return Collections.unmodifiableMap(kept.getOrDefault(dimension, Collections.emptyMap())); }
 
-    void watch(String dimension, GameRules rules, Map<String, String> baseline) {
+    void watch(String dimension, GameRules rules, Map<String, String> baseline, Set<String> overlaid, Map<String, String> overlay) {
         live.put(dimension, rules);
         baselines.put(dimension, baseline);
+        covered.put(dimension, overlaid);
+        overlays.put(dimension, overlay);
+    }
+
+    void overlay(String dimension, Map<String, String> next) {
+        GameRules rules = live.get(dimension);
+        if (rules == null) { return; }
+        refresh();
+        Map<String, String> marked = kept.getOrDefault(dimension, Collections.emptyMap());
+        for (String name : overlays.getOrDefault(dimension, Collections.emptyMap()).keySet()) {
+            if (!next.containsKey(name) && !marked.containsKey(name)) { rules.setOrCreateGameRule(name, baselines.get(dimension).get(name)); }
+        }
+        for (Map.Entry<String, String> rule : next.entrySet()) {
+            if (!marked.containsKey(rule.getKey())) { rules.setOrCreateGameRule(rule.getKey(), rule.getValue()); }
+        }
+        overlays.put(dimension, next);
     }
 
     Set<String> unwatched() {
@@ -49,22 +67,30 @@ public final class GameRuleStorage extends WorldSavedData {
         Map<String, Map<String, String>> now = new LinkedHashMap<>();
         for (Map.Entry<String, GameRules> entry : live.entrySet()) {
             Map<String, String> baseline = baselines.get(entry.getKey());
+            Map<String, String> overlay = overlays.getOrDefault(entry.getKey(), Collections.emptyMap());
+            Set<String> overlaid = covered.getOrDefault(entry.getKey(), Collections.emptySet());
+            Map<String, String> marked = kept.getOrDefault(entry.getKey(), Collections.emptyMap());
             Map<String, String> differs = new LinkedHashMap<>();
             for (Map.Entry<String, String> rule : values(entry.getValue()).entrySet()) {
-                if (!rule.getValue().equals(baseline.get(rule.getKey()))) { differs.put(rule.getKey(), rule.getValue()); }
+                String expected = overlay.getOrDefault(rule.getKey(), baseline.get(rule.getKey()));
+                if (!rule.getValue().equals(expected) || overlaid.contains(rule.getKey()) && marked.containsKey(rule.getKey())) { differs.put(rule.getKey(), rule.getValue()); }
             }
             if (!differs.isEmpty()) { now.put(entry.getKey(), differs); }
         }
         return now;
     }
 
-    @Override public boolean isDirty() {
+    private void refresh() {
         Map<String, Map<String, String>> now = changed();
         if (!now.equals(kept)) {
             kept.clear();
             kept.putAll(now);
             markDirty();
         }
+    }
+
+    @Override public boolean isDirty() {
+        refresh();
         return super.isDirty();
     }
 

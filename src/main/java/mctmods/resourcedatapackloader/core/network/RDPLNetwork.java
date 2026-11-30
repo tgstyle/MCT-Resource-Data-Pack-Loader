@@ -6,12 +6,14 @@ import mctmods.resourcedatapackloader.client.gui.hud.BossBackgrounds;
 import mctmods.resourcedatapackloader.client.gui.hud.CardOverlay;
 import mctmods.resourcedatapackloader.client.gui.hud.HeartsHud;
 import mctmods.resourcedatapackloader.client.gui.hud.HoldView;
+import mctmods.resourcedatapackloader.client.gui.hud.ShadowHandOverlay;
 import mctmods.resourcedatapackloader.client.gui.intro.IntroLandMadeHandler;
 import mctmods.resourcedatapackloader.client.gui.intro.IntroPlayHandler;
 import mctmods.resourcedatapackloader.client.renderer.FireworkBurstParticle;
 import mctmods.resourcedatapackloader.client.renderer.sky.ContentSkyGates;
 import mctmods.resourcedatapackloader.client.util.ClientDiet;
 import mctmods.resourcedatapackloader.client.util.ClientItemLocks;
+import mctmods.resourcedatapackloader.client.util.ClientRecipeLocks;
 import mctmods.resourcedatapackloader.client.util.ClientSyncData;
 import mctmods.resourcedatapackloader.client.util.ClientWeights;
 import mctmods.resourcedatapackloader.common.anvils.AnvilCosts;
@@ -33,12 +35,15 @@ import mctmods.resourcedatapackloader.core.network.world.UnloadCubeMessage;
 import mctmods.resourcedatapackloader.core.util.SideUtils;
 
 import java.util.Collection;
+import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 import java.util.function.Supplier;
 import javax.annotation.Nullable;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.entity.player.EntityPlayerMP;
 import net.minecraft.network.NetHandlerPlayServer;
+import net.minecraft.util.ResourceLocation;
 import net.minecraft.world.WorldServer;
 import net.minecraftforge.fml.common.network.NetworkRegistry;
 import net.minecraftforge.fml.common.network.simpleimpl.IMessage;
@@ -90,6 +95,9 @@ public final class RDPLNetwork {
         registerClient(() -> FireworkBurstParticle.Handler.class, FireworkBurstMessage.class);
         registerMessage(SeasonClockMessage.Handler.class, SeasonClockMessage.class);
         registerClient(() -> ClientSyncData.Handler.class, SyncDataMessage.class);
+        registerClient(() -> ClientRecipeLocks.Handler.class, RecipeLocksMessage.class);
+        registerMessage(PouchRenameMessage.Handler.class, PouchRenameMessage.class);
+        registerClient(() -> ShadowHandOverlay.Handler.class, ShadowHandMessage.class);
     }
 
     private static <REQ extends IMessage> void registerClient(Supplier<Class<? extends IMessageHandler<REQ, IMessage>>> client, Class<REQ> messageClass) {
@@ -127,7 +135,7 @@ public final class RDPLNetwork {
 
     public static boolean sendSyncData(EntityPlayerMP player, SyncDataMessage message) { return !Config.content.vanillaClients && reached(player, message); }
 
-    public static void playIntro(EntityPlayerMP player) { sendTo(new IntroPlayMessage(ContentPregen.busy()), player); }
+    public static void playIntro(EntityPlayerMP player, List<ResourceLocation> keys) { sendTo(new IntroPlayMessage(ContentPregen.busy(), keys), player); }
 
     public static void introLandMade(EntityPlayerMP player) { sendTo(new IntroLandMadeMessage(), player); }
 
@@ -150,26 +158,32 @@ public final class RDPLNetwork {
 
     public static void sendBedState(EntityPlayerMP player, int state) { sendTo(new BedStateMessage(state), player); }
 
+    public static void sendShadowHand(EntityPlayerMP player, String texture, int ticks) { sendTo(new ShadowHandMessage(texture, ticks), player); }
+
     public static void sendGates(EntityPlayerMP player, Collection<String> gates) { sendTo(new GatesMessage(gates), player); }
 
-    public static void sendFireworkBurst(WorldServer world, double x, double y, double z, int itemId, float[] velocities) {
-        FireworkBurstMessage message = new FireworkBurstMessage(itemId, x, y, z, velocities);
+    public static void sendFireworkBurst(WorldServer world, double x, double y, double z, int itemId, String texture, float[] velocities) {
+        FireworkBurstMessage message = new FireworkBurstMessage(itemId, x, y, z, texture, velocities);
         for (EntityPlayer player : world.playerEntities) {
             if (player.getPosition().distanceSq(x, y, z) <= NEAR_SQ) { sendTo(message, (EntityPlayerMP) player); }
         }
     }
 
-    public static void sendSeasonClock(EntityPlayerMP player, long ticks) { sendTo(new SeasonClockMessage(ticks), player); }
+    public static void sendSeasonClock(EntityPlayerMP player, long ticks, long total, Map<Integer, Long> days) { sendTo(new SeasonClockMessage(ticks, total, days), player); }
 
     public static void sendEaten(EntityPlayerMP player, Collection<String> eaten) { sendTo(new EatenMessage(eaten), player); }
 
     public static boolean sendUnlocks(EntityPlayerMP player, Collection<String> open) { return reached(player, new UnlocksMessage(open)); }
+
+    public static boolean sendRecipeLocks(EntityPlayerMP player, Collection<String> barred) { return reached(player, new RecipeLocksMessage(barred)); }
 
     public static boolean sendWeight(EntityPlayerMP player, int total, int limit, int tier, boolean exempt) { return reached(player, new WeightMessage(total, limit, tier, exempt)); }
 
     public static void introDone() { toServer(new IntroDoneMessage()); }
 
     public static void openWornPouch() { channel.sendToServer(new PouchKeyMessage()); }
+
+    public static void renamePouch(String name) { channel.sendToServer(new PouchRenameMessage(name)); }
 
     public static void portwayFilter(String text) { channel.sendToServer(new PortwayFilterMessage(text)); }
 

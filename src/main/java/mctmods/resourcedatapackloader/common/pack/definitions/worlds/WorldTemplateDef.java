@@ -16,8 +16,9 @@ public final class WorldTemplateDef {
     @Nullable public final JsonObject settings;
     public final List<Integer> dimensions;
     public final List<String> requires;
+    public final Map<Integer, Map<String, String>> gameRules;
 
-    public WorldTemplateDef(ResourceLocation registryName, String name, String fallback, Map<String, String> roles, Map<String, Boolean> structures, @Nullable JsonObject settings, List<Integer> dimensions, List<String> requires) {
+    public WorldTemplateDef(ResourceLocation registryName, String name, String fallback, Map<String, String> roles, Map<String, Boolean> structures, @Nullable JsonObject settings, List<Integer> dimensions, List<String> requires, Map<Integer, Map<String, String>> gameRules) {
         this.registryName = registryName;
         this.name = name;
         this.fallback = fallback;
@@ -26,6 +27,7 @@ public final class WorldTemplateDef {
         this.settings = settings;
         this.dimensions = dimensions;
         this.requires = requires;
+        this.gameRules = gameRules;
     }
 
     public String getKey() { return registryName.toString(); }

@@ -1,13 +1,15 @@
 package mctmods.resourcedatapackloader.common.pack.definitions.blocks;
 
-import mctmods.resourcedatapackloader.common.cards.CardPlace;
+import mctmods.resourcedatapackloader.common.util.dimension.PlaceScope;
 
 import java.util.Collections;
 import java.util.List;
 import javax.annotation.Nullable;
+import net.minecraft.util.math.BlockPos;
+import net.minecraft.world.World;
 
 public final class FluidBehaviorDef {
-    public static final FluidBehaviorDef NONE = new FluidBehaviorDef(0, 0, false, Collections.emptyList(), Creatures.NONE, Items.NONE, Collections.emptyList());
+    public static final FluidBehaviorDef NONE = new FluidBehaviorDef(0, 0, false, Collections.emptyList(), Creatures.NONE, Items.NONE, Collections.emptyList(), null, null);
     public final int flowTicks;
     public final int spread;
     public final boolean infinite;
@@ -15,8 +17,10 @@ public final class FluidBehaviorDef {
     public final Creatures creatures;
     public final Items items;
     public final List<FluidReactionDef> reactions;
+    @Nullable public final FluidRain rain;
+    @Nullable public final FluidPlace infiniteIn;
 
-    public FluidBehaviorDef(int flowTicks, int spread, boolean infinite, List<Row> byDimension, Creatures creatures, Items items, List<FluidReactionDef> reactions) {
+    public FluidBehaviorDef(int flowTicks, int spread, boolean infinite, List<Row> byDimension, Creatures creatures, Items items, List<FluidReactionDef> reactions, @Nullable FluidRain rain, @Nullable FluidPlace infiniteIn) {
         this.flowTicks = flowTicks;
         this.spread = spread;
         this.infinite = infinite;
@@ -24,6 +28,8 @@ public final class FluidBehaviorDef {
         this.creatures = creatures;
         this.items = items;
         this.reactions = reactions;
+        this.rain = rain;
+        this.infiniteIn = infiniteIn;
     }
 
     public int maxSpread() {
@@ -32,21 +38,21 @@ public final class FluidBehaviorDef {
         return most;
     }
 
-    @Nullable public Row rowFor(int dimension) {
+    @Nullable public Row rowFor(World world, BlockPos pos) {
         for (Row row : byDimension) {
-            if (CardPlace.inAny(row.dimensions, dimension)) { return row; }
+            if (row.scope.met(world, pos)) { return row; }
         }
         return null;
     }
 
     public static final class Row {
-        public final List<String> dimensions;
+        public final PlaceScope scope;
         public final int flowTicks;
         public final int spread;
         @Nullable public final Boolean infinite;
 
-        public Row(List<String> dimensions, int flowTicks, int spread, @Nullable Boolean infinite) {
-            this.dimensions = dimensions;
+        public Row(PlaceScope scope, int flowTicks, int spread, @Nullable Boolean infinite) {
+            this.scope = scope;
             this.flowTicks = flowTicks;
             this.spread = spread;
             this.infinite = infinite;

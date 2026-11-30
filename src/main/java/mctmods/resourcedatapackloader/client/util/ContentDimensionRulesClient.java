@@ -52,12 +52,17 @@ import net.minecraftforge.fml.relauncher.SideOnly;
         colors[2] *= 1.0F - BOSS_GREEN_BLUE * boss;
     }
 
-    public static boolean tintsVision(World world) { return visionLook(world) != null; }
+    public static boolean tintsFog(World world) {
+        SkyLookDef look = visionLook(world);
+        return look != null && look.nightVisionFog;
+    }
 
     @Nullable private static SkyLookDef visionLook(World world) {
         DimensionDef def = ContentDimensions.of(world);
         return def == null || def.look == null || !def.look.tintsVision() ? null : def.look;
     }
+
+    public static Vec3d visionFog(World world, float partialTicks, Vec3d own) { return tintsFog(world) ? vision(world, partialTicks, own) : own; }
 
     public static Vec3d vision(World world, float partialTicks, Vec3d own) {
         SkyLookDef look = visionLook(world);

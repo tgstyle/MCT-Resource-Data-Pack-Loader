@@ -3,14 +3,18 @@ package mctmods.resourcedatapackloader.common.worldgen.feature.tree;
 import mctmods.resourcedatapackloader.common.blocks.ContentSetup;
 import mctmods.resourcedatapackloader.common.worldgen.placement.ContentPlacer;
 
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Random;
 import java.util.Set;
 import javax.annotation.Nonnull;
 import net.minecraft.block.Block;
 import net.minecraft.block.BlockSapling;
+import net.minecraft.block.BlockVine;
 import net.minecraft.block.material.Material;
 import net.minecraft.block.state.IBlockState;
 import net.minecraft.init.Blocks;
+import net.minecraft.util.EnumFacing;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.world.World;
 import net.minecraft.world.gen.feature.WorldGenAbstractTree;
@@ -21,12 +25,17 @@ public class ContentTreeGenerator extends WorldGenAbstractTree {
     private final int minHeight;
     private final Set<Block> soil;
 
-    public ContentTreeGenerator(boolean notify, int minHeight, IBlockState log, IBlockState leaves, Set<Block> soil) {
+    private final boolean vines;
+
+    public ContentTreeGenerator(boolean notify, int minHeight, IBlockState log, IBlockState leaves, Set<Block> soil) { this(notify, minHeight, log, leaves, soil, false); }
+
+    public ContentTreeGenerator(boolean notify, int minHeight, IBlockState log, IBlockState leaves, Set<Block> soil, boolean vines) {
         super(notify);
         this.minHeight = Math.max(1, minHeight);
         this.log = log;
         this.leaves = leaves;
         this.soil = soil;
+        this.vines = vines;
     }
 
     @Override public boolean generate(@Nonnull World world, @Nonnull Random random, @Nonnull BlockPos position) {
@@ -37,9 +46,25 @@ public class ContentTreeGenerator extends WorldGenAbstractTree {
         if (!clear(world, position, height)) { return false; }
         IBlockState under = world.getBlockState(position.down());
         under.getBlock().onPlantGrow(under, world, position.down(), position);
-        canopy(world, random, position, height);
+        List<BlockPos> grown = new ArrayList<>();
+        canopy(world, random, position, height, grown);
         trunk(world, position, height);
+        if (vines) { hang(world, random, grown); }
         return true;
+    }
+
+    private void hang(World world, Random random, List<BlockPos> grown) {
+        for (BlockPos leaf : grown) {
+            for (EnumFacing side : EnumFacing.Plane.HORIZONTAL) {
+                BlockPos at = leaf.offset(side);
+                if (random.nextInt(4) != 0 || !world.isAirBlock(at)) { continue; }
+                IBlockState vine = Blocks.VINE.getDefaultState().withProperty(BlockVine.getPropertyFor(side.getOpposite()), true);
+                for (int drop = 0; drop < 4 && world.isAirBlock(at); drop++) {
+                    setBlockAndNotifyAdequately(world, at, vine);
+                    at = at.down();
+                }
+            }
+        }
     }
 
     private boolean rooted(World world, BlockPos below) { return ContentSetup.sustains(soil, world, below, (BlockSapling) Blocks.SAPLING); }
@@ -60,7 +85,7 @@ public class ContentTreeGenerator extends WorldGenAbstractTree {
         return true;
     }
 
-    private void canopy(World world, Random random, BlockPos position, int height) {
+    private void canopy(World world, Random random, BlockPos position, int height, List<BlockPos> grown) {
         for (int y = position.getY() - 3 + height; y <= position.getY() + height; y++) {
             int depth = y - (position.getY() + height);
             int reach = 1 - depth / 2;
@@ -73,6 +98,7 @@ public class ContentTreeGenerator extends WorldGenAbstractTree {
                     IBlockState state = world.getBlockState(at);
                     if (!open(world, at, state)) { continue; }
                     setBlockAndNotifyAdequately(world, at, leaves);
+                    grown.add(at);
                 }
             }
         }

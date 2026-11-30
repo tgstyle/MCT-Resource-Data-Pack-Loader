@@ -2,6 +2,8 @@ package mctmods.resourcedatapackloader.common.worldgen.feature.tree;
 
 import mctmods.resourcedatapackloader.common.blocks.ContentStates;
 import mctmods.resourcedatapackloader.common.blocks.plant.ContentSaplingBlock;
+import mctmods.resourcedatapackloader.common.ownership.claims.ClaimGuard;
+import mctmods.resourcedatapackloader.common.ownership.claims.ClaimSettings;
 import mctmods.resourcedatapackloader.common.pack.definitions.blocks.TreeGrowthDef;
 import mctmods.resourcedatapackloader.common.pack.definitions.blocks.TreePickDef;
 import mctmods.resourcedatapackloader.common.rules.ContentTreeRules;
@@ -16,6 +18,7 @@ import mctmods.resourcedatapackloader.common.util.world.BlockFlags;
 import mctmods.resourcedatapackloader.common.util.world.Coords;
 import mctmods.resourcedatapackloader.common.util.world.TileData;
 import mctmods.resourcedatapackloader.common.util.worldgen.WeightedPicks;
+import mctmods.resourcedatapackloader.common.zones.ZoneRules;
 import mctmods.resourcedatapackloader.common.worldgen.placement.ContentPlacer;
 import mctmods.resourcedatapackloader.core.util.ContentLog;
 import mctmods.resourcedatapackloader.core.util.IdNames;
@@ -313,8 +316,18 @@ public final class ContentTreeGrowth {
 
     private static void placeWhole(WorldServer world, BlockPos start, TreeTemplates.Built built, Rotation rotation, Mirror mirror) {
         if (!built.blocks.containsKey(BlockPos.ORIGIN)) { TreeRecorder.clear(world, start); }
-        for (Map.Entry<BlockPos, IBlockState> block : built.blocks.entrySet()) { TreeRecorder.write(world, start.add(block.getKey()), block.getValue(), BlockFlags.UPDATE_ALL); }
-        for (Map.Entry<BlockPos, NBTTagCompound> tile : built.blockEntities.entrySet()) { placeTile(world, start.add(tile.getKey()), tile.getValue(), rotation, mirror); }
+        for (Map.Entry<BlockPos, IBlockState> block : built.blocks.entrySet()) {
+            if (!protectedAgainst(world, start, start.add(block.getKey()), block.getValue())) { TreeRecorder.write(world, start.add(block.getKey()), block.getValue(), BlockFlags.UPDATE_ALL); }
+        }
+        for (Map.Entry<BlockPos, NBTTagCompound> tile : built.blockEntities.entrySet()) {
+            IBlockState wanted = built.blocks.get(tile.getKey());
+            if (wanted == null || !protectedAgainst(world, start, start.add(tile.getKey()), wanted)) { placeTile(world, start.add(tile.getKey()), tile.getValue(), rotation, mirror); }
+        }
+    }
+
+    private static boolean protectedAgainst(World world, BlockPos start, BlockPos at, IBlockState wanted) {
+        if (!ClaimSettings.protectGrowth()) { return false; }
+        return !ClaimGuard.sameOwnerAcross(world, start, at) || !ZoneRules.none(world) && ZoneRules.covering(world, null, at, zone -> zone.places != null && zone.places.refusesBlock(wanted)) != null;
     }
 
     private static void placeTile(World world, BlockPos pos, @Nullable NBTTagCompound data, Rotation rotation, Mirror mirror) {
@@ -393,7 +406,7 @@ public final class ContentTreeGrowth {
 
         private boolean blocked(BlockPos rel, IBlockState wanted, boolean log) {
             BlockPos at = start.add(rel);
-            if (outOfHeight(world, at) || ContentPlacer.keepsAny(at.getX(), at.getZ(), at.getX(), at.getZ())) { return true; }
+            if (outOfHeight(world, at) || ContentPlacer.keepsAny(at.getX(), at.getZ(), at.getX(), at.getZ()) || protectedAgainst(world, start, at, wanted)) { return true; }
             TreeEntry other = ContentTreeStore.ownerOf(world, at.toLong());
             if (other != null && other != entry) { return true; }
             IBlockState now = world.getBlockState(at);

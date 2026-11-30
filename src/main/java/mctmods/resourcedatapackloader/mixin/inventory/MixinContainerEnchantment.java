@@ -42,7 +42,11 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
         if (rolled != null) { cir.setReturnValue(rolled); }
     }
 
-    @Inject(method = "enchantItem", at = @At("HEAD")) private void rdpl$noteSlot(EntityPlayer playerIn, int id, CallbackInfoReturnable<Boolean> cir) {
+    @Inject(method = "enchantItem", at = @At("HEAD"), cancellable = true) private void rdpl$noteSlot(EntityPlayer playerIn, int id, CallbackInfoReturnable<Boolean> cir) {
+        if (!world.isRemote && !ContentEnchanting.usableBy(playerIn)) {
+            cir.setReturnValue(false);
+            return;
+        }
         rdpl$slot = id;
         rdpl$lapis = tableInventory.getStackInSlot(1).copy();
     }

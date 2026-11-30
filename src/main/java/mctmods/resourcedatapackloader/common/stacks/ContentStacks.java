@@ -1,5 +1,7 @@
 package mctmods.resourcedatapackloader.common.stacks;
 
+import mctmods.resourcedatapackloader.common.blocks.ContentStates;
+import mctmods.resourcedatapackloader.core.registration.RegistryRemaps;
 import mctmods.resourcedatapackloader.core.util.ContentLog;
 import mctmods.resourcedatapackloader.core.util.Registries;
 
@@ -7,9 +9,11 @@ import java.util.List;
 import javax.annotation.Nullable;
 import net.minecraft.item.Item;
 import net.minecraft.item.ItemStack;
+import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.util.ResourceLocation;
 import net.minecraftforge.fml.common.registry.ForgeRegistries;
 import net.minecraftforge.oredict.OreDictionary;
+import net.minecraftforge.registries.GameData;
 
 public final class ContentStacks {
     private ContentStacks() {}
@@ -23,9 +27,13 @@ public final class ContentStacks {
         return false;
     }
 
-    public static ItemStack parse(ResourceLocation key, String value, int count) {
+    public static ItemStack parse(ResourceLocation key, String value, int count) { return parse(key, value, count, ""); }
+
+    public static ItemStack parse(ResourceLocation key, String value, int count, String nbt) {
         if (value == null || value.isEmpty()) { return ItemStack.EMPTY; }
-        String[] parts = value.split(":");
+        int brace = value.indexOf('{');
+        String name = brace < 0 ? value : value.substring(0, brace).trim();
+        String[] parts = name.split(":");
         if (parts.length < 2) {
             ContentLog.LOGGER.error("Item '{}' in {} needs a namespace, such as minecraft:iron_ingot", value, key);
             return ItemStack.EMPTY;
@@ -35,7 +43,17 @@ public final class ContentStacks {
             ContentLog.LOGGER.error("Unknown item '{}' in {}, skipping it", value, key);
             return ItemStack.EMPTY;
         }
-        return new ItemStack(item, count, meta(key, parts));
+        ItemStack stack = new ItemStack(item, count, meta(key, parts));
+        NBTTagCompound tag = new NBTTagCompound();
+        if (brace >= 0) { merge(tag, key, value.substring(brace)); }
+        if (nbt != null && !nbt.trim().isEmpty()) { merge(tag, key, nbt.trim()); }
+        if (!tag.isEmpty()) { stack.setTagCompound(tag); }
+        return stack;
+    }
+
+    private static void merge(NBTTagCompound into, ResourceLocation key, String written) {
+        NBTTagCompound parsed = ContentStates.parseTag(written, null, key.toString(), "The item nbt '{}' in {} is not valid, so it is ignored: {}", written, key);
+        if (parsed != null) { into.merge(parsed); }
     }
 
     private static int meta(ResourceLocation key, String[] parts) {
@@ -50,6 +68,9 @@ public final class ContentStacks {
 
     @Nullable private static Item find(String name) {
         ResourceLocation location = new ResourceLocation(name);
-        return Registries.find(ForgeRegistries.ITEMS, location);
+        Item found = Registries.find(ForgeRegistries.ITEMS, location);
+        if (found != null) { return found; }
+        ResourceLocation renamed = RegistryRemaps.renamed(GameData.ITEMS, location);
+        return renamed == null ? null : Registries.find(ForgeRegistries.ITEMS, renamed);
     }
 }

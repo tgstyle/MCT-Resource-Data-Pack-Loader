@@ -6,8 +6,11 @@ import mctmods.resourcedatapackloader.core.util.ContentLog;
 import mctmods.resourcedatapackloader.core.util.Registries;
 import mctmods.resourcedatapackloader.core.util.Summary;
 
+import java.util.HashMap;
 import java.util.LinkedHashSet;
+import java.util.Map;
 import java.util.Set;
+import javax.annotation.Nullable;
 import net.minecraft.util.ResourceLocation;
 import net.minecraft.util.SoundEvent;
 import net.minecraftforge.event.RegistryEvent;
@@ -17,6 +20,7 @@ import net.minecraftforge.fml.common.registry.ForgeRegistries;
 
 public final class ContentSounds {
     private static final Set<ResourceLocation> NAMES = new LinkedHashSet<>();
+    private static final Map<ResourceLocation, SoundEvent> MADE = new HashMap<>();
     private static boolean loaded;
 
     private ContentSounds() {}
@@ -37,13 +41,22 @@ public final class ContentSounds {
                 ContentLog.LOGGER.warn("A sound named {} is already registered, skipping the pack entry", name);
                 continue;
             }
-            Registries.register(event.getRegistry(), name.getNamespace(), () -> {
-                SoundEvent sound = new SoundEvent(name);
-                sound.setRegistryName(name);
-                return sound;
-            });
+            Registries.register(event.getRegistry(), name.getNamespace(), () -> made(name));
             count++;
         }
         if (count > 0) { Summary.info("sounds", "Registered " + count + " sound event(s) from packs"); }
+    }
+
+    @Nullable public static SoundEvent requested(ResourceLocation name) {
+        load();
+        return NAMES.contains(name) && !ForgeRegistries.SOUND_EVENTS.containsKey(name) ? made(name) : null;
+    }
+
+    private static SoundEvent made(ResourceLocation name) {
+        return MADE.computeIfAbsent(name, held -> {
+            SoundEvent sound = new SoundEvent(held);
+            sound.setRegistryName(held);
+            return sound;
+        });
     }
 }

@@ -1,14 +1,14 @@
 package mctmods.resourcedatapackloader.common.gates;
 
 import mctmods.resourcedatapackloader.common.cards.CardIds;
+import mctmods.resourcedatapackloader.common.gui.EnderStore;
+import mctmods.resourcedatapackloader.common.gui.PouchInventory;
 import mctmods.resourcedatapackloader.common.loot.PlayerLoot;
 import mctmods.resourcedatapackloader.common.pack.definitions.portals.GateDef;
 import mctmods.resourcedatapackloader.common.util.ItemHandlers;
-import mctmods.resourcedatapackloader.common.util.Nbts;
 import mctmods.resourcedatapackloader.common.util.PlayerLogout;
 import mctmods.resourcedatapackloader.common.util.entity.Players;
 import mctmods.resourcedatapackloader.common.util.entity.Walking;
-import mctmods.resourcedatapackloader.common.util.entity.Worn;
 import mctmods.resourcedatapackloader.common.util.loot.Stacks;
 import mctmods.resourcedatapackloader.common.util.messages.Says;
 import mctmods.resourcedatapackloader.core.util.ContentLog;
@@ -23,6 +23,8 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import java.util.function.Predicate;
+import javax.annotation.Nullable;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.item.EntityItem;
 import net.minecraft.entity.player.EntityPlayer;
@@ -201,40 +203,53 @@ public final class GateLoot {
         return tag != null && key.equals(tag.getString(MARK));
     }
 
-    private static boolean holds(ItemStack stack, String key) {
+    private static boolean holds(ItemStack stack, String key) { return holdsAny(stack, held -> marked(held, key)); }
+
+    public static boolean holdsAny(ItemStack stack, Predicate<ItemStack> test) {
+        for (ItemStack inner : inside(stack)) {
+            if (test.test(inner) || holdsAny(inner, test)) { return true; }
+        }
+        return false;
+    }
+
+    private static List<ItemStack> inside(ItemStack stack) {
+        List<ItemStack> all = new ArrayList<>(PouchInventory.held(stack));
         NBTTagCompound tag = stack.getTagCompound();
         if (tag != null && tag.hasKey(BLOCK_ENTITY, Constants.NBT.TAG_COMPOUND)) {
             NBTTagList items = tag.getCompoundTag(BLOCK_ENTITY).getTagList("Items", Constants.NBT.TAG_COMPOUND);
-            for (int index = 0; index < items.tagCount(); index++) {
-                if (key.equals(items.getCompoundTagAt(index).getCompoundTag(Nbts.STACK_TAG).getString(MARK))) { return true; }
-            }
+            for (int index = 0; index < items.tagCount(); index++) { all.add(new ItemStack(items.getCompoundTagAt(index))); }
         }
         IItemHandler handler = stack.getCapability(CapabilityItemHandler.ITEM_HANDLER_CAPABILITY, null);
-        if (handler == null) { return false; }
-        return ItemHandlers.any(handler, held -> marked(held, key));
+        if (handler != null) { all.addAll(ItemHandlers.stacks(handler)); }
+        return all;
     }
 
     private static boolean carriesMarked(Entity entity, String key) {
         if (entity instanceof EntityItem) { return marked(((EntityItem) entity).getItem(), key); }
-        if (!(entity instanceof IInventory)) { return false; }
-        for (ItemStack stack : contents((IInventory) entity)) {
+        for (ItemStack stack : contents(entity)) {
+            if (marked(stack, key) || holds(stack, key)) { return true; }
+        }
+        for (ItemStack stack : contents(entity.getRidingEntity())) {
             if (marked(stack, key) || holds(stack, key)) { return true; }
         }
         return false;
     }
 
-    private static List<ItemStack> contents(IInventory inventory) {
+    private static List<ItemStack> contents(@Nullable Entity entity) {
         List<ItemStack> all = new ArrayList<>();
-        for (int slot = 0; slot < inventory.getSizeInventory(); slot++) { all.add(inventory.getStackInSlot(slot)); }
+        if (entity instanceof IInventory) { all.addAll(ItemHandlers.stacks((IInventory) entity)); }
+        IItemHandler handler = entity == null ? null : entity.getCapability(CapabilityItemHandler.ITEM_HANDLER_CAPABILITY, null);
+        if (handler != null) { all.addAll(ItemHandlers.stacks(handler)); }
         return all;
     }
 
     private static List<ItemStack> carried(EntityPlayer player, boolean enderChest) {
         List<ItemStack> all = Stacks.held(player);
-        if (enderChest) { all.addAll(contents(player.getInventoryEnderChest())); }
-        Entity vehicle = player.getRidingEntity();
-        if (vehicle instanceof IInventory) { all.addAll(contents((IInventory) vehicle)); }
-        all.addAll(Worn.baubles(player));
+        if (enderChest) {
+            all.addAll(ItemHandlers.stacks(player.getInventoryEnderChest()));
+            all.addAll(EnderStore.stacks(player.world, player.getUniqueID()));
+        }
+        all.addAll(contents(player.getRidingEntity()));
         return all;
     }
 
@@ -290,6 +305,7 @@ public final class GateLoot {
             Stacks.dropAt(world, feet.x, feet.y, feet.z, dropped, PICKUP_DELAY);
         }
         if (count == 0) { return; }
+        if (enderChest) { EnderStore.touch(player.world, player.getUniqueID()); }
         ContentLog.LOGGER.info("Gate {} dropped {} marked item(s) of {} on leaving dimension {}", key, count, player.getName(), def.dimension);
         Says.bar(player, CardIds.GATE_LOOT_LEFT, TextFormatting.YELLOW, Says.fill(def.loot.message, "%dim%", def.name, "%count%", Integer.toString(count)));
     }

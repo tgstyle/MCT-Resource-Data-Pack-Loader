@@ -7,9 +7,14 @@ import mctmods.resourcedatapackloader.common.pack.definitions.blocks.BlockMatchD
 import mctmods.resourcedatapackloader.common.pack.definitions.blocks.HardnessDef;
 import mctmods.resourcedatapackloader.common.pack.loading.ContentRegistry;
 import mctmods.resourcedatapackloader.common.pack.loading.PackManager;
+import mctmods.resourcedatapackloader.common.util.worldgen.PackGeneration;
 import mctmods.resourcedatapackloader.common.pack.loading.parsers.ContentParser;
+import mctmods.resourcedatapackloader.common.scripts.ScriptEventHandlers;
 import mctmods.resourcedatapackloader.common.stacks.ContentStacks;
+import mctmods.resourcedatapackloader.common.util.ContentDisabled;
+import mctmods.resourcedatapackloader.common.util.dimension.PlaceScope;
 import mctmods.resourcedatapackloader.common.util.entity.Advancements;
+import mctmods.resourcedatapackloader.common.util.entity.Standing;
 import mctmods.resourcedatapackloader.common.util.loot.BlockDrops;
 import mctmods.resourcedatapackloader.common.util.world.BlockFlags;
 import mctmods.resourcedatapackloader.common.util.world.WorldEvents;
@@ -69,7 +74,7 @@ import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
 import net.minecraftforge.fml.common.gameevent.PlayerEvent.PlayerLoggedInEvent;
 
 public final class ContentHardness {
-    private static final List<String> HARDNESS_KEYS = Collections.unmodifiableList(Arrays.asList("blocks", "except", "miningTime", "blastResistance", "buckets", "minHeight", "maxHeight", "requires", "field", "keeps", "adventure", "advancement", "becomes"));
+    private static final List<String> HARDNESS_KEYS = Collections.unmodifiableList(Arrays.asList("blocks", "except", "miningTime", "blastResistance", "buckets", "minHeight", "maxHeight", "requires", "field", "keeps", "adventure", "advancement", "becomes", "team", "notTeam", "anyTeam", "tag", "objective", "scoreAtLeast", "scoreOf", "dietAtLeast", "dietCount", "dimensions", "environments", "dimensionsAreBlacklist", "unbreakable"));
     private static final List<String> ADVENTURE_KEYS = Collections.unmodifiableList(Arrays.asList("tools", "teams", "players", "entities"));
     private static final List<String> BECOMES_KEYS = Collections.unmodifiableList(Arrays.asList("advancement", "block"));
     private static final List<String> FIELD_KEYS = Collections.unmodifiableList(Arrays.asList("type", "spread", "chances", "cell", "seeds", "reach", "arms", "armReach"));
@@ -84,14 +89,15 @@ public final class ContentHardness {
     private static final Map<HardnessDef, IBlockState> BECOMES = new IdentityHashMap<>();
     private static final int SWAP_FLAGS = BlockFlags.UPDATE_CLIENTS_KNOWN_SHAPE;
     private static long salt;
-    private static boolean loaded;
+    private static final PackGeneration GENERATION = new PackGeneration();
     private static boolean anyRolls;
+    private static boolean environmentSeeded;
 
     private ContentHardness() {}
 
     public static boolean load() {
-        if (loaded) { return !DEFS.isEmpty(); }
-        loaded = true;
+        if (!GENERATION.stale()) { return !DEFS.isEmpty(); }
+        DEFS.clear();
         if (!Config.content.hardness) { return false; }
         Json.eachFile(PackManager.HARDNESS, "hardness file", (key, contents) -> {
             HardnessDef def = read(key, contents);
@@ -109,6 +115,7 @@ public final class ContentHardness {
         TOOLS.clear();
         BECOMES.clear();
         anyRolls = false;
+        environmentSeeded = false;
         for (HardnessDef def : DEFS.values()) {
             if (!ContentRegistry.available(def.requires, def.registryName)) { continue; }
             int found = 0;
@@ -119,6 +126,7 @@ public final class ContentHardness {
                 continue;
             }
             if (def.rolls()) { anyRolls = true; }
+            if (def.rolls() && !def.scope.environments.isEmpty()) { environmentSeeded = true; }
             List<ItemStack> tools = new ArrayList<>();
             for (String name : def.tools) {
                 ItemStack stack = ContentStacks.parse(def.registryName, name, 1);
@@ -134,11 +142,19 @@ public final class ContentHardness {
 
     public static boolean anySwaps() { return !BECOMES.isEmpty(); }
 
+    public static void reportDisabled() {
+        for (Map.Entry<HardnessDef, IBlockState> entry : BECOMES.entrySet()) {
+            if (ContentDisabled.disabled(entry.getValue().getBlock())) { ContentLog.LOGGER.error("Hardness group {} becomes the disabled block {}, which is refused wherever it is disabled", entry.getKey().registryName, entry.getKey().becomes); }
+        }
+    }
+
     private static int deny(HardnessDef def, BlockMatchDef name) { return ContentStates.bind(name, def.registryName, "except", held -> DENIED.put(held, def), state -> DENIED_EXACT.put(state, def)); }
 
     private static int bind(HardnessDef def, BlockMatchDef name) { return ContentStates.bind(name, def.registryName, "blocks", held -> WHOLE.computeIfAbsent(held, any -> new ArrayList<>()).add(def), state -> EXACT.computeIfAbsent(state, any -> new ArrayList<>()).add(def)); }
 
     public static boolean anyRolls() { return anyRolls; }
+
+    public static boolean environmentSeeded() { return environmentSeeded; }
 
     public static Map<Block, List<HardnessDef>> whole() { return WHOLE; }
 
@@ -146,9 +162,9 @@ public final class ContentHardness {
 
     public static boolean idle() { return WHOLE.isEmpty() && EXACT.isEmpty(); }
 
-    @Nullable public static HardnessDef groupFor(@Nullable IBlockState state) { return groupFor(state, null); }
+    @Nullable public static HardnessDef groupFor(@Nullable IBlockState state, @Nullable EntityLivingBase who) { return groupFor(state, who, who == null ? null : who.world, null); }
 
-    @Nullable public static HardnessDef groupFor(@Nullable IBlockState state, @Nullable EntityLivingBase who) {
+    @Nullable public static HardnessDef groupFor(@Nullable IBlockState state, @Nullable EntityLivingBase who, @Nullable World world, @Nullable BlockPos pos) {
         if (state == null || idle()) { return null; }
         if (denied(state)) { return null; }
         HardnessDef open = null;
@@ -158,14 +174,20 @@ public final class ContentHardness {
             List<HardnessDef> defs = side == 0 ? whole : exact;
             if (defs == null) { continue; }
             for (HardnessDef def : defs) {
-                if (def.advancement.isEmpty()) {
+                if (def.outside(world, pos)) { continue; }
+                if (def.open()) {
                     if (open == null) { open = def; }
                     continue;
                 }
-                if (who instanceof EntityPlayer && Advancements.has((EntityPlayer) who, def.advancement)) { return def; }
+                if (who instanceof EntityPlayer && (def.advancement.isEmpty() || Advancements.has((EntityPlayer) who, def.advancement)) && def.standing.met((EntityPlayer) who)) { return def; }
             }
         }
         return open;
+    }
+
+    private static boolean unbreakable(@Nullable IBlockState state, @Nullable EntityLivingBase who) {
+        HardnessDef def = groupFor(state, who);
+        return def != null && def.unbreakable;
     }
 
     public static int bucket(HardnessDef def, int x, int y, int z) {
@@ -177,32 +199,35 @@ public final class ContentHardness {
     }
 
     public static float miningAt(@Nullable IBlockState state, @Nullable EntityLivingBase who, int x, int y, int z) {
-        HardnessDef def = groupFor(state, who);
+        HardnessDef def = groupFor(state, who, who == null ? null : who.world, new BlockPos(x, y, z));
         if (def == null) { return 1.0F; }
         return Math.max(0.0001F, def.mining(bucket(def, x, y, z)));
     }
 
-    public static float blastAt(@Nullable IBlockState state, int x, int y, int z) {
-        HardnessDef def = groupFor(state);
+    public static float blastAt(@Nullable World world, @Nullable IBlockState state, int x, int y, int z) {
+        HardnessDef def = groupFor(state, null, world, new BlockPos(x, y, z));
         if (def == null) { return 1.0F; }
         return Math.max(0.0F, def.blast(bucket(def, x, y, z)));
     }
 
-    public static long modelSeed(@Nullable IBlockState state, Vec3i at, long fallback) {
-        HardnessDef def = groupFor(state);
+    public static long modelSeed(@Nullable World world, @Nullable IBlockState state, Vec3i at, long fallback) {
+        if (world == null) { return fallback; }
+        HardnessDef def = groupFor(state, null, world, new BlockPos(at));
         if (def == null || def.buckets <= 1) { return fallback; }
         return ((long) bucket(def, at.getX(), at.getY(), at.getZ())) << 16;
     }
 
     public static void salt(long value) { salt = value; }
 
-    public static boolean breaksAway(@Nullable IBlockState state, @Nullable EntityLivingBase who) {
-        HardnessDef def = groupFor(state, who);
+    public static boolean breaksAway(@Nullable IBlockState state, @Nullable EntityLivingBase who, @Nullable World world, @Nullable BlockPos pos) {
+        HardnessDef def = groupFor(state, who, world, pos);
         return def == null || !def.keeps;
     }
 
-    public static boolean mayBreak(@Nullable EntityLivingBase who, @Nullable IBlockState state, ItemStack held) {
-        HardnessDef def = groupFor(state, who);
+    public static boolean mayBreak(@Nullable EntityLivingBase who, @Nullable IBlockState state, ItemStack held) { return mayBreak(who, state, held, who == null ? null : who.world, null); }
+
+    private static boolean mayBreak(@Nullable EntityLivingBase who, @Nullable IBlockState state, ItemStack held, @Nullable World world, @Nullable BlockPos pos) {
+        HardnessDef def = groupFor(state, who, world, pos);
         if (def == null || !def.adventure || who == null || held.isEmpty()) { return false; }
         List<ItemStack> tools = TOOLS.get(def);
         if (tools != null && !tools.isEmpty()) {
@@ -220,9 +245,10 @@ public final class ContentHardness {
         return id != null && def.entities.contains(id.toString());
     }
 
-    public static boolean mayBreak(@Nullable EntityLivingBase who, World world, BlockPos pos, ItemStack held, Block block) { return held.canDestroy(block) || mayBreak(who, world.getBlockState(pos), held); }
+    public static boolean mayBreak(@Nullable EntityLivingBase who, World world, BlockPos pos, ItemStack held, Block block) { return held.canDestroy(block) || mayBreak(who, world.getBlockState(pos), held, world, pos); }
 
     public static boolean digBarred(EntityLivingBase mob, @Nullable IBlockState state, ItemStack held) {
+        if (unbreakable(state, mob)) { return true; }
         HardnessDef def = groupFor(state, mob);
         if (def == null || !def.adventure || mob.world.getWorldInfo().getGameType() != GameType.ADVENTURE) { return false; }
         return !mayBreak(mob, state, held);
@@ -237,7 +263,7 @@ public final class ContentHardness {
         int earned = mctmods.resourcedatapackloader.common.entities.ContentEntities.collectsExperience(digger) ? state.getBlock().getExpDrop(state, world, pos, fortune) : 0;
         List<ItemStack> kept = BlockDrops.roll(world, pos, state, fortune, null);
         WorldEvents.breakEffect(world, null, pos, state);
-        if (breaksAway(state, null)) { world.setBlockToAir(pos); }
+        if (breaksAway(state, null, world, pos)) { world.setBlockToAir(pos); }
         if (earned > 0) { state.getBlock().dropXpOnBlockBreak(world, pos, earned); }
         return kept;
     }
@@ -269,8 +295,9 @@ public final class ContentHardness {
     @Nullable private static List<HardnessDef> exactFor(IBlockState state) { return EXACT.isEmpty() ? null : EXACT.get(state); }
 
     public static int swap(World world, int chunkX, int chunkZ, HardnessDef def) {
+        if (def.outside(world, null)) { return 0; }
         IBlockState target = BECOMES.get(def);
-        if (target == null || !world.isChunkGeneratedAt(chunkX, chunkZ)) { return 0; }
+        if (target == null || ContentDisabled.disabled(target.getBlock(), world) || !world.isChunkGeneratedAt(chunkX, chunkZ)) { return 0; }
         Chunk chunk = world.getChunk(chunkX, chunkZ);
         int baseX = chunkX << 4;
         int baseZ = chunkZ << 4;
@@ -341,12 +368,17 @@ public final class ContentHardness {
         EntityPlayerMP player = (EntityPlayerMP) event.getPlayer();
         IBlockState state = event.getState();
         ItemStack held = player.getHeldItemMainhand();
-        if (event.isCanceled() && player.interactionManager.getGameType() == GameType.ADVENTURE && mayBreak(player, state, held)) { event.setCanceled(false); }
-        if (event.isCanceled() || player.interactionManager.isCreative() || breaksAway(state, player)) { return; }
-        int earned = event.getExpToDrop();
-        event.setCanceled(true);
+        if (!player.interactionManager.isCreative() && unbreakable(state, player)) {
+            event.setCanceled(true);
+            return;
+        }
         World world = event.getWorld();
         BlockPos pos = event.getPos();
+        if (event.isCanceled() && player.interactionManager.getGameType() == GameType.ADVENTURE && mayBreak(player, state, held, world, pos)) { event.setCanceled(false); }
+        if (event.isCanceled() || player.interactionManager.isCreative() || breaksAway(state, player, world, pos)) { return; }
+        int earned = event.getExpToDrop();
+        event.setCanceled(true);
+        if (ScriptEventHandlers.breakRefused(event)) { return; }
         ItemStack before = held.copy();
         boolean harvests = state.getBlock().canHarvestBlock(world, pos, player);
         if (!held.isEmpty()) {
@@ -364,6 +396,10 @@ public final class ContentHardness {
         if (idle()) { return; }
         BlockPos pos = event.getPos();
         if (pos == null) { return; }
+        if (unbreakable(event.getState(), event.getEntityPlayer())) {
+            event.setNewSpeed(0.0F);
+            return;
+        }
         float multiplier = miningAt(event.getState(), event.getEntityPlayer(), pos.getX(), pos.getY(), pos.getZ());
         if (multiplier == 1.0F) { return; }
         event.setNewSpeed(event.getOriginalSpeed() / multiplier);
@@ -411,7 +447,15 @@ public final class ContentHardness {
                 Json.getBoolean(json, "keeps", false), json.has("adventure"),
                 strings(adventure, "tools"), strings(adventure, "teams"), strings(adventure, "players"), strings(adventure, "entities"),
                 Json.getString(json, "advancement", "").trim(),
-                Json.getString(becomes, "advancement", "").trim(), Json.getString(becomes, "block", "").trim());
+                Json.getString(becomes, "advancement", "").trim(), Json.getString(becomes, "block", "").trim(), standing(key, json), PlaceScope.parse(json),
+                Json.getBoolean(json, "dimensionsAreBlacklist", false), Json.getBoolean(json, "unbreakable", false));
+    }
+
+    private static Standing standing(ResourceLocation key, JsonObject json) {
+        Standing standing = Standing.parse(json);
+        if (!standing.halfScore()) { return standing; }
+        ContentLog.LOGGER.error("Hardness group {} sets only one of objective and scoreAtLeast, so it leaves the score condition out", key);
+        return standing.withoutScore();
     }
 
     private static ContentField field(JsonObject json) {

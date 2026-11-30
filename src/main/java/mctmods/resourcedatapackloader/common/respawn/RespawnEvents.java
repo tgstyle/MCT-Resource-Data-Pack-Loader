@@ -69,6 +69,10 @@ public final class RespawnEvents {
             data.requeue(instance, now + COARSE * 3L);
             return;
         }
+        if (def.skipClaimed && RespawnReset.claimed(world, instance)) {
+            data.requeue(instance, now + COARSE * 3L);
+            return;
+        }
         RespawnReset.reset(world, instance, def);
         instance.last = now;
         data.requeue(instance, now + def.after * 20L);

@@ -83,6 +83,8 @@ public final class ContentStorageSwap {
     static EnumActionResult use(ContainerUpgradeDef upgrade, ContainerUpgradeDef.Path path, Item kit, EntityPlayer player, EnumHand hand, World world, BlockPos pos, EnumFacing side, IBlockState state) {
         EnumActionResult early = ContentContainerUpgrades.early(player, kit, world);
         if (early != null) { return early; }
+        EnumActionResult locked = ContentContainerUpgrades.locked((EntityPlayerMP) player, path);
+        if (locked != null) { return locked; }
         ContentStorageSwap swap = new ContentStorageSwap(upgrade, path, (EntityPlayerMP) player, world, pos, state);
         EnumActionResult refused = swap.preflight(kit);
         if (refused != null) { return refused; }

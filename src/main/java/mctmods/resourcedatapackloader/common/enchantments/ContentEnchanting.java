@@ -1,10 +1,13 @@
 package mctmods.resourcedatapackloader.common.enchantments;
 
 import mctmods.resourcedatapackloader.common.anvils.AnvilCosts;
+import mctmods.resourcedatapackloader.common.pack.definitions.items.ItemNeed;
 import mctmods.resourcedatapackloader.common.pack.loading.ContentRegistry;
 import mctmods.resourcedatapackloader.common.pack.loading.PackManager;
+import mctmods.resourcedatapackloader.common.pack.loading.parsers.ContentParserItemNeeds;
 import mctmods.resourcedatapackloader.common.util.ItemMatch;
 import mctmods.resourcedatapackloader.common.util.TableMath;
+import mctmods.resourcedatapackloader.common.util.worldgen.PackGeneration;
 import mctmods.resourcedatapackloader.core.config.Config;
 import mctmods.resourcedatapackloader.core.integration.CompatHooks;
 import mctmods.resourcedatapackloader.core.util.ContentLog;
@@ -28,6 +31,7 @@ import javax.annotation.Nullable;
 import net.minecraft.block.Block;
 import net.minecraft.enchantment.Enchantment;
 import net.minecraft.enchantment.EnchantmentData;
+import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.item.ItemStack;
 import net.minecraft.util.ResourceLocation;
 import net.minecraftforge.fml.common.registry.ForgeRegistries;
@@ -43,15 +47,23 @@ public final class ContentEnchanting {
     private static final String KEEP_LAPIS = "keepLapis";
     private static final List<String> SHAPE_KEYS = Collections.unmodifiableList(Arrays.asList("requires", ENCHANTMENT, "minLevel", "maxLevel", "off", "weight"));
     private static final List<String> FIT_KEYS = Collections.unmodifiableList(Arrays.asList("requires", MATCH, ENCHANTABLE, ENCHANTMENTS, ENCHANTABILITY));
-    private static final List<String> TABLE_KEYS = Collections.unmodifiableList(Arrays.asList("requires", "enchantLevels", "enchantCosts", "lapisCosts", SHELF_CAP, SHELF_POWER, KEEP_LAPIS));
+    private static final List<String> TABLE_KEYS = tableKeys();
     private static final float MOST_SHELF_POWER = 16.0F;
     private static final Map<Enchantment, TableMath.Shape> SHAPES = new HashMap<>();
+    private static final PackGeneration GENERATION = new PackGeneration();
     private static final List<Fit> FITS = new ArrayList<>();
+    private static final List<ItemNeed> GATES = new ArrayList<>();
     private static int shelfCap = TableMath.VANILLA_SHELF_CAP;
     private static float shelfPower = 1.0F;
     private static boolean keepLapis;
 
     private ContentEnchanting() {}
+
+    private static List<String> tableKeys() {
+        List<String> keys = new ArrayList<>(Arrays.asList("requires", "enchantLevels", "enchantCosts", "lapisCosts", SHELF_CAP, SHELF_POWER, KEEP_LAPIS));
+        keys.addAll(ContentParserItemNeeds.GATE_KEYS);
+        return Collections.unmodifiableList(keys);
+    }
 
     private static final class Fit {
         private final ItemMatch match;
@@ -68,8 +80,10 @@ public final class ContentEnchanting {
     }
 
     public static void load() {
+        if (!GENERATION.stale()) { return; }
         SHAPES.clear();
         FITS.clear();
+        GATES.clear();
         shelfCap = TableMath.VANILLA_SHELF_CAP;
         shelfPower = 1.0F;
         keepLapis = false;
@@ -134,6 +148,8 @@ public final class ContentEnchanting {
 
     private static void table(ResourceLocation key, JsonObject json) {
         Json.unknownKeys(json, "the top level", TABLE_KEYS);
+        ItemNeed need = ContentParserItemNeeds.gate("Enchanting file " + key, json);
+        if (need != null) { GATES.add(need); }
         int[] levels = perSlot(key, json, "enchantLevels", 1);
         if (levels != null) { AnvilCosts.serveLevels(levels); }
         int[] paid = perSlot(key, json, "enchantCosts", 0);
@@ -190,6 +206,13 @@ public final class ContentEnchanting {
     private static int enchantability(ItemStack stack, @Nullable Fit fit) { return fit != null && fit.enchantability >= 0 ? fit.enchantability : stack.getItem().getItemEnchantability(stack); }
 
     public static boolean keepLapis() { return keepLapis; }
+
+    public static boolean usableBy(EntityPlayer player) {
+        for (ItemNeed need : GATES) {
+            if (!need.met(player)) { return false; }
+        }
+        return true;
+    }
 
     @Nullable public static Integer level(Random rand, int slot, int power, ItemStack stack) {
         Fit fit = fitOf(stack);

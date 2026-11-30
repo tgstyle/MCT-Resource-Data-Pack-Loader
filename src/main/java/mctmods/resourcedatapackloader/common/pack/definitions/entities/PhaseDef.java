@@ -1,5 +1,7 @@
 package mctmods.resourcedatapackloader.common.pack.definitions.entities;
 
+import mctmods.resourcedatapackloader.common.cards.CardWhen;
+
 import java.util.List;
 import java.util.Map;
 import javax.annotation.Nullable;
@@ -13,8 +15,14 @@ public final class PhaseDef {
     public final boolean gusts;
     public final float gustPower;
     @Nullable public final BossBarDef bossBar;
+    public final String runs;
+    public final String leaveRuns;
+    @Nullable public final CardWhen when;
 
-    public PhaseDef(float below, Map<String, Double> attributes, List<TaskDef> tasks, boolean charges, boolean pounces, boolean gusts, float gustPower, @Nullable BossBarDef bossBar) {
+    public PhaseDef(float below, Map<String, Double> attributes, List<TaskDef> tasks, boolean charges, boolean pounces, boolean gusts, float gustPower, @Nullable BossBarDef bossBar, String runs, String leaveRuns, @Nullable CardWhen when) {
+        this.runs = runs;
+        this.leaveRuns = leaveRuns;
+        this.when = when;
         this.below = below;
         this.attributes = attributes;
         this.tasks = tasks;

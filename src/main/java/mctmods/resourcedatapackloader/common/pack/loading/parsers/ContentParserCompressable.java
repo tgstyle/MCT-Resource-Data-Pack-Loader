@@ -18,7 +18,7 @@ public final class ContentParserCompressable {
     public static final String MEMBER = "compressable";
     private static final int MAX_BLOCK_META = 15;
     private static final int MAX_ITEM_META = 32766;
-    private static final List<String> COMPRESSABLE_KEYS = Collections.unmodifiableList(Arrays.asList("layers", "of", "item", "texture", "recipes"));
+    private static final List<String> COMPRESSABLE_KEYS = Collections.unmodifiableList(Arrays.asList("layers", "of", "item", "texture", "recipes", "weight"));
 
     private ContentParserCompressable() {}
 
@@ -32,13 +32,13 @@ public final class ContentParserCompressable {
         }
         JsonObject held = Json.getJsonObject(json, MEMBER);
         Json.unknownKeys(held, MEMBER, COMPRESSABLE_KEYS);
+        String of = Json.getString(held, "of", "").trim();
+        String item = Json.getString(held, "item", "").trim();
         int layers = Json.getInt(held, "layers", 0);
-        if (layers < 1 || layers > MAX_LAYERS) {
+        if ((item.isEmpty() || held.has("layers")) && (layers < 1 || layers > MAX_LAYERS)) {
             ContentLog.LOGGER.error("The 'compressable' member of {} needs 'layers' between 1 and {}, not {}, skipping its compressed blocks", key, MAX_LAYERS, layers);
             return null;
         }
-        String of = Json.getString(held, "of", "").trim();
-        String item = Json.getString(held, "item", "").trim();
         boolean variants = json.has("variants");
         if (!of.isEmpty() && !item.isEmpty()) {
             ContentLog.LOGGER.error("The 'compressable' member of {} names both 'of' and 'item', skipping its compressed blocks", key);
@@ -67,7 +67,7 @@ public final class ContentParserCompressable {
             if (stack == null) { return null; }
         }
         String texture = Json.getString(held, "texture", "").trim();
-        return new CompressableDef(key, block == null ? null : block.getKey(), block == null ? 0 : block.getValue(), stack == null ? null : stack.getKey(), stack == null ? 0 : stack.getValue(), layers, texture.isEmpty() ? null : texture, Json.getBoolean(held, "recipes", true));
+        return new CompressableDef(key, block == null ? null : block.getKey(), block == null ? 0 : block.getValue(), stack == null ? null : stack.getKey(), stack == null ? 0 : stack.getValue(), layers, texture.isEmpty() ? null : texture, Json.getBoolean(held, "recipes", true), "scaled".equals(Json.choice(held, "weight", "none", key, Arrays.asList("none", "scaled"))));
     }
 
     @Nullable private static Map.Entry<ResourceLocation, Integer> split(String member, String text, int maxMeta, ResourceLocation key) {

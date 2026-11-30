@@ -3,6 +3,7 @@ package mctmods.resourcedatapackloader.core.integration.galacticraftcore;
 import mctmods.resourcedatapackloader.common.entities.EntityStorage;
 import mctmods.resourcedatapackloader.common.items.ContentRocketItem;
 import mctmods.resourcedatapackloader.common.items.RocketCargo;
+import mctmods.resourcedatapackloader.common.ownership.claims.ClaimProtection;
 import mctmods.resourcedatapackloader.common.pack.definitions.sky.RocketDef;
 import mctmods.resourcedatapackloader.core.integration.extraplanets.EpRockets;
 import mctmods.resourcedatapackloader.core.integration.galacticraft.IPackRocket;
@@ -21,6 +22,7 @@ import micdoodle8.mods.galacticraft.core.util.PlayerUtil;
 import net.minecraft.block.state.IBlockState;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.EntityList;
+import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.entity.player.EntityPlayerMP;
 import net.minecraft.inventory.IInventory;
 import net.minecraft.inventory.ItemStackHelper;
@@ -89,14 +91,14 @@ public final class GcRockets {
         stats.setRocketType(0);
     }
 
-    public static EnumActionResult place(ItemStack stack, World world, BlockPos pos, boolean keeps, ResourceLocation variant) {
+    public static EnumActionResult place(EntityPlayer player, ItemStack stack, World world, BlockPos pos, boolean keeps, ResourceLocation variant) {
         Class<? extends Entity> type = EntityList.getClass(variant);
         boolean electric = electric(type);
         for (int x = -1; x < 2; x++) {
             for (int z = -1; z < 2; z++) {
                 BlockPos pad = pos.add(x, 0, z);
                 if (!pad(world.getBlockState(pad), electric)) { continue; }
-                if (!placed(stack, world, pad, variant, electric)) { return EnumActionResult.FAIL; }
+                if (ClaimProtection.refusesPlacing(player, pad) || !placed(stack, world, pad, variant, electric)) { return EnumActionResult.FAIL; }
                 if (!keeps) { stack.shrink(1); }
                 return EnumActionResult.SUCCESS;
             }

@@ -16,25 +16,24 @@ public final class BiomeNames {
 
     public static boolean matches(List<String> wanted, Biome biome) {
         if (wanted.isEmpty()) { return true; }
-        ResourceLocation name = biome.getRegistryName();
         for (String one : wanted) {
-            if (IdNames.isTag(one)) {
-                if (BiomeDictionary.hasType(biome, BiomeDictionary.Type.getType(IdNames.tagPath(one).toUpperCase(Locale.ROOT)))) { return true; }
-            }
-            else if (names(one, name)) { return true; }
+            if (hit(one, biome)) { return true; }
         }
         return false;
     }
 
     public static boolean known(String name) {
-        for (ResourceLocation held : ForgeRegistries.BIOMES.getKeys()) {
-            if (names(name, held)) { return true; }
+        for (Biome held : ForgeRegistries.BIOMES) {
+            if (hit(name, held)) { return true; }
         }
         return false;
     }
 
-    private static boolean names(String one, ResourceLocation name) {
-        return name != null && (one.equals(name.toString()) || one.equals(name.getPath()));
+    private static boolean hit(String one, Biome biome) {
+        String trimmed = one.trim();
+        if (IdNames.isTag(trimmed)) { return BiomeDictionary.hasType(biome, BiomeDictionary.Type.getType(IdNames.tagPath(trimmed).toUpperCase(Locale.ROOT))); }
+        ResourceLocation name = biome.getRegistryName();
+        return trimmed.equalsIgnoreCase(ContentBiomeControl.shownName(biome)) || name != null && (trimmed.equalsIgnoreCase(name.toString()) || trimmed.equalsIgnoreCase(name.getPath()));
     }
 
     public static String title(Biome biome) {
@@ -50,8 +49,9 @@ public final class BiomeNames {
     }
 
     public static boolean named(Biome biome, Set<String> names) {
-        if (names.contains(ContentBiomeControl.shownName(biome).toLowerCase(Locale.ROOT))) { return true; }
-        ResourceLocation name = biome.getRegistryName();
-        return name != null && names.contains(name.toString().toLowerCase(Locale.ROOT));
+        for (String one : names) {
+            if (hit(one, biome)) { return true; }
+        }
+        return false;
     }
 }

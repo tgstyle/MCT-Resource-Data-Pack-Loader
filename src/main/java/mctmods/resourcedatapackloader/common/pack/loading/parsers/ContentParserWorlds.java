@@ -2,6 +2,7 @@ package mctmods.resourcedatapackloader.common.pack.loading.parsers;
 
 import mctmods.resourcedatapackloader.common.blocks.ContentStates;
 import mctmods.resourcedatapackloader.common.dimension.ContentWorldTemplates;
+import mctmods.resourcedatapackloader.common.entities.behavior.MobStats;
 import mctmods.resourcedatapackloader.common.gates.GateLoot;
 import mctmods.resourcedatapackloader.common.gates.GateStay;
 import mctmods.resourcedatapackloader.common.pack.definitions.games.PickDef;
@@ -62,14 +63,17 @@ public final class ContentParserWorlds {
     private static final List<String> SOURCES = Collections.unmodifiableList(Arrays.asList(DimensionDef.SINGLE, DimensionDef.INHERIT, DimensionDef.LIST));
     static final List<String> SCOPES = Collections.unmodifiableList(Arrays.asList(GateDef.PLAYER, GateDef.GLOBAL, GateDef.TEAM));
     private static final List<String> TEAMLESS = Collections.unmodifiableList(Arrays.asList(GateDef.PLAYER, GateDef.REFUSE));
+    private static final List<String> UNMANNED = Collections.unmodifiableList(Arrays.asList(GateDef.ALLOW, GateDef.REFUSE, GateDef.GLOBAL));
     private static final List<String> TALLIES = Collections.unmodifiableList(Arrays.asList(GateDef.PLAYER, GateDef.TEAM));
+    private static final List<String> HOLD_IN = Collections.unmodifiableList(Arrays.asList(GateDef.INVENTORY, GateDef.CONTENTS));
     private static final List<String> STANDINGS = Collections.unmodifiableList(Arrays.asList(GateDef.ALONE, GateDef.WITH));
-    private static final List<String> GATE_KEYS = Collections.unmodifiableList(Arrays.asList("scope", "dimension", "name", "teamless", "open", "unlock", "portalBlocks", "blockedMessage", "unlockedMessage", "safeReturn", "requires", "stayMinutes", "stayReset", "stayWarn", "stayMessage", "onExpire", "dropOnLeave"));
-    private static final List<String> UNLOCK_KEYS = Collections.unmodifiableList(Arrays.asList("craft", "consume", "consumeCount", "hold", "advancement", "killed", "killedCount", "killedDrops", "killedTally", "killedRank", "scoreAtLeast", "team", "objective", "dietAtLeast", "dietCount", "teamAndScore", "worn", "each", "data"));
-    private static final List<String> DIMENSION_KEYS = Collections.unmodifiableList(Arrays.asList("id", "suffix", "keepLoaded", "requires", "terrain", "biomes", "sky", "gameRules", "portal", "galacticraft", "physics", "time", "weather", "ambience", "darkDamage", "environments", "seasons", "inherits", "variants"));
-    private static final List<String> TERRAIN_KEYS = Collections.unmodifiableList(Arrays.asList("type", "generatorOptions", "structures", "seaLevel", "fillBlock", "seaFluid"));
+    private static final List<String> GATE_KEYS = Collections.unmodifiableList(Arrays.asList("scope", "dimension", "name", "teamless", "open", "unlock", "portalBlocks", "blockedMessage", "unlockedMessage", "safeReturn", "requires", "stayMinutes", "stayReset", "stayWarn", "stayMessage", "onExpire", "dropOnLeave", "environments", "seasons", "seasonsIn", "stations", "unmanned"));
+    private static final List<String> UNLOCK_KEYS = Collections.unmodifiableList(Arrays.asList("craft", "pickup", "use", "smelt", "consume", "consumeCount", "hold", "holdIn", "advancement", "killed", "killedCount", "killedDrops", "killedTally", "killedRank", "scoreAtLeast", "team", "objective", "dietAtLeast", "dietCount", "tag", "notTeam", "anyTeam", "scoreOf", "teamAndScore", "worn", "each", "data"));
+    private static final List<String> DIMENSION_KEYS = Collections.unmodifiableList(Arrays.asList("id", "suffix", "keepLoaded", "requires", "terrain", "biomes", "sky", "gameRules", "portal", "galacticraft", "physics", "time", "weather", "ambience", "darkDamage", "skyEvents", "environments", "seasons", "inherits", "variants"));
+    private static final List<String> TEMPLATE_KEYS = Collections.unmodifiableList(Arrays.asList("name", "default", "roles", "structures", "settings", "dimensions", "requires", "gameRules"));
+    private static final List<String> TERRAIN_KEYS = Collections.unmodifiableList(Arrays.asList("type", "generatorOptions", "structures", "seaLevel", "fillBlock", "seaFluid", "waterLakeChance", "lavaLakeChance", "dungeonAttempts"));
     private static final List<String> BIOMES_KEYS = Collections.unmodifiableList(Arrays.asList("biome", "source", "biomeList"));
-    private static final List<String> PORTAL_KEYS = Collections.unmodifiableList(Arrays.asList("frames", "color", "return", "ignitedByFluid", "ignitedBy", "returnDimension", "gate", "cooldown", "platform", "platformBlock", "sound", "owned", "walkIn", "landing", "torches", "useRange", "mounted", "returnTo"));
+    private static final List<String> PORTAL_KEYS = Collections.unmodifiableList(Arrays.asList("frames", "color", "return", "ignitedByFluid", "ignitedBy", "returnDimension", "gate", "cooldown", "platform", "platformBlock", "sound", "owned", "walkIn", "landing", "sameHeight", "avoidStructures", "torches", "useRange", "mounted", "returnTo", "lightGate", "allow", "entities"));
     private static final String ROLES = "rlsc.";
 
     private ContentParserWorlds() {}
@@ -129,7 +133,8 @@ public final class ContentParserWorlds {
         PortalDef travel = ContentParser.portal(entry, Json.getInt(json, "id"), false, true);
         String fluid = Json.trimmed(entry, "ignitedByFluid", "");
         String item = entry.has("ignitedBy") ? Json.trimmed(entry, "ignitedBy", "") : fluid.isEmpty() ? "minecraft:flint_and_steel" : "";
-        return new DimensionPortalDef(frames, item, fluid, color, back, travel);
+        String lightGate = Json.trimmed(entry, "lightGate", "");
+        return new DimensionPortalDef(frames, item, fluid, color, back, lightGate, travel);
     }
 
     private static Map<Character, IBlockState> legend(ResourceLocation key, JsonObject json, String forbidden, String what) {
@@ -207,7 +212,7 @@ public final class ContentParserWorlds {
             else { ContentLog.LOGGER.error("Structure map {} pins 'at' with {} number(s) instead of x and z, so the pin is ignored", key, spot.size()); }
         }
         Set<Integer> dimensions = new LinkedHashSet<>(Json.dimensions(json));
-        StructureMapDef def = new StructureMapDef(key, cell, ground, spacing, chance, pinned, dimensions, layers, mapDepth(key, json), mapSpawners(key, json), mapLoot(key, json), ContentParserRespawn.parse(key, json));
+        StructureMapDef def = new StructureMapDef(key, cell, ground, spacing, chance, pinned, dimensions, Json.getBoolean(json, "dimensionsAreBlacklist", false), Json.atLeast(json, "minDistanceFromSpawn", 0, 0), Json.getBoolean(json, "noOceans", false), Json.strings(json, "biomes"), Json.strings(json, "biomeTypes"), Json.getBoolean(json, "biomesAreBlacklist", false), layers, mapDepth(key, json), mapSpawners(key, json), mapLoot(key, json), ContentParserRespawn.parse(key, json));
         if (spacing > 0 && spacing * 16 < def.widest) {
             ContentLog.LOGGER.error("Structure map {} asks for a spacing of {} chunk(s) but spans {} block(s), so it is dropped rather than overlapping itself", key, spacing, def.widest);
             return null;
@@ -361,6 +366,7 @@ public final class ContentParserWorlds {
     @Nullable public static WorldTemplateDef worldTemplate(ResourceLocation key, String contents) {
         JsonObject json = Json.object(key, contents, "world template");
         if (json == null) { return null; }
+        Json.unknownKeys(json, "the top level", TEMPLATE_KEYS);
         Map<String, String> roles = new LinkedHashMap<>();
         if (json.has("roles")) {
             JsonObject entry = Json.getJsonObject(json, "roles");
@@ -384,7 +390,8 @@ public final class ContentParserWorlds {
                 structures(key, json),
                 json.has("settings") ? Json.getJsonObject(json, "settings") : null,
                 Json.dimensions(json),
-                strings(json, "requires"));
+                strings(json, "requires"),
+                json.has("gameRules") ? gameRuleMap("World template", key, Json.getJsonObject(json, "gameRules")) : Collections.emptyMap());
     }
 
     @Nullable public static WorldIntroDef worldIntro(ResourceLocation key, String contents) {
@@ -429,18 +436,21 @@ public final class ContentParserWorlds {
     }
 
     public static Map<Integer, Map<String, String>> gameRuleFile(ResourceLocation key, String contents) {
-        Map<Integer, Map<String, String>> found = new LinkedHashMap<>();
         JsonObject json = Json.strictObject(contents);
-        if (json == null) { return found; }
+        return json == null ? new LinkedHashMap<>() : gameRuleMap("Game rule file", key, json);
+    }
+
+    private static Map<Integer, Map<String, String>> gameRuleMap(String owner, ResourceLocation key, JsonObject json) {
+        Map<Integer, Map<String, String>> found = new LinkedHashMap<>();
         for (Map.Entry<String, JsonElement> entry : json.entrySet()) {
             int dimension;
             try { dimension = Integer.parseInt(entry.getKey().trim()); }
             catch (NumberFormatException broken) {
-                ContentLog.LOGGER.error("Game rule file {} has key '{}', which is not a dimension id, ignoring it", key, entry.getKey());
+                ContentLog.LOGGER.error("{} {} has key '{}', which is not a dimension id, ignoring it", owner, key, entry.getKey());
                 continue;
             }
             if (!entry.getValue().isJsonObject()) {
-                ContentLog.LOGGER.error("Game rule file {} maps dimension {} to something that is not a set of rules, ignoring it", key, dimension);
+                ContentLog.LOGGER.error("{} {} maps dimension {} to something that is not a set of rules, ignoring it", owner, key, dimension);
                 continue;
             }
             found.put(dimension, rules(key, entry.getValue().getAsJsonObject()));
@@ -537,7 +547,7 @@ public final class ContentParserWorlds {
         int asked = Json.getInt(terrain, "seaLevel", 32);
         int level = MathHelper.clamp(asked, 0, 255);
         if (level != asked) { ContentLog.LOGGER.error("Dimension {} terrain sets seaLevel to {}, which is outside 0 to 255, using {}", key, asked, level); }
-        return new CaveTerrainDef(Json.trimmed(terrain, "fillBlock", ContentParser.STONE), level, Json.trimmed(terrain, "seaFluid", ContentGrowWater.WATER));
+        return new CaveTerrainDef(Json.trimmed(terrain, "fillBlock", ContentParser.STONE), level, Json.trimmed(terrain, "seaFluid", ContentGrowWater.WATER), Json.atLeast(terrain, "waterLakeChance", 0, 0), Json.atLeast(terrain, "lavaLakeChance", 0, 0), Json.atLeast(terrain, "dungeonAttempts", 0, 0));
     }
 
     private static Map<String, Boolean> structures(ResourceLocation key, JsonObject json) {
@@ -571,11 +581,15 @@ public final class ContentParserWorlds {
                 Json.choice(json, "teamless", GateDef.PLAYER, owner, TEAMLESS),
                 Json.getBoolean(json, "open", false),
                 Json.getString(unlock, "craft", ""),
+                Json.getString(unlock, "pickup", ""),
+                Json.getString(unlock, "use", ""),
+                Json.getString(unlock, "smelt", ""),
                 Json.getString(unlock, "consume", ""),
                 Json.atLeast(unlock, "consumeCount", 1, 1),
                 Json.getString(unlock, "hold", ""),
+                GateDef.CONTENTS.equals(Json.choice(unlock, "holdIn", GateDef.INVENTORY, owner, HOLD_IN)),
                 Json.getString(unlock, "advancement", ""),
-                Json.getString(unlock, "killed", ""),
+                MobStats.one(owner, "killed", Json.getString(unlock, "killed", "").trim()),
                 Json.atLeast(unlock, "killedCount", 1, 1),
                 Json.getString(unlock, "killedDrops", ""),
                 Json.choice(unlock, "killedTally", GateDef.PLAYER, owner, TALLIES),
@@ -590,6 +604,6 @@ public final class ContentParserWorlds {
                 WornCheck.parse(unlock, key, "Gate"),
                 GateStay.parse(json, key, dimension),
                 GateLoot.parse(json, key, dimension),
-                unlock.has("data") ? DataCheck.parse(unlock.get("data"), "Gate", "unlock", key) : Collections.emptyList());
+                unlock.has("data") ? DataCheck.parse(unlock.get("data"), "Gate", "unlock", key) : Collections.emptyList(), strings(json, "environments"), strings(json, "seasons"), Json.trimmed(json, "seasonsIn", ""), Json.getBoolean(json, "stations", false), Json.choice(json, "unmanned", GateDef.ALLOW, owner, UNMANNED));
     }
 }

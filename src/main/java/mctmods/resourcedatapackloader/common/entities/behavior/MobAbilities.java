@@ -19,8 +19,10 @@ public final class MobAbilities {
 
     static void target(EntityCreature mob, Class<? extends EntityLivingBase> type, int priority, boolean sight) { mob.targetTasks.addTask(priority, new EntityAINearestAttackableTarget<>(mob, type, sight)); }
 
-    public static void dig(EntityCreature mob, boolean sightlessPlayer) {
-        mob.tasks.addTask(1, new DigGoal(mob));
+    public static void dig(EntityCreature mob, boolean sightlessPlayer) { dig(mob, sightlessPlayer, DigRules.ANY); }
+
+    public static void dig(EntityCreature mob, boolean sightlessPlayer, DigRules rules) {
+        mob.tasks.addTask(1, new DigGoal(mob, rules));
         if (sightlessPlayer) { target(mob, EntityPlayer.class, 2, false); }
     }
 

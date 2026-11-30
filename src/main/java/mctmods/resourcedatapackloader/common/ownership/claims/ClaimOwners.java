@@ -4,8 +4,10 @@ import mctmods.resourcedatapackloader.common.ownership.OwnerTable;
 import mctmods.resourcedatapackloader.common.ownership.ScoreboardOwnerSource;
 
 import javax.annotation.Nullable;
+import net.minecraft.entity.Entity;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.entity.player.EntityPlayerMP;
+import net.minecraft.scoreboard.Team;
 import net.minecraft.server.MinecraftServer;
 import net.minecraftforge.common.util.FakePlayer;
 
@@ -29,6 +31,15 @@ public final class ClaimOwners {
         if (claim == 0) { return false; }
         if (claim == table.resolve(ScoreboardOwnerSource.current().teamOf(player)) || claim == table.resolve(table.playerHandle(player.getUniqueID()))) { return true; }
         return !fake && ClaimSettings.alliesPass() && ScoreboardOwnerSource.of(player.getServer(), claim).allies(player, claim);
+    }
+
+    public static boolean mobTeamHolds(Entity mob, int claimHandle) {
+        Team side = mob.getTeam();
+        MinecraftServer server = mob.world.getMinecraftServer();
+        OwnerTable table = OwnerTable.get(server);
+        if (side == null || table == null) { return false; }
+        int claim = table.resolve(claimHandle);
+        return claim != 0 && claim == table.resolve(OwnerTable.handleForTeam(server, side.getName()));
     }
 
     public static boolean bypasses(EntityPlayer player) { return !isFake(player) && player.canUseCommand(ClaimSettings.opLevel(), ""); }

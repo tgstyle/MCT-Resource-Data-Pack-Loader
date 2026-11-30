@@ -12,7 +12,6 @@ import net.minecraft.entity.EntityLivingBase;
 import net.minecraft.entity.ai.EntityAIBase;
 import net.minecraft.entity.ai.attributes.IAttributeInstance;
 import net.minecraft.entity.item.EntityItem;
-import net.minecraft.entity.item.EntityTNTPrimed;
 import net.minecraft.init.SoundEvents;
 import net.minecraft.inventory.EntityEquipmentSlot;
 import net.minecraft.item.ItemBlock;
@@ -117,12 +116,7 @@ public final class ThrowerGoal extends EntityAIBase {
     private void restock() { mob.setItemStackToSlot(EntityEquipmentSlot.MAINHAND, pack.copy()); }
 
     private void lit(Vec3d push) {
-        EntityTNTPrimed primed = new EntityTNTPrimed(mob.world, mob.posX, mob.posY + mob.getEyeHeight(), mob.posZ, mob);
-        primed.setFuse(fuse);
-        primed.motionX = push.x;
-        primed.motionY = push.y;
-        primed.motionZ = push.z;
-        mob.world.spawnEntity(primed);
+        TntToss.prime(mob, mob.posX, mob.posY + mob.getEyeHeight(), mob.posZ, fuse, push);
         thrownWith(SoundEvents.ENTITY_TNT_PRIMED);
     }
 

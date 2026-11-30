@@ -3,6 +3,8 @@ package mctmods.resourcedatapackloader.common.blocks.portal;
 import mctmods.resourcedatapackloader.common.blocks.BlockVariants;
 import mctmods.resourcedatapackloader.common.blocks.ContentBlock;
 import mctmods.resourcedatapackloader.common.blocks.ContentSetup;
+import mctmods.resourcedatapackloader.common.cards.CardEvents;
+import mctmods.resourcedatapackloader.common.cards.CardRule;
 import mctmods.resourcedatapackloader.common.gates.ContentGates;
 import mctmods.resourcedatapackloader.common.gates.ContentTeleporter;
 import mctmods.resourcedatapackloader.common.gates.PortalStorage;
@@ -11,7 +13,9 @@ import mctmods.resourcedatapackloader.common.pack.definitions.blocks.BlockVarian
 import mctmods.resourcedatapackloader.common.pack.definitions.portals.GateDef;
 import mctmods.resourcedatapackloader.common.pack.definitions.portals.PortalDef;
 import mctmods.resourcedatapackloader.common.portals.ContentPortals;
+import mctmods.resourcedatapackloader.common.portals.PortalAccess;
 import mctmods.resourcedatapackloader.common.portals.PortalFit;
+import mctmods.resourcedatapackloader.common.scripts.ScriptEventHandlers;
 import mctmods.resourcedatapackloader.common.util.PlayerLogout;
 import mctmods.resourcedatapackloader.core.util.ContentLog;
 import mctmods.resourcedatapackloader.core.util.Registries;
@@ -109,10 +113,10 @@ import net.minecraftforge.fml.common.registry.ForgeRegistries;
     }
 
     @Override public void onEntityCollision(@Nonnull World world, @Nonnull BlockPos pos, @Nonnull IBlockState state, @Nonnull Entity entity) {
-        if (world.isRemote || !(entity instanceof EntityPlayer)) { return; }
+        if (world.isRemote) { return; }
         PortalDef held = portalFor(state);
-        if (!held.walkIn) { return; }
-        travel(world, (EntityPlayer) entity, held, state, pos);
+        if (!held.walkIn || !held.entities.admits(entity)) { return; }
+        travel(world, entity, held, state, pos);
     }
 
     @Nullable @Override public AxisAlignedBB getCollisionBoundingBox(@Nonnull IBlockState state, @Nonnull IBlockAccess world, @Nonnull BlockPos pos) { return portalFor(state).walkIn ? NULL_AABB : super.getCollisionBoundingBox(state, world, pos); }
@@ -132,34 +136,49 @@ import net.minecraftforge.fml.common.registry.ForgeRegistries;
         return true;
     }
 
-    private void travel(World world, EntityPlayer player, PortalDef shown, IBlockState state, BlockPos pos) {
-        if (!(player instanceof EntityPlayerMP)) { return; }
-        if (recently(player, shown)) { return; }
+    private void travel(World world, Entity entity, PortalDef shown, IBlockState state, BlockPos pos) {
+        EntityPlayer player = entity instanceof EntityPlayer ? (EntityPlayer) entity : null;
+        if (player != null && !(player instanceof EntityPlayerMP) || entity.isDead) { return; }
+        if (recently(entity, shown)) { return; }
         ContentPortals.Binding binding = ContentPortals.forBlock(state.getBlock());
         PortalFit fit = binding == null ? null : ContentPortals.fitAt(world, pos, binding);
-        if (!shown.mounted && player.isRiding()) {
-            player.sendStatusMessage(new TextComponentTranslation("rdpl.portal.mounted"), true);
+        if (entity.isBeingRidden() && player == null || entity.isRiding() && (player == null || !shown.mounted)) {
+            if (player != null) { player.sendStatusMessage(new TextComponentTranslation("rdpl.portal.mounted"), true); }
             return;
         }
-        if (shown.useRange > 0 && !near(player, pos, state, fit, shown.useRange)) {
-            player.sendStatusMessage(new TextComponentTranslation("rdpl.portal.far"), true);
+        if (shown.useRange > 0 && !near(entity, pos, state, fit, shown.useRange)) {
+            if (player != null) { player.sendStatusMessage(new TextComponentTranslation("rdpl.portal.far"), true); }
             return;
         }
-        GateDef gate = shown.gate.isEmpty() ? null : ContentGates.find(shown.gate);
+        if (player != null && !PortalAccess.admits(world, pos, shown, player)) {
+            player.sendStatusMessage(new TextComponentTranslation("rdpl.portal.owned"), true);
+            return;
+        }
+        GateDef gate = shown.gate.isEmpty() || player == null ? null : ContentGates.find(shown.gate);
         if (gate != null && !ContentGates.admits(player, gate)) {
             ContentGates.refuse(player, gate);
             return;
         }
-        int target = player.dimension == shown.dimension ? ContentTeleporter.target(player, shown) : shown.dimension;
-        if (target == player.dimension) { return; }
-        sound(world, player, shown);
-        RECENT.put(player.getUniqueID(), world.getTotalWorldTime());
-        ContentTeleporter.remember(player, player.dimension, pos);
-        if (player.dimension != shown.dimension) { ContentTeleporter.cameFrom(player, shown.dimension, player.dimension); }
-        player.changeDimension(target, new ContentTeleporter(shown, state, binding == null || binding.portal.noReturn() ? null : fit));
+        int target = entity.dimension == shown.dimension ? ContentTeleporter.target(entity, shown) : shown.dimension;
+        if (target == entity.dimension) { return; }
+        if (player != null) {
+            String portal = String.valueOf(getRegistryName());
+            ScriptEventHandlers.portalTravel(player, pos, portal);
+            CardEvents.portal(player, CardRule.PORTAL_TRAVEL, portal);
+        }
+        sound(world, entity, shown);
+        stamp(entity, shown, world);
+        ContentTeleporter.remember(entity, entity.dimension, pos);
+        if (entity.dimension != shown.dimension) { ContentTeleporter.cameFrom(entity, shown.dimension, entity.dimension); }
+        new ContentTeleporter(shown, state, binding == null || binding.portal.noReturn() ? null : fit).send(entity, target);
     }
 
-    private boolean near(EntityPlayer player, BlockPos pos, IBlockState state, @Nullable PortalFit fit, int range) {
+    private void stamp(Entity entity, PortalDef shown, World world) {
+        if (entity instanceof EntityPlayer) { RECENT.put(entity.getUniqueID(), world.getTotalWorldTime()); }
+        else { entity.timeUntilPortal = shown.cooldown; }
+    }
+
+    private boolean near(Entity entity, BlockPos pos, IBlockState state, @Nullable PortalFit fit, int range) {
         List<BlockPos> holes = fit == null ? Collections.singletonList(pos) : fit.holes;
         int low = Integer.MAX_VALUE;
         int high = Integer.MIN_VALUE;
@@ -168,28 +187,29 @@ import net.minecraftforge.fml.common.registry.ForgeRegistries;
             high = Math.max(high, hole.getY());
         }
         if (state.getBlock().getMetaFromState(state) == ContentPortals.FLAT) { high = low + 1; }
-        int feet = player.getPosition().getY();
+        int feet = entity.getPosition().getY();
         if (feet < low || feet > high) { return false; }
         double reach = (double) range * range;
         for (BlockPos hole : holes) {
-            double dx = player.posX - (hole.getX() + 0.5D);
-            double dz = player.posZ - (hole.getZ() + 0.5D);
+            double dx = entity.posX - (hole.getX() + 0.5D);
+            double dz = entity.posZ - (hole.getZ() + 0.5D);
             if (dx * dx + dz * dz <= reach) { return true; }
         }
         return false;
     }
 
-    private boolean recently(EntityPlayer player, PortalDef shown) {
-        Long last = RECENT.get(player.getUniqueID());
+    private boolean recently(Entity entity, PortalDef shown) {
+        if (!(entity instanceof EntityPlayer)) { return entity.timeUntilPortal > 0; }
+        Long last = RECENT.get(entity.getUniqueID());
         if (last == null) { return false; }
-        long since = player.world.getTotalWorldTime() - last;
+        long since = entity.world.getTotalWorldTime() - last;
         return since >= 0L && since < shown.cooldown;
     }
 
-    private void sound(World world, EntityPlayer player, PortalDef shown) {
+    private void sound(World world, Entity entity, PortalDef shown) {
         if (shown.sound.isEmpty()) { return; }
         SoundEvent event = Registries.find(ForgeRegistries.SOUND_EVENTS, shown.sound);
         if (event == null) { return; }
-        world.playSound(null, player.getPosition(), event, SoundCategory.BLOCKS, 1.0F, 1.0F);
+        world.playSound(null, entity.getPosition(), event, SoundCategory.BLOCKS, 1.0F, 1.0F);
     }
 }

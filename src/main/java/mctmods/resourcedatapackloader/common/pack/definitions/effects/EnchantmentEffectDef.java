@@ -15,8 +15,11 @@ public final class EnchantmentEffectDef {
     public final double durationBase;
     public final double durationPerLevel;
     public final int amplifier;
+    public final String when;
+    public final boolean fraction;
+    public final double radius;
 
-    public EnchantmentEffectDef(String type, List<String> from, String mob, String on, String potion, double amountBase, double amountPerLevel, double durationBase, double durationPerLevel, int amplifier) {
+    public EnchantmentEffectDef(String type, List<String> from, String mob, String on, String potion, double amountBase, double amountPerLevel, double durationBase, double durationPerLevel, int amplifier, String when, boolean fraction, double radius) {
         this.type = type;
         this.from = from;
         this.mob = mob;
@@ -27,6 +30,9 @@ public final class EnchantmentEffectDef {
         this.durationBase = durationBase;
         this.durationPerLevel = durationPerLevel;
         this.amplifier = amplifier;
+        this.when = when;
+        this.fraction = fraction;
+        this.radius = radius;
     }
 
     public double amount(int level) { return TableMath.perLevel(amountBase, amountPerLevel, level); }

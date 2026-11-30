@@ -5,6 +5,9 @@ import mctmods.resourcedatapackloader.common.pack.definitions.effects.Enchantmen
 import mctmods.resourcedatapackloader.common.pack.loading.ContentOwners;
 import mctmods.resourcedatapackloader.common.pack.loading.ContentRegistry;
 import mctmods.resourcedatapackloader.common.pack.loading.PackManager;
+import mctmods.resourcedatapackloader.common.stacks.StackModifiers;
+import mctmods.resourcedatapackloader.common.util.entity.Worn;
+import mctmods.resourcedatapackloader.common.util.world.DayPhase;
 import mctmods.resourcedatapackloader.core.config.Config;
 import mctmods.resourcedatapackloader.core.util.ContentLog;
 import mctmods.resourcedatapackloader.core.util.Registries;
@@ -23,22 +26,34 @@ import java.util.stream.Collectors;
 import java.util.stream.Stream;
 import net.minecraft.inventory.EntityEquipmentSlot;
 import net.minecraft.enchantment.Enchantment;
+import net.minecraft.enchantment.EnchantmentHelper;
+import net.minecraft.entity.Entity;
+import net.minecraft.entity.EntityLivingBase;
+import net.minecraft.entity.player.EntityPlayer;
+import net.minecraft.item.ItemStack;
 import net.minecraft.potion.Potion;
+import net.minecraft.util.DamageSource;
 import net.minecraft.util.ResourceLocation;
 import net.minecraft.util.math.MathHelper;
 import net.minecraftforge.event.RegistryEvent;
+import net.minecraftforge.event.entity.living.LivingHurtEvent;
 import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
 import net.minecraftforge.fml.common.registry.ForgeRegistries;
 
 public final class ContentEnchantments {
     private static final int MOST = 255;
+    private static final float MAX_PROTECTION = 20.0F;
     private static final double DEFAULT_DURATION = 100.0D;
+    private static final double DEFAULT_RADIUS = 4.0D;
+    private static final double MOST_RADIUS = 32.0D;
+    private static final List<String> MODES = Collections.unmodifiableList(Arrays.asList("points", "fraction"));
     private static final List<String> SLOTS = Collections.unmodifiableList(Stream.of(EntityEquipmentSlot.MAINHAND, EntityEquipmentSlot.OFFHAND, EntityEquipmentSlot.HEAD, EntityEquipmentSlot.CHEST, EntityEquipmentSlot.LEGS, EntityEquipmentSlot.FEET).map(EntityEquipmentSlot::getName).collect(Collectors.toList()));
+    private static final List<String> ENCHANT_SLOTS = Collections.unmodifiableList(Stream.concat(SLOTS.stream(), Stream.of(StackModifiers.WORN)).collect(Collectors.toList()));
     private static final List<String> ARMOR_SLOTS = Collections.unmodifiableList(Arrays.asList("head", "chest", "legs", "feet"));
-    private static final List<String> EFFECT_TYPES = Collections.unmodifiableList(Arrays.asList("protection", "damage", "apply_effect"));
+    private static final List<String> EFFECT_TYPES = Collections.unmodifiableList(Arrays.asList("protection", "damage", "apply_effect", "attract_items"));
     private static final List<String> TRIGGERS = Collections.unmodifiableList(Arrays.asList("attack", "hurt"));
-    private static final List<String> ENCHANTMENT_KEYS = Collections.unmodifiableList(Arrays.asList("name", "category", "items", "slots", "maxLevel", "minCost", "maxCost", "rarity", "treasure", "effects", "requires"));
-    private static final List<String> EFFECT_KEYS = Collections.unmodifiableList(Arrays.asList("type", "amount", "from", "mob", "on", "potion", "duration", "amplifier"));
+    private static final List<String> ENCHANTMENT_KEYS = Collections.unmodifiableList(Arrays.asList("name", "category", "items", "slots", "maxLevel", "minCost", "maxCost", "rarity", "treasure", "effects", "requires", "incompatible"));
+    private static final List<String> EFFECT_KEYS = Collections.unmodifiableList(Arrays.asList("type", "amount", "from", "mob", "on", "potion", "duration", "amplifier", "when", "mode", "radius"));
     private static final List<String> LINEAR_KEYS = Collections.unmodifiableList(Arrays.asList("base", "perLevel"));
     private static final Map<ResourceLocation, EnchantmentDef> ENCHANTMENTS = new LinkedHashMap<>();
     private static boolean loaded;
@@ -68,8 +83,8 @@ public final class ContentEnchantments {
         }
         List<String> slots = new ArrayList<>();
         for (String slot : strings(json, "slots")) {
-            if (SLOTS.contains(slot)) { slots.add(slot); }
-            else { ContentLog.LOGGER.error("Enchantment {} names slot '{}', which is not one of {}, skipping that slot", key, slot, SLOTS); }
+            if (ENCHANT_SLOTS.contains(slot)) { slots.add(slot); }
+            else { ContentLog.LOGGER.error("Enchantment {} names slot '{}', which is not one of {}, skipping that slot", key, slot, ENCHANT_SLOTS); }
         }
         if (slots.isEmpty()) {
             if (json.has("slots")) {
@@ -92,6 +107,8 @@ public final class ContentEnchantments {
                 if (effect != null) { effects.add(effect); }
             }
         }
+        List<String> incompatible = new ArrayList<>();
+        for (String named : strings(json, "incompatible")) { incompatible.add(new ResourceLocation(named).toString()); }
         ENCHANTMENTS.put(key, new EnchantmentDef(key,
                 Json.getString(json, "name", "enchantment." + key.getNamespace() + "." + key.getPath()),
                 maxLevel,
@@ -102,7 +119,8 @@ public final class ContentEnchantments {
                 (int) min[0], (int) min[1], (int) max[0], (int) max[1],
                 Json.getBoolean(json, "treasure", false),
                 Collections.unmodifiableList(effects),
-                strings(json, "requires")));
+                strings(json, "requires"),
+                Collections.unmodifiableList(incompatible)));
     }
 
     private static EnchantmentEffectDef readEffect(ResourceLocation key, JsonObject entry, List<String> slots) {
@@ -115,11 +133,13 @@ public final class ContentEnchantments {
         double[] amount = linear(entry, "amount", 0, 0);
         List<String> from = new ArrayList<>();
         String potion = "";
+        boolean fraction = false;
+        double radius = DEFAULT_RADIUS;
         double[] duration = {DEFAULT_DURATION, 0};
         if (type.equals("protection")) {
             for (String slot : slots) {
-                if (!ARMOR_SLOTS.contains(slot)) {
-                    ContentLog.LOGGER.error("A protection effect in {} needs every slot to be head, chest, legs or feet, because protection only counts on worn armor. Skipping it", key);
+                if (!ARMOR_SLOTS.contains(slot) && !slot.equals(StackModifiers.WORN)) {
+                    ContentLog.LOGGER.error("A protection effect in {} needs every slot to be head, chest, legs, feet or worn, because protection only counts on worn armor. Skipping it", key);
                     return null;
                 }
             }
@@ -128,7 +148,8 @@ public final class ContentEnchantments {
                 else { ContentLog.LOGGER.error("A protection effect in {} names '{}', which is not one of {}, skipping that entry", key, kind, ContentEnchantment.PROTECTIONS.keySet()); }
             }
             if (from.isEmpty()) { from.add("all"); }
-            amount = new double[]{(int) amount[0], (int) amount[1]};
+            fraction = Json.choiceIs(entry, "mode", "points", key, MODES, "fraction");
+            if (!fraction) { amount = new double[]{(int) amount[0], (int) amount[1]}; }
         }
         if (type.equals("apply_effect")) {
             potion = Json.getString(entry, "potion", "");
@@ -138,17 +159,54 @@ public final class ContentEnchantments {
             }
             duration = linear(entry, "duration", DEFAULT_DURATION, 0);
         }
+        if (type.equals("attract_items")) { radius = Json.ranged(entry, "radius", DEFAULT_RADIUS, 0.5D, MOST_RADIUS, key); }
+        if (!type.equals("protection") && entry.has("mode")) { ContentLog.LOGGER.error("An effect in {} sets mode, which only a protection effect reads, ignoring it", key); }
         return new EnchantmentEffectDef(type, Collections.unmodifiableList(from),
                 Json.choice(entry, "mob", "any", key, ContentEnchantment.MOBS.keySet()),
                 Json.choice(entry, "on", "attack", key, TRIGGERS),
                 potion, amount[0], amount[1], duration[0], duration[1],
-                MathHelper.clamp(Json.getInt(entry, "amplifier", 0), 0, MOST));
+                MathHelper.clamp(Json.getInt(entry, "amplifier", 0), 0, MOST),
+                Json.choice(entry, "when", DayPhase.ALWAYS, key, DayPhase.NAMES),
+                fraction, radius);
     }
 
     private static double[] linear(JsonObject json, String member, double base, double perLevel) {
         JsonObject object = Json.getJsonObject(json, member, new JsonObject());
         Json.unknownKeys(object, member, LINEAR_KEYS);
         return new double[]{Json.getFloat(object, "base", (float) base), Json.getFloat(object, "perLevel", (float) perLevel)};
+    }
+
+    @SubscribeEvent public static void onLivingHurt(LivingHurtEvent event) {
+        EntityLivingBase victim = event.getEntityLiving();
+        if (victim.world.isRemote) { return; }
+        DamageSource source = event.getSource();
+        Entity cause = source.getTrueSource();
+        float amount = event.getAmount();
+        if (cause instanceof EntityPlayer && source.getImmediateSource() == cause) {
+            for (Map.Entry<ContentEnchantment, Integer> held : wornEnchantments((EntityPlayer) cause).entrySet()) {
+                amount += held.getKey().calcDamageByCreature(held.getValue(), victim.getCreatureAttribute());
+                held.getKey().wornApply("attack", victim, held.getValue());
+            }
+        }
+        if (victim instanceof EntityPlayer) {
+            float points = 0.0F;
+            for (Map.Entry<ContentEnchantment, Integer> held : wornEnchantments((EntityPlayer) victim).entrySet()) {
+                points += held.getKey().calcModifierDamage(held.getValue(), source);
+                held.getKey().wornApply("hurt", cause, held.getValue());
+            }
+            if (points > 0 && !source.isDamageAbsolute()) { amount *= 1.0F - MathHelper.clamp(points, 0.0F, MAX_PROTECTION) / 25.0F; }
+        }
+        event.setAmount(amount);
+    }
+
+    private static Map<ContentEnchantment, Integer> wornEnchantments(EntityPlayer player) {
+        Map<ContentEnchantment, Integer> found = new LinkedHashMap<>();
+        for (ItemStack stack : Worn.baubles(player)) {
+            for (Map.Entry<Enchantment, Integer> held : EnchantmentHelper.getEnchantments(stack).entrySet()) {
+                if (held.getKey() instanceof ContentEnchantment && ((ContentEnchantment) held.getKey()).worn()) { found.merge((ContentEnchantment) held.getKey(), held.getValue(), Integer::sum); }
+            }
+        }
+        return found;
     }
 
     @SubscribeEvent public static void registerEnchantments(RegistryEvent.Register<Enchantment> event) {

@@ -66,12 +66,12 @@ public final class ContentWeatherCycle {
         stepThunder(world, kind == RuleSwitchDef.THUNDER ? THUNDER_STEP : -THUNDER_STEP, 1.0F);
     }
 
-    public static void hurry(World world, int steps) {
-        if (world.isRemote || steps == 1 || world.provider.getDimension() != 0 || !world.getGameRules().getBoolean("doWeatherCycle")) { return; }
+    public static void hurry(World world, int steps, int calm) {
+        if (world.isRemote || steps == 1 && calm == 1 || world.provider.getDimension() != 0 || !world.getGameRules().getBoolean("doWeatherCycle")) { return; }
         WorldInfo info = world.getWorldInfo();
         info.setCleanWeatherTime(shifted(info.getCleanWeatherTime(), steps));
         info.setRainTime(shifted(info.getRainTime(), steps));
-        info.setThunderTime(shifted(info.getThunderTime(), steps));
+        info.setThunderTime(shifted(info.getThunderTime(), info.isThundering() ? steps : calm));
     }
 
     private static int shifted(int time, int steps) {
@@ -79,7 +79,7 @@ public final class ContentWeatherCycle {
         return steps == 0 ? time + 1 : Math.max(1, time - (steps - 1));
     }
 
-    public void tick(World world, DimensionTraitsDef.Cycle cycle, int steps) {
+    public void tick(World world, DimensionTraitsDef.Cycle cycle, int steps, int calm) {
         if (world.isRemote) { return; }
         Random random = world.rand;
         if (!started) {
@@ -91,7 +91,7 @@ public final class ContentWeatherCycle {
             left = raining ? MathHelper.getInt(random,cycle.rainMin, cycle.rainMax) : MathHelper.getInt(random,cycle.clearMin, cycle.clearMax);
         }
         if (cycle.thunderMax <= 0) { thundering = false; }
-        else if ((thunderLeft -= steps) <= 0) {
+        else if ((thunderLeft -= thundering ? steps : calm) <= 0) {
             thundering = !thundering;
             thunderLeft = thundering ? MathHelper.getInt(random,cycle.thunderMin, cycle.thunderMax) : MathHelper.getInt(random,cycle.calmMin, cycle.calmMax);
         }

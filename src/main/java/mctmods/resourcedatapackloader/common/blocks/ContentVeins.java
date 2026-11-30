@@ -7,6 +7,7 @@ import mctmods.resourcedatapackloader.common.pack.loading.PackManager;
 import mctmods.resourcedatapackloader.common.pack.loading.parsers.ContentParser;
 import mctmods.resourcedatapackloader.common.stacks.ContentStacks;
 import mctmods.resourcedatapackloader.common.util.entity.Advancements;
+import mctmods.resourcedatapackloader.common.util.entity.Standing;
 import mctmods.resourcedatapackloader.common.util.worldgen.PackGeneration;
 import mctmods.resourcedatapackloader.core.util.ContentLog;
 import mctmods.resourcedatapackloader.core.util.json.Json;
@@ -29,6 +30,7 @@ import net.minecraft.util.ResourceLocation;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.MathHelper;
 import net.minecraft.world.World;
+import net.minecraftforge.common.util.FakePlayer;
 import net.minecraftforge.event.world.BlockEvent;
 import net.minecraftforge.fml.common.eventhandler.EventPriority;
 import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
@@ -36,7 +38,7 @@ import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
 public final class ContentVeins {
     private static final String TOOLS = "tools";
     private static final float EXHAUSTION_PER_POINT = 4.0F;
-    private static final List<String> VEIN_KEYS = Collections.unmodifiableList(Arrays.asList("requires", ContentParser.BLOCKS, TOOLS, "limit", "hunger", "advancement"));
+    private static final List<String> VEIN_KEYS = Collections.unmodifiableList(Arrays.asList("requires", ContentParser.BLOCKS, TOOLS, "limit", "hunger", "advancement", "team", "notTeam", "anyTeam", "tag", "objective", "scoreAtLeast", "scoreOf", "dietAtLeast", "dietCount"));
     private static final List<Rule> RULES = new ArrayList<>();
     private static final PackGeneration GENERATION = new PackGeneration();
     private static boolean veining;
@@ -51,13 +53,15 @@ public final class ContentVeins {
         final int limit;
         final float hunger;
         final String advancement;
+        final Standing standing;
 
-        Rule(BlockGroup group, List<ItemStack> tools, int limit, float hunger, String advancement) {
+        Rule(BlockGroup group, List<ItemStack> tools, int limit, float hunger, String advancement, Standing standing) {
             this.group = group;
             this.tools = tools;
             this.limit = limit;
             this.hunger = hunger;
             this.advancement = advancement;
+            this.standing = standing;
         }
 
         boolean holds(ItemStack held) {
@@ -84,19 +88,25 @@ public final class ContentVeins {
             ContentLog.LOGGER.error("Vein mining {} names no registered blocks or no registered tools, ignoring it", key);
             return;
         }
-        RULES.add(new Rule(group, tools, MathHelper.clamp(Json.getInt(json, "limit", 16), 1, 256), Math.max(0.0F, Json.getFloat(json, "hunger", 0.1F)), Json.getString(json, "advancement", "").trim()));
+        Standing standing = Standing.parse(json);
+        if (standing.halfScore()) {
+            ContentLog.LOGGER.error("Vein mining {} sets only one of objective and scoreAtLeast, so it leaves the score condition out", key);
+            standing = standing.withoutScore();
+        }
+        RULES.add(new Rule(group, tools, MathHelper.clamp(Json.getInt(json, "limit", 16), 1, 256), Math.max(0.0F, Json.getFloat(json, "hunger", 0.1F)), Json.getString(json, "advancement", "").trim(), standing));
     }
 
     @Nullable private static Rule ruleFor(EntityPlayerMP player, IBlockState state, ItemStack held) {
         for (Rule rule : RULES) {
             if (!rule.advancement.isEmpty() && !Advancements.has(player, rule.advancement)) { continue; }
+            if (!rule.standing.met(player)) { continue; }
             if (rule.group.contains(state) && rule.holds(held)) { return rule; }
         }
         return null;
     }
 
     @SubscribeEvent(priority = EventPriority.LOWEST) public static void onBreak(BlockEvent.BreakEvent event) {
-        if (veining || ContentColumns.clearing() || ContentCarry.probing() || event.getWorld().isRemote || !(event.getPlayer() instanceof EntityPlayerMP)) { return; }
+        if (veining || ContentColumns.clearing() || ContentCarry.probing() || event.getWorld().isRemote || !(event.getPlayer() instanceof EntityPlayerMP) || event.getPlayer() instanceof FakePlayer) { return; }
         EntityPlayerMP player = (EntityPlayerMP) event.getPlayer();
         if (player.isCreative() || player.isSpectator() || idle()) { return; }
         IBlockState state = event.getState();

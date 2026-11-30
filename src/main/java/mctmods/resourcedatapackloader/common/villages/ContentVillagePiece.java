@@ -1,11 +1,13 @@
 package mctmods.resourcedatapackloader.common.villages;
 
 import mctmods.resourcedatapackloader.common.blocks.ContentStates;
+import mctmods.resourcedatapackloader.common.entities.behavior.ContentEntityApply;
 import mctmods.resourcedatapackloader.common.entities.orders.ContentOrders;
 import mctmods.resourcedatapackloader.common.pack.definitions.villages.VillageDef;
 import mctmods.resourcedatapackloader.common.pack.definitions.worlds.StructureMapDef;
 import mctmods.resourcedatapackloader.common.respawn.RespawnInstance;
 import mctmods.resourcedatapackloader.common.respawn.RespawnRecorder;
+import mctmods.resourcedatapackloader.common.scripts.ScriptEventHandlers;
 import mctmods.resourcedatapackloader.common.util.entity.Spawns;
 import mctmods.resourcedatapackloader.common.util.loot.StructureLoot;
 import mctmods.resourcedatapackloader.common.util.world.BlockFlags;
@@ -23,6 +25,7 @@ import net.minecraft.block.BlockCrops;
 import net.minecraft.block.BlockStandingSign;
 import net.minecraft.block.state.IBlockState;
 import net.minecraft.entity.Entity;
+import net.minecraft.entity.passive.EntityVillager;
 import net.minecraft.init.Blocks;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.tileentity.TileEntity;
@@ -61,6 +64,8 @@ public class ContentVillagePiece extends GroundedVillagePiece {
 
     public int type() { return structureType; }
 
+    public boolean isPlot(String name) { return plot.equals(name); }
+
     @Override protected void writeStructureToNBT(@Nonnull NBTTagCompound tag) {
         super.writeStructureToNBT(tag);
         tag.setString("rdpl_plot", plot);
@@ -75,6 +80,7 @@ public class ContentVillagePiece extends GroundedVillagePiece {
         VillageDef def = ContentVillages.byName(plot);
         if (def == null) { return true; }
         if (!settle(world, box, 0)) { return true; }
+        if (box.intersectsWith(boundingBox.minX, boundingBox.minZ, boundingBox.minX, boundingBox.minZ)) { ScriptEventHandlers.structurePlaced(world, plot, new BlockPos(boundingBox.minX, boundingBox.minY, boundingBox.minZ)); }
         if (def.isTemplate()) { template(world, def, box); }
         else { farm(world, random, def, box); }
         if (def.villagers > 0) { residents(world, def, box); }
@@ -104,11 +110,12 @@ public class ContentVillagePiece extends GroundedVillagePiece {
     }
 
     private void residents(World world, VillageDef def, StructureBoundingBox box) {
-        if (def.villagerEntity.isEmpty()) {
+        boolean trained = !def.profession.isEmpty() || def.career > 0;
+        if (def.villagerEntity.isEmpty() && !trained) {
             spawnVillagers(world, box, def.villagerX, def.villagerY, def.villagerZ, def.villagers);
             return;
         }
-        ResourceLocation name = new ResourceLocation(def.villagerEntity);
+        ResourceLocation name = new ResourceLocation(def.villagerEntity.isEmpty() ? "minecraft:villager" : def.villagerEntity);
         for (int index = 0; index < def.villagers; index++) {
             int x = getXWithOffset(def.villagerX + index, def.villagerZ);
             int y = getYWithOffset(def.villagerY);
@@ -118,6 +125,13 @@ public class ContentVillagePiece extends GroundedVillagePiece {
             if (made == null) {
                 ContentLog.LOGGER.error("Village plot {} wants {} to live in it, which nothing registers", def.registryName, name);
                 return;
+            }
+            if (trained && made instanceof EntityVillager) {
+                EntityVillager villager = (EntityVillager) made;
+                villager.careerId = 0;
+                villager.careerLevel = 0;
+                villager.buyingList = null;
+                ContentEntityApply.profession(villager, def.profession, def.career, "Village plot " + def.registryName);
             }
             world.spawnEntity(made);
         }

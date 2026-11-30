@@ -2,11 +2,13 @@ package mctmods.resourcedatapackloader.common.worldgen.structure.dungeon;
 
 import mctmods.resourcedatapackloader.common.pack.definitions.worlds.DungeonDef;
 import mctmods.resourcedatapackloader.common.pack.loading.PackManager;
+import mctmods.resourcedatapackloader.common.util.worldgen.PackGeneration;
 import mctmods.resourcedatapackloader.common.pack.loading.parsers.ContentParserDungeons;
 import mctmods.resourcedatapackloader.common.util.worldgen.GenHeights;
 import mctmods.resourcedatapackloader.common.worldgen.structure.dungeon.plan.DungeonPlanner;
 import mctmods.resourcedatapackloader.common.worldgen.structure.dungeon.plan.PlanRecords;
 import mctmods.resourcedatapackloader.common.worldgen.structure.dungeon.write.DungeonWriter;
+import mctmods.resourcedatapackloader.common.worldgen.structure.map.ContentStructureMaps;
 import mctmods.resourcedatapackloader.core.integration.CompatHandler;
 import mctmods.resourcedatapackloader.core.util.ContentLog;
 import mctmods.resourcedatapackloader.core.util.json.Json;
@@ -31,13 +33,13 @@ public final class ContentDungeons {
     private static final int WINDOW_OFFSET = 8;
     private static final int LOCATE_PLANS = 16;
     private static final Map<String, DungeonDef> DEFS = new TreeMap<>();
-    private static boolean loaded = false;
+    private static final PackGeneration GENERATION = new PackGeneration();
 
     private ContentDungeons() {}
 
     public static void load() {
-        if (loaded) { return; }
-        loaded = true;
+        if (!GENERATION.stale()) { return; }
+        DEFS.clear();
         ContentDungeonThemes.load();
         Json.eachFile(PackManager.DUNGEONS, "dungeon", (key, contents) -> {
             DungeonDef def = ContentParserDungeons.dungeon(key, contents);
@@ -52,7 +54,26 @@ public final class ContentDungeons {
 
     @Nullable public static DungeonDef byName(String id) { return id == null || id.isEmpty() ? null : DEFS.get(new ResourceLocation(id).toString()); }
 
-    public static void place(World world, int chunkX, int chunkZ) {
+    public static void place(World world, int chunkX, int chunkZ) { place(world, chunkX, chunkZ, null); }
+
+    public static List<DungeonDef> retrogenDefs() {
+        List<DungeonDef> wanted = new ArrayList<>();
+        for (DungeonDef def : DEFS.values()) {
+            if (def.retrogen) { wanted.add(def); }
+        }
+        return wanted;
+    }
+
+    public static void retrogen(World world, int chunkX, int chunkZ, DungeonDef def) {
+        StructureBoundingBox chunk = new StructureBoundingBox(chunkX * 16, 0, chunkZ * 16, chunkX * 16 + 15, 0, chunkZ * 16 + 15);
+        if (ContentStructureMaps.claimsByMaps(world, chunk, box -> box.intersectsWith(chunk))) {
+            ContentLog.LOGGER.debug("Chunk {}, {} is claimed by a structure map, so dungeon {} is not retrofitted there", chunkX, chunkZ, def.key);
+            return;
+        }
+        place(world, chunkX, chunkZ, def);
+    }
+
+    private static void place(World world, int chunkX, int chunkZ, @Nullable DungeonDef only) {
         if (DEFS.isEmpty() || !(world instanceof WorldServer) || forDimension(world.provider.getDimension()).isEmpty()) { return; }
         int floor = GenHeights.floor(world, 0);
         int ceiling = GenHeights.ceiling(world, CompatHandler.VANILLA_HEIGHT) - 1;
@@ -60,7 +81,7 @@ public final class ContentDungeons {
         int baseZ = chunkZ * 16 + WINDOW_OFFSET;
         StructureBoundingBox window = new StructureBoundingBox(baseX, floor, baseZ, baseX + 15, ceiling, baseZ + 15);
         for (DungeonSites.Site site : DungeonSites.sitesTouching(world, window)) {
-            DungeonWriter.write(world, site, window, floor, ceiling);
+            if (only == null || site.def == only) { DungeonWriter.write(world, site, window, floor, ceiling); }
         }
     }
 

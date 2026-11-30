@@ -1,11 +1,14 @@
 package mctmods.resourcedatapackloader.common.board;
 
+import mctmods.resourcedatapackloader.common.cards.CardEvents;
+import mctmods.resourcedatapackloader.common.cards.CardRule;
 import mctmods.resourcedatapackloader.common.pack.definitions.games.ScoreDef;
 import mctmods.resourcedatapackloader.common.pack.definitions.games.TeamDef;
 import mctmods.resourcedatapackloader.common.pack.definitions.games.TurnsDef;
 import mctmods.resourcedatapackloader.common.scoring.ContentScoring;
 import mctmods.resourcedatapackloader.common.scoring.ContentScoringTie;
 import mctmods.resourcedatapackloader.common.scoring.ContentTeams;
+import mctmods.resourcedatapackloader.common.scoring.ScoringState;
 import mctmods.resourcedatapackloader.common.util.TellThrottle;
 import mctmods.resourcedatapackloader.common.util.messages.Says;
 import mctmods.resourcedatapackloader.core.util.ContentLog;
@@ -27,6 +30,7 @@ import net.minecraft.entity.EntityList;
 import net.minecraft.entity.EntityLiving;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.entity.player.EntityPlayerMP;
+import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.scoreboard.Score;
 import net.minecraft.scoreboard.ScoreObjective;
 import net.minecraft.scoreboard.Scoreboard;
@@ -52,6 +56,15 @@ public final class ContentTurns {
     private static int at;
     private static int cycle;
     private static int gap;
+    private static final String KEY_CURRENT = "current";
+    private static final String KEY_AT = "at";
+    private static final String KEY_CYCLE = "cycle";
+    private static final String KEY_ORDER = "order";
+    private static final String KEY_SEEN = "seen";
+    private static final String KEY_WINNER = "lastWinner";
+    private static final String KEY_ENDED = "ended";
+    private static final String KEY_ASIDE = "aside";
+    private static final String KEY_LEFT = "left";
 
     private ContentTurns() {}
 
@@ -117,7 +130,7 @@ public final class ContentTurns {
             }
             String next = ORDER.get(at++);
             if (groups.containsKey(next)) {
-                begin(server, turns, next);
+                begin(server, turns, next, groups.get(next));
                 return;
             }
             ContentLog.LOGGER.info("{} has nobody left in play, so its turn is skipped", next);
@@ -135,15 +148,18 @@ public final class ContentTurns {
         ContentLog.LOGGER.info("Cycle {} of turns in {} goes {}", cycle + 1, def.name, ORDER);
     }
 
-    private static void begin(MinecraftServer server, TurnsDef turns, String group) {
+    private static void begin(MinecraftServer server, TurnsDef turns, String group, List<Entity> members) {
         current = group;
         CLOCK.start(turns.seconds);
         ContentLog.LOGGER.info("{} takes its turn for {} second(s)", group, turns.seconds);
         tellAll(server, "turn", "group", shown(group), "seconds", turns.seconds);
+        CardEvents.turned(CardRule.TURN_START, group, turns.starts, members);
     }
 
     private static void endTurn(MinecraftServer server, ScoreDef def, TurnsDef turns, Map<String, List<Entity>> groups) {
+        String over = current;
         current = null;
+        if (over != null) { CardEvents.turned(CardRule.TURN_END, over, turns.ends, groups.getOrDefault(over, Collections.emptyList())); }
         CLOCK.stop();
         gap = turns.gapSeconds;
         if (gap == 0) { advance(server, def, turns, groups); }
@@ -214,6 +230,50 @@ public final class ContentTurns {
         if (server != null) { stop(server); }
     }
 
+    public static NBTTagCompound save() {
+        NBTTagCompound tag = new NBTTagCompound();
+        if (current != null) { tag.setString(KEY_CURRENT, current); }
+        if (lastWinner != null) { tag.setString(KEY_WINNER, lastWinner); }
+        tag.setInteger(KEY_AT, at);
+        tag.setInteger(KEY_CYCLE, cycle);
+        tag.setBoolean(KEY_ENDED, ended);
+        tag.setInteger(KEY_LEFT, CLOCK.left());
+        tag.setTag(KEY_ORDER, ScoringState.strings(ORDER));
+        tag.setTag(KEY_SEEN, ScoringState.strings(SEEN));
+        tag.setTag(KEY_ASIDE, ScoringState.modes(ASIDE));
+        return tag;
+    }
+
+    public static void load(NBTTagCompound tag) {
+        ORDER.clear();
+        SEEN.clear();
+        ASIDE.clear();
+        HELD.clear();
+        ScoringState.readStrings(tag, KEY_ORDER, ORDER);
+        ScoringState.readStrings(tag, KEY_SEEN, SEEN);
+        ScoringState.readModes(tag.getCompoundTag(KEY_ASIDE), ASIDE);
+        at = tag.getInteger(KEY_AT);
+        cycle = tag.getInteger(KEY_CYCLE);
+        ended = tag.getBoolean(KEY_ENDED);
+        lastWinner = tag.hasKey(KEY_WINNER) ? tag.getString(KEY_WINNER) : null;
+        current = tag.hasKey(KEY_CURRENT) ? tag.getString(KEY_CURRENT) : null;
+        gap = 0;
+        playing = null;
+        ScoreDef def = turnsDef();
+        if (current != null && def != null && def.turns != null) { CLOCK.start(tag.getInteger(KEY_LEFT) > 0 ? tag.getInteger(KEY_LEFT) : def.turns.seconds); }
+        else {
+            current = null;
+            CLOCK.stop();
+        }
+    }
+
+    public static void rehold(EntityPlayerMP player) {
+        if (!ASIDE.containsKey(player.getName())) { return; }
+        ScoreDef def = turnsDef();
+        if (def == null || def.turns == null || ended) { back(player); }
+        else { player.setGameType(GameType.parseGameTypeWithDefault(def.turns.held, GameType.ADVENTURE)); }
+    }
+
     @Nullable public static String pass(MinecraftServer server, ICommandSender sender) {
         ScoreDef def = playing;
         TurnsDef turns = def == null ? null : def.turns;
@@ -248,6 +308,7 @@ public final class ContentTurns {
         WorldServer overworld = server.getWorld(0);
         for (EntityPlayerMP player : server.getPlayerList().getPlayers()) {
             if (ContentScoring.OUT.containsKey(player.getName()) || player.isSpectator() && !ASIDE.containsKey(player.getName())) { continue; }
+            if (turns.skipDead && (player.isDead || player.getHealth() <= 0.0F)) { continue; }
             String group = groupOf(turns, overworld, player);
             if (group != null) { groups.computeIfAbsent(group, none -> new ArrayList<>()).add(player); }
         }
@@ -286,7 +347,7 @@ public final class ContentTurns {
         return objective == null || !board.entityHasObjective(group, objective) ? 0 : board.getOrCreateScore(group, objective).getScorePoints();
     }
 
-    @Nullable private static String leader(MinecraftServer server, ScoreDef def) {
+    @Nullable public static String leader(MinecraftServer server, ScoreDef def) {
         Scoreboard board = ContentTeams.board(server);
         ScoreObjective objective = board.getObjective(def.name);
         if (objective == null) { return null; }

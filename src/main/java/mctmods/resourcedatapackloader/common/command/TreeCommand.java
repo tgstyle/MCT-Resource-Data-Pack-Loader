@@ -11,6 +11,7 @@ import mctmods.resourcedatapackloader.common.worldgen.feature.tree.TreeShape;
 import mctmods.resourcedatapackloader.core.util.text.Lang;
 import mctmods.resourcedatapackloader.core.util.text.Placeholders;
 
+import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
 import java.util.Locale;
@@ -95,6 +96,7 @@ final class TreeCommand {
 
     static List<String> complete(String[] args, @Nullable BlockPos target) {
         if (args.length >= 2 && args.length <= 4) { return CommandBase.getTabCompletionCoordinate(args, 1, target); }
-        return args.length == 5 ? CommandBase.getListOfStringsMatchingLastWord(args, Collections.singletonList("grow")) : Collections.emptyList();
+        if (args.length == 5) { return CommandBase.getListOfStringsMatchingLastWord(args, Collections.singletonList("grow")); }
+        return args.length == 6 && "grow".equals(args[4]) ? CommandBase.getListOfStringsMatchingLastWord(args, Arrays.asList("1", "16", String.valueOf(MOST))) : Collections.emptyList();
     }
 }

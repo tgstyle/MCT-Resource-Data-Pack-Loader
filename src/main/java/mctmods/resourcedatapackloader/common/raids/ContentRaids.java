@@ -9,6 +9,7 @@ import mctmods.resourcedatapackloader.common.pack.definitions.villages.BaseDef;
 import mctmods.resourcedatapackloader.common.pack.definitions.villages.RaidDef;
 import mctmods.resourcedatapackloader.common.pack.loading.ContentRegistry;
 import mctmods.resourcedatapackloader.common.pack.loading.PackManager;
+import mctmods.resourcedatapackloader.common.util.worldgen.PackGeneration;
 import mctmods.resourcedatapackloader.common.pack.loading.parsers.ContentParserGames;
 import mctmods.resourcedatapackloader.common.raids.base.BaseLedger;
 import mctmods.resourcedatapackloader.common.raids.base.BaseSignals;
@@ -64,11 +65,13 @@ public final class ContentRaids {
     private static final String HEARD_BELL = "rdplHeardBell";
     private static final Set<Block> BELLS = new HashSet<>();
     private static final Map<ResourceLocation, RaidDef> DEFS = new LinkedHashMap<>();
+    private static final PackGeneration GENERATION = new PackGeneration();
     private static boolean belled;
 
     private ContentRaids() {}
 
     public static boolean load() {
+        if (!GENERATION.stale()) { return !DEFS.isEmpty() || belled; }
         DEFS.clear();
         BELLS.clear();
         Json.eachFile(PackManager.RAIDS, "raid file", (key, contents) -> {
@@ -128,7 +131,7 @@ public final class ContentRaids {
     public static void ring(WorldServer world, BlockPos bell) {
         Block block = world.getBlockState(bell).getBlock();
         if (block instanceof ContentBellBlock) {
-            ((ContentBellBlock) block).ring(world, bell, null);
+            ((ContentBellBlock) block).ring(world, bell, null, null);
             return;
         }
         world.playSound(null, bell, SoundEvents.BLOCK_NOTE_BELL, SoundCategory.BLOCKS, 2.0F, 1.0F);
