@@ -3,10 +3,12 @@ package mctmods.resourcedatapackloader.common.gui;
 import mctmods.resourcedatapackloader.common.blocks.container.logic.TileEntityPackContainer;
 import mctmods.resourcedatapackloader.common.pack.definitions.containers.ContainerDef;
 
+import java.util.AbstractList;
 import java.util.UUID;
 import javax.annotation.Nonnull;
 import javax.annotation.Nullable;
 import net.minecraft.entity.player.EntityPlayer;
+import net.minecraft.inventory.IInventory;
 import net.minecraft.item.ItemStack;
 import net.minecraft.util.NonNullList;
 import net.minecraft.util.text.ITextComponent;
@@ -15,6 +17,7 @@ import net.minecraft.world.World;
 public class EnderInventory extends StackListInventory {
     public static final int STORE = ContainerDef.MOST_ROWS * ContainerDef.MOST_COLUMNS;
     @Nullable private final EnderStore store;
+    @Nullable private final IInventory chest;
     private final UUID owner;
     private final int rows;
     private final int columns;
@@ -27,8 +30,13 @@ public class EnderInventory extends StackListInventory {
     }
 
     private EnderInventory(World world, @Nullable EnderStore store, UUID owner, int rows, int columns, ITextComponent title, boolean custom, @Nullable TileEntityPackContainer at, @Nullable ContainerDef def) {
-        super(store == null ? NonNullList.withSize(STORE, ItemStack.EMPTY) : store.swept(owner, world), def);
-        this.store = store;
+        this(store, vanilla(world, owner, def), owner, rows, columns, title, custom, at, def, world);
+    }
+
+    private EnderInventory(@Nullable EnderStore store, @Nullable IInventory chest, UUID owner, int rows, int columns, ITextComponent title, boolean custom, @Nullable TileEntityPackContainer at, @Nullable ContainerDef def, World world) {
+        super(chest != null ? over(chest) : store == null ? NonNullList.withSize(STORE, ItemStack.EMPTY) : store.swept(owner, world), def);
+        this.store = chest == null ? store : null;
+        this.chest = chest;
         this.owner = owner;
         this.rows = Math.max(1, rows);
         this.columns = Math.max(1, columns);
@@ -45,7 +53,29 @@ public class EnderInventory extends StackListInventory {
 
     @Override public int getSizeInventory() { return Math.min(STORE, rows * columns); }
 
-    @Override public void markDirty() { if (store != null) { store.changed(owner); } }
+    @Nullable private static IInventory vanilla(World world, UUID owner, @Nullable ContainerDef def) {
+        EntityPlayer player = world.isRemote || def == null || !def.carry.enderChest ? null : world.getPlayerEntityByUUID(owner);
+        return player == null ? null : player.getInventoryEnderChest();
+    }
+
+    private static NonNullList<ItemStack> over(IInventory chest) {
+        return new NonNullList<ItemStack>(new AbstractList<ItemStack>() {
+            @Override public ItemStack get(int slot) { return chest.getStackInSlot(slot); }
+
+            @Override public ItemStack set(int slot, ItemStack stack) {
+                ItemStack before = chest.getStackInSlot(slot);
+                chest.setInventorySlotContents(slot, stack);
+                return before;
+            }
+
+            @Override public int size() { return chest.getSizeInventory(); }
+        }, ItemStack.EMPTY) {};
+    }
+
+    @Override public void markDirty() {
+        if (store != null) { store.changed(owner); }
+        if (chest != null) { chest.markDirty(); }
+    }
 
     @Override public boolean isUsableByPlayer(@Nonnull EntityPlayer player) { return at == null || at.isUsableByPlayer(player); }
 

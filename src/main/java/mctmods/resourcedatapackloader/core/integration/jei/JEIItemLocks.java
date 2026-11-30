@@ -41,6 +41,7 @@ import net.minecraft.util.ResourceLocation;
     @Override public void register(@Nonnull IModRegistry registry) {
         ingredients = registry.getIngredientRegistry();
         blacklist = registry.getJeiHelpers().getIngredientBlacklist();
+        JEITransferRecipe.register(registry);
         registry.addRecipes(JEIAnvilWork.all(), JEIAnvilCategory.UID);
         registry.addRecipeCatalyst(JEIAnvilCategory.catalyst(), JEIAnvilCategory.UID);
     }

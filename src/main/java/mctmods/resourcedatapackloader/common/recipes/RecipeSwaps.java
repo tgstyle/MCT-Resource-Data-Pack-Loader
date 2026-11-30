@@ -123,6 +123,7 @@ public final class RecipeSwaps {
             else { include(kept, member.copy()); }
         }
         if (!hit) { return null; }
+        if (entry.special()) { return entry.ingredient(kept.toArray(new ItemStack[0])); }
         include(kept, entry.result(1));
         return Ingredient.fromStacks(kept.toArray(new ItemStack[0]));
     }
@@ -134,14 +135,18 @@ public final class RecipeSwaps {
         stacks.add(stack);
     }
 
-    private static void simple(IRecipe recipe, NonNullList<Ingredient> list) {
+    private static IRecipe bare(IRecipe recipe) { return recipe instanceof TransferRecipe ? ((TransferRecipe) recipe).bare() : recipe; }
+
+    private static void simple(IRecipe held, NonNullList<Ingredient> list) {
+        IRecipe recipe = bare(held);
         boolean simple = true;
         for (Ingredient ingredient : list) { simple &= ingredient.isSimple(); }
         if (recipe instanceof ShapelessRecipes) { ((ShapelessRecipes) recipe).isSimple = simple; }
         else if (recipe instanceof ShapelessOreRecipe) { ((ShapelessOreRecipe) recipe).isSimple = simple; }
     }
 
-    private static boolean result(SwapEntry entry, IRecipe recipe) {
+    private static boolean result(SwapEntry entry, IRecipe held) {
+        IRecipe recipe = bare(held);
         ItemStack made = entry.result(recipe.getRecipeOutput().getCount());
         if (recipe instanceof ShapedRecipes) { ((ShapedRecipes) recipe).recipeOutput = made; }
         else if (recipe instanceof ShapelessRecipes) { ((ShapelessRecipes) recipe).recipeOutput = made; }
@@ -149,7 +154,7 @@ public final class RecipeSwaps {
         else if (recipe instanceof ShapelessOreRecipe) { ((ShapelessOreRecipe) recipe).output = made; }
         else { return false; }
         results++;
-        TOUCHED.add(recipe);
+        TOUCHED.add(held);
         return true;
     }
 }

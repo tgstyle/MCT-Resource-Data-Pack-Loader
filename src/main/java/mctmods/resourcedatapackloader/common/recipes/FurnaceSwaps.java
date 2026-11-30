@@ -33,7 +33,7 @@ public final class FurnaceSwaps {
         for (ItemStack input : new ArrayList<>(smelting.keySet())) {
             ItemStack result = smelting.get(input);
             if (result == null) { continue; }
-            boolean inputMatch = entry.matches(input) && !smelts(furnace, entry, input);
+            boolean inputMatch = entry.matches(input) && !entry.special() && !smelts(furnace, entry, input);
             boolean resultMatch = entry.output() && entry.matches(result);
             if (!inputMatch && !resultMatch) { continue; }
             ItemStack newInput = inputMatch ? entry.result(1) : input;

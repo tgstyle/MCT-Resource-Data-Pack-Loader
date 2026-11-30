@@ -6,8 +6,12 @@ public final class ContainerCarryDef {
     public final String placesAs;
     public final boolean rename;
     public final boolean wornModel;
+    public final boolean enderChest;
 
-    public ContainerCarryDef(String washesTo, String placesAs, boolean rename, boolean wornModel) {
+    public ContainerCarryDef(String washesTo, String placesAs, boolean rename, boolean wornModel) { this(washesTo, placesAs, rename, wornModel, false); }
+
+    public ContainerCarryDef(String washesTo, String placesAs, boolean rename, boolean wornModel, boolean enderChest) {
+        this.enderChest = enderChest;
         this.washesTo = washesTo;
         this.placesAs = placesAs;
         this.rename = rename;

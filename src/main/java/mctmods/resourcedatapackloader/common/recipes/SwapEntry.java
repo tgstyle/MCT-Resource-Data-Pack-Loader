@@ -16,6 +16,8 @@ import java.util.Collections;
 import java.util.List;
 import javax.annotation.Nullable;
 import net.minecraft.item.ItemStack;
+import net.minecraft.item.crafting.IRecipe;
+import net.minecraft.item.crafting.Ingredient;
 import net.minecraft.util.ResourceLocation;
 import net.minecraftforge.fml.common.registry.ForgeRegistries;
 import net.minecraftforge.oredict.OreDictionary;
@@ -23,19 +25,22 @@ import net.minecraftforge.oredict.OreDictionary;
 final class SwapEntry {
     public static final String KEY = "swaps";
     static final List<String> FILE_KEYS = Collections.unmodifiableList(Arrays.asList("requires", "swaps", "remainder", "transfer", "recipes", "template", "edit", "scriptFile", "script"));
-    private static final List<String> SWAP_KEYS = Collections.unmodifiableList(Arrays.asList("from", "to", "output", "recipes", "types", "paths"));
+    private static final List<String> SWAP_KEYS = Collections.unmodifiableList(Arrays.asList("from", "to", "output", "recipes", "except", "types", "paths"));
     private static final List<String> FROM_KEYS = Collections.unmodifiableList(Arrays.asList("names", "namespaces", "oreDict"));
     private static final List<String> SCOPE_KEYS = Collections.unmodifiableList(Arrays.asList("names", "namespaces", "outputs", "regex", "inputs"));
     private static final PackGeneration GENERATION = new PackGeneration();
     private static final List<SwapEntry> ALL = new ArrayList<>();
     private final ItemSelection from = new ItemSelection("Recipe swap", "replaces");
     private final RecipeSelector scope = new RecipeSelector();
+    private final RecipeSelector except = new RecipeSelector();
     private final ItemStack to;
+    @Nullable private final String ore;
     private final boolean output;
     private final boolean scoped;
 
-    private SwapEntry(ItemStack to, boolean output, boolean scoped) {
+    private SwapEntry(ItemStack to, @Nullable String ore, boolean output, boolean scoped) {
         this.to = to;
+        this.ore = ore;
         this.output = output;
         this.scoped = scoped;
     }
@@ -54,9 +59,20 @@ final class SwapEntry {
 
     boolean scoped() { return scoped; }
 
-    boolean inScope(ResourceLocation key) { return !scoped || scope.matches(key, ForgeRegistries.RECIPES.getValue(key)); }
+    boolean special() { return ore != null || to.hasTagCompound(); }
 
-    ItemStack result(int count) { return new ItemStack(to.getItem(), count, to.getMetadata()); }
+    boolean inScope(ResourceLocation key) {
+        IRecipe recipe = ForgeRegistries.RECIPES.getValue(key);
+        return (!scoped || scope.matches(key, recipe)) && !except.matches(key, recipe);
+    }
+
+    Ingredient ingredient(ItemStack[] kept) { return new SwapIngredient(kept, to, ore); }
+
+    ItemStack result(int count) {
+        ItemStack made = to.copy();
+        made.setCount(count);
+        return made;
+    }
 
     private static void readFile(ResourceLocation key, JsonObject json) {
         if (!ContentRegistry.available(json, key)) { return; }
@@ -92,12 +108,12 @@ final class SwapEntry {
         unsupported("A swap in", key, json, "types", "paths");
         String target = Json.getString(json, "to", "");
         String tag = ItemSelection.oreName(target);
-        if (tag != null) {
-            ContentLog.LOGGER.error("A swap in {} swaps to the tag {}, which 1.12.2 does not do, skipping it", key, tag);
+        if (tag != null && OreDictionary.getOres(tag, false).isEmpty()) {
+            ContentLog.LOGGER.error("A swap in {} swaps to the ore dictionary name {}, which holds no item, skipping it", key, tag);
             return null;
         }
-        ItemStack to = ContentStacks.parse(key, target, 1);
-        if (to.isEmpty()) {
+        ItemStack to = tag == null ? ContentStacks.parse(key, target, 1) : ItemStack.EMPTY;
+        if (tag == null && to.isEmpty()) {
             ContentLog.LOGGER.error("A swap in {} needs a valid to item, skipping it", key);
             return null;
         }
@@ -109,8 +125,14 @@ final class SwapEntry {
             ContentLog.LOGGER.error("The recipes of a swap in {} is not an object, skipping it", key);
             return null;
         }
+        if (json.has("except") && !json.get("except").isJsonObject()) {
+            ContentLog.LOGGER.error("The except of a swap in {} is not an object, skipping it", key);
+            return null;
+        }
         boolean scoped = json.has("recipes");
-        SwapEntry entry = new SwapEntry(to, Json.getBoolean(json, "output", false), scoped);
+        boolean output = Json.getBoolean(json, "output", false);
+        if (output && tag != null) { ContentLog.LOGGER.error("A swap in {} cannot make the ore dictionary name {} a result, ignoring its output", key, tag); }
+        SwapEntry entry = new SwapEntry(to, tag, output && tag == null, scoped);
         entry.from.read(json.getAsJsonObject("from"), key);
         if (entry.from.unnamed()) {
             ContentLog.LOGGER.error("The from of a swap in {} names nothing, skipping it", key);
@@ -123,6 +145,10 @@ final class SwapEntry {
             return null;
         }
         if (scoped) { entry.readScope(key, json.getAsJsonObject("recipes")); }
+        if (json.has("except")) {
+            Json.unknownKeys(json.getAsJsonObject("except"), "except", SCOPE_KEYS);
+            entry.except.read(key, json.getAsJsonObject("except"));
+        }
         return entry;
     }
 

@@ -24,7 +24,7 @@ import net.minecraft.util.ResourceLocation;
 import net.minecraft.util.math.MathHelper;
 
 public final class ContentParserContainers {
-    private static final List<String> CONTAINER_KEYS = Collections.unmodifiableList(Arrays.asList("rows", "columns", "guiTexture", "guiWidth", "guiHeight", "chestModel", "shulkerModel", "ender", "lootTable", "keepContents", "enderAutomation", "bauble", "contentsLine", "uses", "wornOut", "blacklist", "washesTo", "placesAs", "rename", "wornModel", "facing"));
+    private static final List<String> CONTAINER_KEYS = Collections.unmodifiableList(Arrays.asList("rows", "columns", "guiTexture", "guiWidth", "guiHeight", "chestModel", "shulkerModel", "ender", "lootTable", "keepContents", "enderAutomation", "bauble", "contentsLine", "uses", "wornOut", "blacklist", "washesTo", "placesAs", "rename", "wornModel", "facing", "enderChest"));
     private static final List<String> UPGRADE_KEYS = Collections.unmodifiableList(Arrays.asList("paths", "unopenedLoot", "consume"));
     private static final List<String> PATH_KEYS = Collections.unmodifiableList(Arrays.asList("fromBlock", "toBlock", "fromItem", "toItem", "contents", "linked", "fewerSlots", "strict", "state", "advancement", "gate"));
     private static final List<String> ATTRIBUTE_KEYS = Collections.unmodifiableList(Arrays.asList("attribute", "operation", "amount"));
@@ -105,10 +105,13 @@ public final class ContentParserContainers {
         if (ender && (!loot.isEmpty() || keep)) { ContentLog.LOGGER.error("The container on {} sets ender, which opens each player's own store, so its lootTable and keepContents are ignored", key); }
         boolean automation = Json.getBoolean(held, "enderAutomation", false);
         if (automation && !ender) { ContentLog.LOGGER.error("The container on {} sets enderAutomation without ender, so it is ignored", key); }
+        boolean vanillaAsked = Json.getBoolean(held, "enderChest", false);
+        boolean vanilla = vanillaAsked && ender && !automation && rows * columns <= 27;
+        if (vanillaAsked && !vanilla) { ContentLog.LOGGER.error("The container on {} sets enderChest, which needs ender, at most 27 slots and no enderAutomation, so it is ignored", key); }
         int uses = Math.max(0, Json.getInt(held, "uses", 0));
         boolean breaks = Json.choiceIs(held, "wornOut", "keep", "Container " + key, WORN_OUT, "break");
         List<String> deny = Json.strings(held, "blacklist");
-        ContainerCarryDef carry = new ContainerCarryDef(Json.getString(held, "washesTo", "").trim(), Json.getString(held, "placesAs", "").trim(), Json.getBoolean(held, "rename", false), Json.getBoolean(held, "wornModel", false));
+        ContainerCarryDef carry = new ContainerCarryDef(Json.getString(held, "washesTo", "").trim(), Json.getString(held, "placesAs", "").trim(), Json.getBoolean(held, "rename", false), Json.getBoolean(held, "wornModel", false), vanilla);
         boolean facing = Json.getBoolean(held, "facing", false);
         if (facing && (chest || shulker)) { ContentLog.LOGGER.error("The container on {} sets facing with chestModel or shulkerModel, which turn by themselves, so it is ignored", key); }
         return new ContainerDef(rows, columns, ender ? "" : loot, chest, shulker, sheet, texture, wide, tall, keep && !ender, ender, ender && automation, Json.getBoolean(held, "contentsLine", false), uses, breaks, deny.isEmpty() ? null : deny, key, carry, facing && !chest && !shulker);

@@ -10,7 +10,7 @@ import net.minecraft.util.NonNullList;
 import net.minecraft.world.World;
 import net.minecraftforge.registries.IForgeRegistryEntry;
 
-final class TransferRecipe extends IForgeRegistryEntry.Impl<IRecipe> implements IRecipe {
+public final class TransferRecipe extends IForgeRegistryEntry.Impl<IRecipe> implements IRecipe {
     private final IRecipe inner;
     private final List<RecipeTransfer.Transfer> transfers;
 
@@ -18,6 +18,8 @@ final class TransferRecipe extends IForgeRegistryEntry.Impl<IRecipe> implements 
         this.inner = inner;
         this.transfers = transfers;
     }
+
+    public IRecipe bare() { return inner; }
 
     @Override public boolean matches(@Nonnull InventoryCrafting inv, @Nonnull World world) { return inner.matches(inv, world); }
 
