@@ -58,6 +58,7 @@ public final class ContentDimensions {
         if (loaded) { return; }
         loaded = true;
         parse();
+        ContentEnvironments.settle();
         if (!Config.loads(Config.content.dimensions)) { return; }
         for (Map.Entry<ResourceLocation, DimensionDef> entry : DEFS.entrySet()) {
             DimensionDef def = entry.getValue();

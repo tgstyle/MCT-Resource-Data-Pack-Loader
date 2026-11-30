@@ -87,11 +87,17 @@ public final class ContentEnvironments {
     private static final Map<DimensionDef, TradeSwitchDef> TRADELINES = new IdentityHashMap<>();
     private static final Map<DimensionDef, RuleSwitchDef> RULESETS = new IdentityHashMap<>();
     private static final Map<DimensionDef, RaidSwitchDef> RAIDLINES = new IdentityHashMap<>();
+    private static final List<Runnable> LATER = new ArrayList<>();
     private static final Map<Integer, List<String>> ACTIVE = new ConcurrentHashMap<>();
     @Nullable private static Biome viewed;
     @Nullable private static DimensionDef shown;
 
     private ContentEnvironments() {}
+
+    static void settle() {
+        LATER.forEach(Runnable::run);
+        LATER.clear();
+    }
 
     static void parse(ResourceLocation key, String contents, DimensionDef base) {
         JsonObject json = Json.object(key, contents, "dimension");
@@ -131,16 +137,18 @@ public final class ContentEnvironments {
             if (!structures.isEmpty()) { STRUCTS.put(set, structures); }
             SpawnSwitchDef spawning = ContentSpawnSwitch.parse(owner, environment.get(SPAWNING));
             if (spawning != null) { SPAWNS.put(set, spawning); }
-            GrowSwitchDef growth = ContentGrowSwitch.parse(owner, environment.get(GROWTH));
-            if (growth != null) { GROWS.put(set, growth); }
+            LATER.add(() -> {
+                GrowSwitchDef growth = ContentGrowSwitch.parse(owner, environment.get(GROWTH));
+                if (growth != null) { GROWS.put(set, growth); }
+                RuleSwitchDef rules = ContentRuleSwitch.parse(owner, environment.get(RULES), !biomes.isEmpty() || !structures.isEmpty(), set.traits.precipitation);
+                if (rules != null) { RULESETS.put(set, rules); }
+            });
             List<MobSwitchDef> mobs = ContentMobSwitch.parse(owner, name, environment.get(MOBS));
             if (mobs != null) { MOBLINES.put(set, mobs); }
             Map<ResourceLocation, ResourceLocation> loot = ContentLootSwitch.parse(owner, environment.get(LOOT));
             if (loot != null) { LOOTS.put(set, loot); }
             TradeSwitchDef trades = ContentTradeSwitch.parse(key, owner, base.id + "/" + name, environment.get(TRADES));
             if (trades != null) { TRADELINES.put(set, trades); }
-            RuleSwitchDef rules = ContentRuleSwitch.parse(owner, environment.get(RULES), !biomes.isEmpty() || !structures.isEmpty(), set.traits.precipitation);
-            if (rules != null) { RULESETS.put(set, rules); }
             RaidSwitchDef raided = ContentRaidSwitch.parse(owner, environment.get(RAIDS));
             if (raided != null) { RAIDLINES.put(set, raided); }
         }
