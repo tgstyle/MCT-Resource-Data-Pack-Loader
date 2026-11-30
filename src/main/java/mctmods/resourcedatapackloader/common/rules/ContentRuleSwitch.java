@@ -157,6 +157,7 @@ public final class ContentRuleSwitch {
         int freeze = SnowRuleDef.DEFAULT;
         boolean whenDry = false;
         boolean melt = false;
+        boolean meltWarm = false;
         float meltChance = SnowRuleDef.MELT_CHANCE;
         Set<Block> meltBlocks = SnowRuleDef.MELT_BLOCKS;
         boolean meltLoaded = false;
@@ -167,7 +168,11 @@ public final class ContentRuleSwitch {
                 case "place": place = named(owner, "rules.snow.place", value, SnowRuleDef.MODES, "one of default, biome, any or never", SnowRuleDef.DEFAULT); break;
                 case "freeze": freeze = named(owner, "rules.snow.freeze", value, SnowRuleDef.MODES, "one of default, biome, any or never", SnowRuleDef.DEFAULT); break;
                 case "whenDry": whenDry = Json.flag(owner, "rules.snow.whenDry", value, false); break;
-                case "melt": melt = named(owner, "rules.snow.melt", value, SnowRuleDef.THAWS, "never or always", 0) == 1; break;
+                case "melt":
+                    int thaw = named(owner, "rules.snow.melt", value, SnowRuleDef.THAWS, "one of never, always or warm", 0);
+                    melt = thaw > 0;
+                    meltWarm = thaw == SnowRuleDef.WARM;
+                    break;
                 case "meltChance": meltChance = meltChance(owner, value); break;
                 case "meltBlocks": meltBlocks = meltBlocks(owner, value); break;
                 case "meltArea": meltLoaded = named(owner, "rules.snow.meltArea", value, SnowRuleDef.AREAS, "players or loaded", 0) == SnowRuleDef.LOADED; break;
@@ -175,7 +180,7 @@ public final class ContentRuleSwitch {
                 default: ContentLog.LOGGER.error("{} gives rules.snow.{}, which is not a snow key, ignoring it", owner, entry.getKey()); break;
             }
         }
-        return new SnowRuleDef(place, freeze, whenDry, melt, meltChance, meltBlocks, meltLoaded, chill);
+        return new SnowRuleDef(place, freeze, whenDry, melt, meltWarm, meltChance, meltBlocks, meltLoaded, chill);
     }
 
     private static int named(String owner, String key, JsonElement value, List<String> names, String expected, int fallback) {

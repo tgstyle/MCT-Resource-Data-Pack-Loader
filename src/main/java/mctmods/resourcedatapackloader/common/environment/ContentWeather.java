@@ -50,8 +50,10 @@ public final class ContentWeather {
         if (rain == RuleSwitchDef.ALWAYS_RAINS) { return false; }
         Biome biome = world.getBiome(top);
         if (!biome.canRain() && !biome.getEnableSnow()) { return true; }
-        return rain == RuleSwitchDef.NEVER_RAINS && ContentDimensionRules.chilled(world, top, biome.getTemperature(top)) >= RAIN_LEAST;
+        return rain == RuleSwitchDef.NEVER_RAINS && warm(world, top);
     }
+
+    public static boolean warm(World world, BlockPos pos) { return ContentDimensionRules.chilled(world, pos, world.getBiome(pos).getTemperature(pos)) >= RAIN_LEAST; }
 
     @Nullable public static Integer ceilingFor(int dimension) { return HEIGHTS.terrain(dimension, () -> Config.worldgen.weatherCeiling); }
 }

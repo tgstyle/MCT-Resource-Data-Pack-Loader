@@ -98,7 +98,7 @@ public final class ContentSeasonSnow {
         if (!world.isBlockLoaded(pos)) { return false; }
         IBlockState state = world.getBlockState(pos);
         Block block = state.getBlock();
-        if (!snow.meltBlocks.contains(block)) { return false; }
+        if (!snow.meltBlocks.contains(block) || snow.meltWarm && !ContentWeather.warm(world, pos)) { return false; }
         if (state.getPropertyKeys().contains(BlockSnow.LAYERS) && state.getValue(BlockSnow.LAYERS) > 1) { world.setBlockState(pos, state.withProperty(BlockSnow.LAYERS, state.getValue(BlockSnow.LAYERS) - 1)); }
         else if (block instanceof BlockIce && !world.provider.doesWaterVaporize()) {
             world.setBlockState(pos, Blocks.WATER.getDefaultState());
