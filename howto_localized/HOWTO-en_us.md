@@ -3597,7 +3597,7 @@ A slot that takes only `from` items becomes `to`. A slot that also takes other i
 
 A `to` written as a `#tag` is a tag swap, not an item swap. Each slot that took a replaced item takes the tag instead, and a slot that also took other items keeps them and gets the tag added. A slot that is itself written as a tag is left alone, and the log says so.
 
-An entry whose `to` its own `from` matches is skipped, and the log says so. A cooking input is not swapped when `to` is already the input of another recipe of the same kind, smelting, blasting, smoking or campfire, and the log names that recipe.
+A `to` that its own `from` matches is kept: the other items of `from` are replaced, and a slot that holds only `to` stays as it is. A cooking input is not swapped when `to` is already the input of another recipe of the same kind, smelting, blasting, smoking or campfire, and the log names that recipe.
 
 Swaps rewrite the recipe files as they load, so they run again on every `/reload`. Recipe removals and recipe blocking judge a recipe by what it made before the swap, as on 1.12.2; [Disabled blocks and items](#disabled-blocks-and-items), the [furnace files](#furnace-recipes-and-fuels) and [recipe locks](#recipe-locks) see the swapped recipe.
 

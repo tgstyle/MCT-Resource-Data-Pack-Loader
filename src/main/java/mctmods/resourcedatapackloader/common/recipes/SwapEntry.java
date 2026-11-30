@@ -146,10 +146,6 @@ final class SwapEntry {
             ContentLog.LOGGER.error("The from of a swap in {} matches no registered item, skipping it", key);
             return null;
         }
-        if (!tagged && entry.named.contains(id)) {
-            ContentLog.LOGGER.error("The to item {} of a swap in {} is matched by its own from, skipping it", id, key);
-            return null;
-        }
         if (scoped) { entry.readScope(key, json.getAsJsonObject("recipes")); }
         if (json.has("except") && !json.get("except").isJsonObject()) { ContentLog.LOGGER.error("A swap in {} has an except value that is not an object, ignoring it", key); }
         else if (json.has("except")) {

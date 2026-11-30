@@ -3597,7 +3597,7 @@ Ein Slot, der nur `from`-Items annimmt, wird zu `to`. Ein Slot, der auch andere 
 
 Ein `to`, das als `#tag` geschrieben ist, ist ein Tag-Tausch und kein Item-Tausch. Jeder Slot, der ein ersetztes Item enthielt, enthält stattdessen den Tag, und ein Slot, der auch andere Items enthielt, behält diese und bekommt den Tag hinzu. Ein Slot, der selbst als Tag geschrieben ist, bleibt unverändert, und das Log sagt es.
 
-Ein Eintrag, dessen `to` sein eigenes `from` trifft, wird übersprungen, und das Log sagt es. Eine Kochzutat wird nicht getauscht, wenn `to` schon die Eingabe eines anderen Rezepts derselben Art ist, Schmelzen, Hochofen, Räuchern oder Lagerfeuer, und das Log nennt dieses Rezept.
+Ein `to`, das sein eigenes `from` trifft, bleibt erhalten: Die anderen Items aus `from` werden ersetzt, und ein Slot, der nur `to` enthält, bleibt unverändert. Eine Kochzutat wird nicht getauscht, wenn `to` schon die Eingabe eines anderen Rezepts derselben Art ist, Schmelzen, Hochofen, Räuchern oder Lagerfeuer, und das Log nennt dieses Rezept.
 
 Der Tausch schreibt die Rezeptdateien beim Laden um und läuft deshalb bei jedem `/reload` erneut. Rezept-Entfernungen und das Blockieren von Rezepten beurteilen ein Rezept nach dem, was es vor dem Tausch herstellte, wie auf 1.12.2; [Deaktivierte Blöcke und Items](#deaktivierte-blöcke-und-items), die [Ofendateien](#ofenrezepte-und-brennstoffe) und [Rezeptsperren](#rezeptsperren) sehen das getauschte Rezept.
 

@@ -3597,7 +3597,7 @@ Slot, který přijímá jen předměty `from`, se změní na `to`. Slot, který 
 
 `to` zapsané jako `#tag` je výměna tagu, ne výměna předmětu. Každý slot, který držel nahrazený předmět, místo něj přijme tag, a slot, který držel i jiné předměty, si je ponechá a dostane přidaný tag. Slot, který je sám zapsán jako tag, zůstane beze změny a log to řekne.
 
-Položka, jejíž `to` odpovídá jejímu vlastnímu `from`, se přeskočí a log to řekne. Vstup pecního receptu se nevymění, pokud je `to` už vstupem jiného receptu stejného druhu, tavení, vysoké pece, udírny nebo ohniště, a log pojmenuje ten recept.
+Předmět `to`, kterému odpovídá jeho vlastní `from`, zůstává: ostatní předměty z `from` se nahradí a slot, který obsahuje jen `to`, se nezmění. Vstup pecního receptu se nevymění, pokud je `to` už vstupem jiného receptu stejného druhu, tavení, vysoké pece, udírny nebo ohniště, a log pojmenuje ten recept.
 
 Výměny přepisují soubory receptů při načítání, takže běží znovu při každém `/reload`. Odebírání a blokování receptů posuzují recept podle toho, co vyráběl před výměnou, jako na 1.12.2; [Zakázané bloky a předměty](#zakázané-bloky-a-předměty), [soubory pece](#recepty-pro-pec-a-paliva) a [zámky receptů](#zámky-receptů) vidí vyměněný recept.
 

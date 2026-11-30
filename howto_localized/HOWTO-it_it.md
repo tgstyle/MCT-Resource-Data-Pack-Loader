@@ -3597,7 +3597,7 @@ Uno slot che accetta solo oggetti `from` diventa `to`. Uno slot che accetta anch
 
 Un `to` scritto come `#tag` è uno scambio di tag, non di oggetto. Ogni slot che prendeva un oggetto sostituito prende invece il tag, e uno slot che prendeva anche altri oggetti li conserva e riceve il tag in aggiunta. Uno slot che è esso stesso scritto come tag viene lasciato stare, e il log lo dice.
 
-Una voce il cui `to` coincide con il proprio `from` viene saltata, e il log lo segnala. Un ingrediente di cottura non viene scambiato quando `to` è già l'ingrediente di un'altra ricetta dello stesso tipo, fusione, altoforno, affumicatore o falò, e il log nomina quella ricetta.
+Un `to` che coincide con il proprio `from` viene mantenuto: gli altri oggetti di `from` vengono sostituiti, e uno slot che contiene solo `to` resta com'è. Un ingrediente di cottura non viene scambiato quando `to` è già l'ingrediente di un'altra ricetta dello stesso tipo, fusione, altoforno, affumicatore o falò, e il log nomina quella ricetta.
 
 Gli scambi riscrivono i file delle ricette al caricamento, quindi girano di nuovo a ogni `/reload`. Le rimozioni e il blocco delle ricette giudicano una ricetta da ciò che produceva prima dello scambio, come su 1.12.2; [Blocchi e oggetti disattivati](#blocchi-e-oggetti-disattivati), i [file della fornace](#ricette-e-combustibili-della-fornace) e i [blocchi delle ricette](#blocchi-delle-ricette) vedono la ricetta già scambiata.
 
