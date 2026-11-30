@@ -1,9 +1,14 @@
 package mctmods.resourcedatapackloader.common.worldgen.placement;
 
+import mctmods.resourcedatapackloader.common.cards.CardIds;
+import mctmods.resourcedatapackloader.common.cards.CardRules;
 import mctmods.resourcedatapackloader.common.hardness.ContentHardness;
+import mctmods.resourcedatapackloader.common.pack.definitions.worlds.DungeonDef;
 import mctmods.resourcedatapackloader.common.pack.definitions.worlds.WorldgenDef;
 import mctmods.resourcedatapackloader.common.pack.loading.ContentControl;
+import mctmods.resourcedatapackloader.common.util.messages.Says;
 import mctmods.resourcedatapackloader.common.worldgen.feature.shape.ContentShapeFeature;
+import mctmods.resourcedatapackloader.common.worldgen.structure.dungeon.ContentDungeons;
 import mctmods.resourcedatapackloader.common.worldgen.surface.ContentBedrock;
 import mctmods.resourcedatapackloader.core.config.Config;
 import mctmods.resourcedatapackloader.core.util.ContentLog;
@@ -20,6 +25,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
+import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerLevel;
@@ -34,6 +40,7 @@ import net.neoforged.neoforge.event.tick.LevelTickEvent;
 
 public final class ContentRetrogen {
     public static final String BEDROCK_PREFIX = "bedrock:";
+    public static final String DUNGEON_PREFIX = "dungeon:";
     private static final Map<ResourceKey<Level>, Deque<Pending>> QUEUES = new HashMap<>();
     private static final List<ContentWorldgen.Entry> ARMED = new ArrayList<>();
     private static final Set<String> STAMP = new LinkedHashSet<>();
@@ -71,12 +78,17 @@ public final class ContentRetrogen {
             STAMP.add(token(entry.def()));
             if (entry.def().retrogen()) { ARMED.add(entry); }
         }
-        if (ARMED.isEmpty()) { return; }
-        if (wanted()) { Summary.info("retrogen", "Retrogen is on: " + ARMED.size() + " worldgen entries catch up in chunks older than the pack"); }
-        else { ContentLog.LOGGER.info("{} worldgen entries ask for retrogen, which is off, so chunks that already exist are left alone", ARMED.size()); }
+        List<DungeonDef> dungeons = ContentDungeons.retrogenDefs();
+        for (DungeonDef dungeon : dungeons) { STAMP.add(dungeonToken(dungeon)); }
+        int armed = ARMED.size() + dungeons.size();
+        if (armed == 0) { return; }
+        if (wanted()) { Summary.info("retrogen", "Retrogen is on: " + armed + " worldgen entries catch up in chunks older than the pack"); }
+        else { ContentLog.LOGGER.info("{} worldgen entries ask for retrogen, which is off, so chunks that already exist are left alone", armed); }
     }
 
     public static String token(WorldgenDef def) { return def.key() + "#" + Config.worldgen.retrogenKey().trim() + def.retrogenKey().trim(); }
+
+    public static String dungeonToken(DungeonDef def) { return DUNGEON_PREFIX + def.key() + "#" + Config.worldgen.retrogenKey().trim(); }
 
     public static boolean wanted() { return ContentControl.flag(ContentControl.CHUNKS, "retrogen", Config.worldgen.retrogen()); }
 
@@ -88,7 +100,7 @@ public final class ContentRetrogen {
         Set<String> already = ContentChunkTokens.get(chunk);
         if (event.isNewChunk()) {
             if (!STAMP.isEmpty() || bedrock) { already = stamp(chunk, already, bedrock); }
-            enqueue(level, chunk.getPos(), List.of(), false, replaces(level, already));
+            enqueue(level, chunk.getPos(), List.of(), List.of(), false, replaces(level, already));
             return;
         }
         if (adoptWanted() && !STAMP.isEmpty() && adoptable(already)) {
@@ -96,23 +108,28 @@ public final class ContentRetrogen {
             ContentLog.LOGGER.debug("Adopted chunk {} as though this pack had generated it", chunk.getPos());
         }
         List<ContentWorldgen.Entry> pending = new ArrayList<>();
+        List<DungeonDef> dungeons = new ArrayList<>();
         boolean flatten = false;
         if (wanted()) {
             for (ContentWorldgen.Entry entry : ARMED) {
                 if (!already.contains(token(entry.def())) && ContentWorldgen.dimensionAllows(entry, level)) { pending.add(entry); }
             }
+            String dimension = level.dimension().location().toString();
+            for (DungeonDef def : ContentDungeons.retrogenDefs()) {
+                if (!already.contains(dungeonToken(def)) && def.allowsDimension(dimension)) { dungeons.add(def); }
+            }
             flatten = ContentBedrock.bedrockRetrogen() && !already.contains(ContentBedrock.bedrockToken()) && ContentBedrock.flattens(level);
         }
-        enqueue(level, chunk.getPos(), pending, flatten, replaces(level, already));
+        enqueue(level, chunk.getPos(), pending, dungeons, flatten, replaces(level, already));
     }
 
     private static boolean replaces(ServerLevel level, Set<String> already) { return ContentReplacements.wanted() && ContentReplacements.appliesTo(level) && !already.contains(ContentReplacements.token()); }
 
-    private static void enqueue(ServerLevel level, ChunkPos pos, List<ContentWorldgen.Entry> pending, boolean flatten, boolean replace) {
-        if (pending.isEmpty() && !flatten && !replace) { return; }
-        QUEUES.computeIfAbsent(level.dimension(), key -> new ArrayDeque<>()).add(new Pending(pos, pending, flatten, replace));
+    private static void enqueue(ServerLevel level, ChunkPos pos, List<ContentWorldgen.Entry> pending, List<DungeonDef> dungeons, boolean flatten, boolean replace) {
+        if (pending.isEmpty() && dungeons.isEmpty() && !flatten && !replace) { return; }
+        QUEUES.computeIfAbsent(level.dimension(), key -> new ArrayDeque<>()).add(new Pending(pos, pending, dungeons, flatten, replace));
         queued++;
-        ContentLog.LOGGER.debug("Queued chunk {} for retrogen, {} entries behind{}{}", pos, pending.size(), flatten ? ", bedrock to flatten" : "", replace ? ", blocks to replace" : "");
+        ContentLog.LOGGER.debug("Queued chunk {} for retrogen, {} entries and {} dungeons behind{}{}", pos, pending.size(), dungeons.size(), flatten ? ", bedrock to flatten" : "", replace ? ", blocks to replace" : "");
     }
 
     public static void onLevelUnload(LevelEvent.Unload event) {
@@ -137,6 +154,8 @@ public final class ContentRetrogen {
         if (replaced && queue.isEmpty()) { ContentReplacements.report(); }
         if (queue.isEmpty() && completed > 0) {
             Summary.info("retrogen.done", "Caught up " + completed + " chunk(s) that were made before the pack" + (flattened > 0 ? ", flattening bedrock in " + flattened + " of them" : ""));
+            completed = 0;
+            if (!CardRules.unset(CardIds.RETROGEN_DONE)) { Says.tellAll(level.getServer(), CardIds.RETROGEN_DONE, ChatFormatting.GREEN, "Caught up " + completed + " existing chunk(s)"); }
             completed = 0;
             flattened = 0;
         }
@@ -164,6 +183,11 @@ public final class ContentRetrogen {
                 for (BlockPos at : ContentSpreadPlacement.positions(entry, context, random, origin).toList()) { ContentShapeFeature.run(entry, placer, random, pending.pos(), at); }
                 already.add(token(entry.def()));
             }
+            for (DungeonDef dungeon : pending.dungeons()) {
+                if (already.contains(dungeonToken(dungeon))) { continue; }
+                ContentDungeons.retrogen(level, pending.pos(), dungeon);
+                already.add(dungeonToken(dungeon));
+            }
         }
         catch (RuntimeException failed) {
             ContentLog.LOGGER.error("Retrogen failed for chunk {}, leaving it as it was", pending.pos(), failed);
@@ -183,13 +207,13 @@ public final class ContentRetrogen {
 
     private static boolean adoptable(Set<String> already) {
         for (String token : already) {
-            if (!token.startsWith(BEDROCK_PREFIX) && !token.startsWith(ContentReplacements.REPLACE_PREFIX) && !token.startsWith(ContentHardness.SWAP_PREFIX)) { return false; }
+            if (!token.startsWith(BEDROCK_PREFIX) && !token.startsWith(DUNGEON_PREFIX) && !token.startsWith(ContentReplacements.REPLACE_PREFIX) && !token.startsWith(ContentHardness.SWAP_PREFIX)) { return false; }
         }
         return true;
     }
 
-    private record Pending(ChunkPos pos, List<ContentWorldgen.Entry> entries, boolean flatten, boolean replace) {
-        private boolean retro() { return !entries.isEmpty() || flatten; }
+    private record Pending(ChunkPos pos, List<ContentWorldgen.Entry> entries, List<DungeonDef> dungeons, boolean flatten, boolean replace) {
+        private boolean retro() { return !entries.isEmpty() || !dungeons.isEmpty() || flatten; }
     }
 
     private static final class Spent {

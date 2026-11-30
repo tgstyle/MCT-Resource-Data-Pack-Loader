@@ -2,6 +2,7 @@ package mctmods.resourcedatapackloader.client.util;
 
 import mctmods.resourcedatapackloader.common.blocks.shield.ShieldIndex;
 import mctmods.resourcedatapackloader.common.blocks.shield.ShieldIndexes;
+import mctmods.resourcedatapackloader.common.environment.ContentWeather;
 import mctmods.resourcedatapackloader.common.pack.definitions.sky.RainDef;
 import mctmods.resourcedatapackloader.common.sounds.ContentSounds;
 import mctmods.resourcedatapackloader.core.util.math.Rgb;
@@ -62,7 +63,7 @@ public final class RainSplash {
             BlockPos top = level.getHeightmapPos(Heightmap.Types.MOTION_BLOCKING, column);
             if (top.getY() <= level.getMinBuildHeight() || top.getY() > at.getY() + RADIUS || top.getY() < at.getY() - RADIUS) { continue; }
             Biome biome = level.getBiome(top).value();
-            if (biome.getPrecipitationAt(top) != Biome.Precipitation.RAIN) { continue; }
+            if (ContentWeather.chilled(level, top, biome, biome.getPrecipitationAt(top)) != Biome.Precipitation.RAIN) { continue; }
             landed = top.below();
             if (status == ParticleStatus.MINIMAL) { break; }
             double dx = random.nextDouble();

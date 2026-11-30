@@ -29,7 +29,7 @@ public final class ContentDarkDamage {
     @SuppressWarnings("deprecation")
     private static void tick(ServerPlayer player) {
         DimensionTraitsDef.DarkDamage dark = ContentWeather.traits(player.level()).darkDamage();
-        if (dark == null || player.isCreative() || player.isSpectator() || player.tickCount % dark.interval() != 0) { return; }
+        if (dark == null || player.isCreative() || player.isSpectator() || player.tickCount % dark.interval() != 0 || dark.immunity().covers(player)) { return; }
         if (player.getLightLevelDependentMagicValue() > dark.brightness()) { return; }
         Holder<DamageType> type = DamageSources.type(player.level(), DARKNESS);
         player.hurt(type == null ? player.damageSources().magic() : new DamageSource(type), dark.damage());

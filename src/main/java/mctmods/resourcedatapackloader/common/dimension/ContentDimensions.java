@@ -117,6 +117,8 @@ public final class ContentDimensions {
 
     @Nullable public static DimensionDef def(ResourceLocation dimension, Holder<Biome> biome) { return ContentEnvironments.resolve(dimension, DEFS.get(dimension), biome); }
 
+    @Nullable public static DimensionDef base(ResourceLocation dimension) { return DEFS.get(dimension); }
+
     @Nullable public static DimensionDef base(@Nullable Level level) { return level == null ? null : DEFS.get(level.dimension().location()); }
 
     @Nullable public static DimensionDef def(@Nullable Level level) { return level == null ? null : def(level.dimension().location()); }

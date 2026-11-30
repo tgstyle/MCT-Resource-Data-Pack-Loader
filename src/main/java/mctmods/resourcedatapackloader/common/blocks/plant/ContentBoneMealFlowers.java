@@ -2,12 +2,14 @@ package mctmods.resourcedatapackloader.common.blocks.plant;
 
 import mctmods.resourcedatapackloader.common.blocks.BlockGroup;
 import mctmods.resourcedatapackloader.common.blocks.ContentStates;
+import mctmods.resourcedatapackloader.common.ownership.claims.ClaimProtection;
 import mctmods.resourcedatapackloader.common.pack.definitions.blocks.BlockMatchDef;
 import mctmods.resourcedatapackloader.common.pack.loading.ContentRegistry;
 import mctmods.resourcedatapackloader.common.pack.loading.PackManager;
 import mctmods.resourcedatapackloader.common.pack.loading.parsers.ContentParser;
 import mctmods.resourcedatapackloader.common.util.plant.TallPlants;
 import mctmods.resourcedatapackloader.common.util.worldgen.PackGeneration;
+import mctmods.resourcedatapackloader.common.zones.ZoneRules;
 import mctmods.resourcedatapackloader.core.util.ContentLog;
 import mctmods.resourcedatapackloader.core.util.Summary;
 import mctmods.resourcedatapackloader.core.util.concurrent.Registered;
@@ -19,6 +21,7 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -29,6 +32,7 @@ import net.minecraft.tags.BlockTags;
 import net.minecraft.tags.TagKey;
 import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.WitherRoseBlock;
 import net.minecraft.world.level.block.state.BlockState;
@@ -106,13 +110,17 @@ public final class ContentBoneMealFlowers {
         BlockState target = event.getState();
         for (Rule rule : RULES) {
             if (rule.on().contains(target)) {
-                spread(level, event.getPos(), rule);
+                spread(level, event.getPlayer(), event.getPos(), rule);
                 return;
             }
         }
     }
 
-    private static void spread(ServerLevel level, BlockPos origin, Rule rule) {
+    private static boolean refused(ServerLevel level, @Nullable Player player, BlockPos pos, BlockState flower) {
+        return player != null && ClaimProtection.refusesPlacing(player, pos) || ZoneRules.covering(level, player, pos, zone -> zone.places() != null && zone.places().refusesBlock(flower)) != null;
+    }
+
+    private static void spread(ServerLevel level, @Nullable Player player, BlockPos origin, Rule rule) {
         List<BlockState> pool = pool(rule);
         if (pool.isEmpty()) { return; }
         RandomSource random = level.getRandom();
@@ -124,7 +132,7 @@ public final class ContentBoneMealFlowers {
             if (dx == 0 && dz == 0 || dx * dx + dz * dz > radius * radius) { continue; }
             BlockPos pos = origin.offset(dx, random.nextInt(3), dz);
             BlockState flower = pool.get(random.nextInt(pool.size()));
-            if (level.isLoaded(pos) && level.getBlockState(pos).isAir() && flower.canSurvive(level, pos) && TallPlants.canPlaceTall(level, pos, flower.getBlock()) && level.setBlock(pos, flower, Block.UPDATE_ALL)) { placed++; }
+            if (level.isLoaded(pos) && level.getBlockState(pos).isAir() && flower.canSurvive(level, pos) && TallPlants.canPlaceTall(level, pos, flower.getBlock()) && !refused(level, player, pos, flower) && level.setBlock(pos, flower, Block.UPDATE_ALL)) { placed++; }
         }
     }
 }

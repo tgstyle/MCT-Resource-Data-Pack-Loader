@@ -1,12 +1,17 @@
 package mctmods.resourcedatapackloader.common.respawn;
 
+import mctmods.resourcedatapackloader.common.cards.CardEvents;
+import mctmods.resourcedatapackloader.common.ownership.claims.ClaimGuard;
 import mctmods.resourcedatapackloader.common.pack.definitions.villages.VillageDef;
 import mctmods.resourcedatapackloader.common.pack.definitions.worlds.DungeonDef;
 import mctmods.resourcedatapackloader.common.pack.definitions.worlds.RespawnDef;
 import mctmods.resourcedatapackloader.common.pack.definitions.worlds.StructureMapDef;
+import mctmods.resourcedatapackloader.common.scripts.ScriptEventHandlers;
 import mctmods.resourcedatapackloader.common.util.loot.StructureLoot;
+import mctmods.resourcedatapackloader.common.util.world.ChunkSpan;
 import mctmods.resourcedatapackloader.common.util.world.TemplateFilters;
 import mctmods.resourcedatapackloader.common.villages.ContentVillages;
+import mctmods.resourcedatapackloader.common.worldgen.feature.shape.ContentImprint;
 import mctmods.resourcedatapackloader.common.worldgen.structure.city.ContentCityBlocks;
 import mctmods.resourcedatapackloader.common.worldgen.structure.dungeon.ContentDungeons;
 import mctmods.resourcedatapackloader.common.worldgen.structure.dungeon.DungeonSites;
@@ -33,6 +38,7 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BlockEntity;
@@ -43,6 +49,7 @@ import net.minecraft.world.level.levelgen.structure.BoundingBox;
 import net.minecraft.world.level.levelgen.structure.templatesystem.BlockRotProcessor;
 import net.minecraft.world.level.levelgen.structure.templatesystem.JigsawReplacementProcessor;
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructurePlaceSettings;
+import net.minecraft.world.level.levelgen.structure.templatesystem.StructureProcessor;
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplate;
 import net.minecraft.world.phys.AABB;
 
@@ -55,10 +62,44 @@ public final class RespawnReset {
     private RespawnReset() {}
 
     public static void reset(ServerLevel level, RespawnInstance instance, RespawnDef def) {
-        if (def.rebuilds()) { rebuild(level, instance, def.rebuild()); }
+        if (def.rebuilds()) { rebuild(level, instance, def.rebuild(), def.keepPortals()); }
         if (def.loot() != RespawnDef.Loot.NONE) { restock(level, instance, def.loot()); }
         if (def.spawners()) { rearm(level, instance); }
         if (def.mobs() && (instance.kind == RespawnInstance.IMPRINT || instance.kind == RespawnInstance.CAVE)) { repopulate(level, instance, def.mobCap()); }
+        else if (def.mobs() && mapped(instance)) { repopulateMap(level, instance, def.mobCap()); }
+        ScriptEventHandlers.structureRespawned(level, instance.def, instance.pos);
+        CardEvents.structureRespawned(level, instance.def, instance.pos);
+    }
+
+    private static boolean mapped(RespawnInstance instance) { return instance.kind == RespawnInstance.MAP || instance.kind != RespawnInstance.DUNGEON && instance.tpl.isEmpty(); }
+
+    private static void repopulateMap(ServerLevel level, RespawnInstance instance, int mobCap) {
+        StructureMapDef map = mapOf(instance);
+        if (map == null || unloaded(level, instance)) { return; }
+        AABB around = instance.bounds().inflate(MOB_REACH);
+        Set<UUID> before = new HashSet<>();
+        for (Entity entity : level.getEntitiesOfClass(Entity.class, around)) { before.add(entity.getUUID()); }
+        placeMap(level, instance, map, null, ContentImprint.Mobs.ONLY);
+        List<Entity> fresh = new ArrayList<>();
+        Set<ResourceLocation> kinds = new HashSet<>();
+        for (Entity entity : level.getEntitiesOfClass(Entity.class, around)) {
+            if (!before.contains(entity.getUUID()) && entity instanceof LivingEntity) {
+                fresh.add(entity);
+                kinds.add(EntityType.getKey(entity.getType()));
+            }
+        }
+        if (fresh.isEmpty()) { return; }
+        int existing = 0;
+        for (Entity entity : level.getEntitiesOfClass(Entity.class, around)) {
+            if (before.contains(entity.getUUID()) && counts(entity, kinds)) { existing++; }
+        }
+        int cap = mobCap > 0 ? mobCap : fresh.size();
+        for (int i = Math.max(0, cap - existing); i < fresh.size(); i++) { fresh.get(i).discard(); }
+    }
+
+    public static boolean claimed(ServerLevel level, RespawnInstance instance) {
+        int[] box = instance.box;
+        return !ChunkSpan.allChunks(box[0], box[2], box[3], box[5], (chunkX, chunkZ) -> ClaimGuard.coversChunk(level, chunkX, chunkZ) == 0);
     }
 
     private static boolean unloaded(ServerLevel level, RespawnInstance instance) {
@@ -71,13 +112,13 @@ public final class RespawnReset {
         return false;
     }
 
-    private static void rebuild(ServerLevel level, RespawnInstance instance, RespawnDef.Rebuild mode) {
+    private static void rebuild(ServerLevel level, RespawnInstance instance, RespawnDef.Rebuild mode, boolean keepPortals) {
         if (instance.kind == RespawnInstance.DUNGEON) {
-            rebuildDungeon(level, instance, mode);
+            rebuildDungeon(level, instance, mode, keepPortals);
             return;
         }
-        if (instance.kind == RespawnInstance.MAP || instance.tpl.isEmpty()) {
-            rebuildMap(level, instance, mode);
+        if (mapped(instance)) {
+            rebuildMap(level, instance, mode, keepPortals);
             return;
         }
         if (unloaded(level, instance)) { return; }
@@ -91,30 +132,35 @@ public final class RespawnReset {
             settings.addProcessor(new ContentCityBlocks(instance.integrity, ruled));
         }
         else if (instance.integrity < FULL) { settings.addProcessor(new BlockRotProcessor(instance.integrity / (float) FULL)); }
-        if (mode == RespawnDef.Rebuild.BROKEN) { settings.addProcessor(TemplateFilters.broken()); }
+        StructureProcessor filter = TemplateFilters.gated(mode == RespawnDef.Rebuild.BROKEN, keepPortals);
+        if (filter != null) { settings.addProcessor(filter); }
         template.placeInWorld(level, instance.pos, instance.pos, settings, RandomSource.create(instance.seed), FLAGS);
     }
 
-    private static void rebuildMap(ServerLevel level, RespawnInstance instance, RespawnDef.Rebuild mode) {
+    private static void rebuildMap(ServerLevel level, RespawnInstance instance, RespawnDef.Rebuild mode, boolean keepPortals) {
         StructureMapDef map = mapOf(instance);
         if (map == null) { return; }
+        placeMap(level, instance, map, TemplateFilters.gated(mode == RespawnDef.Rebuild.BROKEN, keepPortals), ContentImprint.Mobs.SKIP);
+    }
+
+    private static void placeMap(ServerLevel level, RespawnInstance instance, StructureMapDef map, @Nullable StructureProcessor filter, ContentImprint.Mobs mobs) {
         BoundingBox area = instance.area();
         ContentMapCells.Reach reach = (cornerX, cornerZ) -> cornerX + map.cell() - 1 >= area.minX() && cornerX <= area.maxX() && cornerZ + map.cell() - 1 >= area.minZ() && cornerZ <= area.maxZ();
         ContentMapCells.each(map, level.getStructureManager(), instance.seed, instance.rotation, instance.pos.getX(), instance.pos.getY(), instance.pos.getZ(), reach, cell -> {
-            StructurePlaceSettings settings = ContentMapCells.settings(map, instance.rotation, cell.seed()).setBoundingBox(area).setIgnoreEntities(true);
-            if (mode == RespawnDef.Rebuild.BROKEN) { settings.addProcessor(TemplateFilters.broken()); }
-            cell.template().placeInWorld(level, cell.at(), cell.at(), settings, RandomSource.create(cell.seed()), FLAGS);
+            StructurePlaceSettings settings = ContentMapCells.settings(map, instance.rotation, cell.seed()).setBoundingBox(area);
+            if (filter != null) { settings.addProcessor(filter); }
+            cell.template().placeInWorld(level, cell.at(), cell.at(), ContentImprint.withMobs(settings, mobs), RandomSource.create(cell.seed()), FLAGS);
         });
     }
 
-    private static void rebuildDungeon(ServerLevel level, RespawnInstance instance, RespawnDef.Rebuild mode) {
+    private static void rebuildDungeon(ServerLevel level, RespawnInstance instance, RespawnDef.Rebuild mode, boolean keepPortals) {
         DungeonDef dungeon = ContentDungeons.byName(instance.def);
         if (dungeon == null) { return; }
         BlockPos origin = BlockPos.of(instance.seed);
         DungeonSites.Site site = ContentDungeons.site(ContentDungeons.world(level), dungeon, origin.getX(), origin.getZ());
         if (site == null) { return; }
         BoundingBox area = instance.area();
-        DungeonWriter.rewrite(level, site, area, area.minY(), area.maxY(), mode == RespawnDef.Rebuild.BROKEN);
+        DungeonWriter.rewrite(level, site, area, area.minY(), area.maxY(), mode == RespawnDef.Rebuild.BROKEN, keepPortals);
     }
 
     @Nullable private static StructureMapDef mapOf(RespawnInstance instance) {

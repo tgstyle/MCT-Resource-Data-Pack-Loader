@@ -1,15 +1,21 @@
 package mctmods.resourcedatapackloader.common.gates;
 
 import mctmods.resourcedatapackloader.ResourceDataPackLoader;
+import mctmods.resourcedatapackloader.common.cards.CardEvents;
 import mctmods.resourcedatapackloader.common.cards.CardIds;
+import mctmods.resourcedatapackloader.common.cards.CardRule;
 import mctmods.resourcedatapackloader.common.entities.behavior.ContentRanks;
+import mctmods.resourcedatapackloader.common.entities.behavior.MobStats;
 import mctmods.resourcedatapackloader.common.generated.ContentFormats;
 import mctmods.resourcedatapackloader.common.pack.definitions.portals.GateDef;
 import mctmods.resourcedatapackloader.common.pack.loading.ContentRegistry;
 import mctmods.resourcedatapackloader.common.pack.loading.PackManager;
+import mctmods.resourcedatapackloader.common.scripts.ScriptEventHandlers;
 import mctmods.resourcedatapackloader.common.stacks.ContentStacks;
 import mctmods.resourcedatapackloader.common.syncdata.DataCheck;
 import mctmods.resourcedatapackloader.common.syncdata.DataReader;
+import mctmods.resourcedatapackloader.common.util.LastWins;
+import mctmods.resourcedatapackloader.common.util.dimension.WorldWhere;
 import mctmods.resourcedatapackloader.common.util.entity.Standing;
 import mctmods.resourcedatapackloader.common.util.entity.WornCheck;
 import mctmods.resourcedatapackloader.common.util.messages.Says;
@@ -50,14 +56,16 @@ public final class ContentGates {
     private static final List<String> TEAMLESS = List.of(GateDef.PLAYER, GateDef.REFUSE);
     private static final List<String> TALLIES = List.of(GateDef.PLAYER, GateDef.TEAM);
     private static final List<String> STANDINGS = List.of(GateDef.ALONE, GateDef.WITH);
-    private static final List<String> GATE_KEYS = List.of("scope", "dimension", "name", "teamless", "open", "unlock", "portalBlocks", "blockedMessage", "unlockedMessage", "safeReturn", "requires", "stayMinutes", "stayReset", "stayWarn", "stayMessage", "onExpire", "dropOnLeave");
-    private static final List<String> UNLOCK_KEYS = List.of("craft", "consume", "consumeCount", "hold", "advancement", "killed", "killedCount", "killedDrops", "killedTally", "killedRank", "scoreAtLeast", "team", "objective", "dietAtLeast", "dietCount", "teamAndScore", "worn", "each", "data");
+    private static final List<String> GATE_KEYS = List.of("scope", "dimension", "name", "teamless", "open", "unlock", "portalBlocks", "blockedMessage", "unlockedMessage", "safeReturn", "requires", "stayMinutes", "stayReset", "stayWarn", "stayMessage", "onExpire", "dropOnLeave", "environments", "seasons", "seasonsIn");
+    private static final List<String> UNLOCK_KEYS = List.of("craft", "pickup", "use", "smelt", "consume", "consumeCount", "hold", "holdIn", "advancement", "killed", "killedCount", "killedDrops", "killedTally", "killedRank", "scoreAtLeast", "team", "objective", "dietAtLeast", "dietCount", "tag", "notTeam", "anyTeam", "scoreOf", "teamAndScore", "worn", "each", "data");
+    private static final List<String> HOLD_IN = List.of(GateDef.INVENTORY, GateDef.CONTENTS);
 
     private ContentGates() {}
 
     public static void load() {
         if (!GENERATION.stale()) { return; }
         DEFS.clear();
+        GateSync.unwatchAll();
         BY_DIMENSION.clear();
         USABLE.clear();
         STAYING.clear();
@@ -72,9 +80,13 @@ public final class ContentGates {
             if (!ContentRegistry.available(def.requires(), def.key())) { continue; }
             USABLE.add(def);
             ResourceLocation dimension = def.dimension();
-            if (dimension != null) { BY_DIMENSION.computeIfAbsent(dimension, id -> new ArrayList<>()).add(def); }
+            if (dimension == null) { continue; }
+            BY_DIMENSION.computeIfAbsent(dimension, id -> new ArrayList<>()).add(def);
             if (def.stay().active()) { STAYING.add(def); }
-            if (def.loot().active()) { LOOTING.putIfAbsent(dimension, def); }
+            if (def.loot().active()) {
+                GateDef earlier = LOOTING.put(dimension, def);
+                if (earlier != null) { LastWins.replaced("Gate loot for dimension", dimension, earlier.key(), def.key()); }
+            }
         }
         if (!USABLE.isEmpty()) { Summary.info("gates", "Guarding " + BY_DIMENSION.size() + " dimension(s) behind " + USABLE.size() + " gate(s)" + extras()); }
     }
@@ -85,6 +97,8 @@ public final class ContentGates {
     }
 
     public static boolean timed() { return !STAYING.isEmpty() || !LOOTING.isEmpty(); }
+
+    public static boolean looting() { return !LOOTING.isEmpty(); }
 
     static List<GateDef> staying() { return STAYING; }
 
@@ -104,17 +118,18 @@ public final class ContentGates {
         JsonObject unlock = Json.getJsonObject(json, "unlock", new JsonObject());
         Json.unknownKeys(unlock, "unlock", UNLOCK_KEYS);
         String owner = "Gate " + key;
-        String killedName = Json.getString(unlock, "killed", "").trim();
-        ResourceLocation killed = killedName.isEmpty() ? null : ResourceLocation.tryParse(killedName);
         return new GateDef(key, dimension, Json.getString(json, "name", key.getPath()), scope, Json.choice(json, "teamless", GateDef.PLAYER, owner, TEAMLESS), Json.getBoolean(json, "open", false),
-                Json.getString(unlock, "craft", "").trim(), Json.getString(unlock, "consume", "").trim(), Math.max(1, Json.getInt(unlock, "consumeCount", 1)),
-                Json.getString(unlock, "hold", "").trim(), Json.getString(unlock, "advancement", "").trim(), killed,
+                Json.getString(unlock, "craft", "").trim(), Json.getString(unlock, "pickup", "").trim(), Json.getString(unlock, "use", "").trim(), Json.getString(unlock, "smelt", "").trim(),
+                Json.getString(unlock, "consume", "").trim(), Math.max(1, Json.getInt(unlock, "consumeCount", 1)),
+                Json.getString(unlock, "hold", "").trim(), GateDef.CONTENTS.equals(Json.choice(unlock, "holdIn", GateDef.INVENTORY, owner, HOLD_IN)), Json.getString(unlock, "advancement", "").trim(),
+                MobStats.one(owner, "killed", Json.getString(unlock, "killed", "").trim()),
                 Math.max(1, Json.getInt(unlock, "killedCount", 1)), Json.getString(unlock, "killedDrops", "").trim(), Json.choice(unlock, "killedTally", GateDef.PLAYER, owner, TALLIES),
                 ContentRanks.key(key.getNamespace(), Json.getString(unlock, "killedRank", "").trim()), Standing.parse(unlock), Json.choice(unlock, "teamAndScore", GateDef.ALONE, owner, STANDINGS), Json.strings(json, "portalBlocks"),
                 Json.getString(json, "blockedMessage", "You need %item% to enter %dim%"), Json.getString(json, "unlockedMessage", "%dim% is now open"),
                 Json.getBoolean(json, "safeReturn", false), Json.strings(json, "requires"), WornCheck.parse(unlock, key, "Gate"),
                 GateStay.parse(json, key, dimension), GateLoot.parse(json, key, dimension),
-                unlock.has("data") ? DataCheck.parse(unlock.get("data"), "Gate", "unlock", key) : Collections.emptyList());
+                unlock.has("data") ? DataCheck.parse(unlock.get("data"), "Gate", "unlock", key) : Collections.emptyList(),
+                Json.strings(json, "environments"), Json.strings(json, "seasons"), Json.getString(json, "seasonsIn", "").trim());
     }
 
     public static boolean idle() { return USABLE.isEmpty(); }
@@ -145,9 +160,14 @@ public final class ContentGates {
     }
 
     public static boolean bars(ServerPlayer player, GateDef def) {
-        if (turnedAway(player, def) || GateStay.spent(player, def)) { return true; }
+        if (turnedAway(player, def) || GateStay.spent(player, def) || outsideWhere(player, def)) { return true; }
         if (!def.data().isEmpty() && !DataCheck.met(def.data(), DataReader.server(player))) { return true; }
         return def.standsAlone() ? !(openFor(player, def) || def.standing().earnedBy(player)) : !(openFor(player, def) && def.standing().met(player));
+    }
+
+    private static boolean outsideWhere(ServerPlayer player, GateDef def) {
+        if (!def.environments().isEmpty() && WorldWhere.outsideEnvironments(player.level(), player.blockPosition(), def.environments())) { return true; }
+        return !def.seasons().isEmpty() && WorldWhere.outsideSeasons(player.level(), def.seasonsIn(), def.seasons());
     }
 
     public static boolean admits(ServerPlayer player, GateDef def) {
@@ -159,7 +179,7 @@ public final class ContentGates {
 
     private static boolean openFor(ServerPlayer player, GateDef def) {
         if (def.open()) { return true; }
-        if (!def.hold().isEmpty() && carrying(player, def.hold())) { return true; }
+        if (!def.hold().isEmpty() && carrying(player, def.hold(), def.holdInContents())) { return true; }
         if (def.worn().present() && def.worn().met(player)) { return true; }
         if (!def.advancement().isEmpty() && earned(player, def.advancement())) { return true; }
         return GateStorage.unlocked(player, def);
@@ -167,12 +187,15 @@ public final class ContentGates {
 
     private static boolean turnedAway(ServerPlayer player, GateDef def) { return def.refusesTeamless() && Standing.teamOf(player).isEmpty(); }
 
-    public static void unlock(ServerPlayer player, GateDef def, boolean announce) {
-        if (turnedAway(player, def)) { return; }
+    public static boolean unlock(ServerPlayer player, GateDef def, boolean announce) {
+        if (turnedAway(player, def)) { return false; }
         GateStorage.unlock(player, def);
+        ScriptEventHandlers.gateOpen(player, def.id());
+        ScriptEventHandlers.gateUnlock(player, def.id());
+        CardEvents.gate(player, CardRule.GATE_UNLOCK, def.id());
         String team = GateStorage.teamFor(player, def);
         ContentLog.LOGGER.debug("Gate {} opened for {}{}", def.key(), player.getName().getString(), def.global() ? " and everyone" : team.isEmpty() ? "" : " and team " + team);
-        if (!announce || def.unlockedMessage().isEmpty()) { return; }
+        if (!announce || def.unlockedMessage().isEmpty()) { return true; }
         String message = Says.fill(def.unlockedMessage(), "%dim%", def.name(), "%player%", player.getName().getString());
         if (def.global() || !team.isEmpty()) {
             for (ServerPlayer online : player.server.getPlayerList().getPlayers()) {
@@ -180,17 +203,23 @@ public final class ContentGates {
             }
         }
         else { Says.line(player, CardIds.GATE_UNLOCKED, ChatFormatting.GREEN, message); }
+        return true;
     }
 
     public static void lock(ServerPlayer player, GateDef def) { GateStorage.lock(player, def); }
 
     public static void refuse(ServerPlayer player, GateDef def) {
+        ScriptEventHandlers.gateRefused(player, def.id());
+        CardEvents.gate(player, CardRule.GATE_REFUSED, def.id());
         if (GateStay.spent(player, def)) {
             GateStay.refused(player, def);
             return;
         }
         if (def.blockedMessage().isEmpty()) { return; }
         String needed = def.consume().isEmpty() ? def.craft() : def.consume();
+        if (needed.isEmpty()) { needed = def.pickup(); }
+        if (needed.isEmpty()) { needed = def.use(); }
+        if (needed.isEmpty()) { needed = def.smelt(); }
         if (needed.isEmpty()) { needed = def.hold(); }
         Component shown = needed.isEmpty() && def.worn().present() ? def.worn().describe() : describe(needed);
         String[] parts = Says.fill(def.blockedMessage(), "%dim%", def.name()).split("%item%", -1);
@@ -199,13 +228,17 @@ public final class ContentGates {
         Says.bar(player, CardIds.GATE_BLOCKED, ChatFormatting.RED, message);
     }
 
-    public static boolean carrying(ServerPlayer player, String item) {
+    public static boolean carrying(ServerPlayer player, String item, boolean inContents) {
         ItemStack wanted = stack(item);
         if (wanted.isEmpty()) { return false; }
         for (ItemStack held : player.getInventory().items) {
-            if (ContentStacks.matches(held, wanted)) { return true; }
+            if (matchesHeld(wanted, held, inContents)) { return true; }
         }
-        return ContentStacks.matches(player.getInventory().offhand.getFirst(), wanted);
+        return matchesHeld(wanted, player.getInventory().offhand.getFirst(), inContents);
+    }
+
+    private static boolean matchesHeld(ItemStack wanted, ItemStack held, boolean inContents) {
+        return ContentStacks.matches(held, wanted) || inContents && GateLoot.holdsAny(held, inner -> ContentStacks.matches(inner, wanted));
     }
 
     private static boolean earned(ServerPlayer player, String name) {

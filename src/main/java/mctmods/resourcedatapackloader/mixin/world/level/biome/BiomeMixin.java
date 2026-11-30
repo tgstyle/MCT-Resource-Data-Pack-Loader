@@ -10,6 +10,7 @@ import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import com.llamalad7.mixinextras.sugar.Local;
 import net.minecraft.core.BlockPos;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LevelReader;
 import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.levelgen.synth.PerlinSimplexNoise;
@@ -26,9 +27,14 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
     @Inject(method = "shouldFreeze(Lnet/minecraft/world/level/LevelReader;Lnet/minecraft/core/BlockPos;Z)Z", at = @At("HEAD"), cancellable = true) private void rdpl$freezeWhereAllowed(LevelReader level, BlockPos water, boolean mustBeAtEdge, CallbackInfoReturnable<Boolean> cir) { if (ShieldIndexes.weatherShut(level, water.getX(), water.getZ()) || ContentSeasonSnow.freezeStopped(level, water)) { cir.setReturnValue(false); } }
 
-    @WrapOperation(method = "shouldSnow(Lnet/minecraft/world/level/LevelReader;Lnet/minecraft/core/BlockPos;)Z", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/level/biome/Biome;warmEnoughToRain(Lnet/minecraft/core/BlockPos;)Z")) private boolean rdpl$snowWhereAny(Biome biome, BlockPos pos, Operation<Boolean> original, @Local(argsOnly = true) LevelReader level) { return ContentSeasonSnow.warmForSnow(level, pos) && original.call(biome, pos); }
+    @WrapOperation(method = "shouldSnow(Lnet/minecraft/world/level/LevelReader;Lnet/minecraft/core/BlockPos;)Z", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/level/biome/Biome;warmEnoughToRain(Lnet/minecraft/core/BlockPos;)Z")) private boolean rdpl$snowWhereAny(Biome biome, BlockPos pos, Operation<Boolean> original, @Local(argsOnly = true) LevelReader level) { return ContentSeasonSnow.warmForSnow(level, pos) && original.call(biome, pos) && rdpl$staysWarm(biome, level, pos); }
 
-    @WrapOperation(method = "shouldFreeze(Lnet/minecraft/world/level/LevelReader;Lnet/minecraft/core/BlockPos;Z)Z", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/level/biome/Biome;warmEnoughToRain(Lnet/minecraft/core/BlockPos;)Z")) private boolean rdpl$freezeWhereAny(Biome biome, BlockPos pos, Operation<Boolean> original, @Local(argsOnly = true) LevelReader level) { return ContentSeasonSnow.warmForFreeze(level, pos) && original.call(biome, pos); }
+    @WrapOperation(method = "shouldFreeze(Lnet/minecraft/world/level/LevelReader;Lnet/minecraft/core/BlockPos;Z)Z", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/level/biome/Biome;warmEnoughToRain(Lnet/minecraft/core/BlockPos;)Z")) private boolean rdpl$freezeWhereAny(Biome biome, BlockPos pos, Operation<Boolean> original, @Local(argsOnly = true) LevelReader level) { return ContentSeasonSnow.warmForFreeze(level, pos) && original.call(biome, pos) && rdpl$staysWarm(biome, level, pos); }
+
+    @Unique private static boolean rdpl$staysWarm(Biome biome, LevelReader reader, BlockPos pos) {
+        Level level = ContentWeather.level(reader);
+        return level == null || ContentWeather.chilled(level, pos, biome, Biome.Precipitation.RAIN) == Biome.Precipitation.RAIN;
+    }
 
     @Shadow @Final private static PerlinSimplexNoise TEMPERATURE_NOISE;
     @Shadow @Final private Biome.ClimateSettings climateSettings;

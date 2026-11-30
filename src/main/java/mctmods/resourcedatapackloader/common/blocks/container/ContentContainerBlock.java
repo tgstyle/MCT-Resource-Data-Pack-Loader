@@ -4,6 +4,7 @@ import mctmods.resourcedatapackloader.common.blocks.ContentBlock;
 import mctmods.resourcedatapackloader.common.blocks.ContentDrops;
 import mctmods.resourcedatapackloader.common.blocks.IContentBlock;
 import mctmods.resourcedatapackloader.common.blocks.container.logic.ContentContainerBlockEntity;
+import mctmods.resourcedatapackloader.common.containers.ContainerLinks;
 import mctmods.resourcedatapackloader.common.containers.ContentContainerUpgrades;
 import mctmods.resourcedatapackloader.common.containers.ContentContainers;
 import mctmods.resourcedatapackloader.common.containers.IContentContainer;
@@ -11,6 +12,7 @@ import mctmods.resourcedatapackloader.common.gui.ContentContainerMenu;
 import mctmods.resourcedatapackloader.common.pack.definitions.blocks.BlockDef;
 import mctmods.resourcedatapackloader.common.pack.definitions.containers.ContainerDef;
 import mctmods.resourcedatapackloader.common.pack.definitions.items.AmountDef;
+import mctmods.resourcedatapackloader.common.scripts.ScriptEventHandlers;
 
 import com.mojang.serialization.MapCodec;
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
@@ -20,6 +22,7 @@ import javax.annotation.Nonnull;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.Containers;
 import net.minecraft.world.InteractionResult;
@@ -82,7 +85,7 @@ public final class ContentContainerBlock extends BaseEntityBlock implements ICon
 
     @Override @Nonnull protected BlockState mirror(BlockState state, Mirror mirror) { return state.setValue(HorizontalDirectionalBlock.FACING, mirror.getRotation(state.getValue(HorizontalDirectionalBlock.FACING)).rotate(state.getValue(HorizontalDirectionalBlock.FACING))); }
 
-    @Override @Nonnull protected RenderShape getRenderShape(@Nonnull BlockState state) { return container.chestModel() ? RenderShape.ENTITYBLOCK_ANIMATED : RenderShape.MODEL; }
+    @Override @Nonnull protected RenderShape getRenderShape(@Nonnull BlockState state) { return container.drawn() ? RenderShape.ENTITYBLOCK_ANIMATED : RenderShape.MODEL; }
 
     @Override @Nonnull protected VoxelShape getShape(@Nonnull BlockState state, @Nonnull BlockGetter level, @Nonnull BlockPos pos, @Nonnull CollisionContext context) { return shape == null ? super.getShape(state, level, pos, context) : shape; }
 
@@ -90,13 +93,14 @@ public final class ContentContainerBlock extends BaseEntityBlock implements ICon
 
     @Override @Nullable public <T extends BlockEntity> BlockEntityTicker<T> getTicker(@Nonnull Level level, @Nonnull BlockState state, @Nonnull BlockEntityType<T> type) {
         if (!level.isClientSide()) { return container.ender() && container.enderAutomation() ? createTickerHelper(type, ContentContainers.TYPE.get(), ContentContainerBlockEntity::storeTick) : null; }
-        if (!container.chestModel()) { return null; }
+        if (!container.drawn()) { return null; }
         return createTickerHelper(type, ContentContainers.TYPE.get(), ContentContainerBlockEntity::lidTick);
     }
 
     @Override @Nonnull protected InteractionResult useWithoutItem(@Nonnull BlockState state, @Nonnull Level level, @Nonnull BlockPos pos, @Nonnull Player player, @Nonnull BlockHitResult hit) {
         if (level.isClientSide()) { return InteractionResult.SUCCESS; }
         if (!(level.getBlockEntity(pos) instanceof ContentContainerBlockEntity held) || !(player instanceof ServerPlayer server)) { return InteractionResult.PASS; }
+        ScriptEventHandlers.containerOpen(server, pos, String.valueOf(BuiltInRegistries.BLOCK.getKey(this)));
         server.openMenu(held, extra -> ContentContainerMenu.write(extra, held.shape()));
         return InteractionResult.CONSUME;
     }
@@ -108,13 +112,24 @@ public final class ContentContainerBlock extends BaseEntityBlock implements ICon
         if (container.ender() && placer instanceof Player player && !(player instanceof FakePlayer)) { held.own(player.getUUID()); }
     }
 
+    public void placedOn(@Nonnull Level level, @Nonnull BlockPos pos, @Nonnull Direction side) {
+        if (!container.shulkerModel() || !(level.getBlockEntity(pos) instanceof ContentContainerBlockEntity held)) { return; }
+        held.face(side);
+        held.setChanged();
+        BlockState state = level.getBlockState(pos);
+        level.sendBlockUpdated(pos, state, state, Block.UPDATE_ALL);
+    }
+
     @Override @Nonnull public BlockState playerWillDestroy(@Nonnull Level level, @Nonnull BlockPos pos, @Nonnull BlockState state, @Nonnull Player player) {
         if (!level.isClientSide() && container.keepContents() && level.getBlockEntity(pos) instanceof ContentContainerBlockEntity held) { held.brokenBy(player); }
         return super.playerWillDestroy(level, pos, state, player);
     }
 
     @Override @Nonnull protected List<ItemStack> getDrops(@Nonnull BlockState state, @Nonnull LootParams.Builder params) {
-        if (!container.keepContents()) { return super.getDrops(state, params); }
+        if (!container.keepContents()) {
+            ItemStack back = ContainerLinks.dropFor(this);
+            return back.getItem() == asItem() ? super.getDrops(state, params) : List.of(back);
+        }
         LootParams loot = params.withParameter(LootContextParams.BLOCK_STATE, state).create(LootContextParamSets.BLOCK);
         return CommonHooks.modifyLoot(getLootTable().location(), new ObjectArrayList<>(), new LootContext.Builder(loot).create(Optional.empty()));
     }
@@ -123,7 +138,7 @@ public final class ContentContainerBlock extends BaseEntityBlock implements ICon
         if (state.is(replaced.getBlock())) { return; }
         if (level.getBlockEntity(pos) instanceof ContentContainerBlockEntity held) {
             if (ContentContainerUpgrades.dropsOnRemove()) {
-                if (container.keepContents()) { popResource(level, pos, held.kept(new ItemStack(this))); }
+                if (container.keepContents()) { popResource(level, pos, held.kept(ContainerLinks.dropFor(this))); }
                 else { Containers.dropContents(level, pos, held); }
             }
             level.updateNeighbourForOutputSignal(pos, this);

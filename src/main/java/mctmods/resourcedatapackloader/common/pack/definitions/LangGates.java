@@ -4,6 +4,7 @@ import mctmods.resourcedatapackloader.common.pack.loading.ContentRegistry;
 import mctmods.resourcedatapackloader.common.pack.loading.PackManager;
 import mctmods.resourcedatapackloader.common.pack.loading.RDPLPack;
 import mctmods.resourcedatapackloader.core.util.ContentLog;
+import mctmods.resourcedatapackloader.core.util.Summary;
 import mctmods.resourcedatapackloader.core.util.json.Json;
 
 import com.google.gson.Gson;
@@ -19,12 +20,14 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
+import java.util.TreeSet;
 import java.util.concurrent.ConcurrentHashMap;
 import javax.annotation.Nullable;
 import net.minecraft.server.packs.PackType;
 
 public final class LangGates {
     private static final String CONFIG_FILE = "gate";
+    private static final List<String> GATE_KEYS = List.of(PackRequirements.REQUIRES);
     private static final String LANG_FOLDER = "lang/";
     private static final Gson WRITER = new GsonBuilder().disableHtmlEscaping().create();
     private static final Set<String> TOLD = ConcurrentHashMap.newKeySet();
@@ -88,7 +91,26 @@ public final class LangGates {
         }
         JsonObject json = parse(group.config, pack.getName() + " " + label + "/" + CONFIG_FILE);
         if (json == null) { return null; }
-        return Json.within("language gate", label, () -> List.copyOf(Json.strings(json, PackRequirements.REQUIRES)));
+        return Json.within("language gate", label, () -> {
+            Json.unknownKeys(json, label, GATE_KEYS);
+            return List.copyOf(Json.strings(json, PackRequirements.REQUIRES));
+        });
+    }
+
+    public static void logActive() {
+        Set<String> all = new TreeSet<>();
+        Set<String> active = new TreeSet<>();
+        for (Map<String, Map<String, List<Gate>>> tier : List.of(normal, overriding)) {
+            for (Map<String, List<Gate>> paths : tier.values()) {
+                for (List<Gate> gates : paths.values()) {
+                    for (Gate gate : gates) {
+                        all.add(gate.label());
+                        if (ContentRegistry.holds(gate.requires(), gate.label())) { active.add(gate.label()); }
+                    }
+                }
+            }
+        }
+        if (!all.isEmpty()) { Summary.info("langgates", "Language gates active: " + active + " of " + all.size() + " loaded"); }
     }
 
     public static void clear() {

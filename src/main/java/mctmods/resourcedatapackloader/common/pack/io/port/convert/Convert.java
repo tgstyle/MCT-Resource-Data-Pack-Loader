@@ -26,9 +26,9 @@ import javax.annotation.Nullable;
 import net.minecraft.util.GsonHelper;
 
 public final class Convert {
-    private static final Set<String> BLOCK_KEYS = Set.of("block", "replace", "adjacent", "soil", "log", "leaves", "topBlock", "fillerBlock", "stoneBlock", "edge", "ground", "crops", "platformBlock", "portalBlocks", "outline", "fill", "surface", "coverReplace", "floorCover", "ceilingCover", "jobSite", "modelBlock", "leafSapling", "crop", "rich", "poor", "middle", "budding", "crystal", "bell", "deepStone", "skyStone", "voidPlatformBlock", "except", "blocks", "flatBedrockFiller", "hoeTillsInto", "shovelPathBecomes", "shovelPathReverts", "sewerBlock", "fromBlock", "toBlock", "ignitedByFluid");
-    private static final Set<String> ITEM_KEYS = Set.of("item", "items", "tools", "container", "seed", "produce", "icon", "repairItem", "hold", "consume", "craft", "killedDrops", "drop", "output", "input", "result", "ingredient", "opensWith", "containerItem", "mainhand", "offhand", "head", "chest", "legs", "feet", "immunityItem", "immuneItems", "ignitedBy", "saysIcon", "outputs", "with", "strip", "killerHolds", "unlessDropped");
-    private static final Set<String> ENTITY_KEYS = Set.of("entity", "entities", "targets", "killed", "variant", "customEntitiesToHeal", "villagerEntity", "becomes", "picksFrom", "mob", "mobs");
+    private static final Set<String> BLOCK_KEYS = Set.of("block", "replace", "adjacent", "soil", "log", "leaves", "topBlock", "fillerBlock", "stoneBlock", "edge", "ground", "crops", "platformBlock", "portalBlocks", "outline", "fill", "surface", "coverReplace", "floorCover", "ceilingCover", "jobSite", "modelBlock", "leafSapling", "crop", "rich", "poor", "middle", "budding", "crystal", "bell", "deepStone", "skyStone", "voidPlatformBlock", "except", "blocks", "flatBedrockFiller", "hoeTillsInto", "shovelPathBecomes", "shovelPathReverts", "sewerBlock", "fromBlock", "toBlock", "fillBlock", "spreadsOnto", "ignitedByFluid");
+    private static final Set<String> ITEM_KEYS = Set.of("item", "items", "tools", "container", "seed", "produce", "icon", "repairItem", "hold", "consume", "craft", "killedDrops", "drop", "output", "input", "result", "ingredient", "opensWith", "containerItem", "mainhand", "offhand", "head", "chest", "legs", "feet", "immunityItem", "immuneItems", "ignitedBy", "saysIcon", "outputs", "with", "strip", "killerHolds", "unlessDropped", "repairWith", "pullItem", "digItem", "keep", "foods", "worn", "inputs", "match");
+    private static final Set<String> ENTITY_KEYS = Set.of("entity", "entities", "targets", "killed", "variant", "customEntitiesToHeal", "villagerEntity", "becomes", "picksFrom", "mob", "mobs", "catchers", "victim", "fireSkips");
     private static final Set<String> BIOME_KEYS = Set.of("biomes", "biome", "replaces", "baseBiome", "biomeNames", "biomeList", "roles", "biomeWhitelist");
     private static final Set<String> DIMENSION_KEYS = Set.of("dimensions", "weatherDimensions", "dimension", "returnDimension", "respawnDimension", "blockOreDimensions", "blockGeneratorDimensions", "blockBiomeDimensions", "flatBedrockDimensions", "voidWorldDimensions", "blockReplacementDimensions", "pregenDimensions", "pregenDimensionsWhenEntered", "rubicWorldDimensions");
     private static final Set<String> DIMENSION_PREFIXED = Set.of("welcomeSays", "worldDifficulty", "cloudHeight", "weatherCeiling", "worldGravity", "worldFallDamage", "worldJumpStrength", "worldTerminalVelocity", "worldBelow", "worldAbove", "flatBedrockFillers", "structureBiomes", "structureBiomesAreBlacklist");
@@ -37,6 +37,7 @@ public final class Convert {
     private static final Set<String> COST_PARTS = Set.of("xp", "item", "health", "hunger");
     private static final Pattern DIM_PREFIX = Pattern.compile("^(-?\\d+)=(.*)$");
     private static final Pattern REPLACEMENT = Pattern.compile("^([^=]+)=([^=]+)$");
+    private static final Pattern VANILLA_ID = Pattern.compile("^minecraft:[a-z0-9_./]+$");
     private static final Pattern WEIGHT = Pattern.compile("\\d+");
     private static final List<String> FLUID_TEXTURES = List.of("still", "flow");
     private static final List<String> CONTAINER_TEXTURES = List.of("chestModel", "guiTexture");
@@ -111,6 +112,7 @@ public final class Convert {
         JsonArray exposureDimensions = PackManager.EXPOSURES.equals(folder) && GsonHelper.isArrayNode(json, "dimensions") ? ConvertDefinitions.exposureDimensions(json.remove("dimensions").getAsJsonArray(), pack) : null;
         JsonArray exposureBiomes = PackManager.EXPOSURES.equals(folder) && GsonHelper.isArrayNode(json, "biomes") ? ConvertDefinitions.exposureBiomes(json.remove("biomes").getAsJsonArray(), pack) : null;
         if (PackManager.FUELS.equals(folder)) { ConvertDefinitions.oreDictTags(json, "fuels", pack); }
+        if (PackManager.DISABLED.equals(folder) || PackManager.ITEM_LOCKS.equals(folder)) { ConvertDefinitions.names(json, pack); }
         if (PackManager.ORDERS.equals(folder)) { ConvertDefinitions.orderTags(json, pack); }
         if (PackManager.ENTITIES.equals(folder) && GsonHelper.isObjectNode(json, "storage") && GsonHelper.isObjectNode(json.getAsJsonObject("storage"), "items")) { ConvertDefinitions.oreDictTags(json.getAsJsonObject("storage").getAsJsonObject("items"), "filter", pack); }
         if (PackManager.WORLDGEN.equals(folder) && json.has("block") && json.has("meta")) {
@@ -216,6 +218,7 @@ public final class Convert {
                     }
                     else { json.add(key, replaced); }
                 }
+                else if (!RAW_CONTAINERS.contains(parentKey) && !PackManager.REGISTRY_REMAP.equals(folder)) { unconverted(key, value.getAsJsonPrimitive(), context, pack); }
             }
         }
     }
@@ -237,9 +240,18 @@ public final class Convert {
                 continue;
             }
             JsonElement replaced = primitive(key, key, element.getAsJsonPrimitive(), context, pack);
+            if (replaced == null && !RAW_CONTAINERS.contains(key) && !PackManager.REGISTRY_REMAP.equals(folder)) { unconverted(key, element.getAsJsonPrimitive(), context, pack); }
             out.add(replaced == null ? element : replaced);
         }
         return out;
+    }
+
+    private static void unconverted(String key, JsonPrimitive value, Context context, Ported pack) {
+        if (context != Context.NONE || !value.isString()) { return; }
+        String text = value.getAsString().trim();
+        if (!VANILLA_ID.matcher(text).matches()) { return; }
+        if (Ids.item(text, 0).equals(text) && Ids.block(text, 0).name().equals(text) && Ids.entity(text).equals(text) && Ids.biome(text).equals(text)) { return; }
+        pack.note("A file has the key '" + key + "' holding " + text + ", which is left as written because the key is not one RDPL converts, and 1.20.1 names it differently");
     }
 
     private static Context contextOf(String key, Context inherited) {

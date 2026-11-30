@@ -135,6 +135,7 @@ public final class ContentCityPlotPiece extends TemplateStructurePiece implement
         finally { ContentCityBlocks.unbored(); }
         if (!plot.isEmpty()) { CityPlotSeams.unheld(level, () -> CityPlotGround.raisedFooting(level, held, box, seat, keep, roads, bores)); }
         if (def == null) { return; }
+        ContentCity.placed(level, def, held, box);
         stock(level, box, def);
         RespawnRecorder.record(level.getLevel(), def.respawn(), new RespawnInstance(RespawnInstance.PLOT, plot, templateName, templatePosition, placeSettings.getRotation(), Mirror.NONE, def.integrity(), level.getSeed(), held), box, level);
         BlockState ground = ContentStates.known(def.ground(), "village plot " + def.key());
@@ -160,6 +161,8 @@ public final class ContentCityPlotPiece extends TemplateStructurePiece implement
         }
         return bridged;
     }
+
+    public boolean isPlot(String name) { return plot.equals(name); }
 
     public boolean settled() { return !plot.isEmpty() && ContentVillages.byKey(plot) != null; }
 

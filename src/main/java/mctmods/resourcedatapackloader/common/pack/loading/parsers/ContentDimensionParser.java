@@ -9,8 +9,10 @@ import mctmods.resourcedatapackloader.common.pack.definitions.portals.PortalDef;
 import mctmods.resourcedatapackloader.common.pack.definitions.sky.AmbienceDef;
 import mctmods.resourcedatapackloader.common.pack.definitions.sky.RainDef;
 import mctmods.resourcedatapackloader.common.pack.definitions.sky.WindDef;
+import mctmods.resourcedatapackloader.common.pack.definitions.worlds.CaveTerrainDef;
 import mctmods.resourcedatapackloader.common.pack.definitions.worlds.DimensionDef;
 import mctmods.resourcedatapackloader.common.pack.definitions.worlds.DimensionTraitsDef;
+import mctmods.resourcedatapackloader.common.util.entity.Immunity;
 import mctmods.resourcedatapackloader.common.worldgen.biome.ContentListBiomes;
 import mctmods.resourcedatapackloader.core.config.Settings;
 import mctmods.resourcedatapackloader.core.util.ContentLog;
@@ -63,9 +65,9 @@ public final class ContentDimensionParser {
     private static final int CAVE_TOP = 255;
     private static final List<String> COLOR_MODES = List.of("multiply", "solid");
     private static final List<String> FLAT_DEFAULT = List.of("minecraft:bedrock", "59*minecraft:stone", "3*minecraft:dirt", "minecraft:grass_block");
-    private static final List<String> DIMENSION_KEYS = List.of("id", "suffix", "keepLoaded", "requires", "terrain", "biomes", "sky", "gameRules", "portal", "adastra", "physics", "time", "weather", "ambience", "darkDamage", "environments", "seasons", "inherits", "variants");
-    private static final List<String> TERRAIN_KEYS = List.of("type", "generatorOptions", "structures", "seaLevel", "fillBlock", "seaFluid", "minHeight", "maxHeight");
-    private static final List<String> PORTAL_KEYS = List.of("frames", "color", "return", "ignitedByFluid", "ignitedBy", "dimension", "returnDimension", "gate", "cooldown", "platform", "platformBlock", "sound", "owned", "walkIn", "landing", "torches", "useRange", "mounted", "returnTo");
+    private static final List<String> DIMENSION_KEYS = List.of("id", "suffix", "keepLoaded", "requires", "terrain", "biomes", "sky", "gameRules", "portal", "adastra", "physics", "time", "weather", "ambience", "darkDamage", "skyEvents", "environments", "seasons", "inherits", "variants");
+    private static final List<String> TERRAIN_KEYS = List.of("type", "generatorOptions", "structures", "seaLevel", "fillBlock", "seaFluid", "minHeight", "maxHeight", "waterLakeChance", "lavaLakeChance", "dungeonAttempts");
+    private static final List<String> PORTAL_KEYS = List.of("frames", "color", "return", "ignitedByFluid", "ignitedBy", "dimension", "returnDimension", "gate", "cooldown", "platform", "platformBlock", "sound", "owned", "walkIn", "landing", "sameHeight", "avoidStructures", "torches", "useRange", "mounted", "returnTo", "lightGate", "allow", "entities");
     private static final List<String> BIOMES_KEYS = List.of("biome", "source", "biomeList");
     private static final List<String> PHYSICS_KEYS = List.of("gravity", "fallDamage", "arrowGravity");
     private static final List<String> WEATHER_KEYS = List.of("precipitation", "lightning", "snow", "freeze", "alwaysRain", "cycle", "rain", "wind");
@@ -73,8 +75,8 @@ public final class ContentDimensionParser {
     private static final List<String> RAIN_KEYS = List.of("particle", "sound", "volume", "interval", "color", "snowColor", "splashColor", "colorMode", "angle", "heading", "splashUpward");
     private static final List<String> WIND_KEYS = List.of("gust", "every", "swing");
     private static final List<String> AMBIENCE_KEYS = List.of("music", "musicDelay", "loopSound", "ambientSound", "soundChance", "particle", "particleChance", "particleColor");
-    private static final List<String> DARK_DAMAGE_KEYS = List.of("damage", "interval", "brightness");
-    private static final List<String> MOON_KEYS = List.of("texture", "size", "tilt", "roll", "spin", "flip");
+    private static final List<String> DARK_DAMAGE_KEYS = List.of("damage", "interval", "brightness", "immunity", "immuneItems", "immuneTeams");
+    private static final List<String> MOON_KEYS = List.of("texture", "size", "tilt", "roll", "spin", "flip", "phases");
     private static final List<String> STARS_KEYS = List.of("count", "size");
     private static final List<String> BODY_KEYS = List.of("texture", "size", "angle", "tilt", "followsTime", "roll", "spin", "flip", "gate");
     private static final float DARK_DAMAGE = 2.0F;
@@ -153,7 +155,7 @@ public final class ContentDimensionParser {
                 Json.getString(biomes, "biome", "minecraft:plains").trim(), biomeList, minHeight, maxHeight,
                 cave ? caveSea(key, terrain) : options.has("seaLevel") ? Json.getInt(options, "seaLevel") : -1, Json.getBoolean(options, "useLavaOceans", false),
                 cave ? Json.getString(terrain, "seaFluid", "minecraft:water").trim() : Json.getString(options, "oceanFluid", "").trim(),
-                cave ? Json.getString(terrain, "fillBlock", "minecraft:stone").trim() : "",
+                cave ? Json.getString(terrain, "fillBlock", "minecraft:stone").trim() : "", cave ? caveTerrain(terrain) : CaveTerrainDef.NONE,
                 Json.getBoolean(sky, "hasSkyLight", true), Json.getBoolean(sky, "surfaceWorld", true), Json.getBoolean(sky, "spawning", true),
                 cloudHeight, Math.max(1.0E-5D, Json.getDouble(sky, "movementFactor", 1.0D)),
                 fog.isEmpty() ? -1 : ContentParser.color(fog, key + " fogColor") & 0xFFFFFF, skyColor.isEmpty() ? -1 : ContentParser.color(skyColor, key + " skyColor") & 0xFFFFFF,
@@ -165,6 +167,8 @@ public final class ContentDimensionParser {
                 Json.getInt(sky, "groundLevel", 63), gameRules(key, json), Json.strings(json, "requires"), portal(key, json), options, traits,
                 ContentParserSkyLook.look(key, sky, cloudHeight, clouds), ContentParserTimeWindows.windows(key, json, traits.precipitation()), ContentParserDarkness.darkness(key, sky), ContentParserAdAstra.adastra(key, json), Json.paths(json));
     }
+
+    private static CaveTerrainDef caveTerrain(JsonObject terrain) { return new CaveTerrainDef(Json.atLeast(terrain, "waterLakeChance", 0, 0), Json.atLeast(terrain, "lavaLakeChance", 0, 0), Json.atLeast(terrain, "dungeonAttempts", 0, 0)); }
 
     private static int caveSea(ResourceLocation key, JsonObject terrain) {
         int sea = Json.getInt(terrain, "seaLevel", CAVE_SEA);
@@ -195,7 +199,8 @@ public final class ContentDimensionParser {
                 precipitation, Json.getBoolean(weather, "lightning", true), Json.getBoolean(weather, "snow", true),
                 Json.getBoolean(weather, "freeze", true), alwaysRain, weather.has("cycle") ? cycle(key, Json.getJsonObject(weather, "cycle")) : null,
                 weather.has("rain") || weather.has("wind") ? rain(key, Json.getJsonObject(weather, "rain", new JsonObject()), weather.has("wind") ? wind(key, Json.getJsonObject(weather, "wind")) : null) : null, sky(key, sky),
-                sky.has("moon") ? moon(key, Json.getJsonObject(sky, "moon")) : null, json.has("ambience") ? ambience(key, Json.getJsonObject(json, "ambience")) : null, json.has("darkDamage") ? darkDamage(key, Json.getJsonObject(json, "darkDamage")) : null);
+                sky.has("moon") ? moon(key, Json.getJsonObject(sky, "moon")) : null, json.has("ambience") ? ambience(key, Json.getJsonObject(json, "ambience")) : null, json.has("darkDamage") ? darkDamage(key, Json.getJsonObject(json, "darkDamage")) : null,
+                ContentParserSkyEvents.parse(key, json));
     }
 
     private static DimensionTraitsDef.DarkDamage darkDamage(ResourceLocation key, JsonObject json) {
@@ -210,13 +215,14 @@ public final class ContentDimensionParser {
             ContentLog.LOGGER.error("Dimension {} gives darkDamage.interval of {}, which is below 1, using {}", key, interval, DARK_INTERVAL);
             interval = DARK_INTERVAL;
         }
-        return new DimensionTraitsDef.DarkDamage(damage, interval, Json.ranged(json, "brightness", DARK_BRIGHTNESS, 0.0F, 1.0F, "Dimension " + key + " darkDamage"));
+        return new DimensionTraitsDef.DarkDamage(damage, interval, Json.ranged(json, "brightness", DARK_BRIGHTNESS, 0.0F, 1.0F, "Dimension " + key + " darkDamage"), Immunity.parse(key, json));
     }
 
     private static DimensionTraitsDef.Moon moon(ResourceLocation key, JsonObject moon) {
         Json.unknownKeys(moon, "moon", MOON_KEYS);
         ResourceLocation texture = texture(key, Json.getString(moon, "texture", MOON));
-        return new DimensionTraitsDef.Moon(texture == null ? ResourceLocation.parse(MOON) : texture, Math.max(0.0F, Json.getFloat(moon, "size", DimensionTraitsDef.VANILLA_MOON)), Json.getFloat(moon, "tilt", 0.0F), ContentParserSkyLook.pose(key, moon, "sky.moon"));
+        return new DimensionTraitsDef.Moon(texture == null ? ResourceLocation.parse(MOON) : texture, Math.max(0.0F, Json.getFloat(moon, "size", DimensionTraitsDef.VANILLA_MOON)), Json.getFloat(moon, "tilt", 0.0F), ContentParserSkyLook.pose(key, moon, "sky.moon"),
+                Json.getBoolean(moon, "phases", true));
     }
 
     private static AmbienceDef ambience(ResourceLocation key, JsonObject json) {
@@ -260,7 +266,10 @@ public final class ContentDimensionParser {
                 ResourceLocation texture = texture(key, Json.getString(body, "texture"));
                 if (texture == null) { continue; }
                 String gate = Json.getString(body, "gate", "").trim();
-                if (!gate.isEmpty()) { GateSync.watch(gate); }
+                if (!gate.isEmpty()) {
+                    GateSync.watch(gate);
+                    VanillaClients.clientDrawn("Dimension " + key, "sky.bodies.gate");
+                }
                 found.add(new DimensionTraitsDef.Body(texture, Math.max(0.0F, Json.getFloat(body, "size", 20.0F)),
                         Json.getFloat(body, "angle", 180.0F), Json.getFloat(body, "tilt", 0.0F), Json.getBoolean(body, "followsTime", true), ContentParserSkyLook.pose(key, body, "sky.bodies"), gate));
             }
@@ -379,7 +388,7 @@ public final class ContentDimensionParser {
         PortalDef travel = ContentParser.portal(key, json, key, false, true, PORTAL_KEYS);
         String fluid = Json.getString(entry, "ignitedByFluid", "").trim();
         String item = entry.has("ignitedBy") ? Json.getString(entry, "ignitedBy", "").trim() : fluid.isEmpty() ? "minecraft:flint_and_steel" : "";
-        return travel == null ? null : new DimensionPortalDef(frames, item, fluid, color, back, travel);
+        return travel == null ? null : new DimensionPortalDef(frames, item, fluid, color, back, Json.getString(entry, "lightGate", "").trim(), travel);
     }
 
     private static List<String> flatOptions(JsonObject terrain) {
@@ -417,6 +426,23 @@ public final class ContentDimensionParser {
             }
             into.put(rule.getKey(), rule.getValue().getAsString());
         }
+    }
+
+    public static Map<ResourceLocation, Map<String, String>> gameRuleMap(String owner, ResourceLocation key, JsonObject json) {
+        Map<ResourceLocation, Map<String, String>> found = new LinkedHashMap<>();
+        for (Map.Entry<String, JsonElement> entry : json.entrySet()) {
+            ResourceLocation dimension = ResourceLocation.tryParse(ContentFormats.dimensionId(entry.getKey()));
+            if (dimension == null) {
+                ContentLog.LOGGER.error("{} {} has key '{}', which is not a dimension id, ignoring it", owner, key, entry.getKey());
+                continue;
+            }
+            if (!entry.getValue().isJsonObject()) {
+                ContentLog.LOGGER.error("{} {} maps dimension {} to something that is not a set of rules, ignoring it", owner, key, dimension);
+                continue;
+            }
+            rules(dimension, entry.getValue().getAsJsonObject(), found.computeIfAbsent(dimension, id -> new LinkedHashMap<>()));
+        }
+        return found;
     }
 
     public static void drawn(ResourceLocation key, JsonObject json) {

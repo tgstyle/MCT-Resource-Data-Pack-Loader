@@ -1,6 +1,8 @@
 package mctmods.resourcedatapackloader.common.worldgen.surface;
 
+import mctmods.resourcedatapackloader.common.pack.definitions.worlds.CaveTerrainDef;
 import mctmods.resourcedatapackloader.common.pack.definitions.worlds.DimensionDef;
+import mctmods.resourcedatapackloader.common.worldgen.feature.ContentOptionOres;
 import mctmods.resourcedatapackloader.common.util.worldgen.WorldgenJson;
 import mctmods.resourcedatapackloader.core.util.ContentLog;
 import mctmods.resourcedatapackloader.core.util.concurrent.Registered;
@@ -43,6 +45,7 @@ public final class ContentCaveWorld {
         level.addProperty("level", "0");
         water.add("Properties", level);
         settings.add("default_fluid", water);
+        ContentOptionOres.dimension(def.key(), decoration(def.cave()));
         settings.addProperty("aquifers_enabled", false);
         settings.addProperty("ore_veins_enabled", false);
         settings.add("surface_rule", WorldgenJson.sequence(bedrock(settings)));
@@ -51,6 +54,14 @@ public final class ContentCaveWorld {
         slideTop(density);
         JsonObject carved = min(density, min(named(NOODLE), add(named(SPAGHETTI), named(ROUGHNESS))));
         router.add("final_density", pair("minecraft:max", carved, pair("minecraft:max", band(HEIGHT - 6, -1.0, HEIGHT - 4, 1.0), band(3, 1.0, 5, -1.0))));
+    }
+
+    private static JsonObject decoration(CaveTerrainDef cave) {
+        JsonObject options = new JsonObject();
+        options.addProperty("dungeonChance", cave.dungeonAttempts());
+        if (cave.lavaLakeChance() > 0) { options.addProperty("lavaLakeChance", cave.lavaLakeChance()); }
+        if (cave.waterLakeChance() > 0) { options.addProperty("waterLakeChance", cave.waterLakeChance()); }
+        return options;
     }
 
     private static String fillBlock(DimensionDef def) {

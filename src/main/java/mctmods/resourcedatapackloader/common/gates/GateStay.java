@@ -1,7 +1,9 @@
 package mctmods.resourcedatapackloader.common.gates;
 
+import mctmods.resourcedatapackloader.common.cards.CardEvents;
 import mctmods.resourcedatapackloader.common.cards.CardIds;
 import mctmods.resourcedatapackloader.common.cards.CardPlace;
+import mctmods.resourcedatapackloader.common.cards.CardRule;
 import mctmods.resourcedatapackloader.common.pack.definitions.portals.GateDef;
 import mctmods.resourcedatapackloader.common.util.Nbts;
 import mctmods.resourcedatapackloader.common.util.entity.Functions;
@@ -91,7 +93,10 @@ public final class GateStay {
         return entry.getInt(USED) >= stay.limit();
     }
 
-    static void refused(ServerPlayer player, GateDef def) { Says.bar(player, CardIds.GATE_EXPIRED, ChatFormatting.RED, Says.fill(def.stay().expired, "%dim%", def.name())); }
+    static void refused(ServerPlayer player, GateDef def) {
+        CardEvents.gate(player, CardRule.GATE_SPENT, def.id());
+        Says.bar(player, CardIds.GATE_EXPIRED, ChatFormatting.RED, Says.fill(def.stay().expired, "%dim%", def.name()));
+    }
 
     static void tick(MinecraftServer server, int step) {
         List<GateDef> gates = ContentGates.staying();
@@ -131,7 +136,7 @@ public final class GateStay {
     private static void expire(MinecraftServer server, ServerPlayer player, GateDef def) {
         GateStay stay = def.stay();
         if (stay.exit) {
-            GateEvents.sendOut(player, server.overworld());
+            GateEvents.sendOut(server, player, server.overworld());
             if (player.level().dimension().location().equals(def.dimension())) { ContentLog.LOGGER.warn("Gate {} could not send {} out of dimension {}", def.id(), player.getName().getString(), def.dimension()); }
             else { ContentLog.LOGGER.info("Gate {} sent {} out of dimension {}, the {} minute budget is used", def.id(), player.getName().getString(), def.dimension(), stay.minutes); }
         }

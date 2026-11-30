@@ -2,6 +2,7 @@ package mctmods.resourcedatapackloader.common.pack.loading.parsers;
 
 import mctmods.resourcedatapackloader.common.pack.definitions.items.DerivedDef;
 import mctmods.resourcedatapackloader.common.pack.definitions.items.ItemDef;
+import mctmods.resourcedatapackloader.common.pack.definitions.scripts.ScriptRef;
 import mctmods.resourcedatapackloader.core.util.ContentLog;
 import mctmods.resourcedatapackloader.core.util.json.Json;
 
@@ -14,7 +15,7 @@ import javax.annotation.Nullable;
 import net.minecraft.resources.ResourceLocation;
 
 public final class ContentParserDerived {
-    private static final List<String> NEEDS_RDPL_CLASS = Arrays.asList("type", "variants", Json.RUNS, "script", "cooldown", "rolls", "rollStore", "locates", "locator", "sleepingBag", "firework", "container", "upgrade", "portway", "eat", "alwaysEdible", "useDuration", "material", "toolClass", "slot", "crop", "soil", "potionTypes", "attackSpeed", "rocket", "passesTurn", "record", "seasonClock", "holds");
+    private static final List<String> NEEDS_RDPL_CLASS = Arrays.asList("type", "variants", "rolls", "rollStore", "locator", "locates", "sleepingBag", "seasonClock", "record", "container", "containerItem", "upgrade", "portway", "eat", "alwaysEdible", "useDuration", "material", "toolClass", "slot", "crop", "soil", "potionTypes", "attackSpeed", "rocket", "passesTurn", "chargeLeap", "holds");
 
     private ContentParserDerived() {}
 
@@ -32,6 +33,11 @@ public final class ContentParserDerived {
                 Collections.unmodifiableList(ContentParserContainers.wornAttributes(key, json)),
                 ContentParserWeapons.weapon(key, json),
                 ContentParserWeights.weight(json, key),
+                Json.atLeast(json, "cooldown", 0, 0),
+                ContentParserFireworks.firework(key, json),
+                Json.getString(json, Json.RUNS, "").trim(),
+                ScriptRef.read(key, json),
+                ContentParserItemNeeds.needs(key, json),
                 derived);
     }
 

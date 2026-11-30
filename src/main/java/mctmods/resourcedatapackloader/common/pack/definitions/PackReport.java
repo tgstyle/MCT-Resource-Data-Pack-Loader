@@ -1,6 +1,7 @@
 package mctmods.resourcedatapackloader.common.pack.definitions;
 
 import mctmods.resourcedatapackloader.common.pack.loading.ModPacks;
+import mctmods.resourcedatapackloader.common.pack.loading.PackFolders;
 import mctmods.resourcedatapackloader.common.pack.loading.PackManager;
 import mctmods.resourcedatapackloader.common.pack.loading.RDPLPack;
 import mctmods.resourcedatapackloader.core.config.Config;
@@ -16,6 +17,9 @@ public final class PackReport {
     private PackReport() {}
 
     public static void warnAboutDisabledFeatures(List<RDPLPack> packs) {
+        for (String folder : PackFolders.listed()) {
+            if (!PackFolders.SWITCHABLE.contains(folder)) { ContentLog.LOGGER.warn("content.foldersOff lists '{}', which is not a folder that can be switched off, so it does nothing; the folders are {}", folder, String.join(", ", PackFolders.SWITCHABLE)); }
+        }
         if (packs.isEmpty()) { return; }
         List<String[]> off = new ArrayList<>();
         clientSide(off, !Config.content.loadOff(), "content.load", PackManager.BLOCKS, PackManager.ITEMS, PackManager.FLUIDS, PackManager.MATERIALS);
@@ -25,6 +29,7 @@ public final class PackReport {
         clientSide(off, Config.content.potions(), "content.potions", PackManager.POTIONS, PackManager.POTION_TYPES);
         collect(off, Config.content.enchantments(), "content.enchantments", PackManager.JSON, PackManager.ENCHANTMENTS);
         collect(off, Config.content.brewing(), "content.brewing", PackManager.JSON, PackManager.BREWING);
+        collect(off, Config.content.breeding(), "content.breeding", PackManager.JSON, PackManager.BREEDING);
         clientSide(off, Config.content.villagers(), "content.villagers", PackManager.VILLAGERS);
         collect(off, Config.content.villagers(), "content.villagers", PackManager.JSON, PackManager.TRADES);
         collect(off, Config.content.biomes(), "content.biomes", PackManager.JSON, PackManager.BIOMES);
@@ -34,7 +39,15 @@ public final class PackReport {
         collect(off, Config.content.hardness(), "content.hardness", PackManager.JSON, PackManager.HARDNESS);
         collect(off, Config.content.disabled(), "content.disabled", PackManager.JSON, PackManager.DISABLED);
         collect(off, Config.content.itemLocks(), "content.itemLocks", PackManager.JSON, PackManager.ITEM_LOCKS);
-        clientSide(off, Config.content.weights(), "content.weights", PackManager.WEIGHTS);
+        collect(off, !Config.content.loadOff(), "content.load", PackManager.JSON, PackManager.GATES, PackManager.CARDS, PackManager.DIALOGS, PackManager.WORLDINTRO, PackManager.FLUID_RULES);
+        clientSide(off, !Config.content.loadOff(), "content.load", PackManager.WORLDTEMPLATES, PackManager.SYNCDATA);
+        collect(off, Config.content.fluidRules(), "content.fluidRules", PackManager.JSON, PackManager.FLUID_RULES);
+        collect(off, Config.recipes.swaps(), "recipes.swaps", PackManager.JSON, PackManager.RECIPE_SWAPS);
+        collect(off, Config.content.overrides(), "content.overrides", PackManager.JSON, PackManager.OVERRIDES);
+        collect(off, Config.content.weights(), "content.weights", PackManager.JSON, PackManager.WEIGHTS);
+        for (String folder : PackFolders.SWITCHABLE) {
+            if (PackFolders.off(folder)) { because(off, false, "content.foldersOff lists " + folder, PackManager.JSON, folder); }
+        }
         collect(off, Config.recipes.furnace(), "recipes.furnace", PackManager.JSON, PackManager.FURNACE);
         collect(off, Config.recipes.removals(), "recipes.removals", PackManager.JSON, PackManager.RECIPE_REMOVALS);
         collect(off, !Config.data.lootInjectionsOff(), "data.lootInjections", PackManager.JSON, PackManager.LOOT_INJECTIONS);

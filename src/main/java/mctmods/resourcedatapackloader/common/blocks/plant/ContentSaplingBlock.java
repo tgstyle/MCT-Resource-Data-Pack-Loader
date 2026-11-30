@@ -5,6 +5,8 @@ import mctmods.resourcedatapackloader.common.pack.definitions.blocks.BlockDef;
 import mctmods.resourcedatapackloader.common.pack.definitions.blocks.SaplingDef;
 import mctmods.resourcedatapackloader.common.pack.loading.ContentRegistry;
 import mctmods.resourcedatapackloader.common.rules.ContentGrowSwitch;
+import mctmods.resourcedatapackloader.common.util.block.EnchantPower;
+import mctmods.resourcedatapackloader.common.util.world.BlockEffects;
 import mctmods.resourcedatapackloader.common.worldgen.feature.tree.ContentTreeGrowth;
 import mctmods.resourcedatapackloader.common.worldgen.feature.tree.TreeRecorder;
 import mctmods.resourcedatapackloader.core.util.ContentLog;
@@ -66,6 +68,13 @@ public final class ContentSaplingBlock extends BushBlock implements Bonemealable
     @Override protected void createBlockStateDefinition(@Nonnull StateDefinition.Builder<Block, BlockState> builder) { builder.add(PENDING.get()); }
 
     public SaplingDef sapling() { return sapling; }
+
+    @Override public float getEnchantPowerBonus(@Nonnull BlockState state, @Nonnull LevelReader level, @Nonnull BlockPos pos) { return EnchantPower.of(def); }
+
+    @Override public void animateTick(@Nonnull BlockState state, @Nonnull Level level, @Nonnull BlockPos pos, @Nonnull RandomSource random) {
+        super.animateTick(state, level, pos, random);
+        BlockEffects.display(state, level, pos, random);
+    }
 
     @Override public void resolveSoil(@Nonnull ContentRegistry.BlockEntry entry) { soil.resolve(sapling.soil()); }
 

@@ -197,6 +197,7 @@ public final class ContentCityFarmPiece extends StructurePiece implements PieceB
         CityPlotGround.bankRing(world, held, box, level, keep, roads, CityRails.subwaysAround(CityGround.of(world), held), true, plot);
         VillageDef def = ContentVillages.byKey(plot);
         if (def == null) { return; }
+        ContentCity.placed(world, def, held, box);
         ContentCity.residents(world, def, box, index -> world(def.villagerX() + index, def.villagerY(), def.villagerZ()));
     }
 

@@ -29,6 +29,7 @@ import mctmods.resourcedatapackloader.common.gui.ContentContainerMenu;
 import mctmods.resourcedatapackloader.common.gui.ContentPortwayMenu;
 import mctmods.resourcedatapackloader.common.gui.EntityStorageMenu;
 import mctmods.resourcedatapackloader.common.items.ContentBannerItem;
+import mctmods.resourcedatapackloader.common.items.ContentBowItem;
 import mctmods.resourcedatapackloader.common.items.ContentLocatorItem;
 import mctmods.resourcedatapackloader.common.items.ContentPotionItem;
 import mctmods.resourcedatapackloader.common.pack.loading.ContentRegistry;
@@ -154,6 +155,10 @@ public final class ContentClient {
         event.enqueueWork(() -> {
             SplashDark.apply();
             for (ContentRegistry.ItemEntry entry : ContentRegistry.items()) {
+                if (entry.item() instanceof ContentBowItem bow) {
+                    ItemProperties.register(bow, ResourceLocation.parse("pull"), (stack, level, holder, seed) -> holder == null || holder.getUseItem() != stack ? 0.0F : bow.pulled(stack.getUseDuration(holder) - holder.getUseItemRemainingTicks()));
+                    ItemProperties.register(bow, ResourceLocation.parse("pulling"), (stack, level, holder, seed) -> holder != null && holder.isUsingItem() && holder.getUseItem() == stack ? 1.0F : 0.0F);
+                }
                 if (entry.item() instanceof ContentLocatorItem) {
                     ItemProperties.register(entry.item(), ResourceLocation.parse("angle"), new CompassItemPropertyFunction((level, stack, holder) -> {
                         LodestoneTracker tracker = stack.get(DataComponents.LODESTONE_TRACKER);

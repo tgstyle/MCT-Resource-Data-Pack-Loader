@@ -6,30 +6,38 @@ import mctmods.resourcedatapackloader.core.util.Summary;
 
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
+import com.google.gson.JsonParseException;
+import com.mojang.serialization.DynamicOps;
+import com.mojang.serialization.JsonOps;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.function.BiFunction;
 import javax.annotation.Nullable;
+import net.minecraft.core.HolderLookup;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.crafting.AbstractCookingRecipe;
 import net.minecraft.world.item.crafting.Recipe;
+import net.minecraft.world.item.crafting.RecipeHolder;
 import net.minecraft.world.item.crafting.RecipeType;
 
 public final class RecipeSwaps {
     private static final String ITEM_TAGS = Registries.tagsDirPath(Registries.ITEM);
     private static final String TYPE = "type";
+    private static final String CRAFTTWEAKER = "com.blamejared.crafttweaker.";
     private static final Map<ResourceLocation, ResourceLocation> ORIGINALS = new HashMap<>();
     private static final Set<ResourceLocation> TOUCHED = new HashSet<>();
     private static final Set<ResourceLocation> LEFT = new HashSet<>();
     private static final Set<String> LEFT_TYPES = new HashSet<>();
     private static final Map<String, Map<ResourceLocation, Set<ResourceLocation>>> INPUTS = new HashMap<>();
+    private static final Set<ResourceLocation> FILED = new HashSet<>();
     @Nullable private static volatile Map<ResourceLocation, Set<ResourceLocation>> built;
     private static Map<ResourceLocation, Set<ResourceLocation>> active = Map.of();
     private static int ingredients;
@@ -43,6 +51,7 @@ public final class RecipeSwaps {
         LEFT.clear();
         LEFT_TYPES.clear();
         INPUTS.clear();
+        FILED.clear();
         ingredients = 0;
         results = 0;
     }
@@ -68,17 +77,50 @@ public final class RecipeSwaps {
 
     @Nullable public static ResourceLocation originalResult(ResourceLocation id) { return ORIGINALS.get(id); }
 
-    public static void scriptedNote() {
-        if (SwapEntry.all().isEmpty()) { return; }
-        ContentLog.LOGGER.info("Recipe swaps ran on the recipe files only, recipes made by a script are not swapped");
+    public static void apply(Map<ResourceLocation, JsonElement> recipes, BiFunction<ResourceLocation, JsonElement, Recipe<?>> parse) {
+        FILED.clear();
+        FILED.addAll(recipes.keySet());
+        pass(recipes, parse, true);
     }
 
-    public static void apply(Map<ResourceLocation, JsonElement> recipes, BiFunction<ResourceLocation, JsonElement, Recipe<?>> parse) {
+    public static Map<ResourceLocation, RecipeHolder<?>> scripted(Map<ResourceLocation, RecipeHolder<?>> byName, HolderLookup.Provider registries) {
+        Set<ResourceLocation> filed = Set.copyOf(FILED);
+        FILED.clear();
+        if (SwapEntry.all().isEmpty()) { return byName; }
+        boolean whole = filed.isEmpty();
+        if (whole) { reload(); }
+        DynamicOps<JsonElement> ops = registries.createSerializationContext(JsonOps.INSTANCE);
+        BiFunction<ResourceLocation, JsonElement, Recipe<?>> parse = (id, json) -> Recipe.CODEC.parse(ops, json).getOrThrow(JsonParseException::new);
+        Map<ResourceLocation, JsonElement> encoded = new LinkedHashMap<>();
+        for (RecipeHolder<?> holder : byName.values()) {
+            if (filed.contains(holder.id()) || crafttweaker(holder.value())) { continue; }
+            JsonElement json = Recipe.CODEC.encodeStart(ops, holder.value()).result().orElse(null);
+            if (json == null) { ContentLog.LOGGER.debug("Recipe {} did not encode for the scripted swap pass", holder.id()); }
+            else { encoded.put(holder.id(), json); }
+        }
+        Map<ResourceLocation, JsonElement> swapped = new LinkedHashMap<>(encoded);
+        pass(swapped, parse, whole);
+        summarize();
+        Map<ResourceLocation, RecipeHolder<?>> made = new LinkedHashMap<>(byName);
+        boolean changed = false;
+        for (Map.Entry<ResourceLocation, JsonElement> each : swapped.entrySet()) {
+            if (each.getValue() == encoded.get(each.getKey())) { continue; }
+            Recipe<?> recipe = parsed(each.getKey(), each.getValue().getAsJsonObject(), parse, "scripted swap");
+            if (recipe == null) { continue; }
+            made.put(each.getKey(), new RecipeHolder<>(each.getKey(), recipe));
+            changed = true;
+        }
+        return changed ? made : byName;
+    }
+
+    private static boolean crafttweaker(Recipe<?> recipe) { return recipe.getClass().getName().startsWith(CRAFTTWEAKER); }
+
+    private static void pass(Map<ResourceLocation, JsonElement> recipes, BiFunction<ResourceLocation, JsonElement, Recipe<?>> parse, boolean loud) {
         List<SwapEntry> entries = SwapEntry.all();
         if (entries.isEmpty()) { return; }
         Map<ResourceLocation, Set<ResourceLocation>> stored = built;
         active = stored == null ? Map.of() : stored;
-        List<Swap> swaps = resolved(entries, stored != null);
+        List<Swap> swaps = resolved(entries, stored != null, loud);
         for (Map.Entry<ResourceLocation, JsonElement> each : recipes.entrySet()) {
             if (each.getValue().isJsonObject()) { index(each.getValue().getAsJsonObject(), each.getKey(), active); }
         }
@@ -87,26 +129,31 @@ public final class RecipeSwaps {
             if (id.getPath().startsWith("_") || !each.getValue().isJsonObject()) { continue; }
             JsonObject current = each.getValue().getAsJsonObject();
             for (Swap swap : swaps) {
-                if (!swap.entry().inScope(id) && !swap.entry().foreign(type(current))) { continue; }
+                if (!inputScope(swap.entry(), id, current, parse) && !swap.entry().foreign(type(current))) { continue; }
                 JsonObject next = swap(swap, id, current, parse);
                 if (next != null) { current = next; }
             }
             each.setValue(current);
         }
-        summarize();
     }
 
-    private static List<Swap> resolved(List<SwapEntry> entries, boolean tagged) {
+    private static boolean inputScope(SwapEntry entry, ResourceLocation id, JsonObject current, BiFunction<ResourceLocation, JsonElement, Recipe<?>> parse) {
+        if (entry.unscoped() || entry.inScope(id)) { return true; }
+        Recipe<?> original = parsed(id, current, parse, "swap scope");
+        return original != null && entry.inScope(original);
+    }
+
+    private static List<Swap> resolved(List<SwapEntry> entries, boolean tagged, boolean loud) {
         List<Swap> swaps = new ArrayList<>();
         for (SwapEntry entry : entries) {
             Set<ResourceLocation> matched = new LinkedHashSet<>(entry.items());
             if (!entry.tags().isEmpty() && !tagged) {
-                ContentLog.LOGGER.error("A recipe swap to {} names item tags, but the item tags were not built for this reload, skipping it", entry.to());
+                if (loud) { ContentLog.LOGGER.error("A recipe swap to {} names item tags, but the item tags were not built for this reload, skipping it", entry.to()); }
                 continue;
             }
             Set<ResourceLocation> targets = entry.tagged() ? active.get(entry.to()) : Set.of(entry.to());
             if (targets == null) {
-                ContentLog.LOGGER.error("The to tag {} of a swap in {} is no item tag, skipping it", entry.to(), entry.key());
+                if (loud) { ContentLog.LOGGER.error("The to tag {} of a swap in {} is no item tag, skipping it", entry.to(), entry.key()); }
                 continue;
             }
             for (ResourceLocation tag : entry.tags()) {
@@ -115,7 +162,7 @@ public final class RecipeSwaps {
                 else { matched.addAll(held); }
             }
             if (!entry.tagged() && matched.contains(entry.to())) {
-                ContentLog.LOGGER.error("The to item {} of a recipe swap is matched by its own from tags, skipping it", entry.to());
+                if (loud) { ContentLog.LOGGER.error("The to item {} of a recipe swap is matched by its own from tags, skipping it", entry.to()); }
                 continue;
             }
             if (!matched.isEmpty()) { swaps.add(new Swap(entry, new RecipeSwapJson(matched, entry.to(), entry.output(), entry.tagged(), active), targets)); }
@@ -172,7 +219,7 @@ public final class RecipeSwaps {
 
     private static boolean inScope(Recipe<?> recipe, SwapEntry entry, String type) {
         boolean cooking = recipe instanceof AbstractCookingRecipe;
-        return recipe.getType() == RecipeType.CRAFTING || cooking && !entry.scoped() || entry.foreign(type);
+        return recipe.getType() == RecipeType.CRAFTING || cooking && entry.unscoped() || entry.foreign(type);
     }
 
     @Nullable static Recipe<?> parsed(ResourceLocation id, JsonObject json, BiFunction<ResourceLocation, JsonElement, Recipe<?>> parse, String pass) {

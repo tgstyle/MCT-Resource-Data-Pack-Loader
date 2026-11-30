@@ -67,6 +67,11 @@ public final class ContentFogSampler {
 
     @Nullable public static SkyLookDef visionLook(@Nullable Level level) { SkyLookDef look = look(level); return look != null && look.tintsVision() ? look : null; }
 
+    public static boolean tintsFog(@Nullable Level level) {
+        SkyLookDef look = visionLook(level);
+        return look != null && look.nightVisionFog();
+    }
+
     public static Vec3 vision(@Nullable Level level, @Nullable Entity camera, float partialTick, Vec3 own) {
         SkyLookDef look = visionLook(level);
         if (look == null || !(camera instanceof LivingEntity living) || !living.hasEffect(MobEffects.NIGHT_VISION)) { return own; }
@@ -143,7 +148,9 @@ public final class ContentFogSampler {
     }
 
     public static void onFogColor(ViewportEvent.ComputeFogColor event) {
-        Vec3 shown = vision(Minecraft.getInstance().level, event.getCamera().getEntity(), (float) event.getPartialTick(), new Vec3(event.getRed(), event.getGreen(), event.getBlue()));
+        Level level = Minecraft.getInstance().level;
+        Vec3 own = new Vec3(event.getRed(), event.getGreen(), event.getBlue());
+        Vec3 shown = tintsFog(level) ? vision(level, event.getCamera().getEntity(), (float) event.getPartialTick(), own) : own;
         event.setRed((float) shown.x);
         event.setGreen((float) shown.y);
         event.setBlue((float) shown.z);

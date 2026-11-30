@@ -188,6 +188,12 @@ dependencies {
         runtimeOnly "curse.maven:common-storage-lib-1028211:8421542"
     }
     if (companion('dynamictrees')) { runtimeOnly "curse.maven:dynamictrees-252818:8227322" }
+    if (companion('kubejs')) {
+        runtimeOnly "curse.maven:kubejs-238086:9396059"
+        runtimeOnly "curse.maven:rhino-416294:8218748"
+        runtimeOnly "curse.maven:better-advanced-tooltips-1637623:8576077"
+    }
+    if (companion('crafttweaker')) { runtimeOnly "curse.maven:crafttweaker-239197:7772819" }
     if (companion('biomesoplenty')) {
         runtimeOnly "curse.maven:biomes-o-plenty-220318:8288121"
         runtimeOnly "curse.maven:terrablender-940057:6054947"

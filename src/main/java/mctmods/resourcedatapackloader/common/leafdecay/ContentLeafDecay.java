@@ -1,6 +1,7 @@
 package mctmods.resourcedatapackloader.common.leafdecay;
 
 import mctmods.resourcedatapackloader.common.blocks.BlockGroup;
+import mctmods.resourcedatapackloader.common.cards.CardPlace;
 import mctmods.resourcedatapackloader.common.pack.definitions.blocks.BlockMatchDef;
 import mctmods.resourcedatapackloader.common.pack.loading.ContentRegistry;
 import mctmods.resourcedatapackloader.common.pack.loading.PackManager;
@@ -91,7 +92,7 @@ public final class ContentLeafDecay {
             ContentLog.LOGGER.error("Leaf decay {} gives maxTicks {} below minTicks {}, ignoring it", key, max, min);
             return;
         }
-        RULES.add(new LeafDecayRule(blocks, tags, all, group(key, except, EXCEPT + "." + BLOCKS), tags(key, except, EXCEPT + "." + TAG), Json.names(json, "dimensions"), min, max));
+        RULES.add(new LeafDecayRule(blocks, tags, all, group(key, except, EXCEPT + "." + BLOCKS), tags(key, except, EXCEPT + "." + TAG), CardPlace.dimensionIds(Json.names(json, "dimensions")), min, max));
     }
 
     @Nullable static LeafDecayRule ruleFor(BlockState state, Level level) {

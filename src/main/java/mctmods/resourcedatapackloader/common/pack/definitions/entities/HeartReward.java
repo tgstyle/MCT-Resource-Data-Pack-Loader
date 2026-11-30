@@ -1,6 +1,8 @@
 package mctmods.resourcedatapackloader.common.pack.definitions.entities;
 
+import mctmods.resourcedatapackloader.common.cards.CardWhen;
 import mctmods.resourcedatapackloader.common.diet.ContentDiet;
+import mctmods.resourcedatapackloader.common.pack.loading.parsers.CardParser;
 import mctmods.resourcedatapackloader.common.util.ItemMatch;
 import mctmods.resourcedatapackloader.common.util.entity.Standing;
 import mctmods.resourcedatapackloader.core.util.json.Json;
@@ -30,8 +32,8 @@ public final class HeartReward {
     private static final String WHILE_MET = "while_met";
     private static final List<String> REPEATS = List.of(ONCE, ALWAYS);
     private static final List<String> LOSS_REPEATS = List.of(ONCE, ALWAYS, WHILE_MET);
-    private static final List<String> REWARD_KEYS = List.of("id", "advancement", "diet", "dietCount", "foods", "count", "team", "objective", "scoreAtLeast", "dietAtLeast",
-            "death", "deathBy", "invert", "repeat", "clearOnDeath", "clearFoodsOnDeath", "times", "hearts", "message", "requires");
+    private static final List<String> REWARD_KEYS = List.of("id", "advancement", "diet", "dietCount", "foods", "count", "team", "objective", "scoreAtLeast", "dietAtLeast", "tag", "notTeam", "anyTeam", "scoreOf",
+            "death", "deathBy", "invert", "repeat", "clearOnDeath", "clearFoodsOnDeath", "times", "hearts", "message", "when", "requires");
     private static final List<String> DEATH_BY = List.of("any", "player", "mob", "world");
     public final boolean loss;
     public final boolean invert;
@@ -39,8 +41,10 @@ public final class HeartReward {
     public final boolean clearOnDeath;
     public final boolean clearFoodsOnDeath;
     public final String deathBy;
+    public final String id;
     public final String key;
     public final String eatenKey;
+    @Nullable private final CardWhen when;
     public final Trigger trigger;
     @Nullable public final ResourceLocation advancement;
     public final int diet;
@@ -56,6 +60,8 @@ public final class HeartReward {
 
     private HeartReward(String file, String id, Trigger trigger, JsonObject json, ResourceLocation owner, boolean loss) {
         this.loss = loss;
+        this.id = id;
+        this.when = json.has("when") ? CardParser.when(Json.getJsonObject(json, "when"), owner, "Hearts file") : null;
         this.key = (loss ? LOST : "") + file + "/" + id;
         this.deathBy = trigger == Trigger.DEATH ? Json.choice(json, "deathBy", DEATH_BY.getFirst(), key, DEATH_BY) : DEATH_BY.getFirst();
         this.invert = loss && json.has("invert") && Json.getBoolean(json, "invert");
@@ -70,7 +76,7 @@ public final class HeartReward {
         if (clearFoodsOnDeath && trigger != Trigger.FOODS) { throw new IllegalArgumentException("clearFoodsOnDeath needs the foods trigger"); }
         this.eatenKey = EATEN + key;
         this.trigger = trigger;
-        this.advancement = trigger == Trigger.ADVANCEMENT ? ResourceLocation.parse(Json.getString(json, "advancement").trim()) : null;
+        this.advancement = trigger == Trigger.ADVANCEMENT ? advancement(json) : null;
         this.lifetime = trigger == Trigger.DIET && ContentDiet.lifetime(json, key);
         this.diet = trigger == Trigger.DIET ? tier(json, lifetime) : 0;
         this.foods = trigger == Trigger.FOODS ? foodNames(json) : Collections.emptyList();
@@ -102,13 +108,16 @@ public final class HeartReward {
             found.add(Trigger.DIET);
         }
         if (json.has("foods")) { found.add(Trigger.FOODS); }
-        if (json.has("team") || json.has("objective") || json.has("scoreAtLeast") || json.has("dietAtLeast")) { found.add(Trigger.CONDITION); }
+        if (json.has("team") || json.has("notTeam") || json.has("anyTeam") || json.has("tag") || json.has("objective") || json.has("scoreAtLeast") || json.has("dietAtLeast")) { found.add(Trigger.CONDITION); }
         if (loss && json.has("death") && Json.getBoolean(json, "death")) { found.add(Trigger.DEATH); }
         if (found.size() != 1) { throw new IllegalArgumentException("needs exactly one of advancement, diet, foods or team/objective/scoreAtLeast/dietAtLeast, found " + found.size()); }
         return found.getFirst();
     }
 
+    public boolean refused(ServerPlayer player) { return when != null && when.fails(player); }
+
     public boolean met(ServerPlayer player) {
+        if (refused(player)) { return false; }
         if (invert && standing.unreadable(player)) { return !whileMet; }
         return standing.earnedBy(player) != invert;
     }
@@ -122,6 +131,13 @@ public final class HeartReward {
             case "world" -> nobody;
             default -> true;
         };
+    }
+
+    private static ResourceLocation advancement(JsonObject json) {
+        String name = Json.getString(json, "advancement").trim();
+        ResourceLocation id = ResourceLocation.tryParse(name);
+        if (id == null) { throw new IllegalArgumentException("advancement '" + name + "' is not a valid id"); }
+        return id;
     }
 
     private static int tier(JsonObject json, boolean lifetime) {
@@ -152,7 +168,7 @@ public final class HeartReward {
     }
 
     private static Standing condition(JsonObject json) {
-        if (!json.has("team") && !json.has("dietAtLeast") && !(json.has("objective") && json.has("scoreAtLeast"))) { throw new IllegalArgumentException("a condition needs team, dietAtLeast, or objective with scoreAtLeast"); }
+        if (!json.has("team") && !json.has("notTeam") && !json.has("anyTeam") && !json.has("tag") && !json.has("dietAtLeast") && !(json.has("objective") && json.has("scoreAtLeast"))) { throw new IllegalArgumentException("a condition needs team, dietAtLeast, or objective with scoreAtLeast"); }
         return Standing.parse(json);
     }
 

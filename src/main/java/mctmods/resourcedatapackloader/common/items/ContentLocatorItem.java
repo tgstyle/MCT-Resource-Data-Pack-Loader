@@ -4,7 +4,6 @@ import mctmods.resourcedatapackloader.common.command.LocatorSearch;
 import mctmods.resourcedatapackloader.common.pack.definitions.items.ItemDef;
 import mctmods.resourcedatapackloader.common.pack.definitions.items.LocatorDef;
 import mctmods.resourcedatapackloader.common.sounds.ContentSounds;
-import mctmods.resourcedatapackloader.common.util.ContentEffects;
 
 import java.util.Optional;
 import javax.annotation.Nonnull;
@@ -45,7 +44,7 @@ public final class ContentLocatorItem extends Item {
                 if (locator.eye()) { throwEye(level, server, found); }
             }
         }
-        ContentEffects.used(player, this, def, hand);
+        ContentItemRuns.finish(level, player, hand, this, def);
         return InteractionResultHolder.success(stack);
     }
 

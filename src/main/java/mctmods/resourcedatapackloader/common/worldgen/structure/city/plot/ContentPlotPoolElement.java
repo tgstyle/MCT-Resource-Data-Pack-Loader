@@ -79,6 +79,7 @@ public final class ContentPlotPoolElement extends SinglePoolElement {
         if (def == null) { return true; }
         StructurePlaceSettings settings = new StructurePlaceSettings().setRotation(rotation);
         BoundingBox held = getBoundingBox(manager, offset, rotation);
+        ContentCity.placed(level, def, held, box);
         ResourceLocation table = def.lootTable().isEmpty() ? null : ResourceLocation.tryParse(def.lootTable());
         if (table != null) {
             for (BlockPos spot : level.getChunk(box.minX() >> 4, box.minZ() >> 4).getBlockEntitiesPos()) {

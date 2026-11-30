@@ -19,6 +19,7 @@ import net.minecraft.world.item.component.ItemAttributeModifiers;
 
 public final class StackModifiers {
     public static final String ANY = "any";
+    public static final String WORN = "worn";
     private static final List<EquipmentSlot> CONCRETE = Arrays.stream(EquipmentSlot.values()).filter(slot -> slot != EquipmentSlot.BODY).toList();
 
     private StackModifiers() {}
@@ -26,10 +27,11 @@ public final class StackModifiers {
     @Nullable public static List<EquipmentSlot> slots(ResourceLocation key, String text) {
         String named = text.trim();
         if (named.isEmpty() || ANY.equalsIgnoreCase(named)) { return CONCRETE; }
+        if (WORN.equalsIgnoreCase(named)) { return List.of(); }
         for (EquipmentSlot slot : CONCRETE) {
             if (slot.getName().equalsIgnoreCase(named)) { return List.of(slot); }
         }
-        ContentLog.LOGGER.error("Unknown slot '{}' in {}, which takes mainhand, offhand, head, chest, legs, feet or {}", text, key, ANY);
+        ContentLog.LOGGER.error("Unknown slot '{}' in {}, which takes mainhand, offhand, head, chest, legs, feet, {} or {}", text, key, WORN, ANY);
         return null;
     }
 
@@ -43,6 +45,7 @@ public final class StackModifiers {
     }
 
     public static void add(ItemStack stack, Holder<Attribute> attribute, double amount, int operation, List<EquipmentSlot> slots, String idSeed) {
+        if (slots.isEmpty()) { return; }
         ItemAttributeModifiers held = stack.getOrDefault(DataComponents.ATTRIBUTE_MODIFIERS, ItemAttributeModifiers.EMPTY);
         for (EquipmentSlot slot : slots) {
             ResourceLocation id = ResourceLocation.fromNamespaceAndPath("rdpl", idSeed + "/" + slot.getName());

@@ -35,6 +35,10 @@ public class WorldgenSetup {
         ContentWorldgen.load();
     }
 
+    public static void reloadVeins() {
+        ContentWorldgen.reload();
+    }
+
     public static void seamListeners() {
         NeoForge.EVENT_BUS.addListener(ContentSeams::onLevelTick);
     }

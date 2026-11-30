@@ -33,6 +33,7 @@ import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LevelReader;
+import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.phys.Vec3;
 import org.joml.Matrix4f;
@@ -77,6 +78,11 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
     }
 
     @Redirect(method = "renderSnowAndRain", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/level/Level;getHeight(Lnet/minecraft/world/level/levelgen/Heightmap$Types;II)I")) private int rdpl$shutRain(Level world, Heightmap.Types heightmapType, int x, int z) { return rdpl$shields.shut(x, z) ? rdpl$viewY + 11 : world.getHeight(heightmapType, x, z); }
+
+    @Redirect(method = {"renderSnowAndRain", "tickRain"}, at = @At(value = "INVOKE", target = "Lnet/minecraft/world/level/biome/Biome;getPrecipitationAt(Lnet/minecraft/core/BlockPos;)Lnet/minecraft/world/level/biome/Biome$Precipitation;")) private Biome.Precipitation rdpl$seasonChill(Biome biome, BlockPos pos) {
+        Biome.Precipitation found = biome.getPrecipitationAt(pos);
+        return level == null ? found : ContentWeather.chilled(level, pos, biome, found);
+    }
 
     @Redirect(method = "tickRain", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/level/LevelReader;getHeightmapPos(Lnet/minecraft/world/level/levelgen/Heightmap$Types;Lnet/minecraft/core/BlockPos;)Lnet/minecraft/core/BlockPos;", ordinal = 0)) private BlockPos rdpl$shutSplash(LevelReader world, Heightmap.Types heightmapType, BlockPos pos) { return rdpl$shields.shut(pos.getX(), pos.getZ()) ? new BlockPos(pos.getX(), rdpl$viewY + 11, pos.getZ()) : world.getHeightmapPos(heightmapType, pos); }
 

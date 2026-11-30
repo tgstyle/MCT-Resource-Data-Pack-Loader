@@ -1,10 +1,13 @@
 package mctmods.resourcedatapackloader.common.blocks.fluid;
 
 import mctmods.resourcedatapackloader.common.blocks.ContentStates;
+import mctmods.resourcedatapackloader.common.ownership.claims.ClaimGuard;
 import mctmods.resourcedatapackloader.common.pack.definitions.blocks.FluidDef;
 import mctmods.resourcedatapackloader.common.pack.definitions.blocks.FluidReactionDef;
 import mctmods.resourcedatapackloader.common.portways.PortwayFx;
+import mctmods.resourcedatapackloader.common.util.ContentDisabled;
 import mctmods.resourcedatapackloader.common.util.entity.Functions;
+import mctmods.resourcedatapackloader.core.util.ContentLog;
 
 import java.util.Collections;
 import java.util.IdentityHashMap;
@@ -51,8 +54,15 @@ public final class FluidReactions {
         BlockState source = named(rule.source, owner);
         BlockState flowing = named(rule.flowing, owner);
         if (becomes == null && !rule.becomes.isEmpty() || source == null && !rule.source.isEmpty() || flowing == null && !rule.flowing.isEmpty()) { return false; }
+        refused(becomes, owner);
+        refused(source, owner);
+        refused(flowing, owner);
         rule.resolve(touch, becomes, source, flowing);
         return true;
+    }
+
+    private static void refused(@Nullable BlockState state, Object owner) {
+        if (state != null && ContentDisabled.disabled(state)) { ContentLog.LOGGER.error("{} places the disabled block {}, which is refused wherever it is disabled", owner, state.getBlock()); }
     }
 
     public static boolean check(Level world, BlockPos pos, BlockState state, boolean intervalOnly) {
@@ -60,7 +70,7 @@ public final class FluidReactions {
         if (intervalOnly && FluidReactionQueue.watching(level, pos)) { return false; }
         for (FluidReactionDef rule : rulesOf(state)) {
             FluidTouch touch = rule.touch();
-            if (touch == null || intervalOnly && rule.interval <= 0) { continue; }
+            if (touch == null || intervalOnly && rule.interval <= 0 || !rule.scope.met(level, pos)) { continue; }
             BlockPos touched = contact(level, pos, rule, touch);
             if (touched == null) { continue; }
             if (rule.interval > 0) { FluidReactionQueue.watch(level, pos, rule.interval, true); }
@@ -96,11 +106,13 @@ public final class FluidReactions {
             }
             if (!rule.function.isEmpty()) { Functions.runAt(level, pos, rule.function, "A fluid reaction at " + state.getBlock()); }
             BlockState becomes = rule.becomesState();
-            if (becomes != null) { place(level, touched, pos, becomes, rule.drops); }
-            if (self != null) { place(level, pos, pos, self, false); }
+            if (becomes != null && mayPlace(level, touched, rule)) { place(level, touched, pos, becomes, rule.drops); }
+            if (self != null && mayPlace(level, pos, rule)) { place(level, pos, pos, self, false); }
         }
         finally { firing = false; }
     }
+
+    private static boolean mayPlace(ServerLevel level, BlockPos at, FluidReactionDef rule) { return !rule.respectsClaims || ClaimGuard.covers(level, at) == 0; }
 
     private static void effects(ServerLevel level, BlockPos pos, FluidReactionDef rule) {
         double x = pos.getX() + 0.5D;
@@ -111,6 +123,7 @@ public final class FluidReactions {
     }
 
     private static void place(ServerLevel level, BlockPos at, BlockPos liquid, BlockState wanted, boolean drops) {
+        if (ContentDisabled.disabled(wanted)) { return; }
         BlockState current = level.getBlockState(at);
         BlockState placed = EventHooks.fireFluidPlaceBlockEvent(level, at, liquid, wanted);
         if (placed == current) { return; }

@@ -1,7 +1,6 @@
 package mctmods.resourcedatapackloader.common.items;
 
 import mctmods.resourcedatapackloader.common.pack.definitions.items.ItemDef;
-import mctmods.resourcedatapackloader.common.util.ContentEffects;
 
 import javax.annotation.Nonnull;
 import net.minecraft.world.InteractionHand;
@@ -20,7 +19,7 @@ public final class ContentRunItem extends Item {
     }
 
     @Override @Nonnull public InteractionResultHolder<ItemStack> use(@Nonnull Level level, @Nonnull Player player, @Nonnull InteractionHand hand) {
-        ContentEffects.used(player, this, def, hand);
+        ContentItemRuns.finish(level, player, hand, this, def);
         return InteractionResultHolder.success(player.getItemInHand(hand));
     }
 }

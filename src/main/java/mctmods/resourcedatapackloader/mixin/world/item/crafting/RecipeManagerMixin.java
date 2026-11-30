@@ -4,6 +4,7 @@ import mctmods.resourcedatapackloader.common.recipes.FurnaceRecipes;
 import mctmods.resourcedatapackloader.common.recipes.IRecipeFilter;
 import mctmods.resourcedatapackloader.common.recipes.RecipeLoading;
 import mctmods.resourcedatapackloader.common.recipes.RecipeRemainders;
+import mctmods.resourcedatapackloader.common.recipes.RecipeSwaps;
 import mctmods.resourcedatapackloader.mixin.integration.forge.IContextAwareReloadListener;
 
 import com.google.common.collect.ImmutableMap;
@@ -61,6 +62,18 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
     @Override public void rdpl$filterLate() { rdpl$rebuild(true); }
 
+    @Override public void rdpl$swapScripted() {
+        Map<ResourceLocation, RecipeHolder<?>> swapped = RecipeSwaps.scripted(byName, registries);
+        if (swapped == byName) { return; }
+        ImmutableMultimap.Builder<RecipeType<?>, RecipeHolder<?>> kept = ImmutableMultimap.builder();
+        for (RecipeHolder<?> holder : byType.values()) {
+            RecipeHolder<?> next = swapped.getOrDefault(holder.id(), holder);
+            kept.put(next.value().getType(), next);
+        }
+        byType = kept.build();
+        byName = ImmutableMap.copyOf(swapped);
+    }
+
     @Override public void rdpl$filterSkipped() {
         rdpl$rebuild(false);
         RecipeLoading.attach(this);
@@ -69,7 +82,11 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
     @Unique private void rdpl$rebuild(boolean late) {
         ImmutableMultimap.Builder<RecipeType<?>, RecipeHolder<?>> kept = ImmutableMultimap.builder();
         Map<ResourceLocation, RecipeHolder<?>> named = new LinkedHashMap<>();
-        for (RecipeHolder<?> holder : byName.values()) {
+        for (RecipeHolder<?> holder : byType.values()) {
+            if (!byName.containsKey(holder.id())) {
+                kept.put(holder.value().getType(), holder);
+                continue;
+            }
             ItemStack result = holder.value().getResultItem(registries);
             if (late ? RecipeLoading.late(holder.id(), holder.value(), result) : RecipeLoading.doomed(holder.id(), holder.value(), result)) { continue; }
             if (late) { RecipeLoading.remaindered(holder, result); }

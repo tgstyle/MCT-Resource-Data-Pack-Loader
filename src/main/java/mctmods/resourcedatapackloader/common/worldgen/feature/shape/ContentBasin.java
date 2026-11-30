@@ -10,7 +10,7 @@ public final class ContentBasin extends ContentShapeBase {
     public ContentBasin(ShapeDef shape) { super(shape); }
 
     @Override public boolean generate(ContentPlacer placer, RandomSource random, BlockPos origin) {
-        int radius = radius(random, 1, ShapeDef.MOST_REACH * 2);
+        int radius = radius(random, 1, ShapeDef.radiusLimit(shape.type()));
         int depth = rise(random);
         boolean round = shape.isRound();
         int span = radius * radius;

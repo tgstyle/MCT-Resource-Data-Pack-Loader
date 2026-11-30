@@ -1,6 +1,7 @@
 package mctmods.resourcedatapackloader.common.entities.ai;
 
 import mctmods.resourcedatapackloader.common.entities.orders.OrderBoard;
+import mctmods.resourcedatapackloader.common.entities.orders.OrderClaims;
 import mctmods.resourcedatapackloader.common.entities.orders.OrderItems;
 import mctmods.resourcedatapackloader.common.entities.orders.WorkOrder;
 import mctmods.resourcedatapackloader.common.hardness.ContentHardness;
@@ -113,7 +114,7 @@ public final class WorkOrderGoal extends Goal {
     }
 
     private boolean blocked(WorkOrder held, BlockPos pos, BlockState state) {
-        if (!OrderItems.wanted(held.def, mob.level(), pos, state)) {
+        if (!OrderItems.wanted(held, mob.level(), pos, state)) {
             target = null;
             return true;
         }
@@ -174,7 +175,7 @@ public final class WorkOrderGoal extends Goal {
         IItemHandler from = OrderItems.handler(mob.level(), pos);
         IItemHandler own = OrderItems.handler(mob.level(), held.chest);
         target = null;
-        if (from == null || own == null) { return; }
+        if (from == null || own == null || !OrderClaims.allows(held, mob.level(), pos, mob.level().getBlockState(pos))) { return; }
         int moved = held.stock ? OrderItems.move(from, OrderItems.carried(mob), stack -> true, OrderBoard.stockWants(held, own), Integer.MAX_VALUE, mob)
                 : OrderItems.move(from, OrderItems.carried(mob), stack -> OrderItems.matches(held.def, stack), null, held.shownCount(own), mob);
         if (held.def.deliversToSelf()) { OrderBoard.counted(mob, held, moved); }

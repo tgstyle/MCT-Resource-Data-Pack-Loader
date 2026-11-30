@@ -16,7 +16,7 @@ public final class ContentPixelImages {
     private ContentPixelImages() {}
 
     private static Optional<Resource> find(String namespace, String path) {
-        ResourceLocation location = ResourceLocation.tryBuild(namespace, path);
+        ResourceLocation location = ResourceLocation.tryBuild(namespace, path.endsWith(".png") ? path : path + ".png");
         return location == null ? Optional.empty() : Minecraft.getInstance().getResourceManager().getResource(location);
     }
 

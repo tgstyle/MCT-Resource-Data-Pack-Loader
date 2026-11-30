@@ -1,7 +1,10 @@
 package mctmods.resourcedatapackloader.common.pack.loading.parsers;
 
 import mctmods.resourcedatapackloader.common.pack.definitions.blocks.FluidBehaviorDef;
+import mctmods.resourcedatapackloader.common.pack.definitions.blocks.FluidPlace;
+import mctmods.resourcedatapackloader.common.pack.definitions.blocks.FluidRain;
 import mctmods.resourcedatapackloader.common.pack.definitions.blocks.FluidReactionDef;
+import mctmods.resourcedatapackloader.common.util.dimension.PlaceScope;
 import mctmods.resourcedatapackloader.core.util.ContentLog;
 import mctmods.resourcedatapackloader.core.util.json.Json;
 
@@ -23,12 +26,13 @@ public final class ContentParserFluids {
     public static final int MIN_INTERVAL = 20;
     private static final int DAMAGE_EVERY = 20;
     private static final float LARGE = 1.0E7F;
-    private static final List<String> BLOCK_KEYS = List.of("material", "flammability", "fireSpread", "quantaPerBlock", "potions", "creatures", "items", "reactions", "byDimension", "flowTicks", "spread", "infinite");
+    private static final List<String> BLOCK_KEYS = List.of("material", "flammability", "fireSpread", "quantaPerBlock", "potions", "creatures", "items", "reactions", "byDimension", "flowTicks", "spread", "infinite", "rain", "infiniteIn");
+    private static final List<String> PLACE_KEYS = List.of("biomes", "dimensions");
     private static final List<String> CREATURES_KEYS = List.of("damage", "damageEvery", "damageType", "fireSeconds", "drown", "swim", "push", "drag");
     private static final List<String> ITEMS_KEYS = List.of("burn", "dissolve", "immune", "drift", "buoyancy");
-    private static final List<String> REACTION_KEYS = List.of("touching", "faces", "chance", "interval", "becomes", "drops", "source", "flowing", "explosion", "sound", "particles", "function");
+    private static final List<String> REACTION_KEYS = List.of("touching", "faces", "chance", "interval", "becomes", "drops", "source", "flowing", "explosion", "sound", "particles", "function", "dimensions", "environments", "respectsClaims");
     private static final List<String> EXPLOSION_KEYS = List.of("power", "at", "fire", "grief");
-    private static final List<String> ROW_KEYS = List.of("dimensions", "flowTicks", "spread", "infinite");
+    private static final List<String> ROW_KEYS = List.of("dimensions", "environments", "flowTicks", "spread", "infinite");
     private static final List<String> FLUID_KEYS = List.of("name", "color", "still", "flow", "temperature", "density", "viscosity", "luminosity", "gaseous", "bucket", "block", "creativeTab", "requires");
     private static boolean clamped;
 
@@ -56,8 +60,30 @@ public final class ContentParserFluids {
         int flowTicks = whole(block, "flowTicks", 0, key);
         int spread = spread(block, key);
         boolean infinite = Json.getBoolean(block, "infinite", false);
-        if (flowTicks == 0 && spread == 0 && !infinite && rows.isEmpty() && reactions.isEmpty() && creatures == FluidBehaviorDef.Creatures.NONE && items == FluidBehaviorDef.Items.NONE) { return FluidBehaviorDef.NONE; }
-        return new FluidBehaviorDef(flowTicks, spread, infinite, rows, creatures, items, reactions);
+        FluidRain rain = rain(key, block);
+        FluidPlace infiniteIn = infiniteIn(key, block);
+        if (flowTicks == 0 && spread == 0 && !infinite && rows.isEmpty() && reactions.isEmpty() && creatures == FluidBehaviorDef.Creatures.NONE && items == FluidBehaviorDef.Items.NONE && rain == null && infiniteIn == null) { return FluidBehaviorDef.NONE; }
+        return new FluidBehaviorDef(flowTicks, spread, infinite, rows, creatures, items, reactions, rain, infiniteIn);
+    }
+
+    @Nullable private static FluidRain rain(ResourceLocation key, JsonObject block) {
+        if (!block.has("rain")) { return null; }
+        JsonObject rain = Json.object(block, "rain");
+        Json.unknownKeys(rain, "rain", FluidRain.MEMBERS);
+        return FluidRain.read(key, rain, FluidRain.PACK_LEVELS);
+    }
+
+    @Nullable private static FluidPlace infiniteIn(ResourceLocation key, JsonObject block) {
+        if (!block.has("infiniteIn")) { return null; }
+        JsonObject held = Json.object(block, "infiniteIn");
+        Json.unknownKeys(held, "infiniteIn", PLACE_KEYS);
+        List<String> biomes = Json.names(held, "biomes");
+        List<String> dimensions = Json.names(held, "dimensions");
+        if (biomes.isEmpty() && dimensions.isEmpty()) {
+            ContentLog.LOGGER.error("Fluid {} has an 'infiniteIn' that names no biomes and no dimensions, so it is ignored", key);
+            return null;
+        }
+        return new FluidPlace(biomes, dimensions);
     }
 
     public static List<FluidReactionDef> reactions(Object key, JsonObject owner, boolean vanilla) {
@@ -98,7 +124,7 @@ public final class ContentParserFluids {
             return null;
         }
         return new FluidReactionDef(Collections.unmodifiableList(touching), faces(json, label), Json.ranged(json, "chance", 1.0F, 0.0F, 1.0F, label), interval,
-                becomes, Json.getBoolean(json, "drops", false), source, flowing, explosion, sound, particles, function);
+                becomes, Json.getBoolean(json, "drops", false), source, flowing, explosion, sound, particles, function, PlaceScope.parse(json), Json.getBoolean(json, "respectsClaims", false));
     }
 
     private static List<String> touching(JsonObject json) {
@@ -161,7 +187,7 @@ public final class ContentParserFluids {
                 ContentLog.LOGGER.error("{} names no dimensions, so it is dropped", label);
                 continue;
             }
-            found.add(new FluidBehaviorDef.Row(Collections.unmodifiableList(dimensions), whole(row, "flowTicks", 0, label), spread(row, label),
+            found.add(new FluidBehaviorDef.Row(PlaceScope.parse(row), whole(row, "flowTicks", 0, label), spread(row, label),
                     Json.flagOrNull(row, "infinite", false)));
         }
         return Collections.unmodifiableList(found);

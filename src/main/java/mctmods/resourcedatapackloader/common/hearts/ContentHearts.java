@@ -1,13 +1,16 @@
 package mctmods.resourcedatapackloader.common.hearts;
 
 import mctmods.resourcedatapackloader.ResourceDataPackLoader;
+import mctmods.resourcedatapackloader.common.cards.CardEvents;
 import mctmods.resourcedatapackloader.common.diet.ContentDiet;
+import mctmods.resourcedatapackloader.common.gates.GateStorage;
 import mctmods.resourcedatapackloader.common.pack.definitions.entities.HeartReward;
 import mctmods.resourcedatapackloader.common.pack.definitions.entities.HeartsDef;
 import mctmods.resourcedatapackloader.common.pack.loading.ContentRegistry;
 import mctmods.resourcedatapackloader.common.pack.loading.PackManager;
 import mctmods.resourcedatapackloader.common.pack.loading.parsers.ContentParser;
 import mctmods.resourcedatapackloader.common.sounds.ContentSounds;
+import mctmods.resourcedatapackloader.common.util.LastWins;
 import mctmods.resourcedatapackloader.common.util.PlayerLogout;
 import mctmods.resourcedatapackloader.common.util.entity.Advancements;
 import mctmods.resourcedatapackloader.common.util.entity.PlayerPersisted;
@@ -58,6 +61,7 @@ import net.neoforged.neoforge.event.tick.PlayerTickEvent;
 public final class ContentHearts {
     public static final int[] DEFAULT_COLORS = {0xE8C33A, 0x3AA8E8, 0x5FD35F, 0xB05FE8};
     private static final String SECTION = "rdplHearts";
+    private static final String ROUNDS = "rdpl:heartrounds";
     private static final ResourceLocation ID = ResourceDataPackLoader.id("hearts");
     private static final int POLL = 100;
     private static final String CHAT = "chat";
@@ -68,6 +72,7 @@ public final class ContentHearts {
     @Nullable private static Float cap;
     private static float floor = 0.5F;
     private static boolean keep = true;
+    private static boolean keepRound = true;
     private static boolean debt;
     private static boolean kills;
     private static boolean scale;
@@ -89,6 +94,7 @@ public final class ContentHearts {
         cap = null;
         floor = 0.5F;
         keep = true;
+        keepRound = true;
         debt = false;
         kills = false;
         scale = false;
@@ -122,6 +128,7 @@ public final class ContentHearts {
         take("cap", key, def.cap, value -> cap = value);
         take("floor", key, def.floor, value -> floor = value);
         take("keepOnDeath", key, def.keepOnDeath, value -> keep = value);
+        take("keepOnRound", key, def.keepOnRound, value -> keepRound = value);
         take("floorDebt", key, def.floorDebt, value -> debt = value);
         take("floorKills", key, def.floorKills, value -> kills = value);
         take("lossHealth", key, def.lossHealth, value -> scale = "scale".equals(value));
@@ -143,14 +150,9 @@ public final class ContentHearts {
     }
 
     private static <T> void take(String name, ResourceLocation key, @Nullable T value, Consumer<T> set) {
-        if (value != null && first(name, key)) { set.accept(value); }
-    }
-
-    private static boolean first(String name, ResourceLocation file) {
-        ResourceLocation had = OWNERS.putIfAbsent(name, file);
-        if (had == null) { return true; }
-        ContentLog.LOGGER.error("Hearts file {} gives {}, but {} already did, so the first one is kept", file, name, had);
-        return false;
+        if (value == null) { return; }
+        LastWins.claim(OWNERS, "Hearts setting", name, key);
+        set.accept(value);
     }
 
     public static int[] colors() { return colors.clone(); }
@@ -159,13 +161,41 @@ public final class ContentHearts {
         for (ServerPlayer player : server.getPlayerList().getPlayers()) { sync(player); }
     }
 
+    public static void forgetAll(MinecraftServer server) {
+        if (keepRound) { return; }
+        int count = GateStorage.tallyGlobally(server, ROUNDS);
+        for (ServerPlayer player : server.getPlayerList().getPlayers()) {
+            forget(player);
+            apply(player, true);
+            GateStorage.noteFor(player, ROUNDS, count);
+        }
+    }
+
+    public static void reset(ServerPlayer player) {
+        forget(player);
+        apply(player, true);
+    }
+
+    private static void forgetMissed(ServerPlayer player) {
+        MinecraftServer server = player.getServer();
+        if (server == null) { return; }
+        int count = GateStorage.countGlobally(server, ROUNDS);
+        if (count <= 0 || GateStorage.notedFor(player, ROUNDS) >= count) { return; }
+        GateStorage.noteFor(player, ROUNDS, count);
+        forget(player);
+    }
+
     private static void sync(ServerPlayer player) {
         catchUp(player);
         apply(player, REWARDS.stream().noneMatch(r -> r.whileMet));
         RDPLNetwork.sendHeartColors(player);
     }
 
-    public static void onLogin(PlayerEvent.PlayerLoggedInEvent event) { if (event.getEntity() instanceof ServerPlayer player) { sync(player); } }
+    public static void onLogin(PlayerEvent.PlayerLoggedInEvent event) {
+        if (!(event.getEntity() instanceof ServerPlayer player)) { return; }
+        forgetMissed(player);
+        sync(player);
+    }
 
     public static void onClone(PlayerEvent.Clone event) {
         if (!(event.getEntity() instanceof ServerPlayer next)) { return; }
@@ -290,7 +320,7 @@ public final class ContentHearts {
                     else { met.remove(reward.key); }
                 }
             }
-            if (absent && reached && !reward.invert && !reward.whileMet) { award(player, reward); }
+            if (absent && reached && !reward.invert && !reward.whileMet && !reward.refused(player)) { award(player, reward); }
         }
     }
 
@@ -312,11 +342,22 @@ public final class ContentHearts {
             && hearts(player) - reward.hearts < floor;
     }
 
+    public static boolean grantById(ServerPlayer player, String id) {
+        for (HeartReward reward : REWARDS) {
+            if (!reward.whileMet && (reward.id.equals(id) || reward.key.equals(id))) { return give(player, reward); }
+        }
+        return false;
+    }
+
     private static void grant(ServerPlayer player, HeartReward reward) {
+        if (reward.trigger == HeartReward.Trigger.CONDITION || !reward.refused(player)) { give(player, reward); }
+    }
+
+    private static boolean give(ServerPlayer player, HeartReward reward) {
         boolean fatal = fatal(player, reward);
         if (!reward.whileMet && !award(player, reward)) {
             if (fatal) { player.kill(); }
-            return;
+            return false;
         }
         apply(player, true);
         if (!reward.message.isEmpty()) { player.displayClientMessage(Component.literal(Lang.tr(player, reward.message)), !CHAT.equals(style)); }
@@ -325,10 +366,12 @@ public final class ContentHearts {
         SoundEvent heard = heardName.isEmpty() ? null : ContentSounds.find(heardName);
         if (heard != null) { player.level().playSound(null, player.getX(), player.getY(), player.getZ(), heard, SoundSource.PLAYERS, 1.0F, 1.0F); }
         if (!shownName.isEmpty() && Registered.find(BuiltInRegistries.PARTICLE_TYPE, ContentParser.location(shownName)) instanceof SimpleParticleType shown) { ((ServerLevel) player.level()).sendParticles(shown, player.getX(), player.getY() + 1.0D, player.getZ(), 8, 0.4D, 0.5D, 0.4D, 0.0D); }
+        CardEvents.heartsChanged(player, reward.id, reward.loss);
         if (fatal) { player.kill(); }
+        return true;
     }
 
-    private static double hearts(Player player) {
+    public static double hearts(Player player) {
         CompoundTag section = PlayerPersisted.read(player, SECTION);
         Set<String> met = MET.get(player.getUUID());
         double earned = start;

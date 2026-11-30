@@ -1,6 +1,7 @@
 package mctmods.resourcedatapackloader.common.scripts;
 
 import mctmods.resourcedatapackloader.common.pack.definitions.scripts.ScriptRef;
+import mctmods.resourcedatapackloader.common.pack.loading.ContentRegistry;
 import mctmods.resourcedatapackloader.common.pack.loading.PackManager;
 import mctmods.resourcedatapackloader.common.scripts.engine.ScriptEngine;
 import mctmods.resourcedatapackloader.core.config.Config;
@@ -16,7 +17,7 @@ import net.minecraft.resources.ResourceLocation;
 import net.neoforged.neoforge.registries.RegisterEvent;
 
 public final class ScriptRegistries {
-    private static final List<String> REGISTRY_KEYS = List.of("registry", "script", "scriptFile");
+    private static final List<String> REGISTRY_KEYS = List.of("requires", "registry", "script", "scriptFile");
     private static final List<Entry> ENTRIES = new ArrayList<>();
     private static boolean loaded;
 
@@ -46,6 +47,7 @@ public final class ScriptRegistries {
 
     private static void read(ResourceLocation key, JsonObject json) {
         Json.unknownKeys(json, "the top level", REGISTRY_KEYS);
+        if (!ContentRegistry.available(json, key)) { return; }
         String registry = Json.text(json, "registry", "").trim();
         ScriptRef script = ScriptRef.read(key, json);
         if (registry.isEmpty()) {

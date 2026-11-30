@@ -11,6 +11,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.MinecraftServer;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.level.Level;
@@ -70,6 +71,13 @@ public final class ExposureSpread {
         int reached = def.weather().getOrDefault("rain", 0);
         if (level.isThundering()) { reached = Math.max(reached, def.weather().getOrDefault("thunder", 0)); }
         return reached;
+    }
+
+    public static void warnDimensions(ExposureDef def, MinecraftServer server) {
+        String owner = "Exposure " + def.key();
+        DimensionNames.warn(server, owner, "dimensions", def.dimensions().keySet());
+        DimensionNames.warn(server, owner, "weatherDimensions", def.weatherDimensions());
+        DimensionNames.warn(server, owner, "inDimensions", def.inDimensions());
     }
 
     private static void warnUnknown(ExposureDef def, Iterable<ResourceLocation> names, String what) {

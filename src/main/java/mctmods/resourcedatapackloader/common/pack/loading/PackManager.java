@@ -105,6 +105,7 @@ public final class PackManager {
     public static final String REGISTRY_REMAP = "registry_remap";
     public static final String SOUNDS = "sounds";
     public static final String FUELS = "fuels";
+    public static final String BREEDING = "breeding";
     public static final String TOOLTIPS = "tooltips";
     public static final String LANGGATES = "langgates";
     public static final String EXPOSURES = "exposures";
@@ -456,6 +457,22 @@ public final class PackManager {
             out.accept(held.getKey());
             if (type == PackType.CLIENT_RESOURCES && held.getKey().endsWith(ContentPixelMaps.PNG + JSON_SUFFIX)) { out.accept(held.getKey().substring(0, held.getKey().length() - JSON_SUFFIX.length())); }
         }
+    }
+
+    public List<String> rawIds() {
+        List<String> ids = new ArrayList<>();
+        for (PackType type : PackType.values()) {
+            for (boolean overriding : new boolean[] {false, true}) {
+                for (Map.Entry<String, Map<String, Entry>> namespace : merged(type, overriding).entrySet()) {
+                    for (Entry entry : namespace.getValue().values()) {
+                        String id = namespace.getKey() + ":" + entry.actual();
+                        ids.add(id);
+                        if (type == PackType.CLIENT_RESOURCES && id.endsWith(ContentPixelMaps.PNG + JSON_SUFFIX)) { ids.add(id.substring(0, id.length() - JSON_SUFFIX.length())); }
+                    }
+                }
+            }
+        }
+        return ids;
     }
 
     public List<String> findUnused() {

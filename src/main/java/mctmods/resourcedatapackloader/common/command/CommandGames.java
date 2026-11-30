@@ -59,7 +59,7 @@ final class CommandGames {
     private static int lowest() { return ServerCommands.lowest(LEVELS.keySet(), CommandGames::level); }
 
     static LiteralArgumentBuilder<CommandSourceStack> game(String name) {
-        return Commands.literal("game").requires(source -> source.hasPermission(lowest()))
+        return Commands.literal("game").requires(source -> lowest() <= 0 || source.hasPermission(lowest()))
                 .then(Commands.argument("roll", StringArgumentType.greedyString()).suggests((context, suggestions) -> suggest(context.getSource(), suggestions))
                         .executes(context -> run(context.getSource(), name, StringArgumentType.getString(context, "roll"))));
     }
@@ -70,7 +70,8 @@ final class CommandGames {
         CommandShared.ran(source, name, "game " + line);
         String[] args = line.trim().split("\\s+");
         if (!ROLLS.contains(args[0])) { return refuse(source, ContentDice.words(source.getPlayer(), "usage")); }
-        if (!source.hasPermission(level(sub(args)))) { return refuse(source, ContentDice.words(source.getPlayer(), "notallowed")); }
+        int needed = level(sub(args));
+        if (needed > 0 && !source.hasPermission(needed)) { return refuse(source, ContentDice.words(source.getPlayer(), "notallowed")); }
         if (BOARD.equals(args[0])) { return CommandBoard.run(source, args); }
         MinecraftServer server = source.getServer();
         if ("pass".equals(args[0])) {
@@ -159,7 +160,7 @@ final class CommandGames {
     private static List<String> offered(CommandSourceStack source, List<String> words) {
         if (words.isEmpty()) {
             List<String> open = new ArrayList<>();
-            for (String roll : ROLLS) { if (source.hasPermission(lowestOf(roll))) { open.add(roll); } }
+            for (String roll : ROLLS) { if (lowestOf(roll) <= 0 || source.hasPermission(lowestOf(roll))) { open.add(roll); } }
             return open;
         }
         if (BOARD.equals(words.getFirst())) { return CommandBoard.offered(source.getServer(), words); }

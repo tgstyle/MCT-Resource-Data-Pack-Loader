@@ -5,25 +5,36 @@ import mctmods.resourcedatapackloader.core.util.ContentLog;
 import mctmods.resourcedatapackloader.core.util.json.Json;
 
 import com.google.gson.JsonObject;
+import java.util.List;
 import javax.annotation.Nullable;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.scores.Objective;
 import net.minecraft.world.scores.PlayerTeam;
 import net.minecraft.world.scores.Scoreboard;
 
 public final class Standing {
-    public static final Standing NONE = new Standing("", "", null, 0, false);
-    private final String team;
+    public static final List<String> KEYS = List.of("tag", "notTeam", "anyTeam", "scoreOf");
+    public static final Standing NONE = new Standing(List.of(), List.of(), false, List.of(), "", null, false, 0, false);
+    private final List<String> teams;
+    private final List<String> notTeams;
+    private final boolean anyTeam;
+    private final List<String> tags;
     private final String objective;
     @Nullable private final Integer scoreAtLeast;
+    private final boolean teamScore;
     private final int dietAtLeast;
     private final boolean lifetime;
     private static boolean dietWaiting;
 
-    private Standing(String team, String objective, @Nullable Integer scoreAtLeast, int dietAtLeast, boolean lifetime) {
-        this.team = team;
+    private Standing(List<String> teams, List<String> notTeams, boolean anyTeam, List<String> tags, String objective, @Nullable Integer scoreAtLeast, boolean teamScore, int dietAtLeast, boolean lifetime) {
+        this.teams = teams;
+        this.notTeams = notTeams;
+        this.anyTeam = anyTeam;
+        this.tags = tags;
         this.objective = objective;
         this.scoreAtLeast = scoreAtLeast;
+        this.teamScore = teamScore;
         this.dietAtLeast = dietAtLeast;
         this.lifetime = lifetime;
     }
@@ -35,7 +46,8 @@ public final class Standing {
             if (ContentDiet.ran()) { reportNoDiet(); }
             else { dietWaiting = true; }
         }
-        return new Standing(Json.getString(json, "team", "").trim(), Json.getString(json, "objective", "").trim(), least, diet, diet > 0 && ContentDiet.lifetime(json, "A dietAtLeast condition"));
+        boolean teamScore = "team".equals(Json.getString(json, "scoreOf", "player").trim());
+        return new Standing(Json.names(json, "team"), Json.names(json, "notTeam"), Json.getBoolean(json, "anyTeam", false), Json.names(json, "tag"), Json.getString(json, "objective", "").trim(), least, teamScore, diet, diet > 0 && ContentDiet.lifetime(json, "A dietAtLeast condition"));
     }
 
     public static void settleDiet() {
@@ -46,37 +58,56 @@ public final class Standing {
     private static void reportNoDiet() { ContentLog.LOGGER.error("A dietAtLeast condition is set, but no diet file is loaded, so it is never met"); }
 
     public boolean met(ServerPlayer player) {
-        if (!team.isEmpty() && !team.equals(teamOf(player))) { return false; }
+        if (!tags.isEmpty() && !player.getTags().containsAll(tags)) { return false; }
+        String held = teamOf(player);
+        if (teamFails(held)) { return false; }
         if (!objective.isEmpty() && scoreAtLeast != null) {
-            Integer score = score(player, objective);
+            Integer score = teamScore ? score(player, held, objective) : score(player, objective);
             if (score == null || score < scoreAtLeast) { return false; }
         }
         return dietAtLeast == 0 || (lifetime ? ContentDiet.eatenEver(player) : ContentDiet.distinct(player)) >= dietAtLeast;
     }
 
+    private boolean teamFails(String held) { return !teams.isEmpty() && !teams.contains(held) || notTeams.contains(held) || anyTeam && held.isEmpty(); }
+
+    public boolean failsKnown(Player player) {
+        String held = teamOf(player);
+        if (teamFails(held)) { return true; }
+        if (objective.isEmpty() || scoreAtLeast == null) { return false; }
+        Integer score = teamScore ? score(player, held, objective) : score(player, objective);
+        return score != null && score < scoreAtLeast;
+    }
+
     public boolean halfScore() { return objective.isEmpty() != (scoreAtLeast == null); }
 
-    public Standing withoutScore() { return new Standing(team, "", null, dietAtLeast, lifetime); }
+    public Standing withoutScore() { return new Standing(teams, notTeams, anyTeam, tags, "", null, teamScore, dietAtLeast, lifetime); }
 
-    public boolean any() { return !team.isEmpty() || !objective.isEmpty() && scoreAtLeast != null || dietAtLeast > 0; }
+    public boolean any() { return !teams.isEmpty() || !notTeams.isEmpty() || anyTeam || !tags.isEmpty() || !objective.isEmpty() && scoreAtLeast != null || dietAtLeast > 0; }
 
     public boolean unreadable(ServerPlayer player) {
         Scoreboard board = player.level().getScoreboard();
-        return !team.isEmpty() && !board.getTeamNames().contains(team) || !objective.isEmpty() && Scores.objective(board, objective) == null;
+        for (String team : teams) {
+            if (Scores.team(board, team) == null) { return true; }
+        }
+        return !objective.isEmpty() && Scores.objective(board, objective) == null;
     }
 
     public boolean earnedBy(ServerPlayer player) { return any() && met(player); }
 
-    public static String teamOf(ServerPlayer player) {
+    public static String teamOf(Player player) {
         PlayerTeam held = Scores.teamOf(player);
         return held == null ? "" : held.getName();
     }
 
-    @Nullable public static Integer score(ServerPlayer player, String objective) {
+    @Nullable public static Integer score(Player player, String objective) { return score(player, player.getScoreboardName(), objective); }
+
+    @Nullable public static Integer score(Player player, boolean ofTeam, String objective) { return ofTeam ? score(player, teamOf(player), objective) : score(player, objective); }
+
+    @Nullable private static Integer score(Player player, String row, String objective) {
+        if (row.isEmpty()) { return null; }
         Scoreboard board = player.level().getScoreboard();
         Objective found = Scores.objective(board, objective);
-        String owner = player.getScoreboardName();
-        if (found == null || Scores.lacks(board, owner, found)) { return null; }
-        return Scores.score(board, owner, found);
+        if (found == null || Scores.lacks(board, row, found)) { return null; }
+        return Scores.score(board, row, found);
     }
 }

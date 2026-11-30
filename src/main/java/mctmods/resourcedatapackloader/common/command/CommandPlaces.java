@@ -83,9 +83,16 @@ final class CommandPlaces {
         else if (ContentLocate.names(level).contains(place)) { found = ContentLocate.nearest(level, place, from, next ? 128.0D : 0.0D); }
         else if (ContentDungeons.locateNames(level).contains(place)) { found = ContentStructureSearch.findDungeon(level, player, place, from, next); }
         else {
+            if (ContentStructureSearch.looking()) { return CommandShared.refuse(source, CommandShared.tr("rdpl.command.gotobusy")); }
             CommandShared.send(source, ChatFormatting.GREEN, CommandShared.tr("rdpl.command.gotolooking", place));
-            found = ContentStructureSearch.find(level, player, place, from, next);
+            String target = place;
+            ContentStructureSearch.begin(level, player, target, from, next, site -> arrive(source, player, level, asked, target, site));
+            return 1;
         }
+        return arrive(source, player, level, asked, place, found);
+    }
+
+    private static int arrive(CommandSourceStack source, ServerPlayer player, ServerLevel level, String asked, String place, @Nullable BlockPos found) {
         if (found == null) { return CommandShared.refuse(source, CommandShared.tr("rdpl.command.gotonothing", asked)); }
         return carry(source, player, level, asked, place, found);
     }

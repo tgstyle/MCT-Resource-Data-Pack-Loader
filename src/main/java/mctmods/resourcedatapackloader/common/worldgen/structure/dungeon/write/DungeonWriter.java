@@ -3,6 +3,7 @@ package mctmods.resourcedatapackloader.common.worldgen.structure.dungeon.write;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import mctmods.resourcedatapackloader.common.respawn.RespawnInstance;
 import mctmods.resourcedatapackloader.common.respawn.RespawnRecorder;
+import mctmods.resourcedatapackloader.common.scripts.ScriptEventHandlers;
 import mctmods.resourcedatapackloader.common.util.world.BlockFlags;
 import mctmods.resourcedatapackloader.common.util.world.TemplateFilters;
 import mctmods.resourcedatapackloader.common.worldgen.structure.dungeon.ContentDungeons;
@@ -44,25 +45,30 @@ public final class DungeonWriter {
     private static final WeakHashMap<DungeonPlan, DungeonShapes.Palette> PALETTES = new WeakHashMap<>();
 
     private static final ThreadLocal<Boolean> BROKEN = ThreadLocal.withInitial(() -> false);
+    private static final ThreadLocal<Boolean> KEEP_PORTALS = ThreadLocal.withInitial(() -> false);
     private static final ThreadLocal<Set<Long>> WRITTEN = ThreadLocal.withInitial(HashSet::new);
 
     private DungeonWriter() {}
 
-    public static void rewrite(WorldGenLevel level, DungeonSites.Site site, BoundingBox window, int floor, int ceiling, boolean broken) {
+    public static void rewrite(WorldGenLevel level, DungeonSites.Site site, BoundingBox window, int floor, int ceiling, boolean broken, boolean keepPortals) {
         BROKEN.set(broken);
+        KEEP_PORTALS.set(keepPortals);
         try { build(level, site, window, floor, ceiling); }
-        finally { BROKEN.set(false); WRITTEN.get().clear(); }
+        finally { BROKEN.set(false); KEEP_PORTALS.set(false); WRITTEN.get().clear(); }
     }
 
     public static void write(WorldGenLevel level, DungeonSites.Site site, BoundingBox window, int floor, int ceiling) {
         DungeonPlan plan = build(level, site, window, floor, ceiling);
+        BlockPos origin = new BlockPos(site.originX, site.surfaceY, site.originZ);
+        if (inside(window, site.originX, site.originZ)) { ScriptEventHandlers.structurePlaced(level.getLevel(), site.def.key().toString(), origin); }
         if (site.def.respawn() == null) { return; }
         BoundingBox area = new BoundingBox(window.minX(), Math.max(window.minY(), plan.minY), window.minZ(), window.maxX(), Math.min(window.maxY(), plan.maxY), window.maxZ());
-        RespawnInstance fresh = new RespawnInstance(RespawnInstance.DUNGEON, site.def.key().toString(), "", new BlockPos(window.minX(), window.minY(), window.minZ()), Rotation.NONE, Mirror.NONE, 100, new BlockPos(site.originX, site.surfaceY, site.originZ).asLong(), area);
+        RespawnInstance fresh = new RespawnInstance(RespawnInstance.DUNGEON, site.def.key().toString(), "", new BlockPos(window.minX(), window.minY(), window.minZ()), Rotation.NONE, Mirror.NONE, 100, origin.asLong(), area);
         RespawnRecorder.record(level.getLevel(), site.def.respawn(), fresh, window, level);
     }
 
     static boolean set(WorldGenLevel level, BlockPos at, BlockState state) {
+        if (KEEP_PORTALS.get() && TemplateFilters.isPortal(level.getBlockState(at).getBlock())) { return false; }
         if (BROKEN.get()) {
             BlockState there = level.getBlockState(at);
             if (there == state || !there.canBeReplaced() && !WRITTEN.get().contains(at.asLong())) { return false; }
@@ -77,7 +83,8 @@ public final class DungeonWriter {
     static List<StructureProcessor> gated(StructureProcessor first) {
         List<StructureProcessor> chain = new ArrayList<>();
         chain.add(first);
-        if (BROKEN.get()) { chain.add(TemplateFilters.broken()); }
+        StructureProcessor gate = TemplateFilters.gated(BROKEN.get(), KEEP_PORTALS.get());
+        if (gate != null) { chain.add(gate); }
         return chain;
     }
 

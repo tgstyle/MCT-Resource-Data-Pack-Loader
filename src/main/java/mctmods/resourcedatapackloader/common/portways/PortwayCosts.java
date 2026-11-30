@@ -1,7 +1,9 @@
 package mctmods.resourcedatapackloader.common.portways;
 
 import mctmods.resourcedatapackloader.common.cards.CardFire;
+import mctmods.resourcedatapackloader.common.items.ContentEnderStore;
 import mctmods.resourcedatapackloader.common.pack.definitions.effects.CostDef;
+import mctmods.resourcedatapackloader.common.util.ItemHandlers;
 import mctmods.resourcedatapackloader.common.util.entity.PlayerPersisted;
 import mctmods.resourcedatapackloader.core.util.text.Lang;
 
@@ -33,9 +35,17 @@ public final class PortwayCosts {
         return id == null ? Items.AIR : BuiltInRegistries.ITEM.getOptional(id).orElse(Items.AIR);
     }
 
-    private static int carried(Player player, Item item) {
+    private static List<ItemStack> sources(Player player, boolean ender) {
+        List<ItemStack> all = new ArrayList<>(player.getInventory().items);
+        if (!ender) { return all; }
+        all.addAll(ItemHandlers.stacks(player.getEnderChestInventory()));
+        all.addAll(ContentEnderStore.stacks(player.level(), player.getUUID()));
+        return all;
+    }
+
+    private static int carried(Player player, Item item, boolean ender) {
         int total = 0;
-        for (ItemStack held : player.getInventory().items) {
+        for (ItemStack held : sources(player, ender)) {
             if (held.is(item)) { total += held.getCount(); }
         }
         return total;
@@ -103,7 +113,7 @@ public final class PortwayCosts {
         int xp = cost.xp().of(distance, cross);
         if (xp > 0 && (cost.xpPoints() ? points(player) : player.experienceLevel) < xp) { return new Refusal("cost", Lang.tr(player, cost.xpPoints() ? (xp == 1 ? "rdpl.portway.cost.xp.points.one" : "rdpl.portway.cost.xp.points") : xp == 1 ? "rdpl.portway.cost.xp.one" : "rdpl.portway.cost.xp", xp)); }
         int items = item(cost) == Items.AIR ? 0 : cost.item().of(distance, cross);
-        if (items > 0 && carried(player, item(cost)) < items) { return new Refusal("cost", Lang.tr(player, "rdpl.portway.cost.item", items, item(cost).getDescription().getString())); }
+        if (items > 0 && carried(player, item(cost), cost.item().fromEnder()) < items) { return new Refusal("cost", Lang.tr(player, "rdpl.portway.cost.item", items, item(cost).getDescription().getString())); }
         return null;
     }
 
@@ -125,14 +135,16 @@ public final class PortwayCosts {
     private static boolean takeItems(ServerPlayer player, CostDef cost, double distance, boolean cross) {
         Item item = item(cost);
         int owed = item == Items.AIR ? 0 : cost.item().of(distance, cross);
+        int total = owed;
         boolean charged = owed > 0;
-        for (ItemStack held : player.getInventory().items) {
+        for (ItemStack held : sources(player, cost.item().fromEnder())) {
             if (owed <= 0) { break; }
             if (!held.is(item)) { continue; }
             int taken = Math.min(owed, held.getCount());
             held.shrink(taken);
             owed -= taken;
         }
+        if (cost.item().fromEnder() && owed < total) { ContentEnderStore.touch(player.level(), player.getUUID()); }
         return charged;
     }
 }

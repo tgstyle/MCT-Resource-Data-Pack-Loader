@@ -23,6 +23,7 @@ final class RecipeSwapJson {
     private static final String TAG = "tag";
     private static final String TYPE = "type";
     private static final String KEY = "key";
+    private static final String PATTERN = "pattern";
     private static final String INGREDIENTS = "ingredients";
     private static final String INGREDIENT = "ingredient";
     private static final String RESULT = "result";
@@ -91,8 +92,10 @@ final class RecipeSwapJson {
         JsonElement keyed = recipe.get(KEY);
         if (keyed != null && keyed.isJsonObject()) {
             for (Map.Entry<String, JsonElement> slot : keyed.getAsJsonObject().entrySet()) {
+                int before = ingredients;
                 JsonElement swapped = slot(slot.getValue());
                 if (swapped != slot.getValue()) { keys.put(slot.getKey(), swapped); }
+                ingredients = before + (ingredients - before) * cells(recipe, slot.getKey());
             }
         }
         JsonArray list = listed(recipe.get(INGREDIENTS));
@@ -106,6 +109,21 @@ final class RecipeSwapJson {
         if (swappedSingle != single) { copy.add(INGREDIENT, swappedSingle); }
         if (made != null) { copy.add(RESULT, made); }
         return copy;
+    }
+
+    private static int cells(JsonObject recipe, String symbol) {
+        JsonElement pattern = recipe.get(PATTERN);
+        if (symbol.length() != 1 || pattern == null || !pattern.isJsonArray()) { return 1; }
+        char mark = symbol.charAt(0);
+        int count = 0;
+        for (JsonElement row : pattern.getAsJsonArray()) {
+            if (!row.isJsonPrimitive()) { continue; }
+            String line = row.getAsString();
+            for (int i = 0; i < line.length(); i++) {
+                if (line.charAt(i) == mark) { count++; }
+            }
+        }
+        return count;
     }
 
     @Nullable JsonObject walkForeign(JsonObject recipe, List<String> paths) {

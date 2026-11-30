@@ -6,6 +6,7 @@ import mctmods.resourcedatapackloader.common.enchantments.TableLapis;
 
 import java.util.List;
 import net.minecraft.core.RegistryAccess;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.Container;
 import net.minecraft.world.entity.player.Player;
@@ -43,7 +44,11 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
         if (rolled != null) { cir.setReturnValue(rolled); }
     }
 
-    @Inject(method = "clickMenuButton", at = @At("HEAD")) private void rdpl$noteSlot(Player player, int id, CallbackInfoReturnable<Boolean> cir) {
+    @Inject(method = "clickMenuButton", at = @At("HEAD"), cancellable = true) private void rdpl$noteSlot(Player player, int id, CallbackInfoReturnable<Boolean> cir) {
+        if (player instanceof ServerPlayer server && !ContentEnchanting.usableBy(server)) {
+            cir.setReturnValue(false);
+            return;
+        }
         rdpl$slot = id;
         rdpl$lapis = enchantSlots.getItem(1).copy();
     }

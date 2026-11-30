@@ -3,14 +3,19 @@ package mctmods.resourcedatapackloader.common.environment;
 import mctmods.resourcedatapackloader.common.dimension.ContentEnvironments;
 import mctmods.resourcedatapackloader.common.pack.definitions.sky.RuleSwitchDef;
 import mctmods.resourcedatapackloader.common.pack.definitions.sky.SnowRuleDef;
+import mctmods.resourcedatapackloader.common.rules.ContentGrowSwitch;
 import mctmods.resourcedatapackloader.core.util.ContentLog;
 
+import java.util.ArrayList;
 import java.util.Collection;
+import java.util.List;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ChunkHolder;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.LevelReader;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.IceBlock;
@@ -50,7 +55,9 @@ public final class ContentSeasonSnow {
     }
 
     public static void onLevelTick(LevelTickEvent.Post event) {
-        if (!(event.getLevel() instanceof ServerLevel level) || level.players().isEmpty()) { return; }
+        if (!(event.getLevel() instanceof ServerLevel level)) { return; }
+        thawLoaded(level);
+        if (level.players().isEmpty()) { return; }
         int reach = Math.min(REACH, level.getServer().getPlayerList().getViewDistance() * 16);
         for (ServerPlayer player : level.players()) {
             if (player.isSpectator()) { continue; }
@@ -66,8 +73,34 @@ public final class ContentSeasonSnow {
         if (!level.isLoaded(near)) { return; }
         BlockPos top = level.getHeightmapPos(Heightmap.Types.MOTION_BLOCKING, near);
         SnowRuleDef snow = ContentEnvironments.snow(level, top);
-        if (snow.melt()) { melt(level, top, snow); }
-        else if (snow.whenDry() && !level.isRaining()) { place(level, top); }
+        if (!snow.melt()) {
+            if (snow.whenDry() && !level.isRaining()) { place(level, top); }
+        }
+        else if (!snow.meltLoaded()) { melt(level, top, snow); }
+    }
+
+    private static void thawLoaded(ServerLevel level) {
+        float most = mostLoaded(level.dimension().location());
+        if (most <= 0.0F) { return; }
+        float gate = most / SnowRuleDef.MELT_MOST;
+        List<BlockPos> tops = new ArrayList<>();
+        for (ChunkHolder holder : level.getChunkSource().chunkMap.getChunks()) {
+            if (level.getRandom().nextFloat() >= gate || level.getChunkSource().getChunkNow(holder.getPos().x, holder.getPos().z) == null) { continue; }
+            ChunkPos at = holder.getPos();
+            int column = level.getRandom().nextInt(256);
+            BlockPos top = level.getHeightmapPos(Heightmap.Types.MOTION_BLOCKING, new BlockPos(at.getMinBlockX() + (column & 15), level.getMinBuildHeight(), at.getMinBlockZ() + (column >> 4)));
+            SnowRuleDef snow = ContentEnvironments.snow(level, top);
+            if (snow.melt() && snow.meltLoaded() && (snow.meltChance() >= most || level.getRandom().nextFloat() < snow.meltChance() / most) && level.isLoaded(top)) { tops.add(top); }
+        }
+        for (BlockPos top : tops) { thaw(level, top, ContentEnvironments.snow(level, top)); }
+    }
+
+    private static float mostLoaded(ResourceLocation dimension) {
+        float most = 0.0F;
+        for (RuleSwitchDef rules : ContentEnvironments.rulings(dimension)) {
+            if (rules.snow().melt() && rules.snow().meltLoaded()) { most = Math.max(most, rules.snow().meltChance()); }
+        }
+        return most;
     }
 
     private static void place(ServerLevel level, BlockPos top) {
@@ -75,8 +108,11 @@ public final class ContentSeasonSnow {
     }
 
     private static void melt(ServerLevel level, BlockPos top, SnowRuleDef snow) {
-        if (level.getRandom().nextFloat() >= snow.meltChance() || meltAt(level, top, snow)) { return; }
-        meltAt(level, top.below(), snow);
+        for (int layer = ContentGrowSwitch.draws(snow.meltChance(), level.getRandom()); layer > 0; layer--) { thaw(level, top, snow); }
+    }
+
+    private static void thaw(ServerLevel level, BlockPos top, SnowRuleDef snow) {
+        if (!meltAt(level, top, snow)) { meltAt(level, top.below(), snow); }
     }
 
     private static boolean meltAt(ServerLevel level, BlockPos pos, SnowRuleDef snow) {

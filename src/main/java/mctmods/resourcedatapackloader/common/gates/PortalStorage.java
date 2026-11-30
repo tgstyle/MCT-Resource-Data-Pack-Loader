@@ -2,11 +2,15 @@ package mctmods.resourcedatapackloader.common.gates;
 
 import mctmods.resourcedatapackloader.common.blocks.portal.ContentPortalBlock;
 import mctmods.resourcedatapackloader.common.util.Nbts;
+import mctmods.resourcedatapackloader.common.util.entity.PlayerPersisted;
 
+import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.TreeMap;
 import java.util.UUID;
 import javax.annotation.Nonnull;
 import javax.annotation.Nullable;
@@ -15,7 +19,9 @@ import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.Tag;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.level.saveddata.SavedData;
 
 public final class PortalStorage extends SavedData {
@@ -97,5 +103,35 @@ public final class PortalStorage extends SavedData {
             data.setDirty();
         }
         return best;
+    }
+
+    public static List<BlockPos> ownedBy(ServerLevel level, UUID owner) {
+        List<BlockPos> owned = new ArrayList<>();
+        String wanted = owner.toString();
+        for (Map.Entry<Long, String> stored : get(level).positions.entrySet()) {
+            if (wanted.equals(stored.getValue())) { owned.add(BlockPos.of(stored.getKey())); }
+        }
+        return owned;
+    }
+
+    public static Map<ResourceLocation, BlockPos> remembered(Entity player) {
+        CompoundTag section = PlayerPersisted.read(player, ContentTeleporter.PORTALS);
+        Map<ResourceLocation, BlockPos> found = new TreeMap<>();
+        for (String key : section.getAllKeys()) {
+            ResourceLocation dimension = ResourceLocation.tryParse(key);
+            if (dimension != null) { found.put(dimension, BlockPos.of(section.getLong(key))); }
+        }
+        return found;
+    }
+
+    public static int forgetRemembered(Entity player, @Nullable ResourceLocation dimension) {
+        CompoundTag section = PlayerPersisted.section(player, ContentTeleporter.PORTALS);
+        int removed = 0;
+        for (String key : new ArrayList<>(section.getAllKeys())) {
+            if (dimension != null && !dimension.toString().equals(key)) { continue; }
+            section.remove(key);
+            removed++;
+        }
+        return removed;
     }
 }

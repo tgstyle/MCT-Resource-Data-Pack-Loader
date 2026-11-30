@@ -1,10 +1,17 @@
 package mctmods.resourcedatapackloader.common.loot;
 
+import mctmods.resourcedatapackloader.common.entities.behavior.ContentRanks;
 import mctmods.resourcedatapackloader.common.entities.behavior.MobStats;
 import mctmods.resourcedatapackloader.common.pack.definitions.entities.MobDropsDef;
+import mctmods.resourcedatapackloader.common.pack.loading.ContentRegistry;
 import mctmods.resourcedatapackloader.common.pack.loading.PackManager;
 import mctmods.resourcedatapackloader.common.stacks.ContentStacks;
 import mctmods.resourcedatapackloader.common.util.ItemMatch;
+import mctmods.resourcedatapackloader.common.util.dimension.WhereRule;
+import mctmods.resourcedatapackloader.common.util.entity.Advancements;
+import mctmods.resourcedatapackloader.common.util.entity.Functions;
+import mctmods.resourcedatapackloader.common.util.entity.Standing;
+import mctmods.resourcedatapackloader.common.util.entity.Worn;
 import mctmods.resourcedatapackloader.common.util.worldgen.PackGeneration;
 import mctmods.resourcedatapackloader.core.config.Config;
 import mctmods.resourcedatapackloader.core.config.Settings;
@@ -24,6 +31,7 @@ import net.minecraft.core.component.DataComponents;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.GsonHelper;
 import net.minecraft.util.Mth;
 import net.minecraft.world.damagesource.DamageSource;
@@ -31,17 +39,19 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.enchantment.Enchantments;
 import net.neoforged.neoforge.event.entity.living.LivingDropsEvent;
 
 public final class MobDrops {
-    private static final List<String> FILE_KEYS = List.of("entities", "adds", "strip", "stripTagged");
-    private static final List<String> ADD_KEYS = List.of("item", "count", "chance", "killerHolds", "damageTypes", "requireAll", "unlessDropped");
+    private static final String WHERE = "where";
+    private static final List<String> FILE_KEYS = List.of("requires", "entities", "adds", "strip", "stripTagged", "ranks", "includeVariants", WHERE);
+    private static final List<String> ADD_KEYS = List.of("item", "count", "chance", "killerHolds", "damageTypes", "requireAll", "unlessDropped", "killerWears", "advancement", Json.RUNS, "looting", "playerOnly", WHERE, "team", "notTeam", "anyTeam", "tag", "objective", "scoreAtLeast", "scoreOf", "dietAtLeast", "dietCount");
     private static final List<MobDropsDef> DEFS = new ArrayList<>();
     private static final PackGeneration GENERATION = new PackGeneration();
 
     private MobDrops() {}
 
-    private static synchronized void ensure() {
+    public static synchronized void reload() {
         if (!GENERATION.stale()) { return; }
         GENERATION.load(!Config.data.mobDropsOff(), DEFS::clear, PackManager.MOB_DROPS, "mob drops file", MobDrops::read, () -> {
             if (!DEFS.isEmpty()) { Summary.info("loot.mobdrops", "Loaded " + DEFS.size() + " mob drop file(s)"); }
@@ -50,6 +60,7 @@ public final class MobDrops {
 
     private static void read(ResourceLocation key, JsonObject json) {
         Json.unknownKeys(json, "the top level", FILE_KEYS);
+        if (!ContentRegistry.available(json, key)) { return; }
         String owner = "Mob drops file " + key;
         List<String> entities = json.has("entities") ? MobStats.entities(owner, "entities", json.get("entities")) : null;
         if (entities == null || entities.isEmpty()) {
@@ -72,7 +83,7 @@ public final class MobDrops {
             ContentLog.LOGGER.error("{} strips and adds nothing, ignoring it", owner);
             return;
         }
-        DEFS.add(new MobDropsDef(entities, strip, Json.flag(json, "stripTagged"), adds));
+        DEFS.add(new MobDropsDef(key, entities, strip, Json.flag(json, "stripTagged"), adds, Json.strings(json, "ranks"), WhereRule.parseMember(json, WHERE), Json.flag(json, "includeVariants")));
     }
 
     private static MobDropsDef.Add add(ResourceLocation key, JsonObject json) {
@@ -94,7 +105,13 @@ public final class MobDrops {
         }
         List<String> types = new ArrayList<>();
         for (String type : Json.names(json, "damageTypes")) { types.add(IdNames.namespaced(Settings.lower(type))); }
-        return new MobDropsDef.Add(item, min, max, Mth.clamp(Json.getFloat(json, "chance", 1.0F), 0.0F, 1.0F), matches(key, json, "killerHolds"), types, Json.flag(json, "requireAll"), matches(key, json, "unlessDropped"));
+        Standing standing = Standing.parse(json);
+        if (standing.halfScore()) {
+            ContentLog.LOGGER.error("An add in mob drop file {} sets only one of objective and scoreAtLeast, so it leaves the score condition out", key);
+            standing = standing.withoutScore();
+        }
+        return new MobDropsDef.Add(item, min, max, Mth.clamp(Json.getFloat(json, "chance", 1.0F), 0.0F, 1.0F), matches(key, json, "killerHolds"), types, Json.flag(json, "requireAll"), matches(key, json, "unlessDropped"),
+                matches(key, json, "killerWears"), Json.text(json, "advancement", ""), standing, Json.text(json, Json.RUNS, ""), Math.max(0, Json.getInt(json, "looting", 0)), Json.flag(json, "playerOnly"), WhereRule.parseMember(json, WHERE));
     }
 
     private static List<ItemMatch> matches(ResourceLocation key, JsonObject json, String member) {
@@ -108,12 +125,12 @@ public final class MobDrops {
 
     public static void onDrops(LivingDropsEvent event) {
         if (Config.data.mobDropsOff() || !(event.getEntity().level() instanceof ServerLevel level)) { return; }
-        ensure();
+        if (GENERATION.stale()) { reload(); }
         if (DEFS.isEmpty()) { return; }
         LivingEntity mob = event.getEntity();
         List<MobDropsDef> applying = new ArrayList<>();
         for (MobDropsDef def : DEFS) {
-            if (MobStats.targets(def.entities(), mob)) { applying.add(def); }
+            if (MobStats.targets(def.entities(), mob, def.includeVariants()) && (def.ranks().isEmpty() || def.ranks().contains(ContentRanks.rankOf(mob))) && def.where().met(level, mob.blockPosition())) { applying.add(def); }
         }
         if (applying.isEmpty()) { return; }
         Collection<ItemEntity> drops = event.getDrops();
@@ -123,23 +140,49 @@ public final class MobDrops {
         DamageSource source = event.getSource();
         ItemStack held = source.getEntity() instanceof LivingEntity killer ? killer.getMainHandItem() : ItemStack.EMPTY;
         String type = source.typeHolder().unwrapKey().map(ResourceKey::location).map(ResourceLocation::toString).orElse("");
+        int lootingLevel = source.getEntity() instanceof LivingEntity killer ? BlockDrops.level(level, killer.getMainHandItem(), Enchantments.LOOTING) : 0;
         for (MobDropsDef def : applying) {
             for (MobDropsDef.Add add : def.adds()) {
-                if (!applies(add, held, type) || dropped(drops, add.unlessDropped()) || add.chance() < 1.0F && mob.getRandom().nextFloat() >= add.chance()) { continue; }
-                int count = add.min() >= add.max() ? add.min() : add.min() + mob.getRandom().nextInt(add.max() - add.min() + 1);
+                if (!applies(add, source, held, type, drops, mob, level)) { continue; }
+                int count = (add.min() >= add.max() ? add.min() : add.min() + mob.getRandom().nextInt(add.max() - add.min() + 1)) + add.looting() * lootingLevel;
+                if (count <= 0) { continue; }
                 ItemEntity drop = new ItemEntity(level, mob.getX(), mob.getY(), mob.getZ(), new ItemStack(add.item(), Math.min(count, add.item().getDefaultMaxStackSize())));
                 drop.setDefaultPickUpDelay();
                 drops.add(drop);
+                run(add, source, mob, level);
             }
         }
     }
 
-    private static boolean applies(MobDropsDef.Add add, ItemStack held, String type) {
-        if (!add.conditional()) { return true; }
-        boolean holdOk = add.killerHolds().stream().anyMatch(match -> match.matches(held));
-        boolean typeOk = add.damageTypes().contains(type);
-        if (add.requireAll()) { return (add.killerHolds().isEmpty() || holdOk) && (add.damageTypes().isEmpty() || typeOk); }
-        return holdOk || typeOk;
+    private static void run(MobDropsDef.Add add, DamageSource source, LivingEntity mob, ServerLevel level) {
+        if (add.runs().isEmpty()) { return; }
+        if (source.getEntity() instanceof ServerPlayer by) { Functions.runAs(by, add.runs(), "Mob drops"); }
+        else { Functions.runAt(level, mob.blockPosition(), add.runs(), "Mob drops"); }
+    }
+
+    private static boolean applies(MobDropsDef.Add add, DamageSource source, ItemStack held, String type, Collection<ItemEntity> drops, LivingEntity mob, ServerLevel level) {
+        if (dropped(drops, add.unlessDropped()) || !add.where().met(level, mob.blockPosition()) || !killerMet(add, source)) { return false; }
+        boolean holds = false;
+        for (ItemMatch match : add.killerHolds()) { holds |= match.matches(held); }
+        boolean typed = add.damageTypes().contains(type);
+        boolean heldAsked = !add.killerHolds().isEmpty();
+        boolean typeAsked = !add.damageTypes().isEmpty();
+        boolean passes = !heldAsked && !typeAsked || (add.requireAll() ? (!heldAsked || holds) && (!typeAsked || typed) : holds || typed);
+        return passes && (add.chance() >= 1.0F || mob.getRandom().nextFloat() < add.chance());
+    }
+
+    private static boolean killerMet(MobDropsDef.Add add, DamageSource source) {
+        boolean judged = !add.advancement().isEmpty() || add.standing().any() || !add.killerWears().isEmpty();
+        if (!(source.getEntity() instanceof ServerPlayer player)) { return !add.playerOnly() && !judged; }
+        if (!add.advancement().isEmpty() && !Advancements.has(player, add.advancement())) { return false; }
+        if (add.standing().any() && !add.standing().met(player)) { return false; }
+        if (add.killerWears().isEmpty()) { return true; }
+        for (ItemStack worn : Worn.worn(player)) {
+            for (ItemMatch match : add.killerWears()) {
+                if (match.matches(worn)) { return true; }
+            }
+        }
+        return false;
     }
 
     private static boolean dropped(Collection<ItemEntity> drops, List<ItemMatch> unless) {

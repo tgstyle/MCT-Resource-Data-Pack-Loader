@@ -3,11 +3,14 @@ package mctmods.resourcedatapackloader.common.dimension;
 import mctmods.resourcedatapackloader.common.cards.CardEvents;
 import mctmods.resourcedatapackloader.common.environment.ContentSeasonSnow;
 import mctmods.resourcedatapackloader.common.environment.ContentSeasons;
+import mctmods.resourcedatapackloader.common.environment.ContentSkyEvents;
 import mctmods.resourcedatapackloader.common.environment.ContentWeather;
 import mctmods.resourcedatapackloader.common.pack.definitions.blocks.GrowSwitchDef;
 import mctmods.resourcedatapackloader.common.pack.definitions.entities.MobSwitchDef;
 import mctmods.resourcedatapackloader.common.pack.definitions.entities.SpawnSwitchDef;
 import mctmods.resourcedatapackloader.common.pack.definitions.sky.RuleSwitchDef;
+import mctmods.resourcedatapackloader.common.pack.definitions.sky.SeasonDef;
+import mctmods.resourcedatapackloader.common.scripts.ScriptEventHandlers;
 import mctmods.resourcedatapackloader.common.pack.definitions.sky.SkyLookDef;
 import mctmods.resourcedatapackloader.common.pack.definitions.sky.SnowRuleDef;
 import mctmods.resourcedatapackloader.common.pack.definitions.villages.RaidSwitchDef;
@@ -39,6 +42,7 @@ import java.util.Collections;
 import java.util.HashMap;
 import java.util.IdentityHashMap;
 import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -52,6 +56,7 @@ import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LevelReader;
 import net.minecraft.server.level.ServerPlayer;
@@ -66,6 +71,8 @@ public final class ContentEnvironments {
     private static final List<String> BLOCKS = List.of("sky", "ambience");
     public static final List<String> FIXED = List.of("hasSkyLight", "surfaceWorld", "respawn", "respawnDimension", "spawning", "nether", "beds", "waterVaporizes", "groundLevel", "movementFactor", "fixedTime", "ambientLight");
     private static final String BIOMES = "biomes";
+    private static final String STRUCTURES = "structures";
+    private static final String SKY_EVENTS = "skyEvents";
     private static final String SPAWNING = "spawning";
     private static final String GROWTH = "growth";
     private static final String MOBS = "mobs";
@@ -73,12 +80,13 @@ public final class ContentEnvironments {
     private static final String TRADES = "trades";
     private static final String RULES = "rules";
     private static final String RAIDS = "raids";
-    private static final List<String> OWN_BLOCKS = List.of(BIOMES, SPAWNING, GROWTH, MOBS, LOOT, TRADES, RULES, RAIDS);
+    private static final List<String> OWN_BLOCKS = List.of(BIOMES, STRUCTURES, SPAWNING, GROWTH, MOBS, LOOT, TRADES, RULES, RAIDS);
     private static final Map<ResourceLocation, Map<String, DimensionDef>> SETS = new HashMap<>();
     private static final Map<DimensionDef, List<String>> PLACES = new IdentityHashMap<>();
+    private static final Map<DimensionDef, List<String>> STRUCTS = new IdentityHashMap<>();
     private static final Map<DimensionDef, SpawnSwitchDef> SPAWNS = new IdentityHashMap<>();
     private static final Map<DimensionDef, GrowSwitchDef> GROWS = new IdentityHashMap<>();
-    private static final Map<DimensionDef, MobSwitchDef> MOBLINES = new IdentityHashMap<>();
+    private static final Map<DimensionDef, List<MobSwitchDef>> MOBLINES = new IdentityHashMap<>();
     private static final Map<DimensionDef, RaidSwitchDef> RAIDLINES = new IdentityHashMap<>();
     private static final Map<DimensionDef, Map<ResourceLocation, ResourceLocation>> LOOTS = new IdentityHashMap<>();
     private static final Map<DimensionDef, TradeSwitchDef> TRADELINES = new IdentityHashMap<>();
@@ -121,12 +129,14 @@ public final class ContentEnvironments {
             sets.put(name, set);
             List<String> biomes = Json.strings(environment, BIOMES);
             if (!biomes.isEmpty()) { PLACES.put(set, biomes); }
+            List<String> structures = Json.strings(environment, STRUCTURES);
+            if (!structures.isEmpty()) { STRUCTS.put(set, structures); }
             JsonElement spawning = environment.get(SPAWNING);
             SpawnSwitchDef switched = spawning == null ? null : ContentSpawnSwitch.parse(owner, spawning);
             if (switched != null) { SPAWNS.put(set, switched); }
             GrowSwitchDef grown = ContentGrowSwitch.parse(owner, environment.get(GROWTH));
             if (grown != null) { GROWS.put(set, grown); }
-            MobSwitchDef mobs = ContentMobSwitch.parse(owner, name, environment.get(MOBS));
+            List<MobSwitchDef> mobs = ContentMobSwitch.parse(owner, name, environment.get(MOBS));
             if (mobs != null) { MOBLINES.put(set, mobs); }
             RaidSwitchDef raided = ContentRaidSwitch.parse(owner, environment.get(RAIDS));
             if (raided != null) { RAIDLINES.put(set, raided); }
@@ -134,7 +144,7 @@ public final class ContentEnvironments {
             if (swaps != null) { LOOTS.put(set, swaps); }
             TradeSwitchDef offered = ContentTradeSwitch.parse(key, owner, key + "/" + name, environment.get(TRADES));
             if (offered != null) { TRADELINES.put(set, offered); }
-            RuleSwitchDef ruled = ContentRuleSwitch.parse(owner, environment.get(RULES), !biomes.isEmpty(), set.traits().precipitation());
+            RuleSwitchDef ruled = ContentRuleSwitch.parse(owner, environment.get(RULES), !biomes.isEmpty() || !structures.isEmpty(), set.traits().precipitation());
             if (ruled != null) { RULESETS.put(set, ruled); }
         }
         if (!sets.isEmpty()) { SETS.put(key, Collections.unmodifiableMap(sets)); }
@@ -144,6 +154,10 @@ public final class ContentEnvironments {
     private static void layer(String owner, JsonObject into, JsonObject environment) {
         for (Map.Entry<String, JsonElement> block : environment.entrySet()) {
             if (OWN_BLOCKS.contains(block.getKey())) { continue; }
+            if (SKY_EVENTS.equals(block.getKey()) && block.getValue().isJsonArray()) {
+                into.add(SKY_EVENTS, block.getValue());
+                continue;
+            }
             if (!BLOCKS.contains(block.getKey()) || !block.getValue().isJsonObject()) {
                 ContentLog.LOGGER.error("{} gives '{}', which an environment cannot change, ignoring it", owner, block.getKey());
                 continue;
@@ -171,34 +185,64 @@ public final class ContentEnvironments {
 
     @Nullable static DimensionDef resolve(ResourceLocation dimension, @Nullable DimensionDef base) { return resolve(dimension, base, viewed != null && EffectiveSide.get().isClient() ? viewed : null); }
 
-    @Nullable static DimensionDef resolve(ResourceLocation dimension, @Nullable DimensionDef base, @Nullable Holder<Biome> biome) {
+    @Nullable static DimensionDef resolve(ResourceLocation dimension, @Nullable DimensionDef base, @Nullable Holder<Biome> biome) { return resolve(dimension, base, biome, null); }
+
+    @Nullable private static DimensionDef resolve(ResourceLocation dimension, @Nullable DimensionDef base, @Nullable Holder<Biome> biome, @Nullable SeasonDef barred) {
         List<String> active = base == null ? null : ACTIVE.get(dimension);
         Map<String, DimensionDef> sets = active == null ? null : SETS.get(dimension);
         if (sets == null) { return base; }
         if (biome != null && active.size() > 1) {
             for (int index = active.size() - 1; index > 0; index--) {
+                if (barred != null && barred.has(active.get(index))) { continue; }
                 DimensionDef set = sets.get(active.get(index));
-                if (set != null && PLACES.containsKey(set) && BiomeNames.matches(PLACES.get(set), biome)) { return set; }
+                if (set != null && !STRUCTS.containsKey(set) && PLACES.containsKey(set) && BiomeNames.matches(PLACES.get(set), biome)) { return set; }
             }
         }
+        if (barred != null && barred.has(active.getFirst())) { return base; }
         DimensionDef set = sets.get(active.getFirst());
         return set == null ? base : set;
     }
 
-    private static <T> T chosen(Level level, BlockPos pos, Map<DimensionDef, T> blocks, T none) { return chosen(level.dimension().location(), level, pos, blocks, none); }
+    @Nullable public static DimensionDef plainLook(ResourceLocation dimension, Holder<Biome> biome) {
+        SeasonDef barred = ContentSeasons.barring(dimension, biome);
+        DimensionDef def = ContentDimensions.def(dimension, biome);
+        return barred == null || def == null ? def : resolve(dimension, ContentDimensions.base(dimension), biome, barred);
+    }
 
-    private static <T> T chosen(ResourceLocation dimension, LevelReader reader, BlockPos pos, Map<DimensionDef, T> blocks, T none) {
+    public static void place(ResourceLocation dimension, Collection<String> names, List<String> biomes) {
+        Map<String, DimensionDef> sets = SETS.get(dimension);
+        if (sets == null) { return; }
+        for (String name : names) {
+            DimensionDef set = sets.get(name);
+            if (set != null) { PLACES.put(set, biomes); }
+        }
+    }
+
+    private static <T> T chosen(Level level, BlockPos pos, Map<DimensionDef, T> blocks, T none) { return chosen(level, pos, blocks, none, false); }
+
+    private static <T> T chosen(Level level, BlockPos pos, Map<DimensionDef, T> blocks, T none, boolean barrable) { return chosen(level.dimension().location(), level, pos, blocks, none, barrable); }
+
+    private static <T> T chosen(ResourceLocation dimension, LevelReader reader, BlockPos pos, Map<DimensionDef, T> blocks, T none, boolean barrable) {
         List<String> active = ACTIVE.get(dimension);
         Map<String, DimensionDef> sets = active == null ? null : SETS.get(dimension);
         if (sets == null) { return none; }
+        SeasonDef barred = barrable ? ContentSeasons.barring(dimension, reader.getBiome(pos)) : null;
         if (active.size() > 1) {
-            Holder<Biome> biome = reader.getBiome(pos);
             for (int index = active.size() - 1; index > 0; index--) {
+                if (barred != null && barred.has(active.get(index))) { continue; }
                 DimensionDef set = sets.get(active.get(index));
-                if (set != null && PLACES.containsKey(set) && BiomeNames.matches(PLACES.get(set), biome)) { return blocks.getOrDefault(set, none); }
+                if (set != null && placed(reader, pos, set)) { return blocks.getOrDefault(set, none); }
             }
         }
-        return pick(blocks, whole(dimension), none);
+        return barred != null && barred.has(active.getFirst()) ? none : pick(blocks, whole(dimension), none);
+    }
+
+    private static boolean placed(LevelReader reader, BlockPos pos, DimensionDef set) {
+        List<String> biomes = PLACES.get(set);
+        List<String> structures = STRUCTS.get(set);
+        if (biomes == null && structures == null) { return false; }
+        if (biomes != null && !BiomeNames.matches(biomes, reader.getBiome(pos))) { return false; }
+        return structures == null || reader instanceof ServerLevel level && EnvironmentStructures.inside(level, pos, set, structures);
     }
 
     private static <T> T pick(Map<DimensionDef, T> map, @Nullable DimensionDef set, T none) {
@@ -214,23 +258,39 @@ public final class ContentEnvironments {
 
     public static RuleSwitchDef wide(ResourceLocation dimension) { return pick(RULESETS, whole(dimension), RuleSwitchDef.NONE); }
 
+    public static Map<ResourceLocation, Set<String>> gameRuled() {
+        Map<ResourceLocation, Set<String>> found = new LinkedHashMap<>();
+        for (Map.Entry<ResourceLocation, Map<String, DimensionDef>> sets : SETS.entrySet()) {
+            for (DimensionDef set : sets.getValue().values()) {
+                RuleSwitchDef rules = RULESETS.get(set);
+                if (rules != null && !rules.gameRules().isEmpty()) { found.computeIfAbsent(sets.getKey(), id -> new LinkedHashSet<>()).addAll(rules.gameRules().keySet()); }
+            }
+        }
+        return found;
+    }
+
     public static RuleSwitchDef rules(ServerLevel level, BlockPos pos) { return chosen(level, pos, RULESETS, RuleSwitchDef.NONE); }
 
     public static SnowRuleDef snow(LevelReader reader, BlockPos pos) { return snowIn(ContentWeather.level(reader), reader, pos); }
 
     private static SnowRuleDef snowIn(@Nullable Level level, LevelReader reader, BlockPos pos) {
-        return level == null ? SnowRuleDef.NONE : chosen(level.dimension().location(), reader, pos, RULESETS, RuleSwitchDef.NONE).snow();
+        return level == null ? SnowRuleDef.NONE : chosen(level.dimension().location(), reader, pos, RULESETS, RuleSwitchDef.NONE, false).snow();
     }
 
     public static SpawnSwitchDef spawning(ServerLevel level, BlockPos pos) { return chosen(level, pos, SPAWNS, SpawnSwitchDef.NONE); }
 
-    public static GrowSwitchDef growth(Level level, BlockPos pos) { return chosen(level, pos, GROWS, GrowSwitchDef.NONE); }
+    public static GrowSwitchDef growth(Level level, BlockPos pos) { return chosen(level, pos, GROWS, GrowSwitchDef.NONE, true); }
 
     public static GrowSwitchDef growthOf(ResourceLocation dimension, String environment) {
         return pick(GROWS, SETS.getOrDefault(dimension, Map.of()).get(environment), GrowSwitchDef.NONE);
     }
 
-    public static MobSwitchDef mobs(ServerLevel level, BlockPos pos) { return chosen(level, pos, MOBLINES, MobSwitchDef.NONE); }
+    public static MobSwitchDef mobs(ServerLevel level, BlockPos pos, Entity mob) {
+        for (MobSwitchDef def : chosen(level, pos, MOBLINES, List.of())) {
+            if (ContentMobSwitch.covers(def, mob)) { return def; }
+        }
+        return MobSwitchDef.NONE;
+    }
 
     public static RaidSwitchDef raids(ServerLevel level, BlockPos pos) { return chosen(level, pos, RAIDLINES, RaidSwitchDef.NONE); }
 
@@ -238,14 +298,22 @@ public final class ContentEnvironments {
 
     public static TradeSwitchDef trades(ServerLevel level, BlockPos pos) { return chosen(level, pos, TRADELINES, TradeSwitchDef.NONE); }
 
-    static Collection<MobSwitchDef> mobDefs() { return MOBLINES.values(); }
+    static Collection<MobSwitchDef> mobDefs() {
+        List<MobSwitchDef> all = new ArrayList<>();
+        for (List<MobSwitchDef> lines : MOBLINES.values()) { all.addAll(lines); }
+        return all;
+    }
 
-    public static List<SpawnSwitchDef> spawnings(ResourceLocation dimension) {
+    public static List<SpawnSwitchDef> spawnings(ResourceLocation dimension) { return activeOf(dimension, SPAWNS, SpawnSwitchDef.NONE); }
+
+    public static List<RuleSwitchDef> rulings(ResourceLocation dimension) { return activeOf(dimension, RULESETS, RuleSwitchDef.NONE); }
+
+    private static <T> List<T> activeOf(ResourceLocation dimension, Map<DimensionDef, T> blocks, T none) {
         List<String> active = ACTIVE.get(dimension);
         Map<String, DimensionDef> sets = active == null ? null : SETS.get(dimension);
         if (sets == null) { return List.of(); }
-        List<SpawnSwitchDef> regions = new ArrayList<>();
-        for (String name : active) { regions.add(pick(SPAWNS, sets.get(name), SpawnSwitchDef.NONE)); }
+        List<T> regions = new ArrayList<>();
+        for (String name : active) { regions.add(pick(blocks, sets.get(name), none)); }
         return regions;
     }
 
@@ -257,7 +325,7 @@ public final class ContentEnvironments {
 
     public static boolean local(ResourceLocation dimension, String name) {
         DimensionDef set = SETS.getOrDefault(dimension, Map.of()).get(name);
-        return set != null && PLACES.containsKey(set);
+        return set != null && (PLACES.containsKey(set) || STRUCTS.containsKey(set));
     }
 
     public static boolean hasEffects(ResourceLocation dimension, DimensionDef base) { return anyOf(dimension, base, DimensionDef::hasEffects); }
@@ -270,7 +338,31 @@ public final class ContentEnvironments {
         return false;
     }
 
+    public static boolean anySet(Predicate<DimensionDef> test) {
+        for (Map<String, DimensionDef> sets : SETS.values()) {
+            for (DimensionDef set : sets.values()) {
+                if (test.test(set)) { return true; }
+            }
+        }
+        return false;
+    }
+
     public static List<String> active(ResourceLocation dimension) { return ACTIVE.getOrDefault(dimension, List.of(DEFAULT)); }
+
+    public static List<String> activeAt(Level level, BlockPos pos) {
+        ResourceLocation dimension = level.dimension().location();
+        List<String> active = ACTIVE.get(dimension);
+        if (active == null || active.size() < 2) { return active(dimension); }
+        Map<String, DimensionDef> sets = SETS.get(dimension);
+        if (sets == null) { return active; }
+        List<String> here = new ArrayList<>(active.size());
+        here.add(active.getFirst());
+        for (int index = 1; index < active.size(); index++) {
+            DimensionDef set = sets.get(active.get(index));
+            if (set != null && placed(level, pos, set)) { here.add(active.get(index)); }
+        }
+        return here;
+    }
 
     public static void set(MinecraftServer server, ResourceLocation dimension, String name, boolean on) {
         List<String> before = active(dimension);
@@ -281,7 +373,12 @@ public final class ContentEnvironments {
     public static void announce(MinecraftServer server, ResourceLocation dimension, List<String> before) {
         List<String> entered = new ArrayList<>(active(dimension));
         entered.removeAll(before);
-        if (!entered.isEmpty()) { CardEvents.environmentChanged(server, dimension, entered); }
+        List<String> left = new ArrayList<>(before);
+        left.removeAll(active(dimension));
+        if (entered.isEmpty() && left.isEmpty()) { return; }
+        CardEvents.environmentChanged(server, dimension, entered, left);
+        ServerLevel level = server.getLevel(ResourceKey.create(Registries.DIMENSION, dimension));
+        if (level != null) { ScriptEventHandlers.environmentChanged(level, entered, left); }
     }
 
     public static void change(MinecraftServer server, ResourceLocation dimension, String name, boolean on) {
@@ -295,6 +392,7 @@ public final class ContentEnvironments {
         ServerLevel level = server.getLevel(ResourceKey.create(Registries.DIMENSION, dimension));
         if (level != null) { ContentTradeSwitch.closeTrades(level); }
         put(dimension, now);
+        ContentGameRules.environmentChanged(server, dimension);
         EnvironmentStorage.of(server).keep(ACTIVE);
         if (level != null) {
             ContentMobSwitch.settleAll(level);
@@ -310,8 +408,8 @@ public final class ContentEnvironments {
     }
 
     public static void onServerStarted(ServerStartedEvent event) {
-        ContentGameRules.serverStarted(event.getServer());
         ACTIVE.clear();
+        EnvironmentStructures.forget();
         ContentSeasons.forget();
         ContentRaidSwitch.check(RAIDLINES.values());
         ContentSeasonSnow.check(RULESETS.values());
@@ -328,6 +426,7 @@ public final class ContentEnvironments {
             put(entry.getKey(), kept);
         }
         storage.keep(ACTIVE);
+        ContentGameRules.serverStarted(event.getServer());
         ContentMobSwitch.start(event.getServer(), mobDefs());
         ContentLootSwitch.start(event.getServer(), LOOTS.values());
         ContentLootSwitch.startMaps(event.getServer(), ContentStructureMaps.defs());
@@ -337,7 +436,9 @@ public final class ContentEnvironments {
 
     public static void stopped() {
         clear();
+        EnvironmentStructures.forget();
         ContentSeasons.forget();
+        ContentSkyEvents.forget();
     }
 
     public static void clear() {
@@ -380,6 +481,7 @@ public final class ContentEnvironments {
             found.add(look.grassTint());
             found.add(look.foliageTint());
             found.add(look.birchTint());
+            found.add(look.tintMode());
             found.add(look.snowColor());
         }
         return found;

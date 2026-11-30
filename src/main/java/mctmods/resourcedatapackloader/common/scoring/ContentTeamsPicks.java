@@ -1,6 +1,8 @@
 package mctmods.resourcedatapackloader.common.scoring;
 
+import mctmods.resourcedatapackloader.common.cards.CardEvents;
 import mctmods.resourcedatapackloader.common.cards.CardIds;
+import mctmods.resourcedatapackloader.common.cards.CardRule;
 import mctmods.resourcedatapackloader.common.pack.definitions.games.TeamDef;
 import mctmods.resourcedatapackloader.common.util.Nbts;
 import mctmods.resourcedatapackloader.common.util.entity.Scores;
@@ -66,7 +68,7 @@ public final class ContentTeamsPicks {
         Map<String, String> held = PICKED.computeIfAbsent(def.name(), team -> new LinkedHashMap<>());
         Set<String> drawnBefore = new HashSet<>(held.keySet());
         if (afresh) {
-            release(board, def, held);
+            release(server, board, def, held);
             LEFT.remove(def.name());
         }
         List<Entity> pool = new ArrayList<>();
@@ -96,6 +98,7 @@ public final class ContentTeamsPicks {
                     if (ContentWelcome.arrived(player)) { Says.tell(player, CardIds.TEAM_PICKED, def.color(), "You were picked for " + def.displayName()); }
                     ContentTeams.give(player, def);
                     newlySeated.add(member);
+                    CardEvents.teamChanged(player, CardRule.TEAM_JOINED, def.name());
                 }
             }
             ContentLog.LOGGER.info("{} was picked for {}", one.getName().getString(), def.displayName());
@@ -105,10 +108,11 @@ public final class ContentTeamsPicks {
         if (lead != null && newlySeated.contains(lead)) { ContentTeams.tellLead(server, def, lead); }
     }
 
-    private static void release(Scoreboard board, TeamDef def, Map<String, String> held) {
+    private static void release(MinecraftServer server, Scoreboard board, TeamDef def, Map<String, String> held) {
         for (Map.Entry<String, String> one : held.entrySet()) {
             if (!Scores.memberOf(board, one.getKey(), def.name())) { continue; }
             Scores.leave(board, one.getKey());
+            ContentTeams.leftTeam(server, one.getKey(), def.name());
             PlayerTeam back = one.getValue().isEmpty() ? null : Scores.team(board, one.getValue());
             if (back != null) { Scores.join(board, one.getKey(), back); }
         }

@@ -1,0 +1,118 @@
+package mctmods.resourcedatapackloader.common.entities.ai;
+
+import javax.annotation.Nullable;
+import net.minecraft.core.BlockPos;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.monster.RangedAttackMob;
+import net.minecraft.world.entity.projectile.AbstractArrow;
+import net.minecraft.world.entity.projectile.Arrow;
+import net.minecraft.world.entity.projectile.Snowball;
+import net.minecraft.world.entity.projectile.ThrowableProjectile;
+import net.minecraft.world.entity.projectile.ThrownEnderpearl;
+import net.minecraft.world.entity.projectile.ThrownPotion;
+import net.minecraft.world.item.BlockItem;
+import net.minecraft.world.item.BowItem;
+import net.minecraft.world.item.EnderpearlItem;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.item.LingeringPotionItem;
+import net.minecraft.world.item.SnowballItem;
+import net.minecraft.world.item.SplashPotionItem;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.TntBlock;
+import net.minecraft.world.phys.Vec3;
+
+public enum UseKind {
+    POTION(4.0D, 14.0D), TNT(0.0D, 16.0D), PEARL(8.0D, 32.0D), LAVA(0.0D, 5.0D), SNOWBALL(3.0D, 16.0D), BOW(4.0D, 20.0D);
+
+    private static final double PLACE = 4.5D;
+    private static final int PLACED_FUSE = 40;
+    private static final int THROWN_FUSE = 60;
+    private final double near;
+    private final double far;
+
+    UseKind(double near, double far) {
+        this.near = near;
+        this.far = far;
+    }
+
+    @Nullable public static UseKind of(ItemStack stack) {
+        if (stack.isEmpty()) { return null; }
+        if (stack.getItem() instanceof SplashPotionItem || stack.getItem() instanceof LingeringPotionItem) { return POTION; }
+        if (stack.getItem() instanceof BlockItem item && item.getBlock() instanceof TntBlock) { return TNT; }
+        if (stack.getItem() instanceof EnderpearlItem) { return PEARL; }
+        if (stack.is(Items.LAVA_BUCKET)) { return LAVA; }
+        if (stack.getItem() instanceof SnowballItem) { return SNOWBALL; }
+        return stack.getItem() instanceof BowItem ? BOW : null;
+    }
+
+    boolean ready(Mob mob, LivingEntity aim) {
+        double apart = mob.distanceTo(aim);
+        if (apart < near || apart > far || this == BOW && mob instanceof RangedAttackMob) { return false; }
+        if (this == LAVA) { return MobGriefing.allowed(mob); }
+        return mob.getSensing().hasLineOfSight(aim) && (this != TNT || apart > PLACE || MobGriefing.allowed(mob));
+    }
+
+    boolean consumes() { return this != BOW; }
+
+    boolean use(Mob mob, LivingEntity aim, ItemStack stack, int lifetime) {
+        Level level = mob.level();
+        double dx = aim.getX() - mob.getX();
+        double dz = aim.getZ() - mob.getZ();
+        double flat = Math.sqrt(dx * dx + dz * dz);
+        double dy = aim.getBoundingBox().minY + aim.getBbHeight() / 3.0F - mob.getEyeY();
+        switch (this) {
+            case POTION: {
+                ThrownPotion potion = new ThrownPotion(level, mob);
+                potion.setItem(stack.copy());
+                potion.setXRot(potion.getXRot() + 20.0F);
+                Vec3 motion = aim.getDeltaMovement();
+                potion.shoot(aim.getX() + motion.x - mob.getX(), aim.getEyeY() - 1.1D - mob.getY(), aim.getZ() + motion.z - mob.getZ(), 0.75F, 8.0F);
+                level.addFreshEntity(potion);
+                mob.playSound(SoundEvents.SPLASH_POTION_THROW, 1.0F, 0.8F + mob.getRandom().nextFloat() * 0.4F);
+                return true;
+            }
+            case TNT: {
+                if (flat > PLACE) { TntToss.prime(mob, mob.getX(), mob.getEyeY(), mob.getZ(), THROWN_FUSE, new Vec3(dx, dy + flat * 0.2D, dz).normalize().scale(0.5D + flat * 0.03D)); }
+                else { TntToss.prime(mob, aim.getX(), aim.getY(), aim.getZ(), PLACED_FUSE, Vec3.ZERO); }
+                return true;
+            }
+            case PEARL: return fling(new ThrownEnderpearl(level, mob), dx, dy, dz, flat, 1.5F, 1.0F);
+            case SNOWBALL: return fling(new Snowball(level, mob), dx, dy, dz, flat, 1.6F, 12.0F);
+            case LAVA: return lava(mob, aim, lifetime);
+            default: return shoot(mob, dx, dy, dz, flat);
+        }
+    }
+
+    private static boolean fling(ThrowableProjectile thrown, double dx, double dy, double dz, double flat, float speed, float spread) {
+        thrown.shoot(dx, dy + flat * 0.2D, dz, speed, spread);
+        thrown.level().addFreshEntity(thrown);
+        thrown.level().playSound(null, thrown.getX(), thrown.getY(), thrown.getZ(), SoundEvents.SNOWBALL_THROW, thrown.getSoundSource(), 0.5F, 0.4F);
+        return true;
+    }
+
+    private static boolean shoot(Mob mob, double dx, double dy, double dz, double flat) {
+        ItemStack held = mob.getMainHandItem();
+        Arrow arrow = new Arrow(mob.level(), mob, new ItemStack(Items.ARROW), held.isEmpty() ? null : held);
+        arrow.pickup = AbstractArrow.Pickup.DISALLOWED;
+        arrow.shoot(dx, dy + flat * 0.2D, dz, 1.6F, 14 - mob.level().getDifficulty().getId() * 4);
+        mob.level().addFreshEntity(arrow);
+        mob.playSound(SoundEvents.SKELETON_SHOOT, 1.0F, 1.0F / (mob.getRandom().nextFloat() * 0.4F + 0.8F));
+        return true;
+    }
+
+    private static boolean lava(Mob mob, LivingEntity aim, int lifetime) {
+        BlockPos at = aim.blockPosition();
+        if (!mob.level().isEmptyBlock(at) || !(mob.level() instanceof ServerLevel level)) { return false; }
+        BlockRestore restore = BlockRestore.get(level);
+        if (restore.full()) { return false; }
+        level.setBlock(at, Blocks.LAVA.defaultBlockState(), 11);
+        restore.add(at, Blocks.AIR.defaultBlockState(), BlockRestore.LAVA, level.getGameTime() + lifetime);
+        mob.playSound(SoundEvents.BUCKET_EMPTY_LAVA, 1.0F, 1.0F);
+        return true;
+    }
+}

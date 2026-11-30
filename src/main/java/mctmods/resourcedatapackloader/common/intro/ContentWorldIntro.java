@@ -1,9 +1,11 @@
 package mctmods.resourcedatapackloader.common.intro;
 
+import mctmods.resourcedatapackloader.common.cards.CardWhen;
 import mctmods.resourcedatapackloader.common.pack.definitions.worlds.IntroPageDef;
 import mctmods.resourcedatapackloader.common.pack.definitions.worlds.WorldIntroDef;
 import mctmods.resourcedatapackloader.common.pack.loading.ContentRegistry;
 import mctmods.resourcedatapackloader.common.pack.loading.PackManager;
+import mctmods.resourcedatapackloader.common.pack.loading.parsers.CardParser;
 import mctmods.resourcedatapackloader.common.pack.loading.parsers.ContentParser;
 import mctmods.resourcedatapackloader.common.util.worldgen.PackGeneration;
 import mctmods.resourcedatapackloader.core.config.Config;
@@ -15,23 +17,27 @@ import mctmods.resourcedatapackloader.core.util.json.Json;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import javax.annotation.Nullable;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerPlayer;
 
 public final class ContentWorldIntro {
     private static final Map<ResourceLocation, WorldIntroDef> DEFS = new LinkedHashMap<>();
     private static final PackGeneration GENERATION = new PackGeneration();
-    private static final List<String> INTRO_KEYS = List.of("pages", "music", "once", "requires");
+    private static final List<String> INTRO_KEYS = List.of("pages", "music", "once", "requires", "when");
+    private static final Map<ResourceLocation, CardWhen> WHEN = new LinkedHashMap<>();
 
     private ContentWorldIntro() {}
 
     public static void load() {
         if (!GENERATION.stale()) { return; }
         DEFS.clear();
+        WHEN.clear();
         if (Config.definitionsOff()) { return; }
         Json.eachFile(PackManager.WORLDINTRO, "world intro", (key, contents) -> {
             WorldIntroDef def = parse(key, contents);
@@ -58,6 +64,7 @@ public final class ContentWorldIntro {
         String music = Json.getString(json, "music", "").trim();
         ResourceLocation track = music.isEmpty() ? null : ContentParser.location(music);
         if (!music.isEmpty() && track == null) { ContentLog.LOGGER.error("World intro {} names music '{}', which is not a sound id, so it plays silently", key, music); }
+        if (json.has("when")) { WHEN.put(key, CardParser.when(Json.getJsonObject(json, "when"), key, "World intro")); }
         return new WorldIntroDef(key, Json.getBoolean(json, "once", false), track, List.copyOf(pages), Json.strings(json, "requires"));
     }
 
@@ -89,29 +96,40 @@ public final class ContentWorldIntro {
         else { out.add(found); }
     }
 
-    private static List<WorldIntroDef> usable() {
+    private static List<WorldIntroDef> usable(Collection<ResourceLocation> keys) {
         List<WorldIntroDef> usable = new ArrayList<>();
         for (WorldIntroDef def : DEFS.values()) {
-            if (ContentRegistry.available(def.requires(), def.key())) { usable.add(def); }
+            if ((keys.isEmpty() || keys.contains(def.key())) && ContentRegistry.available(def.requires(), def.key())) { usable.add(def); }
         }
         return usable;
     }
 
-    public static List<IntroPageDef> pages() {
+    public static List<ResourceLocation> keysFor(ServerPlayer player) {
+        List<ResourceLocation> keys = new ArrayList<>();
+        for (WorldIntroDef def : DEFS.values()) {
+            CardWhen when = WHEN.get(def.key());
+            if (ContentRegistry.available(def.requires(), def.key()) && (when == null || !when.fails(player))) { keys.add(def.key()); }
+        }
+        return keys;
+    }
+
+    public static List<IntroPageDef> pages() { return pages(Collections.emptyList()); }
+
+    public static List<IntroPageDef> pages(Collection<ResourceLocation> keys) {
         List<IntroPageDef> pages = new ArrayList<>();
-        for (WorldIntroDef def : usable()) { pages.addAll(def.pages()); }
+        for (WorldIntroDef def : usable(keys)) { pages.addAll(def.pages()); }
         return Collections.unmodifiableList(pages);
     }
 
-    public static boolean once() {
-        for (WorldIntroDef def : usable()) {
+    public static boolean once(Collection<ResourceLocation> keys) {
+        for (WorldIntroDef def : usable(keys)) {
             if (def.once()) { return true; }
         }
         return false;
     }
 
-    @Nullable public static ResourceLocation music() {
-        for (WorldIntroDef def : usable()) {
+    @Nullable public static ResourceLocation music(Collection<ResourceLocation> keys) {
+        for (WorldIntroDef def : usable(keys)) {
             if (def.music() != null) { return def.music(); }
         }
         return null;

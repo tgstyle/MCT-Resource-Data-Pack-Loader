@@ -20,6 +20,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.resources.RegistryOps;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.Item;
+import net.minecraft.world.item.component.Unbreakable;
 import net.neoforged.neoforge.event.ModifyDefaultComponentsEvent;
 
 public final class ComponentPatch {
@@ -27,10 +28,10 @@ public final class ComponentPatch {
 
     private ComponentPatch() {}
 
-    private record Pending(Item item, ResourceLocation key, JsonObject json, String name) {}
+    private record Pending(Item item, ResourceLocation key, JsonObject json, String name, boolean lasting) {}
 
-    static void remember(Item item, ResourceLocation key, JsonObject json, String name) {
-        if (!json.isEmpty() || !name.isEmpty()) { PENDING.add(new Pending(item, key, json, name)); }
+    static void remember(Item item, ResourceLocation key, JsonObject json, String name, boolean lasting) {
+        if (!json.isEmpty() || !name.isEmpty() || lasting) { PENDING.add(new Pending(item, key, json, name, lasting)); }
     }
 
     public static void onModify(ModifyDefaultComponentsEvent event) {
@@ -40,6 +41,7 @@ public final class ComponentPatch {
             try {
                 event.modify(each.item, patch -> {
                     if (!each.name.isEmpty()) { patch.set(DataComponents.ITEM_NAME, Component.literal(each.name)); }
+                    if (each.lasting) { patch.set(DataComponents.UNBREAKABLE, new Unbreakable(false)); }
                     for (Map.Entry<String, JsonElement> entry : each.json.entrySet()) { entry(patch, ops, each.key, entry.getKey(), entry.getValue()); }
                 });
             }

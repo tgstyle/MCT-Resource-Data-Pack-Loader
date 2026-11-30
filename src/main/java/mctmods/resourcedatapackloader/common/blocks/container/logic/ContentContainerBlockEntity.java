@@ -13,11 +13,15 @@ import java.util.UUID;
 import javax.annotation.Nonnull;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.NonNullList;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.Tag;
+import net.minecraft.network.Connection;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
@@ -42,6 +46,7 @@ public final class ContentContainerBlockEntity extends RandomizableContainerBloc
     private static final String ROWS = "RdplRows";
     private static final String COLUMNS = "RdplColumns";
     private static final String OWNER = "RdplOwner";
+    private static final String OPENS_TO = "RdplOpensTo";
     private final ChestLidController lid = new ChestLidController();
     private NonNullList<ItemStack> items;
     private int openers;
@@ -52,6 +57,7 @@ public final class ContentContainerBlockEntity extends RandomizableContainerBloc
     @Nullable private UUID owner;
     @Nullable private ContentEnderInventory pipes;
     private int seen;
+    @Nullable private Direction opensTo;
 
     public ContentContainerBlockEntity(BlockPos pos, BlockState state) {
         super(ContentContainers.TYPE.get(), pos, state);
@@ -69,7 +75,7 @@ public final class ContentContainerBlockEntity extends RandomizableContainerBloc
 
     @Override public int getContainerSize() { return items.size(); }
 
-    @Override public boolean canPlaceItem(int slot, @Nonnull ItemStack stack) { return !def().ender() && (!def().keepContents() || ContentContainerMenu.storable(stack)); }
+    @Override public boolean canPlaceItem(int slot, @Nonnull ItemStack stack) { return !def().ender() && (!def().keepContents() || ContentContainerMenu.storable(stack)) && def().allows(stack); }
 
     @Override @Nonnull protected NonNullList<ItemStack> getItems() { return items; }
 
@@ -93,17 +99,21 @@ public final class ContentContainerBlockEntity extends RandomizableContainerBloc
 
     private void onOpenerCountChanged() {
         if (level == null) { return; }
-        if (openers == 1) { sound(SoundEvents.CHEST_OPEN); }
-        if (openers == 0) { sound(SoundEvents.CHEST_CLOSE); }
+        if (openers == 1) { sound(def().shulkerModel() ? SoundEvents.SHULKER_BOX_OPEN : SoundEvents.CHEST_OPEN); }
+        if (openers == 0) { sound(def().shulkerModel() ? SoundEvents.SHULKER_BOX_CLOSE : SoundEvents.CHEST_CLOSE); }
         level.blockEvent(getBlockPos(), getBlockState().getBlock(), 1, openers);
         level.updateNeighborsAt(getBlockPos(), getBlockState().getBlock());
     }
 
     private void sound(SoundEvent event) {
-        if (level == null || !def().chestModel()) { return; }
+        if (level == null || !def().drawn()) { return; }
         BlockPos at = getBlockPos();
         level.playSound(null, at.getX() + 0.5D, at.getY() + 0.5D, at.getZ() + 0.5D, event, SoundSource.BLOCKS, 0.5F, level.getRandom().nextFloat() * 0.1F + 0.9F);
     }
+
+    public Direction opensTo() { return def().shulkerModel() && opensTo != null ? opensTo : Direction.UP; }
+
+    public void face(Direction turned) { opensTo = turned; }
 
     @Override public float getOpenNess(float partial) { return lid.getOpenness(partial); }
 
@@ -121,6 +131,7 @@ public final class ContentContainerBlockEntity extends RandomizableContainerBloc
         ContainerDef def = def();
         this.rows = tag.contains(ROWS) ? Math.max(1, tag.getInt(ROWS)) : def.rows();
         this.columns = tag.contains(COLUMNS) ? Math.max(1, tag.getInt(COLUMNS)) : def.columns();
+        readOpensTo(tag);
         this.owner = tag.hasUUID(OWNER) ? tag.getUUID(OWNER) : null;
         this.pipes = null;
         this.items = NonNullList.withSize(rows * columns, ItemStack.EMPTY);
@@ -132,6 +143,7 @@ public final class ContentContainerBlockEntity extends RandomizableContainerBloc
         super.saveAdditional(tag, registries);
         tag.putBoolean(STOCKED, stocked);
         saveSize(tag);
+        if (opensTo != null) { tag.putByte(OPENS_TO, (byte) opensTo.get3DDataValue()); }
         if (owner != null) { tag.putUUID(OWNER, owner); }
         if (!trySaveLootTable(tag)) { ContainerHelper.saveAllItems(tag, this.items, registries); }
     }
@@ -140,6 +152,20 @@ public final class ContentContainerBlockEntity extends RandomizableContainerBloc
         tag.putInt(ROWS, rows);
         tag.putInt(COLUMNS, columns);
     }
+
+    private void readOpensTo(CompoundTag tag) { opensTo = tag.contains(OPENS_TO, Tag.TAG_BYTE) ? Direction.from3DDataValue(tag.getByte(OPENS_TO)) : null; }
+
+    @Override @Nonnull public CompoundTag getUpdateTag(@Nonnull HolderLookup.Provider registries) {
+        CompoundTag tag = super.getUpdateTag(registries);
+        if (opensTo != null) { tag.putByte(OPENS_TO, (byte) opensTo.get3DDataValue()); }
+        return tag;
+    }
+
+    @Override public ClientboundBlockEntityDataPacket getUpdatePacket() { return ClientboundBlockEntityDataPacket.create(this); }
+
+    @Override public void handleUpdateTag(@Nonnull CompoundTag tag, @Nonnull HolderLookup.Provider registries) { readOpensTo(tag); }
+
+    @Override public void onDataPacket(@Nonnull Connection net, @Nonnull ClientboundBlockEntityDataPacket packet, @Nonnull HolderLookup.Provider registries) { readOpensTo(packet.getTag()); }
 
     public void placed() {
         stocked = true;

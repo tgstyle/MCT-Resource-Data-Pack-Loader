@@ -21,6 +21,7 @@ import mctmods.resourcedatapackloader.common.worldgen.structure.city.layout.City
 import mctmods.resourcedatapackloader.common.worldgen.structure.city.rail.CityRails;
 import mctmods.resourcedatapackloader.common.worldgen.structure.city.road.CityLines;
 import mctmods.resourcedatapackloader.common.worldgen.structure.city.road.CityLinks;
+import mctmods.resourcedatapackloader.common.worldgen.structure.map.ContentCityMaps;
 import mctmods.resourcedatapackloader.core.util.ContentLog;
 import mctmods.resourcedatapackloader.core.util.concurrent.Capped;
 import mctmods.resourcedatapackloader.core.util.math.Longs;
@@ -188,17 +189,18 @@ public final class CityPlanTowns {
 
     private static List<Town> townsNear(CityGround ground, int districtX, int districtZ) {
         List<Town> found = new ArrayList<>();
-        CityMapDef map = ContentCity.layout();
         int spacing = CityPlan.spacing();
         if (spacing <= 0) { return found; }
-        if (map != null) {
-            int reachX = (map.blocksWide() + CityPlan.district() - 1) / CityPlan.district() + 2 + CityLayout.pinSlack(map);
-            int reachZ = (map.blocksDeep() + CityPlan.district() - 1) / CityPlan.district() + 2 + CityLayout.pinSlack(map);
+        if (ContentCity.layout() != null) {
+            int reachX = (ContentCityMaps.blocksWide() + CityPlan.district() - 1) / CityPlan.district() + 2 + CityLayout.pinSlack();
+            int reachZ = (ContentCityMaps.blocksDeep() + CityPlan.district() - 1) / CityPlan.district() + 2 + CityLayout.pinSlack();
             for (int offZ = -reachZ; offZ <= reachZ; offZ++) {
                 for (int offX = -reachX; offX <= reachX; offX++) {
                     int cityX = districtX + offX;
                     int cityZ = districtZ + offZ;
                     if (spacing > 1 && CityLayout.elsewhere(ground, cityX, cityZ)) { continue; }
+                    CityMapDef map = ContentCityMaps.at(ground.seed(), cityX, cityZ);
+                    if (map == null) { continue; }
                     Town town = CityLayout.mapTown(ground, map, cityX, cityZ, spacing > 1);
                     if (town != null && !found.contains(town) && !CityGrowth.tooSmall(ground, map, cityX, cityZ, spacing > 1, town)) { found.add(town); }
                 }
@@ -234,7 +236,7 @@ public final class CityPlanTowns {
         CityDistricts.siteAhead(ground, List.of(new int[] {cellX * spacing, cellZ * spacing, (cellX + 1) * spacing - 1, (cellZ + 1) * spacing - 1}));
         int[] center = CityDistricts.center(ground, cellX * spacing, cellZ * spacing);
         if (center == null) { return null; }
-        CityMapDef map = ContentCity.layout();
+        CityMapDef map = ContentCityMaps.at(ground.seed(), center[0], center[1]);
         if (map != null) {
             Town town = CityLayout.mapTown(ground, map, center[0], center[1], true);
             return town == null || CityGrowth.tooSmall(ground, map, center[0], center[1], true, town) ? null : town;
@@ -257,8 +259,7 @@ public final class CityPlanTowns {
     }
 
     @Nullable private static CityPlan unrailed(CityGround ground, int districtX, int districtZ) {
-        CityMapDef map = ContentCity.layout();
-        if (map != null) { return CityLayout.mapped(ground, districtX, districtZ, map); }
+        if (ContentCity.layout() != null) { return CityLayout.mapped(ground, districtX, districtZ); }
         int spacing = CityPlan.spacing();
         if (spacing <= 0) { return null; }
         if (spacing == 1) {

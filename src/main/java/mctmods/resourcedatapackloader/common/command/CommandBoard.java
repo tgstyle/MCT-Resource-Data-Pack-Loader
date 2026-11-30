@@ -1,6 +1,7 @@
 package mctmods.resourcedatapackloader.common.command;
 
 import static mctmods.resourcedatapackloader.common.command.CommandShared.refuse;
+import mctmods.resourcedatapackloader.common.board.BoardAccess;
 import mctmods.resourcedatapackloader.common.board.BoardGame;
 import mctmods.resourcedatapackloader.common.board.BoardRules;
 import mctmods.resourcedatapackloader.common.board.ContentBoardPlay;
@@ -89,6 +90,7 @@ final class CommandBoard {
         int from = rules.square(args[3]);
         int to = rules.square(args[4]);
         if (from < 0 || to < 0) { return refuse(source, say(source, "badsquare", "square", from < 0 ? args[3] : args[4], "board", game.name)); }
+        if (!BoardAccess.allows(player, game, rules, from)) { return refuse(source, say(source, "notallowed")); }
         int promotion = args.length == 6 ? BoardRules.index(rules.pieces, args[5]) : -1;
         if (args.length == 6 && promotion < 0) { return refuse(source, say(source, "nopiece", "piece", args[5])); }
         ContentBoardPlay.move(player, game, rules, from, to, promotion);

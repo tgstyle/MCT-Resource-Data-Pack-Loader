@@ -1,6 +1,7 @@
 package mctmods.resourcedatapackloader.common.fireworks;
 
 import mctmods.resourcedatapackloader.common.pack.definitions.items.FireworkDef;
+import mctmods.resourcedatapackloader.core.network.RDPLNetwork;
 import mctmods.resourcedatapackloader.core.util.ContentLog;
 import mctmods.resourcedatapackloader.core.util.concurrent.Registered;
 
@@ -61,9 +62,14 @@ public final class FireworkBursts {
     private static void run(ServerLevel level, double x, double y, double z, FireworkDef.Burst burst) {
         ContentLog.LOGGER.debug("FireworkBursts fired a {} burst at {} {} {} in dimension {}", burst.pattern(), x, y, z, level.dimension().location());
         playSound(level, x, y, z, burst.sound());
-        Item item = Registered.find(BuiltInRegistries.ITEM, burst.particle());
-        if (item == null) { return; }
-        ParticleOptions option = FireworkDef.PATTERN_FOUNTAIN.equals(burst.pattern()) ? new ItemParticleOption(ParticleTypes.ITEM, new ItemStack(item)) : new FireworkParticleOption(FireworkParticles.BURST.get(), new ItemStack(item));
+        ParticleOptions option;
+        if (burst.texture() != null) {
+            option = new FireworkParticleOption(FireworkParticles.BURST.get(), burst.texture());
+        } else {
+            Item item = Registered.find(BuiltInRegistries.ITEM, burst.particle());
+            if (item == null) { return; }
+            option = FireworkDef.PATTERN_FOUNTAIN.equals(burst.pattern()) ? new ItemParticleOption(ParticleTypes.ITEM, new ItemStack(item)) : new FireworkParticleOption(FireworkParticles.BURST.get(), new ItemStack(item));
+        }
         if (FireworkDef.PATTERN_POINTS.equals(burst.pattern())) {
             for (float[] point : burst.points()) {
                 if (point.length < 3) { continue; }
@@ -83,7 +89,8 @@ public final class FireworkBursts {
         double vy = dy + jitter(jitter);
         double vz = dz + jitter(jitter);
         for (ServerPlayer player : level.players()) {
-            level.sendParticles(player, option, true, x, y, z, 0, vx, vy, vz, burst.speed());
+            if (option instanceof FireworkParticleOption && !RDPLNetwork.reaches(player)) { continue; }
+            level.sendParticles(player, option, false, x, y, z, 0, vx, vy, vz, burst.speed());
         }
     }
 

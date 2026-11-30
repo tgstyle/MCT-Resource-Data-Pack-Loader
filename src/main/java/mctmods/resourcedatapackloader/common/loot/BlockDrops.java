@@ -4,12 +4,16 @@ import mctmods.resourcedatapackloader.ResourceDataPackLoader;
 import mctmods.resourcedatapackloader.common.blocks.ContentStates;
 import mctmods.resourcedatapackloader.common.pack.definitions.blocks.BlockMatchDef;
 import mctmods.resourcedatapackloader.common.pack.definitions.items.AmountDef;
+import mctmods.resourcedatapackloader.common.pack.loading.ContentRegistry;
 import mctmods.resourcedatapackloader.common.pack.loading.PackManager;
 import mctmods.resourcedatapackloader.common.pack.loading.parsers.ContentParser;
+import mctmods.resourcedatapackloader.common.scripts.ScriptEventHandlers;
 import mctmods.resourcedatapackloader.common.stacks.ContentStacks;
 import mctmods.resourcedatapackloader.common.util.ContentDisabled;
+import mctmods.resourcedatapackloader.common.util.dimension.WhereRule;
 import mctmods.resourcedatapackloader.common.util.entity.Advancements;
 import mctmods.resourcedatapackloader.common.util.entity.Functions;
+import mctmods.resourcedatapackloader.common.util.entity.Standing;
 import mctmods.resourcedatapackloader.common.util.worldgen.PackGeneration;
 import mctmods.resourcedatapackloader.core.config.Config;
 import mctmods.resourcedatapackloader.core.config.Settings;
@@ -78,7 +82,8 @@ public final class BlockDrops extends LootModifier {
     private static final String PER = "per";
     private static final String GRANT = "grant";
     private static final String PLAYER = "player";
-    private static final List<String> RULE_KEYS = List.of("block", "meta", "properties", REPLACE, DROPS, ONCE, ADVANCEMENT, Json.RUNS);
+    private static final String WHERE = "where";
+    private static final List<String> RULE_KEYS = List.of("requires", "block", "meta", "properties", REPLACE, DROPS, ONCE, ADVANCEMENT, Json.RUNS, "team", "notTeam", "anyTeam", "tag", "objective", "scoreAtLeast", "scoreOf", "dietAtLeast", "dietCount", WHERE);
     private static final List<String> DROP_KEYS = List.of(ITEM, EXPERIENCE, COUNT, CHANCE, FORTUNE, SILK_TOUCH);
     private static final List<String> ONCE_KEYS = List.of(PER, GRANT);
     public static final MapCodec<BlockDrops> CODEC = RecordCodecBuilder.mapCodec(instance -> codecStart(instance).apply(instance, BlockDrops::new));
@@ -94,7 +99,7 @@ public final class BlockDrops extends LootModifier {
 
     @Override @Nonnull public MapCodec<? extends IGlobalLootModifier> codec() { return CODEC; }
 
-    private record Rule(ResourceLocation key, @Nullable List<BlockState> states, boolean replace, String advancement, String grant, String runs, List<Drop> drops) {}
+    private record Rule(ResourceLocation key, @Nullable List<BlockState> states, boolean replace, String advancement, Standing standing, String grant, String runs, List<Drop> drops, WhereRule where) {}
 
     private record TagRule(TagKey<Block> tag, Map<String, String> properties, Rule rule) {}
 
@@ -113,6 +118,7 @@ public final class BlockDrops extends LootModifier {
 
     private static void read(ResourceLocation key, JsonObject json, int[] count) {
         Json.unknownKeys(json, "the top level", RULE_KEYS);
+        if (!ContentRegistry.available(json, key)) { return; }
         String name = Json.required(json, "block", key, "Block drops {} names no block, ignoring it");
         if (name.isEmpty()) { return; }
         if (name.startsWith("#")) {
@@ -153,7 +159,12 @@ public final class BlockDrops extends LootModifier {
         }
         String grant = grant(key, json);
         if (grant == null) { return null; }
-        return new Rule(key, states, Json.getBoolean(json, REPLACE, false), Json.getString(json, ADVANCEMENT, "").trim(), grant, Json.getString(json, Json.RUNS, "").trim(), drops);
+        Standing standing = Standing.parse(json);
+        if (standing.halfScore()) {
+            ContentLog.LOGGER.error("Block drops {} sets only one of objective and scoreAtLeast, so it leaves the score condition out", key);
+            standing = standing.withoutScore();
+        }
+        return new Rule(key, states, Json.getBoolean(json, REPLACE, false), Json.getString(json, ADVANCEMENT, "").trim(), standing, grant, Json.getString(json, Json.RUNS, "").trim(), drops, WhereRule.parseMember(json, WHERE));
     }
 
     @Nullable private static String grant(ResourceLocation key, JsonObject json) {
@@ -210,6 +221,8 @@ public final class BlockDrops extends LootModifier {
 
     @Override @Nonnull protected ObjectArrayList<ItemStack> doApply(@Nonnull ObjectArrayList<ItemStack> generatedLoot, @Nonnull LootContext context) {
         ObjectArrayList<ItemStack> loot = rolled(generatedLoot, context);
+        Vec3 origin = context.getParamOrNull(LootContextParams.ORIGIN);
+        if (origin != null && context.hasParam(LootContextParams.BLOCK_STATE)) { ScriptEventHandlers.harvestDrops(context.getLevel(), BlockPos.containing(origin), loot); }
         loot.removeIf(ContentDisabled::disabled);
         return loot;
     }
@@ -276,8 +289,9 @@ public final class BlockDrops extends LootModifier {
         int fortuneLevel = silk || tool == null ? 0 : level(level, tool, Enchantments.FORTUNE);
         Set<String> grants = null;
         for (Rule rule : rules) {
-            if (rule.states() != null && !rule.states().contains(state)) { continue; }
+            if (rule.states() != null && !rule.states().contains(state) || !rule.where().met(level, pos)) { continue; }
             if (!rule.advancement().isEmpty() && !Advancements.has(player, rule.advancement())) { continue; }
+            if (rule.standing().any() && !(player instanceof ServerPlayer standingPlayer && rule.standing().met(standingPlayer))) { continue; }
             if (!rule.grant().isEmpty() && !open(player, rule)) { continue; }
             if (rule.replace()) { generatedLoot.clear(); }
             for (Drop drop : rule.drops()) {

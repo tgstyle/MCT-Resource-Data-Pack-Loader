@@ -142,6 +142,10 @@ public final class RecipeLoading {
     }
 
     public static boolean doomed(ResourceLocation id, Recipe<?> recipe, ItemStack result) {
+        if (!RecipeRemovals.tagged() && RecipeRemovals.removesUnspared(id, recipe, judged(id, result))) {
+            removedByFile++;
+            return true;
+        }
         if (spared(id)) { return false; }
         ItemStack judged = judged(id, result);
         if (RecipeRemovals.removesType(recipe.getType())) {
@@ -176,6 +180,10 @@ public final class RecipeLoading {
     }
 
     private static boolean removedLate(ResourceLocation id, Recipe<?> recipe, ItemStack result) {
+        if (RecipeRemovals.removesUnspared(id, recipe, judged(id, result))) {
+            removedLate++;
+            return true;
+        }
         if (!RecipeRemovals.tagged() || spared(id) || recipe.getType() != RecipeType.CRAFTING || !RecipeRemovals.removesLate(id, recipe, judged(id, result))) { return false; }
         removedLate++;
         return true;
@@ -191,16 +199,19 @@ public final class RecipeLoading {
     private static boolean spared(ResourceLocation id) { return !LOADED.contains(id) || SCRIPTED.contains(id.getNamespace().toLowerCase(Locale.ROOT)); }
 
     public static void afterReload(IRecipeFilter filter) {
-        if (rebuilt) { return; }
-        ContentLog.LOGGER.info("The recipe pass did not run inside RecipeManager.apply (another mod took the method over), running it after the reload instead");
-        RecipeSwaps.scriptedNote();
-        RecipeRewrites.scriptedNote();
-        filter.rdpl$filterSkipped();
+        if (!rebuilt) {
+            ContentLog.LOGGER.info("The recipe pass did not run inside RecipeManager.apply (another mod took the method over), running it after the reload instead");
+            RecipeRewrites.scriptedNote();
+            filter.rdpl$filterSkipped();
+        }
+        rebuilt = false;
     }
 
     public static void onTagsBound() {
         IRecipeFilter filter = attached;
-        if (filter == null || FurnaceRecipes.resolvedAtLoad() && ContentDisabled.none() && !RecipeRemovals.tagged() && !RecipeRemainders.any()) { return; }
+        if (filter == null) { return; }
+        filter.rdpl$swapScripted();
+        if (FurnaceRecipes.resolvedAtLoad() && ContentDisabled.none() && !RecipeRemovals.tagged() && !RecipeRemainders.any()) { return; }
         filter.rdpl$filterLate();
         reportLate();
         if (FurnaceRecipes.resolvedAtLoad()) { return; }

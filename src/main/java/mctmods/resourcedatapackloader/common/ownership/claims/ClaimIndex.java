@@ -200,6 +200,28 @@ public final class ClaimIndex extends SavedData {
 
     public boolean isEmpty() { return handleAt.isEmpty() && anchors.isEmpty() && pending.isEmpty(); }
 
+    public static void clearAll(MinecraftServer server) {
+        for (ServerLevel level : server.getAllLevels()) {
+            ClaimIndex index = obtain(level);
+            if (index != null) { index.clear(); }
+        }
+    }
+
+    private void clear() {
+        if (isEmpty()) { return; }
+        if (table != null) {
+            for (Map.Entry<Integer, LongLinkedOpenHashSet> entry : chunks.entrySet()) {
+                for (int held = entry.getValue().size(); held > 0; held--) { table.claimRemoved(entry.getKey()); }
+            }
+        }
+        handleAt.clear();
+        viaAt.clear();
+        chunks.clear();
+        anchors.clear();
+        pending.clear();
+        setDirty();
+    }
+
     public void moveHandle(int from, int to) {
         if (from == 0 || to == 0 || from == to) { return; }
         int moved = 0;

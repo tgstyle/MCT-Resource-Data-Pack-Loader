@@ -5,6 +5,7 @@ import mctmods.resourcedatapackloader.common.scripts.RdplApi;
 import mctmods.resourcedatapackloader.common.scripts.ScriptEvents;
 import mctmods.resourcedatapackloader.common.scripts.ScriptSender;
 import mctmods.resourcedatapackloader.common.scripts.engine.ScriptEngine;
+import mctmods.resourcedatapackloader.core.util.text.Lang;
 
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import com.mojang.brigadier.exceptions.SimpleCommandExceptionType;
@@ -24,9 +25,7 @@ final class CommandScript {
         for (CommandArg arg : args) { bindings.put(arg.name, typed(arg, values.get(arg.name))); }
         bindings.put(ScriptEvents.RDPL, new RdplApi(source.getLevel(), who.player()));
         bindings.put(ScriptEvents.SENDER, who);
-        if (ScriptEngine.failed(script, bindings)) {
-            throw new SimpleCommandExceptionType(Component.literal("The command /" + name + " failed; the server log names the script")).create();
-        }
+        if (ScriptEngine.failed(script, bindings)) { throw new SimpleCommandExceptionType(Component.literal(Lang.tr(source.getPlayer(), "rdpl.command.scriptfailed", name))).create(); }
     }
 
     @Nullable private static Object typed(CommandArg arg, String value) {

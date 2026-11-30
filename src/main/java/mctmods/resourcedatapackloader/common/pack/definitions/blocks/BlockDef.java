@@ -12,12 +12,14 @@ public record BlockDef(ResourceLocation key, String type, String material, Strin
                        int expDropMin, int expDropMax, float explosionResistanceDivisor, List<BlockVariant> variants, List<String> requires, String renderLayer, boolean opaque, boolean fullCube, int lightOpacity,
                        float slipperiness, @Nullable double[] bounds, int flammability, int fireSpread, String modelBlock, boolean itemModelFromFile, String torchParticle, boolean torchSmoke, int torchColor,
                        String cropSeed, String cropProduce, int cropMaxAge, @Nullable SaplingDef sapling, @Nullable GrowthDef growth, List<String> behavesAs, String tint,
-                       String leafSapling, int leafSaplingChance, @Nullable ResourceLocation opensWith, String openSound, @Nullable PortalDef portal, @Nullable ContainerDef container, @Nullable BellDef bell, @Nullable SeasonSensorDef sensor, List<String> spreadsOnto, @Nullable PortwayDef portway, int weight, @Nullable TallDef tall, @Nullable SpawnShieldDef blocksSpawns, @Nullable WeatherShieldDef blocksWeather, boolean needsOxygen, boolean tagged) {
+                       String leafSapling, int leafSaplingChance, @Nullable ResourceLocation opensWith, String openSound, @Nullable PortalDef portal, @Nullable ContainerDef container, @Nullable BellDef bell, @Nullable SeasonSensorDef sensor, List<String> spreadsOnto, @Nullable PortwayDef portway, int weight, @Nullable TallDef tall, @Nullable SpawnShieldDef blocksSpawns, @Nullable WeatherShieldDef blocksWeather, boolean needsOxygen, boolean tagged,
+                       float enchantPower, @Nullable ContactDamageDef contactDamage, @Nullable List<AmbientParticleDef> particles) {
+    public static final float MAX_ENCHANT_POWER = 15.0F;
     public static final String PARTICLE_NONE = "none";
     public static final String PARTICLE_FLAME = "flame";
     public static final String PARTICLE_COLORED = "colored";
 
     public boolean dropsExperience() { return expDropMax > 0 || expDropMin > 0; }
 
-    public boolean chested() { return container != null && container.chestModel(); }
+    public boolean drawnContainer() { return container != null && container.drawn(); }
 }

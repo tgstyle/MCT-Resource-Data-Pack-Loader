@@ -11,7 +11,9 @@ import mctmods.resourcedatapackloader.common.pack.loading.WorldgenFiles;
 import mctmods.resourcedatapackloader.common.pack.loading.parsers.ContentParserRespawn;
 import mctmods.resourcedatapackloader.common.rules.ContentLootSwitch;
 import mctmods.resourcedatapackloader.common.util.dimension.DimensionValues;
+import mctmods.resourcedatapackloader.common.util.worldgen.PackGeneration;
 import mctmods.resourcedatapackloader.common.worldgen.placement.ContentWorldgen;
+import mctmods.resourcedatapackloader.common.worldgen.structure.ContentStructurePins;
 import mctmods.resourcedatapackloader.core.config.Config;
 import mctmods.resourcedatapackloader.core.config.Settings;
 import mctmods.resourcedatapackloader.core.util.ContentLog;
@@ -28,29 +30,41 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.stream.Stream;
 import javax.annotation.Nullable;
+import net.minecraft.core.Holder;
+import net.minecraft.core.HolderLookup;
+import net.minecraft.core.QuartPos;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.packs.PackType;
 import net.minecraft.util.Mth;
+import net.minecraft.world.level.ChunkPos;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LevelAccessor;
+import net.minecraft.world.level.biome.Biome;
+import net.minecraft.world.level.block.Rotation;
 import net.minecraft.world.level.levelgen.structure.Structure;
+import net.minecraft.world.level.levelgen.structure.StructureSet;
+import net.neoforged.neoforge.server.ServerLifecycleHooks;
 
 public final class ContentStructureMaps {
     public static final String MAP_STRUCTURE = "map";
     public static final String MAP_PIECE = "map_piece";
     private static final Map<ResourceLocation, StructureMapDef> DEFS = new LinkedHashMap<>();
-    private static final List<String> STRUCTURE_MAP_KEYS = List.of("layers", "ground", "cell", "spacing", "chance", "at", "dimensions", "depth", "spawners", "loot", "respawn", "name");
+    private static final List<String> STRUCTURE_MAP_KEYS = List.of("layers", "ground", "cell", "spacing", "chance", "at", "dimensions", "dimensionsAreBlacklist", "biomes", "biomeTypes", "biomesAreBlacklist", "minDistanceFromSpawn", "noOceans", "depth", "spawners", "loot", "respawn", "name");
     private static final Set<String> MISSING = new LinkedHashSet<>();
     private static final Set<String> OVERSIZE = new LinkedHashSet<>();
     private static final List<String> SETS = new ArrayList<>();
-    private static boolean loaded;
+    private static final int BIOME_SAMPLE_Y = 64;
+    private static final PackGeneration GENERATION = new PackGeneration();
 
     private ContentStructureMaps() {}
 
     public static void load() {
-        if (loaded) { return; }
-        loaded = true;
+        if (!GENERATION.stale()) { return; }
+        DEFS.clear();
         if (Config.definitionsOff()) { return; }
         Json.eachFile(PackManager.STRUCTUREMAPS, "structure map", (key, contents) -> {
             if (ContentRegistry.reserved(key)) { return; }
@@ -108,6 +122,13 @@ public final class ContentStructureMaps {
 
     public static List<String> sets() { return List.copyOf(SETS); }
 
+    public static Stream<Holder<StructureSet>> withSets(Stream<Holder<StructureSet>> held, HolderLookup<StructureSet> lookup) {
+        if (SETS.isEmpty()) { return held; }
+        List<Holder<StructureSet>> kept = new ArrayList<>(held.toList());
+        lookup.listElements().filter(set -> SETS.contains(set.key().location().toString()) && kept.stream().noneMatch(have -> have.is(set.key()))).forEach(kept::add);
+        return kept.stream();
+    }
+
     @Nullable public static StructureMapDef def(ResourceLocation key) { return DEFS.get(key); }
 
     public static void missing(StructureMapDef def, String named) { ContentLog.LOGGER.errorOnce(MISSING, named, "Structure map {} places structure '{}', which could not be loaded, so its cells stay empty", def.key(), named); }
@@ -117,7 +138,38 @@ public final class ContentStructureMaps {
     public static boolean refuses(LevelAccessor level, Structure structure) {
         if (!(structure instanceof ContentMapStructure held) || !(level instanceof ServerLevel server)) { return false; }
         StructureMapDef def = DEFS.get(held.map());
-        return def != null && !DimensionValues.listed(server.dimension().location().toString(), def.dimensions(), false);
+        return def != null && !DimensionValues.listed(server.dimension().location().toString(), def.dimensions(), def.dimensionsAreBlacklist());
+    }
+
+    public static boolean claimsByMaps(ServerLevel level, ChunkPos chunk) {
+        for (StructureMapDef def : DEFS.values()) {
+            if (!DimensionValues.listed(level.dimension().location().toString(), def.dimensions(), def.dimensionsAreBlacklist())) { continue; }
+            for (ContentMapStructure.Origin origin : ContentMapStructure.origins(level.getSeed(), def, chunk.getMinBlockX(), chunk.getMinBlockZ(), chunk.getMaxBlockX(), chunk.getMaxBlockZ())) {
+                if (suits(def, origin.seed(), origin.x(), origin.z(), level::getUncachedNoiseBiome) && ContentMapCells.box(def, ContentMapStructure.turn(origin.seed()), origin.x(), 0, origin.z()).intersects(chunk.getMinBlockX(), chunk.getMinBlockZ(), chunk.getMaxBlockX(), chunk.getMaxBlockZ())) { return true; }
+            }
+        }
+        return false;
+    }
+
+    public static boolean suits(Structure.GenerationContext context, StructureMapDef def, long seed, int originX, int originZ) { return suits(def, seed, originX, originZ, (quartX, quartY, quartZ) -> context.biomeSource().getNoiseBiome(quartX, quartY, quartZ, context.randomState().sampler())); }
+
+    private interface BiomeSampler { Holder<Biome> at(int quartX, int quartY, int quartZ); }
+
+    private static boolean suits(StructureMapDef def, long seed, int originX, int originZ, BiomeSampler biomes) {
+        if (def.minDistanceFromSpawn() > 0) {
+            MinecraftServer server = ServerLifecycleHooks.getCurrentServer();
+            ServerLevel overworld = server == null ? null : server.getLevel(Level.OVERWORLD);
+            if (overworld != null && !ContentStructurePins.farFrom(overworld.getSharedSpawnPos(), def.minDistanceFromSpawn(), originX, originZ)) { return false; }
+        }
+        if (!def.noOceans() && def.biomes().isEmpty() && def.biomeTypes().isEmpty()) { return true; }
+        Rotation turn = ContentMapStructure.turn(seed);
+        boolean swapped = turn == Rotation.CLOCKWISE_90 || turn == Rotation.COUNTERCLOCKWISE_90;
+        int wide = def.cellsWide() * def.cell();
+        int deep = def.cellsDeep() * def.cell();
+        int centerX = originX + (swapped ? deep : wide) / 2;
+        int centerZ = originZ + (swapped ? wide : deep) / 2;
+        Holder<Biome> biome = biomes.at(QuartPos.fromBlock(centerX), QuartPos.fromBlock(BIOME_SAMPLE_Y), QuartPos.fromBlock(centerZ));
+        return def.allowsBiome(biome);
     }
 
     @Nullable private static StructureMapDef parse(ResourceLocation key, String contents) {
@@ -185,7 +237,7 @@ public final class ContentStructureMaps {
             else { ContentLog.LOGGER.error("Structure map {} pins 'at' with {} number(s) instead of x and z, so the pin is ignored", key, spot.size()); }
         }
         StructureMapDef def = new StructureMapDef(key, cell, Mth.clamp(Json.getInt(json, "ground", 0), 0, layers.size() - 1), spacing, Mth.clamp(Json.getInt(json, "chance", 100), 1, 100), pinned,
-                Json.strings(json, "dimensions"), List.copyOf(layers), wide, deep, depth(key, json), spawners(key, json), loot(key, json), ContentParserRespawn.parse(key, json));
+                Json.strings(json, "dimensions"), Json.getBoolean(json, "dimensionsAreBlacklist", false), Math.max(0, Json.getInt(json, "minDistanceFromSpawn", 0)), Json.getBoolean(json, "noOceans", false), Json.strings(json, "biomes"), Json.strings(json, "biomeTypes"), Json.getBoolean(json, "biomesAreBlacklist", false), List.copyOf(layers), wide, deep, depth(key, json), spawners(key, json), loot(key, json), ContentParserRespawn.parse(key, json));
         if (spacing > 0 && spacing * 16 < def.widest()) {
             ContentLog.LOGGER.error("Structure map {} asks for a spacing of {} chunk(s) but spans {} block(s), so it is dropped rather than overlapping itself", key, spacing, def.widest());
             return null;

@@ -8,8 +8,10 @@ import mctmods.resourcedatapackloader.common.pack.loading.PackManager;
 import mctmods.resourcedatapackloader.common.stacks.ContentStacks;
 import mctmods.resourcedatapackloader.common.stacks.StackModifiers;
 import mctmods.resourcedatapackloader.common.util.ContentAttributes;
+import mctmods.resourcedatapackloader.common.util.worldgen.PackGeneration;
 import mctmods.resourcedatapackloader.common.util.worldgen.WeightedPicks;
 import mctmods.resourcedatapackloader.core.config.Config;
+import mctmods.resourcedatapackloader.core.integration.curios.ContentCurios;
 import mctmods.resourcedatapackloader.core.util.ContentLog;
 import mctmods.resourcedatapackloader.core.util.Summary;
 import mctmods.resourcedatapackloader.core.util.VanillaClients;
@@ -19,10 +21,13 @@ import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 import javax.annotation.Nullable;
 import net.minecraft.core.Holder;
 import net.minecraft.core.component.DataComponents;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.Tag;
@@ -31,6 +36,9 @@ import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.ai.attributes.Attribute;
+import net.minecraft.world.entity.ai.attributes.AttributeInstance;
+import net.minecraft.world.entity.ai.attributes.AttributeModifier;
+import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.component.CustomData;
@@ -45,18 +53,24 @@ public final class ContentAffixes {
     public static final String GEM = "Gem";
     private static final String ID = "Id";
     private static final String ROLLED = "Rolled";
+    private static final String ATTRIBUTE = "Attribute";
+    private static final String AMOUNT = "Amount";
+    private static final String OPERATION = "Operation";
+    private static final String WORN_PREFIX = "worn/";
     private static final int POLL = 20;
     private static final int NO_SOCKET = -1;
     private static final List<String> AFFIX_KEYS = List.of("item", "affixes", "rolls", "sockets");
     private static final List<String> RANGE_KEYS = List.of("min", "max");
     private static final List<String> ENTRY_KEYS = List.of("attribute", "slot", "operation", "min", "max", "name", "weight");
     private static final List<String> GEM_KEYS = List.of("item", "attribute", "slot", "operation", "name", "amount", "levels");
+    private static final PackGeneration GENERATION = new PackGeneration();
     private static final List<AffixDef> DEFS = new ArrayList<>();
     private static final List<GemDef> GEMS = new ArrayList<>();
 
     private ContentAffixes() {}
 
     public static void load() {
+        if (!GENERATION.stale()) { return; }
         DEFS.clear();
         GEMS.clear();
         if (Config.data.affixesOff()) { return; }
@@ -118,7 +132,7 @@ public final class ContentAffixes {
         int operation = StackModifiers.operation(key, json, "Gem", "it");
         if (operation < 0) { return; }
         if (stack.isEmpty() || attribute == null || slots == null) { return; }
-        GEMS.add(new GemDef(stack, Json.text(json, "name", item), attribute, number(json, "amount", 0.0D), operation, slots, Json.atLeast(json, "levels", 1, 1)));
+        GEMS.add(new GemDef(stack, Json.text(json, "name", ""), attribute, number(json, "amount", 0.0D), operation, slots, Json.atLeast(json, "levels", 1, 1)));
     }
 
     private static double number(JsonObject json, String member, double fallback) { return json.has(member) ? Json.asDouble(json.get(member), member, fallback) : fallback; }
@@ -136,6 +150,45 @@ public final class ContentAffixes {
         roll(player.getInventory().items, player.getRandom());
         roll(player.getInventory().armor, player.getRandom());
         roll(player.getInventory().offhand, player.getRandom());
+        roll(ContentCurios.worn(player, stack -> !stack.isEmpty()), player.getRandom());
+    }
+
+    public static void syncWorn(Player player, List<ItemStack> worn) {
+        if (DEFS.isEmpty() && GEMS.isEmpty()) { return; }
+        Set<ResourceLocation> wanted = new HashSet<>();
+        for (int at = 0; at < worn.size(); at++) {
+            CompoundTag mark = mark(worn.get(at));
+            if (mark == null) { continue; }
+            applyWorn(player, mark.getList(AFFIXES, Tag.TAG_COMPOUND), "affix", at, wanted);
+            applyWorn(player, mark.getList(SOCKETS, Tag.TAG_COMPOUND), "socket", at, wanted);
+        }
+        BuiltInRegistries.ATTRIBUTE.holders().forEach(attribute -> {
+            AttributeInstance instance = player.getAttribute(attribute);
+            if (instance == null) { return; }
+            for (AttributeModifier modifier : List.copyOf(instance.getModifiers())) {
+                if (!modifier.id().getPath().startsWith(WORN_PREFIX) || wanted.contains(modifier.id())) { continue; }
+                instance.removeModifier(modifier);
+                if (attribute.is(Attributes.MAX_HEALTH) && player.getHealth() > player.getMaxHealth()) { player.setHealth(player.getMaxHealth()); }
+            }
+        });
+    }
+
+    private static void applyWorn(Player player, ListTag held, String kind, int worn, Set<ResourceLocation> wanted) {
+        for (int at = 0; at < held.size(); at++) {
+            CompoundTag entry = held.getCompound(at);
+            Holder<Attribute> attribute = entry.contains(ATTRIBUTE) ? ContentAttributes.lookup(entry.getString(ATTRIBUTE)) : null;
+            AttributeInstance instance = attribute == null ? null : player.getAttribute(attribute);
+            if (instance == null) { continue; }
+            ResourceLocation id = ResourceLocation.fromNamespaceAndPath("rdpl", WORN_PREFIX + kind + "/" + worn + "/" + at + "/" + entry.getString(ATTRIBUTE).replace(':', '/'));
+            wanted.add(id);
+            if (instance.getModifier(id) == null) { instance.addTransientModifier(new AttributeModifier(id, entry.getDouble(AMOUNT), AttributeModifier.Operation.BY_ID.apply(entry.getInt(OPERATION)))); }
+        }
+    }
+
+    private static void remember(CompoundTag held, Holder<Attribute> attribute, double amount, int operation) {
+        held.putString(ATTRIBUTE, attribute.unwrapKey().map(found -> found.location().toString()).orElse(""));
+        held.putDouble(AMOUNT, amount);
+        held.putInt(OPERATION, operation);
     }
 
     private static void roll(List<ItemStack> stacks, RandomSource random) {
@@ -163,6 +216,7 @@ public final class ContentAffixes {
             CompoundTag held = new CompoundTag();
             held.putString(NAME, entry.name());
             held.putString(ID, "rdpl:" + seed);
+            if (entry.slots().isEmpty()) { remember(held, entry.attribute(), amount, entry.operation()); }
             chosen.add(held);
         }
         ListTag open = new ListTag();
@@ -204,6 +258,7 @@ public final class ContentAffixes {
         CompoundTag socket = mark.getList(SOCKETS, Tag.TAG_COMPOUND).getCompound(open);
         socket.putString(GEM, ContentStacks.id(right.getItem()));
         socket.putString(NAME, gem.name());
+        if (gem.slots().isEmpty()) { remember(socket, gem.attribute(), gem.amount(), gem.operation()); }
         CustomData.update(DataComponents.CUSTOM_DATA, output, held -> held.put(TAG, mark));
         StackModifiers.add(output, gem.attribute(), gem.amount(), gem.operation(), gem.slots(), "socket/" + open);
         int cap = AnvilCosts.cap(event.getPlayer().level().isClientSide);

@@ -14,7 +14,7 @@ import java.util.Set;
 import javax.annotation.Nullable;
 import net.minecraft.resources.ResourceLocation;
 
-public record DimensionDef(ResourceLocation key, String terrain, List<String> flatOptions, boolean structures, String biomeSource, String biome, List<PickDef> biomeList, int minHeight, int maxHeight, int seaLevel, boolean lavaOceans, String oceanFluid, String fillBlock,
+public record DimensionDef(ResourceLocation key, String terrain, List<String> flatOptions, boolean structures, String biomeSource, String biome, List<PickDef> biomeList, int minHeight, int maxHeight, int seaLevel, boolean lavaOceans, String oceanFluid, String fillBlock, CaveTerrainDef cave,
                            boolean hasSkyLight, boolean surfaceWorld, boolean spawning, int cloudHeight, double movementFactor, int fogColor, int skyColor, int cloudColor, long fixedTime, boolean sunriseColors,
                            boolean nether, boolean beds, boolean waterVaporizes, boolean showFog, float ambientLight, float starBrightness, boolean renderSky, boolean renderClouds, boolean renderWeather,
                            @Nullable ResourceLocation respawnDimension, boolean respawn, int groundLevel, Map<String, String> gameRules, List<String> requires, @Nullable DimensionPortalDef portal, JsonObject options, DimensionTraitsDef traits,
@@ -33,7 +33,7 @@ public record DimensionDef(ResourceLocation key, String terrain, List<String> fl
     public boolean gives(String option) { return given.contains(option); }
 
     public DimensionDef withTraits(DimensionTraitsDef held) {
-        return new DimensionDef(key, terrain, flatOptions, structures, biomeSource, biome, biomeList, minHeight, maxHeight, seaLevel, lavaOceans, oceanFluid, fillBlock, hasSkyLight, surfaceWorld, spawning, cloudHeight, movementFactor, fogColor, skyColor, cloudColor, fixedTime, sunriseColors,
+        return new DimensionDef(key, terrain, flatOptions, structures, biomeSource, biome, biomeList, minHeight, maxHeight, seaLevel, lavaOceans, oceanFluid, fillBlock, cave, hasSkyLight, surfaceWorld, spawning, cloudHeight, movementFactor, fogColor, skyColor, cloudColor, fixedTime, sunriseColors,
                 nether, beds, waterVaporizes, showFog, ambientLight, starBrightness, renderSky, renderClouds, renderWeather, respawnDimension, respawn, groundLevel, gameRules, requires, portal, options, held, look, windows, darkness, adastra, given);
     }
 

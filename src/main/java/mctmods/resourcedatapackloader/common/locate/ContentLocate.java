@@ -33,6 +33,10 @@ public final class ContentLocate extends SavedData {
         ContentLocate held = of(level);
         synchronized (held) {
             long[] known = held.placed.getLongArray(name);
+            for (long packed : known) {
+                BlockPos seen = BlockPos.of(packed);
+                if (seen.getX() == at.getX() && seen.getZ() == at.getZ()) { return; }
+            }
             long[] grown = new long[known.length + 1];
             System.arraycopy(known, 0, grown, 0, known.length);
             grown[known.length] = at.asLong();
@@ -56,7 +60,7 @@ public final class ContentLocate extends SavedData {
         double closest = Double.MAX_VALUE;
         for (long packed : known) {
             BlockPos at = BlockPos.of(packed);
-            double away = at.distSqr(from);
+            double away = at.atY(from.getY()).distSqr(from);
             if (away < beyond * beyond) { continue; }
             if (away < closest) {
                 closest = away;

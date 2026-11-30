@@ -5,7 +5,10 @@ import mctmods.resourcedatapackloader.common.bells.IContentBell;
 import mctmods.resourcedatapackloader.common.blocks.bell.logic.ContentBellBlockEntity;
 import mctmods.resourcedatapackloader.common.pack.definitions.blocks.BellDef;
 import mctmods.resourcedatapackloader.common.pack.definitions.blocks.BlockDef;
+import mctmods.resourcedatapackloader.common.scripts.ScriptEventHandlers;
 import mctmods.resourcedatapackloader.common.sounds.ContentSounds;
+import mctmods.resourcedatapackloader.common.util.block.EnchantPower;
+import mctmods.resourcedatapackloader.common.util.world.BlockEffects;
 
 import com.mojang.serialization.MapCodec;
 import javax.annotation.Nonnull;
@@ -15,11 +18,13 @@ import net.minecraft.core.Direction;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.stats.Stats;
+import net.minecraft.util.RandomSource;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.projectile.Projectile;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.LevelReader;
 import net.minecraft.world.level.block.BellBlock;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BlockEntity;
@@ -33,14 +38,23 @@ public final class ContentBellBlock extends BellBlock implements IContentBell {
     private static final double HIGHEST_HIT = 0.8124F;
     private static final float RING_VOLUME = 2.0F;
     private static final float RESONATE_VOLUME = 1.0F;
+    private final BlockDef def;
     private final BellDef bell;
 
     public ContentBellBlock(BlockDef def, Properties properties) {
         super(properties);
+        this.def = def;
         this.bell = def.bell() == null ? BellDef.PLAIN : def.bell();
     }
 
     @Override @Nonnull public MapCodec<BellBlock> codec() { return MapCodec.unit(this); }
+
+    @Override public float getEnchantPowerBonus(@Nonnull BlockState state, @Nonnull LevelReader level, @Nonnull BlockPos pos) { return EnchantPower.of(def); }
+
+    @Override public void animateTick(@Nonnull BlockState state, @Nonnull Level level, @Nonnull BlockPos pos, @Nonnull RandomSource random) {
+        super.animateTick(state, level, pos, random);
+        BlockEffects.display(state, level, pos, random);
+    }
 
     @Override public boolean swings() { return bell.swing(); }
 
@@ -58,14 +72,14 @@ public final class ContentBellBlock extends BellBlock implements IContentBell {
     @Override protected void neighborChanged(@Nonnull BlockState state, @Nonnull Level level, @Nonnull BlockPos pos, @Nonnull Block from, @Nonnull BlockPos fromPos, boolean moving) {
         boolean powered = level.hasNeighborSignal(pos);
         if (powered == state.getValue(POWERED)) { return; }
-        if (powered) { ring(level, pos, null); }
+        if (powered) { ring(level, pos, null, null); }
         level.setBlock(pos, state.setValue(POWERED, powered), Block.UPDATE_ALL);
     }
 
     private boolean hit(Level level, BlockState state, BlockHitResult at, @Nullable Player player) {
         BlockPos pos = at.getBlockPos();
         if (properHit(state, at.getDirection(), at.getLocation().y - pos.getY())) {
-            ring(level, pos, at.getDirection());
+            ring(level, pos, at.getDirection(), player);
             if (player != null) { player.awardStat(Stats.BELL_RING); }
             level.gameEvent(player, GameEvent.BLOCK_CHANGE, pos);
             return true;
@@ -83,8 +97,8 @@ public final class ContentBellBlock extends BellBlock implements IContentBell {
         };
     }
 
-    public void ring(Level level, BlockPos pos, @Nullable Direction side) {
-        if (level.isClientSide() || !(level.getBlockEntity(pos) instanceof ContentBellBlockEntity held)) { return; }
+    public void ring(Level level, BlockPos pos, @Nullable Direction side, @Nullable Player player) {
+        if (level.isClientSide() || !(level.getBlockEntity(pos) instanceof ContentBellBlockEntity held) || ScriptEventHandlers.bellRing(level, pos, level.getBlockState(pos), player)) { return; }
         held.hit(side == null ? level.getBlockState(pos).getValue(FACING) : side);
         play(level, pos, bell.sound(), RING_VOLUME);
     }

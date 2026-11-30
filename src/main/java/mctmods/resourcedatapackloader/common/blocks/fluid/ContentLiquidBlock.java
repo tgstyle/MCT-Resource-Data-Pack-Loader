@@ -1,6 +1,7 @@
 package mctmods.resourcedatapackloader.common.blocks.fluid;
 
 import mctmods.resourcedatapackloader.common.pack.definitions.blocks.FluidDef;
+import mctmods.resourcedatapackloader.common.pack.definitions.blocks.FluidRain;
 import mctmods.resourcedatapackloader.common.util.ContentEffects;
 
 import java.util.ArrayList;
@@ -11,6 +12,7 @@ import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.block.LiquidBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.material.FlowingFluid;
@@ -29,6 +31,12 @@ public final class ContentLiquidBlock extends LiquidBlock {
     }
 
     public FluidDef getDef() { return def; }
+
+    @Override public void handlePrecipitation(@Nonnull BlockState state, @Nonnull Level level, @Nonnull BlockPos pos, @Nonnull Biome.Precipitation precipitation) {
+        FluidRain rain = def.behavior().rain();
+        if (rain == null || level.isClientSide() || precipitation != Biome.Precipitation.RAIN) { return; }
+        if (rain.accepts(level, pos, state.getValue(LEVEL)) && rain.roll(level)) { level.setBlock(pos, defaultBlockState(), 3); }
+    }
 
     @Override protected void entityInside(@Nonnull BlockState state, @Nonnull Level level, @Nonnull BlockPos pos, @Nonnull Entity entity) {
         FluidEntities.touch(level, pos, state, entity, def);

@@ -19,6 +19,14 @@ public final class StringListCodec {
 
     public static List<String> capped(Collection<String> values) { return values.stream().limit(MOST).toList(); }
 
+    public static void write(List<String> values, FriendlyByteBuf buf) {
+        int count = Math.min(values.size(), MOST);
+        buf.writeVarInt(count);
+        writeStrings(buf, values, count);
+    }
+
+    public static List<String> read(FriendlyByteBuf buf) { return readStrings(buf, Math.min(buf.readVarInt(), MOST)); }
+
     public static List<String> readStrings(FriendlyByteBuf buf, int count) {
         List<String> read = new ArrayList<>();
         for (int i = 0; i < count; i++) { read.add(buf.readUtf()); }

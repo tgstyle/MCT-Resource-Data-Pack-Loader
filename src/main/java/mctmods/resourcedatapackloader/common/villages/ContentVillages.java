@@ -48,7 +48,7 @@ public final class ContentVillages {
     private static final String FIELD = "_farm_";
     private static final Map<ResourceLocation, VillageDef> VANILLA = new LinkedHashMap<>();
     private static final Map<ResourceLocation, Rotation> TURNS = new LinkedHashMap<>();
-    private static final List<String> VILLAGE_KEYS = List.of("type", "structure", "orderSign", "weight", "leastCount", "mostCount", "width", "height", "depth", "apron", "crops", "edge", "soil", "water", "rowWidth", "ground", "integrity", "villagers", "villagerEntity", "villagerX", "villagerY", "villagerZ", "requires", "lootTable", "orderX", "orderY", "orderZ", "respawn");
+    private static final List<String> VILLAGE_KEYS = List.of("type", "structure", "orderSign", "weight", "leastCount", "mostCount", "width", "height", "depth", "apron", "crops", "edge", "soil", "water", "rowWidth", "ground", "integrity", "villagers", "villagerEntity", "villagerX", "villagerY", "villagerZ", "requires", "lootTable", "orderX", "orderY", "orderZ", "profession", "career", "respawn");
     private static final Set<String> GROWN = new LinkedHashSet<>();
     private static boolean loaded;
 
@@ -106,7 +106,7 @@ public final class ContentVillages {
             Vec3i size = house.getValue().size();
             TURNS.put(house.getKey(), house.getValue().turn());
             VANILLA.put(house.getKey(), new VillageDef(house.getKey(), VillageDef.TEMPLATE, 3, 1, 4, Math.max(3, size.getX()), Math.max(1, size.getY()), Math.max(3, size.getZ()), 2,
-                    List.of(), "minecraft:oak_log", "minecraft:farmland", true, 2, house.getKey().toString(), "minecraft:dirt", ShapeDef.FULL_INTEGRITY, "", 0, "", 1, 1, 1, List.of(), "", 1, 1, 1, null));
+                    List.of(), "minecraft:oak_log", "minecraft:farmland", true, 2, house.getKey().toString(), "minecraft:dirt", ShapeDef.FULL_INTEGRITY, "", 0, "", 1, 1, 1, List.of(), "", 1, 1, 1, "", 0, null));
         }
     }
 
@@ -133,7 +133,7 @@ public final class ContentVillages {
     private static VillageDef sized(VillageDef def, int width, int height, int depth) {
         if (width == def.width() && height == def.height() && depth == def.depth()) { return def; }
         return new VillageDef(def.key(), def.type(), def.weight(), def.leastCount(), def.mostCount(), width, height, depth, def.apron(), def.crops(), def.edge(), def.soil(), def.water(), def.rowWidth(),
-                def.structure(), def.ground(), def.integrity(), def.lootTable(), def.villagers(), def.villagerEntity(), def.villagerX(), def.villagerY(), def.villagerZ(), def.requires(), def.orderSign(), def.orderX(), def.orderY(), def.orderZ(), def.respawn());
+                def.structure(), def.ground(), def.integrity(), def.lootTable(), def.villagers(), def.villagerEntity(), def.villagerX(), def.villagerY(), def.villagerZ(), def.requires(), def.orderSign(), def.orderX(), def.orderY(), def.orderZ(), def.profession(), def.career(), def.respawn());
     }
 
     @Nullable public static VillageDef byKey(String named) {
@@ -267,6 +267,8 @@ public final class ContentVillages {
                 Json.getInt(json, "orderX", 1),
                 Json.getInt(json, "orderY", 1),
                 Json.getInt(json, "orderZ", 1),
+                Json.getString(json, "profession", ""),
+                Math.max(0, Json.getInt(json, "career", 0)),
                 ContentParserRespawn.parse(key, json)), null);
     }
 }

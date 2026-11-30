@@ -13,11 +13,13 @@ import mctmods.resourcedatapackloader.common.loot.LootFunctions;
 import mctmods.resourcedatapackloader.common.pack.definitions.blocks.BlockDef;
 import mctmods.resourcedatapackloader.common.pack.definitions.blocks.BlockVariant;
 import mctmods.resourcedatapackloader.common.pack.definitions.blocks.DropDef;
+import mctmods.resourcedatapackloader.common.pack.definitions.blocks.GrowthDef;
 import mctmods.resourcedatapackloader.common.pack.definitions.blocks.SaplingDef;
 import mctmods.resourcedatapackloader.common.pack.definitions.blocks.TallDef;
 import mctmods.resourcedatapackloader.common.pack.definitions.containers.ContainerDef;
 import mctmods.resourcedatapackloader.common.pack.definitions.effects.PotionDef;
 import mctmods.resourcedatapackloader.common.pack.definitions.entities.EntityVariantDef;
+import mctmods.resourcedatapackloader.common.pack.definitions.items.AmountDef;
 import mctmods.resourcedatapackloader.common.pack.definitions.items.CurioSlotDef;
 import mctmods.resourcedatapackloader.common.pack.definitions.items.ItemDef;
 import mctmods.resourcedatapackloader.common.pack.definitions.items.RecordDef;
@@ -32,6 +34,7 @@ import mctmods.resourcedatapackloader.common.types.ContentBlockTypes;
 import mctmods.resourcedatapackloader.common.types.ContentItemTypes;
 import mctmods.resourcedatapackloader.common.types.ContentTypes;
 import mctmods.resourcedatapackloader.common.util.plant.TallPlants;
+import mctmods.resourcedatapackloader.common.util.ContentMaterials;
 import mctmods.resourcedatapackloader.common.worldgen.feature.tree.ContentTreeTrunk;
 import mctmods.resourcedatapackloader.core.integration.curios.ContentCurioSlots;
 import mctmods.resourcedatapackloader.core.util.ContentLog;
@@ -90,6 +93,7 @@ public final class ContentGenerated {
         tags(itemTags, Map.of(), ContentFormats.ITEM_TAGS);
         worn();
         potionIcons();
+        ContentGeneratedModels.blocksAtlas();
         CompressedAssets.generate();
         if (GeneratedResources.count() > 0) { Summary.info("generated", "Generated " + GeneratedResources.count() + " blockstate, model, loot table, tag and feature file(s) that the packs did not ship themselves"); }
     }
@@ -204,7 +208,7 @@ public final class ContentGenerated {
                 ContentCropBlock crop = (ContentCropBlock) entry.block();
                 String produce = ContentStacks.id(crop.produce());
                 String seed = ContentStacks.id(crop.seed());
-                pools.add(pool(Json.arr(item(produce)), Json.arr(grown)));
+                pools.add(pool(Json.arr(produceEntry(produce, def)), Json.arr(grown)));
                 pools.add(pool(Json.arr(item(seed)), Json.arr(inverted(grown))));
                 pools.add(pool(Json.arr(entryWith(seed, Json.arr(setCount(0), Json.obj("function", "minecraft:apply_bonus", "enchantment", "minecraft:fortune", "formula", "minecraft:binomial_with_bonus_count", "parameters", Json.obj("extra", 3, "probability", (def.cropMaxAge() + 1) / (2.0 * def.cropMaxAge())))))), Json.arr(grown)));
             }
@@ -275,16 +279,22 @@ public final class ContentGenerated {
         JsonArray pools = new JsonArray();
         TallDef tall = def.tall();
         if (ContentBlockTypes.CROP.equals(def.type()) && tall != null && TallDef.FROM_ALL.equals(tall.produceFrom()) && TallPlants.baseBlockOf(entry.block()) instanceof ContentCropBlock crop) {
-            pools.add(pool(Json.arr(item(ContentStacks.id(crop.produce()))), Json.arr(stateCondition(entry, "age", String.valueOf(def.cropMaxAge())))));
+            pools.add(pool(Json.arr(produceEntry(ContentStacks.id(crop.produce()), def)), Json.arr(stateCondition(entry, "age", String.valueOf(def.cropMaxAge())))));
         }
         return Json.obj("type", "minecraft:block", "pools", pools);
+    }
+
+    private static JsonElement countOf(AmountDef amount) { return amount.fixed() ? new JsonPrimitive(amount.least()) : Json.obj("type", "minecraft:uniform", "min", amount.least(), "max", amount.most()); }
+
+    private static JsonObject produceEntry(String id, BlockDef def) {
+        AmountDef amount = GrowthDef.orBush(def).produce();
+        return amount.fixed() && amount.least() == 1 ? item(id) : entryWith(id, Json.arr(setCount(countOf(amount))));
     }
 
     private static JsonArray dropFunctions(DropDef drop) {
         JsonArray functions = new JsonArray();
         if (!drop.amount().fixed() || drop.amount().least() != 1) {
-            JsonElement count = drop.amount().fixed() ? new JsonPrimitive(drop.amount().least()) : Json.obj("type", "minecraft:uniform", "min", drop.amount().least(), "max", drop.amount().most());
-            functions.add(setCount(count));
+            functions.add(setCount(countOf(drop.amount())));
         }
         if (drop.chance() < 100 || drop.hasBonus()) { functions.add(Json.obj("function", LootFunctions.DROP_ROLL.getId().toString(), "chance", drop.chance(), "bonusChance", Json.arr(Arrays.stream(drop.bonusChance()).boxed().toArray()))); }
         return functions;
@@ -382,6 +392,7 @@ public final class ContentGenerated {
     private static void blockTags(Map<String, Set<String>> blockTags) {
         Map<String, Set<String>> removed = new LinkedHashMap<>();
         ContentOverrides.harvestTags(blockTags, removed);
+        ContentMaterials.levelTags(blockTags);
         tags(blockTags, removed, ContentFormats.BLOCK_TAGS);
     }
 
@@ -395,6 +406,7 @@ public final class ContentGenerated {
         else if (level == 2) { tag(tags, "minecraft:needs_iron_tool", id); }
         else if (level == 3) { tag(tags, "minecraft:needs_diamond_tool", id); }
         else if (level >= 4) { tag(tags, ContentFormats.NEEDS_NETHERITE_TOOL, id); }
+        if (level >= 5) { tag(tags, ContentMaterials.needsTag(level), id); }
     }
 
     private static void materialTags(Map<String, Set<String>> tags, ResourceLocation id, BlockDef def) {

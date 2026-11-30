@@ -19,6 +19,7 @@ import mctmods.resourcedatapackloader.common.worldgen.structure.city.layout.City
 import mctmods.resourcedatapackloader.common.worldgen.structure.city.layout.CityPlanTowns;
 import mctmods.resourcedatapackloader.common.worldgen.structure.city.piece.ContentCityWellPiece;
 import mctmods.resourcedatapackloader.common.worldgen.structure.city.rail.CityRails;
+import mctmods.resourcedatapackloader.common.worldgen.structure.map.ContentCityMaps;
 import mctmods.resourcedatapackloader.core.util.ContentLog;
 import mctmods.resourcedatapackloader.core.util.math.Hashes;
 import mctmods.resourcedatapackloader.core.util.math.Turns;
@@ -67,18 +68,20 @@ public final class CityLayout {
 
     private CityLayout() {}
 
-    @Nullable public static CityPlan mapped(CityGround ground, int districtX, int districtZ, CityMapDef map) {
+    @Nullable public static CityPlan mapped(CityGround ground, int districtX, int districtZ) {
         int spacing = CityPlan.spacing();
         if (spacing <= 0) { return null; }
-        int reachX = (map.blocksWide() + CityPlan.district() - 1) / CityPlan.district() + 1 + pinSlack(map);
-        int reachZ = (map.blocksDeep() + CityPlan.district() - 1) / CityPlan.district() + 1 + pinSlack(map);
-        CityPlan grown = CityGrowth.grownDistrict(ground, districtX, districtZ, map, reachX, reachZ);
+        int reachX = (ContentCityMaps.blocksWide() + CityPlan.district() - 1) / CityPlan.district() + 1 + pinSlack();
+        int reachZ = (ContentCityMaps.blocksDeep() + CityPlan.district() - 1) / CityPlan.district() + 1 + pinSlack();
+        CityPlan grown = CityGrowth.grownDistrict(ground, districtX, districtZ, reachX, reachZ);
         if (grown != null) { return grown; }
         for (int offZ = -reachZ; offZ <= reachZ; offZ++) {
             for (int offX = -reachX; offX <= reachX; offX++) {
                 int cityX = districtX + offX;
                 int cityZ = districtZ + offZ;
                 if (spacing > 1 && elsewhere(ground, cityX, cityZ)) { continue; }
+                CityMapDef map = ContentCityMaps.at(ground.seed(), cityX, cityZ);
+                if (map == null) { continue; }
                 CityPlan built = window(ground, map, cityX, cityZ, districtX, districtZ, spacing > 1);
                 if (built != null) { return built; }
             }
@@ -216,7 +219,7 @@ public final class CityLayout {
         return found;
     }
 
-    public static int pinSlack(CityMapDef map) { return CityDistricts.pinnedAt().isEmpty() ? 0 : (Math.max(map.blocksWide(), map.blocksDeep()) + CityPlan.district() - 1) / CityPlan.district() + 1; }
+    public static int pinSlack() { return CityDistricts.pinnedAt().isEmpty() ? 0 : (Math.max(ContentCityMaps.blocksWide(), ContentCityMaps.blocksDeep()) + CityPlan.district() - 1) / CityPlan.district() + 1; }
 
     static List<Junction> mapPlazas(CityMapDef map, CityMapDef.Kind[][] grid, int originX, int originZ, List<Line> rows, List<Line> columns, int full) {
         List<Junction> found = new ArrayList<>();

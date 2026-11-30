@@ -15,10 +15,12 @@ import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import com.mojang.brigadier.exceptions.SimpleCommandExceptionType;
+import java.util.List;
 import java.util.Locale;
 import net.minecraft.ChatFormatting;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
+import net.minecraft.commands.SharedSuggestionProvider;
 import net.minecraft.commands.arguments.coordinates.BlockPosArgument;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
@@ -36,7 +38,7 @@ final class TreeCommand {
                         .executes(context -> show(context, name))
                         .then(Commands.literal("grow")
                                 .executes(context -> grow(context, name, 1))
-                                .then(Commands.argument(COUNT, IntegerArgumentType.integer(1, MOST))
+                                .then(Commands.argument(COUNT, IntegerArgumentType.integer(1, MOST)).suggests((context, suggestions) -> SharedSuggestionProvider.suggest(List.of("1", "16", String.valueOf(MOST)), suggestions))
                                         .executes(context -> grow(context, name, IntegerArgumentType.getInteger(context, COUNT))))));
     }
 

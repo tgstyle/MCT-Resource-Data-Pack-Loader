@@ -3,6 +3,7 @@ package mctmods.resourcedatapackloader.common.items.derived;
 import mctmods.resourcedatapackloader.common.pack.definitions.items.DerivedDef;
 import mctmods.resourcedatapackloader.common.pack.definitions.items.ItemDef;
 import mctmods.resourcedatapackloader.common.pack.loading.ContentRegistry;
+import mctmods.resourcedatapackloader.common.types.ContentItemTypes;
 import mctmods.resourcedatapackloader.core.util.ContentLog;
 import mctmods.resourcedatapackloader.core.util.Summary;
 
@@ -69,7 +70,7 @@ public final class DerivedItems {
         ObjectPatch.apply(item, derived.set(), derived.addTo(), key, "");
         ItemCopier.holder(item);
         helper.register(key, item);
-        ComponentPatch.remember(item, key, derived.components(), name(derived, key));
+        ComponentPatch.remember(item, key, derived.components(), name(derived, key), ContentItemTypes.unbreakable(def));
         ContentRegistry.addItem(key, item, def, null, null, def.creativeTab());
         return true;
     }

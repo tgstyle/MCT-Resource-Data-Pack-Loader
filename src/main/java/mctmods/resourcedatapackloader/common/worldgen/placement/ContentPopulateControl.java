@@ -1,7 +1,7 @@
 package mctmods.resourcedatapackloader.common.worldgen.placement;
 
+import mctmods.resourcedatapackloader.common.cards.CardPlace;
 import mctmods.resourcedatapackloader.common.dimension.ContentDimensions;
-import mctmods.resourcedatapackloader.common.generated.ContentFormats;
 import mctmods.resourcedatapackloader.common.pack.definitions.worlds.DimensionDef;
 import mctmods.resourcedatapackloader.common.pack.definitions.worlds.WorldTemplateDef;
 import mctmods.resourcedatapackloader.common.rules.ContentSpawning;
@@ -91,7 +91,7 @@ public final class ContentPopulateControl {
         }
         for (String key : structuresOff) { touched.add(key + " off"); }
         Set<String> dimensions = new LinkedHashSet<>();
-        for (String named : template.dimensions()) { dimensions.add(ContentFormats.dimensionId(named)); }
+        for (String named : template.dimensions()) { dimensions.add(CardPlace.dimensionId(named)); }
         off = new Off(Set.copyOf(features), Set.copyOf(carvers), animals, Set.copyOf(structuresOff), Set.copyOf(dimensions));
     }
 

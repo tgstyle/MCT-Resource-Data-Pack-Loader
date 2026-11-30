@@ -3,6 +3,7 @@ package mctmods.resourcedatapackloader.common.potions;
 import mctmods.resourcedatapackloader.common.pack.definitions.effects.PotionDef;
 import mctmods.resourcedatapackloader.common.pack.definitions.items.AttributeDef;
 import mctmods.resourcedatapackloader.common.util.ContentAttributes;
+import mctmods.resourcedatapackloader.common.util.entity.DamageSources;
 import mctmods.resourcedatapackloader.core.util.ContentLog;
 
 import java.util.Locale;
@@ -11,6 +12,7 @@ import net.minecraft.core.Holder;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.effect.MobEffect;
 import net.minecraft.world.effect.MobEffectCategory;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.Attribute;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 
@@ -46,6 +48,30 @@ public final class ContentPotion extends MobEffect {
     }
 
     @Override public boolean isInstantenous() { return def.instant(); }
+
+    @Override public boolean shouldApplyEffectTickThisTick(int duration, int amplifier) {
+        PotionDef.TickDamage tick = def.tickDamage();
+        if (tick == null) { return false; }
+        int every = tick.halvesPerAmplifier() ? tick.every() >> Math.min(amplifier, 31) : tick.every();
+        return every <= 0 || duration % every == 0;
+    }
+
+    @Override public boolean applyEffectTick(@Nonnull LivingEntity living, int amplifier) {
+        PotionDef.TickDamage tick = def.tickDamage();
+        if (tick == null || living.level().isClientSide) { return true; }
+        float amount = (tick.amount() + tick.perAmplifier() * amplifier) * (living.fireImmune() ? tick.fireImmuneMultiplier() : 1.0F);
+        if (amount <= 0.0F) { return true; }
+        if (tick.ignoresHurtTime()) { living.invulnerableTime = 0; }
+        living.hurt(DamageSources.source(living.level(), tick.damageType(), def.key().toString()), amount);
+        return true;
+    }
+
+    @Override public void onEffectAdded(@Nonnull LivingEntity living, int amplifier) {
+        super.onEffectAdded(living, amplifier);
+        if (def.noAI()) { PotionBehaviors.freeze(living); }
+    }
+
+    PotionDef def() { return def; }
 
     @Override @Nonnull public String getDescriptionId() { return def.name(); }
 }

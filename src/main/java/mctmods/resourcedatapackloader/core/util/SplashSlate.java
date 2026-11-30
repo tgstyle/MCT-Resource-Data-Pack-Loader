@@ -17,7 +17,7 @@ import java.nio.file.Path;
 public final class SplashSlate {
     private static final Logger LOGGER = LogManager.getLogger("RDPL");
     private static final String FILE = "resourcedatapackloader-common.toml";
-    private static final String[] SCHEMES = {"net.minecraftforge.fml.earlydisplay.ColourScheme", "net.neoforged.fml.earlydisplay.ColourScheme"};
+    private static final String[] SCHEMES = {"net.neoforged.fml.earlydisplay.ColourScheme"};
     private static final int SLATE = 0x1E2630;
     private static final int SLATE_TEXT = 0xE0E6EC;
     private static boolean painted;

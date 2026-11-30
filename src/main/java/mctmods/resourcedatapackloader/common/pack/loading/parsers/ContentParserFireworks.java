@@ -2,6 +2,7 @@ package mctmods.resourcedatapackloader.common.pack.loading.parsers;
 
 import mctmods.resourcedatapackloader.common.pack.definitions.items.FireworkDef;
 import mctmods.resourcedatapackloader.core.util.ContentLog;
+import mctmods.resourcedatapackloader.core.util.VanillaClients;
 import mctmods.resourcedatapackloader.core.util.json.Json;
 
 import com.google.gson.JsonArray;
@@ -16,9 +17,9 @@ import net.minecraft.resources.ResourceLocation;
 final class ContentParserFireworks {
     private static final String FIREWORK = "firework";
     private static final int WHITE = 0xFFFFFF;
-    private static final List<String> FIREWORK_KEYS = List.of("replaceUse", "mode", "on", "flight", "consume", "dispense", "explosions", "burst");
+    private static final List<String> FIREWORK_KEYS = List.of("replaceUse", "mode", "on", "flight", "consume", "dispense", "explosions", "burst", "detonate");
     private static final List<String> EXPLOSION_KEYS = List.of("shape", "colors", "fade", "trail", "twinkle");
-    private static final List<String> BURST_KEYS = List.of("particle", "count", "speed", "pattern", "sound", "delay", "spread", "points");
+    private static final List<String> BURST_KEYS = List.of("particle", "texture", "count", "speed", "pattern", "sound", "delay", "spread", "points");
 
     private ContentParserFireworks() {}
 
@@ -41,12 +42,12 @@ final class ContentParserFireworks {
                 Json.choice(firework, "mode", FireworkDef.MODE_LAUNCH, owner, List.of(FireworkDef.MODE_LAUNCH, FireworkDef.MODE_BURST)),
                 Json.choice(firework, "on", FireworkDef.ON_BLOCK, owner, List.of(FireworkDef.ON_BLOCK, FireworkDef.ON_AIR, FireworkDef.ON_BOTH)),
                 bounded(firework, "flight", FireworkDef.DEFAULT_FLIGHT, FireworkDef.MIN_FLIGHT, FireworkDef.MAX_FLIGHT, owner),
-                Json.getBoolean(firework, "consume", true), Json.getBoolean(firework, "dispense", true), Collections.unmodifiableList(explosions), bursts(firework, owner));
+                Json.getBoolean(firework, "consume", true), Json.getBoolean(firework, "dispense", true), Collections.unmodifiableList(explosions), bursts(firework, owner), Json.getString(firework, "detonate", "").trim());
     }
 
     private static FireworkDef.Explosion explosion(JsonObject json, String owner) {
         Json.unknownKeys(json, "firework.explosions", EXPLOSION_KEYS);
-        String shape = Json.choice(json, "shape", FireworkDef.SHAPE_SMALL_BALL, owner, List.of(FireworkDef.SHAPE_SMALL_BALL, FireworkDef.SHAPE_LARGE_BALL, FireworkDef.SHAPE_STAR, FireworkDef.SHAPE_CREEPER, FireworkDef.SHAPE_BURST));
+        String shape = Json.choice(json, "shape", FireworkDef.SHAPE_SMALL_BALL, owner, FireworkDef.SHAPES);
         int[] colors = colors(json, "colors", owner);
         if (colors.length == 0) { colors = new int[] {WHITE}; }
         return new FireworkDef.Explosion(shape, colors, colors(json, "fade", owner), Json.getBoolean(json, "trail", false), Json.getBoolean(json, "twinkle", false));
@@ -102,11 +103,14 @@ final class ContentParserFireworks {
 
     @Nullable private static FireworkDef.Burst burst(JsonObject json, String where) {
         Json.unknownKeys(json, "firework.burst", BURST_KEYS);
-        ResourceLocation particle = ResourceLocation.tryParse(Json.getString(json, "particle", "").trim());
-        if (particle == null) {
-            ContentLog.LOGGER.error("{} has no valid particle item id, so the burst is ignored", where);
+        ResourceLocation particle = ContentParser.location(Json.getString(json, "particle", ""));
+        ResourceLocation texture = ContentParser.location(Json.getString(json, "texture", ""));
+        if (particle == null && texture == null) {
+            ContentLog.LOGGER.error("{} has neither a valid 'particle' nor 'texture', ignoring the burst", where);
             return null;
         }
+        VanillaClients.clientDrawn(where, "burst particle");
+        if (particle != null && texture != null) { ContentLog.LOGGER.warn("{} has both 'particle' and 'texture', using 'texture'", where); }
         String soundText = Json.getString(json, "sound", "").trim();
         ResourceLocation sound = soundText.isEmpty() ? null : ResourceLocation.tryParse(soundText);
         if (!soundText.isEmpty() && sound == null) { ContentLog.LOGGER.error("{} sound '{}' is not a valid id, so there is no sound", where, soundText); }
@@ -116,7 +120,7 @@ final class ContentParserFireworks {
             ContentLog.LOGGER.error("{} uses pattern points without a non-empty points list, so the burst is ignored", where);
             return null;
         }
-        return new FireworkDef.Burst(particle, bounded(json, "count", FireworkDef.DEFAULT_COUNT, FireworkDef.MIN_COUNT, FireworkDef.MAX_COUNT, where),
+        return new FireworkDef.Burst(particle, texture, bounded(json, "count", FireworkDef.DEFAULT_COUNT, FireworkDef.MIN_COUNT, FireworkDef.MAX_COUNT, where),
                 Json.getFloat(json, "speed", FireworkDef.DEFAULT_SPEED), pattern, sound,
                 bounded(json, "delay", FireworkDef.MIN_DELAY, FireworkDef.MIN_DELAY, FireworkDef.MAX_DELAY, where),
                 Json.ranged(json, "spread", FireworkDef.MIN_SPREAD, FireworkDef.MIN_SPREAD, FireworkDef.MAX_SPREAD, where), Collections.unmodifiableList(points));

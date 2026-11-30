@@ -52,9 +52,11 @@ public final class ContentFormats {
                 case "pickaxe" -> List.of("minecraft:pickaxes", "minecraft:cluster_max_harvestables", "c:tools/mining_tool", "c:tools");
                 case "axe" -> List.of("minecraft:axes", "c:tools/mining_tool", "c:tools/melee_weapon", "c:tools");
                 case "shovel" -> List.of("minecraft:shovels", "c:tools/mining_tool", "c:tools");
-                case "sword" -> List.of("minecraft:enchantable/mining", "minecraft:enchantable/mining_loot", "minecraft:enchantable/durability", "c:tools/melee_weapon", "c:tools");
+                case "hoe" -> List.of("minecraft:hoes", "c:tools");
+                case "sword" -> List.of("minecraft:swords", "c:tools/melee_weapon", "c:tools");
                 default -> List.of();
             };
+            case "bow" -> List.of("minecraft:enchantable/bow", "minecraft:enchantable/durability", "c:tools/bow", "c:tools");
             case "armor" -> switch (def.slot()) {
                 case "helmet", "head" -> List.of("minecraft:head_armor", "minecraft:trimmable_armor", "c:armors");
                 case "chestplate", "chest" -> List.of("minecraft:chest_armor", "minecraft:trimmable_armor", "c:armors");

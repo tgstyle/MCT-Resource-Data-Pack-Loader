@@ -78,7 +78,9 @@ public final class ContentTradeSwitch {
             for (TradeDef trade : def.trades()) {
                 if (!ContentVillagers.known(trade)) { continue; }
                 ContentTrade listing = ContentVillagers.listing(trade);
-                if (listing != null) { LISTINGS.put(trade, listing); }
+                if (listing == null) { continue; }
+                listing.gate(def.set());
+                LISTINGS.put(trade, listing);
             }
         }
     }

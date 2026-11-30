@@ -46,7 +46,7 @@ public final class CrossStacks {
 
     public static JsonElement json(Tag tag) { return new Dynamic<>(NbtOps.INSTANCE, tag).convert(JsonOps.INSTANCE).getValue(); }
 
-    static CompoundTag up(String id, @Nullable CompoundTag tag) { return upStack(Ids.legacyStack(id, tag != null && !tag.isEmpty() ? tag : null)); }
+    public static CompoundTag up(String id, @Nullable CompoundTag tag) { return upStack(Ids.legacyStack(id, tag != null && !tag.isEmpty() ? tag : null)); }
 
     private static CompoundTag upStack(CompoundTag stack) {
         Dynamic<Tag> fixed = DataFixers.getDataFixer().update(References.ITEM_STACK, new Dynamic<>(NbtOps.INSTANCE, stack), CrossIds.DATA_1_20, Ids.current());

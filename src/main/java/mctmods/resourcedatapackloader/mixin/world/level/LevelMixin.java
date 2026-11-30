@@ -28,6 +28,7 @@ import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.ModifyVariable;
 import org.spongepowered.asm.mixin.injection.Redirect;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
@@ -41,7 +42,10 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
     @Inject(method = "isRainingAt(Lnet/minecraft/core/BlockPos;)Z", at = @At("HEAD"), cancellable = true) private void rdpl$rainBelowCeiling(BlockPos pos, CallbackInfoReturnable<Boolean> cir) { if (ContentWeather.shut((Level) (Object) this, pos)) { cir.setReturnValue(false); } }
 
-    @WrapOperation(method = "isRainingAt(Lnet/minecraft/core/BlockPos;)Z", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/level/biome/Biome;getPrecipitationAt(Lnet/minecraft/core/BlockPos;)Lnet/minecraft/world/level/biome/Biome$Precipitation;")) private Biome.Precipitation rdpl$rainWhereSnowIsOff(Biome biome, BlockPos pos, Operation<Biome.Precipitation> original) { return ContentWeather.fallsAs((Level) (Object) this, biome, original.call(biome, pos)); }
+    @WrapOperation(method = "isRainingAt(Lnet/minecraft/core/BlockPos;)Z", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/level/biome/Biome;getPrecipitationAt(Lnet/minecraft/core/BlockPos;)Lnet/minecraft/world/level/biome/Biome$Precipitation;")) private Biome.Precipitation rdpl$rainWhereSnowIsOff(Biome biome, BlockPos pos, Operation<Biome.Precipitation> original) {
+        Level self = (Level) (Object) this;
+        return ContentWeather.fallsAs(self, biome, ContentWeather.chilled(self, pos, biome, original.call(biome, pos)));
+    }
 
     @Nonnull public Difficulty level$getDifficulty() {
         Level self = (Level) (Object) this;
@@ -72,4 +76,6 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
     }
 
     @Redirect(method = "tickBlockEntities", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/level/block/entity/TickingBlockEntity;tick()V")) private void rdpl$standStillWhileLandIsMade(TickingBlockEntity ticker) { if (((Level) (Object) this).isClientSide() || !ContentPregen.busy()) { ticker.tick(); } }
+
+    @ModifyVariable(method = "updateSkyBrightness", at = @At("STORE"), ordinal = 2) @SuppressWarnings("ModifyVariableMayUseName") private double rdpl$daylight(double d2) { return d2 * ContentRuleSwitch.daylight((Level) (Object) this, 1.0F); }
 }

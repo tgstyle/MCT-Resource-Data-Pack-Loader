@@ -12,7 +12,7 @@ import net.minecraft.resources.ResourceLocation;
 public final class ContentParserCompressable {
     public static final int MAX_LAYERS = 20;
     public static final String MEMBER = "compressable";
-    private static final List<String> COMPRESSABLE_KEYS = List.of("layers", "of", "item", "texture", "recipes");
+    private static final List<String> COMPRESSABLE_KEYS = List.of("layers", "of", "item", "texture", "recipes", "weight");
 
     private ContentParserCompressable() {}
 
@@ -26,13 +26,13 @@ public final class ContentParserCompressable {
         }
         JsonObject held = Json.getJsonObject(json, MEMBER);
         Json.unknownKeys(held, MEMBER, COMPRESSABLE_KEYS);
+        String of = Json.getString(held, "of", "").trim();
+        String item = Json.getString(held, "item", "").trim();
         int layers = Json.getInt(held, "layers", 0);
-        if (layers < 1 || layers > MAX_LAYERS) {
+        if ((item.isEmpty() || held.has("layers")) && (layers < 1 || layers > MAX_LAYERS)) {
             ContentLog.LOGGER.error("The 'compressable' member of {} needs 'layers' between 1 and {}, not {}, skipping its compressed blocks", key, MAX_LAYERS, layers);
             return null;
         }
-        String of = Json.getString(held, "of", "").trim();
-        String item = Json.getString(held, "item", "").trim();
         boolean variants = json.has("variants");
         if (!of.isEmpty() && !item.isEmpty()) {
             ContentLog.LOGGER.error("The 'compressable' member of {} names both 'of' and 'item', skipping its compressed blocks", key);
@@ -61,7 +61,7 @@ public final class ContentParserCompressable {
             if (stuff == null) { return null; }
         }
         String texture = Json.getString(held, "texture", "").trim();
-        return new CompressableDef(key, block, stuff, layers, texture.isEmpty() ? null : texture, Json.getBoolean(held, "recipes", true));
+        return new CompressableDef(key, block, stuff, layers, texture.isEmpty() ? null : texture, Json.getBoolean(held, "recipes", true), "scaled".equals(Json.choice(held, "weight", "none", key, List.of("none", "scaled"))));
     }
 
     @Nullable private static ResourceLocation id(ResourceLocation key, String member, String text, String shape) {

@@ -25,7 +25,7 @@ final class CommandTalk {
 
     static LiteralArgumentBuilder<CommandSourceStack> talk(String name) {
         return Commands.literal("talk").then(Commands.argument("number", IntegerArgumentType.integer(1)).executes(context -> pick(context, name)))
-                .then(Commands.literal("open").requires(source -> source.hasPermission(CommandShared.MODERATOR))
+                .then(Commands.literal("open").requires(source -> source.hasPermission(CommandLevels.named("talk open")))
                         .then(Commands.argument("targets", EntityArgument.players())
                                 .then(Commands.argument("dialog", StringArgumentType.string()).suggests((context, suggestions) -> SharedSuggestionProvider.suggest(ContentDialogs.keys(), suggestions))
                                         .then(Commands.argument("npc", EntityArgument.entity()).executes(context -> open(context, name))))));

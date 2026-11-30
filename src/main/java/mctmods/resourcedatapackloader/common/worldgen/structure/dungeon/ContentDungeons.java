@@ -7,9 +7,12 @@ import mctmods.resourcedatapackloader.common.pack.io.GeneratedResources;
 import mctmods.resourcedatapackloader.common.pack.loading.PackManager;
 import mctmods.resourcedatapackloader.common.pack.loading.WorldgenFiles;
 import mctmods.resourcedatapackloader.common.pack.loading.parsers.ContentParserDungeons;
+import mctmods.resourcedatapackloader.common.util.worldgen.PackGeneration;
 import mctmods.resourcedatapackloader.common.worldgen.placement.ContentWorldgen;
 import mctmods.resourcedatapackloader.common.worldgen.structure.dungeon.plan.DungeonPlanner;
 import mctmods.resourcedatapackloader.common.worldgen.structure.dungeon.plan.PlanRecords;
+import mctmods.resourcedatapackloader.common.worldgen.structure.dungeon.write.DungeonWriter;
+import mctmods.resourcedatapackloader.common.worldgen.structure.map.ContentStructureMaps;
 import mctmods.resourcedatapackloader.core.util.ContentLog;
 import mctmods.resourcedatapackloader.core.util.Summary;
 import mctmods.resourcedatapackloader.core.util.json.Json;
@@ -48,13 +51,13 @@ public final class ContentDungeons {
     private static final Map<String, DungeonDef> DEFS = new TreeMap<>();
     private static final List<String> SETS = new ArrayList<>();
     private static volatile Map<ChunkGenerator, ServerLevel> levels = Map.of();
-    private static boolean loaded = false;
+    private static final PackGeneration GENERATION = new PackGeneration();
 
     private ContentDungeons() {}
 
     public static void load() {
-        if (loaded) { return; }
-        loaded = true;
+        if (!GENERATION.stale()) { return; }
+        DEFS.clear();
         ContentDungeonThemes.load();
         Json.eachFile(PackManager.DUNGEONS, "dungeon", (key, contents) -> {
             DungeonDef def = ContentParserDungeons.dungeon(key, contents);
@@ -125,6 +128,26 @@ public final class ContentDungeons {
             if (site.def.key().equals(def.key()) && site.originX == originX && site.originZ == originZ) { return site; }
         }
         return null;
+    }
+
+    public static List<DungeonDef> retrogenDefs() {
+        List<DungeonDef> wanted = new ArrayList<>();
+        for (DungeonDef def : DEFS.values()) {
+            if (def.retrogen()) { wanted.add(def); }
+        }
+        return wanted;
+    }
+
+    public static void retrogen(ServerLevel level, ChunkPos chunk, DungeonDef def) {
+        if (DEFS.isEmpty()) { return; }
+        if (ContentStructureMaps.claimsByMaps(level, chunk)) {
+            ContentLog.LOGGER.debug("Chunk {}, {} is claimed by a structure map, so dungeon {} is not retrofitted there", chunk.x, chunk.z, def.key());
+            return;
+        }
+        BoundingBox window = new BoundingBox(chunk.getMinBlockX(), level.getMinBuildHeight(), chunk.getMinBlockZ(), chunk.getMaxBlockX(), level.getMaxBuildHeight() - 1, chunk.getMaxBlockZ());
+        for (DungeonSites.Site site : DungeonSites.sitesTouching(world(level), window)) {
+            if (site.def.key().equals(def.key())) { DungeonWriter.write(level, site, window, window.minY(), window.maxY()); }
+        }
     }
 
     public static boolean claims(WorldGenLevel level, BoundingBox area, Predicate<BoundingBox> hit) {

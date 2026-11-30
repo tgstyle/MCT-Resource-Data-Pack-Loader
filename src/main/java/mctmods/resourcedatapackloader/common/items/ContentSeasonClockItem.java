@@ -2,7 +2,6 @@ package mctmods.resourcedatapackloader.common.items;
 
 import mctmods.resourcedatapackloader.common.pack.definitions.items.ItemDef;
 import mctmods.resourcedatapackloader.common.pack.definitions.items.SeasonClockDef;
-import mctmods.resourcedatapackloader.common.util.ContentEffects;
 
 import javax.annotation.Nonnull;
 import net.minecraft.world.InteractionHand;
@@ -24,7 +23,7 @@ public final class ContentSeasonClockItem extends Item {
 
     @Override @Nonnull public InteractionResultHolder<ItemStack> use(@Nonnull Level level, @Nonnull Player player, @Nonnull InteractionHand hand) {
         if (!level.isClientSide()) { ContentSeasonClock.tell(clock, player); }
-        if (!def.runs().isEmpty() || def.script() != null) { ContentEffects.used(player, this, def, hand); }
+        if (!def.runs().isEmpty() || def.script() != null) { ContentItemRuns.finish(level, player, hand, this, def); }
         return InteractionResultHolder.success(player.getItemInHand(hand));
     }
 }

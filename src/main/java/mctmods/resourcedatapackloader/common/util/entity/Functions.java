@@ -1,5 +1,6 @@
 package mctmods.resourcedatapackloader.common.util.entity;
 
+import mctmods.resourcedatapackloader.core.config.Config;
 import mctmods.resourcedatapackloader.core.util.ContentLog;
 
 import java.util.Map;
@@ -59,7 +60,7 @@ public final class Functions {
         MinecraftServer server = level.getServer();
         CommandSourceStack source = entity == null ? server.createCommandSourceStack().withLevel(level).withPosition(Vec3.atBottomCenterOf(level.getSharedSpawnPos())) : entity.createCommandSourceStack();
         boolean[] done = {false};
-        server.getCommands().performPrefixedCommand(source.withPermission(LEVEL).withSuppressedOutput().withCallback((success, result) -> done[0] |= success && result > 0), command);
+        server.getCommands().performPrefixedCommand(source.withPermission(Config.commands.scriptLevel()).withSuppressedOutput().withCallback((success, result) -> done[0] |= success && result > 0), command);
         return done[0];
     }
 

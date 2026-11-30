@@ -14,7 +14,7 @@ public record EntityVariantDef(ResourceLocation key, ResourceLocation base, Stri
                                boolean despawns, int despawnTicks, boolean despawnDropsLead, Flags flags, float dropChance, float scale, float angryScale, float width, float height, Map<String, Float> pathPriorities,
                                Egg egg, Tracking tracking, Map<String, Double> attributes, boolean hostile, boolean passive, List<String> targets, int tint, List<String> tintParts,
                                Combat combat, Stalk stalk, int threatLeast, int threatHostile, Map<String, String> equipment, List<SpawnEntryDef> spawns, List<String> biomes, List<String> biomeTypes,
-                               List<String> requires, List<TaskDef> tasks, @Nullable StorageDef storage, @Nullable RocketDef rocket, SpawnGateDef gate, @Nullable BossBarDef bossBar, List<PhaseDef> phases, String dialog) {
+                               List<String> requires, List<TaskDef> tasks, @Nullable StorageDef storage, @Nullable ShadowHandDef shadowHand, @Nullable RocketDef rocket, SpawnGateDef gate, @Nullable BossBarDef bossBar, List<PhaseDef> phases, String dialog) {
     public static final String BODY = "body";
     public static final String ARMOR = "armor";
     public static final String HELD = "held";
@@ -37,8 +37,12 @@ public record EntityVariantDef(ResourceLocation key, ResourceLocation base, Stri
     }
 
     public record Stalk(int fleesLight, int followsPlayers, int teleportsWhenHit, boolean pulls, int pullReload, float pullPower, String pullItem) {
-        public boolean any() { return fleesLight > 0 || followsPlayers > 0 || teleportsWhenHit > 0 || pulls; }
+        public boolean walks() { return fleesLight > 0 || followsPlayers > 0 || pulls; }
+
+        public boolean any() { return walks() || teleportsWhenHit > 0; }
     }
+
+    public boolean throwsHands() { return stalk.pulls() || shadowHand != null; }
 
     public boolean keepsSize() { return scale == 1.0F && angryScale == scale; }
 

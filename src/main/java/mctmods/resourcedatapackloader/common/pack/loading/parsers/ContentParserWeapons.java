@@ -1,8 +1,10 @@
 package mctmods.resourcedatapackloader.common.pack.loading.parsers;
 
 import mctmods.resourcedatapackloader.common.entities.behavior.MobStats;
+import mctmods.resourcedatapackloader.common.pack.definitions.effects.PotionEffectDef;
 import mctmods.resourcedatapackloader.common.pack.definitions.items.WeaponDef;
 import mctmods.resourcedatapackloader.core.util.ContentLog;
+import mctmods.resourcedatapackloader.core.util.concurrent.Registered;
 import mctmods.resourcedatapackloader.core.util.json.Json;
 
 import com.google.gson.JsonArray;
@@ -12,6 +14,9 @@ import java.util.Collections;
 import java.util.List;
 import java.util.Locale;
 import javax.annotation.Nullable;
+import net.minecraft.core.particles.ParticleOptions;
+import net.minecraft.core.particles.SimpleParticleType;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceLocation;
 
 public final class ContentParserWeapons {
@@ -21,6 +26,17 @@ public final class ContentParserWeapons {
     private static final List<String> SWEEP_KEYS = List.of("shape", "reach", "angle", "width", "damage");
     private static final List<String> COMBO_KEYS = List.of("window", "steps");
     private static final List<String> STEP_KEYS = List.of("damage", "sweep");
+    private static final List<String> ON_HIT_KEYS = List.of("potion", "duration", "amplifier", "chance", "radius", "extraDamage", "swept", "particles", "sound");
+    private static final List<String> LEAP_KEYS = List.of("minTicks", "maxTicks", "upward", "forward", "cooldown", "onGround");
+    private static final List<String> SLAM_KEYS = List.of("radius", "damage", "minAirTicks", "fullAirTicks", "potion", "duration", "amplifier", "knockback", "lift", "particles", "sound");
+    private static final float MAX_LEAP = 8.0F;
+    private static final float MAX_SLAM_RADIUS = 32.0F;
+    private static final float MAX_SLAM_DAMAGE = 1000.0F;
+    private static final float MAX_SLAM_PUSH = 16.0F;
+    private static final float MAX_SLAM_LIFT = 4.0F;
+    private static final int DEFAULT_EFFECT_TICKS = 100;
+    private static final float MAX_RADIUS = 16.0F;
+    private static final float MAX_EXTRA_DAMAGE = 100.0F;
 
     private ContentParserWeapons() {}
 
@@ -34,9 +50,98 @@ public final class ContentParserWeapons {
         WeaponDef.Sweep sweep = sweep(key, json);
         WeaponDef.Combo combo = combo(key, json);
         int fire = json.has("fireSeconds") ? Math.max(0, Json.getInt(json, "fireSeconds", 0)) : 0;
+        List<String> skips = json.has("fireSkips") ? MobStats.entities("The item " + key, "fireSkips", json.get("fireSkips")) : null;
+        if (skips != null && !skips.isEmpty() && fire == 0) { ContentLog.LOGGER.error("The item {} sets fireSkips but no fireSeconds, so the key does nothing", key); }
         WeaponDef.Finisher finisher = finisher(key, json);
-        if (Float.isNaN(reach) && sweep == null && combo == null && fire == 0 && finisher == null) { return null; }
-        return new WeaponDef(reach, sweep, combo, fire, finisher);
+        List<WeaponDef.OnHit> hits = hits(key, json);
+        boolean unbreakable = Json.getBoolean(json, "unbreakable", false);
+        boolean noBlockBreak = Json.getBoolean(json, "noBlockBreak", false);
+        WeaponDef.Leap leap = leap(key, json);
+        WeaponDef.Slam slam = slam(key, json);
+        if (Float.isNaN(reach) && sweep == null && combo == null && fire == 0 && finisher == null && hits.isEmpty() && !unbreakable && !noBlockBreak && leap == null && slam == null) { return null; }
+        return new WeaponDef(reach, sweep, combo, fire, skips == null ? Collections.emptyList() : Collections.unmodifiableList(skips), finisher, hits, unbreakable, noBlockBreak, leap, slam);
+    }
+
+    @Nullable private static ResourceLocation sound(JsonObject json) {
+        String named = Json.getString(json, "sound", "").trim();
+        return named.isEmpty() ? null : ResourceLocation.tryParse(named);
+    }
+
+    @Nullable private static ParticleOptions particles(String owner, JsonObject json) {
+        String named = Json.getString(json, "particles", "").trim();
+        if (named.isEmpty()) { return null; }
+        if (Registered.find(BuiltInRegistries.PARTICLE_TYPE, ResourceLocation.tryParse(named)) instanceof SimpleParticleType type) { return type; }
+        ContentLog.LOGGER.error("{} names the unknown particles '{}', so they are ignored", owner, named);
+        return null;
+    }
+
+    private static List<WeaponDef.OnHit> hits(ResourceLocation key, JsonObject parent) {
+        if (!parent.has("onHit")) { return Collections.emptyList(); }
+        List<WeaponDef.OnHit> hits = new ArrayList<>();
+        for (JsonObject entry : Json.objectsOrSkip(Json.getJsonArray(parent, "onHit", new JsonArray()), "An onHit entry on {} is not an object, skipping it", key)) {
+            Json.unknownKeys(entry, "onHit", ON_HIT_KEYS);
+            String owner = "An onHit entry on " + key;
+            String potion = Json.getString(entry, "potion", "").trim();
+            float extra = Json.ranged(entry, "extraDamage", 0.0F, 0.0F, MAX_EXTRA_DAMAGE, owner);
+            if (potion.isEmpty() && extra <= 0.0F) {
+                ContentLog.LOGGER.error("An onHit entry on {} names no potion and no extraDamage, so it is skipped", key);
+                continue;
+            }
+            PotionEffectDef effect = potion.isEmpty() ? null : new PotionEffectDef(potion, Json.atLeast(entry, "duration", DEFAULT_EFFECT_TICKS, 1), Json.atLeast(entry, "amplifier", 0, 0), false, true);
+            hits.add(new WeaponDef.OnHit(effect,
+                    Json.ranged(entry, "chance", 1.0F, 0.0F, 1.0F, owner),
+                    Json.ranged(entry, "radius", 0.0F, 0.0F, MAX_RADIUS, owner),
+                    extra, Json.getBoolean(entry, "swept", false), particles(owner, entry), sound(entry)));
+        }
+        return Collections.unmodifiableList(hits);
+    }
+
+    @Nullable private static WeaponDef.Leap leap(ResourceLocation key, JsonObject parent) {
+        if (!parent.has("chargeLeap")) { return null; }
+        JsonObject json = Json.objectOrNull(parent, "chargeLeap");
+        if (json == null) {
+            notObject(key, "chargeLeap");
+            return null;
+        }
+        Json.unknownKeys(json, "chargeLeap", LEAP_KEYS);
+        String owner = "The chargeLeap on " + key;
+        int min = Json.atLeast(json, "minTicks", 10, 0);
+        int max = Json.atLeast(json, "maxTicks", 40, 1);
+        if (max < min) {
+            ContentLog.LOGGER.error("The chargeLeap on {} sets maxTicks {} below minTicks {}, so {} is used instead", key, max, min, min);
+            max = min;
+        }
+        return new WeaponDef.Leap(min, max,
+                Json.ranged(json, "upward", 1.25F, 0.0F, MAX_LEAP, owner),
+                Json.ranged(json, "forward", 1.0F, 0.0F, MAX_LEAP, owner),
+                Json.atLeast(json, "cooldown", 0, 0),
+                Json.getBoolean(json, "onGround", true));
+    }
+
+    @Nullable private static WeaponDef.Slam slam(ResourceLocation key, JsonObject parent) {
+        if (!parent.has("landingSlam")) { return null; }
+        JsonObject json = Json.objectOrNull(parent, "landingSlam");
+        if (json == null) {
+            notObject(key, "landingSlam");
+            return null;
+        }
+        Json.unknownKeys(json, "landingSlam", SLAM_KEYS);
+        String owner = "The landingSlam on " + key;
+        int minAir = Json.atLeast(json, "minAirTicks", 5, 1);
+        int fullAir = Json.atLeast(json, "fullAirTicks", 35, 1);
+        if (fullAir < minAir) {
+            ContentLog.LOGGER.error("The landingSlam on {} sets fullAirTicks {} below minAirTicks {}, so {} is used instead", key, fullAir, minAir, minAir);
+            fullAir = minAir;
+        }
+        String potion = Json.getString(json, "potion", "").trim();
+        PotionEffectDef effect = potion.isEmpty() ? null : new PotionEffectDef(potion, Json.atLeast(json, "duration", 100, 1), Json.atLeast(json, "amplifier", 0, 0), false, true);
+        return new WeaponDef.Slam(
+                Json.ranged(json, "radius", 6.0F, 0.5F, MAX_SLAM_RADIUS, owner),
+                Json.ranged(json, "damage", 0.0F, 0.0F, MAX_SLAM_DAMAGE, owner),
+                minAir, fullAir, effect,
+                Json.ranged(json, "knockback", 0.0F, 0.0F, MAX_SLAM_PUSH, owner),
+                Json.ranged(json, "lift", 0.0F, 0.0F, MAX_SLAM_LIFT, owner),
+                particles(owner, json), sound(json));
     }
 
     private static void notObject(ResourceLocation key, String noun) { ContentLog.LOGGER.error("The {} on {} is not an object, so the key is ignored", noun, key); }

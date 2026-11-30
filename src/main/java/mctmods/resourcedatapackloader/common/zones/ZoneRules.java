@@ -5,7 +5,9 @@ import mctmods.resourcedatapackloader.common.ownership.claims.ClaimGuard;
 import mctmods.resourcedatapackloader.common.entities.behavior.MobStats;
 import mctmods.resourcedatapackloader.common.pack.definitions.zones.ZoneDamageDef;
 import mctmods.resourcedatapackloader.common.pack.definitions.zones.ZoneDef;
+import mctmods.resourcedatapackloader.common.pack.definitions.zones.ZoneEntityIds;
 import mctmods.resourcedatapackloader.common.pack.definitions.zones.ZoneListDef;
+import mctmods.resourcedatapackloader.common.pack.definitions.zones.ZoneScope;
 import mctmods.resourcedatapackloader.common.pack.definitions.zones.ZoneTool;
 import mctmods.resourcedatapackloader.common.pack.loading.PackManager;
 import mctmods.resourcedatapackloader.common.util.BlockSelection;
@@ -20,13 +22,16 @@ import com.google.gson.JsonObject;
 import java.util.ArrayList;
 import java.util.EnumSet;
 import java.util.HashMap;
+import java.util.IdentityHashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.function.Predicate;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
@@ -37,20 +42,22 @@ import net.minecraft.world.level.block.state.BlockState;
 
 public final class ZoneRules {
     public static final String DEFAULT_MESSAGE = "rdpl.zone.denied";
-    private static final List<String> ZONE_KEYS = List.of("id", "where", "except", "break", "place", "use", "open", "fly", "message", "denyToolActions", "damage");
-    private static final List<String> WHERE_KEYS = List.of("dimension", "box", "claim");
-    private static final List<String> EXCEPT_KEYS = List.of("creative", "tag");
+    private static final List<String> ZONE_KEYS = List.of("id", "where", "except", "break", "place", "use", "open", "fly", "message", "denyToolActions", "damage", "mobs");
+    private static final List<String> MOBS_KEYS = List.of("deny");
+    private static final List<String> WHERE_KEYS = List.of("dimension", "box", "claim", "dimensions", "environments", "seasons", "biomes", "structures", "team");
+    private static final List<String> EXCEPT_KEYS = List.of("creative", "tag", "team", "standing");
     private static final List<String> DAMAGE_KEYS = List.of("entities", "unlessAttackerInside", "allowNoAttacker");
     private static final List<String> RULE_KEYS = List.of("allow", "deny");
     private static final List<String> PLACE_KEYS = List.of("allow", "deny", "on");
-    private static final List<String> OPEN_KEYS = List.of("allow", "deny", "close");
+    private static final List<String> OPEN_KEYS = List.of("allow", "deny", "close", "entities");
+    private static final List<String> BREAK_KEYS = List.of("allow", "deny", "entities");
     private static final String ALL = "all";
     private static final String DAMAGE = "damage";
     private static final int BOX_VALUES = 6;
     private static final String TOOLS = "denyToolActions";
     private static final List<ZoneDef> ZONES = new ArrayList<>();
     private static final Map<ResourceKey<Level>, List<ZoneDef>> BY_DIMENSION = new HashMap<>();
-
+    private static final Map<ZoneDef, List<String>> MOBS = new IdentityHashMap<>();
     private static boolean anyDamage;
     private static boolean anyCloses;
 
@@ -59,6 +66,7 @@ public final class ZoneRules {
     public static void load() {
         ZONES.clear();
         BY_DIMENSION.clear();
+        MOBS.clear();
         Json.eachObject(PackManager.ZONES, "zone file", ZoneRules::read);
         anyDamage = ZONES.stream().anyMatch(zone -> zone.damage() != null);
         anyCloses = ZONES.stream().anyMatch(zone -> zone.opens() != null && zone.opens().close);
@@ -71,9 +79,20 @@ public final class ZoneRules {
 
     public static boolean noCloses() { return !anyCloses; }
 
-    @Nullable public static ZoneDef covering(Player player, BlockPos pos, Predicate<ZoneDef> wanted) {
-        for (ZoneDef zone : zonesIn(player.level())) {
-            if (wanted.test(zone) && inside(zone, player.level(), pos) && !excepts(zone, player)) { return zone; }
+    @Nullable public static ZoneDef covering(Player player, BlockPos pos, Predicate<ZoneDef> wanted) { return covering(player.level(), player, pos, wanted); }
+
+    @Nullable public static ZoneDef covering(Level level, @Nullable Player player, BlockPos pos, Predicate<ZoneDef> wanted) {
+        for (ZoneDef zone : zonesIn(level)) {
+            if (wanted.test(zone) && inside(zone, level, pos) && !excepts(zone, player)) { return zone; }
+        }
+        return null;
+    }
+
+    @Nullable public static ZoneDef refusingSpawn(Entity mob, BlockPos pos) {
+        if (MOBS.isEmpty() || mob.level().isClientSide) { return null; }
+        for (ZoneDef zone : zonesIn(mob.level())) {
+            List<String> denied = MOBS.get(zone);
+            if (denied != null && inside(zone, mob.level(), pos) && MobStats.targets(denied, mob)) { return zone; }
         }
         return null;
     }
@@ -82,8 +101,8 @@ public final class ZoneRules {
         Level level = victim.level();
         for (ZoneDef zone : zonesIn(level)) {
             ZoneDamageDef damage = zone.damage();
-            if (damage == null || !damage.covers(victim) || !inside(zone, level, victim.blockPosition()) || excepts(zone, by)) { continue; }
-            if (attacker == null ? !damage.allowNoAttacker : !(damage.unlessAttackerInside && inside(zone, level, attacker.blockPosition()))) { return zone; }
+            if (damage == null || !damage.covers(victim) || !within(zone, victim) || excepts(zone, by)) { continue; }
+            if (attacker == null ? !damage.allowNoAttacker : !(damage.unlessAttackerInside && within(zone, attacker))) { return zone; }
         }
         return null;
     }
@@ -100,18 +119,24 @@ public final class ZoneRules {
     private static List<ZoneDef> inDimension(Level level) {
         List<ZoneDef> found = new ArrayList<>();
         for (ZoneDef zone : ZONES) {
-            if (zone.dimension().isEmpty() || CardPlace.inAny(List.of(zone.dimension()), level)) { found.add(zone); }
+            if ((zone.dimension().isEmpty() || CardPlace.inAny(List.of(zone.dimension()), level)) && zone.scope().inDimension(level)) { found.add(zone); }
         }
         return found;
     }
 
-    private static boolean inside(ZoneDef zone, Level level, BlockPos pos) {
+    private static boolean inside(ZoneDef zone, Level level, BlockPos pos) { return inBox(zone, pos.getX(), pos.getY(), pos.getZ()) && (!zone.claim() || ClaimGuard.covers(level, pos) != 0) && zone.scope().covers(level, pos); }
+
+    private static boolean within(ZoneDef zone, Entity entity) { return inside(zone, entity.level(), new BlockPos(Mth.floor(entity.getX()), Mth.floor(entity.getY()), Mth.floor(entity.getZ()))); }
+
+    private static boolean inBox(ZoneDef zone, int x, int y, int z) {
         int[] box = zone.box();
-        if (box != null && (pos.getX() < box[0] || pos.getX() > box[3] || pos.getY() < box[1] || pos.getY() > box[4] || pos.getZ() < box[2] || pos.getZ() > box[5])) { return false; }
-        return !zone.claim() || ClaimGuard.covers(level, pos) != 0;
+        return box == null || (x >= box[0] && x <= box[3] && y >= box[1] && y <= box[4] && z >= box[2] && z <= box[5]);
     }
 
-    private static boolean excepts(ZoneDef zone, @Nullable Player player) { return player != null && ((zone.exceptCreative() && player.isCreative()) || (!zone.exceptTag().isEmpty() && player.getTags().contains(zone.exceptTag()))); }
+    private static boolean excepts(ZoneDef zone, @Nullable Player player) {
+        if (player == null) { return zone.scope().teamed(); }
+        return (zone.exceptCreative() && player.isCreative()) || (!zone.exceptTag().isEmpty() && player.getTags().contains(zone.exceptTag())) || zone.scope().leavesAlone(player);
+    }
 
     private static void read(ResourceLocation key, JsonObject json) {
         Json.unknownKeys(json, "the top level", ZONE_KEYS);
@@ -129,11 +154,14 @@ public final class ZoneRules {
         boolean noFly = json.has("fly") && !Json.getBoolean(json, "fly", true);
         EnumSet<ZoneTool> denyTools = readTools(key, json);
         ZoneDamageDef damage = readDamage(key, json);
-        if (breaks == null && places == null && uses == null && opens == null && damage == null && denyTools.isEmpty() && !noFly) {
-            ContentLog.LOGGER.error("Zone file {} has no break, place, use, open, damage or denyToolActions rule and does not stop flight, ignoring it", key);
+        List<String> deniedMobs = mobsDeny(key, json);
+        if (breaks == null && places == null && uses == null && opens == null && damage == null && denyTools.isEmpty() && !noFly && deniedMobs == null) {
+            ContentLog.LOGGER.error("Zone file {} has no break, place, use, open, damage, mobs or denyToolActions rule and does not stop flight, ignoring it", key);
             return;
         }
-        ZONES.add(new ZoneDef(id, CardPlace.dimensionId(Json.text(where, "dimension", "")), box, Json.flag(where, "claim"), Json.flag(except, "creative"), Json.text(except, "tag", ""), breaks, places, uses, opens, noFly, Json.text(json, "message", DEFAULT_MESSAGE), denyTools, damage));
+        ZoneDef zone = new ZoneDef(id, CardPlace.dimensionId(Json.text(where, "dimension", "")), box, Json.flag(where, "claim"), Json.flag(except, "creative"), Json.text(except, "tag", ""), breaks, places, uses, opens, noFly, Json.text(json, "message", DEFAULT_MESSAGE), denyTools, damage, ZoneScope.read(where, except));
+        ZONES.add(zone);
+        if (deniedMobs != null) { MOBS.put(zone, deniedMobs); }
     }
 
     private static EnumSet<ZoneTool> readTools(ResourceLocation key, JsonObject json) {
@@ -177,6 +205,14 @@ public final class ZoneRules {
         return new ZoneDamageDef(entities, bool(key, damage, DAMAGE, "unlessAttackerInside"), bool(key, damage, DAMAGE, "allowNoAttacker"));
     }
 
+    @Nullable private static List<String> mobsDeny(ResourceLocation key, JsonObject json) {
+        if (!json.has("mobs") || !json.get("mobs").isJsonObject()) { return null; }
+        JsonObject mobs = json.getAsJsonObject("mobs");
+        Json.unknownKeys(mobs, "mobs", MOBS_KEYS);
+        List<String> denied = mobs.has("deny") ? MobStats.entities("Zone file " + key, "mobs deny", mobs.get("deny")) : null;
+        return denied == null || denied.isEmpty() ? null : denied;
+    }
+
     private static boolean bool(ResourceLocation key, JsonObject rule, String part, String member) {
         if (!rule.has(member)) { return false; }
         JsonElement value = rule.get(member);
@@ -216,18 +252,30 @@ public final class ZoneRules {
     @Nullable private static <T> ZoneListDef<T> list(ResourceLocation key, String id, JsonObject json, String part, Listing<T> listing) {
         if (!json.has(part) || !json.get(part).isJsonObject()) { return null; }
         JsonObject rule = json.getAsJsonObject(part);
-        Json.unknownKeys(rule, part, "place".equals(part) ? PLACE_KEYS : "open".equals(part) ? OPEN_KEYS : RULE_KEYS);
+        Json.unknownKeys(rule, part, "place".equals(part) ? PLACE_KEYS : "open".equals(part) ? OPEN_KEYS : "break".equals(part) ? BREAK_KEYS : RULE_KEYS);
         String label = "Zone " + id + " " + part;
         boolean denyAll = rule.has("deny") && rule.get("deny").isJsonPrimitive() && ALL.equalsIgnoreCase(rule.get("deny").getAsString().trim());
         Predicate<T> allow = rule.has("allow") ? listing.of(label + " allow", entries(rule, "allow")) : null;
         Predicate<T> deny = rule.has("deny") && !denyAll ? listing.of(label + " deny", entries(rule, "deny")) : null;
         Predicate<BlockState> on = "place".equals(part) && rule.has("on") ? onBlocks(key, label + " on", entries(rule, "on")) : null;
-        ZoneListDef<T> list = new ZoneListDef<>(allow, deny, denyAll, on, "open".equals(part) && bool(key, rule, part, "close"));
+        boolean entities = ("open".equals(part) || "break".equals(part)) && bool(key, rule, part, "entities");
+        ZoneEntityIds ids = entities ? new ZoneEntityIds(rule.has("allow") ? entityIds(Json.names(rule, "allow")) : null, rule.has("deny") && !denyAll ? entityIds(Json.names(rule, "deny")) : null) : null;
+        ZoneListDef<T> list = new ZoneListDef<>(allow, deny, denyAll, on, "open".equals(part) && bool(key, rule, part, "close"), ids);
         if (list.empty()) {
             ContentLog.LOGGER.error("Zone {} has a {} rule with no allow, deny or on, ignoring it", id, part);
             return null;
         }
         return list;
+    }
+
+    private static List<String> entityIds(List<String> entries) {
+        List<String> ids = new ArrayList<>();
+        for (String entry : entries) {
+            if (entry.startsWith("#")) { continue; }
+            String lowered = entry.toLowerCase(Locale.ROOT);
+            ids.add(lowered.indexOf(':') < 0 ? "minecraft:" + lowered : lowered);
+        }
+        return ids;
     }
 
     private static Predicate<BlockState> onBlocks(ResourceLocation key, String label, List<String> entries) {

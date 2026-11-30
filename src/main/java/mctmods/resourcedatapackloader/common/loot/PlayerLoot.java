@@ -1,8 +1,10 @@
 package mctmods.resourcedatapackloader.common.loot;
 
+import mctmods.resourcedatapackloader.common.pack.loading.ContentRegistry;
 import mctmods.resourcedatapackloader.common.pack.loading.PackManager;
 import mctmods.resourcedatapackloader.common.pack.loading.parsers.ContentParser;
 import mctmods.resourcedatapackloader.common.soulbound.ContentSoulbound;
+import mctmods.resourcedatapackloader.common.util.dimension.WhereRule;
 import mctmods.resourcedatapackloader.common.util.worldgen.PackGeneration;
 import mctmods.resourcedatapackloader.core.config.Config;
 import mctmods.resourcedatapackloader.core.util.ContentLog;
@@ -38,7 +40,8 @@ public final class PlayerLoot {
     private static final String DROP_LOOSE = "dropLoose";
     private static final String ADD = "add";
     private static final String REPLACE = "replace";
-    private static final List<String> LOOT_KEYS = List.of(TABLE, MODE, KEEP_INVENTORY, DROP_LOOSE);
+    private static final String WHERE = "where";
+    private static final List<String> LOOT_KEYS = List.of("requires", TABLE, MODE, KEEP_INVENTORY, DROP_LOOSE, WHERE);
     private static final List<Entry> ENTRIES = new ArrayList<>();
     private static final PackGeneration GENERATION = new PackGeneration();
 
@@ -52,6 +55,7 @@ public final class PlayerLoot {
 
     private static void read(ResourceLocation key, JsonObject json) {
         Json.unknownKeys(json, "the top level", LOOT_KEYS);
+        if (!ContentRegistry.available(json, key)) { return; }
         String table = Json.required(json, TABLE, key, "Player loot {} has no table, ignoring it");
         if (table.isEmpty()) { return; }
         ResourceLocation named = ContentParser.location(table);
@@ -64,7 +68,7 @@ public final class PlayerLoot {
             ContentLog.LOGGER.error("Player loot {} has mode '{}', which is neither '{}' nor '{}', ignoring it", key, mode, ADD, REPLACE);
             return;
         }
-        ENTRIES.add(new Entry(ResourceKey.create(Registries.LOOT_TABLE, named), mode.equals(REPLACE), Json.getBoolean(json, KEEP_INVENTORY, false), Json.getBoolean(json, DROP_LOOSE, false)));
+        ENTRIES.add(new Entry(ResourceKey.create(Registries.LOOT_TABLE, named), mode.equals(REPLACE), Json.getBoolean(json, KEEP_INVENTORY, false), Json.getBoolean(json, DROP_LOOSE, false), WhereRule.parseMember(json, WHERE)));
     }
 
     public static void onDrops(LivingDropsEvent event) {
@@ -76,13 +80,13 @@ public final class PlayerLoot {
         List<Entry> rolling = new ArrayList<>();
         boolean replacing = false;
         for (Entry entry : ENTRIES) {
-            if (keeping && !entry.keepInventory()) { continue; }
+            if (keeping && !entry.keepInventory() || !entry.where().met(level, player.blockPosition())) { continue; }
             rolling.add(entry);
             replacing |= entry.replace();
         }
         if (rolling.isEmpty()) { return; }
         Collection<ItemEntity> drops = event.getDrops();
-        if (replacing) { drops.removeIf(drop -> !ContentSoulbound.marked(level.registryAccess(), drop.getItem())); }
+        if (replacing) { drops.removeIf(drop -> !ContentSoulbound.marked(level.registryAccess(), drop.getItem(), player)); }
         DamageSource source = event.getSource();
         Player killer = killer(event);
         for (Entry entry : rolling) {
@@ -113,5 +117,5 @@ public final class PlayerLoot {
         return event.getSource().getEntity() instanceof Player player ? player : null;
     }
 
-    private record Entry(ResourceKey<LootTable> table, boolean replace, boolean keepInventory, boolean loose) {}
+    private record Entry(ResourceKey<LootTable> table, boolean replace, boolean keepInventory, boolean loose, WhereRule where) {}
 }

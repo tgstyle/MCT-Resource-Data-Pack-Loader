@@ -98,7 +98,7 @@ public final class ContentEntityTypes {
 
     private static boolean pulling() {
         for (EntityVariantDef def : ContentEntities.DEFS.values()) {
-            if (def.stalk().pulls()) { return true; }
+            if (def.throwsHands()) { return true; }
         }
         return false;
     }
@@ -157,8 +157,19 @@ public final class ContentEntityTypes {
 
     private static <T extends Entity> boolean rules(EntityType<T> base, ServerLevelAccessor level, MobSpawnType reason, BlockPos pos, RandomSource random) { return SpawnPlacements.checkSpawnRules(base, level, reason, pos, random); }
 
+    private static String baseAttribute(String base) {
+        return switch (base) {
+            case "minecraft:skeleton", "minecraft:stray", "minecraft:wither_skeleton", "minecraft:skeleton_horse", "minecraft:bogged", "minecraft:zombie_horse", "minecraft:zombie", "minecraft:zombie_villager", "minecraft:zombified_piglin", "minecraft:zoglin", "minecraft:drowned", "minecraft:husk", "minecraft:wither", "minecraft:phantom" -> "undead";
+            case "minecraft:bee", "minecraft:endermite", "minecraft:silverfish", "minecraft:spider", "minecraft:cave_spider" -> "arthropod";
+            case "minecraft:evoker", "minecraft:illusioner", "minecraft:pillager", "minecraft:vindicator" -> "illager";
+            case "minecraft:turtle", "minecraft:axolotl", "minecraft:guardian", "minecraft:elder_guardian", "minecraft:cod", "minecraft:pufferfish", "minecraft:salmon", "minecraft:tropical_fish", "minecraft:dolphin", "minecraft:squid", "minecraft:glow_squid", "minecraft:tadpole" -> "water";
+            default -> "";
+        };
+    }
+
     private static void creatureTags(EntityVariantDef def) {
-        List<String> tags = switch (def.creatureAttribute()) {
+        String attribute = def.creatureAttribute().isEmpty() ? baseAttribute(def.base().toString()) : def.creatureAttribute();
+        List<String> tags = switch (attribute) {
             case "" , "undefined" -> List.of();
             case "undead" -> List.of("minecraft:undead", "minecraft:sensitive_to_smite", "minecraft:ignores_poison_and_regen", "minecraft:inverted_healing_and_harm", "minecraft:wither_friends");
             case "arthropod" -> List.of("minecraft:arthropod", "minecraft:sensitive_to_bane_of_arthropods");

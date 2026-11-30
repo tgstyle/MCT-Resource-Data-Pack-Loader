@@ -547,7 +547,7 @@ public final class CityPlan {
     }
 
     public static int spacing() {
-        int packed = ContentControl.number(ContentControl.VILLAGES, "villageCitySpacing", Integer.MIN_VALUE);
+        int packed = ContentControl.number(ContentControl.VILLAGES, ContentControl.CITY_SPACING, Integer.MIN_VALUE);
         if (packed != Integer.MIN_VALUE) { return packed; }
         int chunks = CityDistricts.villageNumber("structureSpacing");
         if (chunks > 0) { return Math.max(1, (Math.max(9, chunks) * 16 + district() - 1) / district()); }

@@ -19,6 +19,13 @@ public final class SeasonState {
 
     public String name() { return def.order().get(index).getFirst(); }
 
+    public boolean isOneOf(List<String> names) {
+        for (String season : names) {
+            if (season.equalsIgnoreCase(name())) { return true; }
+        }
+        return false;
+    }
+
     public int index() { return index; }
 
     public int count() { return def.order().size(); }

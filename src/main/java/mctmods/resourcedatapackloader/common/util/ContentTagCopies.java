@@ -1,5 +1,6 @@
 package mctmods.resourcedatapackloader.common.util;
 
+import mctmods.resourcedatapackloader.common.pack.loading.ContentRegistry;
 import mctmods.resourcedatapackloader.common.pack.loading.PackManager;
 import mctmods.resourcedatapackloader.common.util.worldgen.PackGeneration;
 import mctmods.resourcedatapackloader.core.util.ContentLog;
@@ -29,7 +30,7 @@ public final class ContentTagCopies {
     private static final String BLOCK = "block";
     private static final String ITEM_TAGS = Registries.tagsDirPath(Registries.ITEM);
     private static final String BLOCK_TAGS = Registries.tagsDirPath(Registries.BLOCK);
-    private static final List<String> COPY_KEYS = List.of("tag", "matches", "from");
+    private static final List<String> COPY_KEYS = List.of("tag", "matches", "from", "requires");
     private static final List<Copy> COPIES = new ArrayList<>();
     private static final PackGeneration GENERATION = new PackGeneration();
 
@@ -98,6 +99,7 @@ public final class ContentTagCopies {
         JsonObject json = Json.object(key, contents, "tag copy file");
         if (json == null) { return; }
         Json.unknownKeys(json, "the top level", COPY_KEYS);
+        if (!ContentRegistry.available(json, key)) { return; }
         String path = key.getPath();
         boolean items = path.startsWith(ITEM + "/");
         if (!items && !path.startsWith(BLOCK + "/")) {

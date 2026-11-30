@@ -1,8 +1,10 @@
 package mctmods.resourcedatapackloader.core.config;
 
 import net.neoforged.neoforge.common.ModConfigSpec;
+import java.util.List;
 
 public final class ConfigContent {
+    private final ModConfigSpec.ConfigValue<List<? extends String>> foldersOff;
     private final ModConfigSpec.BooleanValue load;
     private final ModConfigSpec.BooleanValue vanillaClients;
     private final ModConfigSpec.BooleanValue sounds;
@@ -11,6 +13,7 @@ public final class ConfigContent {
     private final ModConfigSpec.BooleanValue potions;
     private final ModConfigSpec.BooleanValue enchantments;
     private final ModConfigSpec.BooleanValue brewing;
+    private final ModConfigSpec.BooleanValue breeding;
     private final ModConfigSpec.BooleanValue villagers;
     private final ModConfigSpec.BooleanValue entities;
     private final ModConfigSpec.BooleanValue biomes;
@@ -43,6 +46,7 @@ public final class ConfigContent {
         potions = builder.comment("True registers the potion effects and potion types described by potions/*.json and potion_types/*.json in packs; false registers none. Requires a restart [Default=true]").worldRestart().define("potions", true);
         enchantments = builder.comment("True generates the enchantments described by enchantments/*.json in packs as data pack enchantments; false generates none. Requires a restart [Default=true]").worldRestart().define("enchantments", true);
         brewing = builder.comment("True applies brewing/*.json files, which add brewing stand recipes; false applies none [Default=true]").define("brewing", true);
+        breeding = builder.comment("True applies breeding/*.json files, which add foods animals breed on; false ignores them [Default=true]").define("breeding", true);
         villagers = builder.comment("True registers the villager professions described by villagers/*.json and applies the trades in trades/*.json; false registers none. Requires a restart [Default=true]").worldRestart().define("villagers", true);
         entities = builder.comment("True registers the entity variants described by entities/*.json in packs; false registers none. Requires a restart [Default=true]").worldRestart().define("entities", true);
         biomes = builder.comment("True registers the biomes described by biomes/*.json in packs and places them into world generation; false registers none. Requires a restart [Default=true]").worldRestart().define("biomes", true);
@@ -52,6 +56,7 @@ public final class ConfigContent {
         disabled = builder.comment("True applies disabled/*.json files, which take blocks and items out of play: no creative tab, JEI entry, recipe, loot, trade, tag, placing, use or pick-up, and stacks of them are deleted; false applies none [Default=true]").define("disabled", true);
         itemLocks = builder.comment("True applies item_locks/*.json files, which keep items out of the creative tabs, creative search and JEI for each player until that player has earned an advancement; false applies none [Default=true]").define("itemLocks", true);
         weights = builder.comment("True applies weights/*.json files and the weight key of item, block and override files, which give items a carried weight; false applies none [Default=true]").define("weights", true);
+        foldersOff = builder.comment("Pack folders to ignore, one per line, for the folders that have no switch of their own: carries, caveregions, command_guards, commands, dice, diets, dungeons, dungeonthemes, exposures, flower_spreads, gamerules, games, harvests, hearts, hurt_rules, leaf_decay, orders, paired_doors, portalframes, raids, ranks, recipe_locks, schedules, scripts, sleeping, spawn_locks, spawn_swaps, tabs, teams, tree_growth, zones. Files in a listed folder are not read; a name that is not one of these is reported at startup and does nothing. Empty reads every folder [Default={}]").defineListAllowEmpty("foldersOff", List.of(), ConfigCore.BLANK, ConfigCore.IS_TEXT);
         hardness = builder.comment("True applies hardness/*.json files, which give a group of blocks a mining time and blast resistance multiplier, rolled per block position; false applies none [Default=true]").define("hardness", true);
         shovelPaths = builder.comment("True lets a shovel turn blocks marked behavesAs path into a path, and revert a path while sneaking; false, shovels do neither [Default=true]").define("shovelPaths", true);
         shovelPathBecomes = builder.comment("What a shovel turns those blocks into. Empty uses the dirt path").define("shovelPathBecomes", "");
@@ -83,6 +88,8 @@ public final class ConfigContent {
 
     public boolean brewing() { return Config.loaded() ? brewing.get() : ConfigCore.flag("content.brewing", true); }
 
+    public boolean breeding() { return Config.loaded() ? breeding.get() : ConfigCore.flag("content.breeding", true); }
+
     public boolean villagers() { return Config.loaded() ? villagers.get() : ConfigCore.flag("content.villagers", true); }
 
     public boolean entities() { return Config.loaded() ? entities.get() : ConfigCore.flag("content.entities", true); }
@@ -99,6 +106,8 @@ public final class ConfigContent {
 
     public boolean itemLocks() { return Config.loaded() ? itemLocks.get() : ConfigCore.flag("content.itemLocks", true); }
     public boolean weights() { return Config.loaded() ? weights.get() : ConfigCore.flag("content.weights", true); }
+
+    public List<String> foldersOff() { return ConfigCore.strings(foldersOff); }
 
     public boolean hardness() { return Config.loaded() ? hardness.get() : ConfigCore.flag("content.hardness", true); }
 

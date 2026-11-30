@@ -13,6 +13,7 @@ import java.util.Map;
 import java.util.PriorityQueue;
 import javax.annotation.Nonnull;
 import javax.annotation.Nullable;
+import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
@@ -55,6 +56,13 @@ public final class RespawnData extends SavedData {
         if (!refused) {
             refused = true;
             ContentLog.LOGGER.warn("A dimension already holds {} respawning structure instances, so further ones are not recorded and never respawn", MOST_INSTANCES);
+        }
+        return false;
+    }
+
+    public synchronized boolean covers(BlockPos at) {
+        for (RespawnInstance instance : held.values()) {
+            if (instance.area().isInside(at)) { return true; }
         }
         return false;
     }

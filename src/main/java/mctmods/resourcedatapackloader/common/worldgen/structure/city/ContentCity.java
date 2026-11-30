@@ -8,6 +8,8 @@ import mctmods.resourcedatapackloader.common.pack.definitions.worlds.CityMapDef;
 import mctmods.resourcedatapackloader.common.pack.io.GeneratedResources;
 import mctmods.resourcedatapackloader.common.pack.loading.ContentControl;
 import mctmods.resourcedatapackloader.common.pack.loading.PackManager;
+import mctmods.resourcedatapackloader.common.entities.behavior.ContentEntityApply;
+import mctmods.resourcedatapackloader.common.scripts.ScriptEventHandlers;
 import mctmods.resourcedatapackloader.common.trades.ContentVillagers;
 import mctmods.resourcedatapackloader.common.villages.ContentVillages;
 import mctmods.resourcedatapackloader.common.worldgen.placement.ContentWorldgen;
@@ -42,6 +44,7 @@ import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.npc.Villager;
 import net.minecraft.world.entity.MobSpawnType;
 import net.minecraft.world.level.WorldGenLevel;
 import net.minecraft.world.level.block.BaseRailBlock;
@@ -465,15 +468,7 @@ public final class ContentCity {
 
     public static void missingDecor(String named) { ContentLog.LOGGER.errorOnce(MISSING, "decor|" + named, "villageDecor names '{}', which no pack registers as worldgen, so nothing is scattered for it", named); }
 
-    private static String layoutNamed() { return ContentControl.text(ContentControl.VILLAGES, "villageLayout", Config.worldgen.villageLayout()).trim(); }
-
-    @Nullable public static CityMapDef layout() {
-        String named = layoutNamed();
-        if (named.isEmpty()) { return null; }
-        CityMapDef def = ContentCityMaps.byName(named);
-        if (def == null) { ContentLog.LOGGER.errorOnce(MISSING, "layout|" + named, "villageLayout names city map '{}', which no pack provides, so districts are planned as usual", named); }
-        return def;
-    }
+    @Nullable public static CityMapDef layout() { return ContentCityMaps.layout(); }
 
     public static void begin() {
         ContentCityBlocks.forget();
@@ -507,6 +502,11 @@ public final class ContentCity {
         Summary.info("city", "Laying city streets: one district of " + CityPlan.district() + " blocks in every " + spacing + " square, paved with " + paving());
     }
 
+    public static void placed(WorldGenLevel level, VillageDef def, BoundingBox held, BoundingBox box) {
+        if (!box.isInside(new BlockPos(held.minX(), box.minY(), held.minZ()))) { return; }
+        ScriptEventHandlers.structurePlaced(level.getLevel(), def.key().toString(), new BlockPos(held.minX(), held.minY(), held.minZ()));
+    }
+
     public static void residents(WorldGenLevel level, VillageDef def, BoundingBox box, IntFunction<BlockPos> spot) {
         if (def.villagers() <= 0) { return; }
         EntityType<?> kind = EntityType.VILLAGER;
@@ -520,7 +520,8 @@ public final class ContentCity {
         }
         int districtX = CityPlan.districtOf(box.minX(), true);
         int districtZ = CityPlan.districtOf(box.minZ(), false);
-        boolean infested = vanilla && Math.floorMod(Hashes.mix(level.getSeed() ^ INFESTED_SALT, districtX, 0, districtZ), INFESTED_ODDS) == 0;
+        boolean trained = !def.profession().isEmpty() || def.career() > 0;
+        boolean infested = vanilla && !trained && Math.floorMod(Hashes.mix(level.getSeed() ^ INFESTED_SALT, districtX, 0, districtZ), INFESTED_ODDS) == 0;
         for (int index = 0; index < def.villagers(); index++) {
             BlockPos at = spot.apply(index);
             if (!box.isInside(at)) { continue; }
@@ -528,7 +529,8 @@ public final class ContentCity {
             if (made == null) { return; }
             made.moveTo(at.getX() + 0.5D, at.getY(), at.getZ() + 0.5D, 0.0F, 0.0F);
             if (made instanceof Mob mob) { EventHooks.finalizeMobSpawn(mob, level, level.getCurrentDifficultyAt(at), MobSpawnType.STRUCTURE, null); }
-            if (vanilla) { ContentVillagers.professed(made, level.getRandom()); }
+            if (trained && made instanceof Villager villager) { ContentEntityApply.profession(villager, def.profession(), def.career(), "Village plot " + def.key()); }
+            else if (vanilla) { ContentVillagers.professed(made, level.getRandom()); }
             if (infested && made instanceof Mob mob) { mob.setPersistenceRequired(); }
             level.addFreshEntity(made);
         }
