@@ -3,6 +3,7 @@ package mctmods.resourcedatapackloader.common.environment;
 import mctmods.resourcedatapackloader.common.blocks.shield.ShieldIndexes;
 import mctmods.resourcedatapackloader.common.dimension.ContentDimensions;
 import mctmods.resourcedatapackloader.common.dimension.ContentEnvironments;
+import mctmods.resourcedatapackloader.common.pack.definitions.sky.RuleSwitchDef;
 import mctmods.resourcedatapackloader.common.pack.definitions.worlds.DimensionDef;
 import mctmods.resourcedatapackloader.common.pack.definitions.worlds.DimensionTraitsDef;
 import mctmods.resourcedatapackloader.common.pack.loading.ContentControl;
@@ -47,6 +48,14 @@ public final class ContentWeather {
         float chill = ContentEnvironments.snow(level, pos).chill();
         return chill > 0.0F && biome.getTemperature(pos, level.getSeaLevel()) - chill < 0.15F ? Biome.Precipitation.SNOW : found;
     }
+
+    public static Biome.Precipitation rained(Level level, BlockPos pos, Biome.Precipitation found) {
+        int rain = ContentEnvironments.rain(level, pos);
+        if (rain == RuleSwitchDef.ALWAYS_RAINS) { return Biome.Precipitation.RAIN; }
+        return rain == RuleSwitchDef.NEVER_RAINS && found == Biome.Precipitation.RAIN ? Biome.Precipitation.NONE : found;
+    }
+
+    public static Biome.Precipitation falls(Level level, BlockPos pos, Biome biome, Biome.Precipitation found) { return rained(level, pos, chilled(level, pos, biome, found)); }
 
     @Nullable public static Level level(@Nullable LevelReader world) { return world instanceof Level own ? own : world instanceof WorldGenLevel region ? region.getLevel() : null; }
 

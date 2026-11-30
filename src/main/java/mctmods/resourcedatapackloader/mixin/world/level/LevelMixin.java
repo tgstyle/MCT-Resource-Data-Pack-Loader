@@ -9,6 +9,8 @@ import mctmods.resourcedatapackloader.common.pregen.ContentPregen;
 import mctmods.resourcedatapackloader.common.rules.ContentRuleSwitch;
 
 import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
+import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
+import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import javax.annotation.Nonnull;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.Difficulty;
@@ -38,8 +40,10 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
     @ModifyExpressionValue(method = "isRainingAt(Lnet/minecraft/core/BlockPos;)Z", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/level/Level;precipitationAt(Lnet/minecraft/core/BlockPos;)Lnet/minecraft/world/level/biome/Biome$Precipitation;")) private Biome.Precipitation rdpl$rainWhereSnowIsOff(Biome.Precipitation found, BlockPos pos) {
         Level level = (Level) (Object) this;
         Biome biome = level.getBiome(pos).value();
-        return ContentWeather.fallsAs(level, biome, ContentWeather.chilled(level, pos, biome, found));
+        return found == Biome.Precipitation.NONE ? found : ContentWeather.rained(level, pos, ContentWeather.fallsAs(level, biome, ContentWeather.chilled(level, pos, biome, found)));
     }
+
+    @WrapOperation(method = "precipitationAt(Lnet/minecraft/core/BlockPos;)Lnet/minecraft/world/level/biome/Biome$Precipitation;", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/level/biome/Biome;getPrecipitationAt(Lnet/minecraft/core/BlockPos;I)Lnet/minecraft/world/level/biome/Biome$Precipitation;")) private Biome.Precipitation rdpl$rainWhereRuled(Biome biome, BlockPos pos, int seaLevel, Operation<Biome.Precipitation> original) { return ContentWeather.rained((Level) (Object) this, pos, original.call(biome, pos, seaLevel)); }
 
     @Inject(method = "canHaveWeather()Z", at = @At("HEAD"), cancellable = true) private void rdpl$cycleHasWeather(CallbackInfoReturnable<Boolean> cir) {
         DimensionTraitsDef traits = ContentWeather.traits((Level) (Object) this);

@@ -81,6 +81,6 @@ public final class RainSplash {
     private static Biome.Precipitation precipitation(ClientLevel level, BlockPos pos) {
         if (!level.getChunkSource().hasChunk(SectionPos.blockToSectionCoord(pos.getX()), SectionPos.blockToSectionCoord(pos.getZ()))) { return Biome.Precipitation.NONE; }
         Biome biome = level.getBiome(pos).value();
-        return ContentWeather.chilled(level, pos, biome, biome.getPrecipitationAt(pos, level.getSeaLevel()));
+        return ContentWeather.falls(level, pos, biome, biome.getPrecipitationAt(pos, level.getSeaLevel()));
     }
 }
