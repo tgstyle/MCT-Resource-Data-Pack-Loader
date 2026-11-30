@@ -294,6 +294,26 @@ final class ConvertDefinitions {
         }
     }
 
+    static void names(JsonObject json, Ported pack) {
+        for (String key : List.of("names", "untag")) {
+            if (!GsonHelper.isArrayNode(json, key)) { continue; }
+            JsonArray out = new JsonArray();
+            for (JsonElement element : json.getAsJsonArray(key)) {
+                if (element.isJsonPrimitive() && element.getAsJsonPrimitive().isString()) { listed(element.getAsString(), pack).forEach(out::add); }
+                else { out.add(element); }
+            }
+            json.add(key, out);
+        }
+    }
+
+    private static List<String> listed(String text, Ported pack) {
+        String trimmed = text.trim();
+        String[] parts = trimmed.split(":", -1);
+        if (trimmed.isEmpty() || trimmed.startsWith("#") || "*".equals(trimmed) || trimmed.endsWith("*") && parts.length == 2) { return List.of(text); }
+        List<String> mapped = Convert.itemNames(trimmed, pack);
+        return mapped.isEmpty() ? List.of(text) : mapped;
+    }
+
     static void orderTags(JsonObject json, Ported pack) {
         if (!GsonHelper.isArrayNode(json, "orders")) { return; }
         for (JsonElement element : json.getAsJsonArray("orders")) {

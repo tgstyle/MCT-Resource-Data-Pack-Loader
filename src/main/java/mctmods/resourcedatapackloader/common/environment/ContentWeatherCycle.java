@@ -69,11 +69,11 @@ public final class ContentWeatherCycle {
         stepThunder(level, kind == RuleSwitchDef.THUNDER ? THUNDER_STEP : -THUNDER_STEP, 1.0F);
     }
 
-    public static void hurry(ServerLevel level, ServerLevelData data, int steps) {
-        if (steps == 1 || level.dimension() != Level.OVERWORLD || !data.getGameRules().getBoolean(GameRules.RULE_WEATHER_CYCLE)) { return; }
+    public static void hurry(ServerLevel level, ServerLevelData data, int steps, int calm) {
+        if (steps == 1 && calm == 1 || level.dimension() != Level.OVERWORLD || !data.getGameRules().getBoolean(GameRules.RULE_WEATHER_CYCLE)) { return; }
         data.setClearWeatherTime(hasten(data.getClearWeatherTime(), steps));
         data.setRainTime(hasten(data.getRainTime(), steps));
-        data.setThunderTime(hasten(data.getThunderTime(), steps));
+        data.setThunderTime(hasten(data.getThunderTime(), data.isThundering() ? steps : calm));
     }
 
     private static int hasten(int time, int steps) {
@@ -81,7 +81,7 @@ public final class ContentWeatherCycle {
         return steps == 0 ? time + 1 : Math.max(1, time - (steps - 1));
     }
 
-    public void tick(Level level, DimensionTraitsDef.Cycle cycle, int steps) {
+    public void tick(Level level, DimensionTraitsDef.Cycle cycle, int steps, int calm) {
         if (level.isClientSide()) { return; }
         RandomSource random = level.random;
         if (!started) {
@@ -93,7 +93,7 @@ public final class ContentWeatherCycle {
             left = raining ? Mth.randomBetweenInclusive(random, cycle.rainMin(), cycle.rainMax()) : Mth.randomBetweenInclusive(random, cycle.clearMin(), cycle.clearMax());
         }
         if (cycle.thunderMax() <= 0) { thundering = false; }
-        else if ((thunderLeft -= steps) <= 0) {
+        else if ((thunderLeft -= thundering ? steps : calm) <= 0) {
             thundering = !thundering;
             thunderLeft = thundering ? Mth.randomBetweenInclusive(random, cycle.thunderMin(), cycle.thunderMax()) : Mth.randomBetweenInclusive(random, cycle.calmMin(), cycle.calmMax());
         }

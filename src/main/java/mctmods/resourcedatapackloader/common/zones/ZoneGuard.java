@@ -1,5 +1,8 @@
 package mctmods.resourcedatapackloader.common.zones;
 
+import mctmods.resourcedatapackloader.common.blocks.portal.ContentPortwayBlock;
+import mctmods.resourcedatapackloader.common.entities.ContentEntities;
+import mctmods.resourcedatapackloader.common.entities.EntityStorage;
 import mctmods.resourcedatapackloader.common.ownership.claims.ClaimProtection;
 import mctmods.resourcedatapackloader.common.pack.definitions.zones.ZoneDef;
 import mctmods.resourcedatapackloader.common.pack.definitions.zones.ZoneListDef;
@@ -11,14 +14,20 @@ import java.util.function.Function;
 import java.util.function.Predicate;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.Container;
 import net.minecraft.world.MenuProvider;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraftforge.common.capabilities.ForgeCapabilities;
+import net.minecraftforge.event.entity.player.AttackEntityEvent;
 import net.minecraftforge.event.entity.player.PlayerInteractEvent;
 import net.minecraftforge.event.level.BlockEvent;
+import net.minecraftforge.registries.ForgeRegistries;
 
 public final class ZoneGuard {
     private static final int TELL_EVERY = 40;
@@ -75,6 +84,30 @@ public final class ZoneGuard {
         }
     }
 
+    public static void onInteractEntity(PlayerInteractEvent.EntityInteract event) {
+        if (refusesOpening(event.getEntity(), event.getTarget())) { event.setCanceled(true); }
+    }
+
+    public static void onAttackEntity(AttackEntityEvent event) {
+        Player player = event.getEntity();
+        ResourceLocation id = ZoneRules.none(player.level()) ? null : ForgeRegistries.ENTITY_TYPES.getKey(event.getTarget().getType());
+        if (id == null) { return; }
+        ZoneDef zone = refusing(player, event.getTarget().blockPosition(), ZoneDef::breaks, list -> list.refusesEntity(id));
+        if (zone != null) {
+            event.setCanceled(true);
+            tell(player, zone);
+        }
+    }
+
+    public static boolean refusesOpening(Player player, Entity target) {
+        if (ZoneRules.none(player.level()) || holdsNothing(target)) { return false; }
+        ResourceLocation id = ForgeRegistries.ENTITY_TYPES.getKey(target.getType());
+        ZoneDef zone = id == null ? null : refusing(player, target.blockPosition(), ZoneDef::opens, list -> list.refusesEntity(id));
+        if (zone == null) { return false; }
+        tell(player, zone);
+        return true;
+    }
+
     static void tell(Player player, ZoneDef zone) {
         if (!(player instanceof ServerPlayer target)) { return; }
         long now = target.level().getGameTime();
@@ -97,5 +130,10 @@ public final class ZoneGuard {
         return false;
     }
 
-    static boolean holdsNothing(Level level, BlockPos pos, BlockState state) { return state.getMenuProvider(level, pos) == null && !(level.getBlockEntity(pos) instanceof MenuProvider); }
+    private static boolean holdsNothing(Entity entity) { return EntityStorage.of(entity) == null && ContentEntities.rocket(entity) == null && !(entity instanceof Container) && !entity.getCapability(ForgeCapabilities.ITEM_HANDLER).isPresent(); }
+
+    static boolean holdsNothing(Level level, BlockPos pos, BlockState state) {
+        if (state.getBlock() instanceof ContentPortwayBlock) { return false; }
+        return state.getMenuProvider(level, pos) == null && !(level.getBlockEntity(pos) instanceof MenuProvider);
+    }
 }

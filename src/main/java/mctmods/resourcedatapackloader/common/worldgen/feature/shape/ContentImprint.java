@@ -7,6 +7,7 @@ import mctmods.resourcedatapackloader.common.pack.definitions.games.PickDef;
 import mctmods.resourcedatapackloader.common.respawn.RespawnInstance;
 import mctmods.resourcedatapackloader.common.respawn.RespawnRecorder;
 import mctmods.resourcedatapackloader.common.util.loot.StructureLoot;
+import mctmods.resourcedatapackloader.common.util.world.TemplateFilters;
 import mctmods.resourcedatapackloader.common.worldgen.feature.IContentShape;
 import mctmods.resourcedatapackloader.common.worldgen.placement.ContentPlacer;
 import mctmods.resourcedatapackloader.common.worldgen.structure.ContentImprintProcessor;
@@ -55,6 +56,16 @@ public final class ContentImprint implements IContentShape {
     public static int backX(Rotation rotation, Vec3i span) { return rotation == Rotation.CLOCKWISE_90 || rotation == Rotation.CLOCKWISE_180 ? span.getX() - 1 : 0; }
 
     public static int backZ(Rotation rotation, Vec3i span) { return rotation == Rotation.CLOCKWISE_180 || rotation == Rotation.COUNTERCLOCKWISE_90 ? span.getZ() - 1 : 0; }
+
+    public enum Mobs { PLACE, SKIP, ONLY }
+
+    public static StructurePlaceSettings withMobs(StructurePlaceSettings settings, Mobs mobs) {
+        settings.setIgnoreEntities(mobs == Mobs.SKIP);
+        if (mobs == Mobs.ONLY) { settings.addProcessor(TemplateFilters.none()); }
+        return settings;
+    }
+
+    public static boolean place(WorldGenLevel level, StructureTemplate template, BlockPos at, StructurePlaceSettings settings, RandomSource random, Mobs mobs) { return template.placeInWorld(level, at, at, withMobs(settings, mobs), random, Block.UPDATE_CLIENTS); }
 
     public boolean pinned() { return shape.pinnedAt() != null; }
 

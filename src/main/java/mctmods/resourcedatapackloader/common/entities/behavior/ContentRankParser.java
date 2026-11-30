@@ -1,23 +1,28 @@
 package mctmods.resourcedatapackloader.common.entities.behavior;
 
 import mctmods.resourcedatapackloader.common.cards.CardPlace;
+import mctmods.resourcedatapackloader.common.pack.definitions.entities.RankBehaviorDef;
 import mctmods.resourcedatapackloader.common.pack.definitions.entities.RankDef;
 import mctmods.resourcedatapackloader.common.pack.definitions.entities.RankRandomDef;
 import mctmods.resourcedatapackloader.common.pack.definitions.entities.RankScalingDef;
+import mctmods.resourcedatapackloader.common.pack.definitions.entities.SpawnGateDef;
 import mctmods.resourcedatapackloader.core.util.ContentLog;
 import mctmods.resourcedatapackloader.core.util.json.Json;
 
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
-import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.stream.Stream;
 import javax.annotation.Nullable;
 import net.minecraft.resources.ResourceLocation;
 
 final class ContentRankParser {
-    private static final List<String> KEYS = List.of("entities", "weight", "name", "health", "damage", "effects", "loot", "dimensions", "equipment", "dropChance", "picksUpLoot", "digs", "digItem", "breaksDoors", "random", "steals", "scaling");
-    private static final List<String> RANDOM_KEYS = List.of("armor", "armorPiece", "weapon", "offhand", "enchant", "exclude");
+    private static final List<String> KEYS = Stream.concat(Stream.of("entities", "weight", "name", "health", "damage", "effects", "loot", "dimensions", "equipment", "dropChance", "picksUpLoot", "digs", "digItem", "breaksDoors", "random", "steals", "scaling", "gate", "speed", "attributes", "except", "layer"), ContentRankBehaviorParser.KEYS.stream()).toList();
+    private static final List<String> ATTRIBUTE_KEYS = List.of("armor", "followRange", "knockbackResistance", "speed");
+    private static final List<String> RANDOM_KEYS = List.of("armor", "armorPiece", "weapon", "offhand", "enchant", "enchantLevel", "treasure", "exclude");
+    private static final String MULTIPLIER = "a multiplier of 0 or more";
     private static final List<String> SCALING_KEYS = List.of("difficulty", "daysPerStep", "distancePerStep", "health", "damage", "armor", "weapon", "enchant");
     private static final String FRACTION = "a number from 0 to 1";
     private static final String STEP = "a number of 0 or more";
@@ -35,6 +40,21 @@ final class ContentRankParser {
                 return null;
             }
             entities = listed;
+        }
+        List<String> except = List.of();
+        if (json.has("except")) {
+            List<String> listed = MobStats.entities(owner, "except", json.get("except"));
+            if (listed == null || listed.size() != json.get("except").getAsJsonArray().size()) {
+                ContentLog.LOGGER.error("{} gives except entries that are not all entity ids and kinds, ignoring the rank", owner);
+                return null;
+            }
+            except = listed;
+        }
+        Boolean layer = flag(owner, json, "layer");
+        if (layer == null) { return null; }
+        if (layer && json.has("weight")) {
+            ContentLog.LOGGER.error("{} is a layer and gives a weight, which a layer does not use, ignoring the rank", owner);
+            return null;
         }
         Float weight = number(owner, json, "weight", 1.0F, 1.0F, Float.POSITIVE_INFINITY, true, "a whole number of 1 or more");
         Float health = number(owner, json, "health", 1.0F, Float.MIN_VALUE, Float.POSITIVE_INFINITY, false, "a number above 0");
@@ -61,10 +81,35 @@ final class ContentRankParser {
         }
         RankRandomDef random = random(owner, json);
         RankScalingDef scaling = json.has("scaling") ? scaling(owner, json) : null;
-        if (random == null || json.has("scaling") && scaling == null) { return null; }
-        List<String> dimensions = new ArrayList<>();
-        for (String named : Json.strings(json, "dimensions")) { dimensions.add(CardPlace.dimensionId(named)); }
-        return new RankDef(key, entities, weight.intValue(), label, health, damage, Map.copyOf(effects), loot, List.copyOf(dimensions), Map.copyOf(ContentEntityParser.equipment(key, json)), dropChance, picksUpLoot, digs, digItem, breaksDoors, steals, random, scaling);
+        RankBehaviorDef behavior = ContentRankBehaviorParser.parse(owner, json);
+        if (random == null || json.has("scaling") && scaling == null || behavior == null) { return null; }
+        SpawnGateDef gate = SpawnGateDef.NONE;
+        if (json.has("gate")) {
+            JsonObject section = section(owner, json, "gate");
+            if (section == null || stray(owner, section, SpawnGateDef.KEYS)) { return null; }
+            gate = SpawnGateDef.read(key, section, "Rank", true);
+        }
+        Map<String, Float> attributes = attributes(owner, json);
+        if (attributes == null) { return null; }
+        List<String> dimensions = CardPlace.dimensionIds(Json.strings(json, "dimensions"));
+        return new RankDef(key, entities, weight.intValue(), label, health, damage, Map.copyOf(effects), loot, List.copyOf(dimensions), Map.copyOf(ContentEntityParser.equipment(key, json)), dropChance, picksUpLoot, digs, digItem, breaksDoors, steals, random, scaling, gate, Map.copyOf(attributes), List.copyOf(except), layer, behavior);
+    }
+
+    @Nullable private static Map<String, Float> attributes(String owner, JsonObject json) {
+        Map<String, Float> found = new LinkedHashMap<>();
+        Float speed = number(owner, json, "speed", 1.0F, 0.0F, Float.POSITIVE_INFINITY, false, MULTIPLIER);
+        if (speed == null) { return null; }
+        if (json.has("attributes")) {
+            JsonObject section = section(owner, json, "attributes");
+            if (section == null || stray(owner, section, ATTRIBUTE_KEYS)) { return null; }
+            for (String name : ATTRIBUTE_KEYS) {
+                Float value = number(owner, section, name, 1.0F, 0.0F, Float.POSITIVE_INFINITY, false, MULTIPLIER);
+                if (value == null) { return null; }
+                if (value != 1.0F) { found.put(name, value); }
+            }
+        }
+        if (speed != 1.0F) { found.merge("speed", speed, (own, top) -> own * top); }
+        return found;
     }
 
     @Nullable private static RankRandomDef random(String owner, JsonObject json) {
@@ -80,8 +125,32 @@ final class ContentRankParser {
             ContentLog.LOGGER.error("{} gives exclude as {}, which is not a list of item ids or mod ids, ignoring the rank", owner, random.get("exclude"));
             return null;
         }
-        if (armor == null || armorPiece == null || weapon == null || offhand == null || enchant == null) { return null; }
-        return new RankRandomDef(armor, armorPiece, weapon, offhand, enchant, List.copyOf(Json.strings(random, "exclude")));
+        int[] levels = levels(owner, random);
+        Boolean treasure = random.has("treasure") ? flag(owner, random, "treasure") : Boolean.TRUE;
+        if (armor == null || armorPiece == null || weapon == null || offhand == null || enchant == null || levels == null || treasure == null) { return null; }
+        return new RankRandomDef(armor, armorPiece, weapon, offhand, enchant, levels[0], levels[1], treasure, List.copyOf(Json.strings(random, "exclude")));
+    }
+
+    @Nullable private static int[] levels(String owner, JsonObject random) {
+        if (!random.has("enchantLevel")) { return new int[] { 5, 29 }; }
+        JsonElement value = random.get("enchantLevel");
+        if (value.isJsonArray() && value.getAsJsonArray().size() == 2) {
+            Float low = level(value.getAsJsonArray().get(0));
+            Float high = level(value.getAsJsonArray().get(1));
+            if (low != null && high != null && low <= high) { return new int[] { low.intValue(), high.intValue() }; }
+        }
+        else {
+            Float single = level(value);
+            if (single != null) { return new int[] { single.intValue(), single.intValue() }; }
+        }
+        ContentLog.LOGGER.error("{} gives enchantLevel as {}, which is not a whole number from 1 to 100 or a list of two such numbers, smaller first, ignoring the rank", owner, value);
+        return null;
+    }
+
+    @Nullable private static Float level(JsonElement value) {
+        if (!value.isJsonPrimitive() || !value.getAsJsonPrimitive().isNumber()) { return null; }
+        float number = value.getAsFloat();
+        return number >= 1.0F && number <= 100.0F && number == Math.floor(number) ? number : null;
     }
 
     @Nullable private static RankScalingDef scaling(String owner, JsonObject json) {
@@ -124,7 +193,7 @@ final class ContentRankParser {
         return null;
     }
 
-    @Nullable private static Boolean flag(String owner, JsonObject json, String key) {
+    @Nullable static Boolean flag(String owner, JsonObject json, String key) {
         if (!json.has(key)) { return false; }
         JsonElement value = json.get(key);
         if (value.isJsonPrimitive() && value.getAsJsonPrimitive().isBoolean()) { return value.getAsBoolean(); }
@@ -132,7 +201,7 @@ final class ContentRankParser {
         return null;
     }
 
-    @Nullable private static Float number(String owner, JsonObject json, String key, float fallback, float low, float high, boolean whole, String need) {
+    @Nullable static Float number(String owner, JsonObject json, String key, float fallback, float low, float high, boolean whole, String need) {
         if (!json.has(key)) { return fallback; }
         JsonElement value = json.get(key);
         if (value.isJsonPrimitive() && value.getAsJsonPrimitive().isNumber()) {

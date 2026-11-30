@@ -6,7 +6,6 @@ import net.minecraft.core.Direction;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.world.entity.projectile.FireworkRocketEntity;
-import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.Level;
@@ -17,8 +16,18 @@ public final class FireworkRockets {
 
     private FireworkRockets() {}
 
-    public static ItemStack stack(Item source, FireworkDef def) {
+    public static ItemStack stack(ItemStack source, FireworkDef def) {
         ItemStack stack = new ItemStack(Items.FIREWORK_ROCKET);
+        CompoundTag crafted = source.getTagElement("Fireworks");
+        CompoundTag fireworks = crafted == null ? fireworksTag(def) : crafted.copy();
+        CompoundTag root = new CompoundTag();
+        root.put("Fireworks", fireworks);
+        root.putString(TAG_SOURCE, String.valueOf(ForgeRegistries.ITEMS.getKey(source.getItem())));
+        stack.setTag(root);
+        return stack;
+    }
+
+    private static CompoundTag fireworksTag(FireworkDef def) {
         CompoundTag fireworks = new CompoundTag();
         ListTag explosions = new ListTag();
         for (FireworkDef.Explosion explosion : def.explosions()) {
@@ -28,11 +37,7 @@ public final class FireworkRockets {
             fireworks.put("Explosions", explosions);
         }
         fireworks.putByte("Flight", (byte) def.flight());
-        CompoundTag root = new CompoundTag();
-        root.put("Fireworks", fireworks);
-        root.putString(TAG_SOURCE, String.valueOf(ForgeRegistries.ITEMS.getKey(source)));
-        stack.setTag(root);
-        return stack;
+        return fireworks;
     }
 
     public static FireworkRocketEntity spawn(Level level, double x, double y, double z, ItemStack stack, boolean now) {
@@ -79,7 +84,7 @@ public final class FireworkRockets {
         return tag;
     }
 
-    private static int shapeType(String shape) {
+    public static int shapeType(String shape) {
         return switch (shape) {
             case FireworkDef.SHAPE_LARGE_BALL -> 1;
             case FireworkDef.SHAPE_STAR -> 2;

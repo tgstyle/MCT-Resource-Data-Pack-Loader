@@ -213,6 +213,7 @@ public final class TalkScreen extends Screen {
     }
 
     @Override public void tick() {
+        if (newest().npc() < 0) { return; }
         Minecraft mc = Minecraft.getInstance();
         Entity speaker = mc.level == null ? null : mc.level.getEntity(newest().npc());
         if (speaker == null || !speaker.isAlive() || mc.player == null || speaker.distanceTo(mc.player) > REACH) {

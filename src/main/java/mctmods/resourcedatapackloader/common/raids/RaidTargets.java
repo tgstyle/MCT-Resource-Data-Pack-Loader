@@ -24,6 +24,11 @@ public final class RaidTargets {
     private RaidTargets() {}
 
     @Nullable public static RaidTarget resolve(ServerLevel level, ServerPlayer player, RaidDef def) {
+        if (def.when() != null && def.when().fails(player)) { return null; }
+        return commanded(level, player, def);
+    }
+
+    @Nullable public static RaidTarget commanded(ServerLevel level, ServerPlayer player, RaidDef def) {
         for (RaidTarget.Kind kind : def.target()) {
             RaidTarget found = resolve(level, player, def, kind);
             if (found != null) { return found; }

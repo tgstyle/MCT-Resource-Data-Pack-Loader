@@ -13,6 +13,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.function.Predicate;
 import javax.annotation.Nonnull;
 
 public final class ContentPortwayTeam extends SavedData {
@@ -80,6 +81,21 @@ public final class ContentPortwayTeam extends SavedData {
         for (List<PortwayStop> stops : data.teams.values()) { changed |= stops.removeIf(stop -> lost.contains(stop.key())); }
         data.teams.values().removeIf(List::isEmpty);
         if (changed) { data.setDirty(); }
+    }
+
+    public static List<PortwayStop> forget(MinecraftServer server, String team, Predicate<PortwayStop> which) {
+        ContentPortwayTeam data = get(server);
+        List<PortwayStop> stops = data.teams.get(team);
+        List<PortwayStop> removed = new ArrayList<>();
+        if (stops == null) { return removed; }
+        for (PortwayStop stop : stops) {
+            if (which.test(stop)) { removed.add(stop); }
+        }
+        if (stops.removeAll(removed)) {
+            if (stops.isEmpty()) { data.teams.remove(team); }
+            data.setDirty();
+        }
+        return removed;
     }
 
     @Override @Nonnull public CompoundTag save(@Nonnull CompoundTag compound) {

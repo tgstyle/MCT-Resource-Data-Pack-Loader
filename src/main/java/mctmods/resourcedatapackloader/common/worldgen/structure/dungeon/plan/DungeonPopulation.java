@@ -219,6 +219,7 @@ public final class DungeonPopulation {
             if (!group.name().equals(spec) || depth < group.minDepth() || depth > group.maxDepth()) { continue; }
             if (!group.kinds().isEmpty() && !group.kinds().contains(roomKind) || group.tier() != null && !group.tier().equals(TIERS.get(tier))) { continue; }
             if (usable(group.mobs()).isEmpty()) { continue; }
+            if (group.chance() < DungeonThemeDef.SpawnGroup.ALWAYS && random.nextInt(DungeonThemeDef.SpawnGroup.ALWAYS) >= group.chance()) { continue; }
             groups.add(group);
         }
         SpawnGroup chosen = groups.isEmpty() ? null : WeightedPicks.raw(groups, SpawnGroup::weight, random, null);

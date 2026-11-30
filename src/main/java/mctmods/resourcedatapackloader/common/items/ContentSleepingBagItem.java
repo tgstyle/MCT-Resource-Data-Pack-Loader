@@ -20,7 +20,7 @@ public final class ContentSleepingBagItem extends Item {
     @Override @Nonnull public InteractionResult useOn(@Nonnull UseOnContext context) {
         if (context.getLevel().isClientSide() || !(context.getPlayer() instanceof ServerPlayer player)) { return InteractionResult.PASS; }
         InteractionResult result = ContentSleepingBags.use(player, context.getClickedPos(), context.getClickedFace());
-        if (result.consumesAction()) { ContentItemRuns.finish(context.getLevel(), player, context.getHand(), this, def); }
+        if (result.consumesAction()) { ContentItemRuns.finish(context.getLevel(), player, context.getHand(), this, def, context.getClickedPos(), context.getClickedFace()); }
         return result;
     }
 }

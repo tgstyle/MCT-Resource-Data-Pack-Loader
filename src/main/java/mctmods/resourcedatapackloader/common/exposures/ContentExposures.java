@@ -7,11 +7,12 @@ import mctmods.resourcedatapackloader.common.pack.definitions.entities.ExposureL
 import mctmods.resourcedatapackloader.common.pack.io.GeneratedResources;
 import mctmods.resourcedatapackloader.common.pack.loading.ContentRegistry;
 import mctmods.resourcedatapackloader.common.pack.loading.PackManager;
-import mctmods.resourcedatapackloader.common.scoring.ContentTeams;
 import mctmods.resourcedatapackloader.common.util.ContentEffects;
+import mctmods.resourcedatapackloader.common.util.ItemMatch;
 import mctmods.resourcedatapackloader.common.util.dimension.ExposurePlaces;
 import mctmods.resourcedatapackloader.common.util.entity.DamageSources;
 import mctmods.resourcedatapackloader.common.util.dimension.ExposureSpread;
+import mctmods.resourcedatapackloader.core.integration.curios.ContentCurios;
 import mctmods.resourcedatapackloader.core.util.ContentLog;
 import mctmods.resourcedatapackloader.core.util.Summary;
 import mctmods.resourcedatapackloader.core.util.concurrent.Registered;
@@ -19,11 +20,9 @@ import mctmods.resourcedatapackloader.core.util.concurrent.Registered;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
 import java.util.ArrayList;
-import java.util.Collections;
 import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.Set;
 import javax.annotation.Nonnull;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
@@ -42,27 +41,31 @@ import net.minecraft.world.effect.MobEffect;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.chunk.LevelChunk;
-import net.minecraft.world.scores.PlayerTeam;
 import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.event.entity.living.LivingEvent;
+import net.minecraftforge.event.server.ServerStartedEvent;
 import net.minecraftforge.registries.ForgeRegistries;
-import net.minecraftforge.registries.IForgeRegistry;
 
 public final class ContentExposures {
     private static final String[] BYPASSES = { "bypasses_armor", "bypasses_effects", "bypasses_enchantments" };
     private static final String TIMER = "RDPLExposure";
     private static final Map<ExposureDef, Map<Block, Integer>> BLOCK_LEVELS = new IdentityHashMap<>();
-    private static final Map<ExposureDef, Map<Item, Integer>> ITEM_LEVELS = new IdentityHashMap<>();
-    private static final Map<ExposureDef, Set<Item>> IMMUNE_ITEMS = new IdentityHashMap<>();
+    private static final Map<ExposureDef, Map<ItemMatch, Integer>> ITEM_LEVELS = new IdentityHashMap<>();
     private static final Map<ExposureDef, List<MobEffect>> MARKERS = new IdentityHashMap<>();
     private static final Map<PotionEffectDef, MobEffect> EXTRAS = new IdentityHashMap<>();
-    private static final Map<ExposureDef, MobEffect> IMMUNITIES = new IdentityHashMap<>();
 
     private ContentExposures() {}
+
+    public static void reload() {
+        ContentRegistry.reloadExposures();
+        BLOCK_LEVELS.clear();
+        ITEM_LEVELS.clear();
+        MARKERS.clear();
+        EXTRAS.clear();
+    }
 
     public static boolean enabled() { return !ContentRegistry.exposures().isEmpty(); }
 
@@ -76,6 +79,10 @@ public final class ContentExposures {
     public static void onPlayerTick(TickEvent.PlayerTickEvent event) {
         if (event.phase != TickEvent.Phase.END || !(event.player instanceof ServerPlayer player)) { return; }
         for (ExposureDef def : ContentRegistry.exposures()) { tick(def, player); }
+    }
+
+    public static void onServerStarted(ServerStartedEvent event) {
+        for (ExposureDef def : ContentRegistry.exposures()) { ExposureSpread.warnDimensions(def, event.getServer()); }
     }
 
     public static void onMobTick(LivingEvent.LivingTickEvent event) {
@@ -105,7 +112,7 @@ public final class ContentExposures {
         boolean catches = ExposureSpread.catches(def, mob);
         if (!catches && ExposureSpread.carrierLevel(def, mob) <= 0) { return; }
         if (mob.tickCount % def.scanInterval() == 0) {
-            int reached = catches && !immune(def, mob) ? capped(def, ExposureSpread.caughtLevel(def, mob)) : 0;
+            int reached = catches && !def.immunity().covers(mob) ? capped(def, ExposureSpread.caughtLevel(def, mob)) : 0;
             if (catches) { applyLevel(def, mob, reached); }
             spreadFrom(def, mob, reached);
         }
@@ -121,9 +128,10 @@ public final class ContentExposures {
     private static int capped(ExposureDef def, int level) { return Math.min(def.levels().size(), level); }
 
     private static int scan(ExposureDef def, ServerPlayer player) {
-        if (immune(def, player)) { return 0; }
-        int most = def.levels().size();
         ServerLevel level = player.serverLevel();
+        if (!def.inDimensions().isEmpty() && !def.inDimensions().contains(level.dimension().location())) { return 0; }
+        if (def.immunity().covers(player)) { return 0; }
+        int most = def.levels().size();
         int reached = Math.max(def.dimensions().getOrDefault(level.dimension().location(), 0), scanItems(def, player, most));
         reached = Math.max(reached, Math.max(ExposureSpread.weatherLevel(def, player), ExposureSpread.caughtLevel(def, player)));
         reached = Math.max(reached, ExposurePlaces.level(def, player));
@@ -131,58 +139,24 @@ public final class ContentExposures {
         return Math.max(reached, scanWorld(def, player, level, most));
     }
 
-    private static boolean immune(ExposureDef def, LivingEntity living) {
-        if (!def.immunity().isEmpty()) {
-            MobEffect immune = immunity(def);
-            if (immune != null && living.hasEffect(immune)) { return true; }
-        }
-        return wearsImmune(def, living) || onImmuneTeam(def, living);
-    }
-
-    private static boolean wearsImmune(ExposureDef def, LivingEntity living) {
-        if (def.immuneItems().isEmpty()) { return false; }
-        Set<Item> immune = immuneItems(def);
-        for (ItemStack stack : living.getAllSlots()) {
-            if (!stack.isEmpty() && immune.contains(stack.getItem())) { return true; }
-        }
-        return false;
-    }
-
-    private static boolean onImmuneTeam(ExposureDef def, LivingEntity living) {
-        if (def.immuneTeams().isEmpty()) { return false; }
-        PlayerTeam team = ContentTeams.teamOf(living.level().getServer(), ContentTeams.memberName(living));
-        return team != null && def.immuneTeams().contains(team.getName());
-    }
-
-    private static Set<Item> immuneItems(ExposureDef def) {
-        return IMMUNE_ITEMS.computeIfAbsent(def, held -> {
-            Set<Item> items = Collections.newSetFromMap(new IdentityHashMap<>());
-            for (ResourceLocation name : held.immuneItems()) {
-                Item item = Registered.find(ForgeRegistries.ITEMS, name);
-                if (item == null) { ContentLog.LOGGER.error("Exposure {} names immune item {}, which is not registered, so it is ignored", held.key(), name); }
-                else { items.add(item); }
-            }
-            return items;
-        });
-    }
-
-    @Nullable private static MobEffect immunity(ExposureDef def) { return cachedEffect(IMMUNITIES, def, def.immunity(), def, "immunity"); }
-
     private static int scanItems(ExposureDef def, ServerPlayer player, int most) {
-        Map<Item, Integer> levels = itemLevels(def);
+        Map<ItemMatch, Integer> levels = itemLevels(def);
         if (levels.isEmpty()) { return 0; }
         int reached = scanList(levels, player.getInventory().items, 0, most);
         if (reached >= most) { return reached; }
         reached = scanList(levels, player.getInventory().offhand, reached, most);
         if (reached >= most) { return reached; }
-        return scanList(levels, player.getInventory().armor, reached, most);
+        reached = scanList(levels, player.getInventory().armor, reached, most);
+        if (reached >= most) { return reached; }
+        return scanList(levels, ContentCurios.worn(player, held -> !held.isEmpty()), reached, most);
     }
 
-    private static int scanList(Map<Item, Integer> levels, List<ItemStack> list, int reached, int most) {
+    private static int scanList(Map<ItemMatch, Integer> levels, List<ItemStack> list, int reached, int most) {
         for (ItemStack stack : list) {
             if (stack.isEmpty()) { continue; }
-            Integer found = levels.get(stack.getItem());
-            if (found != null && found > reached) { reached = found; }
+            for (Map.Entry<ItemMatch, Integer> entry : levels.entrySet()) {
+                if (entry.getValue() > reached && entry.getKey().matches(stack)) { reached = entry.getValue(); }
+            }
             if (reached >= most) { return reached; }
         }
         return reached;
@@ -236,7 +210,7 @@ public final class ContentExposures {
         for (int index = 0; index < markers.size(); index++) {
             MobEffect marker = markers.get(index);
             if (index + 1 == reached || marker == null) { continue; }
-            living.removeEffect(marker);
+            removeMarker(def, living, marker, duration);
         }
         if (reached <= 0) { return; }
         ExposureLevelDef entry = def.levels().get(reached - 1);
@@ -250,13 +224,40 @@ public final class ContentExposures {
         }
     }
 
-    private static void damageTick(ExposureDef def, LivingEntity living) {
-        ExposureLevelDef active = null;
+    private static void removeMarker(ExposureDef def, LivingEntity living, MobEffect marker, int bound) {
+        MobEffectInstance held = living.getEffect(marker);
+        if (held == null || held.getAmplifier() != 0 || held.isAmbient() || !held.isVisible() || held.getDuration() > bound || sharedByOther(def, marker)) { return; }
+        living.removeEffect(marker);
+    }
+
+    private static boolean sharedByOther(ExposureDef def, MobEffect marker) {
+        for (ExposureDef other : ContentRegistry.exposures()) {
+            if (other != def && markers(other).contains(marker)) { return true; }
+        }
+        return false;
+    }
+
+    public static int levelOf(ExposureDef def, LivingEntity living) {
         List<MobEffect> markers = markers(def);
+        int reached = 0;
         for (int index = 0; index < markers.size(); index++) {
             MobEffect marker = markers.get(index);
-            if (marker != null && living.hasEffect(marker)) { active = def.levels().get(index); }
+            if (marker != null && living.hasEffect(marker)) { reached = index + 1; }
         }
+        return reached;
+    }
+
+    public static void reset(LivingEntity living) {
+        for (ExposureDef def : ContentRegistry.exposures()) {
+            applyLevel(def, living, 0);
+            String tag = TIMER + def.name();
+            if (living.getPersistentData().contains(tag)) { living.getPersistentData().putInt(tag, 0); }
+        }
+    }
+
+    private static void damageTick(ExposureDef def, LivingEntity living) {
+        int reached = levelOf(def, living);
+        ExposureLevelDef active = reached > 0 ? def.levels().get(reached - 1) : null;
         CompoundTag data = living.getPersistentData();
         String tag = TIMER + def.name();
         if (active != null && active.damage() > 0.0F && active.damageInterval() > 0) {
@@ -278,12 +279,10 @@ public final class ContentExposures {
         });
     }
 
-    @Nullable private static MobEffect extraEffect(PotionEffectDef extra, ExposureDef def) { return cachedEffect(EXTRAS, extra, extra.potion(), def, "extra effect"); }
-
-    @Nullable private static <K> MobEffect cachedEffect(Map<K, MobEffect> cache, K key, String name, ExposureDef def, String what) {
-        if (cache.containsKey(key)) { return cache.get(key); }
-        MobEffect found = effect(name, def, what);
-        cache.put(key, found);
+    @Nullable private static MobEffect extraEffect(PotionEffectDef extra, ExposureDef def) {
+        if (EXTRAS.containsKey(extra)) { return EXTRAS.get(extra); }
+        MobEffect found = effect(extra.potion(), def, "extra effect");
+        EXTRAS.put(extra, found);
         return found;
     }
 
@@ -298,15 +297,24 @@ public final class ContentExposures {
         return type == null ? living.damageSources().magic() : new ExposureDamage(type);
     }
 
-    private static Map<Block, Integer> blockLevels(ExposureDef def) { return BLOCK_LEVELS.computeIfAbsent(def, held -> resolved(held, held.blocks(), ForgeRegistries.BLOCKS, "block")); }
+    private static Map<Block, Integer> blockLevels(ExposureDef def) { return BLOCK_LEVELS.computeIfAbsent(def, held -> resolved(held, held.blocks())); }
 
-    private static Map<Item, Integer> itemLevels(ExposureDef def) { return ITEM_LEVELS.computeIfAbsent(def, held -> resolved(held, held.items(), ForgeRegistries.ITEMS, "item")); }
+    private static Map<ItemMatch, Integer> itemLevels(ExposureDef def) {
+        return ITEM_LEVELS.computeIfAbsent(def, held -> {
+            Map<ItemMatch, Integer> levels = new IdentityHashMap<>();
+            for (Map.Entry<String, Integer> entry : held.items().entrySet()) {
+                ItemMatch match = ItemMatch.parse(held.key(), entry.getKey());
+                if (match != null) { levels.put(match, entry.getValue()); }
+            }
+            return levels;
+        });
+    }
 
-    private static <T> Map<T, Integer> resolved(ExposureDef def, Map<ResourceLocation, Integer> named, IForgeRegistry<T> registry, String kind) {
-        Map<T, Integer> levels = new IdentityHashMap<>();
+    private static Map<Block, Integer> resolved(ExposureDef def, Map<ResourceLocation, Integer> named) {
+        Map<Block, Integer> levels = new IdentityHashMap<>();
         for (Map.Entry<ResourceLocation, Integer> entry : named.entrySet()) {
-            T found = Registered.find(registry, entry.getKey());
-            if (found == null) { ContentLog.LOGGER.error("Exposure {} names {} {}, which is not registered, so it is ignored", def.key(), kind, entry.getKey()); }
+            Block found = Registered.find(ForgeRegistries.BLOCKS, entry.getKey());
+            if (found == null) { ContentLog.LOGGER.error("Exposure {} names block {}, which is not registered, so it is ignored", def.key(), entry.getKey()); }
             else { levels.put(found, entry.getValue()); }
         }
         return levels;

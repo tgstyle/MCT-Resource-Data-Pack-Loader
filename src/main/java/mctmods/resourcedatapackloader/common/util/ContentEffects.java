@@ -1,5 +1,6 @@
 package mctmods.resourcedatapackloader.common.util;
 
+import mctmods.resourcedatapackloader.common.pack.definitions.effects.PotionEffectDef;
 import mctmods.resourcedatapackloader.core.config.Settings;
 import mctmods.resourcedatapackloader.core.util.ContentLog;
 import mctmods.resourcedatapackloader.core.util.concurrent.Registered;
@@ -53,6 +54,13 @@ public final class ContentEffects {
     }
 
     public static MobEffectInstance copy(MobEffectInstance effect) { return new MobEffectInstance(effect); }
+
+    public static MobEffectInstance build(MobEffect effect, PotionEffectDef def, int duration, boolean showParticles) { return new MobEffectInstance(effect, duration, def.amplifier(), def.ambient(), showParticles); }
+
+    @Nullable public static MobEffectInstance resolve(PotionEffectDef def, int duration, boolean showParticles) {
+        MobEffect effect = find(def.potion());
+        return effect == null ? null : build(effect, def, duration, showParticles);
+    }
 
     public static void tooltip(@Nullable MobEffectInstance effect, List<Component> tooltip) {
         if (effect == null || !effect.getEffect().isBeneficial()) { return; }

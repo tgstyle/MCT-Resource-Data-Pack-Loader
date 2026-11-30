@@ -3,10 +3,14 @@ package mctmods.resourcedatapackloader.client.util;
 import mctmods.resourcedatapackloader.common.fireworks.BurstParticleOption;
 
 import javax.annotation.Nonnull;
+import javax.annotation.Nullable;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.particle.BreakingItemParticle;
 import net.minecraft.client.particle.Particle;
 import net.minecraft.client.particle.ParticleProvider;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.inventory.InventoryMenu;
 import net.minecraft.world.item.ItemStack;
 
 public final class BurstParticle extends BreakingItemParticle {
@@ -16,8 +20,9 @@ public final class BurstParticle extends BreakingItemParticle {
     private static final float FRICTION = 0.92F;
     private static final float DAMP = 0.1F;
 
-    private BurstParticle(ClientLevel level, double x, double y, double z, double xd, double yd, double zd, ItemStack stack) {
+    private BurstParticle(ClientLevel level, double x, double y, double z, double xd, double yd, double zd, ItemStack stack, @Nullable ResourceLocation texture) {
         super(level, x, y, z, stack);
+        if (texture != null) { setSprite(Minecraft.getInstance().getTextureAtlas(InventoryMenu.BLOCK_ATLAS).apply(texture)); }
         this.xd = this.xd * DAMP + xd;
         this.yd = this.yd * DAMP + yd;
         this.zd = this.zd * DAMP + zd;
@@ -50,7 +55,7 @@ public final class BurstParticle extends BreakingItemParticle {
     public static final class Provider implements ParticleProvider<BurstParticleOption> {
         @Override
         public Particle createParticle(@Nonnull BurstParticleOption option, @Nonnull ClientLevel level, double x, double y, double z, double xd, double yd, double zd) {
-            return new BurstParticle(level, x, y, z, xd, yd, zd, option.getItem());
+            return new BurstParticle(level, x, y, z, xd, yd, zd, option.getItem(), option.getTexture());
         }
     }
 }

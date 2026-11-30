@@ -80,11 +80,12 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
         }
         if (window != null && window.gives(TimeWindowDef.ALWAYS_RAIN) ? window.alwaysRain() : traits.alwaysRain()) { return ContentWeatherCycle.pour(level, serverLevelData, type.hasSkyLight()); }
         int steps = ContentRuleSwitch.speed(level);
+        int calm = ContentRuleSwitch.calmSpeed(level, steps);
         if (cycle != null) {
-            rdpl$weatherCycle.tick(level, cycle, steps);
+            rdpl$weatherCycle.tick(level, cycle, steps, calm);
             return false;
         }
-        ContentWeatherCycle.hurry(level, serverLevelData, steps);
+        ContentWeatherCycle.hurry(level, serverLevelData, steps, calm);
         return type.hasSkyLight();
     }
 

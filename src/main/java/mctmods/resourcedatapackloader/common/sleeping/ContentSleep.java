@@ -2,6 +2,7 @@ package mctmods.resourcedatapackloader.common.sleeping;
 
 import mctmods.resourcedatapackloader.common.pack.loading.PackManager;
 import mctmods.resourcedatapackloader.common.rules.ContentGameRules;
+import mctmods.resourcedatapackloader.common.util.worldgen.PackGeneration;
 import mctmods.resourcedatapackloader.core.network.BedStateMessage;
 import mctmods.resourcedatapackloader.core.network.RDPLNetwork;
 import mctmods.resourcedatapackloader.core.util.Summary;
@@ -48,6 +49,7 @@ public final class ContentSleep {
     private static final int UNSET = -1;
     private static final Map<ResourceKey<Level>, Set<UUID>> SLEEPING = new HashMap<>();
     private static final Set<ResourceKey<Level>> SKIPPED = new HashSet<>();
+    private static final PackGeneration GENERATION = new PackGeneration();
     private static boolean bedSetsSpawn = true;
     private static boolean bedSpawnByDay;
     private static int share = UNSET;
@@ -64,6 +66,7 @@ public final class ContentSleep {
     private record Count(int asleep, int deep, int counted, int leftOut) {}
 
     public static void load() {
+        if (!GENERATION.stale()) { return; }
         bedSetsSpawn = true;
         bedSpawnByDay = false;
         share = UNSET;

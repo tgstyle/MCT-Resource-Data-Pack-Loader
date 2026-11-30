@@ -11,9 +11,11 @@ import mctmods.resourcedatapackloader.client.gui.hud.CenterCard;
 import mctmods.resourcedatapackloader.client.gui.hud.HeartsHud;
 import mctmods.resourcedatapackloader.client.gui.hud.HoldView;
 import mctmods.resourcedatapackloader.client.gui.hud.PackTooltips;
+import mctmods.resourcedatapackloader.client.gui.hud.ShadowHandOverlay;
 import mctmods.resourcedatapackloader.client.gui.hud.ProspectTooltip;
 import mctmods.resourcedatapackloader.client.gui.hud.WeightHud;
 import mctmods.resourcedatapackloader.client.integration.adastra.AdAstraSystemMap;
+import mctmods.resourcedatapackloader.client.renderer.WornContainers;
 import mctmods.resourcedatapackloader.client.renderer.sky.ContentFogSampler;
 import mctmods.resourcedatapackloader.client.renderer.sky.ContentHeatShimmer;
 import mctmods.resourcedatapackloader.client.renderer.sky.ContentSeasonTint;
@@ -23,6 +25,8 @@ import mctmods.resourcedatapackloader.client.util.ChatHistoryKeeper;
 import mctmods.resourcedatapackloader.client.util.ClientCommands;
 import mctmods.resourcedatapackloader.client.util.ClientDiet;
 import mctmods.resourcedatapackloader.client.util.ClientItemLocks;
+import mctmods.resourcedatapackloader.client.util.ClientPotionSprint;
+import mctmods.resourcedatapackloader.client.util.ClientRecipeLocks;
 import mctmods.resourcedatapackloader.client.util.ClientSyncData;
 import mctmods.resourcedatapackloader.client.util.ClientWeights;
 import mctmods.resourcedatapackloader.client.util.ContentClient;
@@ -33,11 +37,13 @@ import mctmods.resourcedatapackloader.client.util.ToastFilter;
 import mctmods.resourcedatapackloader.common.anvils.AnvilCosts;
 import mctmods.resourcedatapackloader.common.diet.ContentDiet;
 import mctmods.resourcedatapackloader.common.dimension.ContentEnvironments;
+import mctmods.resourcedatapackloader.common.enchantments.EnchantmentEvents;
 import mctmods.resourcedatapackloader.common.environment.SeasonClock;
 import mctmods.resourcedatapackloader.common.util.messages.Toasts;
 import mctmods.resourcedatapackloader.core.config.Config;
 import mctmods.resourcedatapackloader.core.integration.adastra.ContentAdAstra;
 
+import java.util.Map;
 import net.minecraft.client.Minecraft;
 import net.minecraftforge.client.event.ClientPlayerNetworkEvent;
 import net.minecraftforge.client.event.RegisterClientReloadListenersEvent;
@@ -55,6 +61,11 @@ public class ClientSetup {
 
     public static void clientHooks(IEventBus modBus) {
         modBus.addListener((RegisterClientReloadListenersEvent held) -> held.registerReloadListener(FaceCacheReset.INSTANCE));
+        modBus.addListener(WornContainers::onLayers);
+        MinecraftForge.EVENT_BUS.addListener(ShadowHandOverlay::onClientTick);
+        MinecraftForge.EVENT_BUS.addListener(ShadowHandOverlay::onHud);
+        MinecraftForge.EVENT_BUS.addListener(ClientPotionSprint::onInput);
+        MinecraftForge.EVENT_BUS.addListener(EnchantmentEvents::clientTick);
         MinecraftForge.EVENT_BUS.addListener(ClientCommands::register);
         MinecraftForge.EVENT_BUS.addListener(ContentWorldScreen::onScreenInit);
         MinecraftForge.EVENT_BUS.addListener(ToastFilter::onToastAdd);
@@ -102,7 +113,8 @@ public class ClientSetup {
             Toasts.leave();
             ContentEnvironments.clear();
             ContentSeasonTint.forget();
-            SeasonClock.received(0L);
+            SeasonClock.received(0L, 0L, Map.of());
+            ClientRecipeLocks.clear();
             AnvilCosts.leave();
             ContentSkyGates.clear();
             ClientItemLocks.clear();

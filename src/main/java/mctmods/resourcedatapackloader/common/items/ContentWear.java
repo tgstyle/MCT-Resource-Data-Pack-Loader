@@ -1,0 +1,55 @@
+package mctmods.resourcedatapackloader.common.items;
+
+import mctmods.resourcedatapackloader.common.pack.definitions.items.ItemDef;
+import mctmods.resourcedatapackloader.common.pack.definitions.items.WearDef;
+import mctmods.resourcedatapackloader.common.pack.loading.ContentRegistry;
+import mctmods.resourcedatapackloader.common.util.entity.ItemPull;
+
+import javax.annotation.Nullable;
+import net.minecraft.tags.DamageTypeTags;
+import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ArmorItem;
+import net.minecraft.world.item.ItemStack;
+import net.minecraftforge.event.TickEvent;
+import net.minecraftforge.event.entity.living.LivingFallEvent;
+import net.minecraftforge.event.entity.living.LivingHurtEvent;
+import net.minecraftforge.registries.ForgeRegistries;
+
+public final class ContentWear {
+    private ContentWear() {}
+
+    @Nullable private static WearDef wear(ItemStack stack) {
+        if (stack.isEmpty()) { return null; }
+        ItemDef def = ContentRegistry.itemDef(ForgeRegistries.ITEMS.getKey(stack.getItem()));
+        return def == null ? null : def.wear();
+    }
+
+    public static void onFall(LivingFallEvent event) {
+        WearDef boots = wear(event.getEntity().getItemBySlot(EquipmentSlot.FEET));
+        if (boots != null && boots.fallImmune()) { event.setCanceled(true); }
+    }
+
+    public static void onHurt(LivingHurtEvent event) {
+        if (!event.getSource().is(DamageTypeTags.IS_EXPLOSION)) { return; }
+        float share = 0.0F;
+        for (ItemStack stack : event.getEntity().getArmorSlots()) {
+            WearDef wear = wear(stack);
+            if (wear != null) { share += wear.explosionResistance(); }
+        }
+        if (share > 0.0F) { event.setAmount(event.getAmount() * (1.0F - Math.min(1.0F, share))); }
+    }
+
+    public static void onPlayerTick(TickEvent.PlayerTickEvent event) {
+        Player player = event.player;
+        if (event.phase != TickEvent.Phase.END || player.level().isClientSide || player.isSpectator()) { return; }
+        for (ItemStack stack : player.getArmorSlots()) { pull(player, stack); }
+        ItemStack held = player.getMainHandItem();
+        if (!(held.getItem() instanceof ArmorItem)) { pull(player, held); }
+    }
+
+    private static void pull(Player player, ItemStack stack) {
+        WearDef wear = wear(stack);
+        if (wear != null && wear.attracts()) { ItemPull.pull(player, wear.attractRadius(), wear.attractStrength()); }
+    }
+}

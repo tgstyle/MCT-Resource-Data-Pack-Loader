@@ -203,6 +203,15 @@ public final class OwnerTable extends SavedData {
         if (changed) { setDirty(); }
     }
 
+    public static void clearAll(MinecraftServer server) { get(server).clear(); }
+
+    private void clear() {
+        records.clear();
+        liveByKey.clear();
+        sweep = new CompoundTag();
+        setDirty();
+    }
+
     public CompoundTag sweepCursor() { return sweep.copy(); }
 
     public void setSweepCursor(CompoundTag cursor) {

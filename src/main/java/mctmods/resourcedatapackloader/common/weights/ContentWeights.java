@@ -1,13 +1,17 @@
 package mctmods.resourcedatapackloader.common.weights;
 
+import mctmods.resourcedatapackloader.common.blocks.compress.CompressedSet;
+import mctmods.resourcedatapackloader.common.blocks.compress.ContentCompressables;
 import mctmods.resourcedatapackloader.common.pack.definitions.weights.WeightDef;
 import mctmods.resourcedatapackloader.common.pack.loading.ContentRegistry;
 import mctmods.resourcedatapackloader.common.pack.loading.PackManager;
 import mctmods.resourcedatapackloader.common.pack.loading.parsers.ContentParserWeights;
 import mctmods.resourcedatapackloader.common.util.ItemSelection;
+import mctmods.resourcedatapackloader.common.util.entity.Advancements;
 import mctmods.resourcedatapackloader.core.config.Config;
 import mctmods.resourcedatapackloader.core.util.ContentLog;
 import mctmods.resourcedatapackloader.core.util.Summary;
+import mctmods.resourcedatapackloader.core.util.VanillaClients;
 import mctmods.resourcedatapackloader.core.util.json.Json;
 
 import com.google.gson.JsonArray;
@@ -22,6 +26,7 @@ import java.util.Objects;
 import java.util.concurrent.atomic.AtomicInteger;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.MinecraftServer;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
@@ -81,9 +86,30 @@ public final class ContentWeights {
         }
         Map<Item, Integer> table = new IdentityHashMap<>();
         best.forEach((item, candidate) -> table.put(item, candidate.weight));
+        for (CompressedSet set : ContentCompressables.sets()) {
+            if (set.def.scaledWeight()) { scale(table, set, now.settings.defaultWeight); }
+        }
         state = new State(now.settings, table, now.sources.size());
         GENERATION.incrementAndGet();
         WeightStacks.apply();
+    }
+
+    private static void scale(Map<Item, Integer> table, CompressedSet set, int fallback) {
+        ItemStack source = set.source();
+        if (source.isEmpty()) { return; }
+        Integer held = table.get(source.getItem());
+        int base = held == null ? fallback : held;
+        if (base == 0) { return; }
+        for (int layer = set.low(); layer <= set.layers; layer++) {
+            ItemStack made = set.stack(layer);
+            if (!made.isEmpty()) { table.put(made.getItem(), times(base, set.oreLevel(layer))); }
+        }
+    }
+
+    private static int times(int base, int level) {
+        long weight = base;
+        for (int step = 0; step < level && weight < Integer.MAX_VALUE; step++) { weight *= 9; }
+        return (int) Math.min(weight, Integer.MAX_VALUE);
     }
 
     public static boolean any() {
@@ -92,6 +118,12 @@ public final class ContentWeights {
     }
 
     public static WeightDef settings() { return state.settings; }
+
+    public static void report(MinecraftServer server) {
+        for (WeightDef.Bonus bonus : state.settings.bonuses) {
+            if (bonus.advancement() != null && !Advancements.defined(server, bonus.advancement())) { ContentLog.LOGGER.error("A weight bonus names the advancement {}, which no pack defines, so that bonus never applies", bonus.advancement()); }
+        }
+    }
 
     public static int of(ItemStack stack) {
         State now = state;
@@ -131,6 +163,8 @@ public final class ContentWeights {
     private static void read(WeightDef.Builder settings, List<Source> sources, ResourceLocation key, JsonObject json) {
         if (!ContentRegistry.available(json, key)) { return; }
         boolean defines = ContentParserWeights.apply(settings, key, json);
+        if (json.has("tooltip")) { VanillaClients.clientDrawn("Weight file " + key, "tooltip"); }
+        if (ContentParserWeights.clientHud(json)) { VanillaClients.clientDrawn("Weight file " + key, "hud"); }
         int before = sources.size();
         if (json.has("items")) {
             for (JsonObject element : Json.objectsOrSkip(Json.getJsonArray(json, "items", new JsonArray()), "An items entry in weight file {} is not an object, skipping it", key)) { entry(sources, key, element); }

@@ -23,9 +23,10 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
         ItemStack output = result.getItem(0);
         if (output.isEmpty()) { return; }
         Recipe<?> recipe = result.getRecipeUsed();
-        if (recipe == null || !RecipeLocks.barred(player, recipe.getId(), output)) { return; }
-        result.setItem(0, ItemStack.EMPTY);
-        menu.setRemoteSlot(0, ItemStack.EMPTY);
-        serverPlayer.connection.send(new ClientboundContainerSetSlotPacket(menu.containerId, menu.incrementStateId(), 0, ItemStack.EMPTY));
+        if (recipe != null && RecipeLocks.refused(player, recipe, output)) {
+            result.setItem(0, ItemStack.EMPTY);
+            menu.setRemoteSlot(0, ItemStack.EMPTY);
+            serverPlayer.connection.send(new ClientboundContainerSetSlotPacket(menu.containerId, menu.incrementStateId(), 0, ItemStack.EMPTY));
+        }
     }
 }

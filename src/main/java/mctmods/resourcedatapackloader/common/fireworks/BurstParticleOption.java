@@ -3,9 +3,12 @@ package mctmods.resourcedatapackloader.common.fireworks;
 import com.mojang.brigadier.StringReader;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import com.mojang.serialization.Codec;
+import com.mojang.serialization.codecs.RecordCodecBuilder;
 
 import java.util.Objects;
+import java.util.Optional;
 import javax.annotation.Nonnull;
+import javax.annotation.Nullable;
 import net.minecraft.core.particles.ParticleOptions;
 import net.minecraft.core.particles.ParticleType;
 import net.minecraft.network.FriendlyByteBuf;
@@ -22,38 +25,57 @@ public final class BurstParticleOption implements ParticleOptions {
         public BurstParticleOption fromCommand(@Nonnull ParticleType<BurstParticleOption> type, @Nonnull StringReader reader) throws CommandSyntaxException {
             reader.expect(' ');
             Item item = ForgeRegistries.ITEMS.getValue(ResourceLocation.read(reader));
-            return new BurstParticleOption(type, new ItemStack(Objects.requireNonNull(item)));
+            ResourceLocation texture = null;
+            if (reader.canRead() && reader.peek() == ' ') {
+                reader.skip();
+                texture = ResourceLocation.read(reader);
+            }
+            return new BurstParticleOption(type, new ItemStack(Objects.requireNonNull(item)), texture);
         }
 
         @Override
         @Nonnull
         public BurstParticleOption fromNetwork(@Nonnull ParticleType<BurstParticleOption> type, @Nonnull FriendlyByteBuf buffer) {
-            return new BurstParticleOption(type, buffer.readItem());
+            return new BurstParticleOption(type, buffer.readItem(), buffer.readNullable(FriendlyByteBuf::readResourceLocation));
         }
     };
 
     private final ParticleType<BurstParticleOption> type;
     private final ItemStack stack;
+    @Nullable private final ResourceLocation texture;
 
-    public BurstParticleOption(ParticleType<BurstParticleOption> type, ItemStack stack) {
+    public BurstParticleOption(ParticleType<BurstParticleOption> type, ItemStack stack) { this(type, stack, null); }
+
+    public BurstParticleOption(ParticleType<BurstParticleOption> type, ResourceLocation texture) { this(type, ItemStack.EMPTY, texture); }
+
+    private BurstParticleOption(ParticleType<BurstParticleOption> type, ItemStack stack, @Nullable ResourceLocation texture) {
         this.type = type;
         this.stack = stack.copy();
+        this.texture = texture;
     }
 
     public static Codec<BurstParticleOption> codec(ParticleType<BurstParticleOption> type) {
-        return ItemStack.CODEC.xmap(stack -> new BurstParticleOption(type, stack), option -> option.stack);
+        return RecordCodecBuilder.create(instance -> instance.group(
+                ItemStack.CODEC.optionalFieldOf("item", ItemStack.EMPTY).forGetter(option -> option.stack),
+                ResourceLocation.CODEC.optionalFieldOf("texture").forGetter(option -> Optional.ofNullable(option.texture))
+        ).apply(instance, (stack, texture) -> new BurstParticleOption(type, stack, texture.orElse(null))));
     }
 
     @Override
-    public void writeToNetwork(@Nonnull FriendlyByteBuf buffer) { buffer.writeItem(stack); }
+    public void writeToNetwork(@Nonnull FriendlyByteBuf buffer) {
+        buffer.writeItem(stack);
+        buffer.writeNullable(texture, FriendlyByteBuf::writeResourceLocation);
+    }
 
     @Override
     @Nonnull
-    public String writeToString() { return ForgeRegistries.PARTICLE_TYPES.getKey(type) + " " + ForgeRegistries.ITEMS.getKey(stack.getItem()); }
+    public String writeToString() { return ForgeRegistries.PARTICLE_TYPES.getKey(type) + " " + ForgeRegistries.ITEMS.getKey(stack.getItem()) + (texture == null ? "" : " " + texture); }
 
     @Override
     @Nonnull
     public ParticleType<BurstParticleOption> getType() { return type; }
 
     public ItemStack getItem() { return stack; }
+
+    @Nullable public ResourceLocation getTexture() { return texture; }
 }

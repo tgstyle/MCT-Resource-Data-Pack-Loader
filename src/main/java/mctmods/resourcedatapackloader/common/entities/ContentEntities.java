@@ -8,11 +8,13 @@ import mctmods.resourcedatapackloader.common.entities.behavior.ContentEntityPars
 import mctmods.resourcedatapackloader.common.entities.behavior.ContentEntityPhases;
 import mctmods.resourcedatapackloader.common.entities.behavior.ContentEntityWatch;
 import mctmods.resourcedatapackloader.common.entities.behavior.ContentMobExperience;
+import mctmods.resourcedatapackloader.common.entities.behavior.MobStats;
 import mctmods.resourcedatapackloader.common.entities.spawning.EntitySwap;
 import mctmods.resourcedatapackloader.common.entities.spawning.SpawnSwaps;
 import mctmods.resourcedatapackloader.common.pack.definitions.entities.EntityVariantDef;
 import mctmods.resourcedatapackloader.common.pack.definitions.games.PickDef;
 import mctmods.resourcedatapackloader.common.pack.definitions.games.TeamDef;
+import mctmods.resourcedatapackloader.common.pack.definitions.sky.RocketDef;
 import mctmods.resourcedatapackloader.common.pack.loading.ContentRegistry;
 import mctmods.resourcedatapackloader.common.pack.loading.PackManager;
 import mctmods.resourcedatapackloader.common.scoring.ContentTeams;
@@ -149,6 +151,11 @@ public final class ContentEntities {
     @Nullable public static EntityVariantDef def(Entity entity) { return def(entity.getType()); }
 
     @Nullable public static EntityVariantDef def(EntityType<?> type) { return BY_TYPE.get(type); }
+
+    @Nullable public static RocketDef rocket(Entity entity) {
+        EntityVariantDef def = def(entity);
+        return def == null ? null : def.rocket();
+    }
 
     @Nullable public static EntityType<?> base(EntityType<?> variant) { return BASES.get(variant); }
 
@@ -361,7 +368,7 @@ public final class ContentEntities {
             ContentLog.LOGGER.error("Entity variant {} can become {}, which nothing registers, so it stays as it is", def.key(), chosen);
             return false;
         }
-        return EntitySwap.spawn(level, wanted, was, false);
+        return EntitySwap.spawn(level, wanted, was, false, null);
     }
 
     public static void tick(LivingEntity living) {
@@ -424,6 +431,12 @@ public final class ContentEntities {
             return false;
         }
         return now - held.getLong(BORN) >= def.despawnTicks();
+    }
+
+    @Nullable public static Class<? extends LivingEntity> living(String name, String owner) {
+        Class<? extends LivingEntity> found = MobStats.livingClass(name);
+        if (found == null) { ContentLog.LOGGER.error("{} wants to attack '{}', which is not a living entity that is registered", owner, name); }
+        return found;
     }
 
     @Nullable public static SoundEvent sound(Entity entity, int which) {

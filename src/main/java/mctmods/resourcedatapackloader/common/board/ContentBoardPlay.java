@@ -4,7 +4,7 @@ import mctmods.resourcedatapackloader.common.cards.CardFire;
 import mctmods.resourcedatapackloader.common.cards.CardIds;
 import mctmods.resourcedatapackloader.common.cards.CardLook;
 import mctmods.resourcedatapackloader.common.cards.CardRules;
-import mctmods.resourcedatapackloader.common.scoring.ContentScoring;
+import mctmods.resourcedatapackloader.common.scoring.ContentScoringPay;
 import mctmods.resourcedatapackloader.common.scoring.ContentTeams;
 import mctmods.resourcedatapackloader.common.util.messages.Says;
 import mctmods.resourcedatapackloader.core.util.ContentLog;
@@ -57,7 +57,7 @@ public final class ContentBoardPlay {
         return hearers;
     }
 
-    private static String me(ServerPlayer player) {
+    static String me(ServerPlayer player) {
         String team = ContentTeams.standingOf(player);
         return team == null ? player.getGameProfile().getName() : team;
     }
@@ -81,6 +81,10 @@ public final class ContentBoardPlay {
         }
         if (game.levels[side] > 0) {
             Says.line(player, ChatFormatting.RED, say(player, "computer", "side", sideName(rules, side)));
+            return true;
+        }
+        if (rules.seat != null && rules.seat.fails(player)) {
+            Says.line(player, ChatFormatting.RED, say(player, "notallowed"));
             return true;
         }
         game.owners[side] = me;
@@ -135,6 +139,10 @@ public final class ContentBoardPlay {
         }
         int square = ContentBoardPieces.square(game, rules, piece.blockPosition());
         if (square < 0) { return; }
+        if (!BoardAccess.allows(player, game, rules, square)) {
+            Says.line(player, ChatFormatting.RED, say(player, "notallowed"));
+            return;
+        }
         int side = ContentBoardPieces.sideOf(piece);
         Picked picked = PICKED.get(player.getUUID());
         if (picked != null && picked.board.equals(game.name) && BoardState.side(state.at(picked.square)) != side) {
@@ -150,6 +158,10 @@ public final class ContentBoardPlay {
         BoardRules rules = ContentBoards.rules(game);
         BoardState state = game.state;
         if (picked == null || !picked.board.equals(game.name) || rules == null || state == null || !game.running()) { return false; }
+        if (!BoardAccess.allows(player, game, rules, square)) {
+            Says.line(player, ChatFormatting.RED, say(player, "notallowed"));
+            return true;
+        }
         int there = state.at(square);
         if (there != 0 && BoardState.side(there) == BoardState.side(state.at(picked.square))) { pick(player, game, rules, square, BoardState.side(there)); }
         else { move(player, game, rules, picked.square, square, -1); }
@@ -277,6 +289,7 @@ public final class ContentBoardPlay {
         tell(server, game, rules.quiet, ChatFormatting.WHITE, "moved", "side", sideName(rules, side), "player", who, "piece", piece.name, "from", rules.square(BoardState.from(move)), "to", rules.square(BoardState.to(move)));
         if (BoardState.promotion(move) >= 0) { tell(server, game, rules.quiet, ChatFormatting.WHITE, "promoted", "side", sideName(rules, side), "piece", piece.name, "to", rules.pieces.get(BoardState.promotion(move)).name); }
         if (state.taken.get(side).size() > took) { tell(server, game, rules.quiet, ChatFormatting.GOLD, "takes", "side", sideName(rules, side), "piece", rules.pieces.get(state.taken.get(side).get(took)).name); }
+        BoardOutcome.moved(server, game, rules, side, BoardState.from(move), BoardState.to(move), piece.name);
         int status = state.status();
         if (status == BoardState.WON) { finish(server, game, rules, 1 - state.turn, state.reason()); }
         else if (status == BoardState.DRAWN) { finish(server, game, rules, BoardGame.DRAW, state.reason()); }
@@ -290,10 +303,13 @@ public final class ContentBoardPlay {
         game.version++;
         ContentBoards.dirty(server);
         ContentLog.LOGGER.info("Board {} is over: {}", game.name, result(null, game, rules));
+        boolean both = game.owners[0].equals(game.owners[1]);
         for (int side = 0; side < 2; side++) {
             int points = winner == BoardGame.DRAW ? rules.draw : winner == side ? rules.win : rules.loss;
-            if (!game.owners[side].isEmpty() && !rules.objective.isEmpty() && points != 0) { ContentScoring.award(server, rules.objective, game.owners[side], points); }
+            if (both && !rules.paysSelf) { continue; }
+            if (!game.owners[side].isEmpty() && !rules.objective.isEmpty() && points != 0) { ContentScoringPay.award(server, rules.objective, game.owners[side], points, rules.paysClosed, rules.paysMembers); }
         }
+        BoardOutcome.ended(server, game, rules, winner);
         for (ServerPlayer hearer : hearers(server, game)) {
             String said = result(hearer, game, rules);
             if (CardRules.unset(CardIds.BOARD_RESULT)) { Says.line(hearer, ChatFormatting.GOLD, said); }

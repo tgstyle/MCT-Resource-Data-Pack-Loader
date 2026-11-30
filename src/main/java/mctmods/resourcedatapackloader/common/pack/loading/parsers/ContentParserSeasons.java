@@ -17,7 +17,7 @@ import net.minecraft.util.Mth;
 
 final class ContentParserSeasons {
     private static final List<String> CLOCK_KEYS = List.of("dimension", "message");
-    private static final List<String> SENSOR_KEYS = List.of("dimension", "output");
+    private static final List<String> SENSOR_KEYS = List.of("dimension", "output", "others");
 
     private ContentParserSeasons() {}
 
@@ -40,7 +40,8 @@ final class ContentParserSeasons {
         for (Map.Entry<String, JsonElement> entry : Json.object(held, "output").entrySet()) {
             output.put(entry.getKey(), Mth.clamp(Json.asInt(entry.getValue(), "output." + entry.getKey(), 0), 1, 15));
         }
-        return new SeasonSensorDef(dimension(held), Collections.unmodifiableMap(output));
+        int others = held.has("others") ? Mth.clamp(Json.asInt(held.get("others"), "others", 0), 0, 15) : SeasonSensorDef.SPREAD;
+        return new SeasonSensorDef(dimension(held), Collections.unmodifiableMap(output), others);
     }
 
     @Nullable private static ResourceLocation dimension(JsonObject json) {

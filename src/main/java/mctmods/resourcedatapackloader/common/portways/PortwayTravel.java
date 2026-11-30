@@ -2,10 +2,12 @@ package mctmods.resourcedatapackloader.common.portways;
 
 import mctmods.resourcedatapackloader.common.blocks.portal.ContentPortwayBlock;
 import mctmods.resourcedatapackloader.common.cards.CardRule;
+import mctmods.resourcedatapackloader.common.cards.TravelRoute;
 import mctmods.resourcedatapackloader.common.gates.ContentGates;
 import mctmods.resourcedatapackloader.common.locate.ContentStructureSearch;
 import mctmods.resourcedatapackloader.common.pack.definitions.portals.GateDef;
 import mctmods.resourcedatapackloader.common.pack.definitions.portals.PortwayDef;
+import mctmods.resourcedatapackloader.common.scripts.ScriptEventHandlers;
 import mctmods.resourcedatapackloader.common.util.dimension.Travel;
 import mctmods.resourcedatapackloader.common.util.entity.Standing;
 import mctmods.resourcedatapackloader.common.util.worldgen.Carried;
@@ -120,6 +122,7 @@ public final class PortwayTravel {
         BlockPos landing = landing(level, live.pos());
         if (landing == null) { return refused(player, target, opening, "nowhere", "rdpl.portway.nowhere"); }
         ContentLog.LOGGER.info("Portway travel {} {} -> {}", player.getGameProfile().getName(), from == null ? "item" : from.describe(), target.describe());
+        if (ScriptEventHandlers.portwayTravel(player, from == null ? "" : from.block(), live.block(), opening.network())) { return Result.REFUSED; }
         PortwayFx.card(player, CardRule.PORTWAY_TRAVEL, live.block(), opening.network(), "");
         return arrive(player, level, live, held, opening, landing, true, distance) ? Result.ARRIVED : Result.REFUSED;
     }
@@ -132,6 +135,12 @@ public final class PortwayTravel {
         if (live == null || held == null) { return false; }
         BlockPos landing = landing(level, live.pos());
         return landing != null && arrive(player, level, live, held, held, landing, false, 0.0D);
+    }
+
+    private static boolean viaPortway(ServerPlayer player, ServerLevel level, double x, double y, double z, float yaw) {
+        String before = TravelRoute.enter(TravelRoute.PORTWAY);
+        try { return Travel.to(player, level, x, y, z, yaw, player.getXRot()); }
+        finally { TravelRoute.leave(before); }
     }
 
     private static boolean arrive(ServerPlayer player, ServerLevel level, PortwayStop live, PortwayDef held, PortwayDef opening, BlockPos landing, boolean paying, double distance) {
@@ -149,7 +158,7 @@ public final class PortwayTravel {
         double x = landing.getX() + 0.5D;
         double y = ContentStructureSearch.stand(level, landing);
         double z = landing.getZ() + 0.5D;
-        if (!Travel.to(player, level, x, y, z, yaw, player.getXRot())) {
+        if (!viaPortway(player, level, x, y, z, yaw)) {
             if (ridden != null && ridden.isAlive()) { player.startRiding(ridden, true); }
             for (Entity rider : riders) {
                 if (rider.isAlive()) { rider.startRiding(player, true); }

@@ -46,6 +46,14 @@ public final class RaidStorage extends SavedData {
         return null;
     }
 
+    public List<ActiveRaid> active() {
+        List<ActiveRaid> live = new ArrayList<>();
+        for (ActiveRaid raid : raids) {
+            if (!raid.stopped()) { live.add(raid); }
+        }
+        return live;
+    }
+
     public boolean raided(BlockPos center, int within) { return first(raid -> raid.center().distSqr(center) <= (double) within * within) != null; }
 
     @Nullable public ActiveRaid ownerRaid(int handle) {

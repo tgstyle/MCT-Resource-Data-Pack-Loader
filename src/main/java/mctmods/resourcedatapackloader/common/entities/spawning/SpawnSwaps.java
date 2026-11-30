@@ -2,17 +2,18 @@ package mctmods.resourcedatapackloader.common.entities.spawning;
 
 import mctmods.resourcedatapackloader.common.blocks.BlockGroup;
 import mctmods.resourcedatapackloader.common.cards.CardPlace;
+import mctmods.resourcedatapackloader.common.entities.behavior.ContentEntityParser;
 import mctmods.resourcedatapackloader.common.entities.behavior.MobStats;
 import mctmods.resourcedatapackloader.common.pack.definitions.blocks.BlockMatchDef;
 import mctmods.resourcedatapackloader.common.pack.definitions.entities.SpawnGateDef;
 import mctmods.resourcedatapackloader.common.pack.definitions.entities.SpawnSwapDef;
-import mctmods.resourcedatapackloader.common.pack.definitions.games.PickDef;
 import mctmods.resourcedatapackloader.common.pack.loading.PackManager;
 import mctmods.resourcedatapackloader.common.pack.loading.parsers.ContentParser;
 import mctmods.resourcedatapackloader.common.pack.loading.parsers.ContentWorldgenParser;
 import mctmods.resourcedatapackloader.common.util.Lists;
 import mctmods.resourcedatapackloader.common.util.entity.Functions;
 import mctmods.resourcedatapackloader.common.util.worldgen.BiomeNames;
+import mctmods.resourcedatapackloader.common.util.worldgen.WeightedPicks;
 import mctmods.resourcedatapackloader.core.util.ContentLog;
 import mctmods.resourcedatapackloader.core.util.Summary;
 import mctmods.resourcedatapackloader.core.util.json.Json;
@@ -21,6 +22,7 @@ import com.google.gson.JsonObject;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
@@ -39,7 +41,7 @@ import net.minecraftforge.event.entity.EntityJoinLevelEvent;
 import net.minecraftforge.event.entity.living.MobSpawnEvent;
 
 public final class SpawnSwaps {
-    private static final List<String> FILE_KEYS = List.of("entities", "becomes", "runs", "blocks", "biomes", "biomeTypes", "requireAll", "elsewhere", "extra", "fromSpawners", "dimensions", "structures", "radius", "timeFrom", "timeTo", "dayAtLeast", "advancement", "team", "objective", "scoreAtLeast", "dietAtLeast", "dietCount");
+    private static final List<String> FILE_KEYS = List.of("entities", "becomes", "runs", "blocks", "biomes", "biomeTypes", "requireAll", "elsewhere", "extra", "fromSpawners", "dimensions", "structures", "radius", "timeFrom", "timeTo", "dayAtLeast", "environments", "moonPhases", "advancement", "team", "objective", "scoreAtLeast", "dietAtLeast", "dietCount", "tag", "notTeam", "anyTeam", "scoreOf", "seasons", "data", "gate", "claim");
     private static final List<String> ELSEWHERE_KEYS = List.of("chance", "lightBelow", "night");
     private static final String MARK = "rdplSwapFresh";
     private static final String RAN = "rdplSpawnRan";
@@ -83,13 +85,15 @@ public final class SpawnSwaps {
         if (EntitySwap.active()) { return false; }
         for (Rule rule : RULES) {
             if (!rule.def().swaps() || !MobStats.targets(rule.def().entities(), mob) || spawner && !rule.def().fromSpawners() || !applies(rule, level, mob)) { continue; }
-            EntityType<?> chosen = pick(rule.def(), level);
+            SpawnSwapDef.Result first = pick(rule.def(), level);
+            EntityType<?> chosen = type(rule.def(), first);
             if (chosen == null) { return false; }
-            boolean swapped = chosen != mob.getType() && EntitySwap.spawn(level, chosen, mob, false);
+            boolean swapped = chosen != mob.getType() && EntitySwap.spawn(level, chosen, mob, false, first.gear(false));
             if (chosen == mob.getType() || swapped) {
                 for (int copy = 0; copy < rule.def().extra(); copy++) {
-                    EntityType<?> more = pick(rule.def(), level);
-                    if (more != null) { EntitySwap.spawn(level, more, mob, true); }
+                    SpawnSwapDef.Result next = pick(rule.def(), level);
+                    EntityType<?> more = type(rule.def(), next);
+                    if (more != null) { EntitySwap.spawn(level, more, mob, true, next.gear(true)); }
                 }
             }
             event.setCanceled(swapped);
@@ -147,12 +151,22 @@ public final class SpawnSwaps {
         return false;
     }
 
-    @Nullable private static EntityType<?> pick(SpawnSwapDef def, ServerLevel level) {
-        String chosen = PickDef.pick(def.becomes(), level.getRandom());
+    @Nullable private static SpawnSwapDef.Result pick(SpawnSwapDef def, ServerLevel level) { return WeightedPicks.pick(def.becomes(), SpawnSwapDef.Result::weight, level.getRandom()); }
+
+    @Nullable private static EntityType<?> type(SpawnSwapDef def, @Nullable SpawnSwapDef.Result chosen) {
         if (chosen == null) { return null; }
-        EntityType<?> wanted = EntityType.byString(chosen).orElse(null);
-        if (wanted == null) { ContentLog.LOGGER.errorOnce(WARNED, def.key() + chosen, "Spawn swap file {} can make {}, which nothing registers, so that spawn stays as it is", def.key(), chosen); }
+        EntityType<?> wanted = EntityType.byString(chosen.entity()).orElse(null);
+        if (wanted == null) { ContentLog.LOGGER.errorOnce(WARNED, def.key() + chosen.entity(), "Spawn swap file {} can make {}, which nothing registers, so that spawn stays as it is", def.key(), chosen.entity()); }
         return wanted;
+    }
+
+    @Nullable private static Map<String, String> gear(String owner, @Nullable JsonObject entry, String member) {
+        if (entry == null || !entry.has(member)) { return null; }
+        if (Json.objectOrNull(entry, member) == null) {
+            ContentLog.LOGGER.error("{} gives {} as {}, which is not an object of slot and item, so that mob keeps the gear it rolls", owner, member, entry.get(member));
+            return null;
+        }
+        return Map.copyOf(ContentEntityParser.equipment(entry, member, owner));
     }
 
     private static void read(ResourceLocation key, JsonObject json) {
@@ -163,7 +177,7 @@ public final class SpawnSwaps {
             ContentLog.LOGGER.error("{} names no entities, ignoring it", owner);
             return;
         }
-        List<PickDef> becomes = ContentWorldgenParser.picks(json, "becomes", "entity");
+        List<SpawnSwapDef.Result> becomes = ContentWorldgenParser.picks(json, "becomes", "entity", (name, weight, held) -> new SpawnSwapDef.Result(name, weight, gear(owner, held, "equipment"), gear(owner, held, "extraEquipment")));
         String runs = Json.getString(json, Json.RUNS, "").trim();
         if (becomes.isEmpty() && runs.isEmpty()) {
             ContentLog.LOGGER.error("{} names nothing under becomes and no function it runs, ignoring it", owner);

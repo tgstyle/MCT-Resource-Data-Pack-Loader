@@ -120,7 +120,7 @@ public final class ContentRaids {
     public static void ring(ServerLevel level, BlockPos bell) {
         Block block = level.getBlockState(bell).getBlock();
         if (block instanceof ContentBellBlock pack) {
-            pack.ring(level, bell, null);
+            pack.ring(level, bell, null, null);
             return;
         }
         level.playSound(null, bell, SoundEvents.NOTE_BLOCK_BELL.value(), SoundSource.BLOCKS, 2.0F, 1.0F);

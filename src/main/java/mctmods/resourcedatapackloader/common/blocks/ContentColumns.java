@@ -6,6 +6,8 @@ import mctmods.resourcedatapackloader.common.pack.loading.ContentRegistry;
 import mctmods.resourcedatapackloader.common.pack.loading.PackManager;
 import mctmods.resourcedatapackloader.common.pack.loading.parsers.ContentParser;
 import mctmods.resourcedatapackloader.common.stacks.ContentStacks;
+import mctmods.resourcedatapackloader.common.util.entity.Advancements;
+import mctmods.resourcedatapackloader.common.util.entity.Standing;
 import mctmods.resourcedatapackloader.common.util.worldgen.PackGeneration;
 import mctmods.resourcedatapackloader.core.util.ContentLog;
 import mctmods.resourcedatapackloader.core.util.json.Json;
@@ -29,7 +31,8 @@ import net.minecraftforge.event.level.BlockEvent;
 public final class ContentColumns {
     private static final String BLOCKS = "blocks";
     private static final String ALTERNATE = "alternate";
-    private static final List<String> COLUMN_KEYS = List.of("requires", BLOCKS, ALTERNATE, "limit", "includeSelf", "unlessSneaking");
+    private static final String ADVANCEMENT = "advancement";
+    private static final List<String> COLUMN_KEYS = List.of("requires", BLOCKS, ALTERNATE, "limit", "includeSelf", "unlessSneaking", "dropRules", ADVANCEMENT, "team", "notTeam", "anyTeam", "tag", "objective", "scoreAtLeast", "scoreOf", "dietAtLeast", "dietCount");
     private static final List<String> ALTERNATE_KEYS = List.of("item", "chance");
     private static final List<Rule> RULES = new ArrayList<>();
     private static final PackGeneration GENERATION = new PackGeneration();
@@ -37,7 +40,7 @@ public final class ContentColumns {
 
     private ContentColumns() {}
 
-    private record Rule(BlockGroup group, int limit, boolean includeSelf, boolean unlessSneaking, ItemStack alternate, float chance) {}
+    private record Rule(BlockGroup group, int limit, boolean includeSelf, boolean unlessSneaking, ItemStack alternate, float chance, boolean dropRules, String advancement, Standing standing) {}
 
     public static boolean clearing() { return clearing; }
 
@@ -70,7 +73,12 @@ public final class ContentColumns {
                 chance = 0.0F;
             }
         }
-        RULES.add(new Rule(group, Mth.clamp(Json.getInt(json, "limit", 256), 1, 256), Json.getBoolean(json, "includeSelf", false), Json.getBoolean(json, "unlessSneaking", false), alternate, chance));
+        Standing standing = Standing.parse(json);
+        if (standing.halfScore()) {
+            ContentLog.LOGGER.error("Falling column {} sets only one of objective and scoreAtLeast, so it leaves the score condition out", key);
+            standing = standing.withoutScore();
+        }
+        RULES.add(new Rule(group, Mth.clamp(Json.getInt(json, "limit", 256), 1, 256), Json.getBoolean(json, "includeSelf", false), Json.getBoolean(json, "unlessSneaking", false), alternate, chance, Json.getBoolean(json, "dropRules", false), Json.getString(json, ADVANCEMENT, "").trim(), standing));
     }
 
     @Nullable private static Rule ruleFor(BlockState above) {
@@ -85,7 +93,7 @@ public final class ContentColumns {
         if (idle()) { return; }
         BlockPos origin = event.getPos();
         Rule rule = ruleFor(level.getBlockState(origin.above()));
-        if (rule == null || rule.unlessSneaking() && player.isShiftKeyDown() || !rule.includeSelf() && rule.group().contains(event.getState())) { return; }
+        if (rule == null || rule.unlessSneaking() && player.isShiftKeyDown() || !rule.includeSelf() && rule.group().contains(event.getState()) || Advancements.lacks(player, rule.advancement(), rule.standing())) { return; }
         clearing = true;
         try { clear(level, origin, rule, player); }
         finally { clearing = false; }
@@ -105,8 +113,11 @@ public final class ContentColumns {
     }
 
     private static void drop(ServerLevel level, BlockPos pos, BlockState state, Rule rule, ServerPlayer player) {
-        if (rule.alternate().isEmpty()) { Block.dropResources(state, level, pos, level.getBlockEntity(pos), player, ItemStack.EMPTY); }
-        else if (level.random.nextFloat() < rule.chance()) { Block.popResource(level, pos, rule.alternate().copy()); }
+        if (!rule.alternate().isEmpty() && level.random.nextFloat() < rule.chance()) { Block.popResource(level, pos, rule.alternate().copy()); }
+        else if (rule.dropRules()) {
+            for (ItemStack kept : Block.getDrops(state, level, pos, level.getBlockEntity(pos), player, ItemStack.EMPTY)) { Block.popResource(level, pos, kept); }
+        }
+        else if (rule.alternate().isEmpty()) { Block.dropResources(state, level, pos, level.getBlockEntity(pos), player, ItemStack.EMPTY); }
         else { Block.popResource(level, pos, new ItemStack(state.getBlock())); }
     }
 }

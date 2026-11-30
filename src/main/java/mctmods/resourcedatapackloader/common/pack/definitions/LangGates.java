@@ -4,6 +4,7 @@ import mctmods.resourcedatapackloader.common.pack.loading.ContentRegistry;
 import mctmods.resourcedatapackloader.common.pack.loading.PackManager;
 import mctmods.resourcedatapackloader.common.pack.loading.RDPLPack;
 import mctmods.resourcedatapackloader.core.util.ContentLog;
+import mctmods.resourcedatapackloader.core.util.Summary;
 import mctmods.resourcedatapackloader.core.util.json.Json;
 
 import com.google.gson.JsonElement;
@@ -19,11 +20,13 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import java.util.TreeMap;
+import java.util.TreeSet;
 import javax.annotation.Nullable;
 import net.minecraft.server.packs.PackType;
 
 public final class LangGates {
     private static final String GATE_FILE = "gate";
+    private static final List<String> GATE_KEYS = List.of("requires");
     private static final String LANG_PREFIX = "lang/";
     private static final Index EMPTY = new Index(Collections.emptyMap(), Collections.emptyMap(), Collections.emptySet());
     private static volatile Index index = EMPTY;
@@ -36,6 +39,23 @@ public final class LangGates {
         Set<String> options = new HashSet<>();
         for (RDPLPack pack : PackManager.get().getPacks()) { gather(pack, pack.isOverriding() ? overriding : normal, options); }
         index = normal.isEmpty() && overriding.isEmpty() ? EMPTY : new Index(normal, overriding, options);
+    }
+
+    public static void logActive() {
+        Index held = index;
+        Set<String> all = new TreeSet<>();
+        Set<String> active = new TreeSet<>();
+        for (Map<String, Map<String, List<Gate>>> tier : List.of(held.normal(), held.overriding())) {
+            for (Map<String, List<Gate>> paths : tier.values()) {
+                for (List<Gate> gates : paths.values()) {
+                    for (Gate gate : gates) {
+                        all.add(gate.label());
+                        if (ContentRegistry.holds(gate.requires(), gate.label())) { active.add(gate.label()); }
+                    }
+                }
+            }
+        }
+        if (!all.isEmpty()) { Summary.info("langgates", "Language gates active: " + active + " of " + all.size() + " loaded"); }
     }
 
     public static void clear() { index = EMPTY; }
@@ -62,7 +82,7 @@ public final class LangGates {
             return;
         }
         List<String> requires;
-        try { requires = requires(JsonParser.parseString(pending.gate).getAsJsonObject()); }
+        try { requires = requires(JsonParser.parseString(pending.gate).getAsJsonObject(), label); }
         catch (RuntimeException malformed) {
             ContentLog.LOGGER.warn("Pack '{}': the language gate '{}/{}' is skipped, its gate.json is not a JSON object with a 'requires' list", pack.getName(), namespace, name);
             return;
@@ -77,7 +97,8 @@ public final class LangGates {
         }
     }
 
-    private static List<String> requires(JsonObject gate) {
+    private static List<String> requires(JsonObject gate, String label) {
+        Json.unknownKeys(gate, label, GATE_KEYS);
         try { return Json.strings(gate, "requires"); }
         catch (RuntimeException notAList) { return Collections.emptyList(); }
     }

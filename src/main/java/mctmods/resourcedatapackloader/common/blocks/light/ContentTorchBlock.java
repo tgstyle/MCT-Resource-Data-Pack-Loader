@@ -1,6 +1,8 @@
 package mctmods.resourcedatapackloader.common.blocks.light;
 
 import mctmods.resourcedatapackloader.common.pack.definitions.blocks.BlockDef;
+import mctmods.resourcedatapackloader.common.util.block.EnchantPower;
+import mctmods.resourcedatapackloader.common.util.world.BlockEffects;
 import mctmods.resourcedatapackloader.core.util.math.Rgb;
 
 import javax.annotation.Nonnull;
@@ -10,6 +12,7 @@ import net.minecraft.core.particles.ParticleOptions;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.LevelReader;
 import net.minecraft.world.level.block.TorchBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import org.joml.Vector3f;
@@ -33,5 +36,10 @@ public final class ContentTorchBlock extends TorchBlock {
         if (!BlockDef.PARTICLE_NONE.equals(def.torchParticle())) { level.addParticle(flame, x, y, z, 0.0D, 0.0D, 0.0D); }
     }
 
-    @Override public void animateTick(@Nonnull BlockState state, @Nonnull Level level, @Nonnull BlockPos pos, @Nonnull RandomSource random) { spawn(def, flameParticle, level, pos.getX() + 0.5D, pos.getY() + 0.7D, pos.getZ() + 0.5D); }
+    @Override public float getEnchantPowerBonus(@Nonnull BlockState state, @Nonnull LevelReader level, @Nonnull BlockPos pos) { return EnchantPower.of(def); }
+
+    @Override public void animateTick(@Nonnull BlockState state, @Nonnull Level level, @Nonnull BlockPos pos, @Nonnull RandomSource random) {
+        BlockEffects.display(state, level, pos, random);
+        spawn(def, flameParticle, level, pos.getX() + 0.5D, pos.getY() + 0.7D, pos.getZ() + 0.5D);
+    }
 }

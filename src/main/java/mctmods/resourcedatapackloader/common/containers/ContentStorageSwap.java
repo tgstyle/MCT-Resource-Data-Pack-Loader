@@ -80,6 +80,8 @@ public final class ContentStorageSwap {
     static InteractionResult use(ContainerUpgradeDef upgrade, ContainerUpgradeDef.Path path, Item kit, Player player, InteractionHand hand, Level level, BlockPos pos, Direction side, BlockState state) {
         InteractionResult early = ContentContainerUpgrades.early(player, kit, level);
         if (early != null) { return early; }
+        InteractionResult locked = ContentContainerUpgrades.locked((ServerPlayer) player, path);
+        if (locked != null) { return locked; }
         ContentStorageSwap swap = new ContentStorageSwap(upgrade, path, (ServerPlayer) player, level, pos, state);
         InteractionResult refused = swap.preflight(kit);
         if (refused != null) { return refused; }

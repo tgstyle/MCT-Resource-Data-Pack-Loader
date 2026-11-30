@@ -11,6 +11,7 @@ import net.minecraft.world.level.saveddata.SavedData;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
+import java.util.function.Predicate;
 import javax.annotation.Nonnull;
 
 public final class ContentPortwayGlobal extends SavedData {
@@ -56,6 +57,15 @@ public final class ContentPortwayGlobal extends SavedData {
 
     public void remove(Set<PortwayStop.Key> lost) {
         if (stops.removeIf(stop -> lost.contains(stop.key()))) { setDirty(); }
+    }
+
+    public List<PortwayStop> forget(Predicate<PortwayStop> which) {
+        List<PortwayStop> removed = new ArrayList<>();
+        for (PortwayStop stop : stops) {
+            if (which.test(stop)) { removed.add(stop); }
+        }
+        if (stops.removeAll(removed)) { setDirty(); }
+        return removed;
     }
 
     @Override @Nonnull public CompoundTag save(@Nonnull CompoundTag compound) {

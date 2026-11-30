@@ -37,6 +37,7 @@ final class ContentSkyRenderer {
     private final float moonSize;
     private final float moonTilt;
     private final SkyPoseDef moonPose;
+    private final boolean moonPhases;
     @Nullable private VertexBuffer skyBuffer;
     @Nullable private VertexBuffer darkBuffer;
     private final ContentStars stars;
@@ -47,14 +48,15 @@ final class ContentSkyRenderer {
         moonSize = moon == null ? DimensionTraitsDef.VANILLA_MOON : moon.size();
         moonTilt = moon == null ? 0.0F : moon.tilt();
         moonPose = moon == null ? SkyPoseDef.NONE : moon.pose();
-        stars = new ContentStars(sky.starCount(), sky.starSize(), occluders(sky, moonTexture, moonSize, moonTilt, moonPose));
+        moonPhases = moon == null || moon.phases();
+        stars = new ContentStars(sky.starCount(), sky.starSize(), occluders(sky, moonTexture, moonSize, moonTilt, moonPose, moonPhases));
     }
 
-    private static SkyOccluder[] occluders(DimensionTraitsDef.Sky sky, ResourceLocation moonTexture, float moonSize, float moonTilt, SkyPoseDef moonPose) {
+    private static SkyOccluder[] occluders(DimensionTraitsDef.Sky sky, ResourceLocation moonTexture, float moonSize, float moonTilt, SkyPoseDef moonPose, boolean moonPhases) {
         List<SkyOccluder> bodies = new ArrayList<>();
         if (sky.sunSize() > 0.0F) { bodies.add(new SkyOccluder(0.0F, rad(sky.sunTilt()), sky.sunSize(), sky.sunPose(), false, false, new ResourceLocation[] {sky.sunTexture()}, 1, 1)); }
         if (sky.bodies() == null) {
-            if (moonSize > 0.0F) { bodies.add(new SkyOccluder((float) Math.PI, rad(moonTilt), moonSize, moonPose, true, false, new ResourceLocation[] {moonTexture}, 4, 2)); }
+            if (moonSize > 0.0F) { bodies.add(new SkyOccluder((float) Math.PI, rad(moonTilt), moonSize, moonPose, true, false, new ResourceLocation[] {moonTexture}, moonPhases ? 4 : 1, moonPhases ? 2 : 1)); }
         }
         else {
             for (DimensionTraitsDef.Body body : sky.bodies()) {
@@ -104,7 +106,7 @@ final class ContentSkyRenderer {
             poseStack.pushPose();
             poseStack.mulPose(Axis.ZP.rotationDegrees(-moonTilt));
             poseStack.mulPose(Axis.YP.rotationDegrees(-moonPose.degrees(ticks)));
-            moon(poseStack.last().pose(), level.getMoonPhase());
+            moon(poseStack.last().pose(), moonPhases ? level.getMoonPhase() : 0);
             poseStack.popPose();
         }
         poseStack.popPose();
@@ -175,13 +177,15 @@ final class ContentSkyRenderer {
 
     private void moon(Matrix4f pose, int phase) {
         float size = moonSize;
+        int columns = moonPhases ? 4 : 1;
+        int rows = moonPhases ? 2 : 1;
         int column = phase % 4;
         int row = phase / 4 % 2;
         SkyFlip flip = moonPose.flip();
-        float left = flip.horizontal() ? (column + 1) / 4.0F : column / 4.0F;
-        float top = flip.vertical() ? (row + 1) / 2.0F : row / 2.0F;
-        float right = flip.horizontal() ? column / 4.0F : (column + 1) / 4.0F;
-        float bottom = flip.vertical() ? row / 2.0F : (row + 1) / 2.0F;
+        float left = flip.horizontal() ? (column + 1) / (float) columns : column / (float) columns;
+        float top = flip.vertical() ? (row + 1) / (float) rows : row / (float) rows;
+        float right = flip.horizontal() ? column / (float) columns : (column + 1) / (float) columns;
+        float bottom = flip.vertical() ? row / (float) rows : (row + 1) / (float) rows;
         RenderSystem.setShaderTexture(0, moonTexture);
         BufferBuilder buffer = SkyMesh.begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_TEX);
         buffer.vertex(pose, -size, -SIZE, size).uv(right, bottom).endVertex();

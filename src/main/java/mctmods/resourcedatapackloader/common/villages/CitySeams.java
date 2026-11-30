@@ -12,6 +12,7 @@ import mctmods.resourcedatapackloader.common.worldgen.structure.city.layout.City
 import mctmods.resourcedatapackloader.common.worldgen.structure.city.layout.CityPlan.Plot;
 import mctmods.resourcedatapackloader.common.worldgen.structure.city.layout.CityPlan.Town;
 import mctmods.resourcedatapackloader.common.worldgen.structure.city.layout.CityPlanTowns;
+import mctmods.resourcedatapackloader.common.worldgen.structure.map.ContentCityMaps;
 import mctmods.resourcedatapackloader.core.util.ContentLog;
 import mctmods.resourcedatapackloader.core.util.concurrent.Raced;
 import mctmods.resourcedatapackloader.core.util.math.Hashes;
@@ -72,9 +73,10 @@ public final class CitySeams {
 
     static List<Reach> reaches(CityGround ground, @Nullable Town town) {
         List<Reach> found = new ArrayList<>();
-        CityMapDef map = ContentCity.layout();
-        if (town == null || map == null || CityPlan.spacing() <= 1) { return found; }
+        if (town == null || ContentCity.layout() == null || CityPlan.spacing() <= 1) { return found; }
         for (int[] center : centers(ground, town)) {
+            CityMapDef map = ContentCityMaps.at(ground.seed(), center[0], center[1]);
+            if (map == null) { continue; }
             Town site = CityLayout.mapTown(ground, map, center[0], center[1], true);
             if (site == null || site.key() == town.key() || CityGrowth.tooSmall(ground, map, center[0], center[1], true, site)) { continue; }
             for (Reach reach : seam(ground, town, site).reached()) {
@@ -375,9 +377,10 @@ public final class CitySeams {
     }
 
     @Nullable private static Growth growth(CityGround ground, Town town) {
-        CityMapDef map = ContentCity.layout();
-        if (map == null) { return null; }
+        if (ContentCity.layout() == null) { return null; }
         for (int[] center : centers(ground, town)) {
+            CityMapDef map = ContentCityMaps.at(ground.seed(), center[0], center[1]);
+            if (map == null) { continue; }
             Town held = CityLayout.mapTown(ground, map, center[0], center[1], true);
             if (held != null && held.key() == town.key()) { return CityGrowth.mapGrowth(ground, map, center[0], center[1], true, held); }
         }
@@ -469,9 +472,8 @@ public final class CitySeams {
 
     private static List<Town> sites(CityGround ground, Town town) {
         List<Town> found = new ArrayList<>();
-        CityMapDef map = ContentCity.layout();
         for (int[] center : centers(ground, town)) {
-            Town site = site(ground, map, center, CityPlan.spacing());
+            Town site = site(ground, center, CityPlan.spacing());
             if (site == null || site.key() == town.key() || Math.abs(site.wellX() - town.wellX()) > reach() || Math.abs(site.wellZ() - town.wellZ()) > reach()) { continue; }
             found.add(site);
         }
@@ -483,7 +485,8 @@ public final class CitySeams {
         return CityDistricts.around(ground, Math.floorDiv(CityPlan.districtOf(town.wellX(), true), spacing), Math.floorDiv(CityPlan.districtOf(town.wellZ(), false), spacing), spacing);
     }
 
-    @Nullable private static Town site(CityGround ground, @Nullable CityMapDef map, int[] center, int spacing) {
+    @Nullable private static Town site(CityGround ground, int[] center, int spacing) {
+        CityMapDef map = ContentCityMaps.at(ground.seed(), center[0], center[1]);
         if (map != null) { return CityLayout.mapTown(ground, map, center[0], center[1], true); }
         return CityPlanTowns.townAt(ground, center, spacing);
     }

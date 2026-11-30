@@ -1,0 +1,127 @@
+{
+  "parent": "minecraft:block/block",
+  "textures": {
+    "texture": "minecraft:entity/shulker/shulker_purple",
+    "particle": "minecraft:block/shulker_box"
+  },
+  "elements": [
+    {
+      "from": [
+        0,
+        4,
+        0
+      ],
+      "to": [
+        16,
+        16,
+        16
+      ],
+      "faces": {
+        "up": {
+          "uv": [
+            4,
+            0,
+            8,
+            4
+          ],
+          "texture": "#texture"
+        },
+        "north": {
+          "uv": [
+            12,
+            4,
+            16,
+            7
+          ],
+          "texture": "#texture"
+        },
+        "south": {
+          "uv": [
+            4,
+            4,
+            8,
+            7
+          ],
+          "texture": "#texture"
+        },
+        "west": {
+          "uv": [
+            0,
+            4,
+            4,
+            7
+          ],
+          "texture": "#texture"
+        },
+        "east": {
+          "uv": [
+            8,
+            4,
+            12,
+            7
+          ],
+          "texture": "#texture"
+        }
+      }
+    },
+    {
+      "from": [
+        0,
+        0,
+        0
+      ],
+      "to": [
+        16,
+        4,
+        16
+      ],
+      "faces": {
+        "down": {
+          "uv": [
+            8,
+            7,
+            12,
+            11
+          ],
+          "texture": "#texture"
+        },
+        "north": {
+          "uv": [
+            12,
+            12,
+            16,
+            13
+          ],
+          "texture": "#texture"
+        },
+        "south": {
+          "uv": [
+            4,
+            12,
+            8,
+            13
+          ],
+          "texture": "#texture"
+        },
+        "west": {
+          "uv": [
+            0,
+            12,
+            4,
+            13
+          ],
+          "texture": "#texture"
+        },
+        "east": {
+          "uv": [
+            8,
+            12,
+            12,
+            13
+          ],
+          "texture": "#texture"
+        }
+      }
+    }
+  ]
+}

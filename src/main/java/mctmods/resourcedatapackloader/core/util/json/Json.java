@@ -1,6 +1,7 @@
 package mctmods.resourcedatapackloader.core.util.json;
 
 import mctmods.resourcedatapackloader.common.pack.loading.ContentInherits;
+import mctmods.resourcedatapackloader.common.pack.loading.PackFolders;
 import mctmods.resourcedatapackloader.common.pack.loading.PackManager;
 import mctmods.resourcedatapackloader.core.util.ContentLog;
 import mctmods.resourcedatapackloader.core.util.IdNames;
@@ -408,7 +409,10 @@ public final class Json {
         }
     }
 
-    public static void eachFile(String folder, String kind, BiConsumer<ResourceLocation, String> reader) { PackManager.get().forEach(folder, PackManager.JSON, (namespace, path, contents) -> read(ResourceLocation.fromNamespaceAndPath(namespace, path), contents, kind, reader)); }
+    public static void eachFile(String folder, String kind, BiConsumer<ResourceLocation, String> reader) {
+        if (PackFolders.off(folder)) { return; }
+        PackManager.get().forEach(folder, PackManager.JSON, (namespace, path, contents) -> read(ResourceLocation.fromNamespaceAndPath(namespace, path), contents, kind, reader));
+    }
 
     public static void eachInheritedFile(String folder, String kind, Set<String> identity, BiConsumer<ResourceLocation, String> reader) {
         for (Map.Entry<ResourceLocation, String> file : ContentInherits.collectFiles(folder, identity).entrySet()) { read(file.getKey(), file.getValue(), kind, reader); }

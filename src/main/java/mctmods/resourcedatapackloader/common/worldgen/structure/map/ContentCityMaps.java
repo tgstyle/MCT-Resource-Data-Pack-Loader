@@ -4,7 +4,7 @@ import mctmods.resourcedatapackloader.common.pack.definitions.games.PickDef;
 import mctmods.resourcedatapackloader.common.pack.definitions.worlds.CityMapDef;
 import mctmods.resourcedatapackloader.common.pack.loading.ContentControl;
 import mctmods.resourcedatapackloader.common.pack.loading.PackManager;
-import mctmods.resourcedatapackloader.common.worldgen.structure.city.ContentCity;
+import mctmods.resourcedatapackloader.common.util.worldgen.SeededRandom;
 import mctmods.resourcedatapackloader.core.config.Config;
 import mctmods.resourcedatapackloader.core.config.Settings;
 import mctmods.resourcedatapackloader.core.util.ContentLog;
@@ -18,6 +18,8 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
 import javax.annotation.Nullable;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.GsonHelper;
@@ -31,12 +33,16 @@ public final class ContentCityMaps {
     private static final int CELL_USUAL = 48;
     private static final int LIFT_LEAST = 2;
     private static final int LIFT_MOST = 64;
+    private static final long PICK_SALT = 0x4C41594F5554L;
+    private static final Set<String> MISSING = ConcurrentHashMap.newKeySet();
+    private static volatile Listed listed = new Listed("", List.of());
     private static boolean loaded;
 
     private ContentCityMaps() {}
 
     public static void reload() {
         loaded = false;
+        listed = new Listed("", List.of());
         DEFS.clear();
         load();
     }
@@ -54,9 +60,63 @@ public final class ContentCityMaps {
 
     @Nullable public static JsonElement setting(String key) {
         if (DEFS.isEmpty()) { return null; }
-        CityMapDef def = ContentCity.layout();
+        CityMapDef def = layout();
         if (def == null || def.settings() == null || !def.settings().has(key)) { return null; }
         return def.settings().get(key);
+    }
+
+    private record Listed(String text, List<PickDef> picks) {}
+
+    private static List<PickDef> entries() {
+        String text = ContentControl.text(ContentControl.VILLAGES, ContentControl.LAYOUT, Config.worldgen.villageLayout()).trim();
+        Listed held = listed;
+        if (text.equals(held.text())) { return held.picks(); }
+        if (DEFS.isEmpty()) { return List.of(); }
+        List<PickDef> found = new ArrayList<>();
+        for (String part : text.split(",")) {
+            Settings.Weighted entry = Settings.weighted(part, 1);
+            if (entry.name().isEmpty()) { continue; }
+            if (entry.unreadable()) { ContentLog.LOGGER.error("villageLayout entry '{}' gives a weight that is not a whole number, so it weighs 1", part.trim()); }
+            if (byName(entry.name()) == null) {
+                ContentLog.LOGGER.errorOnce(MISSING, entry.name(), "villageLayout names city map '{}', which no pack provides, so it is never chosen", entry.name());
+                continue;
+            }
+            found.add(new PickDef(entry.name(), entry.weight()));
+        }
+        listed = new Listed(text, List.copyOf(found));
+        return listed.picks();
+    }
+
+    @Nullable public static CityMapDef layout() {
+        List<PickDef> picks = entries();
+        return picks.isEmpty() ? null : byName(picks.get(0).name());
+    }
+
+    @Nullable public static CityMapDef at(long seed, int cityX, int cityZ) {
+        List<PickDef> picks = entries();
+        if (picks.isEmpty()) { return null; }
+        return byName(PickDef.pick(picks, SeededRandom.at(seed ^ PICK_SALT, cityX, cityZ)));
+    }
+
+    public static List<CityMapDef> listed() {
+        List<CityMapDef> maps = new ArrayList<>();
+        for (PickDef pick : entries()) {
+            CityMapDef def = byName(pick.name());
+            if (def != null && !maps.contains(def)) { maps.add(def); }
+        }
+        return maps;
+    }
+
+    public static int blocksWide() {
+        int most = 0;
+        for (CityMapDef def : listed()) { most = Math.max(most, def.blocksWide()); }
+        return most;
+    }
+
+    public static int blocksDeep() {
+        int most = 0;
+        for (CityMapDef def : listed()) { most = Math.max(most, def.blocksDeep()); }
+        return most;
     }
 
     @Nullable public static CityMapDef byName(String named) { return named == null || named.isEmpty() ? null : DEFS.get(Settings.lower(named)); }

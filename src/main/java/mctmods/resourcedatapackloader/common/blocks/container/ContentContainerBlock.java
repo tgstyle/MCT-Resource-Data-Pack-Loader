@@ -3,6 +3,7 @@ package mctmods.resourcedatapackloader.common.blocks.container;
 import mctmods.resourcedatapackloader.common.blocks.ContentBlock;
 import mctmods.resourcedatapackloader.common.blocks.ContentDrops;
 import mctmods.resourcedatapackloader.common.blocks.container.logic.ContentContainerBlockEntity;
+import mctmods.resourcedatapackloader.common.containers.ContainerLinks;
 import mctmods.resourcedatapackloader.common.containers.ContentContainerUpgrades;
 import mctmods.resourcedatapackloader.common.containers.ContentContainers;
 import mctmods.resourcedatapackloader.common.containers.IContentContainer;
@@ -10,6 +11,7 @@ import mctmods.resourcedatapackloader.common.gui.ContentContainerMenu;
 import mctmods.resourcedatapackloader.common.pack.definitions.blocks.BlockDef;
 import mctmods.resourcedatapackloader.common.pack.definitions.containers.ContainerDef;
 import mctmods.resourcedatapackloader.common.pack.definitions.items.AmountDef;
+import mctmods.resourcedatapackloader.common.scripts.ScriptEventHandlers;
 
 import java.util.List;
 import javax.annotation.Nonnull;
@@ -52,6 +54,7 @@ import net.minecraftforge.common.ForgeHooks;
 import net.minecraftforge.common.IPlantable;
 import net.minecraftforge.common.util.FakePlayer;
 import net.minecraftforge.network.NetworkHooks;
+import net.minecraftforge.registries.ForgeRegistries;
 
 @SuppressWarnings("deprecation") public final class ContentContainerBlock extends BaseEntityBlock implements IContentContainer {
     private final ContainerDef container;
@@ -78,7 +81,7 @@ import net.minecraftforge.network.NetworkHooks;
 
     @Override @Nonnull public BlockState mirror(BlockState state, Mirror mirror) { return state.setValue(HorizontalDirectionalBlock.FACING, mirror.getRotation(state.getValue(HorizontalDirectionalBlock.FACING)).rotate(state.getValue(HorizontalDirectionalBlock.FACING))); }
 
-    @Override @Nonnull public RenderShape getRenderShape(@Nonnull BlockState state) { return container.chestModel() ? RenderShape.ENTITYBLOCK_ANIMATED : RenderShape.MODEL; }
+    @Override @Nonnull public RenderShape getRenderShape(@Nonnull BlockState state) { return container.drawn() ? RenderShape.ENTITYBLOCK_ANIMATED : RenderShape.MODEL; }
 
     @Override @Nonnull public VoxelShape getShape(@Nonnull BlockState state, @Nonnull BlockGetter level, @Nonnull BlockPos pos, @Nonnull CollisionContext context) { return shape == null ? super.getShape(state, level, pos, context) : shape; }
 
@@ -86,13 +89,14 @@ import net.minecraftforge.network.NetworkHooks;
 
     @Override @Nullable public <T extends BlockEntity> BlockEntityTicker<T> getTicker(@Nonnull Level level, @Nonnull BlockState state, @Nonnull BlockEntityType<T> type) {
         if (!level.isClientSide()) { return container.ender() && container.enderAutomation() ? createTickerHelper(type, ContentContainers.TYPE.get(), ContentContainerBlockEntity::storeTick) : null; }
-        if (!container.chestModel()) { return null; }
+        if (!container.drawn()) { return null; }
         return createTickerHelper(type, ContentContainers.TYPE.get(), ContentContainerBlockEntity::lidTick);
     }
 
     @Override @Nonnull public InteractionResult use(@Nonnull BlockState state, @Nonnull Level level, @Nonnull BlockPos pos, @Nonnull Player player, @Nonnull InteractionHand hand, @Nonnull BlockHitResult hit) {
         if (level.isClientSide()) { return InteractionResult.SUCCESS; }
         if (!(level.getBlockEntity(pos) instanceof ContentContainerBlockEntity held) || !(player instanceof ServerPlayer server)) { return InteractionResult.PASS; }
+        ScriptEventHandlers.containerOpen(server, pos, String.valueOf(ForgeRegistries.BLOCKS.getKey(this)));
         NetworkHooks.openScreen(server, held, extra -> ContentContainerMenu.write(extra, held.shape()));
         return InteractionResult.CONSUME;
     }
@@ -107,13 +111,24 @@ import net.minecraftforge.network.NetworkHooks;
         }
     }
 
+    public void placedOn(@Nonnull Level level, @Nonnull BlockPos pos, @Nonnull Direction side) {
+        if (!container.shulkerModel() || !(level.getBlockEntity(pos) instanceof ContentContainerBlockEntity held)) { return; }
+        held.face(side);
+        held.setChanged();
+        BlockState state = level.getBlockState(pos);
+        level.sendBlockUpdated(pos, state, state, Block.UPDATE_ALL);
+    }
+
     @Override public void playerWillDestroy(@Nonnull Level level, @Nonnull BlockPos pos, @Nonnull BlockState state, @Nonnull Player player) {
         if (!level.isClientSide() && container.keepContents() && level.getBlockEntity(pos) instanceof ContentContainerBlockEntity held) { held.brokenBy(player); }
         super.playerWillDestroy(level, pos, state, player);
     }
 
     @Override @Nonnull public List<ItemStack> getDrops(@Nonnull BlockState state, @Nonnull LootParams.Builder builder) {
-        if (!container.keepContents()) { return super.getDrops(state, builder); }
+        if (!container.keepContents()) {
+            ItemStack back = ContainerLinks.dropFor(this);
+            return back.getItem() == asItem() ? super.getDrops(state, builder) : List.of(back);
+        }
         LootParams params = builder.withParameter(LootContextParams.BLOCK_STATE, state).create(LootContextParamSets.BLOCK);
         return ForgeHooks.modifyLoot(getLootTable(), new ObjectArrayList<>(), new LootContext.Builder(params).create(null));
     }
@@ -121,7 +136,7 @@ import net.minecraftforge.network.NetworkHooks;
     @Override public void onRemove(@Nonnull BlockState state, @Nonnull Level level, @Nonnull BlockPos pos, @Nonnull BlockState replaced, boolean moving) {
         if (state.is(replaced.getBlock())) { return; }
         if (level.getBlockEntity(pos) instanceof ContentContainerBlockEntity held && ContentContainerUpgrades.idle()) {
-            if (container.keepContents()) { popResource(level, pos, held.kept(level, new ItemStack(this))); }
+            if (container.keepContents()) { popResource(level, pos, held.kept(level, ContainerLinks.dropFor(this))); }
             else { Containers.dropContents(level, pos, held); }
             level.updateNeighbourForOutputSignal(pos, this);
         }

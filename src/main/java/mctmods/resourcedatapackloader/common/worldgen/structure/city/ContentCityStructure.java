@@ -67,18 +67,22 @@ public final class ContentCityStructure extends Structure {
     public ContentCityStructure(StructureSettings settings) { super(settings); }
 
     @Override @Nonnull protected Optional<GenerationStub> findGenerationPoint(@Nonnull GenerationContext context) {
-        if (ContentCity.idle()) { return Optional.empty(); }
         ChunkPos chunk = context.chunkPos();
+        if (!hostsStart(chunk)) { return Optional.empty(); }
         int districtX = CityPlan.districtOf(chunk.getMinBlockX(), true);
         int districtZ = CityPlan.districtOf(chunk.getMinBlockZ(), false);
-        int middle = CityPlan.chunks() / 2 * 16;
-        if (chunk.getMinBlockX() != CityPlan.windowOf(districtX, true) + middle || chunk.getMinBlockZ() != CityPlan.windowOf(districtZ, false) + middle) { return Optional.empty(); }
         CityGround ground = CityGround.of(context);
         CityPlan found = CityPlan.of(ground, districtX, districtZ);
         if (found == null) { return Optional.empty(); }
         CityPlan plan = ContentCityStructureSite.settled(context, ground, found);
         BlockPos origin = new BlockPos(plan.windowX(), context.chunkGenerator().getSeaLevel(), plan.windowZ());
         return Optional.of(new GenerationStub(origin, builder -> pieces(context, ground, plan, builder)));
+    }
+
+    public static boolean hostsStart(ChunkPos chunk) {
+        if (ContentCity.idle()) { return false; }
+        int middle = CityPlan.chunks() / 2 * 16;
+        return chunk.getMinBlockX() == CityPlan.windowOf(CityPlan.districtOf(chunk.getMinBlockX(), true), true) + middle && chunk.getMinBlockZ() == CityPlan.windowOf(CityPlan.districtOf(chunk.getMinBlockZ(), false), false) + middle;
     }
 
     public record Graded(int start, int[] profile, int[] ground, boolean[] held, boolean[] pinned, boolean[] mine, boolean[] bridged, boolean[] bored) {}

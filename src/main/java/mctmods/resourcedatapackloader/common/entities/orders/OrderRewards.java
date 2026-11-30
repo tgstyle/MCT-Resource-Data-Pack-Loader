@@ -3,6 +3,7 @@ package mctmods.resourcedatapackloader.common.entities.orders;
 import mctmods.resourcedatapackloader.common.cards.CardEvents;
 import mctmods.resourcedatapackloader.common.pack.definitions.villages.OrderDef;
 import mctmods.resourcedatapackloader.common.scoring.ContentScoring;
+import mctmods.resourcedatapackloader.common.scripts.ScriptEventHandlers;
 import mctmods.resourcedatapackloader.common.util.entity.Functions;
 import mctmods.resourcedatapackloader.common.util.loot.Rewards;
 import mctmods.resourcedatapackloader.core.util.ContentLog;
@@ -25,6 +26,7 @@ final class OrderRewards {
             Rewards.loot(player.serverLevel(), player, def.loot(), "Order " + def.name());
             if (!def.wins().isEmpty()) { Functions.runAs(player, def.wins(), "Order " + def.name()); }
             CardEvents.orderDone(player, def.sign());
+            ScriptEventHandlers.orderDone(player, def.sign());
         }
     }
 

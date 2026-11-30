@@ -1,5 +1,6 @@
 package mctmods.resourcedatapackloader.common.util;
 
+import mctmods.resourcedatapackloader.common.items.ContentEnderStore;
 import mctmods.resourcedatapackloader.common.worldgen.placement.ContentReplacements;
 import mctmods.resourcedatapackloader.core.util.ContentLog;
 
@@ -10,14 +11,21 @@ import net.minecraft.core.SectionPos;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.TickTask;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.Container;
 import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.decoration.ItemFrame;
 import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.entity.npc.AbstractVillager;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.ChunkPos;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.entity.BlockEntity;
@@ -42,6 +50,7 @@ import net.minecraftforge.items.wrapper.InvWrapper;
 
 public final class ContentDisabledEvents {
     private static final int SWEEP_EVERY = 20;
+    private static final EquipmentSlot[] SLOTS = EquipmentSlot.values();
 
     private ContentDisabledEvents() {}
 
@@ -53,28 +62,41 @@ public final class ContentDisabledEvents {
 
     public static void onAttack(AttackEntityEvent event) { ItemUseGate.cancel(event, held(event.getEntity(), InteractionHand.MAIN_HAND)); }
 
-    public static void onPlace(BlockEvent.EntityPlaceEvent event) { if (ContentDisabled.disabled(event.getPlacedBlock())) { event.setCanceled(true); } }
+    public static void onPlace(BlockEvent.EntityPlaceEvent event) { if (event.getLevel() instanceof Level level && ContentDisabled.disabled(event.getPlacedBlock(), level)) { event.setCanceled(true); } }
 
     public static void onPickup(EntityItemPickupEvent event) {
-        if (!ContentDisabled.disabled(event.getItem().getItem())) { return; }
+        if (!ContentDisabled.disabled(event.getItem().getItem(), event.getEntity().level())) { return; }
         event.setCanceled(true);
         event.getItem().discard();
     }
 
-    public static void onJoin(EntityJoinLevelEvent event) { if (event.getEntity() instanceof ItemEntity item && ContentDisabled.disabled(item.getItem())) { event.setCanceled(true); } }
+    public static void onJoin(EntityJoinLevelEvent event) {
+        Entity entity = event.getEntity();
+        Level level = event.getLevel();
+        if (entity instanceof ItemEntity item) {
+            if (ContentDisabled.disabled(item.getItem(), level)) { event.setCanceled(true); }
+            return;
+        }
+        if (level.isClientSide() || entity instanceof Player || ContentDisabled.none()) { return; }
+        try { sweep(entity, level); }
+        catch (RuntimeException ex) { ContentLog.LOGGER.debug("Could not clear disabled items out of {}: {}", entity.getClass().getName(), ex.getMessage()); }
+    }
 
     public static void onLogin(PlayerEvent.PlayerLoggedInEvent event) {
-        sweep(event.getEntity().getInventory());
-        sweep(event.getEntity().getEnderChestInventory());
+        Player player = event.getEntity();
+        sweep(player.getInventory(), player.level());
+        sweep(player.getEnderChestInventory(), player.level());
+        if (player instanceof ServerPlayer server) { ContentEnderStore.sweep(server); }
     }
 
     public static void onOpen(PlayerContainerEvent.Open event) {
         if (ContentDisabled.none()) { return; }
         AbstractContainerMenu menu = event.getContainer();
+        Level level = event.getEntity().level();
         boolean changed = false;
         for (Slot slot : menu.slots) {
             ItemStack stack = slot.getItem();
-            if (!ContentDisabled.disabled(stack)) { continue; }
+            if (!ContentDisabled.disabled(stack, level)) { continue; }
             if (slot instanceof SlotItemHandler handled && !(handled.getItemHandler() instanceof IItemHandlerModifiable)) { slot.remove(stack.getCount()); }
             else { slot.set(ItemStack.EMPTY); }
             changed = true;
@@ -84,7 +106,7 @@ public final class ContentDisabledEvents {
 
     public static void onTick(TickEvent.PlayerTickEvent event) {
         if (event.phase != TickEvent.Phase.END || event.player.level().isClientSide() || event.player.tickCount % SWEEP_EVERY != 0) { return; }
-        sweep(event.player.getInventory());
+        sweep(event.player.getInventory(), event.player.level());
     }
 
     public static void onChunk(ChunkEvent.Load event) {
@@ -95,7 +117,7 @@ public final class ContentDisabledEvents {
         MinecraftServer server = level.getServer();
         server.tell(new TickTask(server.getTickCount(), () -> {
             removePlaced(level, chunk, placed);
-            sweepLoaded(entities);
+            sweepLoaded(entities, level);
         }));
     }
 
@@ -116,7 +138,7 @@ public final class ContentDisabledEvents {
                 for (int z = 0; z < SectionPos.SECTION_SIZE; z++) {
                     for (int x = 0; x < SectionPos.SECTION_SIZE; x++) {
                         BlockState state = section.getBlockState(x, y, z);
-                        if (!ContentDisabled.disabled(state) || ContentReplacements.replaces(level, state, bottom + y)) { continue; }
+                        if (!ContentDisabled.disabled(state, level) || ContentReplacements.replaces(level, state, bottom + y)) { continue; }
                         pos.set(at.getBlockX(x), bottom + y, at.getBlockZ(z));
                         level.removeBlockEntity(pos);
                         level.setBlock(pos, Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS);
@@ -128,36 +150,51 @@ public final class ContentDisabledEvents {
         if (removed > 0) { ContentLog.LOGGER.debug("Removed {} disabled block(s) from chunk {} of {}", removed, at, level.dimension().location()); }
     }
 
-    private static void sweepLoaded(List<BlockEntity> entities) {
+    private static void sweepLoaded(List<BlockEntity> entities, Level level) {
         for (BlockEntity entity : entities) {
             if (entity.isRemoved()) { continue; }
-            try { sweep(entity); }
+            try { sweep(entity, level); }
             catch (RuntimeException ex) { ContentLog.LOGGER.debug("Could not clear disabled items out of {} at {}: {}", entity.getClass().getName(), entity.getBlockPos(), ex.getMessage()); }
         }
     }
 
     private static boolean held(Player player, InteractionHand hand) {
-        if (!ContentDisabled.disabled(player.getItemInHand(hand))) { return false; }
+        if (!ContentDisabled.disabled(player.getItemInHand(hand), player.level())) { return false; }
         if (!player.level().isClientSide()) { player.setItemInHand(hand, ItemStack.EMPTY); }
         return true;
     }
 
-    private static void sweep(Container container) { sweep(new InvWrapper(container)); }
+    private static void sweep(Container container, Level level) { sweep(new InvWrapper(container), level); }
 
-    private static void sweep(BlockEntity entity) {
+    private static void sweep(BlockEntity entity, Level level) {
         if (entity instanceof RandomizableContainerBlockEntity loot && loot.lootTable != null) { return; }
         if (entity instanceof Container container) {
-            sweep(container);
+            sweep(container, level);
             return;
         }
-        entity.getCapability(ForgeCapabilities.ITEM_HANDLER).ifPresent(ContentDisabledEvents::sweep);
+        entity.getCapability(ForgeCapabilities.ITEM_HANDLER).ifPresent(handler -> sweep(handler, level));
     }
 
-    private static void sweep(IItemHandler handler) {
+    private static void sweep(Entity entity, Level level) {
+        if (entity instanceof ItemFrame frame) {
+            if (ContentDisabled.disabled(frame.getItem(), level)) { frame.setItem(ItemStack.EMPTY); }
+            return;
+        }
+        if (entity instanceof LivingEntity living) {
+            for (EquipmentSlot slot : SLOTS) {
+                if (ContentDisabled.disabled(living.getItemBySlot(slot), level)) { living.setItemSlot(slot, ItemStack.EMPTY); }
+            }
+        }
+        if (entity instanceof AbstractVillager villager) { sweep(villager.getInventory(), level); }
+        if (entity instanceof Container container) { sweep(container, level); }
+        entity.getCapability(ForgeCapabilities.ITEM_HANDLER).ifPresent(handler -> sweep(handler, level));
+    }
+
+    private static void sweep(IItemHandler handler, Level level) {
         if (ContentDisabled.none()) { return; }
         for (int slot = 0; slot < handler.getSlots(); slot++) {
             ItemStack stack = handler.getStackInSlot(slot);
-            if (!ContentDisabled.disabled(stack)) { continue; }
+            if (!ContentDisabled.disabled(stack, level)) { continue; }
             if (handler instanceof IItemHandlerModifiable modifiable) { modifiable.setStackInSlot(slot, ItemStack.EMPTY); }
             else { handler.extractItem(slot, stack.getCount(), false); }
         }

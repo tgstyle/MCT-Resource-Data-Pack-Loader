@@ -1,5 +1,6 @@
 package mctmods.resourcedatapackloader.common.diet;
 
+import mctmods.resourcedatapackloader.common.cards.CardEvents;
 import mctmods.resourcedatapackloader.common.hearts.ContentHearts;
 import mctmods.resourcedatapackloader.common.pack.definitions.effects.PotionEffectDef;
 import mctmods.resourcedatapackloader.common.pack.definitions.items.DietDef;
@@ -47,9 +48,15 @@ import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.food.FoodData;
 import net.minecraft.world.food.FoodProperties;
+import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.block.CakeBlock;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.event.entity.living.LivingEntityUseItemEvent;
 import net.minecraftforge.event.entity.player.PlayerEvent;
+import net.minecraftforge.event.entity.player.PlayerInteractEvent;
+import net.minecraftforge.eventbus.api.Event;
 import net.minecraftforge.registries.ForgeRegistries;
 
 public final class ContentDiet {
@@ -63,6 +70,7 @@ public final class ContentDiet {
     private static final List<String> KEEP_KEYS = List.of("hunger", "saturation");
     private static final PlayerValueSync<Set<String>> SYNC = new PlayerValueSync<>(ContentDiet::eaten, ContentDiet::tooltip, RDPLNetwork::sendEaten);
     private static final Map<UUID, float[]> BEFORE = PlayerLogout.track(new HashMap<>());
+    private static final Map<UUID, ItemStack> CAKES = PlayerLogout.track(new HashMap<>());
     private static final Map<PotionEffectDef, MobEffect> EFFECTS = new IdentityHashMap<>();
     private static final PackGeneration GENERATION = new PackGeneration();
     private static final String KEEP_ON_DEATH = "keepOnDeath";
@@ -79,6 +87,7 @@ public final class ContentDiet {
     public static void load() {
         ran = true;
         BEFORE.clear();
+        CAKES.clear();
         reload();
     }
 
@@ -182,21 +191,53 @@ public final class ContentDiet {
         for (ServerPlayer player : server.getPlayerList().getPlayers()) { SYNC.fresh(player); }
     }
 
+    public static void reset(ServerPlayer player) {
+        CompoundTag section = PlayerPersisted.section(player, SECTION);
+        section.remove(MEALS);
+        section.remove(EATEN);
+        SYNC.push(player);
+    }
+
     public static void onFinish(LivingEntityUseItemEvent.Finish event) {
         if (!(event.getEntity() instanceof ServerPlayer player)) { return; }
+        if (event.getItem().isEdible()) { CardEvents.ate(player, event.getItem()); }
         if (GENERATION.stale()) { reload(); }
-        DietDef rules = diet;
-        if (rules == null) { return; }
+        if (diet == null) { return; }
         float[] seen = BEFORE.remove(player.getUUID());
-        if (seen == null || rules.exempts(event.getItem())) { return; }
+        if (seen != null) { meal(player, event.getItem(), seen); }
+    }
+
+    @SuppressWarnings("deprecation") public static void onRightClickBlock(PlayerInteractEvent.RightClickBlock event) {
+        if (!(event.getEntity() instanceof ServerPlayer player) || event.getUseBlock() == Event.Result.DENY) { return; }
+        BlockState state = player.level().getBlockState(event.getPos());
+        if (!(state.getBlock() instanceof CakeBlock)) { return; }
+        if (GENERATION.stale()) { reload(); }
+        boolean held = !player.getMainHandItem().isEmpty() || !player.getOffhandItem().isEmpty();
+        if (diet == null || !player.canEat(false) || player.isShiftKeyDown() && held && event.getUseBlock() != Event.Result.ALLOW) { return; }
+        FoodData food = player.getFoodData();
+        BEFORE.put(player.getUUID(), new float[] {food.getFoodLevel(), food.getSaturationLevel()});
+        CAKES.put(player.getUUID(), state.getBlock().getCloneItemStack(player.level(), event.getPos(), state));
+    }
+
+    public static void onPlayerTick(TickEvent.PlayerTickEvent event) {
+        if (event.phase != TickEvent.Phase.END || !(event.player instanceof ServerPlayer player) || CAKES.isEmpty()) { return; }
+        ItemStack cake = CAKES.remove(player.getUUID());
+        if (cake == null) { return; }
+        float[] seen = BEFORE.remove(player.getUUID());
+        if (seen != null) { meal(player, cake, seen); }
+    }
+
+    private static void meal(ServerPlayer player, ItemStack stack, float[] seen) {
+        DietDef rules = diet;
+        if (rules == null || rules.exempts(stack)) { return; }
         FoodData food = player.getFoodData();
         float foodGain = food.getFoodLevel() - seen[0];
         float satGain = food.getSaturationLevel() - seen[1];
-        if (foodGain <= 0 && satGain <= 0 && notFood(event.getItem())) { return; }
+        if (foodGain <= 0 && satGain <= 0 && notFood(stack)) { return; }
         CompoundTag section = PlayerPersisted.section(player, SECTION);
         List<String> meals = meals(section);
         Set<String> eaten = eaten(section, meals);
-        String key = rules.kind(event.getItem(), ContentStacks.id(event.getItem().getItem()));
+        String key = rules.kind(stack, ContentStacks.id(stack.getItem()));
         int count = 0;
         for (String meal : meals) { if (meal.equals(key)) { count++; } }
         int distinctBefore = distinct(meals);
@@ -279,6 +320,8 @@ public final class ContentDiet {
         for (int i = 0; i < stored.size(); i++) { meals.add(stored.getString(i)); }
         return meals;
     }
+
+    public static boolean inedible(ItemStack stack) { return stack.getFoodProperties(null) == null && !(stack.getItem() instanceof BlockItem block && block.getBlock() instanceof CakeBlock); }
 
     private static boolean notFood(ItemStack stack) {
         FoodProperties food = stack.getFoodProperties(null);

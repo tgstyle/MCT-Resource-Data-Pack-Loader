@@ -1,6 +1,6 @@
 package mctmods.resourcedatapackloader.common.util.dimension;
 
-import mctmods.resourcedatapackloader.common.generated.ContentFormats;
+import mctmods.resourcedatapackloader.common.cards.CardPlace;
 import mctmods.resourcedatapackloader.core.config.Settings;
 import mctmods.resourcedatapackloader.core.util.ContentLog;
 
@@ -25,7 +25,7 @@ public final class DimensionValues<T> {
 
     private static boolean contains(String dimension, Collection<String> entries) {
         for (String entry : entries) {
-            if (ContentFormats.dimensionId(entry).equals(dimension)) { return true; }
+            if (CardPlace.dimensionId(entry).equals(dimension)) { return true; }
         }
         return false;
     }
@@ -49,7 +49,7 @@ public final class DimensionValues<T> {
                     continue;
                 }
                 if (sides == null) { bare = found; }
-                else { scoped.put(ContentFormats.dimensionId(sides[0]), found); }
+                else { scoped.put(CardPlace.dimensionId(sides[0]), found); }
             }
             now = new Snapshot<>(List.copyOf(asked), bare, scoped);
             held = now;

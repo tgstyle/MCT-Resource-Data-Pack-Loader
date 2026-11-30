@@ -88,7 +88,7 @@ public final class ContentEntityTypes {
 
     private static boolean pulling() {
         for (EntityVariantDef def : ContentEntities.DEFS.values()) {
-            if (def.stalk().pulls()) { return true; }
+            if (def.throwsHands()) { return true; }
         }
         return false;
     }

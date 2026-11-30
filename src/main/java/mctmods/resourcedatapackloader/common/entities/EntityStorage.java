@@ -2,10 +2,15 @@ package mctmods.resourcedatapackloader.common.entities;
 
 import mctmods.resourcedatapackloader.ResourceDataPackLoader;
 import mctmods.resourcedatapackloader.common.carry.ContentCarry;
+import mctmods.resourcedatapackloader.common.entities.orders.ContentOrders;
+import mctmods.resourcedatapackloader.common.gui.ContentContainerMenu;
 import mctmods.resourcedatapackloader.common.gui.EntityStorageMenu;
+import mctmods.resourcedatapackloader.common.ownership.claims.ClaimProtection;
 import mctmods.resourcedatapackloader.common.pack.definitions.containers.FilterDef;
 import mctmods.resourcedatapackloader.common.pack.definitions.containers.StorageDef;
 import mctmods.resourcedatapackloader.common.pack.definitions.entities.EntityVariantDef;
+import mctmods.resourcedatapackloader.common.util.ContentDisabled;
+import mctmods.resourcedatapackloader.common.zones.ZoneGuard;
 
 import com.google.common.collect.MapMaker;
 import java.util.ArrayList;
@@ -16,6 +21,7 @@ import javax.annotation.Nonnull;
 import javax.annotation.Nullable;
 import net.minecraft.SharedConstants;
 import net.minecraft.core.Direction;
+import net.minecraft.network.chat.Component;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
@@ -54,6 +60,7 @@ import net.minecraftforge.network.NetworkHooks;
 public final class EntityStorage implements ICapabilitySerializable<CompoundTag> {
     private static final ResourceLocation KEY = ResourceDataPackLoader.id("storage");
     private static final String ITEMS = "Items";
+    private static final String NOT_OWNER = "rdpl.storage.not_owner";
     private static final String FLUID = "Fluid";
     private static final String ENERGY = "Energy";
     private static final UUID SLOWED = UUID.fromString("5c3f1a2e-8d47-4b61-9f0a-2e7d6c1b8a94");
@@ -71,7 +78,7 @@ public final class EntityStorage implements ICapabilitySerializable<CompoundTag>
     private final StorageDef.Dry runsDry;
 
     private EntityStorage(StorageDef def) {
-        this.items = def.slots() > 0 ? new Items(def.slots(), def.items()) : null;
+        this.items = def.slots() > 0 ? new Items(def.slots(), def.items(), def.nesting()) : null;
         this.tank = def.fluidCapacity() > 0 ? new Tank(def.fluidCapacity(), def.fluids()) : null;
         this.energy = def.energyCapacity() > 0 ? new Energy(def.energyCapacity(), def.energyTransfer()) : null;
         this.itemsHeld = items == null ? LazyOptional.empty() : LazyOptional.of(() -> items);
@@ -186,6 +193,17 @@ public final class EntityStorage implements ICapabilitySerializable<CompoundTag>
         StorageDef def = def(target);
         if (event.getHand() != InteractionHand.MAIN_HAND || def == null) { return; }
         if (event.getEntity().isShiftKeyDown() && event.getEntity().getMainHandItem().isEmpty() && ContentCarry.listsMob(target)) { return; }
+        if (!event.getLevel().isClientSide() && (ClaimProtection.refusesStorage(event.getEntity(), target) || ZoneGuard.refusesOpening(event.getEntity(), target))) {
+            event.setCanceled(true);
+            event.setCancellationResult(InteractionResult.FAIL);
+            return;
+        }
+        if (!event.getLevel().isClientSide() && def.ownerOnly() && ContentOrders.boundToOther(target, event.getEntity())) {
+            event.getEntity().displayClientMessage(Component.translatable(NOT_OWNER), true);
+            event.setCanceled(true);
+            event.setCancellationResult(InteractionResult.FAIL);
+            return;
+        }
         if (!event.getEntity().isSecondaryUseActive()) {
             if (poured(event)) {
                 event.setCanceled(true);
@@ -219,18 +237,23 @@ public final class EntityStorage implements ICapabilitySerializable<CompoundTag>
     private static final class Items extends ItemStackHandler {
         private final int slots;
         private final FilterDef filter;
+        private final boolean nesting;
 
-        private Items(int slots, FilterDef filter) {
+        private Items(int slots, FilterDef filter, boolean nesting) {
             super(slots);
             this.slots = slots;
             this.filter = filter;
+            this.nesting = nesting;
         }
 
         @Override public void setSize(int size) { super.setSize(slots); }
 
-        @Override public boolean isItemValid(int slot, @Nonnull ItemStack stack) { return filter.room(stack, stacks) > 0; }
+        @Override public boolean isItemValid(int slot, @Nonnull ItemStack stack) { return allowed(stack) && filter.room(stack, stacks) > 0; }
+
+        private boolean allowed(ItemStack stack) { return !ContentDisabled.disabled(stack) && (nesting || ContentContainerMenu.storable(stack)); }
 
         @Override @Nonnull public ItemStack insertItem(int slot, @Nonnull ItemStack stack, boolean simulate) {
+            if (!allowed(stack)) { return stack; }
             int room = filter.room(stack, stacks);
             if (room >= stack.getCount()) { return super.insertItem(slot, stack, simulate); }
             if (room <= 0) { return stack; }

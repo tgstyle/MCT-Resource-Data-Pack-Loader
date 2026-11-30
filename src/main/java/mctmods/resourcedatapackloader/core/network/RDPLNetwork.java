@@ -7,12 +7,15 @@ import mctmods.resourcedatapackloader.client.gui.hud.BossBackgrounds;
 import mctmods.resourcedatapackloader.client.gui.hud.CardOverlay;
 import mctmods.resourcedatapackloader.client.gui.hud.HeartsHud;
 import mctmods.resourcedatapackloader.client.gui.hud.HoldView;
+import mctmods.resourcedatapackloader.client.gui.hud.ShadowHandOverlay;
 import mctmods.resourcedatapackloader.client.gui.intro.WorldIntroScreen;
+import mctmods.resourcedatapackloader.client.renderer.HardnessSeeds;
 import mctmods.resourcedatapackloader.client.renderer.sky.ContentSeasonTint;
 import mctmods.resourcedatapackloader.client.renderer.sky.ContentSkyGates;
 import mctmods.resourcedatapackloader.client.util.BlastHush;
 import mctmods.resourcedatapackloader.client.util.ClientDiet;
 import mctmods.resourcedatapackloader.client.util.ClientItemLocks;
+import mctmods.resourcedatapackloader.client.util.ClientRecipeLocks;
 import mctmods.resourcedatapackloader.client.util.ClientSyncData;
 import mctmods.resourcedatapackloader.client.util.ClientWeights;
 import mctmods.resourcedatapackloader.client.util.ContentRuleClient;
@@ -31,6 +34,7 @@ import mctmods.resourcedatapackloader.common.util.messages.Says;
 import mctmods.resourcedatapackloader.core.config.Config;
 
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 import javax.annotation.Nullable;
@@ -46,7 +50,7 @@ import net.minecraftforge.network.simple.SimpleChannel;
 
 public final class RDPLNetwork {
     private static final ResourceLocation NAME = ResourceDataPackLoader.id("main");
-    private static final String VERSION = "4";
+    private static final String VERSION = "5";
     @Nullable private static SimpleChannel channel;
 
     private RDPLNetwork() {}
@@ -64,13 +68,14 @@ public final class RDPLNetwork {
         channel.messageBuilder(BossBackgroundMessage.class, 11, NetworkDirection.PLAY_TO_CLIENT).encoder(BossBackgroundMessage::write).decoder(BossBackgroundMessage::read).consumerMainThread((message, context) -> { if (FMLEnvironment.dist == Dist.CLIENT) { BossBackgrounds.set(message); } }).add();
         channel.messageBuilder(ToastsMessage.class, 7, NetworkDirection.PLAY_TO_CLIENT).encoder(ToastsMessage::write).decoder(ToastsMessage::read).consumerMainThread((message, context) -> { if (FMLEnvironment.dist == Dist.CLIENT) { ToastFilter.receive(message.kinds(), message.hidden()); } }).add();
         channel.messageBuilder(AnvilCostsMessage.class, 10, NetworkDirection.PLAY_TO_CLIENT).encoder(AnvilCostsMessage::write).decoder(AnvilCostsMessage::read).consumerMainThread((message, context) -> AnvilCosts.show(message.cap(), message.paid(), message.lapis(), message.opening())).add();
-        channel.messageBuilder(IntroPlayMessage.class, 2, NetworkDirection.PLAY_TO_CLIENT).encoder(IntroPlayMessage::write).decoder(IntroPlayMessage::read).consumerMainThread((message, context) -> { if (FMLEnvironment.dist == Dist.CLIENT) { WorldIntroScreen.open(message.landBeingMade()); } }).add();
+        channel.messageBuilder(IntroPlayMessage.class, 2, NetworkDirection.PLAY_TO_CLIENT).encoder(IntroPlayMessage::write).decoder(IntroPlayMessage::read).consumerMainThread((message, context) -> { if (FMLEnvironment.dist == Dist.CLIENT) { WorldIntroScreen.open(message.landBeingMade(), message.keys()); } }).add();
         channel.messageBuilder(IntroLandMadeMessage.class, 8, NetworkDirection.PLAY_TO_CLIENT).encoder((message, buf) -> {}).decoder(buf -> new IntroLandMadeMessage()).consumerMainThread((message, context) -> { if (FMLEnvironment.dist == Dist.CLIENT) { WorldIntroScreen.landMade(); } }).add();
         channel.messageBuilder(EnvironmentsMessage.class, 9, NetworkDirection.PLAY_TO_CLIENT).encoder(EnvironmentsMessage::write).decoder(EnvironmentsMessage::read).consumerMainThread((message, context) -> {
             ContentEnvironments.receive(message.active(), message.whole());
             if (FMLEnvironment.dist == Dist.CLIENT) {
                 ContentRuleClient.settle();
                 ContentSeasonTint.changed();
+                HardnessSeeds.environmentsChanged();
             }
         }).add();
         channel.messageBuilder(IntroDoneMessage.class, 3, NetworkDirection.PLAY_TO_SERVER).encoder((message, buf) -> {}).decoder(buf -> new IntroDoneMessage()).consumerMainThread((message, context) -> {
@@ -100,13 +105,19 @@ public final class RDPLNetwork {
             if (player != null) { ContentSleep.setSpawnHere(player); }
         }).add();
         channel.messageBuilder(EatenMessage.class, 21, NetworkDirection.PLAY_TO_CLIENT).encoder(EatenMessage::write).decoder(EatenMessage::read).consumerMainThread((message, context) -> { if (FMLEnvironment.dist == Dist.CLIENT) { ClientDiet.receive(message.eaten()); } }).add();
-        channel.messageBuilder(SeasonClockMessage.class, 22, NetworkDirection.PLAY_TO_CLIENT).encoder(SeasonClockMessage::write).decoder(SeasonClockMessage::read).consumerMainThread((message, context) -> SeasonClock.received(message.ticks())).add();
+        channel.messageBuilder(SeasonClockMessage.class, 22, NetworkDirection.PLAY_TO_CLIENT).encoder(SeasonClockMessage::write).decoder(SeasonClockMessage::read).consumerMainThread((message, context) -> SeasonClock.received(message.ticks(), message.total(), message.days())).add();
         channel.messageBuilder(SyncDataMessage.class, 23, NetworkDirection.PLAY_TO_CLIENT).encoder(SyncDataMessage::write).decoder(SyncDataMessage::read).consumerMainThread((message, context) -> { if (FMLEnvironment.dist == Dist.CLIENT) { ClientSyncData.receive(message); } }).add();
+        channel.messageBuilder(RecipeLocksMessage.class, 24, NetworkDirection.PLAY_TO_CLIENT).encoder(RecipeLocksMessage::write).decoder(RecipeLocksMessage::read).consumerMainThread((message, context) -> { if (FMLEnvironment.dist == Dist.CLIENT) { ClientRecipeLocks.receive(message.barred()); } }).add();
+        channel.messageBuilder(PouchRenameMessage.class, 25, NetworkDirection.PLAY_TO_SERVER).encoder(PouchRenameMessage::write).decoder(PouchRenameMessage::read).consumerMainThread((message, context) -> {
+            ServerPlayer player = context.get().getSender();
+            if (player != null) { PouchRenameMessage.apply(player, message.name()); }
+        }).add();
+        channel.messageBuilder(ShadowHandMessage.class, 26, NetworkDirection.PLAY_TO_CLIENT).encoder(ShadowHandMessage::write).decoder(ShadowHandMessage::read).consumerMainThread((message, context) -> { if (FMLEnvironment.dist == Dist.CLIENT) { ShadowHandOverlay.show(message.texture(), message.ticks()); } }).add();
     }
 
     public static boolean sendSyncData(ServerPlayer player, SyncDataMessage message) { return !Config.content.vanillaClients() && toPlayer(player, message); }
 
-    public static void sendSeasonClock(ServerPlayer player, long ticks) { toPlayer(player, new SeasonClockMessage(ticks)); }
+    public static void sendSeasonClock(ServerPlayer player, long ticks, long total, Map<ResourceLocation, Long> days) { toPlayer(player, new SeasonClockMessage(ticks, total, days)); }
 
     public static void setSpawnHere() { if (channel != null) { channel.sendToServer(new SetSpawnMessage()); } }
 
@@ -115,6 +126,8 @@ public final class RDPLNetwork {
     public static void openWorn() { if (channel != null) { channel.sendToServer(new OpenWornMessage()); } }
 
     public static void portwayFilter(String text) { if (channel != null) { channel.sendToServer(new PortwayFilterMessage(text)); } }
+
+    public static void renamePouch(String name) { if (channel != null) { channel.sendToServer(new PouchRenameMessage(name)); } }
 
     private static <MSG> boolean toPlayer(ServerPlayer player, MSG message) {
         if (channel == null || !reaches(player)) { return false; }
@@ -128,7 +141,7 @@ public final class RDPLNetwork {
 
     public static boolean hush(ServerPlayer player, double x, double y, double z) { return toPlayer(player, new HushMessage(x, y, z)); }
 
-    public static void playIntro(ServerPlayer player, boolean landBeingMade) { toPlayer(player, new IntroPlayMessage(landBeingMade)); }
+    public static void playIntro(ServerPlayer player, boolean landBeingMade, List<ResourceLocation> keys) { toPlayer(player, new IntroPlayMessage(landBeingMade, keys)); }
 
     public static void introLandMade(ServerPlayer player) { toPlayer(player, new IntroLandMadeMessage()); }
 
@@ -156,6 +169,10 @@ public final class RDPLNetwork {
     public static void sendGates(ServerPlayer player, Set<String> open) { toPlayer(player, new GatesMessage(List.copyOf(open))); }
 
     public static boolean sendUnlocks(ServerPlayer player, Set<String> open) { return toPlayer(player, new UnlocksMessage(List.copyOf(open))); }
+
+    public static boolean sendRecipeLocks(ServerPlayer player, Set<String> barred) { return toPlayer(player, new RecipeLocksMessage(List.copyOf(barred))); }
+
+    public static void sendShadowHand(ServerPlayer player, String texture, int ticks) { toPlayer(player, new ShadowHandMessage(texture, ticks)); }
 
     public static void sendEaten(ServerPlayer player, Set<String> eaten) { toPlayer(player, new EatenMessage(List.copyOf(eaten))); }
 

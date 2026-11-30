@@ -21,6 +21,7 @@ import mctmods.resourcedatapackloader.common.worldgen.structure.city.layout.City
 import mctmods.resourcedatapackloader.common.worldgen.structure.city.layout.CityPlanTowns;
 import mctmods.resourcedatapackloader.common.worldgen.structure.city.rail.CityRails;
 import mctmods.resourcedatapackloader.common.worldgen.structure.city.road.CityLines;
+import mctmods.resourcedatapackloader.common.worldgen.structure.map.ContentCityMaps;
 import mctmods.resourcedatapackloader.core.util.ContentLog;
 import mctmods.resourcedatapackloader.core.util.concurrent.Capped;
 import mctmods.resourcedatapackloader.core.util.concurrent.Raced;
@@ -161,15 +162,17 @@ public final class CityGrowth {
         return cells;
     }
 
-    @Nullable static CityPlan grownDistrict(CityGround ground, int districtX, int districtZ, CityMapDef map, int reachX, int reachZ) {
+    @Nullable static CityPlan grownDistrict(CityGround ground, int districtX, int districtZ, int reachX, int reachZ) {
         int spacing = CityPlan.spacing();
-        if (ContentVillages.plotsLeast() <= 0 || CityLayout.growthless(map.kinds(map.marks(Rotation.NONE)))) { return null; }
+        if (ContentVillages.plotsLeast() <= 0 || ContentCityMaps.listed().stream().allMatch(map -> CityLayout.growthless(map.kinds(map.marks(Rotation.NONE))))) { return null; }
         int grown = march() / CityPlan.district() + 2;
         for (int offZ = -reachZ - grown; offZ <= reachZ + grown; offZ++) {
             for (int offX = -reachX - grown; offX <= reachX + grown; offX++) {
                 int cityX = districtX + offX;
                 int cityZ = districtZ + offZ;
                 if (spacing > 1 && CityLayout.elsewhere(ground, cityX, cityZ)) { continue; }
+                CityMapDef map = ContentCityMaps.at(ground.seed(), cityX, cityZ);
+                if (map == null || CityLayout.growthless(map.kinds(map.marks(Rotation.NONE)))) { continue; }
                 Town town = CityLayout.mapTown(ground, map, cityX, cityZ, spacing > 1);
                 if (town == null || tooSmall(ground, map, cityX, cityZ, spacing > 1, town)) { continue; }
                 Growth growth = mapGrowth(ground, map, cityX, cityZ, spacing > 1, town);
@@ -185,7 +188,7 @@ public final class CityGrowth {
         if (known != null) { return known; }
         Growth growth = mapGrowth(ground, map, cityX, cityZ, centered, town);
         int pieces = pieces(growth.plots().size() + growth.districtPlots(), Math.max(1, CityLayout.mapWells(town).size()) + growth.districts().size());
-        boolean small = pieces <= FEWEST_PIECES;
+        boolean small = pieces <= FEWEST_PIECES && growth.plots().isEmpty() && growth.districtPlots() == 0 && growth.alleys().isEmpty();
         if (MAP_SMALL.putIfAbsent(town.key(), small) == null && small) { ContentLog.LOGGER.info("The drawn city at {}, {} stands at {} piece(s) beside its streets once grown, two or fewer, so it is dropped as too small", town.wellX(), town.wellZ(), pieces); }
         return small;
     }

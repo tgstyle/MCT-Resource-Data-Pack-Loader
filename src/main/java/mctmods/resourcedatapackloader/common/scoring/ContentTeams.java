@@ -1,9 +1,13 @@
 package mctmods.resourcedatapackloader.common.scoring;
 
 import mctmods.resourcedatapackloader.ResourceDataPackLoader;
+import mctmods.resourcedatapackloader.common.board.ContentBoards;
+import mctmods.resourcedatapackloader.common.cards.CardEvents;
 import mctmods.resourcedatapackloader.common.cards.CardIds;
+import mctmods.resourcedatapackloader.common.cards.CardRule;
 import mctmods.resourcedatapackloader.common.downed.ContentDowned;
 import mctmods.resourcedatapackloader.common.ownership.TeamDissolve;
+import mctmods.resourcedatapackloader.common.pack.definitions.games.ScoreDef;
 import mctmods.resourcedatapackloader.common.pack.definitions.games.TeamDef;
 import mctmods.resourcedatapackloader.common.pack.definitions.items.ItemGiveDef;
 import mctmods.resourcedatapackloader.common.pack.loading.PackManager;
@@ -59,6 +63,8 @@ public final class ContentTeams {
     private static final Set<String> UNMADE = new HashSet<>();
     private static final int STAND_IN_EVERY = 100;
     private static final int DECIDED_EVERY = 20;
+    private static final Map<String, Set<String>> ADOPTED = new LinkedHashMap<>();
+    private static boolean seeded;
     static final Map<String, TeamDef> BY_NAME = new LinkedHashMap<>();
 
     private ContentTeams() {}
@@ -69,6 +75,8 @@ public final class ContentTeams {
         CLAIMED.clear();
         DECIDED.clear();
         UNMADE.clear();
+        ADOPTED.clear();
+        seeded = false;
         ContentTeamsPicks.clear();
         Json.eachFile(PackManager.TEAMS, "team file", (key, contents) -> {
             TeamDef def = ContentParserGames.teamFile(key, contents);
@@ -91,10 +99,12 @@ public final class ContentTeams {
 
     public static String memberName(Entity who) { return who instanceof Player player ? player.getGameProfile().getName() : who.getStringUUID(); }
 
+    public static boolean entityMember(String member) { return member.length() == 36 && member.indexOf('-') == 8; }
+
     static void eachNonPlayer(MinecraftServer server, BiConsumer<ServerLevel, Entity> action) {
         for (ServerLevel level : server.getAllLevels()) {
             for (Entity one : level.getAllEntities()) {
-                if (!(one instanceof Player) && one.isAlive()) { action.accept(level, one); }
+                if (!(one instanceof Player) && one.isAlive() && !ContentBoards.piece(one)) { action.accept(level, one); }
             }
         }
     }
@@ -215,9 +225,10 @@ public final class ContentTeams {
         ServerLevel overworld = server.overworld();
         long now = overworld.getGameTime();
         if (now % DECIDED_EVERY == 0) { decided(server); }
+        if (now % DECIDED_EVERY == 0) { adopt(server); }
         if (now % STAND_IN_EVERY != 0) { return; }
         for (TeamDef def : BY_NAME.values()) {
-            if (def.standsIn() && def.scoreboard()) { standIn(server, overworld, def, false); }
+            if (def.standsIn() && def.scoreboard()) { standIn(server, def, false); }
         }
     }
 
@@ -239,11 +250,19 @@ public final class ContentTeams {
         Set<String> gone = ContentTeamsPicks.LEFT.get(def.name());
         if (gone != null) { gone.remove(member); }
         Scores.join(board, member, team);
+        ADOPTED.computeIfAbsent(def.name(), name -> new HashSet<>()).add(member);
         ServerPlayer player = server.getPlayerList().getPlayerByName(member);
         if (player == null) { return; }
+        if (held != null) { CardEvents.teamChanged(player, CardRule.TEAM_LEFT, held.getName()); }
         give(player, def);
         seated(member, def);
         tellLead(server, def, member);
+        CardEvents.teamChanged(player, CardRule.TEAM_JOINED, def.name());
+    }
+
+    static void leftTeam(MinecraftServer server, String member, String team) {
+        ServerPlayer player = server.getPlayerList().getPlayerByName(member);
+        if (player != null) { CardEvents.teamChanged(player, CardRule.TEAM_LEFT, team); }
     }
 
     static void seated(String member, TeamDef def) {
@@ -300,7 +319,9 @@ public final class ContentTeams {
         for (ServerPlayer player : server.getPlayerList().getPlayers()) {
             TeamDef def = defOf(player);
             if (def == null || def.spawnAt() == null) { continue; }
-            Travel.to(player, server.overworld(), def.spawnAt()[0] + 0.5D, def.spawnAt()[1], def.spawnAt()[2] + 0.5D, player.getYRot(), player.getXRot());
+            ScoreDef.Place spawn = def.spawnAt();
+            ServerLevel level = server.getLevel(spawn.dimension());
+            if (level != null) { Travel.to(player, level, spawn.x() + 0.5D, spawn.y(), spawn.z() + 0.5D, player.getYRot(), player.getXRot()); }
         }
     }
 
@@ -445,6 +466,7 @@ public final class ContentTeams {
         if (held == null || !Scores.leave(Scores.board(player.server), name)) { return false; }
         TeamDef def = BY_NAME.get(held.getName());
         if (def != null) { ContentTeamsPicks.stoodDown(player.server, def, name); }
+        CardEvents.teamChanged(player, CardRule.TEAM_LEFT, held.getName());
         return true;
     }
 
@@ -467,11 +489,41 @@ public final class ContentTeams {
 
     public static void standInsNow(MinecraftServer server) {
         for (TeamDef def : BY_NAME.values()) {
-            if (def.standsIn() && def.scoreboard()) { standIn(server, server.overworld(), def, true); }
+            if (def.standsIn() && def.scoreboard()) { standIn(server, def, true); }
         }
     }
 
-    private static void standIn(MinecraftServer server, ServerLevel level, TeamDef def, boolean now) {
+    private static void adopt(MinecraftServer server) {
+        boolean seeding = !seeded;
+        seeded = true;
+        Scoreboard board = Scores.board(server);
+        for (TeamDef def : BY_NAME.values()) {
+            PlayerTeam team = def.adoptsOutside() && def.scoreboard() ? Scores.team(board, def.name()) : null;
+            if (team == null) { continue; }
+            Set<String> held = new HashSet<>(Scores.members(team));
+            Set<String> known = ADOPTED.computeIfAbsent(def.name(), name -> new HashSet<>());
+            known.retainAll(held);
+            for (String member : held) {
+                if (known.contains(member)) { continue; }
+                if (seeding || !Scores.isPlayerName(member)) {
+                    known.add(member);
+                    continue;
+                }
+                ServerPlayer player = server.getPlayerList().getPlayerByName(member);
+                if (player == null) { continue; }
+                known.add(member);
+                ContentLog.LOGGER.info("{} joined {} outside RDPL, so it gets what joining gives", member, def.displayName());
+                give(player, def);
+                seated(member, def);
+                tellLead(server, def, member);
+            }
+        }
+    }
+
+    private static void standIn(MinecraftServer server, TeamDef def, boolean now) {
+        ScoreDef.Place at = def.standInAt();
+        ServerLevel level = at == null ? null : server.getLevel(at.dimension());
+        if (level == null) { return; }
         boolean manned = false;
         for (ServerPlayer player : server.getPlayerList().getPlayers()) {
             if (onTeam(server, player.getGameProfile().getName(), def)) {
@@ -492,18 +544,17 @@ public final class ContentTeams {
             return;
         }
         if (!standing.isEmpty() || ContentScoring.standInWaits() && !now) { return; }
-        int[] at = def.standInAt();
-        if (at == null || !level.isLoaded(new BlockPos(at[0], at[1], at[2]))) { return; }
+        if (!level.isLoaded(new BlockPos(at.x(), at.y(), at.z()))) { return; }
         Entity made = kind == null ? null : kind.create(level);
         if (made == null) {
             ContentLog.LOGGER.errorOnce(UNMADE, def.name(), "Team {} names {} as its stand-in, which nothing registers, so the side has none; this is said once", def.name(), def.standIn());
             return;
         }
-        made.moveTo(at[0] + 0.5D, at[1], at[2] + 0.5D, 0.0F, 0.0F);
+        made.moveTo(at.x() + 0.5D, at.y(), at.z() + 0.5D, 0.0F, 0.0F);
         if (made instanceof Mob mob) { ForgeEventFactory.onFinalizeSpawn(mob, level, level.getCurrentDifficultyAt(made.blockPosition()), MobSpawnType.EVENT, null, null); }
         level.addFreshEntity(made);
         join(level, made.getStringUUID(), def);
-        ContentLog.LOGGER.info("No player stands on {}, so a {} stands in at {}, {}, {}", def.displayName(), def.standIn(), at[0], at[1], at[2]);
+        ContentLog.LOGGER.info("No player stands on {}, so a {} stands in at {}, {}, {}", def.displayName(), def.standIn(), at.x(), at.y(), at.z());
     }
 
     public static List<TeamDef> claiming(String entityId) {

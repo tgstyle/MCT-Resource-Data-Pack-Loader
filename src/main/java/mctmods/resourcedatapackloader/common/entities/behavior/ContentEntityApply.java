@@ -134,16 +134,20 @@ public final class ContentEntityApply {
         else if (mob instanceof AgeableMob ageable) { ageable.setAge(AgeableMob.BABY_START_AGE); }
     }
 
-    private static void profession(Villager villager, EntityVariantDef def) {
-        ResourceLocation key = ResourceLocation.tryParse(def.profession());
-        VillagerProfession found = Registered.find(ForgeRegistries.VILLAGER_PROFESSIONS, key);
-        if (found == null) {
-            ContentLog.LOGGER.error("Entity variant {} names profession {}, which nothing registers", def.key(), def.profession());
-            return;
+    private static void profession(Villager villager, EntityVariantDef def) { profession(villager, def.profession(), def.career(), "Entity variant " + def.key()); }
+
+    public static void profession(Villager villager, String profession, int career, String owner) {
+        if (!profession.isEmpty()) {
+            ResourceLocation key = ResourceLocation.tryParse(profession);
+            VillagerProfession found = Registered.find(ForgeRegistries.VILLAGER_PROFESSIONS, key);
+            if (found == null) {
+                ContentLog.LOGGER.error("{} names profession {}, which nothing registers", owner, profession);
+                return;
+            }
+            villager.setVillagerData(villager.getVillagerData().setProfession(found));
+            ContentVillagers.holdsJob(villager);
         }
-        villager.setVillagerData(villager.getVillagerData().setProfession(found));
-        ContentVillagers.keepsJob(villager);
-        if (def.career() > 0) { ContentLog.LOGGER.debug("Entity variant {} names career {}, which this line has no use for", def.key(), def.career()); }
+        if (career > 0) { ContentLog.LOGGER.debug("{} names career {}, which this line has no use for", owner, career); }
     }
 
     private static void priorities(Mob mob, EntityVariantDef def) {

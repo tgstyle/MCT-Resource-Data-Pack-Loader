@@ -43,7 +43,7 @@ public final class AdAstraRockets {
         return def == null ? null : def.rocket();
     }
 
-    @Nullable public static RocketDef def(Entity rocket) { return def(rocket.getType()); }
+    @Nullable public static RocketDef def(Entity rocket) { return ContentEntities.rocket(rocket); }
 
     @Nullable public static RocketDef def(Item item) {
         EntityType<?> type = item instanceof PackRocketItem pack ? pack.type() : null;

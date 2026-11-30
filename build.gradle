@@ -188,6 +188,12 @@ dependencies {
     if (companion('jei')) { modRuntimeOnly "mezz.jei:jei-${version_minecraft}-forge:15.20.0.112" }
     annotationProcessor 'org.spongepowered:mixin:0.8.5:processor'
     if (companion('immersiveengineering')) { modRuntimeOnly "curse.maven:immersive-engineering-231951:6206989" }
+    if (companion('kubejs')) {
+        modRuntimeOnly "curse.maven:kubejs-238086:8020595"
+        modRuntimeOnly "curse.maven:rhino-416294:6186971"
+        modRuntimeOnly "curse.maven:architectury-api-419699:4663010"
+    }
+    if (companion('crafttweaker')) { modRuntimeOnly "curse.maven:crafttweaker-239197:7772873" }
     modRuntimeOnly "top.theillusivec4.curios:curios-forge:${version_curios}"
     modRuntimeOnly 'maven.modrinth:betterf3:xo6HmgWj'
     modRuntimeOnly 'maven.modrinth:cloth-config:t8TXrZvZ'

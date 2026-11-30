@@ -1,6 +1,7 @@
 package mctmods.resourcedatapackloader.common.soulbound;
 
 import mctmods.resourcedatapackloader.common.loot.PlayerLoot;
+import mctmods.resourcedatapackloader.core.integration.curios.ContentCurios;
 import mctmods.resourcedatapackloader.core.util.ContentLog;
 
 import java.util.ArrayList;
@@ -22,9 +23,11 @@ import net.minecraft.world.item.enchantment.EnchantmentHelper;
 import net.minecraftforge.event.entity.living.LivingDeathEvent;
 import net.minecraftforge.event.entity.living.LivingDropsEvent;
 import net.minecraftforge.event.entity.player.PlayerEvent;
+import net.minecraftforge.items.IItemHandlerModifiable;
 
 public final class SoulboundDeath {
     private static final String STASH = "rdpl_soulbound";
+    private static final int BAUBLES = 1000;
     private static final String SLOT = "Slot";
     private static final String STACK = "Stack";
     private static final Map<UUID, List<Held>> RECORDS = new HashMap<>();
@@ -36,18 +39,17 @@ public final class SoulboundDeath {
         player.getPersistentData().remove(STASH);
         RECORDS.remove(player.getUUID());
         if (PlayerLoot.keeping(player)) { return; }
-        Inventory inventory = player.getInventory();
         ListTag stash = new ListTag();
         List<Held> recorded = new ArrayList<>();
-        for (int slot = 0; slot < inventory.getContainerSize(); slot++) {
-            ItemStack stack = inventory.getItem(slot);
-            List<SoulboundMark> marks = ContentSoulbound.matching(stack);
+        for (int slot : slotsOf(player)) {
+            ItemStack stack = stackAt(player, slot);
+            List<SoulboundMark> marks = marksAt(player, slot, stack);
             if (marks.isEmpty()) { continue; }
             if (graveOnly(marks) && !EnchantmentHelper.hasVanishingCurse(stack)) {
                 recorded.add(new Held(slot, stack.copy()));
                 continue;
             }
-            inventory.setItem(slot, ItemStack.EMPTY);
+            clear(player, slot);
             stash.add(entry(slot, stack));
         }
         if (!stash.isEmpty()) { player.getPersistentData().put(STASH, stash); }
@@ -65,10 +67,9 @@ public final class SoulboundDeath {
     }
 
     private static void rollKept(ServerPlayer player) {
-        Inventory inventory = player.getInventory();
-        for (int slot = 0; slot < inventory.getContainerSize(); slot++) {
-            ItemStack stack = inventory.getItem(slot);
-            ContentSoulbound.roll(ContentSoulbound.matching(stack), mark -> mark.rollOnKeepInventory, stack, player.getRandom());
+        for (int slot : slotsOf(player)) {
+            ItemStack stack = stackAt(player, slot);
+            ContentSoulbound.roll(marksAt(player, slot, stack), mark -> mark.rollOnKeepInventory, stack, player.getRandom());
         }
     }
 
@@ -82,14 +83,15 @@ public final class SoulboundDeath {
                 kept.add(saved);
                 continue;
             }
-            ContentSoulbound.roll(ContentSoulbound.matching(stack), mark -> mark.loseFirst, stack, player.getRandom());
-            List<SoulboundMark> marks = ContentSoulbound.matching(stack);
+            int slot = saved.getInt(SLOT);
+            ContentSoulbound.roll(marksAt(player, slot, stack), mark -> mark.loseFirst, stack, player.getRandom());
+            List<SoulboundMark> marks = marksAt(player, slot, stack);
             if (marks.isEmpty()) {
-                give(player, saved.getInt(SLOT), stack);
+                give(player, slot, stack);
                 continue;
             }
             ContentSoulbound.roll(marks, mark -> !mark.loseFirst, stack, player.getRandom());
-            kept.add(entry(saved.getInt(SLOT), stack));
+            kept.add(entry(slot, stack));
         }
         if (!kept.isEmpty()) { player.getPersistentData().put(STASH, kept); }
         else { player.getPersistentData().remove(STASH); }
@@ -105,9 +107,9 @@ public final class SoulboundDeath {
             ItemStack stack = drops.next().getItem();
             Held held = take(recorded, stack);
             if (held == null) { continue; }
-            List<SoulboundMark> marks = ContentSoulbound.matching(stack);
+            List<SoulboundMark> marks = marksAt(player, held.slot, stack);
             ContentSoulbound.roll(marks, mark -> mark.loseFirst, stack, player.getRandom());
-            marks = ContentSoulbound.matching(stack);
+            marks = marksAt(player, held.slot, stack);
             if (marks.isEmpty()) { continue; }
             drops.remove();
             ContentSoulbound.roll(marks, mark -> !mark.loseFirst, stack, player.getRandom());
@@ -167,7 +169,45 @@ public final class SoulboundDeath {
         return stack;
     }
 
+    private static List<Integer> slotsOf(Player player) {
+        List<Integer> slots = new ArrayList<>();
+        for (int slot = 0; slot < player.getInventory().getContainerSize(); slot++) { slots.add(slot); }
+        IItemHandlerModifiable curios = ContentCurios.equipped(player);
+        if (curios != null) {
+            for (int slot = 0; slot < curios.getSlots(); slot++) { slots.add(BAUBLES + slot); }
+        }
+        return slots;
+    }
+
+    private static ItemStack stackAt(Player player, int slot) {
+        if (slot < BAUBLES) { return player.getInventory().getItem(slot); }
+        IItemHandlerModifiable curios = ContentCurios.equipped(player);
+        return curios != null && slot - BAUBLES < curios.getSlots() ? curios.getStackInSlot(slot - BAUBLES) : ItemStack.EMPTY;
+    }
+
+    private static void clear(Player player, int slot) {
+        if (slot < BAUBLES) {
+            player.getInventory().setItem(slot, ItemStack.EMPTY);
+            return;
+        }
+        IItemHandlerModifiable curios = ContentCurios.equipped(player);
+        if (curios != null && slot - BAUBLES < curios.getSlots()) { curios.setStackInSlot(slot - BAUBLES, ItemStack.EMPTY); }
+    }
+
+    private static List<SoulboundMark> marksAt(Player player, int slot, ItemStack stack) {
+        List<SoulboundMark> marks = ContentSoulbound.matching(stack, player);
+        if (slot >= BAUBLES) { marks.removeIf(mark -> !mark.baubles); }
+        return marks;
+    }
+
     private static void give(Player player, int slot, ItemStack stack) {
+        if (slot >= BAUBLES) {
+            IItemHandlerModifiable curios = ContentCurios.equipped(player);
+            if (curios != null && slot - BAUBLES < curios.getSlots() && curios.getStackInSlot(slot - BAUBLES).isEmpty()) {
+                curios.setStackInSlot(slot - BAUBLES, stack);
+                return;
+            }
+        }
         Inventory inventory = player.getInventory();
         if (slot >= 0 && slot < inventory.getContainerSize() && inventory.getItem(slot).isEmpty()) { inventory.setItem(slot, stack); }
         else if (!inventory.add(stack)) { player.drop(stack, false); }

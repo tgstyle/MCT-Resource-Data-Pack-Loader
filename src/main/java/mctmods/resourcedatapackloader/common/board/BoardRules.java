@@ -1,6 +1,10 @@
 package mctmods.resourcedatapackloader.common.board;
 
+import mctmods.resourcedatapackloader.common.cards.CardWhen;
+import mctmods.resourcedatapackloader.common.pack.loading.parsers.CardParser;
 import mctmods.resourcedatapackloader.core.util.ContentLog;
+import mctmods.resourcedatapackloader.core.util.IdNames;
+import mctmods.resourcedatapackloader.core.util.VanillaClients;
 import mctmods.resourcedatapackloader.core.util.json.Json;
 import static mctmods.resourcedatapackloader.core.util.json.Json.flag;
 import static mctmods.resourcedatapackloader.core.util.json.Json.number;
@@ -17,18 +21,19 @@ import java.util.Locale;
 import java.util.Map;
 import javax.annotation.Nullable;
 import net.minecraft.SharedConstants;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.GsonHelper;
 import net.minecraft.util.Mth;
 
 public final class BoardRules {
     public static final int MOST_SQUARES = 16;
     public static final int MOST_LEVEL = 4;
-    private static final List<String> GAME_KEYS = List.of("name", "board", "pieces", "sides", "rules", "clock", "ai", "result", "quiet", "setup");
+    private static final List<String> GAME_KEYS = List.of("requires", "name", "board", "pieces", "sides", "rules", "clock", "ai", "result", "quiet", "setup", "seat");
     private static final List<String> BOARD_KEYS = List.of("files", "ranks", "light", "dark");
     private static final List<String> SIDE_KEYS = List.of("name", "color");
-    private static final List<String> RULE_KEYS = List.of("mustCapture", "chainCaptures", "quietDraw", "repeatDraw");
+    private static final List<String> RULE_KEYS = List.of("mustCapture", "chainCaptures", "quietDraw", "repeatDraw", "respectsClaims", "fakePlayers", "reach");
     private static final List<String> CLOCK_KEYS = List.of("minutes", "addSeconds");
-    private static final List<String> RESULT_KEYS = List.of("objective", "win", "draw", "loss");
+    private static final List<String> RESULT_KEYS = List.of("objective", "win", "draw", "loss", "paysSelf", "paysClosed", "paysMembers", "wins", "loses", "draws", "loot");
     private static final List<String> PIECE_KEYS = List.of("letter", "mob", "mobs", "value", "royal", "enPassant", "castles", "promotes", "moves");
     private static final List<String> STEP_KEYS = List.of("captures", "steps", "slides", "firstRange");
     public final String id;
@@ -52,13 +57,24 @@ public final class BoardRules {
     public final int win;
     public final int draw;
     public final int loss;
+    public final boolean paysSelf;
+    public final boolean paysClosed;
+    public final boolean paysMembers;
+    public final String wins;
+    public final String loses;
+    public final String draws;
+    public final String loot;
+    @Nullable public final CardWhen seat;
+    public final boolean respectsClaims;
+    public final boolean fakePlayers;
+    public final int reach;
     public final boolean quiet;
     final boolean royal;
     private final boolean[] keepsMoved;
 
     public int advance(int side, int rank) { return side == 0 ? rank : ranks - 1 - rank; }
 
-    private BoardRules(String id, JsonObject json, int files, int ranks, List<BoardPiece> pieces, int[] setup) {
+    private BoardRules(String id, ResourceLocation key, JsonObject json, int files, int ranks, List<BoardPiece> pieces, int[] setup) {
         this.id = id;
         this.files = files;
         this.ranks = ranks;
@@ -68,6 +84,8 @@ public final class BoardRules {
         JsonObject board = object(json, "board");
         light = text(board, "light", "");
         dark = text(board, "dark", "");
+        if (!light.isEmpty() && !IdNames.NAMESPACE.equals(IdNames.namespace(light))) { VanillaClients.clientDrawn("Board file " + id, "light " + light); }
+        if (!dark.isEmpty() && !IdNames.NAMESPACE.equals(IdNames.namespace(dark))) { VanillaClients.clientDrawn("Board file " + id, "dark " + dark); }
         JsonArray sideList = GsonHelper.isArrayNode(json, "sides") ? json.getAsJsonArray("sides") : new JsonArray();
         sides = new String[2];
         colors = new String[2];
@@ -81,6 +99,10 @@ public final class BoardRules {
         chainCaptures = flag(rules, "chainCaptures");
         quietDraw = Math.max(0, number(rules, "quietDraw", 0));
         repeatDraw = Math.max(0, number(rules, "repeatDraw", 0));
+        respectsClaims = flag(rules, "respectsClaims");
+        fakePlayers = Json.getBoolean(rules, "fakePlayers", true);
+        reach = Math.max(0, number(rules, "reach", 0));
+        seat = json.has("seat") ? CardParser.when(Json.getJsonObject(json, "seat"), key, "Game file") : null;
         JsonObject clock = object(json, "clock");
         clockTicks = Math.max(0, number(clock, "minutes", 0)) * SharedConstants.TICKS_PER_MINUTE;
         addTicks = Math.max(0, number(clock, "addSeconds", 0)) * SharedConstants.TICKS_PER_SECOND;
@@ -90,6 +112,13 @@ public final class BoardRules {
         win = number(result, "win", 1);
         draw = number(result, "draw", 0);
         loss = number(result, "loss", 0);
+        paysSelf = Json.getBoolean(result, "paysSelf", true);
+        paysClosed = Json.getBoolean(result, "paysClosed", true);
+        paysMembers = Json.getBoolean(result, "paysMembers", false);
+        wins = text(result, "wins", "").trim();
+        loses = text(result, "loses", "").trim();
+        draws = text(result, "draws", "").trim();
+        loot = text(result, "loot", "").trim();
         quiet = flag(json, "quiet");
         boolean anyRoyal = false;
         for (BoardPiece piece : pieces) { anyRoyal |= piece.royal; }
@@ -116,7 +145,8 @@ public final class BoardRules {
         }
     }
 
-    @Nullable public static BoardRules parse(String id, JsonObject json) {
+    @Nullable public static BoardRules parse(ResourceLocation key, JsonObject json) {
+        String id = key.getPath();
         check(json);
         JsonObject board = object(json, "board");
         int files = number(board, "files", 8);
@@ -143,7 +173,7 @@ public final class BoardRules {
         }
         if (!linked(id, pieces)) { return null; }
         int[] setup = setup(id, json, files, ranks, pieces);
-        return setup == null ? null : new BoardRules(id, json, files, ranks, Collections.unmodifiableList(pieces), setup);
+        return setup == null ? null : new BoardRules(id, key, json, files, ranks, Collections.unmodifiableList(pieces), setup);
     }
 
     private static boolean linked(String id, List<BoardPiece> pieces) {
@@ -202,6 +232,9 @@ public final class BoardRules {
         if (mobs.isEmpty() || mobs.contains("")) {
             reject(id, "names no mob for {}", name);
             return null;
+        }
+        for (String mob : mobs) {
+            if (!IdNames.NAMESPACE.equals(IdNames.namespace(mob))) { VanillaClients.clientDrawn("Board file " + id, "mob " + mob); }
         }
         List<BoardPiece.Steps> moves = new ArrayList<>();
         JsonArray list = GsonHelper.isArrayNode(json, "moves") ? json.getAsJsonArray("moves") : new JsonArray();

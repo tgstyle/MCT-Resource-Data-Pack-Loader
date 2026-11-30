@@ -1,5 +1,6 @@
 package mctmods.resourcedatapackloader.common.blocks;
 
+import mctmods.resourcedatapackloader.common.blocks.shield.ShieldIndexes;
 import mctmods.resourcedatapackloader.common.generated.ContentFormats;
 import mctmods.resourcedatapackloader.common.generated.ContentGenerated;
 import mctmods.resourcedatapackloader.common.pack.definitions.blocks.OverrideDef;
@@ -7,6 +8,7 @@ import mctmods.resourcedatapackloader.common.pack.definitions.effects.PotionEffe
 import mctmods.resourcedatapackloader.common.pack.loading.ContentRegistry;
 import mctmods.resourcedatapackloader.common.pack.loading.PackManager;
 import mctmods.resourcedatapackloader.common.pack.loading.parsers.ContentParser;
+import mctmods.resourcedatapackloader.common.pack.loading.parsers.ContentParserShields;
 import mctmods.resourcedatapackloader.common.pack.loading.parsers.ContentParserWeights;
 import mctmods.resourcedatapackloader.common.stacks.ContentStacks;
 import mctmods.resourcedatapackloader.common.types.ContentToolTypes;
@@ -52,7 +54,7 @@ import net.minecraftforge.registries.ForgeRegistries;
 public final class ContentOverrides {
     private static final List<String> TIERS = List.of("minecraft:needs_stone_tool", "minecraft:needs_iron_tool", "minecraft:needs_diamond_tool", ContentFormats.NEEDS_NETHERITE_TOOL);
     private static final int DEFAULT_FIRE_SPREAD = 5;
-    private static final List<String> OVERRIDE_KEYS = List.of("hardness", "resistance", "slipperiness", "light", "lightOpacity", "soundType", "harvestTool", "harvestToolLevel", "flammability", "fireSpread", "maxStackSize", "maxDamage", "containerItem", "effects", "food", "requires", "weight", "tool");
+    private static final List<String> OVERRIDE_KEYS = List.of("hardness", "resistance", "slipperiness", "light", "lightOpacity", "soundType", "harvestTool", "harvestToolLevel", "flammability", "fireSpread", "maxStackSize", "maxDamage", "containerItem", "effects", "food", "requires", "weight", "tool", "blocksSpawns", "blocksWeather");
     private static final List<String> FOOD_KEYS = List.of("heal", "saturation", "alwaysEdible", "effects");
     private static final List<String> TOOL_KEYS = List.of("minesWith", "speed");
     private static final Map<ResourceLocation, OverrideDef> DEFS = new LinkedHashMap<>();
@@ -83,6 +85,7 @@ public final class ContentOverrides {
             if (apply(def, lights)) { applied++; }
         }
         lightBlocks = lights.isEmpty() ? Collections.emptyMap() : lights;
+        ShieldIndexes.rebuild();
         if (applied > 0) { Summary.info("overrides", "Applied " + applied + " override(s) to existing blocks, items and potion types"); }
         ContentGenerated.retag();
         WeightStacks.reinstall();
@@ -153,7 +156,7 @@ public final class ContentOverrides {
                 intOrNull(json, "flammability"), Math.max(0, Json.getInt(json, "fireSpread", DEFAULT_FIRE_SPREAD)),
                 intOrNull(json, "maxStackSize"), intOrNull(json, "maxDamage"), stringOrNull(json, "containerItem"),
                 effects, json.has("food") ? food(source, Json.getJsonObject(json, "food")) : null,
-                Json.strings(json, "requires"), ContentParserWeights.weight(json, source), json.has("tool") ? tool(source, Json.object(json, "tool")) : null);
+                Json.strings(json, "requires"), ContentParserWeights.weight(json, source), json.has("tool") ? tool(source, Json.object(json, "tool")) : null, ContentParserShields.spawns(json, source), ContentParserShields.weather(json));
         if (!def.touchesBlock() && !def.touchesItem() && !def.touchesPotionType()) {
             ContentLog.LOGGER.error("Override file {} changes nothing it knows how to change, ignoring it", source);
             return null;
@@ -206,6 +209,7 @@ public final class ContentOverrides {
             FIRE.computeIfAbsent(block, FireSnapshot::of);
             fire().setFlammable(block, def.fireSpread(), Math.max(0, def.flammability()));
         }
+        if (def.blocksSpawns() != null || def.blocksWeather() != null) { ShieldIndexes.override(block, def.blocksSpawns(), def.blocksWeather()); }
         return true;
     }
 
@@ -274,6 +278,7 @@ public final class ContentOverrides {
         POTIONS.forEach((potion, held) -> potion.effects = held);
         ContentWeights.clearOverrides();
         ContentToolOverrides.clear();
+        ShieldIndexes.clearOverrides();
         BLOCKS.clear();
         FIRE.clear();
         ITEMS.clear();

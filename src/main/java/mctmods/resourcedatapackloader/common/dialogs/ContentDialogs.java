@@ -7,12 +7,14 @@ import mctmods.resourcedatapackloader.common.pack.definitions.villages.DialogDef
 import mctmods.resourcedatapackloader.common.pack.loading.ContentRegistry;
 import mctmods.resourcedatapackloader.common.pack.loading.PackManager;
 import mctmods.resourcedatapackloader.common.pack.loading.parsers.CardParser;
+import mctmods.resourcedatapackloader.common.stacks.ContentStacks;
 import mctmods.resourcedatapackloader.common.syncdata.DataSets;
 import mctmods.resourcedatapackloader.common.util.worldgen.PackGeneration;
 import mctmods.resourcedatapackloader.core.config.Config;
 import mctmods.resourcedatapackloader.core.util.ContentLog;
 import mctmods.resourcedatapackloader.core.util.IdNames;
 import mctmods.resourcedatapackloader.core.util.Summary;
+import mctmods.resourcedatapackloader.core.util.VanillaClients;
 import mctmods.resourcedatapackloader.core.util.json.Json;
 
 import com.google.gson.JsonArray;
@@ -25,11 +27,15 @@ import java.util.List;
 import java.util.Map;
 import javax.annotation.Nullable;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.item.ItemStack;
 
 public final class ContentDialogs {
-    private static final List<String> DIALOG_KEYS = List.of("start", "title", "icon", "color", "image", "background", "font", "titleColor", "textColor", "replyColor", "hoverColor", "hoverBackground", "history", "requires", "nodes");
+    private static final List<String> DIALOG_KEYS = List.of("start", "title", "icon", "color", "image", "background", "font", "titleColor", "textColor", "replyColor", "hoverColor", "hoverBackground", "history", "requires", "nodes", "starts", "opens", "closes");
+    private static final List<String> START_KEYS = List.of("node", "when");
+    private static final List<String> TAKES_KEYS = List.of("item", "count");
     private static final List<String> NODE_KEYS = List.of("title", "lines", "replies");
-    private static final List<String> REPLY_KEYS = List.of("text", "trade", "goto", "when", "card", "runs", "close", "sets", "worldSets");
+    private static final List<String> REPLY_KEYS = List.of("text", "trade", "goto", "when", "card", "runs", "close", "sets", "worldSets", "teamSets", "takes", "loot");
+    private static final List<String> DRAWN_KEYS = List.of("image", "background", "font", "titleColor", "textColor", "replyColor", "hoverColor", "hoverBackground", "history");
     private static final int MOST_NODES = 64;
     private static final int MOST_LINES = 16;
     private static final int MOST_REPLIES = 8;
@@ -72,6 +78,9 @@ public final class ContentDialogs {
         if (json == null) { return null; }
         Json.unknownKeys(json, "the top level", DIALOG_KEYS);
         String key = id.toString();
+        for (String drawn : DRAWN_KEYS) {
+            if (json.has(drawn)) { VanillaClients.clientDrawn("Dialog file " + key, drawn); }
+        }
         String start = Json.getString(json, "start", "").trim();
         Map<String, DialogDef.Node> nodes = nodes(key, json);
         if (!nodes.containsKey(start)) {
@@ -81,7 +90,27 @@ public final class ContentDialogs {
         return new DialogDef(key, start, optional(json, "title"), optional(json, "icon"), optional(json, "color"), optional(json, "image"),
                 json.has("background") ? Json.getBoolean(json, "background") : null, optional(json, "font"),
                 optional(json, "titleColor"), optional(json, "textColor"), optional(json, "replyColor"), optional(json, "hoverColor"), optional(json, "hoverBackground"),
-                json.has("history") ? Json.getBoolean(json, "history") : null, Json.strings(json, "requires"), nodes);
+                json.has("history") ? Json.getBoolean(json, "history") : null, Json.strings(json, "requires"), nodes, starts(key, json, nodes),
+                Json.getString(json, "opens", "").trim(), Json.getString(json, "closes", "").trim());
+    }
+
+    private static List<DialogDef.Start> starts(String key, JsonObject json, Map<String, DialogDef.Node> nodes) {
+        List<DialogDef.Start> starts = new ArrayList<>();
+        for (JsonElement element : Json.getJsonArray(json, "starts", new JsonArray())) {
+            if (!element.isJsonObject()) {
+                ContentLog.LOGGER.error("Dialog {} has a starts entry that is not an object, skipping it", key);
+                continue;
+            }
+            JsonObject entry = element.getAsJsonObject();
+            Json.unknownKeys(entry, "starts", START_KEYS);
+            String node = Json.getString(entry, "node", "").trim();
+            if (!nodes.containsKey(node)) {
+                ContentLog.LOGGER.error("Dialog {} has a starts entry for '{}', which is not one of its nodes, so it is skipped", key, node);
+                continue;
+            }
+            starts.add(new DialogDef.Start(node, entry.has("when") ? CardParser.when(Json.getJsonObject(entry, "when"), ResourceLocation.tryParse(key), "Dialog") : null));
+        }
+        return Collections.unmodifiableList(starts);
     }
 
     private static Map<String, DialogDef.Node> nodes(String key, JsonObject json) {
@@ -128,7 +157,19 @@ public final class ContentDialogs {
             return null;
         }
         CardWhen when = json.has("when") ? CardParser.when(Json.getJsonObject(json, "when"), ResourceLocation.tryParse(key), "Dialog") : null;
-        return new DialogDef.Reply(text, target, Json.getString(json, "card", "").trim(), Json.getString(json, Json.RUNS, "").trim(), when, trade || target.isEmpty() && Json.getBoolean(json, "close", true), trade, DataSets.parse(json, "Dialog", key, "node " + node));
+        ItemStack takes = takes(key, json);
+        if (json.has("takes") && takes.isEmpty()) {
+            ContentLog.LOGGER.error("Dialog {} node {} has a reply '{}' whose takes names no usable item, so it is skipped", key, node, text);
+            return null;
+        }
+        return new DialogDef.Reply(text, target, Json.getString(json, "card", "").trim(), Json.getString(json, Json.RUNS, "").trim(), when, trade || target.isEmpty() && Json.getBoolean(json, "close", true), trade, DataSets.parse(json, "Dialog", key, "node " + node), takes, Json.getString(json, "loot", "").trim());
+    }
+
+    private static ItemStack takes(String key, JsonObject json) {
+        if (!json.has("takes")) { return ItemStack.EMPTY; }
+        JsonObject takes = Json.getJsonObject(json, "takes");
+        Json.unknownKeys(takes, "takes", TAKES_KEYS);
+        return ContentStacks.parse(ResourceLocation.tryParse(key), Json.getString(takes, "item", "").trim(), Json.atLeast(takes, "count", 1, 1));
     }
 
     @Nullable private static String optional(JsonObject json, String member) { return json.has(member) ? Json.getString(json, member).trim() : null; }

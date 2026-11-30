@@ -1,11 +1,15 @@
 package mctmods.resourcedatapackloader.common.stacks;
 
 import mctmods.resourcedatapackloader.common.pack.loading.parsers.ContentParser;
+import mctmods.resourcedatapackloader.core.registration.RegistryRemaps;
 import mctmods.resourcedatapackloader.core.util.ContentLog;
 import mctmods.resourcedatapackloader.core.util.concurrent.Registered;
 
+import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import javax.annotation.Nullable;
+import net.minecraft.core.registries.Registries;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.TagParser;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
@@ -14,9 +18,24 @@ import net.minecraftforge.registries.ForgeRegistries;
 public final class ContentStacks {
     private ContentStacks() {}
 
-    public static ItemStack parse(ResourceLocation key, String value, int count) {
-        Item item = find(key, value);
-        return item == null ? ItemStack.EMPTY : new ItemStack(item, count);
+    public static ItemStack parse(ResourceLocation key, String value, int count) { return parse(key, value, count, ""); }
+
+    public static ItemStack parse(ResourceLocation key, String value, int count, String nbt) {
+        if (value == null || value.isEmpty()) { return ItemStack.EMPTY; }
+        int brace = value.indexOf('{');
+        Item item = find(key, brace < 0 ? value : value.substring(0, brace).trim());
+        if (item == null) { return ItemStack.EMPTY; }
+        ItemStack stack = new ItemStack(item, count);
+        CompoundTag tag = new CompoundTag();
+        if (brace >= 0) { merge(tag, key, value.substring(brace)); }
+        if (nbt != null && !nbt.trim().isEmpty()) { merge(tag, key, nbt.trim()); }
+        if (!tag.isEmpty()) { stack.getOrCreateTag().merge(tag); }
+        return stack;
+    }
+
+    private static void merge(CompoundTag into, ResourceLocation key, String written) {
+        try { into.merge(TagParser.parseTag(written)); }
+        catch (CommandSyntaxException wrong) { ContentLog.LOGGER.error("The item nbt '{}' in {} is not valid, so it is ignored: {}", written, key, wrong.getMessage()); }
     }
 
     public static boolean matches(ItemStack found, ItemStack wanted) { return plain(wanted) ? ItemStack.isSameItem(found, wanted) : ItemStack.isSameItemSameTags(found, wanted); }
@@ -34,6 +53,7 @@ public final class ContentStacks {
             return null;
         }
         Item item = Registered.find(ForgeRegistries.ITEMS, name);
+        if (item == null) { item = Registered.find(ForgeRegistries.ITEMS, RegistryRemaps.renamed(Registries.ITEM.location(), name)); }
         if (item == null) { ContentLog.LOGGER.error("Unknown item '{}' in {}, skipping it", value, key); }
         return item;
     }

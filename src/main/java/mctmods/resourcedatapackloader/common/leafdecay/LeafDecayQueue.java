@@ -29,7 +29,7 @@ public final class LeafDecayQueue {
     public static void onNeighborNotify(BlockEvent.NeighborNotifyEvent event) {
         BlockState state = event.getState();
         if (!(state.getBlock() instanceof LeavesBlock) || !(event.getLevel() instanceof ServerLevel level)) { return; }
-        if (!ContentLeafDecay.load() || !LeafDecays.qualifies(state)) { return; }
+        if (!ContentLeafDecay.active() || !LeafDecays.qualifies(state)) { return; }
         LeafDecayRule rule = ContentLeafDecay.ruleFor(state, level);
         if (rule == null) { return; }
         Pending pending = LEVELS.computeIfAbsent(level.dimension(), key -> new Pending());

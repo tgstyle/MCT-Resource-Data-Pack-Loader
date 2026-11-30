@@ -5,6 +5,7 @@ import mctmods.resourcedatapackloader.common.raids.RaidClaimWaiver;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.piston.PistonStructureResolver;
 import net.minecraftforge.event.entity.EntityMobGriefingEvent;
@@ -17,8 +18,11 @@ public final class ClaimWorldProtection {
     private ClaimWorldProtection() {}
 
     public static void onDetonate(ExplosionEvent.Detonate event) {
-        if (!ClaimSettings.any() || !ClaimSettings.protectExplosions() || event.getLevel().isClientSide) { return; }
-        event.getAffectedBlocks().removeIf(pos -> ClaimGuard.covers(event.getLevel(), pos) != 0);
+        if (!ClaimSettings.any() || event.getLevel().isClientSide) { return; }
+        boolean shield = ClaimSettings.protectExplosions();
+        LivingEntity mob = event.getExplosion().getIndirectSourceEntity();
+        if (!shield && mob == null) { return; }
+        event.getAffectedBlocks().removeIf(pos -> shield && ClaimGuard.covers(event.getLevel(), pos) != 0 || mob != null && ClaimGuard.refusesGriefing(mob, pos) && !RaidClaimWaiver.lifts(mob));
     }
 
     public static void onMobGriefing(EntityMobGriefingEvent event) {

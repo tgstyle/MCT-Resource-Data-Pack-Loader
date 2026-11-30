@@ -30,6 +30,10 @@ public final class ContentSleepingBags {
         ServerLevel level = player.serverLevel();
         BlockPos target = clicked.above();
         if (face != Direction.UP || !level.getBlockState(target).canBeReplaced() || !level.getBlockState(clicked).isFaceSturdy(level, clicked, Direction.UP)) { return InteractionResult.PASS; }
+        if (!level.dimensionType().bedWorks()) {
+            player.displayClientMessage(Component.translatable("tile.bed.explode"), true);
+            return InteractionResult.FAIL;
+        }
         Player.BedSleepingProblem problem = problem(player, level, target);
         if (problem != null) {
             Component message = problem.getMessage();

@@ -5,6 +5,7 @@ import mctmods.resourcedatapackloader.common.cards.CardIds;
 import mctmods.resourcedatapackloader.common.pack.definitions.entities.DownDef;
 import mctmods.resourcedatapackloader.common.pack.definitions.games.TeamDef;
 import mctmods.resourcedatapackloader.common.scoring.ContentScoring;
+import mctmods.resourcedatapackloader.common.scripts.ScriptEventHandlers;
 import mctmods.resourcedatapackloader.common.scoring.ContentTeams;
 import mctmods.resourcedatapackloader.common.util.messages.Says;
 import mctmods.resourcedatapackloader.core.util.ContentLog;
@@ -53,6 +54,7 @@ public final class ContentDowned {
         final DownDef down;
         final String side;
         final UUID by;
+        final DamageSource cause;
         int left;
         int reviving;
         Level level;
@@ -60,10 +62,11 @@ public final class ContentDowned {
         double y;
         double z;
 
-        State(DownDef down, String side, UUID by, ServerPlayer player) {
+        State(DownDef down, String side, UUID by, DamageSource cause, ServerPlayer player) {
             this.down = down;
             this.side = side;
             this.by = by;
+            this.cause = cause;
             this.left = down.seconds() * SharedConstants.TICKS_PER_SECOND;
             pin(player);
         }
@@ -105,11 +108,12 @@ public final class ContentDowned {
         player.setHealth(1.0F);
         player.stopRiding();
         Entity by = event.getSource().getEntity();
-        DOWNED.put(player.getUUID(), new State(def.down(), def.name(), by == null ? null : by.getUUID(), player));
+        DOWNED.put(player.getUUID(), new State(def.down(), def.name(), by == null ? null : by.getUUID(), event.getSource(), player));
         effects(player);
         ContentLog.LOGGER.info("{} is downed and bleeds out in {} seconds", player.getGameProfile().getName(), def.down().seconds());
         Says.tell(player, CardIds.DOWNED, def.color(), def.down().says().replace("{seconds}", String.valueOf(def.down().seconds())));
         CardEvents.downed(player);
+        ScriptEventHandlers.playerDowned(player, by);
     }
 
     private static void onAttack(LivingAttackEvent event) {
@@ -201,13 +205,30 @@ public final class ContentDowned {
         Says.tell(player, CardIds.REVIVED, def == null ? ChatFormatting.WHITE : def.color(), state.down.revivedSays());
         ContentScoring.revived(reviver);
         CardEvents.revived(player);
+        ScriptEventHandlers.playerRevived(player, reviver);
     }
 
     private static void kill(ServerPlayer player) {
         State state = DOWNED.get(player.getUUID());
+        if (state != null && state.down.bleedAsCause()) {
+            bleedAs(player, state.cause);
+            return;
+        }
         Entity by = state == null || state.by == null ? null : attacker(player.serverLevel().getServer(), state.by);
         bleeding = true;
         try { player.hurt(new DamageSource(player.damageSources().fellOutOfWorld().typeHolder(), by), Float.MAX_VALUE); }
+        finally { bleeding = false; }
+    }
+
+    private static void bleedAs(ServerPlayer player, DamageSource source) {
+        bleeding = true;
+        try {
+            player.hurt(source, Float.MAX_VALUE);
+            if (player.isAlive() && player.getHealth() > 0.0F) {
+                player.setHealth(0.0F);
+                player.die(source);
+            }
+        }
         finally { bleeding = false; }
     }
 

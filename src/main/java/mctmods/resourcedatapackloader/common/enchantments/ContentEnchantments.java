@@ -4,8 +4,11 @@ import mctmods.resourcedatapackloader.common.pack.definitions.effects.Enchantmen
 import mctmods.resourcedatapackloader.common.pack.definitions.effects.EnchantmentEffectDef;
 import mctmods.resourcedatapackloader.common.pack.loading.ContentRegistry;
 import mctmods.resourcedatapackloader.common.pack.loading.PackManager;
+import mctmods.resourcedatapackloader.common.stacks.StackModifiers;
 import mctmods.resourcedatapackloader.common.util.ContentEffects;
+import mctmods.resourcedatapackloader.common.util.world.DayPhase;
 import mctmods.resourcedatapackloader.core.config.Config;
+import mctmods.resourcedatapackloader.core.integration.curios.ContentCurios;
 import mctmods.resourcedatapackloader.core.util.ContentLog;
 import mctmods.resourcedatapackloader.core.util.Summary;
 import mctmods.resourcedatapackloader.core.util.json.Json;
@@ -17,20 +20,32 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.tags.DamageTypeTags;
 import net.minecraft.util.Mth;
+import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.enchantment.Enchantment;
+import net.minecraft.world.item.enchantment.EnchantmentHelper;
+import net.minecraftforge.event.entity.living.LivingHurtEvent;
 import net.minecraftforge.registries.ForgeRegistries;
 import net.minecraftforge.registries.RegisterEvent;
 
 public final class ContentEnchantments {
     private static final int MOST = 255;
+    private static final float MAX_PROTECTION = 20.0F;
     private static final double DEFAULT_DURATION = 100.0D;
-    private static final List<String> SLOTS = List.of("mainhand", "offhand", "head", "chest", "legs", "feet");
+    private static final double DEFAULT_RADIUS = 4.0D;
+    private static final double MOST_RADIUS = 32.0D;
+    private static final List<String> MODES = List.of("points", "fraction");
+    private static final List<String> ENCHANT_SLOTS = List.of("mainhand", "offhand", "head", "chest", "legs", "feet", StackModifiers.WORN);
     private static final List<String> ARMOR_SLOTS = List.of("head", "chest", "legs", "feet");
-    private static final List<String> EFFECT_TYPES = List.of("protection", "damage", "apply_effect");
+    private static final List<String> EFFECT_TYPES = List.of("protection", "damage", "apply_effect", "attract_items");
     private static final List<String> TRIGGERS = List.of("attack", "hurt");
-    private static final List<String> ENCHANTMENT_KEYS = List.of("name", "category", "items", "slots", "maxLevel", "minCost", "maxCost", "rarity", "treasure", "effects", "requires");
-    private static final List<String> EFFECT_KEYS = List.of("type", "amount", "from", "mob", "on", "potion", "duration", "amplifier");
+    private static final List<String> ENCHANTMENT_KEYS = List.of("name", "category", "items", "slots", "maxLevel", "minCost", "maxCost", "rarity", "treasure", "effects", "requires", "incompatible");
+    private static final List<String> EFFECT_KEYS = List.of("type", "amount", "from", "mob", "on", "potion", "duration", "amplifier", "when", "mode", "radius");
     private static final List<String> LINEAR_KEYS = List.of("base", "perLevel");
     private static final Map<ResourceLocation, EnchantmentDef> ENCHANTMENTS = new LinkedHashMap<>();
     private static boolean loaded;
@@ -61,8 +76,8 @@ public final class ContentEnchantments {
         }
         List<String> slots = new ArrayList<>();
         for (String slot : Json.strings(json, "slots")) {
-            if (SLOTS.contains(slot)) { slots.add(slot); }
-            else { ContentLog.LOGGER.error("Enchantment {} names slot '{}', which is not one of {}, skipping that slot", key, slot, SLOTS); }
+            if (ENCHANT_SLOTS.contains(slot)) { slots.add(slot); }
+            else { ContentLog.LOGGER.error("Enchantment {} names slot '{}', which is not one of {}, skipping that slot", key, slot, ENCHANT_SLOTS); }
         }
         if (slots.isEmpty()) {
             if (json.has("slots")) {
@@ -85,6 +100,11 @@ public final class ContentEnchantments {
                 if (effect != null) { effects.add(effect); }
             }
         }
+        List<String> incompatible = new ArrayList<>();
+        for (String named : Json.strings(json, "incompatible")) {
+            ResourceLocation id = ResourceLocation.tryParse(named);
+            if (id != null) { incompatible.add(id.toString()); }
+        }
         ENCHANTMENTS.put(key, new EnchantmentDef(key,
                 Json.getString(json, "name", "enchantment." + key.getNamespace() + "." + key.getPath()),
                 maxLevel,
@@ -95,7 +115,8 @@ public final class ContentEnchantments {
                 (int) min[0], (int) min[1], (int) max[0], (int) max[1],
                 Json.getBoolean(json, "treasure", false),
                 Collections.unmodifiableList(effects),
-                Json.strings(json, "requires")));
+                Json.strings(json, "requires"),
+                Collections.unmodifiableList(incompatible)));
     }
 
     private static EnchantmentEffectDef readEffect(ResourceLocation key, JsonObject entry, List<String> slots) {
@@ -108,11 +129,13 @@ public final class ContentEnchantments {
         double[] amount = linear(entry, "amount", 0, 0);
         List<String> from = new ArrayList<>();
         String potion = "";
+        boolean fraction = false;
+        double radius = DEFAULT_RADIUS;
         double[] duration = {DEFAULT_DURATION, 0};
         if (type.equals("protection")) {
             for (String slot : slots) {
-                if (!ARMOR_SLOTS.contains(slot)) {
-                    ContentLog.LOGGER.error("A protection effect in {} needs every slot to be head, chest, legs or feet, because protection only counts on worn armor. Skipping it", key);
+                if (!ARMOR_SLOTS.contains(slot) && !slot.equals(StackModifiers.WORN)) {
+                    ContentLog.LOGGER.error("A protection effect in {} needs every slot to be head, chest, legs, feet or worn, because protection only counts on worn armor. Skipping it", key);
                     return null;
                 }
             }
@@ -121,7 +144,8 @@ public final class ContentEnchantments {
                 else { ContentLog.LOGGER.error("A protection effect in {} names '{}', which is not one of {}, skipping that entry", key, kind, ContentEnchantment.PROTECTIONS.keySet()); }
             }
             if (from.isEmpty()) { from.add("all"); }
-            amount = new double[]{(int) amount[0], (int) amount[1]};
+            fraction = Json.choice(entry, "mode", "points", key, MODES).equals("fraction");
+            if (!fraction) { amount = new double[]{(int) amount[0], (int) amount[1]}; }
         }
         if (type.equals("apply_effect")) {
             potion = Json.getString(entry, "potion", "");
@@ -131,17 +155,54 @@ public final class ContentEnchantments {
             }
             duration = linear(entry, "duration", DEFAULT_DURATION, 0);
         }
+        if (type.equals("attract_items")) { radius = Json.ranged(entry, "radius", (float) DEFAULT_RADIUS, 0.5F, (float) MOST_RADIUS, key); }
+        if (!type.equals("protection") && entry.has("mode")) { ContentLog.LOGGER.error("An effect in {} sets mode, which only a protection effect reads, ignoring it", key); }
         return new EnchantmentEffectDef(type, Collections.unmodifiableList(from),
                 Json.choice(entry, "mob", "any", key, ContentEnchantment.MOBS.keySet()),
                 Json.choice(entry, "on", "attack", key, TRIGGERS),
                 potion, amount[0], amount[1], duration[0], duration[1],
-                Mth.clamp(Json.getInt(entry, "amplifier", 0), 0, MOST));
+                Mth.clamp(Json.getInt(entry, "amplifier", 0), 0, MOST),
+                Json.choice(entry, "when", DayPhase.ALWAYS, key, DayPhase.NAMES),
+                fraction, radius);
     }
 
     private static double[] linear(JsonObject json, String member, double base, double perLevel) {
         JsonObject object = Json.getJsonObject(json, member, new JsonObject());
         Json.unknownKeys(object, member, LINEAR_KEYS);
         return new double[]{Json.getFloat(object, "base", (float) base), Json.getFloat(object, "perLevel", (float) perLevel)};
+    }
+
+    public static void onLivingHurt(LivingHurtEvent event) {
+        LivingEntity victim = event.getEntity();
+        if (victim.level().isClientSide) { return; }
+        DamageSource source = event.getSource();
+        Entity cause = source.getEntity();
+        float amount = event.getAmount();
+        if (cause instanceof Player attacker && source.getDirectEntity() == cause) {
+            for (Map.Entry<ContentEnchantment, Integer> held : wornEnchantments(attacker).entrySet()) {
+                amount += held.getKey().getDamageBonus(held.getValue(), victim.getMobType(), ItemStack.EMPTY);
+                held.getKey().wornApply("attack", victim, held.getValue());
+            }
+        }
+        if (victim instanceof Player wearer) {
+            float points = 0.0F;
+            for (Map.Entry<ContentEnchantment, Integer> held : wornEnchantments(wearer).entrySet()) {
+                points += held.getKey().getDamageProtection(held.getValue(), source);
+                held.getKey().wornApply("hurt", cause, held.getValue());
+            }
+            if (points > 0 && !source.is(DamageTypeTags.BYPASSES_EFFECTS)) { amount *= 1.0F - Mth.clamp(points, 0.0F, MAX_PROTECTION) / 25.0F; }
+        }
+        event.setAmount(amount);
+    }
+
+    private static Map<ContentEnchantment, Integer> wornEnchantments(Player player) {
+        Map<ContentEnchantment, Integer> found = new LinkedHashMap<>();
+        for (ItemStack stack : ContentCurios.worn(player, held -> !held.isEmpty())) {
+            for (Map.Entry<Enchantment, Integer> held : EnchantmentHelper.getEnchantments(stack).entrySet()) {
+                if (held.getKey() instanceof ContentEnchantment content && content.worn()) { found.merge(content, held.getValue(), Integer::sum); }
+            }
+        }
+        return found;
     }
 
     public static void register(RegisterEvent.RegisterHelper<Enchantment> helper) {

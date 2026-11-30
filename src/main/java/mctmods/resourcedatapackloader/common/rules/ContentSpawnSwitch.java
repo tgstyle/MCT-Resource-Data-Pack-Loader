@@ -30,6 +30,8 @@ import net.minecraftforge.server.ServerLifecycleHooks;
 public final class ContentSpawnSwitch {
     private static final int CHUNKS = 289;
     private static final String WEIGHTS = "weights";
+    private static final String MIN_DISTANCE = "minDistance";
+    private static final float FARTHEST = 128.0F;
     static final List<String> RATE_KEYS = List.of("surfaceDayMonsterRate", "surfaceNightMonsterRate", "undergroundDayMonsterRate", "undergroundNightMonsterRate");
     static final List<String> CAP_KEYS = List.of("monsterCap", "creatureCap", "ambientCap", "waterCreatureCap");
     @Nullable private static NaturalSpawner.SpawnState seen;
@@ -48,6 +50,7 @@ public final class ContentSpawnSwitch {
         Arrays.fill(rates, -1.0F);
         Arrays.fill(caps, -1);
         Map<String, Float> weights = new LinkedHashMap<>();
+        float minDistance = -1.0F;
         boolean given = false;
         for (Map.Entry<String, JsonElement> entry : element.getAsJsonObject().entrySet()) {
             String key = entry.getKey();
@@ -69,9 +72,17 @@ public final class ContentSpawnSwitch {
                 }
             }
             else if (WEIGHTS.equals(key)) { given |= weights(owner, entry.getValue(), weights); }
+            else if (MIN_DISTANCE.equals(key)) {
+                float amount = amount(owner, "spawning." + key, entry.getValue());
+                if (amount > FARTHEST) { ContentLog.LOGGER.error("{} gives spawning.{} as {}, which is above {}, ignoring it", owner, key, amount, FARTHEST); }
+                else if (amount >= 0.0F) {
+                    minDistance = amount;
+                    given = true;
+                }
+            }
             else { ContentLog.LOGGER.error("{} gives spawning.{}, which is not a spawning key, ignoring it", owner, key); }
         }
-        return given ? new SpawnSwitchDef(owner, rates, caps, weights) : null;
+        return given ? new SpawnSwitchDef(owner, rates, caps, weights, minDistance) : null;
     }
 
     private static boolean weights(String owner, JsonElement element, Map<String, Float> into) {
@@ -120,6 +131,11 @@ public final class ContentSpawnSwitch {
     static float rate(ServerLevel level, BlockPos pos, boolean sky, boolean day) {
         SpawnSwitchDef def = at(level, pos);
         return def == null ? -1.0F : def.rate((sky ? 0 : 2) + (day ? 0 : 1));
+    }
+
+    public static double minDistance(ServerLevel level, BlockPos pos, double vanilla) {
+        SpawnSwitchDef def = at(level, pos);
+        return def == null || def.minDistance() < 0.0F ? vanilla : def.minDistance();
     }
 
     static int ceiling(ResourceLocation dimension, MobCategory category) {

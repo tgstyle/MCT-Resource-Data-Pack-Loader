@@ -1,6 +1,5 @@
 package mctmods.resourcedatapackloader.common.command;
 
-import mctmods.resourcedatapackloader.common.intro.ContentIntroPlay;
 import mctmods.resourcedatapackloader.common.ownership.OwnershipCommand;
 import mctmods.resourcedatapackloader.common.ownership.claims.ClaimCommand;
 import mctmods.resourcedatapackloader.common.pack.loading.PackManager;
@@ -16,7 +15,6 @@ import net.minecraft.commands.Commands;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.MinecraftServer;
-import net.minecraft.server.level.ServerPlayer;
 
 public final class ServerCommands {
     private static final String NAME = "rdplserver";
@@ -27,7 +25,7 @@ public final class ServerCommands {
         CommandLocateLock.apply(dispatcher);
         CommandLocateDungeons.apply(dispatcher);
         dispatcher.register(CommandShared.tree(NAME, ServerCommands::reload, "rdpl.command.serverunusednote", "rdpl.command.config.servernote", true)
-                .then(Commands.literal("pregen").requires(source -> source.hasPermission(CommandShared.OPERATOR))
+                .then(Commands.literal("pregen").requires(source -> source.hasPermission(CommandLevels.named("pregen")))
                         .then(Commands.literal("status").executes(context -> {
                             CommandShared.ran(context.getSource(), NAME, "pregen status");
                             CommandShared.send(context.getSource(), ChatFormatting.GREEN, Component.literal(ContentPregen.state(context.getSource().getPlayer())));
@@ -48,16 +46,7 @@ public final class ServerCommands {
                             CommandShared.send(source, ChatFormatting.GREEN, CommandShared.tr("rdpl.command.pregenmaking", total, at.getX() >> 4, at.getZ() >> 4, source.getLevel().dimension().location().toString()));
                             return 1;
                         })))
-                .then(Commands.literal("intro").executes(context -> {
-                    CommandSourceStack source = context.getSource();
-                    CommandShared.ran(source, NAME, "intro");
-                    if (ContentIntroPlay.disabled()) { return CommandShared.refuse(source, CommandShared.tr("rdpl.command.intronone")); }
-                    ServerPlayer player = source.getPlayer();
-                    if (player == null) { return CommandShared.refuse(source, CommandShared.tr("rdpl.command.introplayer")); }
-                    ContentIntroPlay.replay(player);
-                    CommandShared.send(source, ChatFormatting.GREEN, CommandShared.tr("rdpl.command.introreplay"));
-                    return 1;
-                }))
+                .then(CommandIntro.intro(NAME))
                 .then(CommandRaids.raid(NAME))
                 .then(CommandCards.card(NAME))
                 .then(DataCommand.data(NAME))
@@ -67,6 +56,15 @@ public final class ServerCommands {
                 .then(TreeCommand.tree(NAME))
                 .then(RegistryDumpCommand.dump(NAME))
                 .then(CommandEnvironments.environment(NAME))
+                .then(CommandEnvironments.season(NAME))
+                .then(CommandEnder.ender(NAME))
+                .then(CommandLocks.locks(NAME))
+                .then(CommandNodes.portal(NAME))
+                .then(CommandNodes.scriptdata(NAME))
+                .then(CommandNodes.schedule(NAME))
+                .then(CommandState.diet(NAME))
+                .then(CommandState.hearts(NAME))
+                .then(CommandState.exposure(NAME))
                 .then(CommandGames.game(NAME))
                 .then(OwnershipCommand.ownership(NAME))
                 .then(ClaimCommand.claim(NAME))

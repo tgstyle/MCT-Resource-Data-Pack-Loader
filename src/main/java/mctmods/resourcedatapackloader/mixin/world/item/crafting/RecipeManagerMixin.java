@@ -4,6 +4,7 @@ import mctmods.resourcedatapackloader.common.recipes.FurnaceRecipes;
 import mctmods.resourcedatapackloader.common.recipes.IRecipeFilter;
 import mctmods.resourcedatapackloader.common.recipes.RecipeLoading;
 import mctmods.resourcedatapackloader.common.recipes.RecipeRemainders;
+import mctmods.resourcedatapackloader.common.recipes.RecipeSwaps;
 
 import com.google.common.collect.ImmutableMap;
 import com.google.gson.JsonElement;
@@ -67,6 +68,8 @@ import org.spongepowered.asm.mixin.injection.callback.LocalCapture;
         RecipeLoading.attach(this);
     }
 
+    @Override public void rdpl$swapScripted() { RecipeSwaps.scripted(byName.values(), RecipeManagerMixin::rdpl$result); }
+
     @Inject(method = "getRemainingItemsFor(Lnet/minecraft/world/item/crafting/RecipeType;Lnet/minecraft/world/Container;Lnet/minecraft/world/level/Level;)Lnet/minecraft/core/NonNullList;", at = @At("RETURN"), locals = LocalCapture.CAPTURE_FAILHARD) private void rdpl$leaveReturns(RecipeType<?> recipeType, Container inventory, Level level, CallbackInfoReturnable<NonNullList<ItemStack>> cir, Optional<? extends Recipe<?>> optional) {
         if (level.isClientSide || recipeType != RecipeType.CRAFTING || !(inventory instanceof CraftingContainer crafting) || RecipeRemainders.noneMarked()) { return; }
         optional.ifPresent(recipe -> RecipeRemainders.leaveReturns(recipe.getId(), crafting, cir.getReturnValue()));
@@ -81,6 +84,11 @@ import org.spongepowered.asm.mixin.injection.callback.LocalCapture;
             if (late ? RecipeLoading.late(recipe.getId(), recipe, result) : RecipeLoading.doomed(recipe.getId(), recipe, result)) { continue; }
             RecipeLoading.remaindered(recipe.getId(), recipe, result);
             rdpl$keep(kept, named, recipe);
+        }
+        for (Map.Entry<RecipeType<?>, Map<ResourceLocation, Recipe<?>>> type : recipes.entrySet()) {
+            for (Recipe<?> recipe : type.getValue().values()) {
+                if (!byName.containsKey(recipe.getId())) { kept.computeIfAbsent(type.getKey(), k -> new LinkedHashMap<>()).put(recipe.getId(), recipe); }
+            }
         }
         if (late) {
             for (FurnaceRecipes.Addition addition : FurnaceRecipes.settle()) {

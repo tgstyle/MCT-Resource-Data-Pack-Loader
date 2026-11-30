@@ -2,6 +2,9 @@ package mctmods.resourcedatapackloader.common.scripts;
 
 import mctmods.resourcedatapackloader.common.util.Nbts;
 
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
 import javax.annotation.Nonnull;
 import javax.annotation.Nullable;
 import net.minecraft.nbt.CompoundTag;
@@ -16,6 +19,7 @@ public final class ScriptData extends SavedData {
     private static final String WORLD = "world";
     private static final String PLAYERS = "players";
     private static final String TEAMS = "teams";
+    private static final String TEAM_SCOPE = "team:";
     private CompoundTag world = new CompoundTag();
     private CompoundTag players = new CompoundTag();
     private CompoundTag teams = new CompoundTag();
@@ -39,6 +43,25 @@ public final class ScriptData extends SavedData {
     public View player(Player player) { return new View(this, Nbts.child(players, player.getUUID().toString())); }
 
     public View team(String name) { return new View(this, Nbts.child(teams, name)); }
+
+    public void clearAll() {
+        empty(world);
+        empty(players);
+        empty(teams);
+        setDirty();
+    }
+
+    public void clear(String scope, @Nullable Player who) {
+        if (WORLD.equals(scope)) { empty(world); }
+        else if ("player".equals(scope) && who != null) { players.remove(who.getUUID().toString()); }
+        else if (scope.startsWith(TEAM_SCOPE)) { teams.remove(scope.substring(TEAM_SCOPE.length())); }
+        else { throw new IllegalArgumentException("Script data scope must be world, player or team:<name>"); }
+        setDirty();
+    }
+
+    private static void empty(CompoundTag tag) {
+        for (String key : new ArrayList<>(tag.getAllKeys())) { tag.remove(key); }
+    }
 
     @Override @Nonnull public CompoundTag save(@Nonnull CompoundTag tag) {
         tag.put(WORLD, world);
@@ -77,6 +100,12 @@ public final class ScriptData extends SavedData {
         public void remove(String key) {
             values.remove(key);
             owner.setDirty();
+        }
+
+        public List<String> keys() {
+            List<String> found = new ArrayList<>(values.getAllKeys());
+            Collections.sort(found);
+            return found;
         }
 
         public boolean has(String key) { return values.contains(key); }

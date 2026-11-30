@@ -11,10 +11,10 @@ import net.minecraft.world.level.Level;
 public final class ClaimGuard {
     private ClaimGuard() {}
 
-    public static int covers(Level level, BlockPos pos) {
+    public static int covers(Level level, BlockPos pos) { return coversChunk(level, pos.getX() >> 4, pos.getZ() >> 4); }
+
+    public static int coversChunk(Level level, int chunkX, int chunkZ) {
         if (!(level instanceof ServerLevel server) || !ClaimSettings.any()) { return 0; }
-        int chunkX = pos.getX() >> 4;
-        int chunkZ = pos.getZ() >> 4;
         int owner = ClaimIndex.get(server).ownerAt(chunkX, chunkZ);
         return owner != 0 && ClaimSettings.yieldsAt(server, chunkX, chunkZ) ? 0 : owner;
     }
@@ -24,7 +24,18 @@ public final class ClaimGuard {
         return claim == 0 || ClaimOwners.passes(player, claim);
     }
 
-    public static boolean refusesGriefing(Entity mob) { return ClaimSettings.protectMobGriefing() && covers(mob.level(), mob.blockPosition()) != 0; }
+    public static boolean refusesGriefing(Entity mob) { return ClaimSettings.protectMobGriefing() && ClaimSettings.mobGriefingAt() != ClaimSettings.GriefingAt.BLOCK && claimedAgainst(mob, mob.blockPosition()); }
+
+    public static boolean refusesGriefing(Entity mob, BlockPos pos) {
+        if (!ClaimSettings.protectMobGriefing()) { return false; }
+        ClaimSettings.GriefingAt at = ClaimSettings.mobGriefingAt();
+        return at != ClaimSettings.GriefingAt.BLOCK && claimedAgainst(mob, mob.blockPosition()) || at != ClaimSettings.GriefingAt.MOB && claimedAgainst(mob, pos);
+    }
+
+    private static boolean claimedAgainst(Entity mob, BlockPos pos) {
+        int claim = covers(mob.level(), pos);
+        return claim != 0 && !(ClaimSettings.mobGriefingOwners() && ClaimOwners.mobTeamHolds(mob, claim));
+    }
 
     public static boolean sameOwnerAcross(Level level, BlockPos from, BlockPos to) {
         int target = covers(level, to);

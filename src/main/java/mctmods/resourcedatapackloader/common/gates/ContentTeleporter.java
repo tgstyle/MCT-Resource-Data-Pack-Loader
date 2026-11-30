@@ -1,10 +1,14 @@
 package mctmods.resourcedatapackloader.common.gates;
 
 import mctmods.resourcedatapackloader.common.blocks.portal.ContentPortalBlock;
+import mctmods.resourcedatapackloader.common.cards.TravelRoute;
 import mctmods.resourcedatapackloader.common.dimension.ContentDimensions;
 import mctmods.resourcedatapackloader.common.pack.definitions.portals.PortalDef;
 import mctmods.resourcedatapackloader.common.portals.PortalFit;
+import mctmods.resourcedatapackloader.common.respawn.RespawnData;
 import mctmods.resourcedatapackloader.common.util.entity.PlayerPersisted;
+import mctmods.resourcedatapackloader.common.worldgen.structure.dungeon.ContentDungeons;
+import mctmods.resourcedatapackloader.common.worldgen.structure.dungeon.DungeonSites;
 import mctmods.resourcedatapackloader.core.util.ContentLog;
 import mctmods.resourcedatapackloader.core.util.concurrent.Registered;
 
@@ -14,7 +18,9 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.UUID;
 import java.util.function.Function;
+import java.util.function.UnaryOperator;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -23,10 +29,12 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.Tag;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.LiquidBlock;
@@ -39,7 +47,10 @@ import net.minecraftforge.common.util.ITeleporter;
 
 public final class ContentTeleporter implements ITeleporter {
     private static final int SEARCH_LOW = 4;
-    private static final String PORTALS = "rdplPortals";
+    private static final int SHIFT_STEP = 4;
+    private static final int SHIFT_MAX = 32;
+    private static final int SITE_REACH = 256;
+    static final String PORTALS = "rdplPortals";
     private static final String ORIGINS = "rdplPortalOrigins";
     private final PortalDef def;
     private final BlockState portalState;
@@ -51,28 +62,33 @@ public final class ContentTeleporter implements ITeleporter {
         this.fit = fit;
     }
 
-    public static void travel(ServerPlayer player, PortalDef portal, BlockState state, BlockPos pos, @Nullable PortalFit fit) {
-        ResourceLocation here = player.level().dimension().location();
-        ResourceLocation targetId = target(player, portal);
+    public static void travel(Entity entity, PortalDef portal, BlockState state, BlockPos pos, @Nullable PortalFit fit) {
+        MinecraftServer server = entity.getServer();
+        if (server == null) { return; }
+        ResourceLocation here = entity.level().dimension().location();
+        ResourceLocation targetId = target(entity, portal);
         if (targetId.equals(here)) { return; }
-        ServerLevel target = player.server.getLevel(ResourceKey.create(Registries.DIMENSION, targetId));
+        ServerLevel target = server.getLevel(ResourceKey.create(Registries.DIMENSION, targetId));
         if (target == null) {
             ContentLog.LOGGER.error("A portal at {} leads to {}, which is not a loaded dimension, so nobody goes anywhere", pos, targetId);
             return;
         }
-        remember(player, here, pos);
-        if (!here.equals(portal.dimension())) { cameFrom(player, portal.dimension(), here); }
-        player.changeDimension(target, new ContentTeleporter(portal, state, fit));
+        remember(entity, here, pos);
+        if (!here.equals(portal.dimension())) { cameFrom(entity, portal.dimension(), here); }
+        String before = TravelRoute.enter(TravelRoute.PORTAL);
+        try { entity.changeDimension(target, new ContentTeleporter(portal, state, fit)); }
+        finally { TravelRoute.leave(before); }
     }
 
-    public static ResourceLocation target(ServerPlayer player, PortalDef portal) {
-        if (!player.level().dimension().location().equals(portal.dimension())) { return portal.dimension(); }
-        return portal.returnToOrigin() ? origin(player, portal) : portal.returnDimension();
+    public static ResourceLocation target(Entity entity, PortalDef portal) {
+        if (!entity.level().dimension().location().equals(portal.dimension())) { return portal.dimension(); }
+        return portal.returnToOrigin() ? origin(entity, portal) : portal.returnDimension();
     }
 
-    private static ResourceLocation origin(ServerPlayer player, PortalDef portal) {
-        ResourceLocation stored = stored(player, portal.dimension());
-        if (stored == null || stored.equals(portal.dimension()) || player.server.getLevel(ResourceKey.create(Registries.DIMENSION, stored)) == null) { return portal.returnDimension(); }
+    private static ResourceLocation origin(Entity entity, PortalDef portal) {
+        ResourceLocation stored = stored(entity, portal.dimension());
+        MinecraftServer server = entity.getServer();
+        if (stored == null || stored.equals(portal.dimension()) || server == null || server.getLevel(ResourceKey.create(Registries.DIMENSION, stored)) == null) { return portal.returnDimension(); }
         return stored;
     }
 
@@ -94,6 +110,7 @@ public final class ContentTeleporter implements ITeleporter {
     private BlockPos arrive(ServerLevel level, Entity entity) {
         ResourceLocation dimension = level.dimension().location();
         BlockPos mapped = scale(entity, level);
+        UUID owner = entity instanceof Player ? entity.getUUID() : null;
         BlockPos linked = remembered(entity, dimension);
         if (linked != null && !(level.getBlockState(linked).getBlock() instanceof ContentPortalBlock)) {
             forget(entity, dimension);
@@ -102,34 +119,95 @@ public final class ContentTeleporter implements ITeleporter {
         if (linked == null) { linked = PortalStorage.nearest(level, mapped); }
         BlockPos portalPos;
         if (linked != null && level.getBlockState(linked).getBlock() instanceof ContentPortalBlock) { portalPos = linked; }
-        else if (def.sameLanding()) { portalPos = sameSpot(level, mapped); }
+        else if (def.sameLanding()) { portalPos = sameSpot(level, mapped, owner); }
         else {
-            portalPos = landing(level, mapped);
+            portalPos = moved(level, landing(level, mapped), mapped, p -> landing(level, p));
             boolean adrift = def.platform() && !occupied(level, portalPos.below());
             if (unbuilt(level, portalPos, adrift)) {
                 if (adrift) { support(level, portalPos); }
                 level.setBlock(portalPos, portalState, Block.UPDATE_CLIENTS);
+                PortalStorage.add(level, portalPos, owner);
                 clearAbove(level, portalPos);
             }
         }
-        PortalStorage.add(level, portalPos, entity.getUUID());
         remember(entity, dimension, portalPos);
         return stepOut(level, portalPos);
     }
 
-    private BlockPos sameSpot(ServerLevel level, BlockPos mapped) {
+    private BlockPos sameSpot(ServerLevel level, BlockPos mapped, @Nullable UUID owner) {
         int height = roomHeight();
         Block block = block(def.platformBlock());
-        int low = level.getMinBuildHeight() + SEARCH_LOW + 1;
-        int high = level.getMinBuildHeight() + level.dimensionType().logicalHeight() - height - 1;
-        BlockPos portalPos = new BlockPos(mapped.getX(), Mth.clamp(mapped.getY() - (standsOn(portalState) ? 1 : 0), low, high), mapped.getZ());
+        BlockPos portalPos = moved(level, sameLevel(level, mapped, height), mapped, p -> sameLevel(level, p, height));
         Room room = room(portalPos);
         carve(level, portalPos, room, height);
         if (def.platform()) { floorRoom(level, room, portalPos.getY(), block); }
         shell(level, room, portalPos.getY(), height, block);
-        if (unbuilt(level, portalPos, false)) { level.setBlock(portalPos, portalState, Block.UPDATE_CLIENTS); }
+        if (unbuilt(level, portalPos, false)) {
+            level.setBlock(portalPos, portalState, Block.UPDATE_CLIENTS);
+            PortalStorage.add(level, portalPos, owner);
+        }
         if (def.torches() && def.platform()) { torches(level, room, portalPos.getY()); }
         return portalPos;
+    }
+
+    private BlockPos sameLevel(ServerLevel level, BlockPos mapped, int height) {
+        int low = level.getMinBuildHeight() + SEARCH_LOW + 1;
+        int high = level.getMinBuildHeight() + level.dimensionType().logicalHeight() - height - 1;
+        return new BlockPos(mapped.getX(), Mth.clamp(mapped.getY() - (standsOn(portalState) ? 1 : 0), low, high), mapped.getZ());
+    }
+
+    private BlockPos moved(ServerLevel level, BlockPos first, BlockPos mapped, UnaryOperator<BlockPos> place) {
+        if (fits(level, first)) { return first; }
+        for (int reach = SHIFT_STEP; reach <= SHIFT_MAX; reach += SHIFT_STEP) {
+            for (int dx = -1; dx <= 1; dx++) {
+                for (int dz = -1; dz <= 1; dz++) {
+                    if (dx == 0 && dz == 0) { continue; }
+                    BlockPos found = place.apply(mapped.offset(dx * reach, 0, dz * reach));
+                    if (fits(level, found)) { return found; }
+                }
+            }
+        }
+        return first;
+    }
+
+    private boolean fits(ServerLevel level, BlockPos landing) {
+        List<BlockPos> frame = frame(landing);
+        for (BlockPos at : frame) {
+            hold(level, at);
+            if (untouchable(level, at)) { return false; }
+        }
+        return !def.avoidStructures() || !inStructure(level, landing, frame);
+    }
+
+    private static boolean inStructure(ServerLevel level, BlockPos landing, List<BlockPos> frame) {
+        RespawnData respawn = RespawnData.of(level);
+        for (BlockPos at : frame) {
+            if (respawn.covers(at)) { return true; }
+        }
+        for (DungeonSites.Site site : DungeonSites.sitesNear(ContentDungeons.world(level), landing, SITE_REACH)) {
+            long reach = (long) site.radius * site.radius;
+            for (BlockPos at : frame) {
+                if (site.distanceSq(at.getX(), at.getZ()) <= reach) { return true; }
+            }
+        }
+        return false;
+    }
+
+    private List<BlockPos> frame(BlockPos landing) {
+        List<BlockPos> out = new ArrayList<>();
+        if (fit == null || fit.holes().isEmpty()) {
+            out.add(landing);
+            return out;
+        }
+        BlockPos anchor = lowest(fit.holes());
+        for (BlockPos hole : fit.holes()) { out.add(shift(hole, anchor, landing)); }
+        for (BlockPos edge : fit.edge().keySet()) { out.add(shift(edge, anchor, landing)); }
+        return out;
+    }
+
+    private static boolean untouchable(ServerLevel level, BlockPos at) {
+        BlockState state = level.getBlockState(at);
+        return state.getBlock() instanceof ContentPortalBlock || kept(level, at, state);
     }
 
     private int roomHeight() {

@@ -8,8 +8,9 @@ import net.minecraft.resources.ResourceLocation;
 
 public record OverrideDef(ResourceLocation target, ResourceLocation source, @Nullable Float hardness, @Nullable Float resistance, @Nullable Float slipperiness, @Nullable Integer light, @Nullable Integer lightOpacity, @Nullable String soundType,
                           @Nullable String harvestTool, int harvestToolLevel, @Nullable Integer flammability, int fireSpread, @Nullable Integer maxStackSize, @Nullable Integer maxDamage, @Nullable String containerItem,
-                          @Nullable List<PotionEffectDef> effects, @Nullable FoodDef food, List<String> requires, int weight, @Nullable ToolDef tool) {
-    public boolean touchesBlock() { return hardness != null || resistance != null || slipperiness != null || light != null || lightOpacity != null || soundType != null || harvestTool != null || flammability != null; }
+                          @Nullable List<PotionEffectDef> effects, @Nullable FoodDef food, List<String> requires, int weight, @Nullable ToolDef tool,
+                          @Nullable SpawnShieldDef blocksSpawns, @Nullable WeatherShieldDef blocksWeather) {
+    public boolean touchesBlock() { return hardness != null || resistance != null || slipperiness != null || light != null || lightOpacity != null || soundType != null || harvestTool != null || flammability != null || blocksSpawns != null || blocksWeather != null; }
 
     public boolean touchesItem() { return maxStackSize != null || maxDamage != null || containerItem != null || food != null || weight >= 0 || tool != null; }
 

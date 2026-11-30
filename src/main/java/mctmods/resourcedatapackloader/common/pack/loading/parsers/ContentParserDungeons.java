@@ -1,9 +1,11 @@
 package mctmods.resourcedatapackloader.common.pack.loading.parsers;
 
+import mctmods.resourcedatapackloader.common.cards.CardPlace;
 import mctmods.resourcedatapackloader.common.pack.definitions.games.PickDef;
 import mctmods.resourcedatapackloader.common.pack.definitions.worlds.DungeonDef;
 import mctmods.resourcedatapackloader.common.pack.definitions.worlds.DungeonSizeDef;
 import mctmods.resourcedatapackloader.common.pack.definitions.worlds.RoomKindDef;
+import mctmods.resourcedatapackloader.common.pack.loading.ContentRegistry;
 import mctmods.resourcedatapackloader.common.worldgen.biome.ContentBiomes;
 import mctmods.resourcedatapackloader.core.config.Settings;
 import mctmods.resourcedatapackloader.core.util.ContentLog;
@@ -28,8 +30,8 @@ import net.minecraft.resources.ResourceLocation;
 public final class ContentParserDungeons {
     private static final List<String> SHAPES = List.of("box", "pillared", "ring", "pit", "cross", "cave");
     private static final List<String> ENTRANCES = List.of("simple", "spiral", "toproom");
-    private static final Set<String> DUNGEON_KEYS = keys("name", "themes", "dimensions", "dimensionsAreBlacklist", "chance", "minDistance", "group", "minDistanceFromSpawn", "noOceans", "biomes", "biomeTypes", "biomesAreBlacklist", "at", "locateAs", "sizes", "shrink", "surfaceBuffer", "minY", "levelHeight", "roomSize", "corridor", "loops", "rolls", "roomKinds", "entrance", "boss", "shafts", "difficulty", "support", "decay", "levelRules", "respawn");
-    private static final Set<String> SIZE_KEYS = keys("name", "weight", "footprint", "levels", "rooms");
+    private static final Set<String> DUNGEON_KEYS = keys("requires", "name", "themes", "dimensions", "dimensionsAreBlacklist", "chance", "minDistance", "group", "minDistanceFromSpawn", "noOceans", "biomes", "biomeTypes", "biomesAreBlacklist", "at", "locateAs", "sizes", "shrink", "surfaceBuffer", "minY", "levelHeight", "roomSize", "corridor", "loops", "rolls", "roomKinds", "entrance", "boss", "shafts", "difficulty", "support", "decay", "levelRules", "respawn", "retrogen");
+    private static final Set<String> SIZE_KEYS = keys("name", "weight", "footprint", "levels", "rooms", "maxRoomSize");
     private static final Set<String> KIND_KEYS = keys("kind", "weight", "minLevel", "maxLevel", "maxPerDungeon", "maxPerLevel", "minSize", "height", "shapes", "templates", "yOffset", "turns", "decor", "mobs", "loot", "spawners", "chests", "rolls", "decay", "node");
     private static final Set<String> ENTRANCE_KEYS = keys("types", "topRoomTemplates", "extra");
     private static final Set<String> BOSS_KEYS = keys("templates", "size", "height", "mob", "loot", "count");
@@ -47,7 +49,8 @@ public final class ContentParserDungeons {
         if (json == null) { return null; }
         String owner = "Dungeon " + key;
         unknown(owner, json, DUNGEON_KEYS);
-        List<String> dimensions = json.has("dimensions") ? Json.strings(json, "dimensions") : List.of(ContentBiomes.OVERWORLD);
+        if (!ContentRegistry.available(json, key)) { return null; }
+        List<String> dimensions = json.has("dimensions") ? CardPlace.dimensionIds(Json.strings(json, "dimensions")) : List.of(ContentBiomes.OVERWORLD);
         int[] levelHeight = Json.pair(owner, json, "levelHeight", DungeonDef.DEFAULT_LEVEL_HEIGHT, 4, 64);
         DungeonDef.Corridor corridor = corridor(owner, json, levelHeight[0]);
         int[] roomSize = Json.pair(owner, json, "roomSize", DungeonDef.DEFAULT_ROOM_SIZE, 3, 64);
@@ -61,12 +64,12 @@ public final class ContentParserDungeons {
                 number(owner, json, "chance", DungeonDef.DEFAULT_CHANCE, 1, PERCENT_MAX), number(owner, json, "minDistance", DungeonDef.DEFAULT_MIN_DISTANCE, 0, OPEN_MAX),
                 Json.getString(json, "group", key.toString()), number(owner, json, "minDistanceFromSpawn", 0, 0, OPEN_MAX), Json.getBoolean(json, "noOceans", true),
                 Json.strings(json, "biomes"), Json.strings(json, "biomeTypes"), Json.getBoolean(json, "biomesAreBlacklist", false),
-                at(owner, json), json.has("locateAs") ? Json.getString(json, "locateAs", "") : null, sizes(owner, json), number(owner, json, "shrink", 0, 0, PERCENT_MAX),
+                at(owner, json), json.has("locateAs") ? Json.getString(json, "locateAs", "") : null, sizes(owner, json, roomSize[0]), number(owner, json, "shrink", 0, 0, PERCENT_MAX),
                 number(owner, json, "surfaceBuffer", DungeonDef.DEFAULT_SURFACE_BUFFER, 0, 64), json.has("minY") ? Json.getInt(json, "minY", 0) : null,
                 levelHeight, roomSize, corridor, number(owner, json, "loops", DungeonDef.DEFAULT_LOOPS, 0, 100), rolls(owner, json), roomKinds(owner, json, true),
                 entrance(owner, json), boss(owner, json), shafts, json.has("difficulty") ? difficulty(owner, json.get("difficulty")) : null,
                 support(owner, json), json.has("decay") ? decay(owner, json.get("decay")) : null,
-                levelRules(owner, json), ContentParserRespawn.parse(key, json));
+                levelRules(owner, json), ContentParserRespawn.parse(key, json), Json.getBoolean(json, "retrogen", false));
     }
 
     public static DungeonDef.Difficulty difficulty(String owner, @Nullable JsonElement held) {
@@ -204,7 +207,7 @@ public final class ContentParserDungeons {
         return spots.isEmpty() ? null : spots.toArray(new int[0][]);
     }
 
-    private static List<DungeonSizeDef> sizes(String owner, JsonObject json) {
+    private static List<DungeonSizeDef> sizes(String owner, JsonObject json, int roomMin) {
         if (!json.has("sizes")) { return DungeonSizeDef.BUILT_IN; }
         List<DungeonSizeDef> sizes = new ArrayList<>();
         for (JsonObject size : Json.objectsOrSkip(Json.getJsonArray(json, "sizes", new JsonArray()), "{} lists a size that is not an object, so it is left out", owner)) {
@@ -212,13 +215,21 @@ public final class ContentParserDungeons {
             unknown(where, size, SIZE_KEYS);
             sizes.add(new DungeonSizeDef(Json.getString(size, "name", "size" + sizes.size()), number(where, size, "weight", DungeonSizeDef.DEFAULT_WEIGHT, 1, 1000000),
                     number(where, size, "footprint", DungeonSizeDef.DEFAULT_FOOTPRINT, DungeonSizeDef.MIN_FOOTPRINT, DungeonSizeDef.MAX_FOOTPRINT),
-                    Json.pair(where, size, "levels", DungeonSizeDef.DEFAULT_LEVELS, 1, 64), Json.pair(where, size, "rooms", DungeonSizeDef.DEFAULT_ROOMS, 1, 400)));
+                    Json.pair(where, size, "levels", DungeonSizeDef.DEFAULT_LEVELS, 1, 64), Json.pair(where, size, "rooms", DungeonSizeDef.DEFAULT_ROOMS, 1, 400), maxRoom(where, size, roomMin)));
         }
         if (sizes.isEmpty()) {
             ContentLog.LOGGER.error("{} gives no usable size, so the built in sizes are used", owner);
             return DungeonSizeDef.BUILT_IN;
         }
         return List.copyOf(sizes);
+    }
+
+    @Nullable private static Integer maxRoom(String where, JsonObject size, int roomMin) {
+        if (!size.has("maxRoomSize")) { return null; }
+        int value = Json.getInt(size, "maxRoomSize", 0);
+        if (value >= roomMin && value <= 64) { return value; }
+        ContentLog.LOGGER.error("{} sets 'maxRoomSize' to {}, which is outside the dungeon's roomSize minimum {} to 64, so it is ignored", where, value, roomMin);
+        return null;
     }
 
     private static DungeonDef.Corridor corridor(String owner, JsonObject json, int levelHeightLeast) {

@@ -141,6 +141,10 @@ public final class RecipeLoading {
     }
 
     public static boolean doomed(ResourceLocation id, Recipe<?> recipe, ItemStack result) {
+        if (!RecipeRemovals.deferred() && RecipeRemovals.removesUnspared(id, recipe, judged(id, result))) {
+            removedByFile++;
+            return true;
+        }
         if (spared(id)) { return false; }
         if (RecipeRemovals.removesType(recipe)) {
             removedByType++;
@@ -177,6 +181,10 @@ public final class RecipeLoading {
     }
 
     private static boolean removedLate(ResourceLocation id, Recipe<?> recipe, ItemStack result) {
+        if (RecipeRemovals.removesUnspared(id, recipe, judged(id, result))) {
+            removedByTags++;
+            return true;
+        }
         if (spared(id) || !RecipeRemovals.removesLate(recipe, judged(id, result))) { return false; }
         removedByTags++;
         return true;
@@ -192,7 +200,6 @@ public final class RecipeLoading {
     public static void afterReload(IRecipeFilter filter) {
         if (rebuilt) { return; }
         ContentLog.LOGGER.info("The recipe pass did not run inside RecipeManager.apply (another mod took the method over), running it after the reload instead");
-        RecipeSwaps.scriptedNote();
         RecipeRewrites.scriptedNote();
         filter.rdpl$filterSkipped();
     }
@@ -201,8 +208,10 @@ public final class RecipeLoading {
 
     public static void onTagsBound() {
         IRecipeFilter filter = attached;
+        if (filter == null) { return; }
+        filter.rdpl$swapScripted();
         boolean deferred = RecipeRemovals.deferred() || RecipeRemainders.deferred();
-        if (filter == null || FurnaceRecipes.resolvedAtLoad() && ContentDisabled.none() && !deferred) { return; }
+        if (FurnaceRecipes.resolvedAtLoad() && ContentDisabled.none() && !deferred) { return; }
         filter.rdpl$filterLate();
         if (removedByTags > 0) { Summary.info("recipes.removed.tags", "Removed " + removedByTags + " more recipe(s) by an item tag or an input, once the tags were bound"); }
         if (removedDisabled > 0) { Summary.info("disabled.recipes", "Removed " + removedDisabled + " recipe(s) that use disabled blocks and items"); }

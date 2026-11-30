@@ -1,3 +1,5 @@
 package mctmods.resourcedatapackloader.common.pack.definitions.schedules;
 
-public record ScheduleDef(long after, long every, String runs) {}
+import mctmods.resourcedatapackloader.common.pack.definitions.entities.SpawnGateDef;
+
+public record ScheduleDef(String id, long after, long every, String runs, int at, SpawnGateDef gate) {}

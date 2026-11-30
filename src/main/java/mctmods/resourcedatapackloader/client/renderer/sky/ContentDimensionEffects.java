@@ -76,7 +76,7 @@ public final class ContentDimensionEffects extends DimensionSpecialEffects {
 
     private static boolean drawsWholeSky(DimensionDef def) {
         if (!ContentDimensions.existing(def.key())) { return true; }
-        return WHOLE_SKY.stream().anyMatch(def::gives);
+        return WHOLE_SKY.stream().anyMatch(def::gives) || def.gives("sky.moon.phases") && def.traits().moon() != null && !def.traits().moon().phases();
     }
 
     public static DimensionSpecialEffects existing(DimensionSpecialEffects base, @Nullable DimensionDef def) {

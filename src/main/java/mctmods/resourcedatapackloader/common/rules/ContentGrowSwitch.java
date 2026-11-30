@@ -34,7 +34,7 @@ import net.minecraftforge.event.level.BlockEvent;
 import net.minecraftforge.eventbus.api.Event;
 
 public final class ContentGrowSwitch {
-    private static final List<String> KEYS = List.of("crops", "saplings", "animals", "breeding");
+    private static final List<String> KEYS = List.of("crops", "saplings", "animals", "breeding", "mushrooms", "grass");
     private static final String BY_BLOCK = "byBlock";
     private static final String TOOLTIP = "tooltip";
     private static final String WAIVER = "waiver";
@@ -157,10 +157,10 @@ public final class ContentGrowSwitch {
     @Nullable public static GrowSwitchDef parse(String owner, @Nullable JsonElement element) {
         if (element == null) { return null; }
         if (!element.isJsonObject()) {
-            ContentLog.LOGGER.error("{} gives growth that is not an object of crops, saplings, animals, breeding, byBlock, tooltip, waiver, water and sneak keys, ignoring it", owner);
+            ContentLog.LOGGER.error("{} gives growth that is not an object of crops, saplings, animals, breeding, mushrooms, grass, byBlock, tooltip, waiver, water and sneak keys, ignoring it", owner);
             return null;
         }
-        float[] scales = {1.0F, 1.0F, 1.0F, 1.0F};
+        float[] scales = {1.0F, 1.0F, 1.0F, 1.0F, 1.0F, 1.0F};
         List<GrowSwitchDef.Match> matches = new ArrayList<>();
         WaiverDef waiver = null;
         WaterDef water = null;
@@ -296,11 +296,13 @@ public final class ContentGrowSwitch {
         if (event.getParentA() instanceof Animal animal && animal.level() instanceof ServerLevel level && ContentEnvironments.growth(level, animal.blockPosition()).scale(GrowSwitchDef.BREEDING) == 0.0F) { event.setCanceled(true); }
     }
 
-    public static boolean skips(ServerLevel level, BlockPos pos, Block block, RandomSource random) {
+    public static boolean skips(ServerLevel level, BlockPos pos, Block block, RandomSource random) { return skips(level, pos, block, GrowSwitchDef.SAPLINGS, random); }
+
+    public static boolean skips(ServerLevel level, BlockPos pos, Block block, int kind, RandomSource random) {
         if (draining) { return false; }
         GrowSwitchDef def = ContentEnvironments.growth(level, pos);
-        if (ContentGrowWater.broke(def, level, pos, block, GrowSwitchDef.SAPLINGS)) { return true; }
-        int steps = steps(def, level, pos, block, GrowSwitchDef.SAPLINGS, random);
+        if (ContentGrowWater.broke(def, level, pos, block, kind)) { return true; }
+        int steps = steps(def, level, pos, block, kind, random);
         if (steps > 1) { queue(level, pos, block, steps - 1); }
         return steps == 0;
     }

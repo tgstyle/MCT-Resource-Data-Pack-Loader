@@ -1,6 +1,8 @@
 package mctmods.resourcedatapackloader.common.rules;
 
 import mctmods.resourcedatapackloader.common.dimension.ContentDimensions;
+import mctmods.resourcedatapackloader.common.dimension.ContentEnvironments;
+import mctmods.resourcedatapackloader.common.dimension.ContentWorldTemplates;
 import mctmods.resourcedatapackloader.common.generated.ContentFormats;
 import mctmods.resourcedatapackloader.common.pack.definitions.worlds.DimensionDef;
 import mctmods.resourcedatapackloader.common.pack.loading.PackManager;
@@ -32,6 +34,7 @@ import net.minecraft.world.level.Level;
 public final class ContentGameRules {
     private static final Map<ResourceLocation, Map<String, String>> BY_DIMENSION = new LinkedHashMap<>();
     private static final Map<Level, GameRules> BUILT = Collections.synchronizedMap(new WeakHashMap<>());
+    private static final Map<ResourceLocation, Set<String>> COVERED = new LinkedHashMap<>();
     private static final Set<String> KNOWN = new LinkedHashSet<>();
     private static boolean loaded;
 
@@ -41,6 +44,7 @@ public final class ContentGameRules {
         if (loaded) { return; }
         loaded = true;
         if (Config.definitionsOff()) { return; }
+        for (Map.Entry<ResourceLocation, Map<String, String>> entry : ContentWorldTemplates.gameRules().entrySet()) { BY_DIMENSION.computeIfAbsent(entry.getKey(), id -> new LinkedHashMap<>()).putAll(entry.getValue()); }
         Json.eachFile(PackManager.GAMERULES, "game rule file", (key, contents) -> {
             JsonObject json = Json.object(key, contents, "game rule file");
             if (json == null) { return; }
@@ -61,19 +65,26 @@ public final class ContentGameRules {
             if (def.gameRules().isEmpty()) { continue; }
             BY_DIMENSION.computeIfAbsent(def.key(), id -> new LinkedHashMap<>()).putAll(def.gameRules());
         }
-        if (BY_DIMENSION.isEmpty()) { return; }
-        GameRules.visitGameRuleTypes(new GameRules.GameRuleTypeVisitor() {
-            @Override public <T extends GameRules.Value<T>> void visit(@Nonnull GameRules.Key<T> key, @Nonnull GameRules.Type<T> type) { KNOWN.add(key.getId()); }
-        });
         for (Map.Entry<ResourceLocation, Map<String, String>> entry : BY_DIMENSION.entrySet()) {
             entry.getValue().keySet().removeIf(rule -> {
-                if (KNOWN.contains(rule)) { return false; }
+                if (exists(rule)) { return false; }
                 ContentLog.LOGGER.error("Dimension {} sets game rule '{}', which does not exist, ignoring it", entry.getKey(), rule);
                 return true;
             });
         }
         BY_DIMENSION.values().removeIf(Map::isEmpty);
+        COVERED.putAll(ContentEnvironments.gameRuled());
+        for (ResourceLocation dimension : COVERED.keySet()) { BY_DIMENSION.computeIfAbsent(dimension, id -> new LinkedHashMap<>()); }
         if (!BY_DIMENSION.isEmpty()) { Summary.info("gamerules", "Applying separate game rules in dimension(s) " + BY_DIMENSION.keySet()); }
+    }
+
+    public static boolean exists(String rule) {
+        if (KNOWN.isEmpty()) {
+            GameRules.visitGameRuleTypes(new GameRules.GameRuleTypeVisitor() {
+                @Override public <T extends GameRules.Value<T>> void visit(@Nonnull GameRules.Key<T> key, @Nonnull GameRules.Type<T> type) { KNOWN.add(key.getId()); }
+            });
+        }
+        return KNOWN.contains(rule);
     }
 
     public static boolean names(Level level, GameRules.Key<?> rule) {
@@ -93,21 +104,28 @@ public final class ContentGameRules {
         return held;
     }
 
+    public static void environmentChanged(MinecraftServer server, ResourceLocation dimension) {
+        if (BY_DIMENSION.containsKey(dimension)) { GameRuleStorage.of(server).overlay(dimension.toString(), ContentEnvironments.wide(dimension).gameRules()); }
+    }
+
     public static void serverStarted(MinecraftServer server) {
         if (BY_DIMENSION.isEmpty()) { return; }
         GameRuleStorage storage = GameRuleStorage.of(server);
         for (ServerLevel level : server.getAllLevels()) {
             GameRules held = forLevel(level);
             if (held == null) { continue; }
-            String dimension = level.dimension().location().toString();
+            ResourceLocation key = level.dimension().location();
+            String dimension = key.toString();
+            Map<String, String> overlay = ContentEnvironments.wide(key).gameRules();
+            if (!overlay.isEmpty()) { held.assignFrom(layered(held.createTag(), overlay), null); }
             Map<String, String> saved = storage.saved(dimension);
             if (!saved.isEmpty()) { held.assignFrom(layered(held.createTag(), saved), null); }
-            storage.watch(dimension, held, GameRuleStorage.values(layered(new GameRules().createTag(), BY_DIMENSION.get(level.dimension().location()))));
+            storage.watch(dimension, held, GameRuleStorage.values(layered(new GameRules().createTag(), BY_DIMENSION.get(key))), COVERED.getOrDefault(key, Set.of()), overlay);
         }
         for (String dimension : storage.unwatched()) { ContentLog.LOGGER.warn("Dimension {} was saved with its own game rules, but no pack gives it any now, so they are dropped", dimension); }
     }
 
-    private static GameRules layered(CompoundTag under, Map<String, String> over) {
+    static GameRules layered(CompoundTag under, Map<String, String> over) {
         for (Map.Entry<String, String> rule : over.entrySet()) { under.putString(rule.getKey(), rule.getValue()); }
         return new GameRules(new Dynamic<>(NbtOps.INSTANCE, under));
     }

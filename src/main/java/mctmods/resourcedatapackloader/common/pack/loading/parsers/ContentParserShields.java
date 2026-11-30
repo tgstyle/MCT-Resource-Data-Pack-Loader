@@ -13,7 +13,7 @@ import java.util.Locale;
 import javax.annotation.Nullable;
 import net.minecraft.resources.ResourceLocation;
 
-final class ContentParserShields {
+public final class ContentParserShields {
     private static final int DEFAULT_RADIUS = 32;
     private static final int MAX_RADIUS = 128;
     private static final List<String> MOBS = List.of("hostile", "passive", "all");
@@ -22,7 +22,7 @@ final class ContentParserShields {
 
     private ContentParserShields() {}
 
-    @Nullable static SpawnShieldDef spawns(JsonObject json, ResourceLocation key) {
+    @Nullable public static SpawnShieldDef spawns(JsonObject json, ResourceLocation key) {
         JsonObject held = Json.objectOrNull(json, "blocksSpawns");
         if (held == null) { return null; }
         Json.unknownKeys(held, "blocksSpawns", SPAWN_KEYS);
@@ -39,7 +39,7 @@ final class ContentParserShields {
         return new SpawnShieldDef(radius(held), SpawnShieldDef.Mobs.valueOf(mobs.toUpperCase(Locale.ROOT)), Collections.unmodifiableList(entities), Collections.unmodifiableList(tags));
     }
 
-    @Nullable static WeatherShieldDef weather(JsonObject json) {
+    @Nullable public static WeatherShieldDef weather(JsonObject json) {
         JsonObject held = Json.objectOrNull(json, "blocksWeather");
         if (held == null) { return null; }
         Json.unknownKeys(held, "blocksWeather", WEATHER_KEYS);

@@ -35,6 +35,12 @@ public final class ConfigChunks {
     private final ForgeConfigSpec.BooleanValue resetClearsScores;
     private final ForgeConfigSpec.BooleanValue resetClearsInventory;
     private final ForgeConfigSpec.BooleanValue resetClearsExperience;
+    private final ForgeConfigSpec.BooleanValue resetClearsGates;
+    private final ForgeConfigSpec.BooleanValue resetClearsCards;
+    private final ForgeConfigSpec.BooleanValue resetClearsData;
+    private final ForgeConfigSpec.BooleanValue resetClearsClaims;
+    private final ForgeConfigSpec.BooleanValue resetClearsOwnership;
+    private final ForgeConfigSpec.BooleanValue resetClearsEnderChest;
     private final ForgeConfigSpec.IntValue spawnChunkRadius;
     private final ForgeConfigSpec.ConfigValue<List<? extends String>> spawnChunkRadii;
 
@@ -71,6 +77,12 @@ public final class ConfigChunks {
         resetClearsScores = builder.comment("True sets every objective the pack keeps back to nothing when the map resets, so a new match starts from zero; false leaves them as they are. Teams themselves are kept [Default=true]").define("resetClearsScores", true);
         resetClearsInventory = builder.comment("True empties every player's inventory, armor and off hand included, when the map is reset; false leaves inventories as they are [Default=false]").define("resetClearsInventory", false);
         resetClearsExperience = builder.comment("True sets every player's experience back to level zero when the map is reset; false leaves it as it is [Default=false]").define("resetClearsExperience", false);
+        resetClearsGates = builder.comment("True forgets every team's gate unlocks and tallies when the map is reset; false keeps them [Default=false]").define("resetClearsGates", false);
+        resetClearsCards = builder.comment("True forgets which once-only cards have fired in the world when the map is reset, so they can fire again; false keeps them [Default=false]").define("resetClearsCards", false);
+        resetClearsData = builder.comment("True empties the data scripts keep, the world's, every player's and every team's, when the map is reset; false keeps it [Default=false]").define("resetClearsData", false);
+        resetClearsClaims = builder.comment("True releases every claimed chunk when the map is reset; false keeps the claims [Default=false]").define("resetClearsClaims", false);
+        resetClearsOwnership = builder.comment("True forgets every claim owner record when the map is reset; false keeps them [Default=false]").define("resetClearsOwnership", false);
+        resetClearsEnderChest = builder.comment("True empties every player's ender chest when the map is reset; false leaves ender chests alone [Default=false]").define("resetClearsEnderChest", false);
         spawnChunkRadius = builder.comment("How far from the spawn point, in blocks, chunks are held loaded whether or not a player is there, rounded to whole chunks as (blocks + 8) / 16 each way, so 128 holds 8 chunks each way. As a world starts, the overworld prepares a square 4 chunks wider each way before the server is ready. 0 prepares and holds none, so the spawn area unloads like anywhere else [Default=128]").defineInRange("spawnChunkRadius", 128, 0, 1024);
         spawnChunkRadii = builder.comment("A radius for the overworld written as dimension=blocks, as in minecraft:overworld=64, which overrides spawnChunkRadius. Only the overworld has spawn chunks, so an entry for any other dimension changes nothing [Default=[]]").defineListAllowEmpty("spawnChunkRadii", List.of(), ConfigCore.IS_TEXT);
         builder.pop();
@@ -119,6 +131,18 @@ public final class ConfigChunks {
     public boolean resetClearsInventory() { return ConfigCore.flag(resetClearsInventory); }
 
     public boolean resetClearsExperience() { return ConfigCore.flag(resetClearsExperience); }
+
+    public boolean resetClearsGates() { return ConfigCore.flag(resetClearsGates); }
+
+    public boolean resetClearsCards() { return ConfigCore.flag(resetClearsCards); }
+
+    public boolean resetClearsData() { return ConfigCore.flag(resetClearsData); }
+
+    public boolean resetClearsClaims() { return ConfigCore.flag(resetClearsClaims); }
+
+    public boolean resetClearsOwnership() { return ConfigCore.flag(resetClearsOwnership); }
+
+    public boolean resetClearsEnderChest() { return ConfigCore.flag(resetClearsEnderChest); }
 
     public int spawnChunkRadius() { return ConfigCore.number(spawnChunkRadius); }
 

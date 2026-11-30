@@ -72,7 +72,7 @@ import javax.annotation.Nonnull;
         FluidState belowFluid = belowState.getFluidState();
         if (!belowFluid.isEmpty() && belowFluid.getType().isSame(this) && through(level, pos, state, Direction.DOWN, below, belowState, this)) { return getFlowing(8, true); }
         int amount = most - getDropOff(level);
-        return amount <= 0 ? Fluids.EMPTY.defaultFluidState() : limit(level, getFlowing(amount, false));
+        return amount <= 0 ? Fluids.EMPTY.defaultFluidState() : limit(level, pos, getFlowing(amount, false));
     }
 
     @Override @Nonnull protected Map<Direction, FluidState> getSpread(@Nonnull Level level, @Nonnull BlockPos pos, @Nonnull BlockState state) {

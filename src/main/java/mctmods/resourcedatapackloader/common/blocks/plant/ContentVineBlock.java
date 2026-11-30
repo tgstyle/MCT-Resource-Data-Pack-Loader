@@ -1,23 +1,38 @@
 package mctmods.resourcedatapackloader.common.blocks.plant;
 
+import mctmods.resourcedatapackloader.common.pack.definitions.blocks.BlockDef;
 import mctmods.resourcedatapackloader.common.pack.definitions.blocks.GrowthDef;
+import mctmods.resourcedatapackloader.common.util.block.EnchantPower;
 import mctmods.resourcedatapackloader.common.util.plant.TallPlants;
+import mctmods.resourcedatapackloader.common.util.world.BlockEffects;
 
 import javax.annotation.Nonnull;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.RandomSource;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.LevelReader;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.VineBlock;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraftforge.common.ForgeHooks;
 
 public final class ContentVineBlock extends VineBlock {
+    private final BlockDef def;
     private final GrowthDef growth;
 
-    public ContentVineBlock(GrowthDef growth, Properties properties) {
+    public ContentVineBlock(BlockDef def, GrowthDef growth, Properties properties) {
         super(properties);
+        this.def = def;
         this.growth = growth;
+    }
+
+    @Override public float getEnchantPowerBonus(@Nonnull BlockState state, @Nonnull LevelReader level, @Nonnull BlockPos pos) { return EnchantPower.of(def); }
+
+    @Override public void animateTick(@Nonnull BlockState state, @Nonnull Level level, @Nonnull BlockPos pos, @Nonnull RandomSource random) {
+        super.animateTick(state, level, pos, random);
+        BlockEffects.display(state, level, pos, random);
     }
 
     @Override public boolean isRandomlyTicking(@Nonnull BlockState state) { return growth.maxHeight() > 1 || growth.spread() > 0; }
@@ -29,7 +44,9 @@ public final class ContentVineBlock extends VineBlock {
         BlockPos below = pos.below();
         if (!level.isEmptyBlock(below)) { return; }
         if (TallPlants.run(level, pos, this, Direction.UP) >= growth.maxHeight()) { return; }
+        if (!ForgeHooks.onCropsGrowPre(level, pos, state, true)) { return; }
         level.setBlock(below, state, Block.UPDATE_CLIENTS);
+        ForgeHooks.onCropsGrowPost(level, pos, state);
     }
 
     private boolean spread(ServerLevel level, BlockPos pos, RandomSource random) {
@@ -44,7 +61,10 @@ public final class ContentVineBlock extends VineBlock {
             anchored = true;
         }
         if (!anchored) { return false; }
+        BlockState here = level.getBlockState(pos);
+        if (!ForgeHooks.onCropsGrowPre(level, pos, here, true)) { return true; }
         level.setBlock(beside, carried, Block.UPDATE_CLIENTS);
+        ForgeHooks.onCropsGrowPost(level, pos, here);
         return true;
     }
 

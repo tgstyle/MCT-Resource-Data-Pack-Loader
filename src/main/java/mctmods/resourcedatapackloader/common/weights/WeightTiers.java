@@ -2,11 +2,17 @@ package mctmods.resourcedatapackloader.common.weights;
 
 import mctmods.resourcedatapackloader.common.pack.definitions.effects.PotionEffectDef;
 import mctmods.resourcedatapackloader.common.pack.definitions.weights.WeightDef;
+import mctmods.resourcedatapackloader.common.scripts.ScriptEventHandlers;
 import mctmods.resourcedatapackloader.common.util.ContentEffects;
+import mctmods.resourcedatapackloader.common.util.messages.Says;
+import mctmods.resourcedatapackloader.core.util.text.Lang;
 
 import java.util.List;
+import java.util.Locale;
 import java.util.UUID;
+import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.effect.MobEffect;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.entity.ai.attributes.AttributeInstance;
@@ -38,7 +44,16 @@ final class WeightTiers {
         entry.heavy = now != null && (entry.stop || entry.exhaustion > 0.0D || !now.effects().isEmpty());
         speed(player, now == null ? 0.0D : now.speed());
         if (tier != entry.tier && now != null && !now.message().isEmpty()) { player.displayClientMessage(Component.translatable(now.message()), true); }
+        int before = entry.tier;
         entry.tier = tier;
+        if (tier == before || !(player instanceof ServerPlayer server)) { return; }
+        ScriptEventHandlers.weightTier(server, before, tier);
+        if (settings.hudActionBar) { announce(server, entry); }
+    }
+
+    private static void announce(ServerPlayer player, PlayerWeights.Entry entry) {
+        String speed = String.format(Locale.ROOT, "%.4f", player.getAttributeValue(Attributes.MOVEMENT_SPEED));
+        Says.bar(player, "", ChatFormatting.GREEN, Lang.tr(player, "rdpl.weight.bar", player.getName().getString(), PlayerWeights.thousandths(entry.total), PlayerWeights.thousandths(entry.limit), entry.tier + 1, speed));
     }
 
     static void clear(Player player) { speed(player, 0.0D); }

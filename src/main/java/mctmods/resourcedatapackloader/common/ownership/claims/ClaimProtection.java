@@ -1,5 +1,6 @@
 package mctmods.resourcedatapackloader.common.ownership.claims;
 
+import mctmods.resourcedatapackloader.common.entities.ContentEntities;
 import mctmods.resourcedatapackloader.common.util.ItemUseGate;
 import mctmods.resourcedatapackloader.common.util.world.PlacePositions;
 
@@ -31,7 +32,7 @@ public final class ClaimProtection {
 
     public static void onAttack(AttackEntityEvent event) {
         Entity target = event.getTarget();
-        ItemUseGate.cancel(event, ClaimSettings.protectBreak() && (target instanceof HangingEntity || target instanceof ArmorStand) && refuse(event.getEntity(), target.blockPosition()));
+        ItemUseGate.cancel(event, ClaimSettings.protectBreak() && (target instanceof HangingEntity || target instanceof ArmorStand || ContentEntities.rocket(target) != null) && refuse(event.getEntity(), target.blockPosition()));
     }
 
     public static void onPlace(BlockEvent.EntityPlaceEvent event) {
@@ -78,9 +79,13 @@ public final class ClaimProtection {
     }
 
     private static void useEntity(PlayerInteractEvent event, Player player, Entity target) {
-        boolean holds = target instanceof ItemFrame || target instanceof ArmorStand || target instanceof AbstractMinecartContainer;
+        boolean holds = target instanceof ItemFrame || target instanceof ArmorStand || target instanceof AbstractMinecartContainer || ContentEntities.rocket(target) != null;
         ItemUseGate.cancel(event, ClaimSettings.protectUse() && holds && refuse(player, target.blockPosition()));
     }
+
+    public static boolean refusesStorage(Player player, Entity target) { return ClaimSettings.protectStorageMobs() && refuse(player, target.blockPosition()); }
+
+    public static boolean refusesPlacing(Player player, BlockPos pos) { return !ClaimSettings.placeOpen() && refuse(player, pos); }
 
     private static boolean refuse(Player player, BlockPos pos) {
         if (ClaimGuard.passes(player, pos)) { return false; }

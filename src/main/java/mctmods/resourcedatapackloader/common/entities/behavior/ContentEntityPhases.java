@@ -3,7 +3,9 @@ package mctmods.resourcedatapackloader.common.entities.behavior;
 import mctmods.resourcedatapackloader.common.pack.definitions.entities.BossBarDef;
 import mctmods.resourcedatapackloader.common.pack.definitions.entities.EntityVariantDef;
 import mctmods.resourcedatapackloader.common.pack.definitions.entities.PhaseDef;
+import mctmods.resourcedatapackloader.common.scripts.ScriptEventHandlers;
 import mctmods.resourcedatapackloader.common.util.ContentAttributes;
+import mctmods.resourcedatapackloader.common.util.entity.Functions;
 import mctmods.resourcedatapackloader.common.util.entity.Goals;
 import mctmods.resourcedatapackloader.core.util.ContentLog;
 
@@ -57,7 +59,8 @@ public final class ContentEntityPhases {
         float fraction = MobStats.health(mob);
         int target = -1;
         for (int i = 0; i < def.phases().size(); i++) {
-            if (fraction < def.phases().get(i).below()) { target = i; }
+            PhaseDef phase = def.phases().get(i);
+            if (fraction < phase.below() && (phase.when() == null || !phase.when().failsForMob(mob))) { target = i; }
         }
         int was = state.current;
         if (target == was) { return; }
@@ -67,6 +70,13 @@ public final class ContentEntityPhases {
         state.current = target;
         if (bar(mob, def) != shown) { ContentEntityBars.drop(mob); }
         report(mob, def, target, was);
+        announce(mob, def, was, target);
+    }
+
+    private static void announce(Mob mob, EntityVariantDef def, int was, int target) {
+        if (was >= 0 && !def.phases().get(was).leaveRuns().isEmpty()) { Functions.runAs(mob, def.phases().get(was).leaveRuns(), "Leaving phase " + (was + 1) + " of " + def.key()); }
+        if (target >= 0 && !def.phases().get(target).runs().isEmpty()) { Functions.runAs(mob, def.phases().get(target).runs(), "Entering phase " + (target + 1) + " of " + def.key()); }
+        ScriptEventHandlers.entityPhase(mob, was + 1, target + 1);
     }
 
     private static UUID modifierId(Attribute attribute) { return UUID.nameUUIDFromBytes((MODIFIER + " " + attribute.getDescriptionId()).getBytes(StandardCharsets.UTF_8)); }

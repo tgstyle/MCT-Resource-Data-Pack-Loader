@@ -5,6 +5,8 @@ import mctmods.resourcedatapackloader.common.pack.definitions.containers.Contain
 
 import javax.annotation.Nonnull;
 import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.components.Button;
+import net.minecraft.client.gui.components.Tooltip;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.player.Inventory;
@@ -24,6 +26,9 @@ public final class ContentContainerScreen extends BackdropContainerScreen<Conten
     private static final int PLAIN_Y = 5;
     private static final int PLAIN_WIDE = 16;
     private static final int PLAIN_TALL = 10;
+    private static final String RENAME_LABEL = "Aa";
+    private static final String ELLIPSIS = "...";
+    private static final int TITLE_TEXT = 0x404040;
     private final ContainerDef def;
 
     public ContentContainerScreen(ContentContainerMenu menu, Inventory inventory, Component title) {
@@ -32,6 +37,29 @@ public final class ContentContainerScreen extends BackdropContainerScreen<Conten
         this.imageWidth = def.guiTexture() != null ? def.guiWidth() : ContentContainerMenu.width(def);
         this.imageHeight = def.guiTexture() != null ? def.guiHeight() : ContentContainerMenu.height(def);
         this.inventoryLabelY = this.imageHeight - 94;
+    }
+
+    @Override protected void init() {
+        super.init();
+        if (!def.carry().rename()) { return; }
+        addRenderableWidget(Button.builder(Component.literal(RENAME_LABEL), button -> renaming()).bounds(leftPos + imageWidth - 24, topPos + 3, 16, 12).tooltip(Tooltip.create(Component.translatable("rdpl.container.rename"))).build());
+    }
+
+    private void renaming() {
+        if (minecraft != null) { minecraft.setScreen(new RenamePouchScreen(this, menu.opened())); }
+    }
+
+    private int titleWidth() { return imageWidth - 16 - (def.carry().rename() ? 18 : 0); }
+
+    @Override public void render(@Nonnull GuiGraphics graphics, int mouseX, int mouseY, float partial) {
+        super.render(graphics, mouseX, mouseY, partial);
+        if (font.width(title) > titleWidth() && mouseX >= leftPos + titleLabelX && mouseX < leftPos + titleLabelX + titleWidth() && mouseY >= topPos + titleLabelY && mouseY < topPos + titleLabelY + font.lineHeight) { graphics.renderTooltip(font, title, mouseX, mouseY); }
+    }
+
+    @Override protected void renderLabels(@Nonnull GuiGraphics graphics, int mouseX, int mouseY) {
+        Component shown = font.width(title) > titleWidth() ? Component.literal(font.plainSubstrByWidth(title.getString(), titleWidth() - font.width(ELLIPSIS)) + ELLIPSIS) : title;
+        graphics.drawString(font, shown, titleLabelX, titleLabelY, TITLE_TEXT, false);
+        graphics.drawString(font, playerInventoryTitle, inventoryLabelX, inventoryLabelY, TITLE_TEXT, false);
     }
 
     @Override protected void renderBg(@Nonnull GuiGraphics graphics, float partial, int mouseX, int mouseY) {

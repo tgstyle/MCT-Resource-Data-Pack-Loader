@@ -1,11 +1,15 @@
 package mctmods.resourcedatapackloader.common.carry;
 
 import mctmods.resourcedatapackloader.common.blocks.BlockGroup;
+import mctmods.resourcedatapackloader.common.cards.CardEvents;
+import mctmods.resourcedatapackloader.common.entities.ContentEntities;
 import mctmods.resourcedatapackloader.common.pack.definitions.blocks.BlockMatchDef;
 import mctmods.resourcedatapackloader.common.pack.loading.ContentRegistry;
 import mctmods.resourcedatapackloader.common.pack.loading.PackManager;
 import mctmods.resourcedatapackloader.common.pack.loading.parsers.ContentParser;
+import mctmods.resourcedatapackloader.common.util.entity.Advancements;
 import mctmods.resourcedatapackloader.common.util.entity.PlayerPersisted;
+import mctmods.resourcedatapackloader.common.util.entity.Standing;
 import mctmods.resourcedatapackloader.common.util.worldgen.PackGeneration;
 import mctmods.resourcedatapackloader.core.config.Settings;
 import mctmods.resourcedatapackloader.core.util.ContentLog;
@@ -14,10 +18,12 @@ import mctmods.resourcedatapackloader.core.util.json.Json;
 
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
+import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
+import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.registries.Registries;
@@ -50,6 +56,7 @@ import net.minecraftforge.common.ForgeHooks;
 import net.minecraftforge.common.util.BlockSnapshot;
 import net.minecraftforge.event.ForgeEventFactory;
 import net.minecraftforge.event.TickEvent;
+import net.minecraftforge.event.entity.living.LivingDeathEvent;
 import net.minecraftforge.event.entity.player.PlayerInteractEvent;
 import net.minecraftforge.registries.ForgeRegistries;
 
@@ -65,15 +72,45 @@ public final class ContentCarry {
     private static final String ID = "id";
     public static final String DENIED = "rdpl.carry.denied";
     private static final int EVERY = 10;
-    private static final List<String> CARRY_KEYS = List.of("requires", BLOCKS, MOBS);
+    private static final String ON_DEATH = "onDeath";
+    private static final String KEEP = "keep";
+    private static final String DROP = "drop";
+    private static final String RELEASE = "release";
+    private static final String INCLUDE_VARIANTS = "includeVariants";
+    private static final List<String> DEATH_MODES = List.of(KEEP, DROP, RELEASE);
+    private static final List<String> CARRY_KEYS = List.of("requires", BLOCKS, MOBS, INCLUDE_VARIANTS, ON_DEATH, "advancement", "team", "notTeam", "anyTeam", "tag", "objective", "scoreAtLeast", "scoreOf", "dietAtLeast", "dietCount");
     private static final UUID CARRIED = UUID.fromString("6d1f3a52-94c7-4e08-b3a1-7f2c5e9d0b46");
-    private static final Set<EntityType<?>> MOB_RULES = new HashSet<>();
+    private static final List<Entry> ENTRIES = new ArrayList<>();
     private static final PackGeneration GENERATION = new PackGeneration();
-    private static BlockGroup blockRules = new BlockGroup();
     private static boolean breaking;
     private static boolean probing;
 
     private ContentCarry() {}
+
+    private static final class Entry {
+        final BlockGroup blocks = new BlockGroup();
+        final Set<EntityType<?>> mobs = new HashSet<>();
+        final String advancement;
+        final Standing standing;
+        final String onDeath;
+        final boolean includeVariants;
+
+        Entry(String advancement, Standing standing, String onDeath, boolean includeVariants) {
+            this.advancement = advancement;
+            this.standing = standing;
+            this.onDeath = onDeath;
+            this.includeVariants = includeVariants;
+        }
+
+        boolean lists(EntityType<?> type) {
+            if (mobs.contains(type)) { return true; }
+            if (!includeVariants) { return false; }
+            for (EntityType<?> base = ContentEntities.base(type); base != null; base = ContentEntities.base(base)) {
+                if (mobs.contains(base)) { return true; }
+            }
+            return false;
+        }
+    }
 
     public static boolean breaking() { return breaking; }
 
@@ -88,7 +125,31 @@ public final class ContentCarry {
 
     public static boolean listsMob(Entity target) {
         rules();
-        return MOB_RULES.contains(target.getType());
+        for (Entry entry : ENTRIES) {
+            if (entry.lists(target.getType())) { return true; }
+        }
+        return false;
+    }
+
+    private static boolean listsBlock(BlockState state) {
+        for (Entry entry : ENTRIES) {
+            if (entry.blocks.contains(state)) { return true; }
+        }
+        return false;
+    }
+
+    @Nullable private static Entry allowing(ServerPlayer player, BlockState state) {
+        for (Entry entry : ENTRIES) {
+            if (entry.blocks.contains(state) && !Advancements.lacks(player, entry.advancement, entry.standing)) { return entry; }
+        }
+        return null;
+    }
+
+    @Nullable private static Entry allowing(ServerPlayer player, EntityType<?> mob) {
+        for (Entry entry : ENTRIES) {
+            if (entry.lists(mob) && !Advancements.lacks(player, entry.advancement, entry.standing)) { return entry; }
+        }
+        return null;
     }
 
     private static void rules() {
@@ -96,10 +157,9 @@ public final class ContentCarry {
     }
 
     private static void reload() {
-        blockRules = new BlockGroup();
-        MOB_RULES.clear();
+        ENTRIES.clear();
         Json.eachObject(PackManager.CARRIES, "carries", ContentCarry::read);
-        if (!blockRules.isEmpty() || !MOB_RULES.isEmpty()) { ContentLog.LOGGER.info("Loaded carrying: {} mob(s), blocks {}", MOB_RULES.size(), blockRules.isEmpty() ? "none" : "listed"); }
+        if (!ENTRIES.isEmpty()) { ContentLog.LOGGER.info("Loaded carrying: {} file(s)", ENTRIES.size()); }
     }
 
     private static EntityType<?> mob(String name) { return Registered.find(ForgeRegistries.ENTITY_TYPES, ResourceLocation.tryParse(Settings.lower(name))); }
@@ -111,8 +171,14 @@ public final class ContentCarry {
             ContentLog.LOGGER.error("Carry {} names no blocks and no mobs, ignoring it", key);
             return;
         }
+        Standing standing = Standing.parse(json);
+        if (standing.halfScore()) {
+            ContentLog.LOGGER.error("Carry {} sets only one of objective and scoreAtLeast, so it leaves the score condition out", key);
+            standing = standing.withoutScore();
+        }
+        Entry entry = new Entry(Json.getString(json, "advancement", "").trim(), standing, Json.choice(json, ON_DEATH, KEEP, key, DEATH_MODES), Json.getBoolean(json, INCLUDE_VARIANTS, false));
         if (json.has(BLOCKS)) {
-            for (BlockMatchDef match : ContentParser.matches(key, json, BLOCKS)) { blockRules.add(match, "Carry " + key, BLOCKS); }
+            for (BlockMatchDef match : ContentParser.matches(key, json, BLOCKS)) { entry.blocks.add(match, "Carry " + key, BLOCKS); }
         }
         if (json.has(MOBS)) {
             for (JsonElement element : Json.getJsonArray(json, MOBS)) {
@@ -122,9 +188,10 @@ public final class ContentCarry {
                     ContentLog.LOGGER.error("Carry {} names the mob {}, which nothing registers, skipping it", key, name);
                     continue;
                 }
-                MOB_RULES.add(type);
+                entry.mobs.add(type);
             }
         }
+        ENTRIES.add(entry);
     }
 
     private static boolean carrying(Player player) {
@@ -152,7 +219,7 @@ public final class ContentCarry {
         Level level = event.getLevel();
         BlockPos pos = event.getPos();
         if (level.isClientSide()) {
-            if (carrying(player) || blockRules.contains(level.getBlockState(pos))) { consume(event); }
+            if (carrying(player) || listsBlock(level.getBlockState(pos))) { consume(event); }
             return;
         }
         ServerPlayer mover = (ServerPlayer) player;
@@ -163,8 +230,12 @@ public final class ContentCarry {
             return;
         }
         BlockState state = level.getBlockState(pos);
-        if (!blockRules.contains(state)) { return; }
+        if (!listsBlock(state)) { return; }
         consume(event);
+        if (allowing(mover, state) == null) {
+            refuse(player, ForgeRegistries.BLOCKS.getKey(state.getBlock()), "not earned", DENIED);
+            return;
+        }
         pickUp(mover, pos, state);
     }
 
@@ -178,7 +249,46 @@ public final class ContentCarry {
             refuse(player, EntityType.getKey(target.getType()), "already carrying", "rdpl.carry.full");
             return;
         }
+        if (allowing((ServerPlayer) player, target.getType()) == null) {
+            refuse(player, EntityType.getKey(target.getType()), "not earned", DENIED);
+            return;
+        }
         pickUp((ServerPlayer) player, target);
+    }
+
+    public static void onDeath(LivingDeathEvent event) {
+        if (!(event.getEntity() instanceof ServerPlayer player)) { return; }
+        CompoundTag held = PlayerPersisted.read(player, CARRY);
+        if (held.isEmpty()) { return; }
+        Entry entry = owning(player, held);
+        String mode = entry == null ? KEEP : entry.onDeath;
+        if (!DROP.equals(mode) && !RELEASE.equals(mode)) { return; }
+        if (!unresolved(held)) { shed(player, held, RELEASE.equals(mode)); }
+        PlayerPersisted.of(player, CARRY).remove(CARRY);
+        slow(player, false);
+        ContentLog.LOGGER.info("Carry: {} died carrying something, onDeath {}", name(player), mode);
+    }
+
+    @Nullable private static Entry owning(ServerPlayer player, CompoundTag held) {
+        if (unresolved(held)) { return null; }
+        if (BLOCK.equals(held.getString(KIND))) { return allowing(player, NbtUtils.readBlockState(player.serverLevel().holderLookup(Registries.BLOCK), held.getCompound(STATE))); }
+        return allowing(player, mob(held.getCompound(MOB).getString(ID)));
+    }
+
+    private static void shed(ServerPlayer player, CompoundTag held, boolean place) {
+        ServerLevel level = player.serverLevel();
+        BlockPos pos = player.blockPosition();
+        if (!BLOCK.equals(held.getString(KIND))) {
+            Entity entity = mobAt(level, held, player.getX(), player.getY(), player.getZ());
+            if (entity != null) { level.addFreshEntity(entity); }
+            return;
+        }
+        BlockState state = NbtUtils.readBlockState(level.holderLookup(Registries.BLOCK), held.getCompound(STATE));
+        if (place && level.isEmptyBlock(pos)) {
+            level.setBlock(pos, state, Block.UPDATE_ALL);
+            restoreTile(level, pos, state, held);
+        }
+        else { Block.popResource(level, pos, carried(player)); }
     }
 
     public static void onPlayerTick(TickEvent.PlayerTickEvent event) {
@@ -213,18 +323,21 @@ public final class ContentCarry {
         player.displayClientMessage(Component.translatable(key), true);
     }
 
-    private static void taken(Player player, CompoundTag saved, Object what, Component label, String key) {
+    private static void taken(ServerPlayer player, CompoundTag saved, Object what, Component label, String key) {
         PlayerPersisted.of(player, CARRY).put(CARRY, saved);
         slow(player, true);
         ContentLog.LOGGER.info("Carry: {} picked up {}", name(player), what);
         player.displayClientMessage(Component.translatable(key, label), true);
+        CardEvents.carried(player, carried(player), true);
     }
 
-    private static void given(Player player, Object what, Component label) {
+    private static void given(ServerPlayer player, Object what, Component label) {
+        ItemStack block = carried(player);
         PlayerPersisted.of(player, CARRY).remove(CARRY);
         slow(player, false);
         ContentLog.LOGGER.info("Carry: {} set down {}", name(player), what);
         player.displayClientMessage(Component.translatable("rdpl.carry.down", label), true);
+        CardEvents.carried(player, block, false);
     }
 
     public static boolean twoBlock(BlockState state) { return state.hasProperty(BlockStateProperties.DOUBLE_BLOCK_HALF) || state.hasProperty(BlockStateProperties.BED_PART); }
@@ -293,22 +406,31 @@ public final class ContentCarry {
             refuse(player, name, "placement canceled", DENIED);
             return;
         }
-        BlockEntity entity = level.getBlockEntity(target);
-        if (entity != null && held.contains(TILE, Tag.TAG_COMPOUND)) {
-            entity.load(held.getCompound(TILE).copy());
-            entity.setChanged();
-            level.sendBlockUpdated(target, placed, placed, Block.UPDATE_ALL);
-        }
+        restoreTile(level, target, placed, held);
         given(player, name, state.getBlock().getName());
+    }
+
+    private static void restoreTile(ServerLevel level, BlockPos target, BlockState placed, CompoundTag held) {
+        BlockEntity entity = level.getBlockEntity(target);
+        if (entity == null || !held.contains(TILE, Tag.TAG_COMPOUND)) { return; }
+        entity.load(held.getCompound(TILE).copy());
+        entity.setChanged();
+        level.sendBlockUpdated(target, placed, placed, Block.UPDATE_ALL);
+    }
+
+    @Nullable private static Entity mobAt(ServerLevel level, CompoundTag held, double x, double y, double z) {
+        Entity entity = EntityType.loadEntityRecursive(held.getCompound(MOB).copy(), level, created -> created);
+        if (entity == null) { return null; }
+        entity.moveTo(x, y, z, entity.getYRot(), entity.getXRot());
+        entity.setDeltaMovement(Vec3.ZERO);
+        return entity;
     }
 
     private static void setDownMob(ServerPlayer player, CompoundTag held, BlockPos target) {
         ServerLevel level = player.serverLevel();
         ResourceLocation name = ResourceLocation.tryParse(held.getCompound(MOB).getString(ID));
-        Entity entity = EntityType.loadEntityRecursive(held.getCompound(MOB).copy(), level, created -> created);
+        Entity entity = mobAt(level, held, target.getX() + 0.5D, target.getY(), target.getZ() + 0.5D);
         if (entity == null) { refuse(player, name, "cannot be created", DENIED); return; }
-        entity.moveTo(target.getX() + 0.5D, target.getY(), target.getZ() + 0.5D, entity.getYRot(), entity.getXRot());
-        entity.setDeltaMovement(Vec3.ZERO);
         if (!player.getAbilities().mayBuild || !level.mayInteract(player, target) || !level.noCollision(entity) || !level.addFreshEntity(entity)) {
             refuse(player, name, "no room", DENIED);
             return;

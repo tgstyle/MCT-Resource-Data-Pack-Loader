@@ -1,6 +1,7 @@
 package mctmods.resourcedatapackloader.common.util;
 
 import mctmods.resourcedatapackloader.core.config.Settings;
+import mctmods.resourcedatapackloader.core.network.StringListCodec;
 import mctmods.resourcedatapackloader.core.util.ContentLog;
 import mctmods.resourcedatapackloader.core.util.concurrent.Registered;
 import mctmods.resourcedatapackloader.core.util.json.Json;
@@ -9,18 +10,24 @@ import com.google.gson.JsonObject;
 import java.util.Collection;
 import java.util.Collections;
 import java.util.LinkedHashSet;
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.function.Consumer;
 import javax.annotation.Nullable;
 import net.minecraft.core.Holder;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.tags.TagKey;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraftforge.fluids.FluidUtil;
 import net.minecraftforge.registries.ForgeRegistries;
 
 public final class ItemSelection {
@@ -29,6 +36,7 @@ public final class ItemSelection {
     private final Set<String> names = new LinkedHashSet<>();
     private final Set<String> prefixes = new LinkedHashSet<>();
     private final Set<ResourceLocation> tags = new LinkedHashSet<>();
+    private final Set<String> fluids = new LinkedHashSet<>();
 
     public ItemSelection(String kind, String verb) {
         this.kind = kind;
@@ -39,12 +47,14 @@ public final class ItemSelection {
         names.clear();
         prefixes.clear();
         tags.clear();
+        fluids.clear();
     }
 
     public void read(JsonObject json, ResourceLocation key) {
         readNames(Json.strings(json, "names"), key);
         for (String namespace : Json.strings(json, "namespaces")) { prefixes.add(Settings.lower(namespace) + ":"); }
         readTags(Json.strings(json, "tags"), key);
+        for (String fluid : Json.strings(json, "fluids")) { fluids.add(Settings.lower(fluid)); }
     }
 
     public void readNames(Iterable<String> given, ResourceLocation key) {
@@ -64,7 +74,35 @@ public final class ItemSelection {
         }
     }
 
-    public boolean unnamed() { return names.isEmpty() && prefixes.isEmpty() && tags.isEmpty(); }
+    public boolean unnamed() { return names.isEmpty() && prefixes.isEmpty() && tags.isEmpty() && fluids.isEmpty(); }
+
+    public void write(FriendlyByteBuf buf) {
+        StringListCodec.write(List.copyOf(names), buf);
+        StringListCodec.write(List.copyOf(prefixes), buf);
+        StringListCodec.write(tags.stream().map(ResourceLocation::toString).toList(), buf);
+        StringListCodec.write(List.copyOf(fluids), buf);
+    }
+
+    public static ItemSelection read(FriendlyByteBuf buf, String kind, String verb) {
+        ItemSelection read = new ItemSelection(kind, verb);
+        read.names.addAll(StringListCodec.read(buf));
+        read.prefixes.addAll(StringListCodec.read(buf));
+        for (String tag : StringListCodec.read(buf)) {
+            ResourceLocation location = ResourceLocation.tryParse(tag);
+            if (location != null) { read.tags.add(location); }
+        }
+        read.fluids.addAll(StringListCodec.read(buf));
+        return read;
+    }
+
+    public boolean matches(ItemStack stack) {
+        if (stack.isEmpty()) { return false; }
+        if (named(ForgeRegistries.ITEMS.getKey(stack.getItem())) || stack.getItem() instanceof BlockItem block && named(ForgeRegistries.BLOCKS.getKey(block.getBlock()))) { return true; }
+        for (ResourceLocation tag : tags) {
+            if (stack.is(TagKey.create(Registries.ITEM, tag))) { return true; }
+        }
+        return !fluids.isEmpty() && FluidUtil.getFluidContained(stack).map(contained -> fluids.contains(String.valueOf(ForgeRegistries.FLUIDS.getKey(contained.getFluid())))).orElse(false);
+    }
 
     public Set<ResourceLocation> tags() { return Collections.unmodifiableSet(tags); }
 
@@ -107,6 +145,10 @@ public final class ItemSelection {
         for (String name : names) {
             ResourceLocation id = ResourceLocation.tryParse(name);
             if (id == null || !ForgeRegistries.ITEMS.containsKey(id) && !ForgeRegistries.BLOCKS.containsKey(id)) { ContentLog.LOGGER.error("{} name {} is no registered block or item, so it {} nothing", kind, name, verb); }
+        }
+        for (String fluid : fluids) {
+            ResourceLocation id = ResourceLocation.tryParse(fluid);
+            if (id == null || !ForgeRegistries.FLUIDS.containsKey(id)) { ContentLog.LOGGER.error("{} fluid '{}' is not a registered fluid, so it {} nothing", kind, fluid, verb); }
         }
     }
 

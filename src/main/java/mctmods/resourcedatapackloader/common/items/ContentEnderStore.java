@@ -1,14 +1,20 @@
 package mctmods.resourcedatapackloader.common.items;
 
+import mctmods.resourcedatapackloader.common.util.ContentDisabled;
+
+import java.util.Collections;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import javax.annotation.Nonnull;
 import net.minecraft.core.NonNullList;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.ContainerHelper;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.level.saveddata.SavedData;
 
 public final class ContentEnderStore extends SavedData {
@@ -32,6 +38,31 @@ public final class ContentEnderStore extends SavedData {
             ContainerHelper.loadAllItems(saved.getCompound(key.toString()), items);
             return items;
         });
+    }
+
+    NonNullList<ItemStack> swept(UUID owner) {
+        NonNullList<ItemStack> items = items(owner);
+        if (ContentDisabled.none()) { return items; }
+        boolean cleared = false;
+        for (int slot = 0; slot < items.size(); slot++) {
+            if (!ContentDisabled.disabled(items.get(slot))) { continue; }
+            items.set(slot, ItemStack.EMPTY);
+            cleared = true;
+        }
+        if (cleared) { changed(owner); }
+        return items;
+    }
+
+    public static void sweep(ServerPlayer player) { get(player.server).swept(player.getUUID()); }
+
+    public static List<ItemStack> stacks(Level level, UUID owner) {
+        MinecraftServer server = level.getServer();
+        return server == null ? Collections.emptyList() : get(server).swept(owner);
+    }
+
+    public static void touch(Level level, UUID owner) {
+        MinecraftServer server = level.getServer();
+        if (server != null) { get(server).changed(owner); }
     }
 
     int version(UUID owner) { return versions.getOrDefault(owner, 0); }

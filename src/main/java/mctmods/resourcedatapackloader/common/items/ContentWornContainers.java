@@ -5,12 +5,18 @@ import mctmods.resourcedatapackloader.core.integration.curios.ContentCurios;
 
 import java.util.List;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.ItemStack;
 
 public final class ContentWornContainers {
     private ContentWornContainers() {}
 
     private static List<ItemStack> containers(ServerPlayer player) { return ContentCurios.worn(player, stack -> stack.getItem() instanceof ContentContainerItem); }
+
+    public static ItemStack backStack(LivingEntity wearer) {
+        List<ItemStack> found = ContentCurios.worn(wearer, stack -> stack.getItem() instanceof ContentContainerItem pouch && pouch.holds().carry().wornModel());
+        return found.isEmpty() ? ItemStack.EMPTY : found.get(0);
+    }
 
     public static void open(ServerPlayer player) {
         List<ItemStack> worn = containers(player);

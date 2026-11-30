@@ -2,6 +2,7 @@ package mctmods.resourcedatapackloader.common.gates;
 
 import mctmods.resourcedatapackloader.common.dimension.ContentDimensions;
 import mctmods.resourcedatapackloader.common.entities.behavior.ContentRanks;
+import mctmods.resourcedatapackloader.common.entities.behavior.MobStats;
 import mctmods.resourcedatapackloader.common.pack.definitions.portals.GateDef;
 import mctmods.resourcedatapackloader.common.stacks.ContentStacks;
 import mctmods.resourcedatapackloader.common.util.PlayerLogout;
@@ -14,16 +15,19 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import java.util.function.Function;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.Container;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.BedBlock;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.RespawnAnchorBlock;
@@ -34,6 +38,7 @@ import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.event.entity.EntityTravelToDimensionEvent;
 import net.minecraftforge.event.entity.living.LivingDeathEvent;
 import net.minecraftforge.event.entity.player.AdvancementEvent;
+import net.minecraftforge.event.entity.player.EntityItemPickupEvent;
 import net.minecraftforge.event.entity.player.PlayerEvent;
 import net.minecraftforge.event.entity.player.PlayerInteractEvent;
 import net.minecraftforge.items.ItemHandlerHelper;
@@ -44,9 +49,50 @@ public final class GateEvents {
     private static final Map<UUID, Long> SPOKEN = PlayerLogout.track(new HashMap<>());
     private static final int TIMED_EVERY = 20;
     private static final int DROP_DELAY = 10;
+    private static final int TURN_BACK_TICKS = 60;
+    private static final Map<UUID, TurnBack> TURNING = new HashMap<>();
     private static int ticks;
 
     private GateEvents() {}
+
+    public static void serverStopped() { TURNING.clear(); }
+
+    public static void onArrive(PlayerEvent.PlayerChangedDimensionEvent event) {
+        if (!(event.getEntity() instanceof ServerPlayer player)) { return; }
+        for (GateDef def : ContentGates.forDimension(event.getTo().location())) {
+            if (ContentGates.admits(player, def)) { continue; }
+            ContentGates.refuse(player, def);
+            TURNING.put(player.getUUID(), new TurnBack(def, event.getFrom(), event.getTo()));
+            return;
+        }
+    }
+
+    private static boolean admitsAll(ServerPlayer player, ResourceKey<Level> dimension) {
+        for (GateDef def : ContentGates.forDimension(dimension.location())) {
+            if (!ContentGates.admits(player, def)) { return false; }
+        }
+        return true;
+    }
+
+    private static void turnBack(MinecraftServer server, ServerPlayer player, TurnBack back) {
+        ServerLevel from = server.getLevel(back.from);
+        sendOut(server, player, from == null ? server.overworld() : from);
+        if (player.level().dimension().equals(back.to)) { ContentLog.LOGGER.warn("Gate {} could not send {} back from dimension {}", back.def.key(), player.getName().getString(), back.to.location()); }
+        else { ContentLog.LOGGER.info("Gate {} sent {} back to dimension {}, reached without passing the gate", back.def.key(), player.getName().getString(), player.level().dimension().location()); }
+    }
+
+    private static final class TurnBack {
+        private final GateDef def;
+        private final ResourceKey<Level> from;
+        private final ResourceKey<Level> to;
+        private int ticks = TURN_BACK_TICKS;
+
+        private TurnBack(GateDef def, ResourceKey<Level> from, ResourceKey<Level> to) {
+            this.def = def;
+            this.from = from;
+            this.to = to;
+        }
+    }
 
     public static void onTravel(EntityTravelToDimensionEvent event) {
         if (!(event.getEntity() instanceof ServerPlayer player)) { return; }
@@ -63,10 +109,9 @@ public final class GateEvents {
 
     public static void onKill(LivingDeathEvent event) {
         if (!(event.getSource().getEntity() instanceof ServerPlayer player)) { return; }
-        ResourceLocation fallen = EntityType.getKey(event.getEntity().getType());
         for (GateDef def : ContentGates.all()) {
-            if (def.killed() == null || ContentGates.unlocked(player, def)) { continue; }
-            if (!fallen.equals(def.killed())) { continue; }
+            if (def.killed().isEmpty() && def.killedRank().isEmpty() || ContentGates.unlocked(player, def)) { continue; }
+            if (!def.killed().isEmpty() && !MobStats.targets(List.of(def.killed()), event.getEntity())) { continue; }
             if (!def.killedRank().isEmpty() && !def.killedRank().equals(ContentRanks.rankOf(event.getEntity()))) { continue; }
             int slain = GateStorage.tally(player, def);
             if (slain < def.killedCount()) { continue; }
@@ -85,19 +130,31 @@ public final class GateEvents {
         Stacks.dropAt(player.level(), player.getX(), player.getY(), player.getZ(), key, DROP_DELAY);
     }
 
-    public static void onCraft(PlayerEvent.ItemCraftedEvent event) {
-        if (!(event.getEntity() instanceof ServerPlayer player)) { return; }
+    private static void unlockOnItem(Player player, ItemStack stack, Function<GateDef, String> key) {
+        if (!(player instanceof ServerPlayer server) || stack.isEmpty()) { return; }
         for (GateDef def : ContentGates.all()) {
-            if (def.craft().isEmpty() || ContentGates.unlocked(player, def)) { continue; }
-            if (!ContentStacks.matches(event.getCrafting(), ContentGates.stack(def.craft()))) { continue; }
-            ContentGates.unlock(player, def, true);
+            String wanted = key.apply(def);
+            if (wanted.isEmpty() || ContentGates.unlocked(server, def)) { continue; }
+            if (!ContentStacks.matches(stack, ContentGates.stack(wanted))) { continue; }
+            ContentGates.unlock(server, def, true);
         }
+    }
+
+    public static void onCraft(PlayerEvent.ItemCraftedEvent event) { unlockOnItem(event.getEntity(), event.getCrafting(), GateDef::craft); }
+
+    public static void onSmelt(PlayerEvent.ItemSmeltedEvent event) { unlockOnItem(event.getEntity(), event.getSmelting(), GateDef::smelt); }
+
+    public static void onPickup(EntityItemPickupEvent event) { unlockOnItem(event.getEntity(), event.getItem().getItem(), GateDef::pickup); }
+
+    public static void onUse(PlayerInteractEvent.RightClickItem event) {
+        if (!event.getLevel().isClientSide()) { unlockOnItem(event.getEntity(), event.getItemStack(), GateDef::use); }
     }
 
     public static void onRightClick(PlayerInteractEvent.RightClickBlock event) {
         if (event.getLevel().isClientSide() || !(event.getEntity() instanceof ServerPlayer player)) { return; }
         ItemStack held = event.getItemStack();
         if (held.isEmpty()) { return; }
+        unlockOnItem(player, held, GateDef::use);
         Block clicked = event.getLevel().getBlockState(event.getPos()).getBlock();
         String name = String.valueOf(ForgeRegistries.BLOCKS.getKey(clicked));
         for (GateDef def : ContentGates.all()) {
@@ -123,9 +180,24 @@ public final class GateEvents {
     }
 
     public static void onTick(TickEvent.ServerTickEvent event) {
-        if (event.phase != TickEvent.Phase.END || !ContentGates.timed() || ++ticks % TIMED_EVERY != 0) { return; }
-        GateStay.tick(event.getServer(), TIMED_EVERY);
-        GateLoot.track(event.getServer());
+        if (event.phase != TickEvent.Phase.END) { return; }
+        if (ContentGates.timed() && ++ticks % TIMED_EVERY == 0) {
+            GateStay.tick(event.getServer(), TIMED_EVERY);
+            GateLoot.track(event.getServer());
+        }
+        if (TURNING.isEmpty()) { return; }
+        MinecraftServer server = event.getServer();
+        for (ServerPlayer player : server.getPlayerList().getPlayers()) {
+            TurnBack back = TURNING.get(player.getUUID());
+            if (back == null) { continue; }
+            if (!player.level().dimension().equals(back.to) || admitsAll(player, back.to)) {
+                TURNING.remove(player.getUUID());
+                continue;
+            }
+            if (--back.ticks > 0) { continue; }
+            TURNING.remove(player.getUUID());
+            turnBack(server, player, back);
+        }
     }
 
     static void sendOut(MinecraftServer server, ServerPlayer player, ServerLevel level) {

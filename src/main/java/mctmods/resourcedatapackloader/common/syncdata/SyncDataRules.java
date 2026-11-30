@@ -5,6 +5,7 @@ import mctmods.resourcedatapackloader.common.util.worldgen.PackGeneration;
 import mctmods.resourcedatapackloader.core.config.Config;
 import mctmods.resourcedatapackloader.core.util.ContentLog;
 import mctmods.resourcedatapackloader.core.util.Summary;
+import mctmods.resourcedatapackloader.core.util.VanillaClients;
 import mctmods.resourcedatapackloader.core.util.json.Json;
 
 import com.google.gson.JsonArray;
@@ -85,6 +86,7 @@ public final class SyncDataRules {
             ContentLog.LOGGER.error("The synced value {} in {} has max {}, which is not 1 to 256, using 256", name, file, max);
             max = SyncData.MAX_TEXT;
         }
+        VanillaClients.clientDrawn("Synced value file " + file, "values." + name);
         DECLARED.put(name, new Declaration(name, kind, fallback, Json.getBoolean(json, "persist", true), max, file));
     }
 

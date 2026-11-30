@@ -28,6 +28,7 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.LeavesBlock;
 import net.minecraft.world.level.block.SaplingBlock;
+import net.minecraft.world.level.block.VineBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.levelgen.structure.BoundingBox;
@@ -41,6 +42,7 @@ public final class ContentTree implements IContentShape {
     @Nullable private final BlockState log;
     @Nullable private final BlockState leaves;
     private final boolean templated;
+    private final boolean vines;
     private final ContentImprint imprint;
 
     public ContentTree(AmountDef count, ShapeDef shape, @Nullable BlockState log, @Nullable BlockState leaves, ResourceLocation key, ContentImprint imprint) {
@@ -53,6 +55,7 @@ public final class ContentTree implements IContentShape {
         this.leaves = leaves;
         this.templated = !shape.structures().isEmpty() || !shape.structure().isEmpty();
         this.imprint = imprint;
+        this.vines = shape.vines();
         if (!templated && (log == null || leaves == null)) { ContentLog.LOGGER.error("Worldgen {} grows a tree but its log '{}' or leaves '{}' are not registered, so nothing generates", key, shape.log(), shape.leaves()); }
     }
 
@@ -108,7 +111,23 @@ public final class ContentTree implements IContentShape {
         Set<BlockPos> logs = trunk(placer, position, tall);
         canopy.removeAll(logs);
         settle(placer, canopy, logs);
+        if (vines) { hang(placer, random, canopy); }
         return true;
+    }
+
+    private static void hang(ContentPlacer placer, RandomSource random, Set<BlockPos> canopy) {
+        WorldGenLevel level = placer.level();
+        for (BlockPos leaf : canopy) {
+            for (Direction side : Direction.Plane.HORIZONTAL) {
+                BlockPos at = leaf.relative(side);
+                if (random.nextInt(4) != 0 || placer.unreadable(at) || !level.isEmptyBlock(at)) { continue; }
+                BlockState vine = Blocks.VINE.defaultBlockState().setValue(VineBlock.getPropertyForFace(side.getOpposite()), true);
+                for (int drop = 0; drop < 4 && !placer.unreadable(at) && level.isEmptyBlock(at); drop++) {
+                    placer.placeExactly(vine, at.getX(), at.getY(), at.getZ());
+                    at = at.below();
+                }
+            }
+        }
     }
 
     private static boolean rooted(WorldGenLevel level, BlockPos below, Set<Block> surface) { return ContentRegistry.sustains(surface, level, below, (SaplingBlock) Blocks.OAK_SAPLING); }

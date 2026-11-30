@@ -1,20 +1,27 @@
 package mctmods.resourcedatapackloader.common.types;
 
 import mctmods.resourcedatapackloader.common.blocks.ContentStates;
-import mctmods.resourcedatapackloader.common.generated.ContentFormats;
+import mctmods.resourcedatapackloader.common.items.ContentArmorItem;
+import mctmods.resourcedatapackloader.common.items.ContentAxeItem;
+import mctmods.resourcedatapackloader.common.items.ContentBowItem;
 import mctmods.resourcedatapackloader.common.items.ContentContainerItem;
 import mctmods.resourcedatapackloader.common.items.ContentContainerUpgradeItem;
 import mctmods.resourcedatapackloader.common.items.ContentDrinkItem;
 import mctmods.resourcedatapackloader.common.items.ContentFoodItem;
+import mctmods.resourcedatapackloader.common.items.ContentHoeItem;
 import mctmods.resourcedatapackloader.common.items.ContentLocatorItem;
+import mctmods.resourcedatapackloader.common.items.ContentPickaxeItem;
 import mctmods.resourcedatapackloader.common.items.ContentPortwayItem;
 import mctmods.resourcedatapackloader.common.items.ContentPotionItem;
 import mctmods.resourcedatapackloader.common.items.ContentRecordItem;
 import mctmods.resourcedatapackloader.common.items.ContentRollItem;
 import mctmods.resourcedatapackloader.common.items.ContentRunItem;
 import mctmods.resourcedatapackloader.common.items.ContentSeasonClockItem;
+import mctmods.resourcedatapackloader.common.items.ContentShovelItem;
 import mctmods.resourcedatapackloader.common.items.ContentSleepingBagItem;
+import mctmods.resourcedatapackloader.common.items.ContentSwordItem;
 import mctmods.resourcedatapackloader.common.pack.definitions.blocks.MaterialDef;
+import mctmods.resourcedatapackloader.common.pack.definitions.containers.ContainerCarryDef;
 import mctmods.resourcedatapackloader.common.pack.definitions.containers.ContainerDef;
 import mctmods.resourcedatapackloader.common.pack.definitions.items.ItemDef;
 import mctmods.resourcedatapackloader.common.pack.definitions.items.ItemVariant;
@@ -30,18 +37,12 @@ import mctmods.resourcedatapackloader.core.util.ContentLog;
 import java.util.Map;
 import java.util.Set;
 import javax.annotation.Nullable;
-import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceLocation;
-import net.minecraft.tags.TagKey;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.food.FoodProperties;
 import net.minecraft.world.item.ArmorItem;
-import net.minecraft.world.item.AxeItem;
-import net.minecraft.world.item.DiggerItem;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemNameBlockItem;
-import net.minecraft.world.item.PickaxeItem;
-import net.minecraft.world.item.ShovelItem;
 import net.minecraft.world.item.Tier;
 import net.minecraft.world.level.block.Block;
 
@@ -59,9 +60,9 @@ public final class ContentItemTypes {
     public static final String CONTAINER_UPGRADE = "container_upgrade";
     public static final String ROCKET = "rocket";
     public static final String RECORD = "record";
-    private static final Set<String> KNOWN = Set.of(BASIC, FOOD, DRINK, TOOL, ARMOR, SEED, POTION, POTION_BOTTLE, CONTAINER, PORTWAY, CONTAINER_UPGRADE, ROCKET, RECORD);
-    private static final ContainerDef POUCH = new ContainerDef(1, 9, "", false, null, null, 0, 0, false);
-    private static final TagKey<Block> SWORD_MINEABLE = TagKey.create(Registries.BLOCK, ResourceLocation.parse(ContentFormats.MINEABLE_SWORD));
+    public static final String BOW = "bow";
+    private static final Set<String> KNOWN = Set.of(BASIC, FOOD, DRINK, TOOL, ARMOR, SEED, POTION, POTION_BOTTLE, CONTAINER, PORTWAY, CONTAINER_UPGRADE, ROCKET, RECORD, BOW);
+    private static final ContainerDef POUCH = new ContainerDef(1, 9, "", false, false, null, null, 0, 0, false, false, false, false, 0, false, null, ContainerCarryDef.NONE);
     private static final Map<String, ArmorItem.Type> SLOTS = Map.of("helmet", ArmorItem.Type.HELMET, "head", ArmorItem.Type.HELMET, "chestplate", ArmorItem.Type.CHESTPLATE, "chest", ArmorItem.Type.CHESTPLATE,
             "leggings", ArmorItem.Type.LEGGINGS, "legs", ArmorItem.Type.LEGGINGS, "boots", ArmorItem.Type.BOOTS, "feet", ArmorItem.Type.BOOTS);
 
@@ -84,11 +85,12 @@ public final class ContentItemTypes {
             case TOOL -> tool(def, variant, properties.stacksTo(1));
             case ARMOR -> armor(def, variant, properties.stacksTo(1));
             case SEED -> seed(def, variant, properties);
-            case CONTAINER -> new ContentContainerItem(def.holds() == null ? POUCH : def.holds(), properties);
+            case CONTAINER -> new ContentContainerItem(variant.holds() != null ? variant.holds() : def.holds() == null ? POUCH : def.holds(), properties);
             case CONTAINER_UPGRADE -> new ContentContainerUpgradeItem(def, properties);
             case PORTWAY -> portway(def, properties);
             case ROCKET -> rocket(def, properties);
             case RECORD -> def.disc() == null ? null : new ContentRecordItem(def.disc(), properties.stacksTo(1));
+            case BOW -> def.bow() == null ? null : new ContentBowItem(def, def.bow(), properties.durability(unbreakable(def) ? 0 : def.bow().durability));
             default -> def.locates().isEmpty() ? def.rolls().isEmpty() && !def.passesTurn() ? plain(def, properties) : new ContentRollItem(def, properties) : new ContentLocatorItem(def, properties.stacksTo(1));
         };
     }
@@ -115,36 +117,51 @@ public final class ContentItemTypes {
         FoodProperties.Builder builder = new FoodProperties.Builder().nutrition(variant.healAmount()).saturationMod(variant.saturation());
         if (def.alwaysEdible()) { builder = builder.alwaysEat(); }
         if (effect != null) { builder = builder.effect(() -> ContentEffects.copy(effect), 1.0F); }
+        for (var each : variant.potions()) {
+            MobEffectInstance extra = ContentEffects.parse(variant.id(), each.potion() + "," + each.duration() + "," + each.amplifier());
+            if (extra != null) { builder = builder.effect(() -> ContentEffects.copy(extra), each.chance() / 100F); }
+        }
         return builder.build();
     }
 
     @Nullable private static Item tool(ItemDef def, ItemVariant variant, Item.Properties properties) {
-        MaterialDef material = ContentRegistry.material(def.material(), variant.id());
+        MaterialDef material = lasting(def, ContentRegistry.material(def.material(), variant.id()));
         if (material == null) { return null; }
         Tier tier = ContentMaterials.tier(material);
         return switch (def.toolClass()) {
-            case "pickaxe" -> new PickaxeItem(tier, 1, speed(def, -2.8F), properties);
-            case "axe" -> new AxeItem(tier, 6.0F, speed(def, -3.2F), properties);
-            case "shovel" -> new ShovelItem(tier, 1.5F, speed(def, -3.0F), properties);
-            case "sword" -> new DiggerItem(3.0F, speed(def, -2.4F), tier, SWORD_MINEABLE, properties);
+            case "pickaxe" -> new ContentPickaxeItem(def, tier, speed(def), properties);
+            case "axe" -> new ContentAxeItem(def, tier, speed(def), properties);
+            case "shovel" -> new ContentShovelItem(def, tier, speed(def), properties);
+            case ContentToolTypes.SWORD -> new ContentSwordItem(def, tier, speed(def), properties);
+            case ContentToolTypes.HOE -> new ContentHoeItem(def, tier, properties);
             default -> {
-                ContentLog.LOGGER.error("Unknown toolClass '{}' in {}, the item is skipped. Known classes are pickaxe, axe, shovel and sword", def.toolClass(), variant.id());
+                ContentLog.LOGGER.error("Unknown toolClass '{}' in {}, the item is skipped. Known classes are pickaxe, axe, shovel, hoe and sword", def.toolClass(), variant.id());
                 yield null;
             }
         };
     }
 
-    private static float speed(ItemDef def, float fallback) { return Float.isNaN(def.attackSpeed()) ? fallback : def.attackSpeed(); }
+    public static boolean feet(String slot) { return SLOTS.get(slot) == ArmorItem.Type.BOOTS; }
+
+    public static boolean unbreakable(ItemDef def) { return def.weapon() != null && def.weapon().unbreakable(); }
+
+    @Nullable private static MaterialDef lasting(ItemDef def, @Nullable MaterialDef material) {
+        if (material == null || !unbreakable(def)) { return material; }
+        ResourceLocation key = material.key();
+        return new MaterialDef(ResourceLocation.fromNamespaceAndPath(key.getNamespace(), key.getPath() + "/unbreakable"), material.harvestLevel(), 0, material.efficiency(), material.damage(), material.enchantability(), material.reduction(), material.toughness(), material.equipSound(), material.armorTexture(), material.repairItem(), material.requires());
+    }
+
+    private static float speed(ItemDef def) { return Float.isNaN(def.attackSpeed()) ? -2.4F : def.attackSpeed(); }
 
     @Nullable private static Item armor(ItemDef def, ItemVariant variant, Item.Properties properties) {
-        MaterialDef material = ContentRegistry.material(def.material(), variant.id());
+        MaterialDef material = lasting(def, ContentRegistry.material(def.material(), variant.id()));
         ArmorItem.Type slot = SLOTS.get(def.slot());
         if (material == null) { return null; }
         if (slot == null) {
             ContentLog.LOGGER.error("Unknown armor slot '{}' in {}, the item is skipped. Known slots are {}", def.slot(), variant.id(), SLOTS.keySet());
             return null;
         }
-        return new ArmorItem(ContentMaterials.armor(material), slot, properties);
+        return new ContentArmorItem(def, ContentMaterials.armor(material), slot, properties);
     }
 
     @Nullable private static Item seed(ItemDef def, ItemVariant variant, Item.Properties properties) {

@@ -7,5 +7,7 @@ public record ContainerUpgradeDef(List<Path> paths, boolean consume, boolean car
 
     public enum Contents { CONTAINER, SLOTS, NBT }
 
-    public record Path(String from, String to, Contents contents, boolean linkedHalf, boolean fit, boolean strict, boolean carryState) {}
+    public record Path(String from, String to, String fromItem, String toItem, Contents contents, boolean linkedHalf, boolean fit, boolean strict, boolean carryState, String advancement, String gate) {
+        public boolean item() { return !fromItem.isEmpty(); }
+    }
 }

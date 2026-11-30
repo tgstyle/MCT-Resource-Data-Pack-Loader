@@ -1,7 +1,10 @@
 package mctmods.resourcedatapackloader.common.fireworks;
 
 import mctmods.resourcedatapackloader.common.pack.definitions.items.FireworkDef;
+import mctmods.resourcedatapackloader.common.scripts.ScriptEventHandlers;
+import mctmods.resourcedatapackloader.common.util.entity.Functions;
 
+import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
@@ -31,9 +34,13 @@ public final class FireworkDetonations {
             ResourceLocation id = ResourceLocation.tryParse(tag.getString(FireworkRockets.TAG_SOURCE));
             Item item = id == null ? null : ForgeRegistries.ITEMS.getValue(id);
             FireworkDef def = item == null ? null : ContentFireworks.def(item);
-            if (def != null) {
-                FireworkBursts.fire(level, at.x, at.y, at.z, def.bursts());
+            if (def == null) {
+                continue;
             }
+            FireworkBursts.fire(level, at.x, at.y, at.z, def.bursts());
+            BlockPos pos = BlockPos.containing(at);
+            if (!def.detonate().isEmpty()) { Functions.runAt(level, pos, def.detonate(), "The firework " + tag.getString(FireworkRockets.TAG_SOURCE)); }
+            ScriptEventHandlers.fireworkBurst(level, pos, tag.getString(FireworkRockets.TAG_SOURCE));
         }
     }
 }

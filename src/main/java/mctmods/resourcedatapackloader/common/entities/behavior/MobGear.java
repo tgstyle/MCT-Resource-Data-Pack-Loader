@@ -1,5 +1,6 @@
 package mctmods.resourcedatapackloader.common.entities.behavior;
 
+import mctmods.resourcedatapackloader.common.pack.definitions.entities.RankRandomDef;
 import mctmods.resourcedatapackloader.common.stacks.ContentStacks;
 import mctmods.resourcedatapackloader.core.util.ContentLog;
 import mctmods.resourcedatapackloader.core.util.Enums;
@@ -18,6 +19,8 @@ import net.minecraft.world.item.enchantment.EnchantmentHelper;
 
 public final class MobGear {
     private static final EquipmentSlot[] ARMOR = { EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET };
+
+    private static final float VANILLA_DROP_CHANCE = 0.085F;
 
     private MobGear() {}
 
@@ -38,25 +41,39 @@ public final class MobGear {
         }
     }
 
-    public static void random(Mob mob, float armor, float armorPiece, float weapon, float offhand, float enchant, boolean digs, List<String> exclude, float dropChance) {
+    public static void replace(Mob mob, Map<String, String> equipment, String owner) {
+        for (EquipmentSlot slot : EquipmentSlot.values()) {
+            mob.setItemSlot(slot, ItemStack.EMPTY);
+            mob.setDropChance(slot, VANILLA_DROP_CHANCE);
+        }
+        fixed(mob, equipment, VANILLA_DROP_CHANCE, owner);
+    }
+
+    public static void place(Mob mob, EquipmentSlot slot, ItemStack stack, float dropChance) {
+        if (!mob.getItemBySlot(slot).isEmpty()) { return; }
+        mob.setItemSlot(slot, stack);
+        mob.setDropChance(slot, dropChance);
+    }
+
+    public static void random(Mob mob, float armor, float armorPiece, float weapon, float offhand, float enchant, RankRandomDef random, boolean digs, float dropChance) {
         RandomSource rand = mob.getRandom();
         if (rand.nextFloat() < armor) {
             for (EquipmentSlot slot : ARMOR) {
                 if (slot != EquipmentSlot.HEAD && rand.nextFloat() >= armorPiece) { continue; }
-                give(mob, slot, enchant, exclude, dropChance);
+                give(mob, slot, enchant, random, dropChance);
             }
         }
-        if (!digs && !(mob instanceof RangedAttackMob) && rand.nextFloat() < weapon) { give(mob, EquipmentSlot.MAINHAND, enchant, exclude, dropChance); }
-        if (rand.nextFloat() < offhand) { give(mob, EquipmentSlot.OFFHAND, enchant, exclude, dropChance); }
+        if (!digs && !(mob instanceof RangedAttackMob) && rand.nextFloat() < weapon) { give(mob, EquipmentSlot.MAINHAND, enchant, random, dropChance); }
+        if (rand.nextFloat() < offhand) { give(mob, EquipmentSlot.OFFHAND, enchant, random, dropChance); }
     }
 
-    private static void give(Mob mob, EquipmentSlot slot, float enchant, List<String> exclude, float dropChance) {
+    private static void give(Mob mob, EquipmentSlot slot, float enchant, RankRandomDef random, float dropChance) {
         if (!mob.getItemBySlot(slot).isEmpty()) { return; }
-        List<Item> pool = MobGearPool.pool(slot, exclude);
+        List<Item> pool = MobGearPool.pool(slot, random.exclude());
         if (pool.isEmpty()) { return; }
         RandomSource rand = mob.getRandom();
         ItemStack stack = new ItemStack(pool.get(rand.nextInt(pool.size())));
-        if (rand.nextFloat() < enchant) { stack = EnchantmentHelper.enchantItem(rand, stack, 5 + rand.nextInt(25), true); }
+        if (rand.nextFloat() < enchant) { stack = EnchantmentHelper.enchantItem(rand, stack, random.enchantMin() + rand.nextInt(random.enchantMax() - random.enchantMin() + 1), random.treasure()); }
         mob.setItemSlot(slot, stack);
         mob.setDropChance(slot, dropChance);
     }

@@ -89,12 +89,12 @@ public final class ContentMapCells {
         return placed;
     }
 
-    public static void rebuild(ServerLevel level, StructureMapDef def, long seed, Rotation turn, BlockPos origin, BoundingBox area, @Nullable StructureProcessor filter) {
+    public static void rebuild(ServerLevel level, StructureMapDef def, long seed, Rotation turn, BlockPos origin, BoundingBox area, @Nullable StructureProcessor filter, ContentImprint.Mobs mobs) {
         walk(level.getStructureManager(), def, seed, turn, origin.getX(), origin.getY(), origin.getZ(), null, cell -> {
             StructurePlaceSettings settings = new StructurePlaceSettings().setRotation(turn).setMirror(Mirror.NONE).setBoundingBox(area);
             if (def.fills()) { settings.addProcessor(new ContentMapFillProcessor(def, cell.seed())); }
             if (filter != null) { settings.addProcessor(filter); }
-            cell.structure().placeInWorld(level, cell.at(), cell.at(), settings, RandomSource.create(cell.seed()), FLAGS);
+            cell.structure().placeInWorld(level, cell.at(), cell.at(), ContentImprint.withMobs(settings, mobs), RandomSource.create(cell.seed()), FLAGS);
         });
     }
 }

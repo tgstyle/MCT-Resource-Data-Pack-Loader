@@ -249,6 +249,7 @@ Resource Data Pack Loader（RDPL）會讀取單一資料夾 `rdploader`，並負
 | `<namespace>/harvests/*.json`                | 右鍵即可收穫並補種的作物。[右鍵收穫](#右鍵收穫)                                                                     |
 | `<namespace>/veins/*.json`                   | 工具一次挖完的方塊組，可設上限和飢餓消耗。[礦脈連鎖挖掘](#礦脈連鎖挖掘)                                             |
 | `<namespace>/carries/*.json`                 | 玩家潛行時可以拿起並放回的方塊和生物。[搬運](#搬運)                                                                 |
+| `<namespace>/breeding/*.json`                | 可讓動物繁殖並引誘動物的食物。[繁殖食物](#繁殖食物)                                                                 |
 | `<namespace>/mob_drops/*.json`               | 從生物掉落物中移除物品或向其中加入物品。[生物掉落](#生物掉落)                                                       |
 | `<namespace>/player_loot/*.json`             | 玩家死亡時抽取的戰利品表。[玩家戰利品](#玩家戰利品)                                                                 |
 | `<namespace>/soulbound/*.json`               | 玩家死亡後仍留在身上的物品。[靈魂綁定物品](#靈魂綁定物品)                                                           |
@@ -845,55 +846,59 @@ thatmod.jar
 
 *方塊*
 
-| 鍵                           | 必填                                | 值                                                | 預設                                                                                               | 作用                                                                                                                                                                                                                                                                                                                                              |
-| ---------------------------- | ----------------------------------- | ------------------------------------------------- | -------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `variants`                   | 是，除非 `compressable` 指定了 `of` | 變體名稱對應到變體的物件                          |                                                                                                    | 每個項目一個方塊。鍵是它的登錄名稱，並決定它的方塊狀態、模型、材質與語言鍵的名稱                                                                                                                                                                                                                                                                  |
-| `type`                       | 否                                  | 上列類型之一                                      | `basic`                                                                                            | 方塊採用哪種形態                                                                                                                                                                                                                                                                                                                                  |
-| `material`                   | 否                                  | [方塊材料](#值清單)之一                           | `rock`; `banner`: `wood`                                                                           | 方塊的行為與它在 1.12.2 上的材料相同：徒手破壞時會不會掉落東西、活塞如何對待它、熔岩會不會點燃它、流動的液體會不會沖走它，以及放置的方塊會不會取代它。`log` 一律是 `wood`，`leaves` 一律是 `leaves`，`vine` 是 `vine`，`torch` 或 `ladder` 是 `circuits`，`crop` 是 `plants`，而 `stairs` 與 `wall` 的行為與其 `modelBlock` 相同                  |
-| `soundType`                  | 否                                  | [音效類型](#值清單)之一                           | `stone`；`log` 為 `wood`，`leaves` 與 `crop` 為 `plant`，`stairs` 與 `wall` 則採用 `modelBlock` 的 | 腳步聲、破壞與放置的聲音                                                                                                                                                                                                                                                                                                                          |
-| `mapColor`                   | 否                                  | [地圖顏色](#值清單)之一                           | 取自材料                                                                                           | 它在地圖上的樣子                                                                                                                                                                                                                                                                                                                                  |
-| `harvestTool`                | 否                                  | `pickaxe`、`axe`、`shovel`、`hoe`、`sword`        | `pickaxe`                                                                                          | 由哪種工具採集，會自動寫入遊戲的 `mineable` 標籤；`sword` 會寫進 `resourcedatapackloader:mineable/sword`，由資源包自己的 `sword` 工具挖掘。對掉落物而言，只有在需要工具的材料上才有影響。與 1.12.2 相同，鎬子也能全速挖掘 `rock`、`iron` 與 `anvil`，斧頭則能全速挖掘 `wood`、`plants` 與 `vine`。其他任何名稱，例如 `shears`，會被記入日誌並略過 |
-| `harvestToolLevel`           | 否                                  | 0 到 4                                            | `0`                                                                                                | 0 木、1 石、2 鐵、3 鑽石、4 獄髓，會自動寫入 `needs_*_tool` 標籤。`basic`、`ore`、`container`、`portal`、`fence`、`pane`、`log`、`falling`、`slab` 或 `wall` 方塊會忽略它，改採變體的 `harvestLevel`，與 1.12.2 相同                                                                                                                              |
-| `silkHarvest`                | 否                                  | 布林值                                            | `true`                                                                                             | 絲綢之觸是否回傳方塊本身：`true` 回傳方塊，`false` 則掉落一般的掉落物                                                                                                                                                                                                                                                                             |
-| `opensWith`                  | 否                                  | 物品 id                                           | 無                                                                                                 | 讓方塊成為上鎖的箱子：破壞它會掉落方塊本身，而用指定物品右鍵會消耗一個、播放方塊的破壞音效、發放變體的 `drops` 清單並移除方塊。任何其他點擊會顯示語言檔案中的動作列文字 `block.<pack>.<block>.locked`                                                                                                                                             |
-| `openSound`                  | 否                                  | 音效名稱                                          | 破壞音效                                                                                           | 上鎖箱子開啟時播放的聲音，取代破壞音效。1.12.2 的名稱仍可讀取，見[音效名稱](#值清單)                                                                                                                                                                                                                                                              |
-| `expDrop`                    | 否                                  | 含 `min` 與 `max` 的物件                          | 無                                                                                                 | 玩家破壞方塊，或會收集經驗的資源包生物挖掉它時掉落的經驗值；活塞、水與爆炸不會掉落。只有在 `silkHarvest` 為 `true` 時，絲綢之觸才會拿走它                                                                                                                                                                                                         |
-| `creativeTab`                | 否                                  | 分頁名稱                                          | 無                                                                                                 | 它出現在哪個分頁，見[創造模式分頁](#創造模式分頁)                                                                                                                                                                                                                                                                                                 |
-| `renderLayer`                | 否                                  | `solid`、`cutout`、`cutout_mipped`、`translucent` | 依類型而定                                                                                         | 如何繪製。預設值：`pane` 以及 `leaves` 為 `cutout_mipped`，`sapling`、`flower`、`crop`、`cane`、`vine`、`ladder`、`torch`、`door`、`trapdoor`、`bell` 為 `cutout`，`portal` 為 `translucent`，其餘為 `solid`（`opaque` 為 false 時為 `cutout`）。自行提供的模型同樣適用；你設定的值優先                                                           |
-| `opaque`                     | 否                                  | 布林值                                            | `true`                                                                                             | 是否完全擋住視線與光線：`true` 擋住，`false` 讓光線與視線穿過。帶箱子模型的容器預設為 `false`；`sapling`、`flower`、`crop`、`cane`、`vine` 也預設為 `false`                                                                                                                                                                                       |
-| `fullCube`                   | 否                                  | 布林值                                            | 與 `opaque` 相同                                                                                   | 是否填滿它的整個空間：`true` 填滿，`false` 則不會                                                                                                                                                                                                                                                                                                 |
-| `lightOpacity`               | 否                                  | 0 到 255                                          | 不透明時為 `255`，否則為 `0`                                                                       | 吸收多少光：15 以上會完全擋住，`0` 則讓陽光直接穿過。`slab` 沿用遊戲自己的值，而箱子模型的容器會讓光穿過                                                                                                                                                                                                                                          |
-| `slipperiness`               | 否                                  | 浮點數                                            | `0.6`                                                                                              | 冰是 `0.98`                                                                                                                                                                                                                                                                                                                                       |
-| `flammability`               | 否                                  | 整數                                              | `0`                                                                                                | 火焰燒毀它的容易程度                                                                                                                                                                                                                                                                                                                              |
-| `fireSpread`                 | 否                                  | 整數                                              | `0`                                                                                                | 火焰從它蔓延的容易程度                                                                                                                                                                                                                                                                                                                            |
-| `explosionResistanceDivisor` | 否                                  | 浮點數                                            | `1.0`                                                                                              | 用來除每個變體對爆炸的 `resistance`                                                                                                                                                                                                                                                                                                               |
-| `modelBlock`                 | 否                                  | 方塊名稱                                          | `minecraft:stone`                                                                                  | 當你的方塊沒有附帶材質也沒有自己的模型時，借用其模型的方塊                                                                                                                                                                                                                                                                                        |
-| `itemModel`                  | 否                                  | `state`、`item`                                   | `state`                                                                                            | `state` 跟隨方塊狀態，`item` 尋找自己的檔案 `models/item/<name>.json`                                                                                                                                                                                                                                                                             |
-| `tint`                       | 否                                  | `biome`、`none`，或十六進位顏色                   | 無                                                                                                 | 需要模型中的 `tintindex` 才會顯示                                                                                                                                                                                                                                                                                                                 |
-| `plantTypes`                 | 否                                  | [植物類型](#值清單)清單                           | 無                                                                                                 | 可以種在它上面的東西                                                                                                                                                                                                                                                                                                                              |
-| `needsOxygen`                | 否                                  | `true`, `false`                                   | `true`                                                                                             | 預設為 true；false 可讓此方塊在沒有氧氣的 Ad Astra 星球上繼續存活                                                                                                                                                                                                                                                                                 |
-| `behavesAs`                  | 否                                  | `till`、`path`、`bush`、`animals` 的清單          | 無                                                                                                 | 要沿用的原版行為                                                                                                                                                                                                                                                                                                                                  |
-| `blocksSpawns`               | 否                                  | 包含 `radius`、`mobs`、`entities` 的物件          | 無                                                                                                 | 阻止此方塊 `radius` 範圍內的自然生成怪物。參見 [生成與天氣屏蔽](#生成與天氣屏蔽)                                                                                                                                                                                                                                                                  |
-| `blocksWeather`              | 否                                  | 包含 `radius` 的物件                              | 無                                                                                                 | 此方塊 `radius` 範圍內的柱子中，雨和雪會停止落下。參見 [生成與天氣屏蔽](#生成與天氣屏蔽)                                                                                                                                                                                                                                                          |
-| `bounds`                     | 否                                  | 六個數字的清單，0 到 1                            | 完整方塊                                                                                           | 碰撞箱，寫成 `[x1, y1, z1, x2, y2, z2]`                                                                                                                                                                                                                                                                                                           |
-| `requires`                   | 否                                  | 模組 id 或資源包命名空間清單                      | 無                                                                                                 | 除非全部存在，否則跳過該檔案                                                                                                                                                                                                                                                                                                                      |
-| `particle`                   | 僅限 torch                          | `none`、`flame`、`colored`                        | `flame`                                                                                            | 火把上方的粒子                                                                                                                                                                                                                                                                                                                                    |
-| `particleColor`              | 僅限 torch                          | 十六進位顏色                                      | `FFFFFF`                                                                                           | 當 `particle` 為 `colored` 時使用                                                                                                                                                                                                                                                                                                                 |
-| `smoke`                      | 僅限 torch                          | 布林值                                            | `true`                                                                                             | 是否冒煙：`true` 會冒煙，`false` 則不會                                                                                                                                                                                                                                                                                                           |
-| `leafSapling`                | 僅限 leaves                         | 方塊名稱                                          | 無                                                                                                 | 它們掉落的樹苗                                                                                                                                                                                                                                                                                                                                    |
-| `leafSaplingChance`          | 僅限 leaves                         | 整數                                              | `5`                                                                                                | 樹葉被破壞時掉落樹苗的機率，範圍 0 到 100（百分比）。數值越高掉落越頻繁，每級幸運再加 2。                                                                                                                                                                                                                                                         |
-| `seed`                       | 僅限 crop                           | 物品名稱                                          | `minecraft:wheat_seeds`                                                                            | 種下它的物品，以及未成熟作物掉落的東西                                                                                                                                                                                                                                                                                                            |
-| `produce`                    | 僅限 crop                           | 物品名稱                                          | `minecraft:wheat`                                                                                  | 收成得到的東西                                                                                                                                                                                                                                                                                                                                    |
-| `maxAge`                     | 僅限 crop                           | 整數                                              | `7`                                                                                                | 有多少生長階段                                                                                                                                                                                                                                                                                                                                    |
-| `growth`                     | 僅限植物                            | 物件                                              | 無                                                                                                 | 見[生長](#生長)                                                                                                                                                                                                                                                                                                                                   |
-| `tall`                       | crop、flower                        | 物件                                              | 無                                                                                                 | 多格高。見[高大植物](#高大植物)                                                                                                                                                                                                                                                                                                                   |
-| `sapling`                    | 僅限 sapling                        | 物件                                              | 無                                                                                                 | 見[樹苗](#樹苗)                                                                                                                                                                                                                                                                                                                                   |
-| `portal`                     | 僅限 portal                         | 物件                                              | 無                                                                                                 | 見[傳送門與閘門](#傳送門與閘門)                                                                                                                                                                                                                                                                                                                   |
-| `container`                  | 僅限 container                      | 物件                                              | 無                                                                                                 | 見[容器](#容器)                                                                                                                                                                                                                                                                                                                                   |
-| `portway`                    | 僅限傳送通道                        | 物件                                              | 無                                                                                                 | 見[傳送通道](#傳送通道)                                                                                                                                                                                                                                                                                                                           |
-| `bell`                       | 僅限 bell                           | 物件                                              | 無                                                                                                 | 見[鐘](#鐘)                                                                                                                                                                                                                                                                                                                                       |
-| `tagged`                     | 否                                  | `true` 或 `false`                                 | `true`                                                                                             | 僅適用於 `log`：設為 `false` 時，該方塊不會進入 `minecraft:logs` 標籤，`pillar` 即是如此                                                                                                                                                                                                                                                          |
-| `weight`                     | 否                                  | 0 或更大的數字                                    | 無                                                                                                 | 方塊物品的攜帶重量，單位與重量檔案相同。優先於所有重量檔案項目。見[物品重量](#物品重量)                                                                                                                                                                                                                                                           |
+| 鍵                              | 必填                                | 值                                                | 預設                                                                                               | 作用                                                                                                                                                                                                                                                                                                                                              |
+| ------------------------------- | ----------------------------------- | ------------------------------------------------- | -------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `variants`                      | 是，除非 `compressable` 指定了 `of` | 變體名稱對應到變體的物件                          |                                                                                                    | 每個項目一個方塊。鍵是它的登錄名稱，並決定它的方塊狀態、模型、材質與語言鍵的名稱                                                                                                                                                                                                                                                                  |
+| `type`                          | 否                                  | 上列類型之一                                      | `basic`                                                                                            | 方塊採用哪種形態                                                                                                                                                                                                                                                                                                                                  |
+| `material`                      | 否                                  | [方塊材料](#值清單)之一                           | `rock`; `banner`: `wood`                                                                           | 方塊的行為與它在 1.12.2 上的材料相同：徒手破壞時會不會掉落東西、活塞如何對待它、熔岩會不會點燃它、流動的液體會不會沖走它，以及放置的方塊會不會取代它。`log` 一律是 `wood`，`leaves` 一律是 `leaves`，`vine` 是 `vine`，`torch` 或 `ladder` 是 `circuits`，`crop` 是 `plants`，而 `stairs` 與 `wall` 的行為與其 `modelBlock` 相同                  |
+| `soundType`                     | 否                                  | [音效類型](#值清單)之一                           | `stone`；`log` 為 `wood`，`leaves` 與 `crop` 為 `plant`，`stairs` 與 `wall` 則採用 `modelBlock` 的 | 腳步聲、破壞與放置的聲音                                                                                                                                                                                                                                                                                                                          |
+| `mapColor`                      | 否                                  | [地圖顏色](#值清單)之一                           | 取自材料                                                                                           | 它在地圖上的樣子                                                                                                                                                                                                                                                                                                                                  |
+| `harvestTool`                   | 否                                  | `pickaxe`、`axe`、`shovel`、`hoe`、`sword`        | `pickaxe`                                                                                          | 由哪種工具採集，會自動寫入遊戲的 `mineable` 標籤；`sword` 會寫進 `resourcedatapackloader:mineable/sword`，由資源包自己的 `sword` 工具挖掘。對掉落物而言，只有在需要工具的材料上才有影響。與 1.12.2 相同，鎬子也能全速挖掘 `rock`、`iron` 與 `anvil`，斧頭則能全速挖掘 `wood`、`plants` 與 `vine`。其他任何名稱，例如 `shears`，會被記入日誌並略過 |
+| `harvestToolLevel`              | 否                                  | 0 到 4                                            | `0`                                                                                                | 0 木、1 石、2 鐵、3 鑽石、4 獄髓，會自動寫入 `needs_*_tool` 標籤。`basic`、`ore`、`container`、`portal`、`fence`、`pane`、`log`、`falling`、`slab` 或 `wall` 方塊會忽略它，改採變體的 `harvestLevel`，與 1.12.2 相同                                                                                                                              |
+| `silkHarvest`                   | 否                                  | 布林值                                            | `true`                                                                                             | 絲綢之觸是否回傳方塊本身：`true` 回傳方塊，`false` 則掉落一般的掉落物                                                                                                                                                                                                                                                                             |
+| `opensWith`                     | 否                                  | 物品 id                                           | 無                                                                                                 | 讓方塊成為上鎖的箱子：破壞它會掉落方塊本身，而用指定物品右鍵會消耗一個、播放方塊的破壞音效、發放變體的 `drops` 清單並移除方塊。任何其他點擊會顯示語言檔案中的動作列文字 `block.<pack>.<block>.locked`                                                                                                                                             |
+| `openSound`                     | 否                                  | 音效名稱                                          | 破壞音效                                                                                           | 上鎖箱子開啟時播放的聲音，取代破壞音效。1.12.2 的名稱仍可讀取，見[音效名稱](#值清單)                                                                                                                                                                                                                                                              |
+| `expDrop`                       | 否                                  | 含 `min` 與 `max` 的物件                          | 無                                                                                                 | 玩家破壞方塊，或會收集經驗的資源包生物挖掉它時掉落的經驗值；活塞、水與爆炸不會掉落。只有在 `silkHarvest` 為 `true` 時，絲綢之觸才會拿走它                                                                                                                                                                                                         |
+| `creativeTab`                   | 否                                  | 分頁名稱                                          | 無                                                                                                 | 它出現在哪個分頁，見[創造模式分頁](#創造模式分頁)                                                                                                                                                                                                                                                                                                 |
+| `renderLayer`                   | 否                                  | `solid`、`cutout`、`cutout_mipped`、`translucent` | 依類型而定                                                                                         | 如何繪製。預設值：`pane` 以及 `leaves` 為 `cutout_mipped`，`sapling`、`flower`、`crop`、`cane`、`vine`、`ladder`、`torch`、`door`、`trapdoor`、`bell` 為 `cutout`，`portal` 為 `translucent`，其餘為 `solid`（`opaque` 為 false 時為 `cutout`）。自行提供的模型同樣適用；你設定的值優先                                                           |
+| `opaque`                        | 否                                  | 布林值                                            | `true`                                                                                             | 是否完全擋住視線與光線：`true` 擋住，`false` 讓光線與視線穿過。帶箱子模型的容器預設為 `false`；`sapling`、`flower`、`crop`、`cane`、`vine` 也預設為 `false`                                                                                                                                                                                       |
+| `fullCube`                      | 否                                  | 布林值                                            | 與 `opaque` 相同                                                                                   | 是否填滿它的整個空間：`true` 填滿，`false` 則不會                                                                                                                                                                                                                                                                                                 |
+| `lightOpacity`                  | 否                                  | 0 到 255                                          | 不透明時為 `255`，否則為 `0`                                                                       | 吸收多少光：15 以上會完全擋住，`0` 則讓陽光直接穿過。`slab` 沿用遊戲自己的值，而箱子模型的容器會讓光穿過                                                                                                                                                                                                                                          |
+| `slipperiness`                  | 否                                  | 浮點數                                            | `0.6`                                                                                              | 冰是 `0.98`                                                                                                                                                                                                                                                                                                                                       |
+| `flammability`                  | 否                                  | 整數                                              | `0`                                                                                                | 火焰燒毀它的容易程度                                                                                                                                                                                                                                                                                                                              |
+| `fireSpread`                    | 否                                  | 整數                                              | `0`                                                                                                | 火焰從它蔓延的容易程度                                                                                                                                                                                                                                                                                                                            |
+| `enchantPower`                  | 否                                  | 數字，0 到 15                                     | `0`                                                                                                | 此方塊站在附魔台周圍的環上時，會增加附魔台的力量，和書架一樣。書架為 `1`，附魔台總共最多讀取 15 點力量                                                                                                                                                                                                                                            |
+| `explosionResistanceDivisor`    | 否                                  | 浮點數                                            | `1.0`                                                                                              | 用來除每個變體對爆炸的 `resistance`                                                                                                                                                                                                                                                                                                               |
+| `modelBlock`                    | 否                                  | 方塊名稱                                          | `minecraft:stone`                                                                                  | 當你的方塊沒有附帶材質也沒有自己的模型時，借用其模型的方塊                                                                                                                                                                                                                                                                                        |
+| `itemModel`                     | 否                                  | `state`、`item`                                   | `state`                                                                                            | `state` 跟隨方塊狀態，`item` 尋找自己的檔案 `models/item/<name>.json`                                                                                                                                                                                                                                                                             |
+| `tint`                          | 否                                  | `biome`、`none`，或十六進位顏色                   | 無                                                                                                 | 需要模型中的 `tintindex` 才會顯示                                                                                                                                                                                                                                                                                                                 |
+| `plantTypes`                    | 否                                  | [植物類型](#值清單)清單                           | 無                                                                                                 | 可以種在它上面的東西                                                                                                                                                                                                                                                                                                                              |
+| `needsOxygen`                   | 否                                  | `true`, `false`                                   | `true`                                                                                             | 預設為 true；false 可讓此方塊在沒有氧氣的 Ad Astra 星球上繼續存活                                                                                                                                                                                                                                                                                 |
+| `behavesAs`                     | 否                                  | `till`、`path`、`bush`、`animals` 的清單          | 無                                                                                                 | 要沿用的原版行為                                                                                                                                                                                                                                                                                                                                  |
+| `blocksSpawns`                  | 否                                  | 包含 `radius`、`mobs`、`entities` 的物件          | 無                                                                                                 | 阻止此方塊 `radius` 範圍內的自然生成怪物。參見 [生成與天氣屏蔽](#生成與天氣屏蔽)                                                                                                                                                                                                                                                                  |
+| `blocksWeather`                 | 否                                  | 包含 `radius` 的物件                              | 無                                                                                                 | 此方塊 `radius` 範圍內的柱子中，雨和雪會停止落下。參見 [生成與天氣屏蔽](#生成與天氣屏蔽)                                                                                                                                                                                                                                                          |
+| `bounds`                        | 否                                  | 六個數字的清單，0 到 1                            | 完整方塊                                                                                           | 碰撞箱，寫成 `[x1, y1, z1, x2, y2, z2]`                                                                                                                                                                                                                                                                                                           |
+| `requires`                      | 否                                  | 模組 id 或資源包命名空間清單                      | 無                                                                                                 | 除非全部存在，否則跳過該檔案                                                                                                                                                                                                                                                                                                                      |
+| `particle`                      | 僅限 torch                          | `none`、`flame`、`colored`                        | `flame`                                                                                            | 火把上方的粒子                                                                                                                                                                                                                                                                                                                                    |
+| `particleColor`                 | 僅限 torch                          | 十六進位顏色                                      | `FFFFFF`                                                                                           | 當 `particle` 為 `colored` 時使用                                                                                                                                                                                                                                                                                                                 |
+| `smoke`                         | 僅限 torch                          | 布林值                                            | `true`                                                                                             | 是否冒煙：`true` 會冒煙，`false` 則不會                                                                                                                                                                                                                                                                                                           |
+| `leafSapling`                   | 僅限 leaves                         | 方塊名稱                                          | 無                                                                                                 | 它們掉落的樹苗                                                                                                                                                                                                                                                                                                                                    |
+| `leafSaplingChance`             | 僅限 leaves                         | 整數                                              | `5`                                                                                                | 樹葉被破壞時掉落樹苗的機率，範圍 0 到 100（百分比）。數值越高掉落越頻繁，每級幸運再加 2。                                                                                                                                                                                                                                                         |
+| `seed`                          | 僅限 crop                           | 物品名稱                                          | `minecraft:wheat_seeds`                                                                            | 種下它的物品，以及未成熟作物掉落的東西                                                                                                                                                                                                                                                                                                            |
+| `produce`                       | 僅限 crop                           | 物品名稱                                          | `minecraft:wheat`                                                                                  | 收成得到的東西                                                                                                                                                                                                                                                                                                                                    |
+| `maxAge`                        | 僅限 crop                           | 整數                                              | `7`                                                                                                | 有多少生長階段                                                                                                                                                                                                                                                                                                                                    |
+| `growth`                        | 僅限植物                            | 物件                                              | 無                                                                                                 | 見[生長](#生長)                                                                                                                                                                                                                                                                                                                                   |
+| `tall`                          | crop、flower                        | 物件                                              | 無                                                                                                 | 多格高。見[高大植物](#高大植物)                                                                                                                                                                                                                                                                                                                   |
+| `sapling`                       | 僅限 sapling                        | 物件                                              | 無                                                                                                 | 見[樹苗](#樹苗)                                                                                                                                                                                                                                                                                                                                   |
+| `portal`                        | 僅限 portal                         | 物件                                              | 無                                                                                                 | 見[傳送門與閘門](#傳送門與閘門)                                                                                                                                                                                                                                                                                                                   |
+| `container`                     | 僅限 container                      | 物件                                              | 無                                                                                                 | 見[容器](#容器)                                                                                                                                                                                                                                                                                                                                   |
+| `portway`                       | 僅限傳送通道                        | 物件                                              | 無                                                                                                 | 見[傳送通道](#傳送通道)                                                                                                                                                                                                                                                                                                                           |
+| `bell`                          | 僅限 bell                           | 物件                                              | 無                                                                                                 | 見[鐘](#鐘)                                                                                                                                                                                                                                                                                                                                       |
+| `tagged`                        | 否                                  | `true` 或 `false`                                 | `true`                                                                                             | 僅適用於 `log`：設為 `false` 時，該方塊不會進入 `minecraft:logs` 標籤，`pillar` 即是如此                                                                                                                                                                                                                                                          |
+| `weight`                        | 否                                  | 0 或更大的數字                                    | 無                                                                                                 | 方塊物品的攜帶重量，單位與重量檔案相同。優先於所有重量檔案項目。見[物品重量](#物品重量)                                                                                                                                                                                                                                                           |
+| `contactDamage`                 | 否                                  | 物件                                              | 無                                                                                                 | 會傷害站在此方塊上的生物，和原版岩漿一樣：每隔 `every` 刻（`20`，至少為 1）造成 `amount` 點（`1.0`，0 以上）的 `damageType`（`hot_floor`）傷害。流體則改用其 `creatures` 鍵                                                                                                                                                                       |
+| `contactDamage.skipsFireImmune` | 否                                  | 布林值                                            | `true`                                                                                             | `true` 讓免疫火焰的生物免受傷害。`false` 則連它也會受傷                                                                                                                                                                                                                                                                                           |
+| `contactDamage.sneakSafe`       | 否                                  | 布林值                                            | `false`                                                                                            | `true` 讓潛行中的玩家免受傷害。`false` 則連他們也會受傷                                                                                                                                                                                                                                                                                           |
 
 ### 壓縮層
 
@@ -941,17 +946,18 @@ thatmod.jar
 
 *方塊*
 
-| 鍵             | 必填        | 值                                   | 預設     | 作用                                                                                                                                                           |
-| -------------- | ----------- | ------------------------------------ | -------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `hardness`     | 否          | 浮點數                               | `1.0`    | 破壞它要多久。黑曜石是 `50`，`-1` 為無法破壞                                                                                                                   |
-| `resistance`   | 否          | 浮點數                               | `5.0`    | 以 1.12.2 的讀法計算的爆炸抗性：方塊只保留該數值的五分之三，所以 `10` 會得到石頭的 `6`                                                                         |
-| `light`        | 否          | 0 到 15                              | `0`      | 發出的光                                                                                                                                                       |
-| `harvestLevel` | 否          | 0 到 4                               | `0`      | `basic`、`ore`、`container`、`portal`、`fence`、`pane`、`log`、`falling`、`slab` 或 `wall` 方塊的工具等級，取代檔案的 `harvestToolLevel`。其他類型則依檔案的值 |
-| `rarity`       | 否          | `common`、`uncommon`、`rare`、`epic` | `common` | 提示文字中的名稱顏色                                                                                                                                           |
-| `maxSize`      | 否          | 1 到 64                              | `64`     | 堆疊數量                                                                                                                                                       |
-| `tags`         | 否          | 標籤 id 清單                         | 無       | 此變體會被寫入的方塊與物品標籤，例如 1.20.1 上的 `forge:ores/ruby` 或 1.21.1 上的 `c:ores/ruby`。標籤檔案會自動產生                                            |
-| `drops`        | 否          | 掉落物清單                           | 掉落自身 | 破壞它會得到什麼                                                                                                                                               |
-| `portal`       | 僅限 portal | 物件                                 | 檔案的   | 此變體自己的傳送門，取代檔案的，寫法如[傳送門與閘門](#傳送門與閘門)。檔案仍需要有自己的一個                                                                    |
+| 鍵              | 必填        | 值                                   | 預設     | 作用                                                                                                                                                           |
+| --------------- | ----------- | ------------------------------------ | -------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `hardness`      | 否          | 浮點數                               | `1.0`    | 破壞它要多久。黑曜石是 `50`，`-1` 為無法破壞                                                                                                                   |
+| `resistance`    | 否          | 浮點數                               | `5.0`    | 以 1.12.2 的讀法計算的爆炸抗性：方塊只保留該數值的五分之三，所以 `10` 會得到石頭的 `6`                                                                         |
+| `light`         | 否          | 0 到 15                              | `0`      | 發出的光                                                                                                                                                       |
+| `harvestLevel`  | 否          | 0 到 4                               | `0`      | `basic`、`ore`、`container`、`portal`、`fence`、`pane`、`log`、`falling`、`slab` 或 `wall` 方塊的工具等級，取代檔案的 `harvestToolLevel`。其他類型則依檔案的值 |
+| `rarity`        | 否          | `common`、`uncommon`、`rare`、`epic` | `common` | 提示文字中的名稱顏色                                                                                                                                           |
+| `maxSize`       | 否          | 1 到 64                              | `64`     | 堆疊數量                                                                                                                                                       |
+| `tags`          | 否          | 標籤 id 清單                         | 無       | 此變體會被寫入的方塊與物品標籤，例如 1.20.1 上的 `forge:ores/ruby` 或 1.21.1 上的 `c:ores/ruby`。標籤檔案會自動產生                                            |
+| `drops`         | 否          | 掉落物清單                           | 掉落自身 | 破壞它會得到什麼                                                                                                                                               |
+| `contactDamage` | 否          | 物件                                 | 檔案的   | 取代此變體的檔案 `contactDamage`；`{ "amount": 0 }` 會將它關閉                                                                                                 |
+| `portal`        | 僅限 portal | 物件                                 | 檔案的   | 此變體自己的傳送門，取代檔案的，寫法如[傳送門與閘門](#傳送門與閘門)。檔案仍需要有自己的一個                                                                    |
 
 **名稱是永久的。** 變體的鍵會寫進每個包含它的存檔。之後重新命名會讓已放置的方塊變成空氣，除非用[登錄表重新命名](#登錄表重新命名)把舊名稱對應到新名稱。一個檔案可以放任意多個變體；每個都是獨立的方塊，1.12.2 資源包的 `meta` 鍵會被忽略，並在日誌中留下註記。
 
@@ -1014,20 +1020,21 @@ thatmod.jar
 }
 ```
 
-| 鍵                | 必填 | 值             | 預設           | 作用                                                                                                                                                                                              |
-| ----------------- | ---- | -------------- | -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `stages`          | 否   | 整數           | `16`           | 完成之前的生長階段數。藤蔓會在這麼多次隨機刻中嘗試生長一次                                                                                                                                        |
-| `spread`          | 否   | 整數           | `0`            | 僅限藤蔓。`0` 或 `1` 會關閉向側面蔓延。大於它時，只有當側向兩格、上下各一格範圍內（含它自己）同種藤蔓的數量少於此值時，藤蔓才會向側面蔓延一格，所以數值越大，長得越密。它最遠只會延伸到下一個方塊 |
-| `maxHeight`       | 否   | 整數           | `3`            | 甘蔗與藤蔓。柱子長多高，或藤蔓往下垂多遠；`1` 的藤蔓既不生長也不蔓延                                                                                                                              |
-| `soil`            | 否   | 方塊名稱清單   | 該類型的一般值 | 它所立足的方塊                                                                                                                                                                                    |
-| `drop`            | 否   | 物品名稱       | 無             | 甘蔗與藤蔓。破壞時掉落的東西；花會掉落自身                                                                                                                                                        |
-| `dropCount`       | 否   | 整數           | `1`            | 甘蔗與藤蔓。數量                                                                                                                                                                                  |
-| `needsSky`        | 否   | 布林值         | `false`        | `true`：只在看得見天空處生長。`false`：不需要天空                                                                                                                                                 |
-| `needsWater`      | 否   | 布林值         | `false`        | `true`：只在水附近生長。`false`：不需要水                                                                                                                                                         |
-| `waterRange`      | 否   | 整數           | `1`            | 那些水可以離多遠                                                                                                                                                                                  |
-| `damage`          | 否   | 布林值         | `false`        | `true`：傷害碰到它的東西。`false`：不造成傷害                                                                                                                                                     |
-| `damageAmount`    | 否   | 浮點數，半顆心 | `1.0`          | 造成多少傷害                                                                                                                                                                                      |
-| `breaksNeighbors` | 否   | 布林值         | `false`        | `true`：會破壞放在它旁邊的方塊，就像仙人掌。`false`：不會                                                                                                                                         |
+| 鍵                | 必填 | 值                                | 預設           | 作用                                                                                                                                                                                              |
+| ----------------- | ---- | --------------------------------- | -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `produceCount`    | 否   | 整數，或 `{ "min": 0, "max": 2 }` | `1`            | 僅限作物。完全長成的作物每次收穫時擲骰決定掉落幾個作物物品。`min` 為 0 時可能什麼都不掉落。種子不變。搭配 `tall` 與 `produceFrom: all` 時，每個成熟的部分都會再擲骰一次                           |
+| `stages`          | 否   | 整數                              | `16`           | 完成之前的生長階段數。藤蔓會在這麼多次隨機刻中嘗試生長一次                                                                                                                                        |
+| `spread`          | 否   | 整數                              | `0`            | 僅限藤蔓。`0` 或 `1` 會關閉向側面蔓延。大於它時，只有當側向兩格、上下各一格範圍內（含它自己）同種藤蔓的數量少於此值時，藤蔓才會向側面蔓延一格，所以數值越大，長得越密。它最遠只會延伸到下一個方塊 |
+| `maxHeight`       | 否   | 整數                              | `3`            | 甘蔗與藤蔓。柱子長多高，或藤蔓往下垂多遠；`1` 的藤蔓既不生長也不蔓延                                                                                                                              |
+| `soil`            | 否   | 方塊名稱清單                      | 該類型的一般值 | 它所立足的方塊                                                                                                                                                                                    |
+| `drop`            | 否   | 物品名稱                          | 無             | 甘蔗與藤蔓。破壞時掉落的東西；花會掉落自身                                                                                                                                                        |
+| `dropCount`       | 否   | 整數                              | `1`            | 甘蔗與藤蔓。數量                                                                                                                                                                                  |
+| `needsSky`        | 否   | 布林值                            | `false`        | `true`：只在看得見天空處生長。`false`：不需要天空                                                                                                                                                 |
+| `needsWater`      | 否   | 布林值                            | `false`        | `true`：只在水附近生長。`false`：不需要水                                                                                                                                                         |
+| `waterRange`      | 否   | 整數                              | `1`            | 那些水可以離多遠                                                                                                                                                                                  |
+| `damage`          | 否   | 布林值                            | `false`        | `true`：傷害碰到它的東西。`false`：不造成傷害                                                                                                                                                     |
+| `damageAmount`    | 否   | 浮點數，半顆心                    | `1.0`          | 造成多少傷害                                                                                                                                                                                      |
+| `breaksNeighbors` | 否   | 布林值                            | `false`        | `true`：會破壞放在它旁邊的方塊，就像仙人掌。`false`：不會                                                                                                                                         |
 
 ### 高大植物
 
@@ -1267,12 +1274,20 @@ thatmod.jar
 | `columns`         | 整數         | `9`     | 一列有幾個格子，1 到 12                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
 | `lootTable`       | 文字         | 空      | 第一次有任何東西接觸其內容時（玩家開啟、漏斗、比較器或破壞它）擲入方塊的戰利品表，就像地城箱子被填入一樣。玩家放置的容器永遠不會抽取。空值則讓它一開始是空的                                                                                                                                                                                                                                                                                                                                                                   |
 | `chestModel`      | 布林值或文字 | `false` | `true` 繪製成帶可開啟蓋子的箱子，使用原版箱子圖樣；像 `mypack:entity/chest/strongbox` 這樣的材質名稱則改用你自己的箱子圖樣表，放置的方塊與物品皆然。`false` 則以你自己的材質繪製一般方塊。箱子模型的方塊也會把 `opaque` 預設為 `false`，就像原版箱子，所以光不會在方塊處被切斷，箱子也不會被畫得很暗                                                                                                                                                                                                                           |
+| `shulkerModel`    | 布林值或文字 | `false` | `true` 會將它繪製成界伏盒，蓋子隨開啟而升起並轉動，開關音效與紫色的原版圖樣都與原版界伏盒相同；像 `minecraft:entity/shulker/shulker_red` 這樣的材質名稱，或是依原版排列的你自己的圖樣表，則改用該材質繪製，適用於放置的方塊與物品。界伏盒會面向放置時所貼的那一面，和原版界伏盒一樣，因此可以立在地上、從天花板垂下，或貼著牆側躺。與 `chestModel` 相同，它把 `opaque` 預設為 `false`。兩者同時設定時會繪製成箱子並忽略 `shulkerModel`，同時留下一行錯誤說明。`false` 則依 `chestModel` 的設定繪製                             |
 | `guiTexture`      | 文字         | 空      | 畫面使用你自己的背景圖片。空值則以原版箱子畫面拼出符合列數與欄數所需大小的畫面                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
 | `guiWidth`        | 整數         | 無      | 畫面寬度，從該圖片的左上角起算，圖片視為 256 乘 256 的圖樣表，使用 `guiTexture` 時必填                                                                                                                                                                                                                                                                                                                                                                                                                                         |
 | `guiHeight`       | 整數         | 無      | 畫面高度，使用 `guiTexture` 時必填                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
 | `keepContents`    | 布林值       | `false` | `true`：破壞方塊時，它會以單一物品掉落，並保留裡面的所有內容，就像界伏盒一樣；放置該物品後，內容會原封不動放回。不論用什麼工具破壞，或是被爆炸摧毀，掉落的都是方塊本身而不是 `drops` 清單，鐵砧取的名字也會保留，且無法堆疊；創造模式玩家破壞空的方塊時不會掉落任何東西。物品的提示框會顯示裡面裝有幾組物品。它不能放進其他由包定義的容器或隨身攜帶的容器，漏斗也無法把它送進帶有 `keepContents` 的方塊，因此不會形成巢狀；原本已在裡面的容器物品會在方塊被破壞時掉出來。僅適用於方塊；`false`：內容物照舊散落一地             |
 | `ender`           | 布林值       | `false` | `true`：打開玩家專屬的儲存空間，代替容器本身的欄位，就像終界箱一樣。`false`：容器使用自己的欄位。所有設定了 `ender` 的容器（方塊或物品，拿在手上或裝備在 Curios 欄位中）都打開同一個儲存空間，而每位玩家放入的東西只屬於他自己。儲存空間隨世界保存，每位玩家在所有維度共用一個，死亡後保留，最多 108 格；容器顯示其中前 `rows` × `columns` 格，所以較小的容器會把其餘的藏起來而不會遺失。該容器上的 `lootTable` 與 `keepContents` 會被忽略，並留下一行錯誤說明。漏斗或管道無法向其中放入物品，除非 `enderAutomation` 為 `true` |
 | `enderAutomation` | 布林值       | `false` | `true`：僅適用於設定了 `ender` 的方塊。漏斗、管道和比較器會作用於放置該方塊的玩家的儲存空間，無論該玩家是否在線：它們向前 `rows` × `columns` 格中放入物品、取出物品，並讀取儲存空間的裝滿程度。打開方塊的人仍然看到自己的儲存空間。由非玩家放置的方塊，或在舊版本中於此選項為 `true` 之前放置的方塊，沒有擁有者，在被破壞並重新放置之前，對自動化保持關閉。未設定 `ender` 時會被忽略，並留下一行錯誤說明。`false`：漏斗或管道無法向其中放入物品                                                                                |
+| `contentsLine`    | 布林值       | `false` | 僅適用於物品：`true` 會在物品上加一行提示框文字 `Holds 3 stacks`，計算它裝了幾組，和已設定 `keepContents` 的方塊做法相同。`false` 則不在物品上顯示這行                                                                                                                                                                                                                                                                                                                                                                         |
+| `blacklist`       | 文字清單     | 無      | 無法放入的物品，寫成物品 id 或 `#` 物品標籤。點擊、Shift 點擊與漏斗都會拒絕它們。會保留內容的容器物品與界伏盒式的盒子，本來就一律被拒絕                                                                                                                                                                                                                                                                                                                                                                                        |
+| `wornOut`         | 文字         | `keep`  | 攜帶的容器在 `uses` 用完時的行為：`keep` 會保留下來並拒絕開啟，`break` 則在最後一次開啟時用完消失。終界儲存空間的內容永遠不會遺失                                                                                                                                                                                                                                                                                                                                                                                              |
+| `washesTo`        | 文字         | 空      | 用此物品右鍵一個盛有水的煉藥鍋，它會變成這裡所寫的物品 `modid:item`，並保留內容物、名稱以及其他存在上面的所有資料。煉藥鍋的水會少一格，和皮革盔甲的做法相同，創造模式也一樣。兩個物品都需要相同的 `rows`、`columns` 與 `ender`，否則會留下一行錯誤說明且不清洗。潛行時會略過。空值：煉藥鍋沒有任何作用                                                                                                                                                                                                                         |
+| `placesAs`        | 文字         | 空      | 潛行並用此物品右鍵一個方塊，它會被放下成這裡所寫的容器方塊 `modid:block`，裡面的內容與名稱一併保留，此物品則被用掉。該方塊需要 `keepContents`（或 `ender`，此時物品也需要 `ender`）以及相同的 `rows` 與 `columns`，否則會留下一行錯誤說明且不放置此物品。破壞該方塊時，會以此物品連同內容物掉落，取代方塊本身的物品。不潛行時，物品照常開啟。空值：此物品無法放置                                                                                                                                                              |
+| `rename`          | 布林值       | `false` | `true`：物品的畫面標題列會多一個小的 `Aa` 按鈕。點擊會開啟文字畫面，按完成即為物品命名（最多 35 個字元，與鐵砧相同），並以新名稱在標題中重新開啟畫面；空名稱則會清除。手持、裝備在 Curios 欄位中或放在 `ender` 中的物品都適用。客戶端需安裝此模組，否則看不到按鈕。`false`：沒有按鈕                                                                                                                                                                                                                                           |
+| `wornModel`       | 布林值       | `false` | `true`，並設定 `curioSlot` 時：物品裝備在 Curios 欄位中，會以自己的物品模型畫在穿戴者的背上，每位玩家都看得到，包括第三人稱視角中的自己。每位穿戴者只會畫出穿戴的第一件此類物品，穿戴者隱形時則什麼都不畫。客戶端需安裝此模組，否則背上什麼都看不到，其他地方也不會改變。`false`：什麼都不畫                                                                                                                                                                                                                                   |
 | `curioSlot`       | 文字         | 空      | 僅限物品：可以配戴它的 Curios 欄位，`back`、`belt`、`body`、`charm`、`head`、`necklace`、`ring`，或其他模組加入的任何欄位。背包通常用 `back`。未安裝 Curios 時會被忽略，而物品的其他一切仍可運作。1.12.2 的鍵 `bauble` 會被當作這個鍵讀取，並採用 Baubles 的名稱：`amulet` 變成 `necklace`，`ring` 給兩個戒指欄位，`belt`、`head`、`body` 與 `charm` 保持原名，而 `trinket` 適用於上述每個欄位。任何其他名稱都會讓物品無法配戴，並留下一行錯誤                                                                                 |
 
 **九列乘十二欄是上限**，這是畫面所能容納的最大值。要求更多的資源包會被削減到這個上限，並留下一行錯誤說明。關於最高的一種有一點要注意：九列的畫面高 276 像素，而 1080 的顯示器在 GUI 縮放 `auto` 下只給 270，所以頂部與底部各會被裁掉三像素；縮放 3 就能完整顯示。
@@ -1345,6 +1360,8 @@ thatmod.jar
 | `paths`        | 物件清單 | 無       | 此物品可以進行的變更，每項由一個 `fromBlock` 與一個 `toBlock` 組成。使用第一個 `fromBlock` 相符的項目                               |
 | `fromBlock`    | 文字     | 無       | 物品作用的容器方塊                                                                                                                  |
 | `toBlock`      | 文字     | 無       | 變成的容器方塊。槽位數不能少於原容器                                                                                                |
+| `fromItem`     | 文字     | 無       | 此路徑作用的攜帶容器物品，寫成物品 id，例如 `mypack:backpack`。與 `toItem` 併用，取代 `fromBlock` 與 `toBlock`                      |
+| `toItem`       | 文字     | 無       | 它變成的容器物品，寫法相同。槽位數至少要與原容器相同                                                                                |
 | `consume`      | 布林值   | `true`   | `true`：每次升級消耗一個物品，`false`：不消耗。創造模式的玩家不會消耗                                                               |
 | `unopenedLoot` | 文字     | `refuse` | 如何處理戰利品尚未擲出的容器。`refuse` 會請玩家先開啟它；`carry` 會把等待中的戰利品表一併移過去，於是在較大的容器第一次被開啟時擲出 |
 
@@ -2024,8 +2041,23 @@ PNG 永遠優先。如果 `panel.png` 與 `panel.png.json` 同時存在，就會
 | `potion_bottle` | 容納你的藥水類型，並在創造模式分頁中顯示                                              |
 | `portway`       | 前往傳送通道：開啟列出所有站點的選單，或帶你前往已綁定的那個。見[傳送通道](#傳送通道) |
 | `container`     | 小袋：手持或配戴的物品欄，見[容器](#容器)                                             |
+| `bow`           | 具有自己的耐久度、修復物品、箭傷害、箭速、拉弓時間與散布的弓。其鍵值見下方            |
 
 `potion_bottle` 以 `potionTypes` 列出它能存放的內容，這是藥水類型名稱的陣列，例如 `["mypack:ruby_tonic"]`。清單為空的會什麼都不登錄，日誌會說明。
+
+```json
+{
+  "type": "potion_bottle",
+  "potionTypes": ["mypack:ruby_tonic"],
+  "splash": "mypack:splash_bottle",
+  "lingering": "mypack:lingering_bottle"
+}
+```
+
+| 鍵          | 作用                                                                                                      |
+| ----------- | --------------------------------------------------------------------------------------------------------- |
+| `splash`    | 物品名稱，例如另一個 `potion_bottle` 或 `minecraft:splash_potion`。釀造台中的火藥會把此瓶變成它。預設為無 |
+| `lingering` | 龍息會把 `splash` 形式變成的物品名稱，因此需要 `splash`。預設為無                                         |
 
 帶有 `locates` 的一般物品就是定位指南針。右鍵會尋找該名稱最近的地點並讓物品指向那裡，持有者會得知指針停在了哪裡。名稱可以是像 `Village` 這樣的原版結構、像 `minecraft:river` 這樣的生物群系 ID，或用 `locateAs` 註冊的名稱。該物品的堆疊上限為 1，`cooldown` 決定它在多長時間內拒絕再次搜尋。
 
@@ -2065,49 +2097,77 @@ PNG 永遠優先。如果 `panel.png` 與 `panel.png.json` 同時存在，就會
 
 帶有 `sleepingBag` 的一般物品就是睡袋。夜裡對實心方塊的頂面按右鍵，持有者會躺在上方的方塊上。使用條件與床相同：必須是夜晚、所在維度允許睡覺，且八格內沒有敵對生物。所有玩家都入睡時會跳過夜晚，與床一樣。醒來不會改變重生點，睡袋也會留在物品欄中。`cooldown` 可避免它被連續使用。
 
+### 音樂唱片
+
+*物品*
+
+```json
+{
+  "type": "record",
+  "jukebox": { "sound": "mypack:song", "ticks": 2400, "comparator": 5 }
+}
+```
+
+| 鍵                   | 型別           | 預設 | 作用                                                                        |
+| -------------------- | -------------- | ---- | --------------------------------------------------------------------------- |
+| `jukebox`            | 物件           | 無   | `record` 物品必填。沒有它，或沒有 `jukebox.sound`，此物品就不會登錄任何東西 |
+| `jukebox.sound`      | 聲音名稱       | 無   | 點唱機播放的歌曲                                                            |
+| `jukebox.ticks`      | 整數，1 以上   | 無   | 歌曲長度（以刻計）。省略時，歌曲不會自行結束                                |
+| `jukebox.comparator` | 整數，-1 到 15 | `-1` | 唱片播放時點唱機輸出的紅石訊號強度。`-1` 輸出強度 1                         |
+
 ### 物品檔案鍵
 
 *物品*
 
-| 鍵               | 必填          | 值                                  | 預設                 | 作用                                                                                                                                                                                                                                                                                   |
-| ---------------- | ------------- | ----------------------------------- | -------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `variants`       | 是            | 變體名稱對應到變體的物件            |                      | 每個項目一個物品。鍵是它的登錄名稱，並決定其模型、材質與語言鍵的名稱                                                                                                                                                                                                                   |
-| `type`           | 否            | 上列類型之一                        | `basic`              | 物品採用哪種類型                                                                                                                                                                                                                                                                       |
-| `creativeTab`    | 否            | 分頁名稱                            | 無                   | 它出現在哪個分頁，見[創造模式分頁](#創造模式分頁)                                                                                                                                                                                                                                      |
-| `material`       | 工具、盔甲    | 材料名稱                            | 無                   | 由你的哪個材料製成                                                                                                                                                                                                                                                                     |
-| `toolClass`      | 工具          | `pickaxe`、`axe`、`shovel`、`sword` | 無                   | 是哪種工具。`sword` 是 1.12.2 的工具，而不是原版的劍：它造成 3 加上材料 `damage` 的傷害，能挖掘 `harvestTool` 為 `sword` 的方塊，接受挖掘類附魔，既不橫掃也不砍蜘蛛網                                                                                                                  |
-| `slot`           | 盔甲          | `head`、`chest`、`legs`、`feet`     | 無                   | 穿戴的位置。`helmet`、`chestplate`、`leggings` 與 `boots` 也可用                                                                                                                                                                                                                       |
-| `eat`            | 食物          | 布林值                              | `false`              | `true`：使用食用動畫。`false`：沒有食用動畫                                                                                                                                                                                                                                            |
-| `alwaysEdible`   | 食物          | 布林值                              | `false`              | `true`：飢餓值已滿時也能食用。`false`：只有飢餓時才能食用，與原版相同                                                                                                                                                                                                                  |
-| `useDuration`    | drink, potion | 整數，刻                            | `32`                 | 用於 `drink` 和 `potion`：飲用所需的時間，單位為刻（20 刻 = 1 秒）。其他類型會忽略它                                                                                                                                                                                                   |
-| `attackReach`    | 否            | 浮點數，格                          | `3.0`                | 用主手物品攻擊時能打到的距離。對生物按右鍵時同樣適用。請參閱[武器](#武器)                                                                                                                                                                                                              |
-| `sweep`          | 否            | 物件                                | 無                   | 同時傷害滿力度一擊周圍的其他生物。請參閱[武器](#武器)                                                                                                                                                                                                                                  |
-| `combo`          | 否            | 物件                                | 無                   | 間隔不超過 `window` 刻的連續攻擊依序走過 `steps`。請參閱[武器](#武器)                                                                                                                                                                                                                  |
-| `fireSeconds`    | 否            | 整數，秒，0 或更大                  | `0`                  | 擊中時使生物燃燒這麼多秒。請參閱[武器](#武器)                                                                                                                                                                                                                                          |
-| `finisher`       | 否            | 物件                                | 無                   | 在遊戲自身的攻擊之後，對所列生物再補一擊。請參閱[武器](#武器)                                                                                                                                                                                                                          |
-| `attackSpeed`    | 否            | 浮點數                              | 依工具類別而定       | 對 `tool` 而言是攻擊速度屬性，劍的寫法是 `-2.4`                                                                                                                                                                                                                                        |
-| `cooldown`       | 否            | 整數，刻                            | `0`                  | 對 `food`、`drink` 與 `potion` 而言，物品被消耗後拒絕再次使用的時間；對會 `rolls` 的物品而言，則是兩次擲骰之間的間隔                                                                                                                                                                   |
-| `container`      | 飲品          | 物品名稱                            | 無                   | 留下的東西，例如瓶子。在 `container` 物品上，這個鍵改為小袋自己的設定，見[容器](#容器)                                                                                                                                                                                                 |
-| `crop`           | 種子          | 方塊名稱                            | 無                   | 它種下的作物                                                                                                                                                                                                                                                                           |
-| `soil`           | 種子          | 方塊名稱                            | `minecraft:farmland` | 可以種在什麼上面                                                                                                                                                                                                                                                                       |
-| `rolls`          | 否            | `coin`、`d6`、`2d6+1`、骰子或牌組   | 無                   | 對一般物品而言，右鍵會像 `/rdplserver game` 那樣擲它，並告知資源包的預設對象。見[骰子與牌組](#骰子與牌組)                                                                                                                                                                              |
-| `rollStore`      | 否            | 目標名稱                            | 無                   | 用於帶 `rolls` 的物品：每次使用時，把擲骰總和作為持有者的分數記入這個計分板目標。目標不存在時，擲骰會被拒絕並在聊天中提示一行                                                                                                                                                          |
-| `curioSlot`      | 否            | Curios 欄位名稱                     | 無                   | 物品可配戴的 Curios 欄位，適用於任何類型的物品。未安裝 Curios 時會被忽略                                                                                                                                                                                                               |
-| `wornEffects`    | 否            | 效果清單                            | 無                   | 物品位於其 Curios 欄位期間持續作用於配戴者的藥水效果，寫作 `potion`、`amplifier`、`ambient` 與 `showParticles`                                                                                                                                                                         |
-| `wornAttributes` | 否            | 屬性修改清單                        | 無                   | 物品位於其 Curios 欄位期間持續作用於配戴者的屬性修改，寫作 `attribute`、`amount` 與 `operation`                                                                                                                                                                                        |
-| `locates`        | 否            | `Village`, `minecraft:river`        | 無                   | 對一般物品而言，右鍵會尋找該名稱最近的地點，並像指南針一樣讓物品指向那裡。名稱可以是原版結構或生物群系，也可以是用 `locateAs` 註冊的名稱。該物品的堆疊上限為 1。請參閱上方的定位指南針段落                                                                                             |
-| `locatesEye`     | 否            | 布林值                              | `false`              | `true`：對帶有 `locates` 的物品而言，右鍵找到地點時，還會從持有者身上朝該處投出一個終界之眼，其飛行方式與原版終界之眼相同。`false`：不投出                                                                                                                                             |
-| `locatesSound`   | 否            | 聲音事件 ID                         | 無                   | 對帶 `locates` 的物品而言，每次右鍵時播放給持有者的聲音，例如 `minecraft:entity.ender_eye.launch`                                                                                                                                                                                      |
-| `locatesRange`   | 否            | 整數，單位為方塊                    | `0`                  | 對帶 `locates` 的物品而言，地點可以距離多遠，從持有者處水平量測。超出此距離的地點視為未找到。`0` 表示不設限制                                                                                                                                                                          |
-| `passesTurn`     | 否            | 布林值                              | `false`              | `true`：對一般物品而言，右鍵會像 `/rdplserver game pass` 那樣讓持有者跳過回合。`false`：不會。見[輪流行動](#輪流行動)                                                                                                                                                                  |
-| `portway`        | portway       | 物件                                | 無                   | 傳送物品的設定：與行程相關的 [傳送通道鍵](#傳送通道)，加上 `consume` 與 `bind`，見[傳送物品](#傳送物品)                                                                                                                                                                                |
-| `sleepingBag`    | 否            | 布林值                              | `false`              | `true`：對一般物品而言，右鍵方塊頂面會讓持有者躺下睡覺，並像床一樣跳過夜晚。不會改變重生點，也不會被消耗。僅在允許睡覺的地方有效。若同時有 `locates`、`rolls` 或 `passesTurn` 則忽略。`false`：不會讓持有者躺下                                                                        |
-| `firework`       | 否            | 物件                                | 無                   | 對任何類型的物品，右鍵會發射或引爆煙火。見[煙火](#煙火)                                                                                                                                                                                                                                |
-| `requires`       | 否            | 模組 id 或資源包命名空間清單        | 無                   | 除非全部存在，否則跳過該檔案                                                                                                                                                                                                                                                           |
-| `runs`           | 否            | 函數 ID                             | 無                   | 右鍵（在空中或方塊上皆可）時，以持有者的身分並在其位置、於伺服器上執行此函數，排在 `rolls`、`locates`、`passesTurn` 或 `sleepingBag` 的固定用途（若物品有）之後；之後物品的 `cooldown` 會放入原版的冷卻掃描。適用於 `basic` 物品。沒有任何整合包提供的函數會記入日誌，且不執行任何內容 |
-| `script`         | 否            | 文字                                | 無                   | 右鍵時執行的腳本，見[腳本](#腳本)。可與 `runs` 同時設定。結果為 `"cancel"` 的腳本會略過物品的冷卻                                                                                                                                                                                      |
-| `scriptFile`     | 否            | 路徑                                | 無                   | 同上，但為 `scripts/` 下以 `.js` 結尾的路徑，見[腳本](#腳本)                                                                                                                                                                                                                           |
-| `weight`         | 否            | 0 或更大的數字                      | 無                   | 該物品（若為方塊則為其物品）的攜帶重量，單位與重量檔案相同。優先於所有重量檔案項目。見[物品重量](#物品重量)                                                                                                                                                                            |
+| 鍵                    | 必填          | 值                                  | 預設                 | 作用                                                                                                                                                                                                                                                                                   |
+| --------------------- | ------------- | ----------------------------------- | -------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `variants`            | 是            | 變體名稱對應到變體的物件            |                      | 每個項目一個物品。鍵是它的登錄名稱，並決定其模型、材質與語言鍵的名稱                                                                                                                                                                                                                   |
+| `type`                | 否            | 上列類型之一                        | `basic`              | 物品採用哪種類型                                                                                                                                                                                                                                                                       |
+| `creativeTab`         | 否            | 分頁名稱                            | 無                   | 它出現在哪個分頁，見[創造模式分頁](#創造模式分頁)                                                                                                                                                                                                                                      |
+| `material`            | 工具、盔甲    | 材料名稱                            | 無                   | 由你的哪個材料製成                                                                                                                                                                                                                                                                     |
+| `toolClass`           | 工具          | `pickaxe`、`axe`、`shovel`、`sword` | 無                   | 是哪種工具。`sword` 是 1.12.2 的工具，而不是原版的劍：它造成 3 加上材料 `damage` 的傷害，能挖掘 `harvestTool` 為 `sword` 的方塊，接受挖掘類附魔，既不橫掃也不砍蜘蛛網                                                                                                                  |
+| `slot`                | 盔甲          | `head`、`chest`、`legs`、`feet`     | 無                   | 穿戴的位置。`helmet`、`chestplate`、`leggings` 與 `boots` 也可用                                                                                                                                                                                                                       |
+| `eat`                 | 食物          | 布林值                              | `false`              | `true`：使用食用動畫。`false`：沒有食用動畫                                                                                                                                                                                                                                            |
+| `alwaysEdible`        | 食物          | 布林值                              | `false`              | `true`：飢餓值已滿時也能食用。`false`：只有飢餓時才能食用，與原版相同                                                                                                                                                                                                                  |
+| `useDuration`         | drink, potion | 整數，刻                            | `32`                 | 用於 `drink` 和 `potion`：飲用所需的時間，單位為刻（20 刻 = 1 秒）。其他類型會忽略它                                                                                                                                                                                                   |
+| `attackReach`         | 否            | 浮點數，格                          | `3.0`                | 用主手物品攻擊時能打到的距離。對生物按右鍵時同樣適用。請參閱[武器](#武器)                                                                                                                                                                                                              |
+| `sweep`               | 否            | 物件                                | 無                   | 同時傷害滿力度一擊周圍的其他生物。請參閱[武器](#武器)                                                                                                                                                                                                                                  |
+| `combo`               | 否            | 物件                                | 無                   | 間隔不超過 `window` 刻的連續攻擊依序走過 `steps`。請參閱[武器](#武器)                                                                                                                                                                                                                  |
+| `fireSeconds`         | 否            | 整數，秒，0 或更大                  | `0`                  | 擊中時使生物燃燒這麼多秒。請參閱[武器](#武器)                                                                                                                                                                                                                                          |
+| `fireSkips`           | 否            | 實體 ID 或種類的清單                | 無                   | 擊中時永遠不會使其著火的生物，例如 `finisher` 已處理過的那些。請參閱[武器](#武器)                                                                                                                                                                                                      |
+| `finisher`            | 否            | 物件                                | 無                   | 在遊戲自身的攻擊之後，對所列生物再補一擊。請參閱[武器](#武器)                                                                                                                                                                                                                          |
+| `chargeLeap`          | 否            | 物件                                | 無                   | 按住使用鍵再放開，會把玩家彈射出去。請參閱[武器](#武器)                                                                                                                                                                                                                                |
+| `landingSlam`         | 否            | 物件                                | 無                   | 在空中滯留夠久後落地會造成傷害，並影響附近所有東西。請參閱[武器](#武器)                                                                                                                                                                                                                |
+| `onHit`               | 否            | 物件陣列                            | 無                   | 每一項都會在攻擊命中時套用藥水效果與/或範圍傷害。請參閱[武器](#武器)                                                                                                                                                                                                                   |
+| `unbreakable`         | 否            | `true` 或 `false`                   | `false`              | 此物品不會耗損，也不顯示耐久條                                                                                                                                                                                                                                                         |
+| `noBlockBreak`        | 否            | 布林值                              | `false`              | 主手持該物品揮擊時不會破壞任何方塊，與創造模式的劍相同                                                                                                                                                                                                                                 |
+| `attackSpeed`         | 否            | 浮點數                              | 依工具類別而定       | 對 `tool` 而言是攻擊速度屬性，劍的寫法是 `-2.4`                                                                                                                                                                                                                                        |
+| `cooldown`            | 否            | 整數，刻                            | `0`                  | 對 `food`、`drink` 與 `potion` 而言，物品被消耗後拒絕再次使用的時間；對會 `rolls` 的物品而言，則是兩次擲骰之間的間隔                                                                                                                                                                   |
+| `container`           | 飲品          | 物品名稱                            | 無                   | 留下的東西，例如瓶子。在 `container` 物品上，這個鍵改為小袋自己的設定，見[容器](#容器)                                                                                                                                                                                                 |
+| `crop`                | 種子          | 方塊名稱                            | 無                   | 它種下的作物                                                                                                                                                                                                                                                                           |
+| `soil`                | 種子          | 方塊名稱                            | `minecraft:farmland` | 可以種在什麼上面                                                                                                                                                                                                                                                                       |
+| `rolls`               | 否            | `coin`、`d6`、`2d6+1`、骰子或牌組   | 無                   | 對一般物品而言，右鍵會像 `/rdplserver game` 那樣擲它，並告知資源包的預設對象。見[骰子與牌組](#骰子與牌組)                                                                                                                                                                              |
+| `rollStore`           | 否            | 目標名稱                            | 無                   | 用於帶 `rolls` 的物品：每次使用時，把擲骰總和作為持有者的分數記入這個計分板目標。目標不存在時，擲骰會被拒絕並在聊天中提示一行                                                                                                                                                          |
+| `curioSlot`           | 否            | Curios 欄位名稱                     | 無                   | 物品可配戴的 Curios 欄位，適用於任何類型的物品。未安裝 Curios 時會被忽略                                                                                                                                                                                                               |
+| `wornEffects`         | 否            | 效果清單                            | 無                   | 物品位於其 Curios 欄位期間持續作用於配戴者的藥水效果，寫作 `potion`、`amplifier`、`ambient` 與 `showParticles`                                                                                                                                                                         |
+| `wornAttributes`      | 否            | 屬性修改清單                        | 無                   | 物品位於其 Curios 欄位期間持續作用於配戴者的屬性修改，寫作 `attribute`、`amount` 與 `operation`                                                                                                                                                                                        |
+| `locates`             | 否            | `Village`, `minecraft:river`        | 無                   | 對一般物品而言，右鍵會尋找該名稱最近的地點，並像指南針一樣讓物品指向那裡。名稱可以是原版結構或生物群系，也可以是用 `locateAs` 註冊的名稱。該物品的堆疊上限為 1。請參閱上方的定位指南針段落                                                                                             |
+| `locatesEye`          | 否            | 布林值                              | `false`              | `true`：對帶有 `locates` 的物品而言，右鍵找到地點時，還會從持有者身上朝該處投出一個終界之眼，其飛行方式與原版終界之眼相同。`false`：不投出                                                                                                                                             |
+| `locatesSound`        | 否            | 聲音事件 ID                         | 無                   | 對帶 `locates` 的物品而言，每次右鍵時播放給持有者的聲音，例如 `minecraft:entity.ender_eye.launch`                                                                                                                                                                                      |
+| `locatesRange`        | 否            | 整數，單位為方塊                    | `0`                  | 對帶 `locates` 的物品而言，地點可以距離多遠，從持有者處水平量測。超出此距離的地點視為未找到。`0` 表示不設限制                                                                                                                                                                          |
+| `passesTurn`          | 否            | 布林值                              | `false`              | `true`：對一般物品而言，右鍵會像 `/rdplserver game pass` 那樣讓持有者跳過回合。`false`：不會。見[輪流行動](#輪流行動)                                                                                                                                                                  |
+| `portway`             | portway       | 物件                                | 無                   | 傳送物品的設定：與行程相關的 [傳送通道鍵](#傳送通道)，加上 `consume` 與 `bind`，見[傳送物品](#傳送物品)                                                                                                                                                                                |
+| `sleepingBag`         | 否            | 布林值                              | `false`              | `true`：對一般物品而言，右鍵方塊頂面會讓持有者躺下睡覺，並像床一樣跳過夜晚。不會改變重生點，也不會被消耗。僅在允許睡覺的地方有效。若同時有 `locates`、`rolls` 或 `passesTurn` 則忽略。`false`：不會讓持有者躺下                                                                        |
+| `needs`               | 否            | 物件                                | 無                   | 玩家必須符合的條件，才能使用此物品。不符合的玩家無法用此物品右鍵或攻擊，並會被告知目前還不能使用。其鍵為 `advancement`，以及閘門 `unlock` 的既有鍵：`team`、`notTeam`、`anyTeam`、`tag`、`objective` 搭配 `scoreAtLeast`，以及 `scoreOf`                                               |
+| `fallImmune`          | 否            | 布林值                              | `false`              | 僅限盔甲。在 `feet` 部位設為 `true`：穿戴者不會受到墜落傷害。其他欄位或其他類型會記錄錯誤，且忽略此鍵                                                                                                                                                                                  |
+| `explosionResistance` | 否            | 浮點數，0 到 1                      | `0`                  | 僅限盔甲。扣除的爆炸傷害比例，`0.1` 即百分之十。在所有穿戴的部位上加總，上限為 `1`。在盔甲點數計算之前扣除                                                                                                                                                                             |
+| `attractItems`        | 否            | 物件                                | 無                   | 每刻將掉落物拉向持有者：盔甲在穿戴時生效；其他物品則在主手持有時生效                                                                                                                                                                                                                   |
+| `firework`            | 否            | 物件                                | 無                   | 對任何類型的物品，右鍵會發射或引爆煙火。見[煙火](#煙火)                                                                                                                                                                                                                                |
+| `requires`            | 否            | 模組 id 或資源包命名空間清單        | 無                   | 除非全部存在，否則跳過該檔案                                                                                                                                                                                                                                                           |
+| `runs`                | 否            | 函數 ID                             | 無                   | 右鍵（在空中或方塊上皆可）時，以持有者的身分並在其位置、於伺服器上執行此函數，排在 `rolls`、`locates`、`passesTurn` 或 `sleepingBag` 的固定用途（若物品有）之後；之後物品的 `cooldown` 會放入原版的冷卻掃描。適用於 `basic` 物品。沒有任何整合包提供的函數會記入日誌，且不執行任何內容 |
+| `script`              | 否            | 文字                                | 無                   | 右鍵時執行的腳本，見[腳本](#腳本)。可與 `runs` 同時設定。結果為 `"cancel"` 的腳本會略過物品的冷卻                                                                                                                                                                                      |
+| `scriptFile`          | 否            | 路徑                                | 無                   | 同上，但為 `scripts/` 下以 `.js` 結尾的路徑，見[腳本](#腳本)                                                                                                                                                                                                                           |
+| `weight`              | 否            | 0 或更大的數字                      | 無                   | 該物品（若為方塊則為其物品）的攜帶重量，單位與重量檔案相同。優先於所有重量檔案項目。見[物品重量](#物品重量)                                                                                                                                                                            |
 
 ### 煙火
 
@@ -2146,6 +2206,7 @@ PNG 永遠優先。如果 `panel.png` 與 `panel.png.json` 同時存在，就會
 | `consume`    | 否   | 布林值                   | `true`   | `true`：每次發射消耗一個物品。`false`：不消耗。創造模式從不消耗                                                                                                                        |
 | `dispense`   | 否   | 布林值                   | `true`   | `true`：發射器把該物品當作火箭發射：`launch` 從它朝向的一側發射，`burst` 在前方方塊處爆炸。`false`：發射器照舊把物品丟出，與沒有 `firework` 時相同                                     |
 | `explosions` | 否   | 清單                     | 無       | 原版爆炸，每項使用下面的鍵。空清單表示沒有原版爆炸，也沒有原版傷害                                                                                                                     |
+| `detonate`   | 否   | 函數 id                  | 無       | 每次引爆時在伺服器上、於火箭的位置執行的函數。同一時刻會觸發 `firework_burst` 腳本事件。沒有任何整合包提供的函數會記入日誌，且不執行任何內容                                           |
 | `burst`      | 否   | 物件或物件清單           | 無       | 物品自己的爆發：火箭引爆時從其位置拋出的物品粒子。單一物件視為只有一項的清單                                                                                                           |
 
 **`explosions` 項目的鍵**
@@ -2287,6 +2348,86 @@ PNG 永遠優先。如果 `panel.png` 與 `panel.png.json` 同時存在，就會
 
 只有滿力度的一擊才會推進連擊並觸發橫掃。力度較弱的一擊會重置連擊，既得不到該步的傷害，也不會橫掃。進度依玩家保存在記憶體中，不會寫入存檔。登出、換用其他物品或超過 `window` 都會將其重置。橫掃不會傷害玩家、目標、盟友、旁觀者和標記盔甲座，每個生物承受的是經過該步倍率之後的那一擊乘以 `damage`。基礎傷害不高於目標上一次所受傷害的一擊，會在該步倍率生效之前被傷害冷卻丟棄，因此某一步無法將其提高；這只在攻擊速度為 2 或更高時才有影響。
 
+```json
+{
+  "onHit": [
+    { "potion": "minecraft:slowness", "duration": 160, "amplifier": 0, "chance": 1.0, "radius": 1.5, "extraDamage": 4.0, "swept": true, "particles": "snowball", "sound": "block.glass.break" }
+  ]
+}
+```
+
+`onHit` 列出每次命中時都會擲骰的效果。每個條目在每次攻擊時各自擲一次自己的 `chance`。藥水給予目標；若 `radius` 大於 0，它也會給予距目標該格數內的每個生物，但絕不給予玩家、隊友、旁觀者或標記盔甲座。`extraDamage` 加在目標受到的攻擊上，並分別對上述每個生物造成傷害，因此目標不會被打兩次。範圍傷害不會再次觸發此物品。`swept` 也會把藥水給予被 `sweep` 傷害的每個生物。
+
+| 鍵            | 必填 | 值                 | 預設    | 作用                                                                           |
+| ------------- | ---- | ------------------ | ------- | ------------------------------------------------------------------------------ |
+| `potion`      | 否   | 藥水 id            | 無      | 要套用的效果。只造成傷害時留空；`potion` 與 `extraDamage` 都沒有的條目會被略過 |
+| `duration`    | 否   | 整數（刻），1 以上 | `100`   | 效果持續多久                                                                   |
+| `amplifier`   | 否   | 整數，0 以上       | `0`     | 效果等級減一                                                                   |
+| `chance`      | 否   | 浮點數，0 到 1     | `1.0`   | 每次命中的機率                                                                 |
+| `radius`      | 否   | 浮點數，0 到 16    | `0`     | `0` 表示只對目標                                                               |
+| `extraDamage` | 否   | 浮點數，0 到 100   | `0`     | 加在攻擊上，並對範圍內的每個生物造成傷害                                       |
+| `swept`       | 否   | `true` 或 `false`  | `false` | 也會把藥水給予被 `sweep` 傷害的生物                                            |
+| `particles`   | 否   | 粒子名稱           | 無      | 每個受影響生物身上的粒子，每個客戶端都看得到                                   |
+| `sound`       | 否   | 聲音 id            | 無      | 在目標處播放一次                                                               |
+
+`unbreakable` 會移除物品的耐久度，因此它永遠不會耗損，也不顯示耐久條。`noBlockBreak` 會在物品握於主手時阻止破壞方塊，生存與創造模式皆然。兩者都適用於 RDPL 物品與衍生物品。
+
+```json
+{
+  "chargeLeap": { "minTicks": 10, "maxTicks": 40, "upward": 1.25, "forward": 1.0, "cooldown": 40, "onGround": true },
+  "landingSlam": { "radius": 6, "damage": 32, "minAirTicks": 5, "fullAirTicks": 35, "potion": "mypack:astral_erosion", "duration": 160, "amplifier": 0, "knockback": 3.0, "lift": 0.5, "particles": "explosion_large", "sound": "entity.generic.explode" }
+}
+```
+
+`chargeLeap` 適用於 `tool` 物品。按住使用會蓄力，放開則讓玩家朝所面向的方向躍出，力道依蓄力時間而定（最多到 `maxTicks`）；在 `minTicks` 之前放開則不會有任何作用。蓄力時會減慢行走，就像拉弓一樣。`landingSlam` 適用於任何具有武器鍵的物品：物品於主手持有時會計算滯空時間；在滯空至少 `minAirTicks` 後落地，`radius` 格內的每個生物（玩家、隊友、旁觀者與標記盔甲座除外）都會受到 `damage` 乘以滯空時間除以 `fullAirTicks` 的傷害（最多為 1），獲得藥水效果，並被推開與抬起。一般跳躍的滯空約 12 刻，因此除非每次跳躍都要猛擊，否則請讓 `minAirTicks` 高於此值。這兩個鍵彼此獨立。
+
+| 鍵                         | 必填 | 值                 | 預設   | 作用                                                          |
+| -------------------------- | ---- | ------------------ | ------ | ------------------------------------------------------------- |
+| `chargeLeap.minTicks`      | 否   | 整數，0 以上       | `10`   | 按住的刻數，放開後才會躍出                                    |
+| `chargeLeap.maxTicks`      | 否   | 整數，1 以上       | `40`   | 完整躍出所需的按住刻數；低於 `minTicks` 時會提高為 `minTicks` |
+| `chargeLeap.upward`        | 否   | 浮點數，0 到 8     | `1.25` | 滿蓄力時的向上速度                                            |
+| `chargeLeap.forward`       | 否   | 浮點數，0 到 8     | `1.0`  | 滿蓄力時的向前速度                                            |
+| `chargeLeap.cooldown`      | 否   | 整數（刻），0 以上 | `0`    | 躍出後物品的冷卻時間                                          |
+| `chargeLeap.onGround`      | 否   | `true` 或 `false`  | `true` | 只有站在地面上時才能開始蓄力與躍出                            |
+| `landingSlam.radius`       | 否   | 浮點數，0.5 到 32  | `6`    | 玩家周圍的格數                                                |
+| `landingSlam.damage`       | 否   | 浮點數，0 到 1000  | `0`    | 滿滯空時間時的傷害                                            |
+| `landingSlam.minAirTicks`  | 否   | 整數，1 以上       | `5`    | 猛擊所需的滯空時間                                            |
+| `landingSlam.fullAirTicks` | 否   | 整數，1 以上       | `35`   | 造成滿傷害所需的滯空時間；低於 `minAirTicks` 時會提高為它     |
+| `landingSlam.potion`       | 否   | 藥水 id            | 無     | 給予每個被擊中生物的效果                                      |
+| `landingSlam.duration`     | 否   | 整數（刻），1 以上 | `100`  | 效果的持續時間                                                |
+| `landingSlam.amplifier`    | 否   | 整數，0 以上       | `0`    | 效果等級減一                                                  |
+| `landingSlam.knockback`    | 否   | 浮點數，0 到 16    | `0`    | 將生物推離玩家；擊退抗性會減少此推力                          |
+| `landingSlam.lift`         | 否   | 浮點數，0 到 4     | `0`    | 每個生物受到的向上推力                                        |
+| `landingSlam.particles`    | 否   | 粒子名稱           | 無     | 玩家腳下的粒子，每個客戶端都看得到                            |
+| `landingSlam.sound`        | 否   | 聲音 id            | 無     | 在玩家腳下播放一次                                            |
+
+`bow` 是你自己的弓。所有鍵都是選填的，全部不設時即為原版的弓。
+
+```json
+{
+  "type": "bow",
+  "durability": 2500,
+  "repair": "mypack:tektite_gem_cluster",
+  "damage": 1.35,
+  "velocity": 1.5,
+  "drawTime": 0.3,
+  "inaccuracy": 0.5,
+  "ammo": ["minecraft:arrow"]
+}
+```
+
+| 鍵           | 必填 | 值                         | 預設   | 作用                                                                                                |
+| ------------ | ---- | -------------------------- | ------ | --------------------------------------------------------------------------------------------------- |
+| `durability` | 否   | 整數，0 以上               | `384`  | 射出幾次後損壞。`0` 永不磨損                                                                        |
+| `repair`     | 否   | 物品 id，或 `#` 加礦石名稱 | 無     | 在鐵砧中修復它的物品。像 `#gemRuby` 這樣的礦石名稱，會接受任何帶有該礦石辭典名稱的物品              |
+| `damage`     | 否   | 浮點數，0 以上             | `1.0`  | 乘上箭的基礎傷害。力量附魔照原版加在其上                                                            |
+| `velocity`   | 否   | 浮點數，0 以上             | `1.0`  | 乘上箭的速度。箭越快也打得越重，與原版相同                                                          |
+| `drawTime`   | 否   | 浮點數，0.05 以上          | `1.0`  | 縮放完整拉弓所需的 20 刻。`0.5` 會在 10 刻內拉滿。拉弓動畫隨之調整，因此模型的 `pull` 值仍為 0 到 1 |
+| `inaccuracy` | 否   | 浮點數，0 以上             | `1.0`  | 箭偏離的程度。`0` 為直線飛行                                                                        |
+| `ammo`       | 否   | 物品 id 清單               | 任何箭 | 只有這些物品能裝填此弓。非箭物品會發射一般箭，並以一般箭的形式被撿起                                |
+
+套用在其他類型物品上的弓用鍵會被記錄並忽略。模型由你決定：照原版弓的模型那樣，加上常見的 `pull` 和 `pulling` 覆寫。
+
 ### 衍生物品
 
 *物品*
@@ -2323,7 +2464,7 @@ PNG 永遠優先。如果 `panel.png` 與 `panel.png.json` 同時存在，就會
 | `requires`    | 否   | 模組 ID 的陣列                     | 無     | 列出的模組未載入時，該物品會被略過                                                        |
 | `inherits`    | 否   | 父物品檔案                         | 無     | 繼承父層的鍵。子層的 `set` 會整體取代父層的 `set`，而不是合併                             |
 
-這些鍵在衍生物品上保持其通常的含義：`curioSlot`、`wornEffects`、`wornAttributes`、`weight`、`attackReach`、`sweep`、`combo`、`fireSeconds` 和 `finisher`。
+這些鍵在衍生物品上保持其通常的含義：`curioSlot`、`wornEffects`、`wornAttributes`、`weight`、`attackReach`、`sweep`、`combo`、`fireSeconds`、`fireSkips`、`onHit`、`unbreakable`、`noBlockBreak`、`finisher`、`landingSlam`、`cooldown`、`firework`、`runs`、`script`、`scriptFile` 與 `needs`。衍生物品若有 `cooldown`、`firework`、`runs`、`script`、`scriptFile` 或 `needs`，會在基礎物品自身的用途之後，於空中或方塊上右鍵時執行它們；傳回 `"cancel"` 的腳本會跳過冷卻。
 
 以下鍵在衍生物品上不起作用，因為它們屬於複本所沒有的 RDPL 物品類別。每個出現的鍵都會記錄一次日誌並被忽略：`type`、`variants`、`runs`、`script`、`cooldown`、`rolls`、`rollStore`、`locator`、`locates`、`sleepingBag`、`firework`、`seasonClock`、`record`、`container`、`upgrade`、`portway`、`eat`、`alwaysEdible`、`useDuration`、`material`、`toolClass`、`slot`、`crop`、`soil`、`potionTypes`、`attackSpeed`、`rocket` 和 `passesTurn`。它們的效果（如果有）已經在基礎物品中，或者你可以用 `set` 和 `returns` 自行撰寫。
 
@@ -2575,12 +2716,13 @@ Immersive Engineering 把每個鑽頭的數值都放在一個物件 `perms` 中�
 }
 ```
 
-| 鍵            | 必填 | 值             | 預設值                | 作用                                                                                                                        |
-| ------------- | ---- | -------------- | --------------------- | --------------------------------------------------------------------------------------------------------------------------- |
-| `flowTicks`   | 否   | 整數，1 或更大 | 取自 `viscosity`      | 兩次流動步之間的刻數。僅對流動生效，優先於 `viscosity`                                                                      |
-| `spread`      | 否   | 整數，1 到 15  | 取自 `quantaPerBlock` | 源向兩側能到達的方塊數。優先於 `quantaPerBlock`。新版本停在 7 並記錄一則警告                                                |
-| `infinite`    | 否   | 布林值         | `false`               | `true`：流動方塊旁邊有兩個源，且其外側是固體或源時，會生成新的源。`false`：不會發生這種情況                                 |
-| `byDimension` | 否   | 列資料         | 無                    | 第一個 `dimensions` 符合的列生效。每列必須有 `dimensions`，可設定 `flowTicks`、`spread`、`infinite`。省略的鍵回退到流體的值 |
+| 鍵            | 必填 | 值             | 預設值                | 作用                                                                                                                                  |
+| ------------- | ---- | -------------- | --------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
+| `flowTicks`   | 否   | 整數，1 或更大 | 取自 `viscosity`      | 兩次流動步之間的刻數。僅對流動生效，優先於 `viscosity`                                                                                |
+| `spread`      | 否   | 整數，1 到 15  | 取自 `quantaPerBlock` | 源向兩側能到達的方塊數。優先於 `quantaPerBlock`。新版本停在 7 並記錄一則警告                                                          |
+| `infinite`    | 否   | 布林值         | `false`               | `true`：流動方塊旁邊有兩個源，且其外側是固體或源時，會生成新的源。`false`：不會發生這種情況                                           |
+| `infiniteIn`  | 否   | 物件           | 無                    | `biomes` 和/或 `dimensions`：流動方塊旁的兩個源，即使 `infinite` 為 `false`，也會在此生成新的源。它是加在 `infinite` 之上，不會取消它 |
+| `byDimension` | 否   | 列資料         | 無                    | 第一個 `dimensions` 符合的列生效。每列必須有 `dimensions`，可設定 `flowTicks`、`spread`、`infinite`。省略的鍵回退到流體的值           |
 
 ### 生物
 
@@ -2646,20 +2788,21 @@ Immersive Engineering 把每個鑽頭的數值都放在一個物件 `perms` 中�
 
 這些範例中的方塊 ID 使用的是新版本的名稱。
 
-| 鍵          | 必填 | 值                                                    | 預設值   | 作用                                                                                                                                                                       |
-| ----------- | ---- | ----------------------------------------------------- | -------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `touching`  | 是   | 方塊 ID、流體 ID、`#標籤`，或這些值的清單             | 無       | 規則尋找的方塊或流體。流體 ID 同時符合其源與流動方塊。不指向任何內容的項目會記錄一則錯誤，沒有可用項目的規則會被丟棄                                                       |
-| `faces`     | 否   | `down`、`up`、`north`、`south`、`west`、`east` 的清單 | 全部六面 | 流體的哪些面計入。依此順序使用第一個符合的面                                                                                                                               |
-| `chance`    | 否   | 浮點數，0 到 1                                        | `1`      | 每次檢查時擲骰。未通過時，下一條規則會嘗試                                                                                                                                 |
-| `interval`  | 否   | 整數，20 或更大                                       | 關閉     | 每隔這麼多刻重新檢查一次持續存在的接觸。沒有它，靜止的水池不會產生任何反應。見下方說明                                                                                     |
-| `becomes`   | 否   | 方塊狀態                                              | 無       | 被接觸的方塊變成什麼                                                                                                                                                       |
-| `drops`     | 否   | 布林值                                                | `false`  | `true`：當 `becomes` 替換方塊時，被接觸的方塊會掉落物品。`false`：不會掉落                                                                                                 |
-| `source`    | 否   | 方塊狀態                                              | 無       | 此位置為源時變成什麼。`minecraft:air` 會消耗流體                                                                                                                           |
-| `flowing`   | 否   | 方塊狀態                                              | 無       | 此位置為流動狀態時變成什麼                                                                                                                                                 |
-| `explosion` | 否   | 物件                                                  | 無       | 爆炸。`power`（大於 0 的浮點數，必填）、`fire`（`false`）、`grief`（`true`）、`at`（`touching` 或 `self`，預設 `touching`）。`grief` 設為 `false` 時會傷害實體但不破壞方塊 |
-| `sound`     | 否   | 音效 ID                                               | 無       | 在該位置播放                                                                                                                                                               |
-| `particles` | 否   | 粒子名稱                                              | 無       | 由伺服器在該位置發送                                                                                                                                                       |
-| `function`  | 否   | 函式 ID                                               | 無       | 在該位置、其所在維度上以權限等級 2 執行，無輸出                                                                                                                            |
+| 鍵               | 必填 | 值                                                    | 預設值   | 作用                                                                                                                                                                       |
+| ---------------- | ---- | ----------------------------------------------------- | -------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `touching`       | 是   | 方塊 ID、流體 ID、`#標籤`，或這些值的清單             | 無       | 規則尋找的方塊或流體。流體 ID 同時符合其源與流動方塊。不指向任何內容的項目會記錄一則錯誤，沒有可用項目的規則會被丟棄                                                       |
+| `faces`          | 否   | `down`、`up`、`north`、`south`、`west`、`east` 的清單 | 全部六面 | 流體的哪些面計入。依此順序使用第一個符合的面                                                                                                                               |
+| `chance`         | 否   | 浮點數，0 到 1                                        | `1`      | 每次檢查時擲骰。未通過時，下一條規則會嘗試                                                                                                                                 |
+| `interval`       | 否   | 整數，20 或更大                                       | 關閉     | 每隔這麼多刻重新檢查一次持續存在的接觸。沒有它，靜止的水池不會產生任何反應。見下方說明                                                                                     |
+| `becomes`        | 否   | 方塊狀態                                              | 無       | 被接觸的方塊變成什麼                                                                                                                                                       |
+| `drops`          | 否   | 布林值                                                | `false`  | `true`：當 `becomes` 替換方塊時，被接觸的方塊會掉落物品。`false`：不會掉落                                                                                                 |
+| `source`         | 否   | 方塊狀態                                              | 無       | 此位置為源時變成什麼。`minecraft:air` 會消耗流體                                                                                                                           |
+| `flowing`        | 否   | 方塊狀態                                              | 無       | 此位置為流動狀態時變成什麼                                                                                                                                                 |
+| `explosion`      | 否   | 物件                                                  | 無       | 爆炸。`power`（大於 0 的浮點數，必填）、`fire`（`false`）、`grief`（`true`）、`at`（`touching` 或 `self`，預設 `touching`）。`grief` 設為 `false` 時會傷害實體但不破壞方塊 |
+| `sound`          | 否   | 音效 ID                                               | 無       | 在該位置播放                                                                                                                                                               |
+| `particles`      | 否   | 粒子名稱                                              | 無       | 由伺服器在該位置發送                                                                                                                                                       |
+| `function`       | 否   | 函式 ID                                               | 無       | 在該位置、其所在維度上以權限等級 2 執行，無輸出                                                                                                                            |
+| `respectsClaims` | 否   | 布林值                                                | `false`  | `true`：反應不會在已被領地的區塊中放置任何東西                                                                                                                             |
 
 沒有 `becomes`、`source`、`flowing`、`explosion`、`sound`、`particles` 或 `function` 中任何一個的規則會被丟棄並記錄錯誤。
 
@@ -3267,6 +3410,10 @@ Minecraft 本來就會依方塊的位置挑選變體，而硬度群組把這個�
 
 玩家所見：將 `tooltip` 設為 `true` 時，物品的提示框末尾會有一行灰色文字顯示其重量；若一疊有多個，還會顯示整疊的重量。攜帶的容器會額外加一行，顯示其內容物的重量。`hud` 接受 `show`（`never`、`tiers` 或 `always`，預設 `tiers`，即到達第一個階段後才顯示重量條）和 `inventory`（布林值，預設 `true`，在物品欄視窗下方顯示一行總重與上限）。`anchor` 決定重量條的位置：`hotbar`（預設，快捷欄右側）、`top_left`、`top`、`top_right`、`left`、`center`、`right`、`bottom_left`、`bottom` 或 `bottom_right`。`x` 和 `y`（整數，預設 `0`）再以 GUI 像素為單位平移，`x` 向右，`y` 向下；不會做任何限制，移出螢幕的重量條就看不到了。重量條在 `limit` 乘以 `hardLimit` 時滿格（沒有 `hardLimit` 時以 `limit` 為滿格），顏色取當前階段的 `color`。將 `vanillaClients` 設為 `true` 時，上述內容都不會繪製。
 
+| 鍵              | 值      | 預設    | 作用                                                                     |
+| --------------- | ------- | ------- | ------------------------------------------------------------------------ |
+| `hud.actionBar` | boolean | `false` | `true`：玩家每次進入新的等級，動作列就會顯示其重量、上限、等級與移動速度 |
+
 `hardLimit` 會拒絕讓玩家超過 `limit` 乘以 `hardLimit` 的物品。在 `pickup` 或 `both` 模式下，玩家只能撿起掉落物品堆中放得下的部分，其餘留在地上，並且動作列會提示太重了。在 `take` 或 `both` 模式下，會使玩家超過上限的點擊會被拒絕，什麼都不會移動：從箱子或其他容器中取出、合成或熔煉的產物，或者打開的隨身容器（依 `containerFactor` 比例計算，因此在 `1` 時永遠不會發生）。左鍵或 Shift 點擊依整個堆疊計重，右鍵點擊依其一半（無條件進位）計重，動作列會提示太重了。未檢查的情況：合成產物上的 Shift 點擊只計算第一次合成的重量，以及其他模組覆寫了 `mayPickup` 卻沒有呼叫原方法的槽位，例如許多模組儲存方塊所用的 Forge `SlotItemHandler`。`stackBudget` 會將每個有重量的物品的堆疊數量設為 `stackBudget` 除以其重量的結果（無條件捨去），但不會低於 `stackBudgetMin`，也不會高於物品自身的堆疊數量。擁有多個中繼資料重量的物品採用最重的那個；可損耗的物品、本來就只能堆疊為 1 的物品以及重量為 0 的物品保留其原有堆疊數量。之後 `/give` 等指令會拒絕超過新堆疊數量的數目。
 
 計入負重的有：主物品欄與快捷欄、副手、游標上的物品堆、盔甲與 Curios 欄位（乘以 `wornFactor`）、用 RDPL 搬運功能攜帶的方塊，以及 `countContents` 允許的隨身容器。打開的箱子、終界箱和地面上的物品不計入。`countContents` 可取 `none`（只計容器物品本身）、`rdpl`（RDPL 袋與容器物品）或 `all`（還包括其他帶有物品的隨身物品，例如界伏盒或其他模組的背包，透過物品處理器，或物品的方塊實體資料中的 `Items` 清單計入，最多巢狀 3 層）。`containerFactor` 決定容器內容物計入的比例。
@@ -3663,6 +3810,20 @@ Minecraft 本來就會依方塊的位置挑選變體，而硬度群組把這個�
 
 效果的圖示是材質 `assets/<namespace>/textures/mob_effect/<name>.png`，與遊戲自帶的一樣是 18 x 18，資源包在該處提供的檔案永遠優先。否則，`iconTexture` 指向資源包自帶的圖片，會被整張複製到該處；單獨寫 `icon` 則依圖示在 1.12.2 狀態圖集中的位置挑選原版效果的圖示，`x` 向右、`y` 向下，均從 0 起算，例如跳躍提升是 `{ "x": 2, "y": 1 }`；兩者都沒寫的效果會顯示 RDPL 圖示。
 
+### 藥水行為
+
+*藥水*
+
+| 設定                              | 值                | 預設    | 作用                                                                                                                   |
+| --------------------------------- | ----------------- | ------- | ---------------------------------------------------------------------------------------------------------------------- |
+| `breakSpeed`                      | 浮點數，0 到 16   | `1.0`   | 每級的挖掘速度倍率；`0` 會停止挖掘                                                                                     |
+| `blocksSprint`                    | 布林值            | `false` | `true`：擁有此效果的玩家無法疾跑                                                                                       |
+| `tickDamage`                      | 物件              | 無      | 效果持續期間，以固定速率傷害生物，並由 `amount`（`1.0`）、`every`（`20` 刻）與 `damageType`（`magic`），以及下列鍵設定 |
+| `tickDamage.perAmplifier`         | 浮點數，0 到 1000 | `0.0`   | 每高於 I 級一級所增加的傷害                                                                                            |
+| `tickDamage.halvesPerAmplifier`   | 布林值            | `false` | `true`：每高於 I 級一級，`every` 減半；減到 0 時每刻都會造成傷害                                                       |
+| `tickDamage.fireImmuneMultiplier` | 浮點數，0 到 100  | `1.0`   | 對火焰無法傷害之生物的傷害倍率                                                                                         |
+| `tickDamage.ignoresHurtTime`      | 布林值            | `false` | `true`：每次攻擊都會完整命中，即使緊接在另一次攻擊之後也一樣                                                           |
+
 ### 藥水類型
 
 *藥水、藥水類型與釀造*
@@ -3733,19 +3894,20 @@ Minecraft 本來就會依方塊的位置挑選變體，而硬度群組把這個�
 }
 ```
 
-| 鍵         | 必填 | 值                                                                                                                                  | 預設                                          | 作用                                                                        |
-| ---------- | ---- | ----------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------- | --------------------------------------------------------------------------- |
-| `name`     | 否   | 翻譯鍵                                                                                                                              | `enchantment.<namespace>.<name>`              | 玩家看到的名稱                                                              |
-| `maxLevel` | 否   | 1 到 255 的整數                                                                                                                     | `1`                                           | 最高等級。超出範圍的值會被限制在範圍內，並輸出一行錯誤                      |
-| `rarity`   | 否   | `common`、`uncommon`、`rare`、`very_rare`                                                                                           | `common`                                      | 附魔台和戰利品選中它的頻率：權重為 10、5、2 或 1                            |
-| `slots`    | 否   | `mainhand`、`offhand`、`head`、`chest`、`legs`、`feet` 的清單                                                                       | `["mainhand"]`                                | 物品必須手持或穿戴在哪個位置，附魔才會生效                                  |
-| `category` | 否   | `armor`、`armor_head`、`armor_chest`、`armor_legs`、`armor_feet`、`weapon`、`digger`、`fishing_rod`、`breakable`、`bow`、`wearable` | 無                                            | 可以附上它的物品種類。`weapon` 是劍，`digger` 是斧、鎬和鏟                  |
-| `items`    | 否   | 物品 ID 的清單                                                                                                                      | 無                                            | 另外可以附上它的物品；沒有 `category` 時，只有這些物品可以                  |
-| `treasure` | 否   | 布林值                                                                                                                              | `false`                                       | `true`：只能在戰利品或交易中找到，附魔台從不提供。`false`：附魔台可以提供它 |
-| `minCost`  | 否   | 含 `base` 和 `perLevel` 的物件                                                                                                      | `11` 和 `10`                                  | 該等級所需的附魔強度                                                        |
-| `maxCost`  | 否   | 含 `base` 和 `perLevel` 的物件                                                                                                      | `minCost` 的 `base` 加 5，以及它的 `perLevel` | 該等級仍會出現的最大附魔強度                                                |
-| `effects`  | 否   | 物件清單                                                                                                                            | 無                                            | 附魔的作用，見下文                                                          |
-| `requires` | 否   | 模組 ID 的清單                                                                                                                      | 無                                            | 列出的模組缺少任何一個時，跳過該檔案                                        |
+| 鍵             | 必填 | 值                                                                                                                                  | 預設                                          | 作用                                                                                                     |
+| -------------- | ---- | ----------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------- | -------------------------------------------------------------------------------------------------------- |
+| `name`         | 否   | 翻譯鍵                                                                                                                              | `enchantment.<namespace>.<name>`              | 玩家看到的名稱                                                                                           |
+| `maxLevel`     | 否   | 1 到 255 的整數                                                                                                                     | `1`                                           | 最高等級。超出範圍的值會被限制在範圍內，並輸出一行錯誤                                                   |
+| `rarity`       | 否   | `common`、`uncommon`、`rare`、`very_rare`                                                                                           | `common`                                      | 附魔台和戰利品選中它的頻率：權重為 10、5、2 或 1                                                         |
+| `slots`        | 否   | `mainhand`、`offhand`、`head`、`chest`、`legs`、`feet` 的清單                                                                       | `["mainhand"]`                                | 物品必須手持或穿戴在哪個位置，附魔才會生效                                                               |
+| `category`     | 否   | `armor`、`armor_head`、`armor_chest`、`armor_legs`、`armor_feet`、`weapon`、`digger`、`fishing_rod`、`breakable`、`bow`、`wearable` | 無                                            | 可以附上它的物品種類。`weapon` 是劍，`digger` 是斧、鎬和鏟                                               |
+| `items`        | 否   | 物品 ID 的清單                                                                                                                      | 無                                            | 另外可以附上它的物品；沒有 `category` 時，只有這些物品可以                                               |
+| `treasure`     | 否   | 布林值                                                                                                                              | `false`                                       | `true`：只能在戰利品或交易中找到，附魔台從不提供。`false`：附魔台可以提供它                              |
+| `minCost`      | 否   | 含 `base` 和 `perLevel` 的物件                                                                                                      | `11` 和 `10`                                  | 該等級所需的附魔強度                                                                                     |
+| `maxCost`      | 否   | 含 `base` 和 `perLevel` 的物件                                                                                                      | `minCost` 的 `base` 加 5，以及它的 `perLevel` | 該等級仍會出現的最大附魔強度                                                                             |
+| `incompatible` | 否   | 附魔 ID 清單                                                                                                                        | 無                                            | 與此附魔不能同時出現在同一件物品上的附魔，會在附魔台、鐵砧與 `/enchant` 中被拒絕。只要在其中一方列出即可 |
+| `effects`      | 否   | 物件清單                                                                                                                            | 無                                            | 附魔的作用，見下文                                                                                       |
+| `requires`     | 否   | 模組 ID 的清單                                                                                                                      | 無                                            | 列出的模組缺少任何一個時，跳過該檔案                                                                     |
 
 既沒有 `category` 也沒有 `items` 的檔案會被跳過，並在日誌中輸出一行錯誤；沒有可用欄位的檔案同樣如此。`items` 中的 ID 即使沒有任何已安裝模組提供，也沒有影響。費用依 `base + perLevel * (level - 1)` 計算。
 
@@ -4170,14 +4332,15 @@ Minecraft 本來就會依方塊的位置挑選變體，而硬度群組把這個�
 }
 ```
 
-| 鍵               | 必填 | 值                                                                               | 預設    | 作用                                                                                                       |
-| ---------------- | ---- | -------------------------------------------------------------------------------- | ------- | ---------------------------------------------------------------------------------------------------------- |
-| `requires`       | 否   | 字串清單                                                                         | 無      | 必須已載入的模組 ID，與其他地方相同。                                                                      |
-| `blocks`         | 是   | 方塊 ID 清單，寫法與硬度群組相同：1.12.2 用 `meta`，1.20.1 及以後用 `properties` |         | 方塊比對，寫法與礦脈連鎖挖掘的 `blocks` 相同。                                                             |
-| `limit`          | 否   | int，1 到 256                                                                    | `256`   | 被破壞方塊上方最多清除的方塊數。                                                                           |
-| `includeSelf`    | 否   | bool                                                                             | `false` | `true`：破壞清單中的方塊也會清除其上方的清單方塊。`false`：只清除被破壞的那一個方塊。                      |
-| `unlessSneaking` | 否   | bool                                                                             | `false` | `true`：潛行的玩家只破壞這一個方塊。`false`：潛行與否沒有差別。                                            |
-| `alternate`      | 否   | 含 `item` 與 `chance`（0 到 1）的物件                                            | 無      | 柱中每個方塊在擲骰成功時掉落 `item`，失敗時掉落其自身的方塊物品。不填則每個方塊以幸運 0 掉落平常的戰利品。 |
+| 鍵               | 必填 | 值                                                                               | 預設    | 作用                                                                                                                             |
+| ---------------- | ---- | -------------------------------------------------------------------------------- | ------- | -------------------------------------------------------------------------------------------------------------------------------- |
+| `requires`       | 否   | 字串清單                                                                         | 無      | 必須已載入的模組 ID，與其他地方相同。                                                                                            |
+| `blocks`         | 是   | 方塊 ID 清單，寫法與硬度群組相同：1.12.2 用 `meta`，1.20.1 及以後用 `properties` |         | 方塊比對，寫法與礦脈連鎖挖掘的 `blocks` 相同。                                                                                   |
+| `limit`          | 否   | int，1 到 256                                                                    | `256`   | 被破壞方塊上方最多清除的方塊數。                                                                                                 |
+| `includeSelf`    | 否   | bool                                                                             | `false` | `true`：破壞清單中的方塊也會清除其上方的清單方塊。`false`：只清除被破壞的那一個方塊。                                            |
+| `unlessSneaking` | 否   | bool                                                                             | `false` | `true`：潛行的玩家只破壞這一個方塊。`false`：潛行與否沒有差別。                                                                  |
+| `dropRules`      | 否   | 布林值                                                                           | `false` | `true` 時，每個柱狀方塊的掉落物都會經過「方塊掉落物」下的每條規則，與作物收穫相同。`false`：這些規則不會套用於柱狀方塊的掉落物。 |
+| `alternate`      | 否   | 含 `item` 與 `chance`（0 到 1）的物件                                            | 無      | 柱中每個方塊在擲骰成功時掉落 `item`，失敗時掉落其自身的方塊物品。不填則每個方塊以幸運 0 掉落平常的戰利品。                       |
 
 假玩家從不觸發方塊柱，創造模式的玩家不會獲得掉落物。檔案會疊加，使用第一個其方塊包含被破壞方塊上方那個方塊的檔案。載入時日誌寫入 `Loaded N falling column group(s)`，而指定了未註冊方塊或 `alternate` 有誤的檔案會寫入一條錯誤日誌。
 
@@ -4304,11 +4467,13 @@ Dynamic Trees 樹苗永遠交給 Dynamic Trees 處理。指向它們的規則會
 }
 ```
 
-| 鍵         | 必填 | 值                       | 預設 | 作用                                                                                                                                                                         |
-| ---------- | ---- | ------------------------ | ---- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `blocks`   | 否   | 方塊 ID 或比對物件的列表 | 無   | 可以搬運的方塊，來自原版或資料包。每個條目的寫法與礦脈連鎖挖掘的 `blocks` 條目相同：一個 ID，或帶 `block` 和 `properties` 的物件。沒有任何東西註冊的方塊會被跳過並記一行日誌 |
-| `mobs`     | 否   | 實體 ID 清單             | 無   | 可以搬運的生物，依實體 ID 指定，原版或資源包中的都可以。沒有任何東西註冊的 ID 會被略過，並在記錄檔中記一行                                                                   |
-| `requires` | 否   | 字串清單                 | 無   | 必須存在的模組 ID、資源包命名空間或 `config:` 選項，與所有定義相同                                                                                                           |
+| 鍵                | 必填 | 值                        | 預設    | 作用                                                                                                                                                                                  |
+| ----------------- | ---- | ------------------------- | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `blocks`          | 否   | 方塊 ID 或比對物件的列表  | 無      | 可以搬運的方塊，來自原版或資料包。每個條目的寫法與礦脈連鎖挖掘的 `blocks` 條目相同：一個 ID，或帶 `block` 和 `properties` 的物件。沒有任何東西註冊的方塊會被跳過並記一行日誌          |
+| `mobs`            | 否   | 實體 ID 清單              | 無      | 可以搬運的生物，依實體 ID 指定，原版或資源包中的都可以。沒有任何東西註冊的 ID 會被略過，並在記錄檔中記一行                                                                            |
+| `onDeath`         | 否   | `keep`、`drop`、`release` | `keep`  | 攜帶者死亡時，所攜帶的內容如何處理。`keep`：留在玩家的資料中。`drop`：方塊以物品掉落，生物則被放走。`release`：方塊放在玩家死亡的位置；若該位置已被占用，則以物品掉落，生物同樣被放走 |
+| `includeVariants` | 否   | 布林值                    | `false` | `true`：此檔案中列出的生物，也涵蓋以其為基礎的實體變體。`false`：只搬運完全相符的 ID。                                                                                                |
+| `requires`        | 否   | 字串清單                  | 無      | 必須存在的模組 ID、資源包命名空間或 `config:` 選項，與所有定義相同                                                                                                                    |
 
 只能寫 ID，不能用標籤。門、高大的植物和床這類兩格結構無法搬運，受保護的方塊和硬度低於 0 的方塊也不能。拿起生物時，騎乘者會被甩下，拴繩不作特殊處理，搬運者身上不會繪製任何東西。搬運的資料在遊戲升級時不會經過資料修復，方塊或生物已無法解析的搬運狀態會被清除，並在記錄檔中記一行錯誤。帶有儲存介面的資源包生物，在潛行時會被拿起，而不是開啟介面。
 
@@ -4381,6 +4546,31 @@ Dynamic Trees 樹苗永遠交給 Dynamic Trees 處理。指向它們的規則會
 - 沒有比對到任何池、條目或物品時，會在 `rdpl.log` 中給出警告，因此移除某個模組後資源包仍能正常運作。
 - 設定中的 `lootRemovals` 可關閉此功能。戰利品表屬於伺服器端資料，只需伺服器即可。
 - 表無法移除生物從其裝備上掉落的東西（骷髏的弓或劍）；[生物掉落](#生物掉落)會按物品移除，無論來源。
+
+## 繁殖食物
+
+*生物與危險*
+
+`<namespace>/breeding/*.json`
+
+檔名由你自行決定，只讀取資料夾，多個檔案會疊加生效。
+
+```json
+{
+  "breeding": [
+    { "entity": "minecraft:pig", "items": ["mypack:turnip"] },
+    { "entity": "minecraft:chicken", "items": ["mypack:corn_kernel", "mypack:rye"], "temptSpeed": 1.2 }
+  ]
+}
+```
+
+| Key          | Required | Value            | Default | 作用                                     |
+| ------------ | -------- | ---------------- | ------- | ---------------------------------------- |
+| `entity`     | yes      | entity id        | none    | 依確切 id 指定的動物，不會比對其子類別。 |
+| `items`      | yes      | list of item ids | none    | 食物                                     |
+| `temptSpeed` | no       | number           | `1.0`   | 玩家手持這些物品時，動物跟隨的速度。     |
+
+這些食物會加入動物原本可接受的食物之中。它們的作用與動物自身的食物相同：右鍵可使成年動物進入發情狀態，並加快幼崽的成長。馬、驢、騾與羊駝必須已馴服且已成年，與金胡蘿蔔相同，而且此食物不會為幼馬回復生命或使其成長。原本就會跟隨自身食物的動物，也會以 `temptSpeed` 的速度跟隨手持這些物品的玩家；其他動物則不會開始跟隨。除非模組生物的類別自行決定食物，否則它依 id 運作。
 
 ## 生物掉落
 
@@ -4513,6 +4703,7 @@ Dynamic Trees 樹苗永遠交給 Dynamic Trees 處理。指向它們的規則會
 | `graves`              | 否     | `player` 或 `grave` | `player`                                       | `player`：物品在死亡開始時就被移出，因此任何墓碑模組或掉落清單都看不到它。`grave`：它隨掉落物一起走；取走它的墓碑模組會保留它，否則它在重生時回到玩家身上                                                          |
 | `loseFirst`           | 否     | 布林值              | `false`                                        | `false`：本次死亡時物品返回，並且回到玩家身上時已失去標記。`true`：先擲機率，失去全部標記的物品會像其他物品一樣掉落                                                                                                |
 | `keepVanishing`       | 否     | 布林值              | `false`                                        | `false`：帶有消失詛咒的物品仍會消失，與原版相同。`true`：標記優先                                                                                                                                                  |
+| `baubles`             | 否     | 布林值              | `false`                                        | `true`：有標記、配戴在 Curios 欄位中的物品也會被保留，並在重生時若該欄位空著，便回到同一欄位。本行的欄位皆為 Curios 欄位，1.12.2 稱之為 Baubles。需要 Curios；沒有它，此鍵不會有任何作用。                         |
 | `tooltip`             | 否     | 語言鍵或純文字      | `rdpl.tooltip.soulbound`（顯示為「靈魂綁定」） | 顯示的那一行。空字串則不顯示。已載入的語言檔案中有該語言鍵時使用語言鍵，否則使用純文字，與 `tooltips` 相同                                                                                                         |
 
 符合多個條目的堆疊，只要任何一個符合的條目成立，它就會被標記。只要任何一個符合條目把 `graves` 設為 `player`，它就是 `player`；每個符合的 `enchantment` 或 `nbt` 條目各自擲一次機率；每個不同的非空 `tooltip` 各顯示一行。
@@ -4673,12 +4864,15 @@ Dynamic Trees 樹苗永遠交給 Dynamic Trees 處理。指向它們的規則會
 }
 ```
 
-| 鍵                          | 必填 | 值               | 預設值 | 作用                                                                                                                                                                                               |
-| --------------------------- | ---- | ---------------- | ------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `advancement`               | 否   | `namespace:path` | 無     | 只有獲得此進度的玩家能看到該交易                                                                                                                                                                   |
-| `team`                      | 否   | 隊伍名稱         | 無     | 只有此計分板隊伍的成員能看到該交易                                                                                                                                                                 |
-| `objective`, `scoreAtLeast` | 否   | 文字，整數       | 無     | 只有在該目標中的分數不低於此值的玩家才能看到該交易。兩者都需要，沒有分數的玩家不符合條件                                                                                                           |
-| `priceScale`                | 否   | 物件             | 無     | 將 `buy` 的數量乘以 `clamp(1 + score * perPoint, min, max)` 並四捨五入，最小為 1，最大為堆疊上限。`objective` 和 `perPoint` 必填，`min` 預設為 `0.0`，`max` 預設為 `10.0`，沒有分數的玩家按 0 計算 |
+| 鍵                          | 必填 | 值                 | 預設值   | 作用                                                                                                                                                                                               |
+| --------------------------- | ---- | ------------------ | -------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `advancement`               | 否   | `namespace:path`   | 無       | 只有獲得此進度的玩家能看到該交易                                                                                                                                                                   |
+| `notTeam`                   | 否   | 文字或清單         | 無       | 交易對這些計分板隊伍的成員隱藏                                                                                                                                                                     |
+| `anyTeam`                   | 否   | 布林值             | `false`  | `true`：只有位於某個計分板隊伍中的玩家能看到該交易                                                                                                                                                 |
+| `team`                      | 否   | 隊伍名稱           | 無       | 只有此計分板隊伍的成員能看到該交易                                                                                                                                                                 |
+| `scoreOf`                   | 否   | `player` 或 `team` | `player` | 讀取 `objective` 的是哪一列：玩家自己的那一列，或玩家所屬隊伍的那一列                                                                                                                              |
+| `objective`, `scoreAtLeast` | 否   | 文字，整數         | 無       | 只有在該目標中的分數不低於此值的玩家才能看到該交易。兩者都需要，沒有分數的玩家不符合條件                                                                                                           |
+| `priceScale`                | 否   | 物件               | 無       | 將 `buy` 的數量乘以 `clamp(1 + score * perPoint, min, max)` 並四捨五入，最小為 1，最大為堆疊上限。`objective` 和 `perPoint` 必填，`min` 預設為 `0.0`，`max` 預設為 `10.0`，沒有分數的玩家按 0 計算 |
 
 `priceScale` 只改變 `buy`，絕不改變 `buySecondary`，縮放後的價格仍會疊加遊戲本身的需求和聲望調整。遊戲透過職業和物品（`buy`、`buySecondary` 和 `sell`）把條件交易與村民的其他交易區分開，所以請為它指定該職業其他交易都沒有用過的物品。兩個資料包交易使用相同的物品時，後一個會被跳過並寫入日誌。已經生成交易的村民會保留原有交易。
 
@@ -5047,15 +5241,45 @@ Dynamic Trees 樹苗永遠交給 Dynamic Trees 處理。指向它們的規則會
 
 投擲本身如何飛行，由 `throwPower` 和 `throwArc` 決定。前者是對推力的乘數，而推力本來就會隨距離增加，因此提高它會加長射程，而不改變投擲物在空中停留的時間。後者是升力，它改變軌跡的形狀：高則越過牆壁拋射、耗時較長，接近零則平直擲出、幾乎立刻落地，低於零則向下投向下方的目標。兩者都不影響引信，因此拋射的炸藥和平直的炸藥，在離手後爆炸的秒數相同，這決定了它是在頭頂爆開，還是先落地再等待。它從多遠處投擲，由它的 `followRange` 決定，你靠近到三格以內時它照常逼近，因此遠距離危險，貼臉時則平平無奇。
 
+#### 影子之手
+
+`shadowHand` 會給這隻手自己的計時器與規則：生物不需要目標，也不需要要追逐的玩家，只需要一名站在它附近光照中的玩家。這裡它的投擲頻率約為預設的兩倍，並會以手的材質蓋住螢幕兩秒。
+
+```json
+{
+  "entity": "minecraft:zombie",
+  "name": "Lurker",
+  "texture": "examplepack:textures/entity/lurker.png",
+  "fleesLight": 8,
+  "pullItem": "examplepack:shadow_hand",
+  "shadowHand": { "reload": 100, "overlay": "examplepack:textures/gui/shadow_hand.png", "overlayTicks": 40 }
+}
+```
+
+| 鍵                                   | 必填 | 值                          | 預設   | 作用                                                                                                                                                                                                                                                                                               |
+| ------------------------------------ | ---- | --------------------------- | ------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `shadowHand`                         | 否   | 物件                        | 無     | 第二種投手型手。冷卻結束後，它有 `chance` 機率投向一名不在創造模式、位於 `search` 格範圍內、站在至少 `light` 光照中、距離大於 `minRange` 且小於 `maxRange` 格、並且在視線內的玩家。手在飛行時會下落，並把被擊中的玩家拉向投擲者。它不需要 `hostile` 或 `followsPlayers`。`{}` 會採用下方所有預設值 |
+| `shadowHand.reloadSpread`            | 否   | 整數，刻                    | `32`   | 每次 `reload` 會加上最多此數值刻的隨機延遲，讓兩隻這類生物不會同步投擲。`0` 則不加                                                                                                                                                                                                                 |
+| `shadowHand.search`                  | 否   | 小數，格                    | `16`   | 生物搜尋玩家的範圍，是以它為中心的方盒。最小為 1                                                                                                                                                                                                                                                   |
+| `shadowHand.minRange`                | 否   | 小數，格                    | `3`    | 距離比這更近的玩家永遠不會被投擲                                                                                                                                                                                                                                                                   |
+| `shadowHand.maxRange`                | 否   | 小數，格                    | `10`   | 只投擲距離比這更近的玩家。不會低於 `minRange`；超過 `search` 時，搜尋方盒即為上限                                                                                                                                                                                                                  |
+| `shadowHand.inaccuracy`              | 否   | 小數                        | `14`   | 手偏離瞄準點的距離。最小為 0                                                                                                                                                                                                                                                                       |
+| `shadowHand.inaccuracyPerDifficulty` | 否   | 小數                        | `4`    | 每個難度級別從 `inaccuracy` 扣除（簡單 1、普通 2、困難 3），最小為 0                                                                                                                                                                                                                               |
+| `shadowHand.pull`                    | 否   | 小數，0 以上                | `0.31` | 擊中時把玩家拉向投擲者的力道，會縮放側向與向前的推力                                                                                                                                                                                                                                               |
+| `shadowHand.overlay`                 | 否   | `namespace:textures/...png` | 無     | 在被擊中玩家的螢幕上繪製的手材質。留空則不繪製                                                                                                                                                                                                                                                     |
+| `shadowHand.overlayTicks`            | 否   | 整數，刻，1 以上            | `60`   | `overlay` 在螢幕上停留的時間                                                                                                                                                                                                                                                                       |
+
+`overlay` 材質由客戶端繪製，因此需要伺服端資源包的人，必須讓客戶端擁有該檔案。
+
 ### 任務
 
 *實體變體*
 
-| 鍵      | 必填 | 值   | 預設 | 作用                                                                                           |
-| ------- | ---- | ---- | ---- | ---------------------------------------------------------------------------------------------- |
-| `tasks` | 否   | 清單 | 無   | 遊戲擁有的任何任務，依名稱以你選擇的優先順序加入變體，或從其基礎實體自帶的任務中去除。清單見下 |
+| 鍵      | 必填 | 值   | 預設 | 作用                                                                                                     |
+| ------- | ---- | ---- | ---- | -------------------------------------------------------------------------------------------------------- |
+| `tasks` | 否   | 清單 | 無   | 遊戲中的任何任務，可依你選定的優先順序以名稱加入此變體，或從基礎原有的任務中移除。下方的清單列出各項任務 |
 
-**遊戲擁有的任何任務。** 上面的鍵是 RDPL 自己的行為。`tasks` 則能觸及原版自身使用的每一種任務，適用於任何基礎實體：一個項目是一個物件，寫明 `task` 及其 `priority`，外加該任務所讀取的內容；以 `-` 開頭的名稱會去掉基礎實體自帶的該種任務。優先順序從 0 起先執行，原版自己的優先順序在 1 到 8 之間，因此 0 的任務勝過基礎實體的一切行為，而 9 的任務只在沒有其他事可做時才會執行。
+**遊戲中的任何任務。** 上面的鍵是 RDPL 自己的行為。`tasks` 能觸及原版自身使用的所有任務，不論基礎為何：每一項是一個物件，指定 `task` 與 `priority`，並加上該任務所讀取的任何鍵；名稱前加上 `-`，會移除基礎原有的該類任務。優先順序由 0 開始先執行，原版自己的任務介於 1 到 8 之間，因此優先順序為 0 的任務會勝過基礎的一切行為，而 9 的任務只有在其他任務都不需要時才會執行。
 
 ```json
 {
@@ -5078,7 +5302,7 @@ Dynamic Trees 樹苗永遠交給 Dynamic Trees 處理。指向它們的規則會
 }
 ```
 
-該清單在 `hostile`、`passive` 和上述各行為生效之後才套用，因此它擁有最終決定權。移動身體的任務會相互排斥：只有當優先順序更靠前的任務都沒有在移動生物時，它才會執行；而怪物自帶的攻擊位於優先順序 2，所以殭屍上的撲躍或逃跑需要優先順序 1，否則永遠輪不到它；蜘蛛和狼出於同樣的原因，把撲躍排在攻擊之前。基礎實體已經在執行的任務會被再新增一次，而不是被取代；請先移除舊的。有些任務只有在基礎實體具備其所驅動的東西時才有意義：弓箭戰鬥需要會射擊的基礎實體，坐下需要可馴服的基礎實體，交易需要村民。在無法承載該任務的基礎實體上要求它時，日誌會說明它需要哪種基礎實體，而變體會在沒有它的情況下運作。此版本中的村民靠遊戲的大腦而不是任務運作，所以下面的村民列只涉及大腦留給任務的部分。
+清單會在 `hostile`、`passive` 與上述行為完成各自的工作之後才套用，因此它擁有最後的決定權。會移動身體的任務彼此會互相排擠：一個任務只有在優先順序更高的任務都沒有在移動該生物時才會執行。怪物附帶的攻擊位於 2，因此殭屍的跳躍或逃跑需要優先順序 1，否則永遠輪不到它；蜘蛛與狼也基於同樣的原因，把跳躍放在攻擊之前。基礎已經執行的任務會再加入一次，而不是取代；請先移除舊的那一個。有些任務只對能驅動它們的基礎有意義：弓戰需要能射擊的基礎，坐下需要能被馴服的基礎，交易需要村民。若在無法承載它的基礎上要求該任務，日誌會說明該基礎需要什麼，而該變體則不含此任務。此版本的村民是由遊戲的 brain 運作而非任務，因此下方的村民列只涵蓋 brain 留給任務的部分。
 
 ```json
 {
@@ -5089,106 +5313,108 @@ Dynamic Trees 樹苗永遠交給 Dynamic Trees 處理。指向它們的規則會
 }
 ```
 
-| 鍵          | 類型           | 預設           | 作用                                                                                                                                                                                              |
-| ----------- | -------------- | -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `priority`  | 整數           | 必填           | 它在基礎實體各任務中的位置。越小越先執行                                                                                                                                                          |
-| `speed`     | 數字           | 該任務的一般值 | 任務執行時它移動的速度，作為行走速度的乘數                                                                                                                                                        |
-| `nearSpeed` | 數字           | `1.2`          | `avoidEntity`：它所躲避之物靠近時的乘數                                                                                                                                                           |
-| `distance`  | 數字，單位為格 | 該任務的一般值 | 它能看多遠、跟隨多遠、射擊多遠或保持多遠                                                                                                                                                          |
-| `near`      | 數字，單位為格 | 該任務的一般值 | `follow`、`followOwner`、`followOwnerFlying`：它走近到多近才停下                                                                                                                                  |
-| `chance`    | 數字           | 該任務的一般值 | `wander`：每隔這麼多刻擲一次；`wanderAvoidWater`：漫步時在陸地上的一步無視水的規則、可能選中水中位置的機率，0 到 1（未設定時為 `0.001`）；`watchClosest`、`watchClosest2`：每刻注視的機率，0 到 1 |
-| `leap`      | 數字           | `0.4`          | `leapAtTarget`：跳得多高                                                                                                                                                                          |
-| `cooldown`  | 整數，單位為刻 | `20`           | `attackRanged`、`attackRangedBow`：兩次射擊之間的刻數                                                                                                                                             |
-| `entity`    | 實體名稱       | 無             | 任務尋找、躲避、注視或與之繁殖的實體。`minecraft:player` 可被辨識                                                                                                                                 |
-| `items`     | 物品名稱清單   | 無             | `tempt`：玩家手中舉著的物品                                                                                                                                                                       |
-| `sight`     | 布林值         | `true`         | `true`：`nearestAttackableTarget`、`targetNonTamed`：只針對它看得見的。`false`：它也會選擇看不見的目標                                                                                            |
-| `nearby`    | 布林值         | `false`        | `true`：`nearestAttackableTarget`：只針對在它自身跟隨範圍內的。`false`：它的跟隨範圍不限制選擇                                                                                                    |
-| `help`      | 布林值         | `false`        | `true`：`hurtByTarget`：附近的同類也加入戰鬥。`false`：沒有人加入戰鬥                                                                                                                             |
-| `memory`    | 布林值         | `false`        | `true`：`attackMelee`、`zombieAttack`：對失去視線的目標繼續追擊。`false`：會放棄失去視線的目標                                                                                                    |
-| `close`     | 布林值         | `false`        | `true`：`openDoor`：在身後關上門。`false`：讓門保持開著                                                                                                                                           |
-| `nocturnal` | 布林值         | `false`        | `true`：`moveThroughVillage`：只在夜間。`false`：任何時候都會                                                                                                                                     |
-| `scared`    | 布林值         | `false`        | `true`：`tempt`：玩家移動過快會打破魔咒。`false`：不會                                                                                                                                            |
+| 鍵            | 值           | 預設         | 作用                                                                                                                                                                                                                            |
+| ------------- | ------------ | ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `priority`    | 整數         | 必填         | 在基礎任務中的位置，數字越小越先執行                                                                                                                                                                                            |
+| `speed`       | 數字         | 任務的預設值 | 任務執行時的移動速度，為其步行速度的倍率                                                                                                                                                                                        |
+| `nearSpeed`   | 數字         | `1.2`        | `avoidEntity`：當它要躲避的對象靠近時的倍率                                                                                                                                                                                     |
+| `distance`    | 數字，方塊   | 任務的預設值 | 看向、跟隨、射擊或保持距離的範圍                                                                                                                                                                                                |
+| `near`        | 數字，方塊   | 任務的預設值 | `follow`、`followOwner`、`followOwnerFlying`：停下之前靠近到的距離                                                                                                                                                              |
+| `chance`      | 數字         | 任務的預設值 | `wander`：每隔這麼多刻擲一次骰；`wanderAvoidWater`：陸地上的漫遊步伐忽略水域規則、並可能選擇水中位置的機率，為 0 到 1 之間（除非另行設定，否則為 `0.001`）；`watchClosest`、`watchClosest2`：每刻注視目標的機率，為 0 到 1 之間 |
+| `leap`        | 數字         | `0.4`        | `leapAtTarget`：跳躍的高度                                                                                                                                                                                                      |
+| `cooldown`    | 整數，刻     | `20`         | `attackRanged`、`attackRangedBow`：兩次射擊之間的刻數                                                                                                                                                                           |
+| `entity`      | 實體名稱     | 無           | 任務要尋找、躲避、注視或繁殖的實體。可識別 `minecraft:player`                                                                                                                                                                   |
+| `items`       | 物品名稱清單 | 無           | `tempt`：玩家拿出來引誘的物品                                                                                                                                                                                                   |
+| `sight`       | 布林值       | `true`       | `true`：`nearestAttackableTarget`、`targetNonTamed` 只選擇它看得到的目標。`false`：它也會選擇看不到的目標                                                                                                                       |
+| `nearby`      | 布林值       | `false`      | `nearestAttackableTarget`：`true`：只選擇位於其自身跟隨範圍內的目標。`false`：跟隨範圍不限制選擇                                                                                                                                |
+| `help`        | 布林值       | `false`      | `true`：`hurtByTarget`：附近同類的其他生物會一起加入。`false`：沒有任何生物加入                                                                                                                                                 |
+| `memory`      | 布林值       | `false`      | `true`：`attackMelee`、`zombieAttack`：在目標脫離視線後仍會繼續追擊。`false`：脫離視線的目標會被放棄                                                                                                                            |
+| `close`       | 布林值       | `false`      | `true`：`openDoor`：通過後會把身後的門關上。`false`：門保持開啟                                                                                                                                                                 |
+| `nocturnal`   | 布林值       | `false`      | `true`：`moveThroughVillage` 只在夜間執行。`false`：任何時間皆可                                                                                                                                                                |
+| `scared`      | 布林值       | `false`      | `true`：`tempt`：玩家移動過快會打破引誘效果。`false`：不會                                                                                                                                                                      |
+| `shoots`      | 物件         | 無           | `attackRanged` 發射的射擊物。沒有此鍵時，`attackRanged` 會射出其基礎所射的東西；若有此鍵卻沒有 `attackRanged` 任務，日誌會記下，且不會有任何東西射出                                                                            |
+| `chargeTicks` | 整數，刻     | `0`          | 每次射擊前站立蓄力的刻數，並在眼睛處顯示 `particles`。`0`：立即射擊                                                                                                                                                             |
 
-`List` 欄說明任務位於何處。`tasks` 是生物所做的事；`targets` 是它如何挑選追擊對象，而沒有對應攻擊的目標任務本身不起任何作用。
+「清單」欄說明任務放在哪裡。`tasks` 是生物所做的事；`targets` 是它如何挑選要追擊的對象。沒有對應攻擊的目標任務，本身不會有任何作用。
 
-| 任務                      | 需求             | 清單      | 讀取                                       | 作用                                                                       |
-| ------------------------- | ---------------- | --------- | ------------------------------------------ | -------------------------------------------------------------------------- |
-| `attackMelee`             | 行走的生物       | `tasks`   | `speed`, `memory`                          | 走向目標並攻擊它                                                           |
-| `attackRanged`            | 會射擊的基礎實體 | `tasks`   | `speed`, `cooldown`, `distance`            | 保持距離，並射出其基礎實體所射的東西                                       |
-| `attackRangedBow`         | 會射擊的怪物     | `tasks`   | `speed`, `cooldown`, `distance`            | 骷髏的弓箭戰鬥：橫向移動、拉弓、放箭                                       |
-| `avoidEntity`             | 行走的生物       | `tasks`   | `entity`, `distance`, `speed`, `nearSpeed` | 指定實體進入 `distance` 範圍內時逃離它                                     |
-| `beg`                     | 狼               | `tasks`   | `distance`                                 | 向手持食物的玩家乞食                                                       |
-| `breakDoor`               | 任何基礎實體     | `tasks`   |                                            | 在困難難度下破壞擋路的木門                                                 |
-| `creeperSwell`            | 苦力怕           | `tasks`   |                                            | 在目標旁發出嘶嘶聲並爆炸                                                   |
-| `defendVillage`           | 鐵魔像           | `targets` |                                            | 攻擊任何襲擊過村民的對象                                                   |
-| `eatGrass`                | 任何基礎實體     | `tasks`   |                                            | 像綿羊一樣吃草                                                             |
-| `findEntityNearest`       | 任何基礎實體     | `targets` | `entity`                                   | 以最近的指定實體為目標，如同史萊姆或地獄幽靈選定目標的方式                 |
-| `findEntityNearestPlayer` | 任何基礎實體     | `targets` |                                            | 以它搆得到的最近玩家為目標                                                 |
-| `fleeSun`                 | 行走的生物       | `tasks`   | `speed`                                    | 被陽光照到時尋找陰涼處                                                     |
-| `follow`                  | 任何基礎實體     | `tasks`   | `speed`, `near`, `distance`                | 跟隨同類                                                                   |
-| `followGolem`             | 村民             | `tasks`   |                                            | 跟隨手持罌粟花的鐵魔像                                                     |
-| `followOwner`             | 可馴服的基礎實體 | `tasks`   | `speed`, `near`, `distance`                | 跟隨主人，落後太遠時傳送到主人身邊                                         |
-| `followOwnerFlying`       | 可馴服的基礎實體 | `tasks`   | `speed`, `near`, `distance`                | 同上，但以飛行方式                                                         |
-| `followParent`            | 動物             | `tasks`   | `speed`                                    | 幼體緊跟同類的成年個體                                                     |
-| `harvestFarmland`         | 村民             | `tasks`   | `speed`                                    | 收穫成熟的作物並重新種下                                                   |
-| `hurtByTarget`            | 行走的生物       | `targets` | `help`                                     | 反擊任何打了它的對象                                                       |
-| `landOnOwnersShoulder`    | 鸚鵡             | `tasks`   |                                            | 停在主人的肩膀上                                                           |
-| `leapAtTarget`            | 任何基礎實體     | `tasks`   | `leap`                                     | 從近處向目標撲躍                                                           |
-| `llamaFollowCaravan`      | 駱馬             | `tasks`   | `speed`                                    | 排在被牽著的駱馬後面                                                       |
-| `lookAtTradePlayer`       | 村民             | `tasks`   |                                            | 面向正在與它交易的玩家                                                     |
-| `lookAtVillager`          | 鐵魔像           | `tasks`   |                                            | 時不時向村民遞出罌粟花並看著它                                             |
-| `lookIdle`                | 任何基礎實體     | `tasks`   |                                            | 時不時四處張望                                                             |
-| `mate`                    | 動物             | `tasks`   | `speed`, `entity`                          | 處於求愛狀態時繁殖，對象是同類或所指定的 `entity`                          |
-| `moveIndoors`             | 行走的生物       | `tasks`   |                                            | 夜幕降臨時進入村莊的房屋                                                   |
-| `moveThroughVillage`      | 行走的生物       | `tasks`   | `speed`, `nocturnal`                       | 沿村莊的道路從一扇門走到另一扇門                                           |
-| `moveTowardsRestriction`  | 行走的生物       | `tasks`   | `speed`                                    | 走遠後走回其家的位置                                                       |
-| `moveTowardsTarget`       | 行走的生物       | `tasks`   | `speed`, `distance`                        | 向遠處的目標逼近                                                           |
-| `nearestAttackableTarget` | 行走的生物       | `targets` | `entity`, `sight`, `nearby`                | 以最近的指定實體為目標                                                     |
-| `ocelotAttack`            | 任何基礎實體     | `tasks`   |                                            | 貓的潛行與撲擊                                                             |
-| `ocelotSit`               | 貓               | `tasks`   | `speed`                                    | 坐在箱子、床和點燃的熔爐上。馴服後的山貓變成了貓，所以這需要貓作為基礎實體 |
-| `openDoor`                | 任何基礎實體     | `tasks`   | `close`                                    | 打開它經過的木門                                                           |
-| `ownerHurtByTarget`       | 可馴服的基礎實體 | `targets` |                                            | 攻擊任何打了其主人的對象                                                   |
-| `ownerHurtTarget`         | 可馴服的基礎實體 | `targets` |                                            | 攻擊其主人所打的對象                                                       |
-| `panic`                   | 行走的生物       | `tasks`   | `speed`                                    | 受傷或著火時奔逃                                                           |
-| `play`                    | 村民             | `tasks`   | `speed`                                    | 孩子們互相玩追逐遊戲                                                       |
-| `restrictOpenDoor`        | 行走的生物       | `tasks`   |                                            | 夜間留在村莊的門內                                                         |
-| `restrictSun`             | 行走的生物       | `tasks`   |                                            | 白天待在陰影裡                                                             |
-| `runAroundLikeCrazy`      | 馬、驢、騾或駱馬 | `tasks`   | `speed`                                    | 甩掉尚未信任的騎乘者                                                       |
-| `sit`                     | 可馴服的基礎實體 | `tasks`   |                                            | 被命令時坐下                                                               |
-| `skeletonRiders`          | 骷髏馬           | `tasks`   |                                            | 玩家靠近時召來骷髏騎士，即陷阱馬                                           |
-| `swimming`                | 任何基礎實體     | `tasks`   |                                            | 讓頭保持在水面以上                                                         |
-| `targetNonTamed`          | 可馴服的基礎實體 | `targets` | `entity`, `sight`                          | 在尚未被馴服時以指定實體為目標                                             |
-| `tempt`                   | 行走的生物       | `tasks`   | `items`, `speed`, `scared`                 | 跟隨手持 `items` 之一的玩家                                                |
-| `tradePlayer`             | 村民             | `tasks`   |                                            | 交易時站著不動                                                             |
-| `villagerInteract`        | 村民             | `tasks`   |                                            | 與其他村民聊天                                                             |
-| `villagerMate`            | 村民             | `tasks`   |                                            | 村莊有空位時繁殖                                                           |
-| `wander`                  | 行走的生物       | `tasks`   | `speed`, `chance`                          | 四處閒逛                                                                   |
-| `wanderAvoidWater`        | 行走的生物       | `tasks`   | `speed`, `chance`                          | 閒逛，避開水                                                               |
-| `wanderAvoidWaterFlying`  | 行走的生物       | `tasks`   | `speed`                                    | 在空中閒逛並棲息在樹上                                                     |
-| `watchClosest`            | 任何基礎實體     | `tasks`   | `entity`, `distance`, `chance`             | 注視最近的指定實體，未指定則注視玩家                                       |
-| `watchClosest2`           | 任何基礎實體     | `tasks`   | `entity`, `distance`, `chance`             | 同上，在另一個任務執行時仍保持                                             |
-| `zombieAttack`            | 殭屍             | `tasks`   | `speed`, `memory`                          | 殭屍的攻擊，雙臂抬起                                                       |
+| 任務                      | 需求             | 清單      | 讀取                                       | 作用                                                                 |
+| ------------------------- | ---------------- | --------- | ------------------------------------------ | -------------------------------------------------------------------- |
+| `attackMelee`             | 會步行的生物     | `tasks`   | `speed`、`memory`                          | 走到目標身邊並攻擊它                                                 |
+| `attackRanged`            | 會射擊的基礎     | `tasks`   | `speed`、`cooldown`、`distance`            | 保持距離，並射出其基礎所射的東西                                     |
+| `attackRangedBow`         | 會射擊的怪物     | `tasks`   | `speed`、`cooldown`、`distance`            | 骷髏的弓戰：側移、拉弓並射出                                         |
+| `avoidEntity`             | 會步行的生物     | `tasks`   | `entity`、`distance`、`speed`、`nearSpeed` | 指定實體進入 `distance` 範圍內時，從它身旁逃開                       |
+| `beg`                     | 狼               | `tasks`   | `distance`                                 | 向拿著食物的玩家乞討                                                 |
+| `breakDoor`               | 任何基礎         | `tasks`   |                                            | 在困難難度下，破壞擋路的木門                                         |
+| `creeperSwell`            | 苦力怕           | `tasks`   |                                            | 嘶嘶作響，並在目標旁邊爆炸                                           |
+| `defendVillage`           | 鐵傀儡           | `targets` |                                            | 追擊攻擊村民的任何對象                                               |
+| `eatGrass`                | 任何基礎         | `tasks`   |                                            | 吃草，與綿羊相同                                                     |
+| `findEntityNearest`       | 任何基礎         | `targets` | `entity`                                   | 像史萊姆或惡魂一樣，鎖定最近的指定實體                               |
+| `findEntityNearestPlayer` | 任何基礎         | `targets` |                                            | 鎖定它能到達的最近玩家                                               |
+| `fleeSun`                 | 會步行的生物     | `tasks`   | `speed`                                    | 太陽照射時尋找陰影                                                   |
+| `follow`                  | 任何基礎         | `tasks`   | `speed`、`near`、`distance`                | 跟隨同類的其他生物                                                   |
+| `followGolem`             | 村民             | `tasks`   |                                            | 跟隨拿著罌粟花的鐵傀儡                                               |
+| `followOwner`             | 可馴服的基礎     | `tasks`   | `speed`、`near`、`distance`                | 跟隨主人，落後太遠時會傳送到主人身邊                                 |
+| `followOwnerFlying`       | 可馴服的基礎     | `tasks`   | `speed`、`near`、`distance`                | 相同，但會飛行                                                       |
+| `followParent`            | 動物             | `tasks`   | `speed`                                    | 幼體會緊跟著同類的成體                                               |
+| `harvestFarmland`         | 村民             | `tasks`   | `speed`                                    | 收成成熟的作物並重新種植                                             |
+| `hurtByTarget`            | 會步行的生物     | `targets` | `help`                                     | 反擊傷害它的任何對象                                                 |
+| `landOnOwnersShoulder`    | 鸚鵡             | `tasks`   |                                            | 停在主人的肩膀上                                                     |
+| `leapAtTarget`            | 任何基礎         | `tasks`   | `leap`                                     | 從近處朝目標撲躍過去                                                 |
+| `llamaFollowCaravan`      | 羊駝             | `tasks`   | `speed`                                    | 跟在被牽引的羊駝後面排成隊                                           |
+| `lookAtTradePlayer`       | 村民             | `tasks`   |                                            | 面向正在與它交易的玩家                                               |
+| `lookAtVillager`          | 鐵傀儡           | `tasks`   |                                            | 不時拿著罌粟花遞給村民，並注視著村民                                 |
+| `lookIdle`                | 任何基礎         | `tasks`   |                                            | 不時四處張望                                                         |
+| `mate`                    | 動物             | `tasks`   | `speed`, `entity`                          | 發情時，與同種生物或 `entity` 所指定的生物交配                       |
+| `moveIndoors`             | 會步行的生物     | `tasks`   |                                            | 入夜時進入村莊的房屋內                                               |
+| `moveThroughVillage`      | 會步行的生物     | `tasks`   | `speed`, `nocturnal`                       | 沿村莊的小徑，從一扇門走到另一扇門                                   |
+| `moveTowardsRestriction`  | 會步行的生物     | `tasks`   | `speed`                                    | 走遠時會朝它的歸屬點走回去                                           |
+| `moveTowardsTarget`       | 會步行的生物     | `tasks`   | `speed`, `distance`                        | 朝遠處的目標靠近                                                     |
+| `nearestAttackableTarget` | 會步行的生物     | `targets` | `entity`, `sight`, `nearby`                | 鎖定所指定實體中最近的那一個                                         |
+| `ocelotAttack`            | 任何基礎         | `tasks`   |                                            | 貓的潛伏與撲擊                                                       |
+| `ocelotSit`               | 貓               | `tasks`   | `speed`                                    | 坐在箱子、床與點亮的熔爐上。馴服的豹貓已改為貓，因此這裡使用貓的基礎 |
+| `openDoor`                | 任何基礎         | `tasks`   | `close`                                    | 開啟它走過的木門                                                     |
+| `ownerHurtByTarget`       | 可馴服的基礎     | `targets` |                                            | 追擊傷害其主人的任何對象                                             |
+| `ownerHurtTarget`         | 可馴服的基礎     | `targets` |                                            | 追擊其主人攻擊過的任何對象                                           |
+| `panic`                   | 會步行的生物     | `tasks`   | `speed`                                    | 受傷或著火時奔逃                                                     |
+| `play`                    | 村民             | `tasks`   | `speed`                                    | 孩童之間玩追逐遊戲                                                   |
+| `restrictOpenDoor`        | 會步行的生物     | `tasks`   |                                            | 夜間留在村莊的門內                                                   |
+| `restrictSun`             | 會步行的生物     | `tasks`   |                                            | 白天待在陰影處                                                       |
+| `runAroundLikeCrazy`      | 馬、驢、騾或羊駝 | `tasks`   | `speed`                                    | 對尚未信任的騎乘者猛烈騰躍                                           |
+| `sit`                     | 可馴服的基礎     | `tasks`   |                                            | 聽從指令時坐下                                                       |
+| `skeletonRiders`          | 骷髏馬           | `tasks`   |                                            | 玩家靠近時召來骷髏騎手，即陷阱馬                                     |
+| `swimming`                | 任何基礎         | `tasks`   |                                            | 讓頭部保持在水面之上                                                 |
+| `targetNonTamed`          | 可馴服的基礎     | `targets` | `entity`, `sight`                          | 在尚未被馴服時，鎖定所指定的實體                                     |
+| `tempt`                   | 會步行的生物     | `tasks`   | `items`, `speed`, `scared`                 | 跟隨手上拿著 `items` 其中之一的玩家                                  |
+| `tradePlayer`             | 村民             | `tasks`   |                                            | 交易時站著不動                                                       |
+| `villagerInteract`        | 村民             | `tasks`   |                                            | 與其他村民閒聊                                                       |
+| `villagerMate`            | 村民             | `tasks`   |                                            | 村莊有空間時會繁殖                                                   |
+| `wander`                  | 會步行的生物     | `tasks`   | `speed`, `chance`                          | 四處閒逛                                                             |
+| `wanderAvoidWater`        | 會步行的生物     | `tasks`   | `speed`, `chance`                          | 閒逛，並避開水域                                                     |
+| `wanderAvoidWaterFlying`  | 會步行的生物     | `tasks`   | `speed`                                    | 在空中閒逛，並棲息於樹上                                             |
+| `watchClosest`            | 任何基礎         | `tasks`   | `entity`, `distance`, `chance`             | 望向所指定實體中最近的一個，若未指定則望向玩家                       |
+| `watchClosest2`           | 任何基礎         | `tasks`   | `entity`, `distance`, `chance`             | 相同，但在其他任務執行時仍持續進行                                   |
+| `zombieAttack`            | 殭屍             | `tasks`   | `speed`, `memory`                          | 殭屍的攻擊，雙臂高舉                                                 |
 
 ### 生成與消失
 
 *實體變體*
 
-| 鍵                  | 必填 | 值                 | 預設       | 作用                                                                                                                                                                                                                                                       |
-| ------------------- | ---- | ------------------ | ---------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `despawns`          | 否   | 布林值             | `true`     | `true`：照常消失。`false`：即使通常會被清除，它也會留下                                                                                                                                                                                                    |
-| `despawnAfter`      | 否   | 整數，單位為秒     | 無         | 它在世界中存在這麼久之後會悄然消失，無論周圍有多遠沒有人                                                                                                                                                                                                   |
-| `leash`             | 否   | `drop` 或 `delete` | `drop`     | 生物被 `despawnAfter` 移除時，它身上的拴繩會怎樣。`drop`：拴繩作為物品掉落。`delete`：拴繩隨生物一同消失，不掉落物品                                                                                                                                       |
-| `persistent`        | 否   | 布林值             | `false`    | `true`：永不消失。`false`：照常消失                                                                                                                                                                                                                        |
-| `ignoresSpawnRules` | 否   | 布林值             | `false`    | `true`：被放在哪裡就在哪裡生成，忽略它繼承來的規則。`false`：遵守它繼承來的規則                                                                                                                                                                            |
-| `spawns`            | 否   | 物件清單           | 無         | `creatureType`、`weight`、`min` 和 `max`，與生態域使用的結構相同；`weight` 預設為 8，`min` 預設為 1，`max` 預設為 4。`creatureType` 是[生物類型](#值清單)之一，省略時為 `creature`，並決定該項目加入哪個生成清單；類型為遊戲所不認識的項目不會新增任何內容 |
-| `biomes`            | 否   | 生態域名稱清單     | 每個生態域 | 這些生成被新增到哪裡，可用生態域 id，或 1.12.2 中對原版生態域顯示的名稱，如 `Extreme Hills`。如果既沒有這個也沒有 `biomeTypes`，每個生態域都會採用，包括地獄和終界，而被兩個清單都匹配到的生態域，每個生成只採用一次                                       |
-| `biomeTypes`        | 否   | 生態域類型清單     | 無         | 同上，但依類型詞                                                                                                                                                                                                                                           |
+| 鍵                  | 必填 | 值                 | 預設       | 作用                                                                                                                                                                                                                                                     |
+| ------------------- | ---- | ------------------ | ---------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `despawns`          | 否   | 布林值             | `true`     | `true`：依照一般規則消失。`false`：即使通常會被清除，也會留在世界中                                                                                                                                                                                      |
+| `despawnAfter`      | 否   | 整數，秒           | 無         | 生物在世界中存在達此時長後便會悄悄消失，不論玩家離得多遠                                                                                                                                                                                                 |
+| `leash`             | 否   | `drop` 或 `delete` | `drop`     | `despawnAfter` 使生物消失時，其拴繩的處理方式。`drop`：拴繩以物品形式掉落。`delete`：拴繩隨生物一併消失，不掉落物品                                                                                                                                      |
+| `persistent`        | 否   | 布林值             | `false`    | `true`：永不消失。`false`：照一般規則消失                                                                                                                                                                                                                |
+| `ignoresSpawnRules` | 否   | 布林值             | `false`    | `true`：在放置的任何位置生成，無視所繼承的規則。`false`：遵守所繼承的規則                                                                                                                                                                                |
+| `spawns`            | 否   | 物件清單           | 無         | `creatureType`、`weight`、`min` 與 `max`，與生態域使用的格式相同；`weight` 預設為 8，`min` 預設為 1，`max` 預設為 4。`creatureType` 為 [生物類型](#值清單) 之一，省略時為 `creature`，並決定該項目加入的生成清單；類型為遊戲不認得的項目不會新增任何內容 |
+| `biomes`            | 否   | 生態域名稱清單     | 每個生態域 | 這些生成加入的位置，可依生態域 id，或依 1.12.2 中原版生態域所顯示的名稱（例如 `Extreme Hills`）指定。兩者皆未設定時，每個生態域都會加入，包括地獄與終界；同時符合兩個清單的生態域，每筆生成只加入一次                                                    |
+| `biomeTypes`        | 否   | 生態域類型清單     | 無         | 相同，但依生態域類型指定                                                                                                                                                                                                                                 |
 
-**有保存期限的生物。** `despawnAfter` 從生物首次進入世界的那一刻起以秒計時，時間一到就悄然將其移除：沒有死亡，沒有掉落物，沒有聲音，就像它自己走開後被清除了一樣。計時資訊會寫入生物本身，所以存檔並重新載入後仍會繼續計時，而不是每次區塊重新載入時從頭開始。
+**擁有有效期限的生物。** `despawnAfter` 從生物首次進入世界的那一刻開始以秒計時，時間到時會悄悄將其移除：不死亡、不掉落、不發出聲音，就像它走遠後被清除一樣。計時資料寫在生物本身，因此跨越存檔與重新載入時會持續計時，而不會在每次區塊重新載入時重新開始。
 
-它是獨立的機制，不受 `despawns` 和 `persistent` 所管規則的影響。後兩者決定遊戲是否可以因為生物遠離所有玩家而將其清除；這一項則承諾它會在設定的時間消失，不論其他條件。一隻生物可以同時 `persistent` 又有保存期限，這正適合為一場戰鬥或活動召喚出來、不應比活動存在更久的生物。
+這是獨立的機制，並非對 `despawns` 與 `persistent` 所管理規則的調整。那兩者決定遊戲是否可因生物離任何人太遠而將其清除；這個設定則保證生物會在設定的時間消失，不論如何。生物可以同時設為 `persistent` 並擁有有效期限，這很適合用於為戰鬥或活動召喚、且不應比活動更長存的生物。
 
-計時依據世界時間，因此無人遊玩時會暫停，區塊未載入的那段時間也不計入。
+計時以世界時間進行，因此沒有玩家在線時會暫停，也不會計入區塊卸載期間所經過的時間。
 
 ### 生成條件
 
@@ -5209,18 +5435,22 @@ Dynamic Trees 樹苗永遠交給 Dynamic Trees 處理。指向它們的規則會
 }
 ```
 
-| 鍵                          | 必填 | 值               | 預設     | 作用                                                                                                                                                                                                                               |
-| --------------------------- | ---- | ---------------- | -------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `dimensions`                | 否   | 維度 ID 清單     | 所有維度 | 可以自然生成的維度，例如 `minecraft:the_nether`；沒有命名空間的 ID 按 `minecraft:` 讀取                                                                                                                                            |
-| `structures`                | 否   | 清單             | 無       | 可以自然生成的位置：`minecraft:fortress` 這樣的結構 ID，或用 `#tag` 填寫 `#minecraft:village` 這樣的結構標籤，生成點位於其中任一部件內部時成立；也可以填寫資料包透過 `structures` 放置的結構名稱，在放置位置的 `radius` 範圍內成立 |
-| `radius`                    | 否   | 整數             | `32`     | 距離資料包自帶結構多遠仍算在結構內                                                                                                                                                                                                 |
-| `timeFrom`、`timeTo`        | 否   | 整數，刻         | 無       | 可以生成的時段，可以跨過午夜，例如從 `13000` 到 `1000`。兩者都需要                                                                                                                                                                 |
-| `dayAtLeast`                | 否   | 整數             | 無       | 從第幾天起可以生成                                                                                                                                                                                                                 |
-| `advancement`               | 否   | `namespace:path` | 無       | 僅當 128 格內有玩家擁有此進度時才生成                                                                                                                                                                                              |
-| `team`                      | 否   | 字串             | 無       | 僅當 128 格內有玩家屬於此計分板隊伍時才生成                                                                                                                                                                                        |
-| `objective`、`scoreAtLeast` | 否   | 字串，整數       | 無       | 僅當 128 格內有玩家在此計分項上至少有該分數時才生成。兩者都需要                                                                                                                                                                    |
+| 鍵                          | 必填 | 值                 | 預設     | 作用                                                                                                                                                                                                               |
+| --------------------------- | ---- | ------------------ | -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `dimensions`                | 否   | 維度 ID 清單       | 所有維度 | 它可自行生成的維度，例如 `minecraft:the_nether`；沒有命名空間的 ID 會按 `minecraft:` 讀取                                                                                                                          |
+| `structures`                | 否   | 清單               | 無       | 它可自行生成的位置：結構 id，例如 `minecraft:fortress`；或結構標籤 `#tag`，例如 `#minecraft:village`，生成點位於其中任一部件內時成立；也可以是包透過 `structures` 放置的結構名稱，在放置位置的 `radius` 範圍內成立 |
+| `radius`                    | 否   | 整數               | `32`     | 距離多近才算在資料包自帶的結構內                                                                                                                                                                                   |
+| `timeFrom`, `timeTo`        | 否   | 整數，刻           | 無       | 可以生成的日間時鐘時段，可以跨過午夜，例如從 `13000` 到 `1000`。兩者都需要                                                                                                                                         |
+| `dayAtLeast`                | 否   | 整數               | 無       | 從第幾天起可以生成                                                                                                                                                                                                 |
+| `moonPhases`                | 否   | 整數清單，0 到 7   | 無       | 僅在這些月相中生成，依世界時間判定。`0` 為滿月，`4` 為新月，與 `rdpl.level.getMoonPhase()` 的回傳值相同                                                                                                            |
+| `advancement`               | 否   | `namespace:path`   | 無       | 僅當 128 格內有玩家取得此進度時才會生成                                                                                                                                                                            |
+| `notTeam`                   | 否   | 字串或清單         | 無       | 僅當玩家不在這些計分板隊伍中的任何一支時才會生成                                                                                                                                                                   |
+| `anyTeam`                   | 否   | 布林值             | `false`  | `true`：僅當玩家在某支計分板隊伍中時才會生成                                                                                                                                                                       |
+| `team`                      | 否   | 字串               | 無       | 僅當 128 格內有玩家在此計分板隊伍中時才會生成                                                                                                                                                                      |
+| `scoreOf`                   | 否   | `player` 或 `team` | `player` | `objective` 讀取的是哪一列：玩家自己的那一列，或玩家所屬隊伍的那一列                                                                                                                                               |
+| `objective`, `scoreAtLeast` | 否   | 字串，整數         | 無       | 僅當 128 格內有玩家在該計分項目中至少有此分數時才會生成。兩者都需要                                                                                                                                                |
 
-沒有設定任何這些條件的變體照常生成；設定了多個條件的變體，只在全部滿足的地點和時間生成。它們限制自然生成，包括區塊生成時的生成；生怪蛋、`/summon`、生怪磚和 `becomes` 不受限制。`advancement`、`team`、`objective` 和 `scoreAtLeast` 會對生成點 128 格內的每名玩家（不含旁觀者）一起判定：必須由同一名玩家全部滿足，附近沒有玩家時，設定了其中任何一項的變體不會生成。
+沒有設定這些條件的變體，生成方式與以前相同；設定了多項條件的變體，只會在所有條件都成立的地點與時間生成。這些條件會阻擋自然生成，包括區塊生成時產生的生成；蛋、`/summon`、刷怪方塊與 `becomes` 不會被阻擋。`advancement`、`team`、`objective` 與 `scoreAtLeast` 會對生成點 128 格內的每位玩家（不含旁觀者）一併判定，因此必須由同一位玩家同時滿足全部條件；若附近沒有任何玩家，則設定了其中任一條件的變體都不會生成。
 
 ### 生成鎖
 
@@ -5228,7 +5458,7 @@ Dynamic Trees 樹苗永遠交給 Dynamic Trees 處理。指向它們的規則會
 
 `<namespace>/spawn_locks/*.json`
 
-檔案名稱由你自行決定，只會讀取這個資料夾，多個檔案會疊加。在與變體相同類型的條件成立之前，攔下所列生物的自然生成，因此不需變體檔案也能限制任何生物。
+檔名可自行命名，只會讀取該資料夾，多個檔案會疊加。在變體所用的同類條件成立之前，會阻擋所列生物的自然生成，因此不需要變體檔案，也能為任何生物設定條件。
 
 ```json
 {
@@ -5245,12 +5475,12 @@ Dynamic Trees 樹苗永遠交給 Dynamic Trees 處理。指向它們的規則會
 }
 ```
 
-| 鍵                                                                                                                           | 必填 | 值                 | 預設 | 作用                                                                                                                                               |
-| ---------------------------------------------------------------------------------------------------------------------------- | ---- | ------------------ | ---- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `entities`                                                                                                                   | 是   | 實體名稱或類別清單 | 無   | 要攔下的生物：如 `minecraft:blaze` 的 ID，或 `#monster`、`#creature`、`#ambient`、`#water_creature` 這樣的類別。沒有此鍵的檔案會被略過，日誌會註明 |
-| `dimensions`, `structures`, `radius`, `timeFrom`, `timeTo`, `dayAtLeast`, `advancement`, `team`, `objective`, `scoreAtLeast` | 否   | 與生成條件相同     | 無   | 與生成條件中相同的鍵，意義也相同。一個都沒設定的檔案會被略過，日誌會註明                                                                           |
+| 鍵                                                                                                                           | 必填 | 值                       | 預設 | 作用                                                                                                                                               |
+| ---------------------------------------------------------------------------------------------------------------------------- | ---- | ------------------------ | ---- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `entities`                                                                                                                   | 是   | 實體名稱或類別清單       | 無   | 要攔下的生物：ID 如 `minecraft:blaze`，或類別如 `#monster`、`#creature`、`#ambient` 或 `#water_creature`。沒有此鍵的檔案會被略過，並在記錄檔中註明 |
+| `dimensions`, `structures`, `radius`, `timeFrom`, `timeTo`, `dayAtLeast`, `advancement`, `team`, `objective`, `scoreAtLeast` | 否   | 與 Spawn conditions 相同 | 無   | 與 Spawn conditions 下的鍵相同，含義也一樣。一個都沒設定的檔案會被略過，並在記錄檔中註明                                                           |
 
-同時出現在多個檔案、或還出現在變體中的生物，只會在所有條件都成立的地點與時間生成。被攔下的是自然生成，包括區塊生成時產生的；生怪蛋、`/summon` 和生怪磚不受影響。
+同一生物若出現在多個檔案中，或也出現在某個變體中，只會在所有條件都成立的地點與時間生成。自然生成以及區塊生成時產生的生成都會被阻擋；蛋、`/summon` 與刷怪方塊則不會被阻擋。
 
 ### 生成替換
 
@@ -5258,7 +5488,7 @@ Dynamic Trees 樹苗永遠交給 Dynamic Trees 處理。指向它們的規則會
 
 `<namespace>/spawn_swaps/*.json`
 
-檔案名稱由你自行決定，只會讀取這個資料夾，多個檔案會疊加；第一個符合生成條件的檔案會決定結果。把所列生物的自然生成替換為另一種生物，或在該位置增加更多生物。範例是兩個檔案，用來實現 Wither Skeleton Tweaks 的 Hell 規則：第一個檔案把下界的骷髏和流浪者替換為凋零骷髏變體 `mypack:wither_skeleton_bow`，並在旁邊再加 3 個；在其他地方，夜間黑暗處 15% 的骷髏生成也做同樣的處理。第二個檔案則為下界生成的每個凋零骷髏再加入 3 個凋零骷髏。 `mypack/spawn_swaps/skeletons.json`:
+檔案名稱由你自訂，只讀取資料夾，多個檔案會疊加；對某次生成而言，第一個符合的檔案會決定結果。會把指定生物的自然生成換成另一種生物，或在該位置增加更多生物。範例是 Wither Skeleton Tweaks 地獄規則的兩個檔案：第一個把地獄骷髏與流浪骷髏換成凋零骷髏變體 `mypack:wither_skeleton_bow`，並在旁邊加上三隻，在其他地方的夜晚黑暗處，也以 15% 的機率對骷髏生成做同樣的替換；第二個則是在地獄中每隻生成的凋零骷髏旁，再加三隻凋零骷髏。`mypack/spawn_swaps/skeletons.json`：
 
 ```json
 {
@@ -5272,7 +5502,7 @@ Dynamic Trees 樹苗永遠交給 Dynamic Trees 處理。指向它們的規則會
 }
 ```
 
-`mypack/spawn_swaps/fortress_extras.json`:
+`mypack/spawn_swaps/fortress_extras.json`：
 
 ```json
 {
@@ -5283,7 +5513,7 @@ Dynamic Trees 樹苗永遠交給 Dynamic Trees 處理。指向它們的規則會
 }
 ```
 
-只有 `runs` 而沒有 `becomes` 的檔案，只在實體出現時執行一個函數，這對非生物的實體也有效：
+只有 `runs` 而沒有 `becomes` 的檔案，只會在實體出現時執行一個函式，對非生物的東西也有效：
 
 ```json
 {
@@ -5292,23 +5522,23 @@ Dynamic Trees 樹苗永遠交給 Dynamic Trees 處理。指向它們的規則會
 }
 ```
 
-| 鍵                                                                                                                           | 必填 | 值                                              | 預設值  | 作用                                                                                                                                                                                                                                                                                               |
-| ---------------------------------------------------------------------------------------------------------------------------- | ---- | ----------------------------------------------- | ------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `entities`                                                                                                                   | 是   | 生物名稱或類型的列表                            | 無      | 被替換的生物：如 `minecraft:skeleton` 這樣的 ID，或類型 `#monster`、`#creature`、`#ambient`、`#water_creature`。未提供此項的檔案會被跳過，日誌中會記錄                                                                                                                                             |
-| `becomes`                                                                                                                    | 否   | ID 的列表，或 `{ "entity": id, "weight": int }` | 無      | 替代者，依權重選取（省略時權重為 `1`）；可以是實體 ID 或實體變體 ID。既沒有此項也沒有 `runs` 的檔案會被跳過，日誌中會記錄。若所選類型與該生物本身相同，則該生物保留，僅加入額外副本                                                                                                                |
-| `biomes`, `biomeTypes`                                                                                                       | 否   | 列表，與實體變體相同                            | 無      | 替換生效的生物群系                                                                                                                                                                                                                                                                                 |
-| `blocks`                                                                                                                     | 否   | 方塊名稱的列表，或 `{ "block", "properties" }`  | 無      | 生成位置下方的方塊符合時替換生效，例如下界磚                                                                                                                                                                                                                                                       |
-| `requireAll`                                                                                                                 | 否   | 布林值                                          | `false` | 為 `false` 時，`biomes`、`biomeTypes`、`blocks` 中任一符合即可；為 `true` 時，所給出的每一項都必須符合。若三者均未給出，則在其他條件滿足的任何地方替換都生效                                                                                                                                       |
-| `dimensions`, `structures`, `radius`, `timeFrom`, `timeTo`, `dayAtLeast`, `advancement`, `team`, `objective`, `scoreAtLeast` | 否   | 與生成條件相同                                  | 無      | 與生成條件中的同名鍵含義相同；全部都必須滿足，`elsewhere` 也同樣適用                                                                                                                                                                                                                               |
-| `elsewhere`                                                                                                                  | 否   | 物件                                            | 關閉    | 在上面的生物群系和方塊不符合的地方，仍以 `chance` 的機率替換                                                                                                                                                                                                                                       |
-| `elsewhere.chance`                                                                                                           | 否   | 浮點數，0 到 1                                  | `1.0`   | 在該處被替換的生成比例；`0.15` 約為 7 次中 1 次                                                                                                                                                                                                                                                    |
-| `elsewhere.lightBelow`                                                                                                       | 否   | 整數，1 到 16                                   | 無      | 僅在該位置的光照低於此值時                                                                                                                                                                                                                                                                         |
-| `elsewhere.night`                                                                                                            | 否   | 布林值                                          | `false` | 僅在夜間時段，即日間時鐘的刻 `13000` 到 `23000` 之間                                                                                                                                                                                                                                               |
-| `extra`                                                                                                                      | 否   | 整數，0 到 16                                   | `0`     | 在該位置額外加入的生物數量；每個都從 `becomes` 中單獨抽取，自身不會被替換。它們計入生物上限，放不下的會被跳過                                                                                                                                                                                      |
-| `runs`                                                                                                                       | 否   | 函數 ID                                         | 無      | 每當相符的實體加入世界時，以該實體的身分並在其位置執行此函數，適用於任何種類的實體（包括 `minecraft:eye_of_ender`），每個實體只執行一次：區塊重新載入時不會再次執行。沒有 `becomes` 的檔案只執行函數，不替換任何東西。被此檔案替換掉的生成不會執行它。找不到的函數 ID 會記入日誌，且不執行任何內容 |
-| `fromSpawners`                                                                                                               | 否   | 布林值                                          | `false` | 自然生成、要塞生物以及區塊生成時產生的生物會被替換；為 `true` 時，刷怪籠方塊的生物也會被替換。蛋、`/summon` 以及由結構放置的生物不會被替換                                                                                                                                                         |
+| 鍵                                                                                                                           | 必填 | 值                                                 | 預設    | 作用                                                                                                                                                                                                                                                                                                       |
+| ---------------------------------------------------------------------------------------------------------------------------- | ---- | -------------------------------------------------- | ------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `entities`                                                                                                                   | yes  | list of entity names or kinds                      | none    | 被替換的生物：ID 如 `minecraft:skeleton`，或種類 `#monster`、`#creature`、`#ambient` 或 `#water_creature`。沒有此鍵的檔案會被略過，並記錄在日誌中。                                                                                                                                                        |
+| `becomes`                                                                                                                    | no   | list of ids or `{ "entity": id, "weight": int }`   | none    | 取代它的生物，依權重選擇（省略時權重為 `1`）；可以是實體 ID 或實體變體 ID。沒有 `becomes` 也沒有 `runs` 的檔案會被略過，並記錄在日誌中。若選中的正是生物本身的種類，它會保留，只額外加入副本。                                                                                                             |
+| `biomes`, `biomeTypes`                                                                                                       | no   | lists, as on an entity variant                     | none    | 替換成立的生態域。                                                                                                                                                                                                                                                                                         |
+| `blocks`                                                                                                                     | no   | list of block names or `{ "block", "properties" }` | none    | 生成點下方的方塊符合時，替換才會成立，例如地獄磚。                                                                                                                                                                                                                                                         |
+| `requireAll`                                                                                                                 | no   | boolean                                            | `false` | 為 `false` 時，`biomes`、`biomeTypes` 與 `blocks` 符合任一即可；為 `true` 時，所給的每一項都必須符合。三者都未給時，只要其他條件成立，替換便在各處成立。                                                                                                                                                   |
+| `dimensions`, `structures`, `radius`, `timeFrom`, `timeTo`, `dayAtLeast`, `advancement`, `team`, `objective`, `scoreAtLeast` | no   | as in Spawn conditions                             | none    | 與生成條件下的同名鍵意義相同；全部都必須成立，`elsewhere` 也一樣。                                                                                                                                                                                                                                         |
+| `elsewhere`                                                                                                                  | no   | object                                             | off     | 上述生態域與方塊不符的地方，仍會以 `chance` 的機率替換。                                                                                                                                                                                                                                                   |
+| `elsewhere.chance`                                                                                                           | no   | float, 0 to 1                                      | `1.0`   | 在該處被替換的生成比例；`0.15` 約為七分之一。                                                                                                                                                                                                                                                              |
+| `elsewhere.lightBelow`                                                                                                       | no   | int, 1 to 16                                       | none    | 只在該位置的光照低於此值時。                                                                                                                                                                                                                                                                               |
+| `elsewhere.night`                                                                                                            | no   | boolean                                            | `false` | `true`：只在夜晚時段，即日時鐘的 `13000` 至 `23000` 刻。`false`：一日中任何時間。                                                                                                                                                                                                                          |
+| `extra`                                                                                                                      | no   | int, 0 to 16                                       | `0`     | 在該位置額外增加的生物數量，每隻各自從 `becomes` 擲出，且本身不會再被替換。它們計入生物上限，放不進空間的那隻會被略過。                                                                                                                                                                                    |
+| `runs`                                                                                                                       | no   | function id                                        | none    | 符合的實體進入世界時，以該實體的身分並在其位置執行此函式，適用於任何種類的實體（包括 `minecraft:eye_of_ender`），每個實體只執行一次：區塊重新載入不會再執行一次。沒有 `becomes` 時，此檔案只執行函式，不替換任何東西。被此檔案替換掉的生成不會執行。沒有任何包提供的 ID 會記錄在日誌中，且不執行任何東西。 |
+| `fromSpawners`                                                                                                               | no   | boolean                                            | `false` | `false`：自然生成、要塞生物，以及區塊生成時產生的生物會被替換；為 `true` 時，刷怪方塊的生物也會被替換。蛋、`/summon` 與結構放置的生物永遠不會被替換。                                                                                                                                                      |
 
-沒有檔案時不會有任何變化。與變體的 `becomes` 不同，替換適用於任何生物，且新生物作為全新的生成出現，因此其變體的裝備和屬性同樣生效。被檔案替換或加入的生物不會再次被替換。
+沒有檔案時，什麼都不會改變。與實體變體的 `becomes` 不同，替換適用於任何生物，而且新生物會以全新生成的方式出現，因此會套用其變體的裝備與數值。被檔案替換或增加的生物不會再被替換。
 
 ### 傷害規則
 
@@ -5316,7 +5546,7 @@ Dynamic Trees 樹苗永遠交給 Dynamic Trees 處理。指向它們的規則會
 
 `<namespace>/hurt_rules/*.json`
 
-檔案名稱由你決定，只會讀取資料夾，多個檔案會疊加。取消或回應一隻生物傷害另一隻生物的情況，例如整合包的守衛永遠不傷害自己的村民。玩家不在此列：這類情況請改用 `player_hurt_entity` 與 `entity_hurt_player` 卡片觸發器。
+檔案名稱由你自訂，只讀取資料夾，多個檔案會疊加。讓一個生物傷害另一個生物時取消或作出反應，例如某個包的守衛永遠不傷害自己的村民。玩家不在此範圍內，請改用卡片觸發器 `player_hurt_entity` 與 `entity_hurt_player`。
 
 ```json
 {
@@ -5327,18 +5557,19 @@ Dynamic Trees 樹苗永遠交給 Dynamic Trees 處理。指向它們的規則會
 }
 ```
 
-| 鍵         | 必需 | 值                                 | 預設值  | 作用                                                                                                                                                                            |
-| ---------- | ---- | ---------------------------------- | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `attacker` | 是   | 實體名稱，或名稱、種類或標籤的清單 | 無      | 造成傷害的生物：ID、種類（`#monster`、`#creature`、`#ambient`、`#water_creature`），或實體標籤如 `#mypack:guards`。射出的箭算在射手身上。缺少該鍵的檔案會被跳過，並在日誌中說明 |
-| `victim`   | 是   | 實體名稱，或名稱、種類或標籤的清單 | 無      | 被傷害的生物，寫法同上。缺少該鍵的檔案會被跳過，並在日誌中說明                                                                                                                  |
-| `cancel`   | 否   | 布林值                             | `false` | `true`：該次傷害不產生任何效果                                                                                                                                                  |
-| `runs`     | 否   | 函數 ID                            | 無      | 每次嘗試傷害時，以受害者的身分並在其位置執行此函數，在任何傷害之前執行，因此在受害者無敵幀中落空的傷害也會執行它。既沒有 `cancel` 也沒有 `runs` 的檔案會被跳過，並在日誌中說明  |
+| 鍵         | 必填                | 值                                                 | 預設    | 作用                                                                                                                                                                                                             |
+| ---------- | ------------------- | -------------------------------------------------- | ------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `attacker` | yes, unless `owner` | entity name or list of names, kinds or entity tags | none    | 造成傷害的生物：ID、種類（`#monster`、`#creature`、`#ambient`、`#water_creature`），或如 `#mypack:guards` 的實體標籤。射擊計入發射者。沒有此鍵的檔案會被略過，並記錄在日誌中。                                   |
+| `victim`   | yes                 | entity name or list of names, kinds or entity tags | none    | 被擊中的生物，寫法相同。沒有此鍵的檔案會被略過，並記錄在日誌中。                                                                                                                                                 |
+| `owner`    | 否                  | 布林值                                             | `false` | `true`：此規則針對玩家攻擊自己馴服的動物或馬（狼、貓、鸚鵡、馬、羊駝），無論是徒手、用射擊物，或用玩家點燃的 TNT。此時不使用 `attacker`，兩者都寫的檔案會被略過，並記錄在日誌中。`runs` 仍會執行，以受害者身分。 |
+| `cancel`   | no                  | boolean                                            | `false` | `true`：該次傷害不產生任何效果。                                                                                                                                                                                 |
+| `runs`     | no                  | function id                                        | none    | 每次嘗試傷害時，以受害者的身分並在其位置執行此函式，且在任何傷害結算之前執行，因此落在受害者無敵幀內的攻擊也會執行它。沒有 `cancel` 也沒有 `runs` 的檔案會被略過，並記錄在日誌中。                               |
 
 ### 排程
 
 `<namespace>/schedules/*.json`
 
-檔案名稱由你決定，只會讀取資料夾，多個檔案會疊加。依計時器執行一次或反覆執行函數，以伺服器身分執行。不會儲存任何內容：每個排程都會在伺服器啟動時，以及執行 `/rdplserver reload` 時重新開始計時。
+檔案名稱由你自訂，只讀取資料夾，多個檔案會疊加。以伺服器身分，依計時器執行函式，可以只執行一次，也可以反覆執行。不會儲存任何東西：每個排程都會在伺服器啟動時，以及執行 `/rdplserver reload` 時重新開始計時。
 
 ```json
 {
@@ -5349,20 +5580,20 @@ Dynamic Trees 樹苗永遠交給 Dynamic Trees 處理。指向它們的規則會
 }
 ```
 
-| 鍵      | 必需 | 值       | 預設值 | 作用                                                                                                               |
-| ------- | ---- | -------- | ------ | ------------------------------------------------------------------------------------------------------------------ |
-| `id`    | 否   | 文字     | 無     | 供你自己參考的名稱，模組不會讀取                                                                                   |
-| `after` | 否   | 整數，刻 | `0`    | 伺服器啟動後，或重新載入後，第一次執行前的刻數。`0` 表示在第一刻執行                                               |
-| `every` | 否   | 整數，刻 | `0`    | 第一次之後，每隔多少刻執行一次。`0` 或省略表示只執行一次                                                           |
-| `runs`  | 是   | 函數 ID  | 無     | 以伺服器身分執行的函數。缺少該鍵的檔案會被跳過，並在日誌中說明。沒有任何整合包提供的函數，每次到期時都會記錄於日誌 |
+| 鍵      | 必填 | 值          | 預設 | 作用                                                                                                                       |
+| ------- | ---- | ----------- | ---- | -------------------------------------------------------------------------------------------------------------------------- |
+| `id`    | no   | text        | none | 供你自己參考的名稱，模組不會讀取。                                                                                         |
+| `after` | no   | int ticks   | `0`  | 伺服器啟動後或重新載入後，首次執行前的刻數。`0` 會在第一刻執行。                                                           |
+| `every` | no   | int ticks   | `0`  | 首次執行後，每次執行之間的刻數。`0` 或省略時只執行一次。                                                                   |
+| `runs`  | yes  | function id | none | 要執行的函式，以伺服器身分執行。沒有此鍵的檔案會被略過，並記錄在日誌中。沒有任何包提供的函式，每次到期時都會記錄在日誌中。 |
 
-日誌會在檔案載入時印出 `Loaded N schedule(s)`。
+檔案載入時，日誌會印出 `Loaded N schedule(s)`。
 
 ### 同步資料
 
 `<namespace>/syncdata/*.json`
 
-檔案名稱由你決定，只會讀取資料夾，多個檔案會疊加。同步資料是一組具名值的儲存區，每個值可以是文字、數字或布林值，伺服器會為每位玩家與整個世界分別保存。卡片、對話回覆、指令或腳本會設定值，卡片、對話、閘門與提示則會檢測值，或把值顯示在文字中。值不需要檔案：任何合法名稱都可以直接設定。檔案用來宣告名稱，以固定其型別、給予預設值、限制長度，或不存入存檔。名稱為 1 到 64 個字元，只能使用 `a` 到 `z`、`0` 到 `9`、`_`、`.`、`:`、`/` 與 `-`，不得含大寫字母或空白。
+檔案名稱由你自訂，只讀取資料夾，多個檔案會疊加。同步資料是一組具名值的儲存區，每個值可以是文字、數字，或 true 或 false，並為每位玩家及整個世界分別保存在伺服器上。卡片、對話回覆、指令或腳本會設定值；卡片、對話、閘門與工具提示會測試這些值，或在其文字中顯示它們。值不需要檔案：任何有效名稱都可以直接設定。檔案可以宣告名稱，以固定其類型、給予預設值、限制其長度，或使其不存入存檔。名稱長 1 至 64 個字元，只能使用 `a` 至 `z`、`0` 至 `9`、`_`、`.`、`:`、`/` 與 `-`，不可有大寫字母或空白。
 
 ```json
 {
@@ -5375,25 +5606,25 @@ Dynamic Trees 樹苗永遠交給 Dynamic Trees 處理。指向它們的規則會
 }
 ```
 
-| 鍵       | 必填 | 值       | 預設 | 作用                                       |
-| -------- | ---- | -------- | ---- | ------------------------------------------ |
-| `values` | 是   | 物件列表 | 無   | 宣告。不是物件的項目會被略過，並記錄於日誌 |
+| 鍵       | 必填 | 值              | 預設 | 作用                                               |
+| -------- | ---- | --------------- | ---- | -------------------------------------------------- |
+| `values` | yes  | list of objects | none | 宣告項目。不是物件的項目會被略過，並記錄在日誌中。 |
 
-每個宣告可使用以下鍵。
+每個宣告可使用以下的鍵。
 
-| 鍵        | 必填 | 值                       | 預設   | 作用                                                                                                                 |
-| --------- | ---- | ------------------------ | ------ | -------------------------------------------------------------------------------------------------------------------- |
-| `name`    | 是   | 文字                     | 無     | 值的名稱。名稱不合法的項目會被略過，並記錄於日誌。名稱已在較早的檔案中宣告時，保留第一次的宣告，並在日誌中指出該檔案 |
-| `type`    | 否   | `text`、`number`、`bool` | `text` | 值的型別。其他內容會記錄於日誌，該項目略過                                                                           |
-| `default` | 否   | 文字、數字或 true/false  | 無     | 玩家或世界尚未設定時讀取到的值，檢測時視為已設定。型別錯誤的預設值會記錄於日誌，該值沒有預設                         |
-| `max`     | 否   | 整數，1 到 256           | `256`  | 文字值最長的字元數。超出 1 到 256 的值會記錄於日誌，改用 `256`                                                       |
-| `persist` | 否   | 布林值                   | `true` | `true`：值隨世界存檔。`false`：永不存檔，因此世界值在重新啟動後消失，玩家的值則在該玩家登出後消失                    |
+| 鍵        | 必填 | 值                         | 預設   | 作用                                                                                                                               |
+| --------- | ---- | -------------------------- | ------ | ---------------------------------------------------------------------------------------------------------------------------------- |
+| `name`    | yes  | text                       | none   | 值的名稱。名稱無效的項目會被略過，並記錄在日誌中。已在較早檔案中宣告的名稱會保留第一次的宣告，日誌會記下該檔案。                   |
+| `type`    | no   | `text`, `number`, `bool`   | `text` | 此值所保存的類型。其他內容會記錄在日誌中，並略過該項目。                                                                           |
+| `default` | no   | text, number or true/false | none   | 尚未設定任何值時，讀取所得的內容，適用於玩家或世界。檢查詢問時，預設值視為已設定。類型錯誤的預設值會記錄在日誌中，且該值沒有預設。 |
+| `max`     | no   | int, 1 to 256              | `256`  | 文字值最長可有的字數。超出 1 至 256 的值會記錄在日誌中，並改用 `256`。                                                             |
+| `persist` | no   | boolean                    | `true` | `true`：此值隨世界一起存檔。`false`：永不存檔，因此世界的值會在重新啟動後消失，玩家的值則會在該玩家登出時消失。                    |
 
-每位玩家有自己的值，世界也有自己的值，各自最多 64 個。玩家會先讀取自己的值，其次是世界的值，最後是預設值。設定時若違反限制，會被拒絕並記錄於日誌，且不做任何變更：名稱不合法、型別與宣告不符、文字長於 `max`（沒有檔案的名稱為 256）、值不是文字、數字或布林值，或儲存區已滿。把值設為目前已有的值不會有任何作用。重新載入後，若已存的值不再符合其宣告，會被移除並記錄於日誌。
+玩家有自己的值，世界也有自己的值，各自最多保存 64 個。玩家先讀取自己的值，接著是世界的值，最後才是預設值。超出限制的設定會被拒絕並記錄在日誌中，且不改變任何東西：名稱無效、類型與宣告不符、文字長於 `max`（沒有檔案的名稱則為 256）、值不是文字、數字，或 true 或 false，或儲存區已滿。把值設為它原本的內容不會有任何作用。重新載入後，已儲存但不再符合宣告的值會被移除，日誌會記錄此事。
 
 #### 檢查
 
-檢查只測試一個值。`data` 接受一項檢查或一個列表，且每項檢查都必須成立。它會在卡片的 `when`、對話回覆的 `when`、提示項目的 `when`，以及閘門的 `unlock` 中讀取。
+檢查只測試一個值。`data` 可接受一項檢查或一份清單，且每項檢查都必須成立。它會在卡片的 `when`、對話中回覆的 `when`、工具提示項目的 `when`，以及閘門的 `unlock` 中讀取。
 
 ```json
 {
@@ -5408,20 +5639,20 @@ Dynamic Trees 樹苗永遠交給 Dynamic Trees 處理。指向它們的規則會
 }
 ```
 
-| 鍵        | 必填 | 值                      | 預設   | 作用                                                                                                            |
-| --------- | ---- | ----------------------- | ------ | --------------------------------------------------------------------------------------------------------------- |
-| `name`    | 是   | 文字                    | 無     | 要測試的值。沒有名稱的檢查會被略過，並記錄於日誌                                                                |
-| `is`      | 否   | 文字、數字或 true/false | 無     | 值必須等於此值。文字逐字比較，包括大小寫。型別不同的值永遠不會相等                                              |
-| `isNot`   | 否   | 文字、數字或 true/false | 無     | 值必須不等於此值                                                                                                |
-| `atLeast` | 否   | 數字                    | 無     | 值必須是數字，且不小於此值。非數字的值會失敗                                                                    |
-| `atMost`  | 否   | 數字                    | 無     | 值必須是數字，且不大於此值                                                                                      |
-| `set`     | 否   | 布林值                  | `true` | `true`：值必須已設定（包括由預設值設定），其他鍵才會測試它。`false`：只有在值未設定時檢查才成立，其他鍵不會使用 |
+| 鍵        | 必填 | 值                         | 預設   | 作用                                                                                                                  |
+| --------- | ---- | -------------------------- | ------ | --------------------------------------------------------------------------------------------------------------------- |
+| `name`    | yes  | text                       | none   | 要測試的值。沒有名稱的檢查會被略過，並記錄在日誌中。                                                                  |
+| `is`      | no   | text, number or true/false | none   | 值必須等於此項。文字會完全比對，包括大寫字母。類型不同的值永遠不會相等。                                              |
+| `isNot`   | no   | text, number or true/false | none   | 值不得等於此項。                                                                                                      |
+| `atLeast` | no   | number                     | none   | 值必須是數字，且不小於此數。非數字的值不符合。                                                                        |
+| `atMost`  | no   | number                     | none   | 值必須是數字，且不大於此數。                                                                                          |
+| `set`     | no   | boolean                    | `true` | `true`：值必須已設定（包括由預設值設定），其他的鍵再測試它。`false`：只有在值未設定時檢查才成立，此時不使用其他的鍵。 |
 
-提示會測試用戶端持有的值，見下文。卡片、對話或閘門測試的是伺服器上該玩家的值。
+工具提示測試的是客戶端持有的值，見下文。卡片、對話或閘門則測試伺服器上，該玩家的值。
 
 #### 設定值
 
-卡片、對話回覆、指令與腳本都可以設定值。在卡片檔案與回覆中，`sets` 為玩家設定值，`worldSets` 為整個世界設定值，格式都是 `name: value`。
+卡片、對話回覆、指令與腳本會設定值。在卡片檔案與回覆中，`sets` 保存玩家的值，`worldSets` 保存整個世界的值，格式為 `name: value`。
 
 ```json
 {
@@ -5432,32 +5663,33 @@ Dynamic Trees 樹苗永遠交給 Dynamic Trees 處理。指向它們的規則會
 }
 ```
 
-| 鍵          | 必填 | 值   | 預設 | 作用                                                                       |
-| ----------- | ---- | ---- | ---- | -------------------------------------------------------------------------- |
-| `sets`      | 否   | 物件 | 無   | 為玩家設定的值。值不是文字、數字或布林值時會記錄於日誌並略過，其餘照常套用 |
-| `worldSets` | 否   | 物件 | 無   | 為世界設定的值，格式相同                                                   |
+| 鍵          | 必填 | 值     | 預設 | 作用                                                                                                   |
+| ----------- | ---- | ------ | ---- | ------------------------------------------------------------------------------------------------------ |
+| `sets`      | no   | object | none | 為玩家設定的值。不是文字、數字或 true/false 的值會記錄在日誌中並略過，其餘仍會套用。                   |
+| `teamSets`  | no   | object | none | 規則觸發時，為玩家所在隊伍設定的值，格式相同。不在任何隊伍的玩家不會設定任何東西，除錯日誌會記下此事。 |
+| `worldSets` | no   | object | none | 以相同格式為世界設定的值。                                                                             |
 
-只有卡片檔案與對話回覆會讀取這些鍵。規則拒絕的設定會記錄於日誌，其他設定照常進行。
+只有卡片檔案與對話回覆會讀取這些鍵。規則拒絕的設定會記錄在日誌中，其餘設定仍會繼續執行。
 
 #### 在文字中顯示值
 
-文字中的 `{data:name|fallback}` 會被值取代。若沒有值，則使用 `|` 之後的文字；沒有 `|` 時則不顯示任何內容。備用文字在第一個 `}` 處結束，因此不能包含 `}`。名稱會去除前後空白，名稱留空時在提示中會記錄於日誌，且文字保持原樣。數字不顯示 `.0`，布林值則顯示為 true 或 false。此功能可用於卡片的 `title` 與 `lines`、對話的 `title`、節點的 `title` 與 `lines`、回覆的 `text`，以及提示的 `lines`。卡片或對話顯示的是伺服器上該玩家的值。
+文字中的 `{data:name|fallback}` 會被替換為該值。沒有值時，使用 `|` 之後的文字；若沒有 `|`，則為空。備用文字會在第一個 `}` 處結束，因此不能包含 `}`。名稱會去除前後空白；若名稱留空，會在工具提示中記錄，並保留原樣的文字。數字顯示時不含 `.0`，true 或 false 則顯示為該字。它適用於卡片的 `title` 與 `lines`、對話的 `title`、節點的 `title` 與 `lines`、回覆的 `text`，以及工具提示的 `lines`。卡片或對話顯示的是伺服器上、顯示給該玩家的值。
 
 #### 保存內容
 
-值會保存在世界存檔中，玩家的值以其 ID 儲存，但 `persist` 設為 `false` 的值除外。玩家登出後會保留其值，上述例外除外。加入時，裝有此模組的用戶端會收到世界的值、該玩家自己的值，以及所有預設值；重新載入後會再收到一次，之後每次變動都會即時送出。斷線時用戶端會忘記這些值。提示讀取的就是這些值。文字值送到用戶端時會去除格式碼。沒有此模組的用戶端，或開啟 `vanillaClients` 時的任何用戶端，都收不到任何內容，因此帶有 `when` 或 `{data:}` 的提示會在那裡改用備用內容；卡片、對話與閘門在伺服器上執行，不依賴用戶端。
+值會存入世界存檔，玩家的值以其 ID 保存，但 `persist` 設為 `false` 的除外。玩家登出時，除上述除外的值都會保留。加入時，裝有此模組的客戶端會收到世界的值、該玩家自己的值，以及每個預設值；重新載入後會再收到一次，之後每次變動都會即時送出。玩家斷線時，客戶端會忘記這些值。工具提示讀取的就是這些值。文字值送到客戶端時會移除格式碼。沒有此模組的客戶端，或在 `vanillaClients` 開啟時的任何客戶端，都不會收到任何東西，因此帶有 `when` 或 `{data:}` 的工具提示會改用備用內容；卡片、對話與閘門都在伺服器上執行，不依賴客戶端。
 
-`/rdplserver data` 可讀取與設定值，見[同步資料指令](#同步資料指令)；腳本透過 `sync` 與 `synced` 存取，見 [rdpl 物件](#rdpl-物件)。
+`/rdplserver data` 可讀取與設定值，見 [同步資料指令](#同步資料指令)；腳本則以 `sync` 與 `synced` 存取它們，見 [rdpl 物件](#rdpl-物件)。
 
 ### 網路
 
 *實體變體*
 
-| 鍵                  | 必填 | 值     | 預設   | 作用                                                                  |
-| ------------------- | ---- | ------ | ------ | --------------------------------------------------------------------- |
-| `trackingRange`     | 否   | 整數   | `80`   | 在多遠的距離內向用戶端通知它的存在                                    |
-| `trackVelocity`     | 否   | 布林值 | `true` | `true`：除位置外同時傳送它的速度。`false`：可為幾乎不動的實體節省流量 |
-| `trackingFrequency` | 否   | 整數   | `3`    | 更新頻率，以刻為單位                                                  |
+| 鍵                  | 必填 | 值      | 預設   | 作用                                                             |
+| ------------------- | ---- | ------- | ------ | ---------------------------------------------------------------- |
+| `trackingRange`     | no   | int     | `80`   | 客戶端得知此實體的距離。                                         |
+| `trackVelocity`     | no   | boolean | `true` | `true`：除位置外也送出速度。`false` 可減少幾乎不動的東西的流量。 |
+| `trackingFrequency` | no   | int     | `3`    | 多久送一次，以刻計。                                             |
 
 ### Boss 血條
 
@@ -5476,15 +5708,15 @@ Dynamic Trees 樹苗永遠交給 Dynamic Trees 處理。指向它們的規則會
 }
 ```
 
-| 鍵                   | 必填 | 值   | 預設       | 作用                                                                                                                                                                        |
-| -------------------- | ---- | ---- | ---------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `bossBar`            | 否   | 物件 | 無         | 生物存活期間，向附近的玩家顯示 Boss 血條                                                                                                                                    |
-| `bossBar.name`       | 否   | 文字 | 生物的名稱 | 血條的標題                                                                                                                                                                  |
-| `bossBar.color`      | 否   | 文字 | `purple`   | `pink`、`blue`、`red`、`green`、`yellow`、`purple` 或 `white`                                                                                                               |
-| `bossBar.style`      | 否   | 文字 | `progress` | `progress`、`notched_6`、`notched_10`、`notched_12` 或 `notched_20`                                                                                                         |
-| `bossBar.background` | 否   | 物件 | 無         | 繪製在血條及其標題後方的紋理：`texture`（`namespace:路徑.png`，必填），`width` 和 `height`（預設為 182 和血條所在列的高度），`x` 和 `y`（相對標題列左上角的偏移，預設為 0） |
+| 鍵                   | 必填 | 值     | 預設                | 作用                                                                                                                                                                |
+| -------------------- | ---- | ------ | ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `bossBar`            | no   | object | none                | 只要生物存活，就會向其附近的玩家顯示 Boss 血條。                                                                                                                    |
+| `bossBar.name`       | no   | text   | the creature's name | 血條上的標題。                                                                                                                                                      |
+| `bossBar.color`      | no   | text   | `purple`            | `pink`、`blue`、`red`、`green`、`yellow`、`purple` 或 `white`                                                                                                       |
+| `bossBar.style`      | no   | text   | `progress`          | `progress`、`notched_6`、`notched_10`、`notched_12` 或 `notched_20`                                                                                                 |
+| `bossBar.background` | no   | object | none                | 繪製於血條與其標題後方的材質：`texture`（`namespace:path.png`，必填）、`width` 與 `height`（預設為 182 與血條的列高）、`x` 與 `y`（自標題列左上角的位移，預設為 0） |
 
-每個生物有自己的血條，其 `trackingRange` 範圍內的所有玩家都能看到。血條跟隨生物的生命值，受傷時會變短；生物死亡、被移除或所在區塊卸載時血條消失。旁觀者看不到它。未知的 `color` 或 `style` 會記入日誌，並使用預設值。沒有 `bossBar` 時一切照舊。
+每隻生物各有一條血條，顯示給其 `trackingRange` 內的每位玩家。血條追蹤生物的生命值，因此生物受傷時血條會減少；生物死亡、被移除或其區塊卸載時，血條便會消失。旁觀者看不到血條。 An unknown `color` or `style` is logged and the default is used. Without `bossBar` nothing changes.
 
 ### 階段
 
@@ -5515,16 +5747,17 @@ Dynamic Trees 樹苗永遠交給 Dynamic Trees 處理。指向它們的規則會
 }
 ```
 
-| 鍵                                                                             | 必填 | 值                     | 預設       | 作用                                                                                                                         |
-| ------------------------------------------------------------------------------ | ---- | ---------------------- | ---------- | ---------------------------------------------------------------------------------------------------------------------------- |
-| `phases`                                                                       | 否   | 清單                   | 無         | 生物的生命階段。依 `below` 排序；生物所處的是 `below` 大於其生命比例的最深一個階段                                           |
-| `phases[].below`                                                               | 是   | 數字（大於 0，小於 1） | 無         | 階段開始時的生命比例。一次攻擊跨過多個門檻時，只會進入最深的階段。兩個階段的 `below` 相同時，後者會記入日誌並被捨棄          |
-| `phases[].attributes`                                                          | 否   | 物件                   | 無         | 名稱與 `attributes` 相同。階段持續期間，這些值會取代生物自身的值。`maxHealth` 會被拒絕並在日誌中報錯，因為它會移動基準線本身 |
-| `phases[].tasks`                                                               | 否   | 清單                   | 無         | 語法與 `tasks` 相同。進入階段時新增；階段新增或移除的內容在離開階段時還原                                                    |
-| `phases[].charges`、`phases[].pounces`、`phases[].gusts`、`phases[].gustPower` | 否   | 與 `phases` 之外相同   | 關閉       | 僅在階段持續期間生效的攻擊行為。與 `phases` 之外的同名鍵一樣，要求生物帶有 `hostile`。生物自身已有的行為不會被重複新增       |
-| `phases[].bossBar`                                                             | 否   | 物件（同 `bossBar`）   | 生物自身的 | 階段持續期間取代血條的名稱、顏色、樣式與背景。生物必須有自己的 `bossBar`；沒有時該鍵會記入日誌並被捨棄                       |
+| 鍵                                                                             | 必填 | 值                          | 預設           | 作用                                                                                                                              |
+| ------------------------------------------------------------------------------ | ---- | --------------------------- | -------------- | --------------------------------------------------------------------------------------------------------------------------------- |
+| `phases`                                                                       | no   | list                        | none           | 生物的生命階段。依 `below` 排序，生物的生命比例低於該階段的 `below` 時即處於該階段。                                              |
+| `phases[].below`                                                               | yes  | number, above 0 and under 1 | none           | 階段啟用的生命比例上限。一次傷害若跨過數個門檻，只會進入最深的那一個。兩個階段的 `below` 相同時，後面的那個會記錄在日誌中並捨棄。 |
+| `phases[].attributes`                                                          | no   | object                      | none           | 名稱與 `attributes` 相同。處於該階段時，此值會取代生物自身的值。`maxHealth` 會被拒絕並記錄錯誤，因為它會移動門檻本身。            |
+| `phases[].tasks`                                                               | no   | list                        | none           | 語法與 `tasks` 相同。進入階段時加入；離開時會還原該階段加入或移除的內容。                                                         |
+| `phases[].leaveRuns`                                                           | no   | function id                 | none           | 生物從此階段移入另一階段時，以生物身分執行的函式，例如回復生命使其回到此階段 `below` 以上時。                                     |
+| `phases[].charges`, `phases[].pounces`, `phases[].gusts`, `phases[].gustPower` | no   | as outside `phases`         | off            | 只在該階段中啟用的攻擊行為。生物需要 `hostile`，與 `phases` 之外的相同鍵一樣。生物本身已有的行為不會再加入一次。                  |
+| `phases[].bossBar`                                                             | no   | object, as `bossBar`        | the creature's | 處於該階段時，取代血條的名稱、顏色、樣式與背景。生物本身必須有 `bossBar`，否則會記錄在日誌中並捨棄。                              |
 
-階段會隨生命值雙向變化：回復到門檻以上的首領會回到上一個階段或基礎狀態。每個階段相互獨立：從一個階段轉入另一個階段時，會先還原前一個階段，所以範例中的第二階段不會繼承第一階段的衝鋒或額外任務。存檔中不會記錄任何內容；生物載入時，階段會依生命值重新計算。階段內的其他鍵（`swoops`、`digs`、`throws`，它們需要在生物出現時做準備）會記入日誌並被忽略。
+階段隨生命值雙向變化：Boss 回復到某個門檻以上時，會回到較早的階段，或回到其基礎狀態。每個階段各自獨立。從一個階段移至另一個階段時，會撤銷前一個階段的效果，因此在範例中，第二個階段既沒有第一個階段的衝鋒，也沒有其額外任務。不會寫入存檔；生物載入時會依生命值重新算出階段。階段中的其他鍵，例如 `swoops`、`digs` 或 `throws`（它們需要在生物出現時先行設定），會記錄在日誌中並忽略。
 
 ### 儲存
 
@@ -5556,55 +5789,57 @@ Dynamic Trees 樹苗永遠交給 Dynamic Trees 處理。指向它們的規則會
 }
 ```
 
-`storage` 為任何實體的變體提供物品欄位、流體儲槽和能量緩衝，每一項只有在寫了其物件時才會提供。每一項都作為實體的物品、流體或能量能力對外提供，因此任何向實體輸送物品、流體或能量的東西都能搆到它。如果基礎實體自己就回應該能力，比如生物回應其雙手和盔甲，馬或運輸箱礦車回應其物品欄，則由資源包的儲存取而代之作出回應，對每一側都是如此。玩家潛行並對實體按右鍵即可開啟介面。內容物會隨實體一起儲存。
+`storage` 會為任何實體的變體提供物品格、流體儲槽與能量緩衝，每一項只有在寫出其物件時才會生效。每一項都會以實體的物品、流體或能量能力對外提供，因此任何將物品、流體或能量移入實體的操作都會作用於它。若基底實體自行回應該能力（例如生物的手部與盔甲，或馬與箱子礦車的物品欄），資料包的儲存空間會在各方向代為回應。玩家潛行並右鍵點擊實體即可開啟介面。內容會隨實體一同儲存。
 
-| 鍵             | 必填 | 值                          | 預設    | 作用                                                                                                                                                                                                                                                            |
-| -------------- | ---- | --------------------------- | ------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `items`        | 否   | 物件                        | 無      | 為實體提供物品欄位。區域為三列，每列 9 格：每個流體條或能量條占一列，其餘列給欄位，因此兩個條都有時為 1x9，有一個時為 2x9，都沒有時為 3x9。沒有 `items` 時只顯示條                                                                                              |
-| `fluid`        | 否   | 物件                        | 無      | 一個流體儲罐                                                                                                                                                                                                                                                    |
-| `energy`       | 否   | 物件                        | 無      | 一個 Forge Energy 緩衝                                                                                                                                                                                                                                          |
-| `dropsOnDeath` | 否   | 布林值                      | `true`  | `true`：實體死亡時，儲存的物品會作為掉落物散落在原地。`false`：物品遺失。流體和能量無論如何都會遺失                                                                                                                                                             |
-| `runsDry`      | 否   | `stops`、`slows` 或 `hurts` | `stops` | 當它付不起整整一秒的 `use` 時會發生什麼。`stops`：它不再思考，停在原地，其任務、目標和行為全部閒置，直到重新補充，不過它仍會下落，也能被推動。`slows`：它以一半速度移動。`hurts`：它每秒受到 1 點傷害，如同飢餓，所以用 `immuneTo` 加 `starve` 可以讓它免於傷害 |
+| Key            | Required | Value                       | Default  | 作用                                                                                                                                                                                                                                                |
+| -------------- | -------- | --------------------------- | -------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `items`        | no       | object                      | none     | 為生物提供物品欄位。區域為三排，每排 9 格：每個流體或能量條佔一排，其餘排為物品格，因此兩條都有時為 1x9，有一條時為 2x9，都沒有時為 3x9。沒有 `items` 時，只顯示能量條。                                                                            |
+| `fluid`        | no       | object                      | none     | 一個流體儲槽                                                                                                                                                                                                                                        |
+| `energy`       | no       | object                      | none     | 一個 Forge 能量緩衝                                                                                                                                                                                                                                 |
+| `openedBy`     | no       | `anyone` or `owner`         | `anyone` | `owner` 只讓生物所綁定的玩家開啟其儲存空間，綁定方式與賦予其指令的綁定相同；其他人則會在動作列看到訊息                                                                                                                                              |
+| `nesting`      | no       | boolean                     | `true`   | `false` 拒絕容器類物品，因此無法將袋子存入生物的物品格中                                                                                                                                                                                            |
+| `dropsOnDeath` | no       | boolean                     | `true`   | `true`：生物死亡之處會把儲存的物品散落為地上的單獨物品。`false` 則會使其遺失。流體與能量無論如何都會遺失                                                                                                                                            |
+| `runsDry`      | no       | `stops`, `slows` or `hurts` | `stops`  | 生物無法支付一整秒的 `use` 時會發生什麼。`stops`：它不再思考，停留在原地，其任務、目標與行為全部閒置直到重新補充，但仍會下墜且可被推動。`slows`：移動速度減半。`hurts`：每秒受到 1 點傷害，與飢餓相同，因此搭配 `starve` 的 `immuneTo` 可免除此傷害 |
 
-**靠自身攜帶的資源運轉。** 儲罐或緩衝上的 `use` 是一項持續消耗：實體每秒從中取走這麼多，不受 `transfer`、`buckets` 和過濾器的限制。當任何一個所存的量不足一整秒的 `use` 時，實體即為耗盡：不再取走任何東西，由 `runsDry` 決定後果，而一旦重新補滿就立刻恢復正常。只有生物才會消耗；對於不是生物的原實體，例如礦車，`use` 不起作用。
+**依所攜帶之物運作。** 儲槽或緩衝上的 `use` 是持續消耗：每秒生物都會從中取出該量，不論 `transfer`、`buckets` 與過濾器如何設定。兩者任一少於一整秒的 `use` 時，生物即為耗盡：不再取用，由 `runsDry` 決定會發生什麼，一旦重新補充即恢復正常。只有生物會消耗；在如礦車等非生命的基底上，`use` 不會有任何作用。
 
-`items`：
+`items`:
 
-| 鍵       | 必填 | 值           | 預設 | 作用                                   |
-| -------- | ---- | ------------ | ---- | -------------------------------------- |
-| `filter` | 否   | 過濾項目清單 | 無   | 欄位接受什麼。沒有它時欄位接受任何東西 |
+| Key      | Required | Value                  | Default | 作用                                       |
+| -------- | -------- | ---------------------- | ------- | ------------------------------------------ |
+| `filter` | no       | list of filter entries | none    | 格子接受的物品。沒有此項時，接受任何物品。 |
 
-`fluid`：
+`fluid`:
 
-| 鍵         | 必填 | 值                  | 預設    | 作用                                                                                                                                            |
-| ---------- | ---- | ------------------- | ------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
-| `capacity` | 是   | 整數，單位為 mB     | 無      | 儲罐的容量                                                                                                                                      |
-| `filter`   | 否   | 過濾項目清單        | 無      | 儲罐接受哪些流體。沒有它時接受任何流體                                                                                                          |
-| `buckets`  | 否   | 布林值              | `false` | `true`：不潛行時用桶子或其他流體容器按右鍵，可將流體倒入儲罐或從儲罐中取出。沒有移動任何流體的點擊則交給實體自己處理。`false`：右鍵不會碰到儲罐 |
-| `use`      | 否   | 整數，單位為每秒 mB | `0`     | 實體存活期間每秒從儲罐中消耗多少。`0` 表示沒有消耗                                                                                              |
+| Key        | Required | Value                  | Default | 作用                                                                                                                                              |
+| ---------- | -------- | ---------------------- | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `capacity` | yes      | int, mB                | none    | 儲槽可容納的量                                                                                                                                    |
+| `filter`   | no       | list of filter entries | none    | 儲槽接受的流體種類。沒有此項時，接受任何流體。                                                                                                    |
+| `buckets`  | no       | boolean                | `false` | `true`：不潛行時，手持桶或其他流體容器右鍵，會將其中的流體倒入儲槽，或從儲槽中裝滿。未移動任何流體的點擊則交由生物處理。`false`：右鍵不會影響儲槽 |
+| `use`      | no       | int, mB per second     | `0`     | 生物存活期間，每秒從儲槽中消耗的量。`0` 則不消耗                                                                                                  |
 
-`energy`：
+`energy`:
 
-| 鍵         | 必填 | 值                  | 預設   | 作用                                           |
-| ---------- | ---- | ------------------- | ------ | ---------------------------------------------- |
-| `capacity` | 是   | 整數，單位為 FE     | 無     | 能儲存多少能量                                 |
-| `transfer` | 否   | 整數，單位為 FE     | 無限制 | 單次操作中最多輸入或輸出的能量                 |
-| `use`      | 否   | 整數，單位為每秒 FE | `0`    | 實體存活期間每秒消耗多少能量。`0` 表示沒有消耗 |
+| Key        | Required | Value              | Default  | 作用                                         |
+| ---------- | -------- | ------------------ | -------- | -------------------------------------------- |
+| `capacity` | yes      | int, FE            | none     | 可容納的能量量                               |
+| `transfer` | no       | int, FE            | no limit | 單次操作中能量流入或流出的最大量             |
+| `use`      | no       | int, FE per second | `0`      | 生物存活期間，每秒消耗的能量量。`0` 則不消耗 |
 
-過濾項目。第一個符合的項目起決定作用，沒有任何項目符合的東西會被拒絕：
+過濾項目。第一個符合的項目說了算，沒有任何項目符合的物品則會被拒絕：
 
-| 鍵      | 必填   | 值          | 預設 | 作用                                                               |
-| ------- | ------ | ----------- | ---- | ------------------------------------------------------------------ |
-| `item`  | 三選一 | 物品 id     | 無   | 一個物品，寫作 `namespace:name`                                    |
-| `tag`   | 三選一 | 物品標籤 id | 無   | 該標籤下的每個物品，如 `forge:ingots/iron`                         |
-| `fluid` | 三選一 | 流體 id     | 無   | 以 id 指定的流體，如 `minecraft:water`。只由流體過濾器讀取         |
-| `max`   | 否     | 整數        | `0`  | 一次最多持有的數量，按所有欄位合計，流體則以 mB 計。`0` 表示無限制 |
+| Key     | Required         | Value       | Default | 作用                                                                   |
+| ------- | ---------------- | ----------- | ------- | ---------------------------------------------------------------------- |
+| `item`  | one of the three | item id     | none    | 一個物品，格式為 `namespace:name`                                      |
+| `tag`   | one of the three | item tag id | none    | 該標籤下的每個物品，例如 `forge:ingots/iron`                           |
+| `fluid` | one of the three | fluid id    | none    | 依 id 指定的流體，例如 `minecraft:water`。僅由流體過濾器讀取           |
+| `max`   | no               | int         | `0`     | 同時持有的最大數量，以所有格子合計計算，流體則以 mB 計。`0` 表示無上限 |
 
 ### Ad Astra 火箭
 
 *實體變體*
 
-變體可以改寫 Ad Astra 火箭的等級、燃料箱、貨物與酬載。這需要安裝 Ad Astra，沒有它就不起作用：`adastra` 物件會被忽略，類型為 `rocket` 的物品會被略過，並在日誌中說明。`RDPLExampleAdAstra.zip`（命名空間 `rdplplanets`）內含一個可運作的資源包。
+Ad Astra 火箭的變體可以改變其等級、燃料槽、貨物與酬載。此功能需要安裝 Ad Astra，未安裝時不會有任何作用：`adastra` 物件會被忽略，類型為 `rocket` 的物品會被略過，並在日誌中說明。`RDPLExampleAdAstra.zip`（命名空間 `rdplplanets`）內含一個可運作的資料包。
 
 ```json
 {
@@ -5627,7 +5862,7 @@ Dynamic Trees 樹苗永遠交給 Dynamic Trees 處理。指向它們的規則會
 }
 ```
 
-放置它的物品位於 `<namespace>/items/supply_rocket.json`。它的 `rocket` 指定這個變體：
+放置此火箭的物品，位於 `<namespace>/items/supply_rocket.json`。其 `rocket` 指定該變體：
 
 ```json
 {
@@ -5636,9 +5871,9 @@ Dynamic Trees 樹苗永遠交給 Dynamic Trees 處理。指向它們的規則會
 }
 ```
 
-火箭可以建在 `ad_astra:tier_1_rocket`、`ad_astra:tier_2_rocket`、`ad_astra:tier_3_rocket` 或 `ad_astra:tier_4_rocket` 上，也可以建在其他模組加入 Ad Astra 火箭表的任何火箭上。在其他實體上，這個物件會被忽略，並在日誌中說明。物品放置火箭的方式與 Ad Astra 自己的火箭物品相同，堆疊上限為 1，且不會燃燒。它的燃料箱容量為 `fuelTank`。
+此火箭可建立於 `ad_astra:tier_1_rocket`、`ad_astra:tier_2_rocket`、`ad_astra:tier_3_rocket` 或 `ad_astra:tier_4_rocket` 之上，也可建立於其他模組加入 Ad Astra 火箭表的任何火箭之上。若建立於其他實體，此物件會被忽略，並在日誌中說明。此物品放置火箭的方式與 Ad Astra 自身的火箭物品相同，堆疊上限為 1，且不會燒毀。其燃料槽容量為 `fuelTank`。
 
-為此物品設定一個模型，其父級為基礎火箭的物品模型，路徑為 `assets/<namespace>/models/item/supply_rocket.json`，如此它在手中與物品欄中的顯示方式便會與 Ad Astra 自己的火箭物品相同。若沒有此模型，則會顯示缺失模型。
+為此物品提供一個父模型為基底火箭物品模型的模型，位於 `assets/<namespace>/models/item/supply_rocket.json`，如此它便會像 Ad Astra 自身的火箭物品一樣，在手中與物品欄中顯示火箭。若未提供，則會顯示缺失模型。
 
 ```json
 {
@@ -5646,14 +5881,14 @@ Dynamic Trees 樹苗永遠交給 Dynamic Trees 處理。指向它們的規則會
 }
 ```
 
-| 鍵                | 必填 | 值           | 預設       | 作用                                                                                                                                                            |
-| ----------------- | ---- | ------------ | ---------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `tier`            | 否   | 整數         | 基礎火箭的 | 火箭等級，決定它能抵達的行星                                                                                                                                    |
-| `fuelTank`        | 否   | 整數，mB     | 基礎火箭的 | 燃料箱大小                                                                                                                                                      |
-| `cargoSlots`      | 否   | 整數         | 無         | 會被忽略。Ad Astra 的火箭選單在每個等級都是固定 2x4 的貨物欄，所以設定它的變體會在日誌中收到一則警告                                                            |
-| `cargo`           | 否   | 過濾項目清單 | 無         | 貨物欄接受的內容。沒有它時，任何東西都能放入。項目與 [`storage`](#儲存) 的相同，使用 `item` 或 `tag` 加上 `max`；`oreDict` 項目會被略過並給出警告，所以請寫標籤 |
-| `requiredPayload` | 否   | 清單         | 無         | 火箭發射前貨物中必須有的東西。每個項目是 `item` 或 `tag` 加上 `count`，預設為 `1`。在它到位之前，火箭會停在地面，乘客會被告知缺少什麼                           |
-| `payload`         | 否   | 清單         | 無         | 新做出的火箭物品所攜帶的內容，第一次放置時裝入貨物。每個項目是 `item` 加上 `count`，預設為 `1`。被撿起再放置的火箭不會再次裝入                                  |
+| Key               | Required | Value                  | Default           | 作用                                                                                                                                                          |
+| ----------------- | -------- | ---------------------- | ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `tier`            | no       | int                    | the base rocket's | 火箭等級，決定其能抵達的星球                                                                                                                                  |
+| `fuelTank`        | no       | int, mB                | the base rocket's | 燃料槽大小                                                                                                                                                    |
+| `cargoSlots`      | no       | int                    | none              | 會被忽略。Ad Astra 的火箭選單在每個等級都固定為 2x4 的貨物格，因此設定此項的變體會在日誌中收到一次警告                                                        |
+| `cargo`           | no       | list of filter entries | none              | 貨物格接受的物品。沒有此項時，接受任何物品。其項目與 [`storage`](#儲存) 相同，搭配 `item` 或 `tag` 與 `max`；`oreDict` 項目會被略過並發出警告，因此請指定標籤 |
+| `requiredPayload` | no       | list                   | none              | 火箭發射前貨物中必須具備的內容。每個項目為一個 `item` 或 `tag`，加上 `count`，預設為 `1`。在具備之前，火箭會留在地面，乘客會被告知缺少什麼                    |
+| `payload`         | no       | list                   | none              | 新製作的火箭物品所攜帶的內容，於首次放置時載入貨物格。每個項目為一個 `item` 與 `count`，預設為 `1`。被撿起再放置的火箭不會再次載入                            |
 
 ## 生物等級
 
@@ -5685,37 +5920,45 @@ Dynamic Trees 樹苗永遠交給 Dynamic Trees 處理。指向它們的規則會
 }
 ```
 
-| 鍵                        | 必填 | 值                       | 預設           | 作用                                                                                                                                       |
-| ------------------------- | ---- | ------------------------ | -------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
-| `entities`                | 否   | 實體 ID 或類別的清單     | `["#monster"]` | 等級可以落在哪些生物上：如 `minecraft:zombie` 的 ID，或 `#monster`、`#creature`、`#ambient`、`#water_creature`。實體變體用它自己的 ID 指定 |
-| `weight`                  | 否   | 1 或更大的整數           | `1`            | 該等級相對於指明同一生物的其他等級的機率：它的權重除以總和                                                                                 |
-| `name`                    | 否   | 字串                     | 無             | 顯示在生物上方的名稱。`%s` 會變成生物自己的名稱。已有自訂名稱的生物會保留它                                                                |
-| `health`                  | 否   | 大於 0 的數              | `1`            | 乘以生物的最大生命值。生物以滿生命值生成                                                                                                   |
-| `damage`                  | 否   | 0 或更大的數             | `1`            | 乘以生物的近戰攻擊傷害                                                                                                                     |
-| `effects`                 | 否   | 清單                     | 無             | 永久效果，每項是帶有 `potion` ID 和 `amplifier`（預設 `0`）的物件。粒子會被隱藏                                                            |
-| `loot`                    | 否   | 1 或更大的數             | `1`            | 乘以生物掉落的每種可堆疊物品。小數部分是每組多掉一個的機率                                                                                 |
-| `dimensions`              | 否   | 維度 ID 或名稱的清單     | 所有維度       | 等級可以抽到的維度，以 ID 或名稱填寫，例如 `minecraft:the_nether` 或 `the_nether`。留空表示任何維度                                        |
-| `equipment`               | 否   | 槽位到物品 ID 的對應     | 無             | 為 `mainhand`、`offhand`、`head`、`chest`、`legs`、`feet` 槽位提供固定裝備。未註冊的物品 ID 會使該等級被略過                               |
-| `dropChance`              | 否   | 0 到 1 的數              | `0.0`          | 等級給出的每件裝備（固定的、`digItem` 的與隨機的）的掉落機率，預設值與實體變體相同                                                         |
-| `picksUpLoot`             | 否   | true 或 false            | 無             | `true`：將 `canPickUpLoot` 設為 `true`，生物會撿起戰利品。`false`：將它設為 `false`，生物不撿任何東西。不寫則生物維持不變                  |
-| `digs`                    | 否   | true 或 false            | `false`        | `true`：與實體變體相同的挖掘行為：挖掘目標，以及在看不見時找到的玩家目標。`false`：沒有挖掘目標的行為                                      |
-| `digItem`                 | 否   | 物品 ID                  | 無             | 固定與隨機裝備之後，主手為空時交給主手。只有設定 `digs` 時才會讀取。未註冊的物品 ID 會使該等級被略過                                       |
-| `breaksDoors`             | 否   | true 或 false            | `false`        | `true`：`breakDoor` 任務。`false`：生物不破壞門                                                                                            |
-| `random.armor`            | 否   | 0 到 1 的數              | `0`            | 生物獲得護甲的機率，若頭盔槽為空則先給頭盔                                                                                                 |
-| `random.armorPiece`       | 否   | 0 到 1 的數              | `0`            | `armor` 成功後，其他每個空護甲槽被填入的機率                                                                                               |
-| `random.weapon`           | 否   | 0 到 1 的數              | `0`            | 主手獲得武器的機率，僅在主手為空時，不適用於遠程生物，設定 `digs` 時不適用                                                                 |
-| `random.offhand`          | 否   | 0 到 1 的數              | `0`            | 獲得盾牌的機率，僅在副手為空時                                                                                                             |
-| `random.enchant`          | 否   | 0 到 1 的數              | `0`            | 此等級抽中的每件物品被附魔的機率，等級固定                                                                                                 |
-| `random.exclude`          | 否   | 物品 ID 或模組 ID 的清單 | 空             | 從候選池中移除物品或整個模組。未註冊的物品 ID 會使該等級被略過。只寫模組 ID（不含 `:`）時，該模組不存在也沒問題                            |
-| `steals`                  | 否   | true 或 false            | `false`        | `true`：生物走向玩家打開過的容器，並在自己腳下掉落一件物品，見下文。`false`：不偷竊                                                        |
-| `scaling.difficulty`      | 否   | 0 或更大的數             | `0`            | 每個世界難度等級的步數（和平 0，簡單 1，普通 2，困難 3）                                                                                   |
-| `scaling.daysPerStep`     | 否   | 0 或更大的數             | `0`（關閉）    | 每過這麼多天（世界時鐘），得到一個完整步數                                                                                                 |
-| `scaling.distancePerStep` | 否   | 0 或更大的數             | `0`（關閉）    | 距離世界出生點每這麼多格，得到一個完整步數                                                                                                 |
-| `scaling.health`          | 否   | 0 或更大的數             | `0`            | 每步加到生命倍率上，生命倍率不低於 0.1                                                                                                     |
-| `scaling.damage`          | 否   | 0 或更大的數             | `0`            | 每步加到傷害倍率上                                                                                                                         |
-| `scaling.armor`           | 否   | 0 或更大的數             | `0`            | 每步加到 `random.armor` 和 `random.armorPiece` 上，最高為 1                                                                                |
-| `scaling.weapon`          | 否   | 0 或更大的數             | `0`            | 每步加到 `random.weapon` 和 `random.offhand` 上，最高為 1                                                                                  |
-| `scaling.enchant`         | 否   | 0 或更大的數             | `0`            | 每步加到 `random.enchant` 上，最高為 1                                                                                                     |
+| 鍵                        | 必填 | 值                                                      | 預設           | 作用                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
+| ------------------------- | ---- | ------------------------------------------------------- | -------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `entities`                | 否   | 實體 ID 或類別的清單                                    | `["#monster"]` | 等級可以落在哪些生物上：如 `minecraft:zombie` 的 ID，或 `#monster`、`#creature`、`#ambient`、`#water_creature`。實體變體用它自己的 ID 指定                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
+| `weight`                  | 否   | 1 或更大的整數                                          | `1`            | 該等級相對於指明同一生物的其他等級的機率：它的權重除以總和                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
+| `name`                    | 否   | 字串                                                    | 無             | 顯示在生物上方的名稱。`%s` 會變成生物自己的名稱。已有自訂名稱的生物會保留它                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
+| `health`                  | 否   | 大於 0 的數                                             | `1`            | 乘以生物的最大生命值。生物以滿生命值生成                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
+| `damage`                  | 否   | 0 或更大的數                                            | `1`            | 乘以生物的近戰攻擊傷害                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
+| `effects`                 | 否   | 清單                                                    | 無             | 永久效果，每項是帶有 `potion` ID 和 `amplifier`（預設 `0`）的物件。粒子會被隱藏                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
+| `loot`                    | 否   | 1 或更大的數                                            | `1`            | 乘以生物掉落的每種可堆疊物品。小數部分是每組多掉一個的機率                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
+| `dimensions`              | 否   | 維度 ID 或名稱的清單                                    | 所有維度       | 等級可以抽到的維度，以 ID 或名稱填寫，例如 `minecraft:the_nether` 或 `the_nether`。留空表示任何維度                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
+| `equipment`               | 否   | 槽位到物品 ID 的對應                                    | 無             | 為 `mainhand`、`offhand`、`head`、`chest`、`legs`、`feet` 槽位提供固定裝備。未註冊的物品 ID 會使該等級被略過                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
+| `dropChance`              | 否   | 0 到 1 的數                                             | `0.0`          | 等級給出的每件裝備（固定的、`digItem` 的與隨機的）的掉落機率，預設值與實體變體相同                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
+| `picksUpLoot`             | 否   | true 或 false                                           | 無             | `true`：將 `canPickUpLoot` 設為 `true`，生物會撿起戰利品。`false`：將它設為 `false`，生物不撿任何東西。不寫則生物維持不變                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
+| `digs`                    | 否   | true 或 false                                           | `false`        | `true`：與實體變體相同的挖掘行為：挖掘目標，以及在看不見時找到的玩家目標。`false`：沒有挖掘目標的行為                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
+| `digItem`                 | 否   | 物品 ID                                                 | 無             | 固定與隨機裝備之後，主手為空時交給主手。只有設定 `digs` 時才會讀取。未註冊的物品 ID 會使該等級被略過                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
+| `layer`                   | no   | true or false                                           | `false`        | `true`：此等級疊加在生物所抽中的等級之上，適用於其指定的每一種生物。疊加層不取用 `weight`，因此設定時會略過該檔案                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
+| `digBlocks`               | no   | list of text                                            | empty          | 挖掘生物可以破壞的方塊；僅在設定 `digs` 時讀取。每個項目為方塊 id（單純的名稱視為 `minecraft:`）、以 `#` 開頭的方塊標籤，例如 `#minecraft:mineable/pickaxe`，或以大寫字母開頭的方塊類別名稱，例如 `DoorBlock`（同時也會符合其所有子類別）。前面加上 `!` 表示排除：`!minecraft:iron_door` 會讓鐵門不屬於 `DoorBlock`。排除項目優先。留空時為手持工具可採集的所有方塊。若某個名稱不是方塊、標籤或類別，則會略過該等級                                                                                                                                                                                                                                                                                                                                                                                                              |
+| `digTileEntities`         | no   | true or false                                           | `true`         | `false`：具有方塊實體的方塊（例如箱子與熔爐）永遠不會被挖掘。僅在設定 `digs` 時讀取。`digRepair` 大於 0 時永遠為 `false`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
+| `digWhenBlocked`          | no   | true or false                                           | `false`        | `true`：生物只在沒有地面路徑能到達其目標時才挖掘，否則依一般路徑行走。僅在設定 `digs` 時讀取。與 `digs` 相同，即使沒有視線，仍會找到目標                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
+| `digRepair`               | no   | whole ticks, 0 or more                                  | `0` (off)      | 經過此刻數後，生物破壞的方塊會以原本的狀態恢復。僅在設定 `digs` 時讀取                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
+| `uses`                    | no   | list of objects                                         | none           | 生物用來攻擊其目標的物品。每隻生物在首次生成時依 `weight` 抽出一個項目，並持於副手（主手為空時則持弓）。已佔用的格子保留其內容。每個項目包括：`item`（必填，物品 id）、`nbt`（NBT 格式的文字，例如藥水類型）、`weight`（整數，預設 `1`）、`count`（堆疊中的使用次數，預設 `1`）、`cooldown`（兩次使用之間的刻數，預設 `60`）、`lifetime`（放置的岩漿停留的刻數，預設 `200`）。使用方式依物品而定：濺射型與滯留型藥水會投擲至 4 到 14 格；TNT 會點燃後投擲至 16 格內，或在 4.5 格內於目標腳邊點燃放下；末影珍珠會投擲至 8 到 32 格，並將生物帶到落點；岩漿桶會在 5 格內於目標腳邊放置岩漿，並在 `lifetime` 後移除；雪球會投擲至 3 到 16 格；弓則會在 4 到 20 格內免費射出箭矢（已會射擊的生物，例如骷髏，則不適用）。除岩漿外，只需要不必視線。放下的 TNT 與岩漿需要 `mobGriefing` 遊戲規則。不符合以上任何一種的物品會略過該等級 |
+| `hostileChance`           | no   | number, 0 to 1                                          | `0`            | 生物首次生成時擲一次的機率，無論其本身情緒如何，都會攻擊它能看見的最近玩家：例如原本會保持平靜的末影人或殭屍豬人。生物保留其他行為                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
+| `breaksDoors`             | 否   | true 或 false                                           | `false`        | `true`：`breakDoor` 任務。`false`：生物不破壞門                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
+| `random.armor`            | 否   | 0 到 1 的數                                             | `0`            | 生物獲得護甲的機率，若頭盔槽為空則先給頭盔                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
+| `random.armorPiece`       | 否   | 0 到 1 的數                                             | `0`            | `armor` 成功後，其他每個空護甲槽被填入的機率                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
+| `random.weapon`           | 否   | 0 到 1 的數                                             | `0`            | 主手獲得武器的機率，僅在主手為空時，不適用於遠程生物，設定 `digs` 時不適用                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
+| `random.offhand`          | 否   | 0 到 1 的數                                             | `0`            | 獲得盾牌的機率，僅在副手為空時                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
+| `random.enchant`          | 否   | 0 到 1 的數                                             | `0`            | 此等級抽中的每件物品被附魔的機率，等級固定                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
+| `random.enchantLevel`     | no   | whole number, 1 to 100, or a list of two, smaller first | `[5, 29]`      | 附魔物品所獲得的等級：一個數字表示固定等級，或兩個數字的清單表示範圍。與 `random.enchant` 一同讀取                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
+| `random.exclude`          | 否   | 物品 ID 或模組 ID 的清單                                | 空             | 從候選池中移除物品或整個模組。未註冊的物品 ID 會使該等級被略過。只寫模組 ID（不含 `:`）時，該模組不存在也沒問題                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
+| `steals`                  | 否   | true 或 false                                           | `false`        | `true`：生物走向玩家打開過的容器，並在自己腳下掉落一件物品，見下文。`false`：不偷竊                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
+| `scaling.difficulty`      | 否   | 0 或更大的數                                            | `0`            | 每個世界難度等級的步數（和平 0，簡單 1，普通 2，困難 3）                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
+| `scaling.daysPerStep`     | 否   | 0 或更大的數                                            | `0`（關閉）    | 每過這麼多天（世界時鐘），得到一個完整步數                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
+| `scaling.distancePerStep` | 否   | 0 或更大的數                                            | `0`（關閉）    | 距離世界出生點每這麼多格，得到一個完整步數                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
+| `scaling.health`          | 否   | 0 或更大的數                                            | `0`            | 每步加到生命倍率上，生命倍率不低於 0.1                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
+| `scaling.damage`          | 否   | 0 或更大的數                                            | `0`            | 每步加到傷害倍率上                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
+| `scaling.armor`           | 否   | 0 或更大的數                                            | `0`            | 每步加到 `random.armor` 和 `random.armorPiece` 上，最高為 1                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
+| `scaling.weapon`          | 否   | 0 或更大的數                                            | `0`            | 每步加到 `random.weapon` 和 `random.offhand` 上，最高為 1                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
+| `scaling.enchant`         | 否   | 0 或更大的數                                            | `0`            | 每步加到 `random.enchant` 上，最高為 1                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
 
 工具、盔甲和生物攜帶的裝備不會被乘算，帶有物品欄的生物（例如馱運動物）會被跳過。等級檔案中的錯誤（例如未知的鍵、不存在的實體 ID 或超出範圍的值）會寫入記錄檔，整個檔案會被跳過。刪除等級檔案後，已經抽到該等級的生物維持原樣，沒有任何等級指明的生物不受影響。只有伺服器會讀取等級，所以原版用戶端也可以加入。
 
@@ -5754,16 +5997,17 @@ Dynamic Trees 樹苗永遠交給 Dynamic Trees 處理。指向它們的規則會
 }
 ```
 
-| 鍵            | 必填 | 值                         | 預設                                           | 作用                                                                        |
-| ------------- | ---- | -------------------------- | ---------------------------------------------- | --------------------------------------------------------------------------- |
-| `startHearts` | 否   | 數字，0.5 或更大，步長 0.5 | `10`                                           | 玩家在獲得任何獎勵之前擁有的心數；`10` 即原版                               |
-| `cap`         | 否   | 數字，`startHearts` 或更大 | 無                                             | 心數的總上限，包括初始的心                                                  |
-| `keepOnDeath` | 否   | true 或 false              | `true`                                         | `true`：已獲得的計數在死亡後保留。`false`：死亡會把已獲得的每個計數重設為 0 |
-| `style`       | 否   | `bar` 或 `chat`            | `bar`                                          | 發放獎勵時訊息顯示的位置：動作列或聊天欄                                    |
-| `sound`       | 否   | 音效 ID 或 `""`            | `""`                                           | 發放獎勵時在玩家處播放                                                      |
-| `particle`    | 否   | 粒子名稱或 `""`            | `""`                                           | 發放獎勵時在玩家處產生；僅限簡單粒子                                        |
-| `heartColors` | 否   | `"#RRGGBB"` 的清單         | `["#E8C33A", "#3AA8E8", "#5FD35F", "#B05FE8"]` | 第 2 層、第 3 層及之後各層心形的著色，最後一種顏色會一直重複（見螢幕顯示）  |
-| `rewards`     | 否   | 物件清單                   | 無                                             | 獎勵，鍵見下表                                                              |
+| 鍵            | 必填 | 值                         | 預設                                           | 作用                                                                                                |
+| ------------- | ---- | -------------------------- | ---------------------------------------------- | --------------------------------------------------------------------------------------------------- |
+| `startHearts` | 否   | 數字，0.5 或更大，步長 0.5 | `10`                                           | 玩家在獲得任何獎勵之前擁有的心數；`10` 即原版                                                       |
+| `cap`         | 否   | 數字，`startHearts` 或更大 | 無                                             | 心數的總上限，包括初始的心                                                                          |
+| `keepOnDeath` | 否   | true 或 false              | `true`                                         | `true`：已獲得的計數在死亡後保留。`false`：死亡會把已獲得的每個計數重設為 0                         |
+| `keepOnRound` | no   | true or false              | `true`                                         | `true`：獲得的計數在回合重置與回合開始時都會保留。`false`：兩者都會將每位線上玩家的獲得計數重設為 0 |
+| `style`       | 否   | `bar` 或 `chat`            | `bar`                                          | 發放獎勵時訊息顯示的位置：動作列或聊天欄                                                            |
+| `sound`       | 否   | 音效 ID 或 `""`            | `""`                                           | 發放獎勵時在玩家處播放                                                                              |
+| `particle`    | 否   | 粒子名稱或 `""`            | `""`                                           | 發放獎勵時在玩家處產生；僅限簡單粒子                                                                |
+| `heartColors` | 否   | `"#RRGGBB"` 的清單         | `["#E8C33A", "#3AA8E8", "#5FD35F", "#B05FE8"]` | 第 2 層、第 3 層及之後各層心形的著色，最後一種顏色會一直重複（見螢幕顯示）                          |
+| `rewards`     | 否   | 物件清單                   | 無                                             | 獎勵，鍵見下表                                                                                      |
 
 `rewards` 中的每一項：
 
@@ -5774,7 +6018,10 @@ Dynamic Trees 樹苗永遠交給 Dynamic Trees 處理。指向它們的規則會
 | `diet`                      | 否   | int                                   | 無                   | 觸發條件：一餐把玩家提升到[飲食多樣性](#飲食多樣性)中某個 `variety` 檔位的這個 `distinct` 數；`dietCount` 為 `lifetime` 時，它是玩家吃過的不同食物種數，無需檔位                |
 | `foods`                     | 否   | 物品 ID 或以 `#` 開頭的物品標籤的清單 | 無                   | 觸發條件：要吃的食物。每一項在第一次吃到與之符合的任何食物時計一次；標籤項算一種食物                                                                                            |
 | `count`                     | 否   | int，從 1 到 `foods` 的長度           | `foods` 的長度       | 與 `foods` 一起使用：需要吃過多少項                                                                                                                                             |
+| `notTeam`                   | no   | text or list                          | none                 | 觸發條件：玩家不在這些計分板隊伍中任何一支                                                                                                                                      |
+| `anyTeam`                   | no   | boolean                               | `false`              | 觸發條件：`true` 時玩家需在任一計分板隊伍中                                                                                                                                     |
 | `team`                      | 否   | 隊伍名稱                              | 無                   | 觸發條件：玩家在這支隊伍中                                                                                                                                                      |
+| `scoreOf`                   | no   | `player` or `team`                    | `player`             | 觸發條件：讀取 `objective` 的是誰的列，玩家自己的或玩家所屬隊伍的                                                                                                               |
 | `objective`, `scoreAtLeast` | 否   | 文字，int                             | 無                   | 觸發條件：玩家在該目標上的分數至少為此值。兩者都需要；與 `team` 一起使用時必須同時成立                                                                                          |
 | `dietAtLeast`               | 否   | int                                   | 無                   | 觸發條件：玩家記住的餐食中至少有這麼多種不同的食物（見飲食多樣性），或在 `dietCount` 為 `lifetime` 時為玩家吃過的每種食物。需要飲食多樣性檔案；與 `team` 一起使用時必須同時成立 |
 | `dietCount`                 | 否   | `memory` 或 `lifetime`                | `memory`             | 與 `diet` 或 `dietAtLeast` 一起使用：統計記住的餐食，或玩家吃過的每種不同食物                                                                                                   |
@@ -5989,25 +6236,26 @@ Dynamic Trees 樹苗永遠交給 Dynamic Trees 處理。指向它們的規則會
 }
 ```
 
-| 鍵                    | 必填   | 值                                          | 預設   | 作用                                                                                                                                                             |
-| --------------------- | ------ | ------------------------------------------- | ------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `blocks`              | 十選一 | `block` 或 `block=level` 的清單             |        | 會讓站在附近的玩家受到曝露的方塊。不寫等級則為 1                                                                                                                 |
-| `items`               | 十選一 | `item` 或 `item=level` 的清單               |        | 會讓攜帶或穿戴它們的玩家受到曝露的物品                                                                                                                           |
-| `dimensions`          | 十選一 | `dim` 或 `dim=level` 的清單                 |        | 會讓其中任何玩家受到曝露的維度 id                                                                                                                                |
-| `biomes`              | 十選一 | `biome` 或 `biome=level` 的清單             |        | 讓站在其中的任何玩家受到曝露的生態域。`#` 表示生態域標籤                                                                                                         |
-| `environments`        | 十選一 | `environment` 或 `environment=level` 的清單 |        | 啟用期間讓該維度中任何玩家受到曝露的環境，名稱與維度檔案中的相同。`default` 也算。不寫等級時為 1                                                                 |
-| `structures`          | 十選一 | `structure` 或 `structure=level` 的清單     |        | 讓身處其內部的玩家受到曝露的結構。`#` 表示結構標籤。資源包結構在 `range` 個方塊範圍內生效                                                                        |
-| `caveRegions`         | 十選一 | `region` 或 `region=level` 的清單           |        | 讓身處其中的玩家受到曝露的洞穴區域。只寫名稱時使用本檔案的命名空間                                                                                               |
-| `heights`             | 十選一 | `from:to=level` 的清單                      |        | 讓身處其中的玩家受到曝露的 Y 軸區間。某一側留空表示沒有限制                                                                                                      |
-| `levels`              | 是     | 等級清單                                    |        | 嚴重程度的階梯，第一項是 1 級。玩家獲得任何來源所達到的最高等級                                                                                                  |
-| `immunity`            | 否     | 藥水名稱                                    | 無     | 帶有該效果的人完全不會受到曝露                                                                                                                                   |
-| `immuneItems`         | 否     | 物品名稱清單                                | 無     | 穿戴或手持其中任一物品（盔甲欄與雙手）的實體完全不會受到曝露，與 `immunity` 相同。每個護甲部位指定一件即可，任一件都足夠。無法辨識的物品名稱會記錄為錯誤並略過。 |
-| `immuneTeams`         | 否     | 計分板隊伍名稱清單                          | 無     | 這些隊伍的成員（套件中的隊伍檔案或 `/scoreboard teams`）不會受到曝露。無法辨識的隊伍名稱永遠不會符合。                                                           |
-| `onClear`             | 否     | 函式名稱                                    | 無     | 玩家的等級降到 0 時以該玩家身分執行，包括切換到創造模式時。                                                                                                      |
-| `scanInterval`        | 否     | 刻                                          | `20`   | 多久檢查一次周圍環境和物品欄                                                                                                                                     |
-| `range`               | 否     | 格                                          | `10`   | 方塊的曝露範圍有多遠，為球形                                                                                                                                     |
-| `sourcesForNextLevel` | 否     | 整數                                        | `0`    | 附近有這麼多個同一等級的來源，就會把該等級再推高一級。`0` 表示關閉此功能                                                                                         |
-| `skipsCreative`       | 否     | 布林值                                      | `true` | `true`：創造模式和旁觀模式的玩家不受影響。`false`：他們也會受影響                                                                                                |
+| 鍵                    | 必填   | 值                                          | 預設             | 作用                                                                                                                                                             |
+| --------------------- | ------ | ------------------------------------------- | ---------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `blocks`              | 十選一 | `block` 或 `block=level` 的清單             |                  | 會讓站在附近的玩家受到曝露的方塊。不寫等級則為 1                                                                                                                 |
+| `items`               | 十選一 | `item` 或 `item=level` 的清單               |                  | 會讓攜帶或穿戴它們的玩家受到曝露的物品                                                                                                                           |
+| `dimensions`          | 十選一 | `dim` 或 `dim=level` 的清單                 |                  | 會讓其中任何玩家受到曝露的維度 id                                                                                                                                |
+| `biomes`              | 十選一 | `biome` 或 `biome=level` 的清單             |                  | 讓站在其中的任何玩家受到曝露的生態域。`#` 表示生態域標籤                                                                                                         |
+| `environments`        | 十選一 | `environment` 或 `environment=level` 的清單 |                  | 啟用期間讓該維度中任何玩家受到曝露的環境，名稱與維度檔案中的相同。`default` 也算。不寫等級時為 1                                                                 |
+| `structures`          | 十選一 | `structure` 或 `structure=level` 的清單     |                  | 讓身處其內部的玩家受到曝露的結構。`#` 表示結構標籤。資源包結構在 `range` 個方塊範圍內生效                                                                        |
+| `caveRegions`         | 十選一 | `region` 或 `region=level` 的清單           |                  | 讓身處其中的玩家受到曝露的洞穴區域。只寫名稱時使用本檔案的命名空間                                                                                               |
+| `heights`             | 十選一 | `from:to=level` 的清單                      |                  | 讓身處其中的玩家受到曝露的 Y 軸區間。某一側留空表示沒有限制                                                                                                      |
+| `levels`              | 是     | 等級清單                                    |                  | 嚴重程度的階梯，第一項是 1 級。玩家獲得任何來源所達到的最高等級                                                                                                  |
+| `seasonDimension`     | no     | dimension id or `namespace:name`            | the player's own | `seasons` 所讀取季節循環的維度。省略此項則讀取玩家所在的維度                                                                                                     |
+| `immunity`            | 否     | 藥水名稱                                    | 無               | 帶有該效果的人完全不會受到曝露                                                                                                                                   |
+| `immuneItems`         | 否     | 物品名稱清單                                | 無               | 穿戴或手持其中任一物品（盔甲欄與雙手）的實體完全不會受到曝露，與 `immunity` 相同。每個護甲部位指定一件即可，任一件都足夠。無法辨識的物品名稱會記錄為錯誤並略過。 |
+| `immuneTeams`         | 否     | 計分板隊伍名稱清單                          | 無               | 這些隊伍的成員（套件中的隊伍檔案或 `/scoreboard teams`）不會受到曝露。無法辨識的隊伍名稱永遠不會符合。                                                           |
+| `onClear`             | 否     | 函式名稱                                    | 無               | 玩家的等級降到 0 時以該玩家身分執行，包括切換到創造模式時。                                                                                                      |
+| `scanInterval`        | 否     | 刻                                          | `20`             | 多久檢查一次周圍環境和物品欄                                                                                                                                     |
+| `range`               | 否     | 格                                          | `10`             | 方塊的曝露範圍有多遠，為球形                                                                                                                                     |
+| `sourcesForNextLevel` | 否     | 整數                                        | `0`              | 附近有這麼多個同一等級的來源，就會把該等級再推高一級。`0` 表示關閉此功能                                                                                         |
+| `skipsCreative`       | 否     | 布林值                                      | `true`           | `true`：創造模式和旁觀模式的玩家不受影響。`false`：他們也會受影響                                                                                                |
 
 ### 等級
 
@@ -6057,6 +6305,7 @@ Dynamic Trees 樹苗永遠交給 Dynamic Trees 處理。指向它們的規則會
 | `contagionDuration` | 否     | 刻                                      | `1200`             | 被感染的危害維持所感染等級的時間。再次感染會重新計時                                              |
 | `weather`           | 十選一 | 清單，內容為 `kind` 或 `kind=level`     |                    | `rain` 讓被雨淋到的玩家受到曝露：頭頂為開闊天空，且位於會下雨的生態域。`thunder` 在暴風雨期間計算 |
 | `weatherDimensions` | 否     | `dim` 清單                              | 每個維度           | 天氣會造成曝露的維度 id                                                                           |
+| `inDimensions`      | no     | list of `dim`                           | every dimension    | 資料包維度檔案的維度 id 或 `namespace:name`。設定後，該檔案只會在這些維度中向玩家呈現             |
 
 被感染的危害在掃描中算作多一個來源，與其他來源一樣取最高等級，`immunity` 同樣能防護。除非 `contagionRange` 與 `contagionChance` 都大於 `0`，且檔案列出 `carriers` 或設定 `contagious`，否則不會有任何傳播；而且只有在某個檔案這樣設定時，才會去檢查生物。
 
@@ -6451,6 +6700,7 @@ Dynamic Trees 樹苗永遠交給 Dynamic Trees 處理。指向它們的規則會
 | `portal`     | 否   | 物件                               | 無   | 開啟此維度的框架。見[用框架開啟維度](#用框架開啟維度) |
 | `requires`   | 否   | 模組 id 或資源包命名空間清單       | 無   | 除非全部存在，否則會略過該檔案                        |
 | `inherits`   | 否   | 檔名（`namespace:path` 或 `path`） | 無   | 從另一個維度檔案開始，只覆寫不同之處                  |
+| `skyEvents`  | no   | array of objects                   | none | 墜落的流星與隕石。參見 [天空事件](#天空事件)          |
 
 在此版本中，維度是資料包項目：維度類型和雜訊設定會替你寫入資源包的命名空間下，因此原版用戶端在加入時會被告知它的存在，並像前往其他任何維度一樣前往那裡。維度在世界下保有它自己的存檔資料夾，以其 id 命名，在有人處於其中，或有 `forceload` 保持著某個區塊時載入。
 
@@ -6506,6 +6756,7 @@ Dynamic Trees 樹苗永遠交給 Dynamic Trees 處理。指向它們的規則會
 | `fillBlock`        | 否   | 方塊 ID                                              | `minecraft:stone` | 對於 `cave`，即組成世界的岩石。原版礦石只替換石頭，換成其他方塊就不會生成礦石                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
 | `seaLevel`         | 否   | 整數，0 到 255                                       | `32`              | 對於 `cave`，低於此高度的每一處空隙都是海。`0` 則不留海                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
 | `seaFluid`         | 否   | 流體 ID                                              | `minecraft:water` | 對於 `cave`，海所用的流體                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
+| `dungeonAttempts`  | no   | int, 0 or more                                       | `0`               | 對 `cave` 而言，每個區塊嘗試生成原版地牢的次數。大多數嘗試找不到空間因而不生成任何東西；主世界會嘗試 `8` 次                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
 
 `cave` 會建造一個封閉的世界，高 256 格：基岩封住地面與頂部，兩層的厚度各自隨機，為一到五格；兩者之間全是 `fillBlock`，並由 RDPL 自己的洞穴與隧道開鑿出空間。`generatorOptions` 對它無效。將 `structures` 設為 `true` 時，礦坑會穿過岩層。
 
@@ -6549,6 +6800,7 @@ Dynamic Trees 樹苗永遠交給 Dynamic Trees 處理。指向它們的規則會
 | `ambientLight`     | 否   | 浮點數，0 到 1          | `0.0`   | 各處的最低光照                                                                                                                                                              |
 | `darkness`         | 否   | 物件                    | 無      | 移除最低光照，讓沒有照明的地方變黑。見[真正的黑暗](#真正的黑暗)                                                                                                             |
 | `nightVisionColor` | 否   | 十六進位色碼            | 無      | 玩家擁有夜視效果時，天空和霧取這種顏色，並隨效果消退而漸淡。僅在用戶端繪製                                                                                                  |
+| `nightVisionFog`   | no   | boolean                 | `true`  | `true`：`nightVisionColor` 同時為霧與天空上色。`false`：只有天空會套用，霧則會像原版一樣在夜視下變亮。僅在客戶端繪製                                                        |
 | `lightSkyColor`    | 否   | 十六進位顏色            | 無      | 方塊與生物上日光的色調                                                                                                                                                      |
 | `lightBlockColor`  | 否   | 十六進位顏色            | 無      | 火把光與其他方塊光源的色調                                                                                                                                                  |
 | `skyFactor`        | 否   | 浮點數，0 到 1          | `1.0`   | 日光看起來的亮度。僅在用戶端繪製，因此不會改變生物生成                                                                                                                      |
@@ -6752,17 +7004,18 @@ Dynamic Trees 樹苗永遠交給 Dynamic Trees 處理。指向它們的規則會
 
 `lightningColor` 為閃電染色。
 
-| 鍵               | 必填 | 值           | 預設          | 作用                                 |
-| ---------------- | ---- | ------------ | ------------- | ------------------------------------ |
-| `snowColor`      | 否   | 十六進位色碼 | 白色          | 雪層和雪塊的色調                     |
-| `waterFogColor`  | 否   | 十六進位色碼 | 生態域的顏色  | 水下的霧色                           |
-| `lavaFogColor`   | 否   | 十六進位色碼 | `991A00`      | 熔岩中的霧色                         |
-| `starColor`      | 否   | 十六進位色碼 | 白色          | 星星的色調                           |
-| `starTwinkle`    | 否   | 小數，0 到 1 | `0.0`         | 星星閃爍時變暗的程度。`0` 表示不閃爍 |
-| `grassTint`      | 否   | 十六進位顏色 | 白色          | 與草、高草、蕨和甘蔗的顏色相乘       |
-| `foliageTint`    | 否   | 十六進位顏色 | 白色          | 與樹葉和藤蔓的顏色相乘               |
-| `birchTint`      | 否   | 十六進位顏色 | `foliageTint` | 與樺樹葉的顏色相乘                   |
-| `lightningColor` | 否   | 十六進位色碼 | `737380`      | 閃電的色調                           |
+| 鍵               | 必填 | 值                                  | 預設          | 作用                                                           |
+| ---------------- | ---- | ----------------------------------- | ------------- | -------------------------------------------------------------- |
+| `snowColor`      | 否   | 十六進位色碼                        | 白色          | 雪層和雪塊的色調                                               |
+| `waterFogColor`  | 否   | 十六進位色碼                        | 生態域的顏色  | 水下的霧色                                                     |
+| `lavaFogColor`   | 否   | 十六進位色碼                        | `991A00`      | 熔岩中的霧色                                                   |
+| `starColor`      | 否   | 十六進位色碼                        | 白色          | 星星的色調                                                     |
+| `starTwinkle`    | 否   | 小數，0 到 1                        | `0.0`         | 星星閃爍時變暗的程度。`0` 表示不閃爍                           |
+| `grassTint`      | 否   | 十六進位顏色                        | 白色          | 與草、高草、蕨和甘蔗的顏色相乘                                 |
+| `foliageTint`    | 否   | 十六進位顏色                        | 白色          | 與樹葉和藤蔓的顏色相乘                                         |
+| `birchTint`      | 否   | 十六進位顏色                        | `foliageTint` | 與樺樹葉的顏色相乘                                             |
+| `tintMode`       | no   | `multiply`, `overlay` or `absolute` | `multiply`    | 三種植物染色與植物本身顏色的結合方式：相乘、疊加，或取代其顏色 |
+| `lightningColor` | 否   | 十六進位色碼                        | `737380`      | 閃電的色調                                                     |
 
 ### 天空盒、極光與彩虹
 
@@ -6855,6 +7108,32 @@ Dynamic Trees 樹苗永遠交給 Dynamic Trees 處理。指向它們的規則會
 | `darkDamage.damage`     | 否   | 浮點數，大於 0           | `2.0`  | 每次受到的生命值傷害。`2.0` 為一顆心 |
 | `darkDamage.interval`   | 否   | 整數，單位為刻，1 或以上 | `100`  | 兩次傷害之間的刻數。`100` 即 5 秒    |
 | `darkDamage.brightness` | 否   | 浮點數，0 到 1           | `0.05` | 在此光照或更暗處造成傷害             |
+
+### 天空事件
+
+*維度*
+
+`skyEvents` 清單會提供墜落的流星與隕石。隕石項目在其既有欄位旁另外使用下列三個鍵：`graceDays` 可避免它在新世界中過早墜落，`keepOff` 可避免後續隕石落在它擊中的地點，`summons` 則讓生物隨它一同降下。
+
+```json
+{
+  "skyEvents": [
+    {
+      "type": "meteor",
+      "chance": 0.01,
+      "graceDays": 3,
+      "keepOff": { "chunks": 2, "ticks": 600 },
+      "summons": [ { "entity": "minecraft:zombie", "min": 1, "max": 3 } ]
+    }
+  ]
+}
+```
+
+| Key         | Required    | Value                                          | Default | 作用                                                                                                                         |
+| ----------- | ----------- | ---------------------------------------------- | ------- | ---------------------------------------------------------------------------------------------------------------------------- |
+| `graceDays` | meteor only | int, 0 and up                                  | `0`     | 隕石能夠墜落前所需的整日數                                                                                                   |
+| `keepOff`   | meteor only | object with `chunks` and `ticks`               | none    | 隕石擊中後，之後的隕石會在 `ticks` 刻內避開距離該地點 `chunks` 個區塊內的區塊。每個鍵預設為 `0`，兩者都必須大於 `0` 才會生效 |
+| `summons`   | meteor only | list of objects with `entity`, `min` and `max` | none    | 隨隕石一同降下的生物。`min` 預設為 `1`，`max` 預設為 `min`，各自最多 64。沒有實體，或名稱不是實體的項目，會被記錄並略過      |
 
 ### `time` 區段
 
@@ -7147,11 +7426,30 @@ Dynamic Trees 樹苗永遠交給 Dynamic Trees 處理。指向它們的規則會
 
 移動時鐘的指令或床也會移動季節，世界載入時進入其所在日對應的季節。手動切換的環境會保持到下一次季節更替。生態域環境疊加在維度自身的設定上，而不是季節上，因此需要保留的色調必須在其中重複寫出。`rules.weatherSpeed` 只在主世界或帶有 `weather.cycle` 的維度中生效。
 
-| 鍵              | 必填              | 值                           | 預設 | 作用                                           |
-| --------------- | ----------------- | ---------------------------- | ---- | ---------------------------------------------- |
-| `seasons`       | 否                | 物件                         | 無   | 依年週期開啟和關閉維度的環境                   |
-| `seasons.days`  | 有 `seasons` 時是 | 大於 0 的整數                | 無   | 每個季節持續的天數                             |
-| `seasons.order` | 有 `seasons` 時是 | 環境名稱或名稱清單組成的清單 | 無   | 季節的先後順序。清單項目會讓其中的環境一起切換 |
+一條軌道可讓一組生態域擁有自己的循環，取代 `order`：
+
+```json
+{
+  "seasons": {
+    "days": 2,
+    "order": ["spring", "summer", "autumn", "winter"],
+    "tracks": [
+      { "biomes": ["minecraft:desert", "minecraft:jungle", "minecraft:badlands", "minecraft:savanna"], "days": 4, "order": ["dry", "wet"] }
+    ]
+  },
+  "environments": {
+    "dry": { "growth": { "crops": 0.0 } },
+    "wet": { "growth": { "crops": 1.5 } }
+  }
+}
+```
+
+| 鍵               | 必填              | 值                           | 預設 | 作用                                                                                                                                                                                                                                                   |
+| ---------------- | ----------------- | ---------------------------- | ---- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `seasons`        | 否                | 物件                         | 無   | 依年週期開啟和關閉維度的環境                                                                                                                                                                                                                           |
+| `seasons.days`   | 有 `seasons` 時是 | 大於 0 的整數                | 無   | 每個季節持續的天數                                                                                                                                                                                                                                     |
+| `seasons.tracks` | no                | list of track objects        | none | 擁有自己循環的生態域。每條軌道都有 `biomes`（必填，生態域 id 的清單）、`days`（大於 0，預設為 `seasons.days`）與 `order`（必填，與 `seasons.order` 相同）。軌道所指定的環境不得同時出現在 `seasons.order` 或其他軌道中；違反此規定的軌道會被記錄並略過 |
+| `seasons.order`  | 有 `seasons` 時是 | 環境名稱或名稱清單組成的清單 | 無   | 季節的先後順序。清單項目會讓其中的環境一起切換                                                                                                                                                                                                         |
 
 ### 季節時鐘
 
@@ -7237,6 +7535,7 @@ Dynamic Trees 樹苗永遠交給 Dynamic Trees 處理。指向它們的規則會
 | `seasonSensor`           | 使用該類型時是 | 物件                              | 無                 | 依季節輸出紅石訊號的方塊                                                                              |
 | `seasonSensor.dimension` | 否             | 維度註冊名稱                      | 方塊自己所在的維度 | 讀取哪個維度的季節                                                                                    |
 | `seasonSensor.output`    | 否             | 物件，季節名稱對應 1 到 15 的強度 | 在各季節間平均分配 | 每個季節的強度。省略的季節會得到 `(序號 + 1) * 15 / 季節數` 無條件捨去的值，四個季節就是 3、7、11、15 |
+| `seasonSensor.others`    | no             | int, 0 to 15                      | the even spread    | `output` 未列出之各季節的強度。`0` 則表示它們都不給予                                                 |
 
 強度就是方塊狀態 `power`，所以方塊狀態要為它的 16 個值各寫一個變體。維度沒有季節時，它維持為 0。`output` 裡的季節以其 `order` 項目中第一個環境的名稱來稱呼。
 
@@ -7468,22 +7767,24 @@ Dynamic Trees 樹苗永遠交給 Dynamic Trees 處理。指向它們的規則會
 }
 ```
 
-| 鍵                | 必填 | 值                  | 預設                  | 作用                                                                                                                            |
-| ----------------- | ---- | ------------------- | --------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
-| `dimension`       | 是   | 維度 id             |                       | 它把你送到哪裡                                                                                                                  |
-| `returnDimension` | 否   | 維度 id             | `minecraft:overworld` | 返回時傳送到的維度，或出發地已不存在時的備用維度                                                                                |
-| `returnTo`        | 否   | `fixed` 或 `origin` | `fixed`               | `fixed` 總是把你送回 `returnDimension`。`origin` 把你送回來時的維度，地獄與終界也算在內                                         |
-| `landing`         | 否   | `surface` 或 `same` | `surface`             | `surface` 落在最高的實心方塊上。`same` 落在離開時的同一高度（距離按維度縮放的方式換算），落在傳送門周圍挖出的一間帶地板的房間裡 |
-| `torches`         | 否   | 布林值              | `false`               | `true`：`landing` 為 `same` 且 `platform` 為 `true` 時，房間裡放兩支火把。`false`：不放火把                                     |
-| `useRange`        | 否   | 整數，單位為格      | `0`                   | 大於 0 時，玩家必須站在傳送門的高度附近，且在這麼多格之內才能使用。`0` 關閉此規則                                               |
-| `mounted`         | 否   | 布林值              | `true`                | `true`：騎乘著東西的玩家能使用它。`false`：騎乘著東西的玩家不能使用它                                                           |
-| `gate`            | 否   | 閘門名稱            | 無                    | 必須處於開啟狀態才能通過的閘門                                                                                                  |
-| `cooldown`        | 否   | 整數，單位為刻      | `60`                  | 同一名玩家再次使用前的等待時間                                                                                                  |
-| `platform`        | 否   | 布林值              | `true`                | `true`：抵達時建造一個落腳平台。若 `landing` 為 `same`，它就是著陸室的地板。`false`：抵達時不建造平台                           |
-| `platformBlock`   | 否   | 方塊名稱            | 石頭                  | 該平台由什麼方塊構成                                                                                                            |
-| `sound`           | 否   | 音效名稱            | 無                    | 通過時播放。參見[音效名稱](#值清單)                                                                                             |
-| `owned`           | 否   | 布林值              | `true`                | `true`：只有建造者及其允許的人可以使用。有主的傳送門同時免疫爆炸。`false`：任何人都可以使用，且不免疫爆炸                       |
-| `walkIn`          | 否   | 布林值              | `false`               | 走進方塊即可傳送，就像地獄傳送門那樣。`true`：走進方塊即可傳送，就像地獄傳送門那樣。`false`：需用手使用                         |
+| 鍵                | 必填 | 值                     | 預設                  | 作用                                                                                                                                                                                  |
+| ----------------- | ---- | ---------------------- | --------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `dimension`       | 是   | 維度 id                |                       | 它把你送到哪裡                                                                                                                                                                        |
+| `returnDimension` | 否   | 維度 id                | `minecraft:overworld` | 返回時傳送到的維度，或出發地已不存在時的備用維度                                                                                                                                      |
+| `returnTo`        | 否   | `fixed` 或 `origin`    | `fixed`               | `fixed` 總是把你送回 `returnDimension`。`origin` 把你送回來時的維度，地獄與終界也算在內                                                                                               |
+| `landing`         | 否   | `surface` 或 `same`    | `surface`             | `surface` 落在最高的實心方塊上。`same` 落在離開時的同一高度（距離按維度縮放的方式換算），落在傳送門周圍挖出的一間帶地板的房間裡                                                       |
+| `sameHeight`      | no   | `absolute` or `window` | `absolute`            | 搭配 `landing` `same` 時：`absolute` 會保留你離開時的高度，並限制在抵達世界的地板與天花板之內。`window` 會另外加上抵達世界的地形偏移，適用於陸地比你離開的世界更高或更低的 Rubic 世界 |
+| `avoidStructures` | no   | boolean                | `false`               | `true`：抵達點會遠離可重生的結構與地牢位置。`false`：可能落在其中。無論如何，抵達點都不會覆蓋箱子、刷怪方塊或無法破壞的方塊，並且在其傳送門框架會被覆蓋時移開                         |
+| `torches`         | 否   | 布林值                 | `false`               | `true`：`landing` 為 `same` 且 `platform` 為 `true` 時，房間裡放兩支火把。`false`：不放火把                                                                                           |
+| `useRange`        | 否   | 整數，單位為格         | `0`                   | 大於 0 時，玩家必須站在傳送門的高度附近，且在這麼多格之內才能使用。`0` 關閉此規則                                                                                                     |
+| `mounted`         | 否   | 布林值                 | `true`                | `true`：騎乘著東西的玩家能使用它。`false`：騎乘著東西的玩家不能使用它                                                                                                                 |
+| `gate`            | 否   | 閘門名稱               | 無                    | 必須處於開啟狀態才能通過的閘門                                                                                                                                                        |
+| `cooldown`        | 否   | 整數，單位為刻         | `60`                  | 同一名玩家再次使用前的等待時間                                                                                                                                                        |
+| `platform`        | 否   | 布林值                 | `true`                | `true`：抵達時建造一個落腳平台。若 `landing` 為 `same`，它就是著陸室的地板。`false`：抵達時不建造平台                                                                                 |
+| `platformBlock`   | 否   | 方塊名稱               | 石頭                  | 該平台由什麼方塊構成                                                                                                                                                                  |
+| `sound`           | 否   | 音效名稱               | 無                    | 通過時播放。參見[音效名稱](#值清單)                                                                                                                                                   |
+| `owned`           | 否   | 布林值                 | `true`                | `true`：只有建造者及其允許的人可以使用。有主的傳送門同時免疫爆炸。`false`：任何人都可以使用，且不免疫爆炸                                                                             |
+| `walkIn`          | 否   | 布林值                 | `false`               | 走進方塊即可傳送，就像地獄傳送門那樣。`true`：走進方塊即可傳送，就像地獄傳送門那樣。`false`：需用手使用                                                                               |
 
 ### 傳送門框架
 
@@ -7556,24 +7857,28 @@ Dynamic Trees 樹苗永遠交給 Dynamic Trees 處理。指向它們的規則會
 }
 ```
 
-| 鍵                | 必填 | 值                          | 預設                        | 作用                                                                                        |
-| ----------------- | ---- | --------------------------- | --------------------------- | ------------------------------------------------------------------------------------------- |
-| `frames`          | 是   | 框架名稱清單                | 無                          | 開啟該維度的框架                                                                            |
-| `ignitedBy`       | 否   | 物品名稱                    | `minecraft:flint_and_steel` | 玩家手持何物來點燃框架                                                                      |
-| `color`           | 否   | 十六進位色碼                | 白色                        | 傳送門繪製所用的顏色                                                                        |
-| `return`          | 否   | `built`、`player` 或 `none` | `built`                     | 是否提供返程：自動建造、由玩家建造，或完全不提供                                            |
-| `returnDimension` | 否   | 維度 id                     | `minecraft:overworld`       | 返回時傳送到的維度，或出發地已不存在時的備用維度                                            |
-| `gate`            | 否   | 閘門名稱                    | 無                          | 必須處於開啟狀態才能通過的閘門                                                              |
-| `cooldown`        | 否   | 整數，單位為刻              | `60`                        | 同一名玩家再次通過前的冷卻時間                                                              |
-| `returnTo`        | 否   | `fixed` 或 `origin`         | `fixed`                     | `origin` 把你送回來時的維度，地獄與終界也算在內                                             |
-| `landing`         | 否   | `surface` 或 `same`         | `surface`                   | `same` 落在離開時的高度，位於帶地板的房間裡                                                 |
-| `torches`         | 否   | 布林值                      | `false`                     | `true`：`landing` 為 `same` 且 `platform` 為 `true` 時，房間裡放兩支火把。`false`：不放火把 |
-| `useRange`        | 否   | 整數，單位為格              | `0`                         | 大於 0 時，玩家必須站在傳送門高度附近才能使用                                               |
-| `mounted`         | 否   | 布林值                      | `true`                      | `true`：騎乘著東西的玩家能使用它。`false`：騎乘著東西的玩家不能使用它                       |
-| `platform`        | 否   | 布林值                      | `true`                      | `true`：抵達時建造著陸平台。`false`：抵達時不建造平台                                       |
-| `platformBlock`   | 否   | 方塊名稱                    | 石頭                        | 該平台的組成方塊                                                                            |
-| `sound`           | 否   | 音效名稱                    | 無                          | 通過時播放。參見[音效名稱](#值清單)                                                         |
-| `owned`           | 否   | 布林值                      | `false`                     | `true`：只有點燃者及其允許的人可以使用。`false`：任何人都可以使用                           |
+| 鍵                | 必填 | 值                          | 預設                        | 作用                                                                                                                                                                                  |
+| ----------------- | ---- | --------------------------- | --------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `frames`          | 是   | 框架名稱清單                | 無                          | 開啟該維度的框架                                                                                                                                                                      |
+| `ignitedBy`       | 否   | 物品名稱                    | `minecraft:flint_and_steel` | 玩家手持何物來點燃框架                                                                                                                                                                |
+| `ignitedByFluid`  | no   | fluid block name            | none                        | 停留在或流入框架開口的流體方塊會點燃傳送門。同時設定 `ignitedBy` 時，兩者任一都能點燃。省略 `ignitedBy` 時，只有流體能點燃                                                            |
+| `lightGate`       | no   | gate name                   | none                        | 點燃框架的玩家必須能打開此閘門，否則框架不會點燃。設有 `lightGate` 的維度無法由 `ignitedByFluid` 點燃，因為流體沒有可供檢查的玩家                                                     |
+| `color`           | 否   | 十六進位色碼                | 白色                        | 傳送門繪製所用的顏色                                                                                                                                                                  |
+| `return`          | 否   | `built`、`player` 或 `none` | `built`                     | 是否提供返程：自動建造、由玩家建造，或完全不提供                                                                                                                                      |
+| `returnDimension` | 否   | 維度 id                     | `minecraft:overworld`       | 返回時傳送到的維度，或出發地已不存在時的備用維度                                                                                                                                      |
+| `gate`            | 否   | 閘門名稱                    | 無                          | 必須處於開啟狀態才能通過的閘門                                                                                                                                                        |
+| `cooldown`        | 否   | 整數，單位為刻              | `60`                        | 同一名玩家再次通過前的冷卻時間                                                                                                                                                        |
+| `returnTo`        | 否   | `fixed` 或 `origin`         | `fixed`                     | `origin` 把你送回來時的維度，地獄與終界也算在內                                                                                                                                       |
+| `landing`         | 否   | `surface` 或 `same`         | `surface`                   | `same` 落在離開時的高度，位於帶地板的房間裡                                                                                                                                           |
+| `sameHeight`      | no   | `absolute` or `window`      | `absolute`                  | 搭配 `landing` `same` 時：`absolute` 會保留你離開時的高度，並限制在抵達世界的地板與天花板之內。`window` 會另外加上抵達世界的地形偏移，適用於陸地比你離開的世界更高或更低的 Rubic 世界 |
+| `avoidStructures` | no   | boolean                     | `false`                     | `true`：抵達點會遠離可重生的結構與地牢位置。`false`：可能落在其中。無論如何，抵達點都不會覆蓋箱子、刷怪方塊或無法破壞的方塊，並且在其傳送門框架會被覆蓋時移開                         |
+| `torches`         | 否   | 布林值                      | `false`                     | `true`：`landing` 為 `same` 且 `platform` 為 `true` 時，房間裡放兩支火把。`false`：不放火把                                                                                           |
+| `useRange`        | 否   | 整數，單位為格              | `0`                         | 大於 0 時，玩家必須站在傳送門高度附近才能使用                                                                                                                                         |
+| `mounted`         | 否   | 布林值                      | `true`                      | `true`：騎乘著東西的玩家能使用它。`false`：騎乘著東西的玩家不能使用它                                                                                                                 |
+| `platform`        | 否   | 布林值                      | `true`                      | `true`：抵達時建造著陸平台。`false`：抵達時不建造平台                                                                                                                                 |
+| `platformBlock`   | 否   | 方塊名稱                    | 石頭                        | 該平台的組成方塊                                                                                                                                                                      |
+| `sound`           | 否   | 音效名稱                    | 無                          | 通過時播放。參見[音效名稱](#值清單)                                                                                                                                                   |
+| `owned`           | 否   | 布林值                      | `false`                     | `true`：只有點燃者及其允許的人可以使用。`false`：任何人都可以使用                                                                                                                     |
 
 站在洞口裡的方塊不由資源包編寫。帶有 `portal` 區段的維度會得到一個屬於自己的方塊，以遊戲自帶的傳送門材質依 `color` 繪製，走進去即可傳送而無需用手使用，並且不可破壞。顏色會與材質相乘，方式和 `tintindex` 一樣，所以 `#C77DFF` 保留地獄的紫色，而 `#4CFFB0` 會把它變成毒綠色。若想要完全不是原版材質的傳送門，請編寫你自己的普通 `portal` 方塊並配上自己的材質，需要的話可以畫成[像素圖](#以像素圖編寫的材質)，其中 `tint` 可以在兩種顏色之間漸變。
 
@@ -7641,9 +7946,27 @@ Dynamic Trees 樹苗永遠交給 Dynamic Trees 處理。指向它們的規則會
 | `stayMessage`     | 否   | 字串                         | `%dim%: %time% left`             | 額度減少時顯示在動作列上。`%dim%` 為閘門的 `name`，`%time%` 為剩餘的分與秒，例如 `0:30`                                                                                                                                                                                                                                                   |
 | `stayWarn`        | 否   | 整數列表                     | `[60, 30, 10, 5, 4, 3, 2, 1]`    | 剩餘秒數達到這些值時顯示 `stayMessage`。空列表表示永不顯示。不是數字的項目會被略過                                                                                                                                                                                                                                                        |
 | `onExpire`        | 否   | 物件                         | 無                               | 額度用盡時會發生什麼。見下方                                                                                                                                                                                                                                                                                                              |
+| `seasonsIn`       | no   | dimension name               | the player's dimension           | 僅與 `seasons` 搭配使用：讀取季節時鐘的資料包維度，例如 `mypack:ruby_realm`。環境一律依玩家所站之處讀取                                                                                                                                                                                                                                   |
 | `dropOnLeave`     | 否   | `true` 或物件                | 無                               | 標記玩家在該維度中取得的物品，並在其離開時丟棄。`true` 採用下方所有預設值。需要 `dimension`；沒有 `dimension` 時日誌會說明，且不標記任何東西                                                                                                                                                                                              |
 
 `unlock` 接受 `hold`（必須持有的物品）、`consume` 搭配 `consumeCount`（`1`）、`craft`（必須已合成過的物品）、`advancement`，以及 `killed`（實體名稱，誰擊殺一隻，閘門就為誰開啟，所以頭目可以掌握通往一個世界的鑰匙）搭配 `killedCount`（`1`，一隻不夠時使用），依範圍設定按每名玩家或整個世界累計。`killedRank`（生物等級名稱）只計入抽到該等級的生物的擊殺。加上 `killedDrops`（物品名稱）後，計入的擊殺會把該物品放在擊殺者腳邊，而不是開啟閘門，並且重新開始計數，所以鑰匙可以再次取得，並交給從未參與戰鬥的人；對同一個物品設定 `hold` 或 `consume` 的條件，即可讓它成為鑰匙。`%item%`、`%mob%` 和 `%dim%` 會自動填入。生物掉落的鑰匙在這裡不需要任何特殊處理：讓生物掉落該物品，再以 `hold` 或 `consume` 設定條件即可。`team`，以及 `objective` 搭配 `scoreAtLeast`，會為屬於該計分板隊伍、且在該目標中分數不低於該值的玩家開啟閘門，這與卡片的 `when` 所用的條件相同；兩者也可以單獨使用。條件在玩家穿過時檢查，符合後閘門會像其他解鎖方式一樣依其範圍開啟。範圍為 `team` 時，解鎖歸開啟者的隊伍所有：隊伍中的每個人都能通過，包括之後加入的玩家；不屬於任何隊伍的玩家開啟時，只對自己開放。`teamAndScore` 決定這兩項如何計算：`alone`（預設）時它們單獨就能開啟閘門；`with` 時它們成為附加條件，只有在滿足另一個解鎖鍵之後，且玩家同時屬於該隊伍並達到該分數，閘門才會開啟。`killedTally` 設為 `team` 時，`killedCount` 會合計擊殺者所屬隊伍的全部擊殺，而不是依每名玩家各自計算（`player`，預設）；不屬於任何隊伍的擊殺者仍單獨計數。`teamless` 設為 `refuse` 時，範圍為 `team` 的閘門會拒絕不屬於任何隊伍的玩家，而不是讓其只為自己解鎖（`player`，預設）。
+
+| Key            | Type                      | Default     | 作用                                                                                               |
+| -------------- | ------------------------- | ----------- | -------------------------------------------------------------------------------------------------- |
+| `hold`         | 物品 ID                   | 無          | 玩家必須手持的物品                                                                                 |
+| `holdIn`       | `inventory` 或 `contents` | `inventory` | `hold` 的查找範圍：`inventory` 只看玩家的物品欄，`contents` 也包含玩家攜帶的袋子或其他容器物品內部 |
+| `smelt`        | 物品 ID                   | 無          | 玩家必須從熔爐中取出的物品                                                                         |
+| `craft`        | 物品 ID                   | 無          | 玩家必須已合成過的物品                                                                             |
+| `consume`      | 物品 ID                   | 無          | 從玩家身上取走、用來開啟閘門的物品                                                                 |
+| `consumeCount` | 整數，1 以上              | `1`         | `consume` 被取走的數量                                                                             |
+| `advancement`  | 成就 ID                   | 無          | 玩家必須已達成的成就                                                                               |
+| `killed`       | 實體 id                   | 無          | 擊殺會開啟閘門的實體                                                                               |
+| `killedCount`  | int, 1 and up             | `1`         | 需要擊殺 `killed` 的次數                                                                           |
+| `killedRank`   | 生物等級名稱              | 無          | 只計入擊殺已擲出此等級生物的次數                                                                   |
+| `killedDrops`  | item id                   | none        | 讓計入的擊殺改為在擊殺者腳邊掉落此物品，而不是開啟閘門                                             |
+| `team`         | 隊伍名稱                  | 無          | 玩家必須所屬的計分板隊伍                                                                           |
+| `objective`    | 目標名稱                  | 無          | `scoreAtLeast` 所檢查的計分板目標                                                                  |
+| `scoreAtLeast` | 整數                      | 無          | 玩家在 `objective` 中可有的最低分數                                                                |
 
 `unlock` 也接受 `worn`，即玩家必須穿戴的物品名稱：位於四個護甲槽中，或在安裝了 Curios 時位於 Curios 槽中。`worn` 接受不帶元資料的物品 id，資料有變動的物品只有在名稱是普通物品時才計入。玩家穿戴該物品期間，閘門即為其開啟。預設情況下，穿戴該物品時走過傳送門或傳送通道，也會像其他解鎖方式一樣，為其範圍永久解鎖閘門。將 `unlock` 中的 `each` 設為 `true` 可關閉此行為：每次都必須穿戴該物品，不記住任何狀態，脫下後閘門會再次關閉。當 `worn` 是閘門唯一的要求時，`blockedMessage` 中的 `%item%` 會顯示該物品的名稱。不存在的物品名稱會記錄日誌，此時穿戴它也無法開啟閘門。沒有 `worn` 的 `each` 會記錄日誌，且不產生任何作用。
 
@@ -8505,15 +8828,17 @@ belt 會忽略 `attempts` 和 `spread`，因為它是逐區塊放置而不是逐
 }
 ```
 
-| 設定             | 類型   | 預設      | 作用                                                                              |
-| ---------------- | ------ | --------- | --------------------------------------------------------------------------------- |
-| `after`          | 數字   | 無        | 從一次重置到下一次的秒數，從結構建成時開始計算。至少 `10`；`0` 會關閉重生。必填   |
-| `playerDistance` | 數字   | `64`      | 只要有玩家在結構這麼多方塊之內，就不會重置；最多 `256`，15 秒後再試               |
-| `loot`           | 文字   | `emptied` | 哪些箱子用建成時的戰利品表重新裝滿，見下文                                        |
-| `spawners`       | 布林值 | `true`    | `true`：把每個刷怪籠恢復為建成時的樣子，包括生物與計時。`false`：刷怪籠不予恢復   |
-| `mobs`           | 布林值 | `true`    | `true`：放回範本中的生物。只適用於 imprint 與洞穴區域。`false`：不放回生物        |
-| `mobCap`         | 數字   | `0`       | 重置後結構中同時存在的範本生物種類數上限，最多 `64`。`0` 表示與範本中的種類數相同 |
-| `rebuild`        | 文字   | `none`    | 哪些方塊會被放回，見下文                                                          |
+| 設定             | 類型       | 預設      | 作用                                                                                                                                 |
+| ---------------- | ---------- | --------- | ------------------------------------------------------------------------------------------------------------------------------------ |
+| `after`          | 數字       | 無        | 從一次重置到下一次的秒數，從結構建成時開始計算。至少 `10`；`0` 會關閉重生。必填                                                      |
+| `playerDistance` | 數字       | `64`      | 只要有玩家在結構這麼多方塊之內，就不會重置；最多 `256`，15 秒後再試                                                                  |
+| `loot`           | 文字       | `emptied` | 哪些箱子用建成時的戰利品表重新裝滿，見下文                                                                                           |
+| `spawners`       | 布林值     | `true`    | `true`：把每個刷怪籠恢復為建成時的樣子，包括生物與計時。`false`：刷怪籠不予恢復                                                      |
+| `mobs`           | 布林值     | `true`    | `true`：放回範本中的生物。只適用於 imprint 與洞穴區域。`false`：不放回生物                                                           |
+| `mobCap`         | 數字       | `0`       | 重置後結構中同時存在的範本生物種類數上限，最多 `64`。`0` 表示與範本中的種類數相同                                                    |
+| `rebuild`        | 文字       | `none`    | 哪些方塊會被放回，見下文                                                                                                             |
+| `keepPortals`    | true/false | `false`   | `true`：重建時，結構中的傳送門方塊與傳送通道方塊都保持原樣，因此放在其中的閘門得以保留。適用於結構地圖、村莊、印記、洞穴區域與地城。 |
+| `skipClaimed`    | true/false | `false`   | `true`：只要結構所覆蓋的任一區塊被玩家或隊伍認領，就不進行重置；15 秒後會再試。                                                      |
 
 | 值                  | 作用                                                                   |
 | ------------------- | ---------------------------------------------------------------------- |
@@ -8622,13 +8947,14 @@ belt 會忽略 `attempts` 和 `spread`，因為它是逐區塊放置而不是逐
 ] }
 ```
 
-| 鍵          | 類型                   | 預設            | 作用                     |
-| ----------- | ---------------------- | --------------- | ------------------------ |
-| `name`      | 文字                   | `size` 及其位置 | 日誌中顯示的名稱         |
-| `weight`    | 1 到 1000000           | `1`             | 該尺寸在尺寸抽取中的比例 |
-| `footprint` | 48 到 176 方塊         | `112`           | 各層所在正方形場地的邊長 |
-| `levels`    | `[min, max]`，1 到 64  | `[4, 7]`        | 層數，均勻抽取           |
-| `rooms`     | `[min, max]`，1 到 400 | `[15, 30]`      | 每層的房間數，均勻抽取   |
+| 鍵            | 類型                   | 預設                             | 作用                                                                                                                                                                    |
+| ------------- | ---------------------- | -------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `name`        | 文字                   | `size` 及其位置                  | 日誌中顯示的名稱                                                                                                                                                        |
+| `weight`      | 1 到 1000000           | `1`                              | 該尺寸在尺寸抽取中的比例                                                                                                                                                |
+| `footprint`   | 48 到 176 方塊         | `112`                            | 各層所在正方形場地的邊長                                                                                                                                                |
+| `levels`      | `[min, max]`，1 到 64  | `[4, 7]`                         | 層數，均勻抽取                                                                                                                                                          |
+| `rooms`       | `[min, max]`，1 到 400 | `[15, 30]`                       | 每層的房間數，均勻抽取                                                                                                                                                  |
+| `maxRoomSize` | 3 to 64                | the dungeon's `roomSize` maximum | 此尺寸中一般房間的最大寬度或深度。不能超過地城的 `roomSize` 上限；低於其下限時會被忽略。範本房間與頭目的 `size` 保留各自的尺寸，而 `minSize` 較大的房間類型會變成大廳。 |
 
 難度預設會設定地城中生物那一面的預設值。物件可以用 `preset` 指定一個基礎，然後改動下方任何一個鍵。
 
@@ -8826,22 +9152,23 @@ belt 會忽略 `attempts` 和 `spread`，因為它是逐區塊放置而不是逐
 }
 ```
 
-| 設定                                                 | 類型                         | 預設         | 作用                                                                                                 |
-| ---------------------------------------------------- | ---------------------------- | ------------ | ---------------------------------------------------------------------------------------------------- |
-| `name`                                               | 文字                         | 檔名         | 日誌中顯示的名稱                                                                                     |
-| `weight`                                             | 數字                         | `1`          | 該主題在地城主題抽取中所佔的比例                                                                     |
-| `dimensions`, `dimensionsAreBlacklist`               | id 清單、true/false          | 所有維度     | 維度篩選，與地城相同                                                                                 |
-| `biomes`, `biomeTypes`, `notBiomes`, `notBiomeTypes` | 清單，項目可為 `name=weight` | 所有生態域   | 依名稱與依類型篩選生態域，以及兩種排除。權重即該生態域的比例，因此可由多個主題組成每個生態域的主題池 |
-| `minY`, `maxY`                                       | 方塊 y 座標                  | 地城的上下限 | 地城頂層與底層地板必須落在的範圍。在此範圍內沒有房間的地點會失去該主題                               |
-| `blocks`                                             | 清單物件                     | 必填 `walls` | 方塊系列，見下一張表。每個項目都是一個方塊物件                                                       |
-| `mobs`                                               | 等級到清單的物件             | 無           | 每個等級的生物。見生物等級                                                                           |
-| `spawnGroups`                                        | 清單                         | 無           | 具名的生物群組，附帶深度範圍與它們會出現的房間類型                                                   |
-| `loot`                                               | 組到清單的物件               | 無           | 每個戰利品組的箱子項目。見戰利品組                                                                   |
-| `lootLevels`                                         | 1 到 12                      | `6`          | 最高箱子等級。箱子等級由深度依此換算而得，再加上 `lootBonus`                                         |
-| `lootBonus`                                          | 數字                         | `0`          | 加在主題中每個箱子等級上的值                                                                         |
-| `decorators`                                         | 名稱到裝飾器的物件           | 無           | 房間類型可在 `decor` 中指定的裝飾器。見主題裝飾器                                                    |
-| `rolls`, `difficulty`, `decay`                       | 與地城相同                   | 無           | 主題預設值。地城自己的值優先，然後才是深度規則                                                       |
-| `append`                                             | 文字或主題 id 清單           | 無           | 讓此檔案成為這些主題的附加。見主題附加                                                               |
+| 設定                                                 | 類型                         | 預設         | 作用                                                                                                                                                                            |
+| ---------------------------------------------------- | ---------------------------- | ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `name`                                               | 文字                         | 檔名         | 日誌中顯示的名稱                                                                                                                                                                |
+| `weight`                                             | 數字                         | `1`          | 該主題在地城主題抽取中所佔的比例                                                                                                                                                |
+| `dimensions`, `dimensionsAreBlacklist`               | id 清單、true/false          | 所有維度     | 維度篩選，與地城相同                                                                                                                                                            |
+| `biomes`, `biomeTypes`, `notBiomes`, `notBiomeTypes` | 清單，項目可為 `name=weight` | 所有生態域   | 依名稱與依類型篩選生態域，以及兩種排除。權重即該生態域的比例，因此可由多個主題組成每個生態域的主題池                                                                            |
+| `minY`, `maxY`                                       | 方塊 y 座標                  | 地城的上下限 | 地城頂層與底層地板必須落在的範圍。在此範圍內沒有房間的地點會失去該主題                                                                                                          |
+| `blocks`                                             | 清單物件                     | 必填 `walls` | 方塊系列，見下一張表。每個項目都是一個方塊物件                                                                                                                                  |
+| `mobs`                                               | 等級到清單的物件             | 無           | 每個等級的生物。見生物等級                                                                                                                                                      |
+| `spawnGroups`                                        | 清單                         | 無           | 具名的生物群組，附帶深度範圍與它們會出現的房間類型                                                                                                                              |
+| `loot`                                               | 組到清單的物件               | 無           | 每個戰利品組的箱子項目。見戰利品組                                                                                                                                              |
+| `lootLevels`                                         | 1 到 12                      | `6`          | 最高箱子等級。箱子等級由深度依此換算而得，再加上 `lootBonus`                                                                                                                    |
+| `lootBonus`                                          | 數字                         | `0`          | 加在主題中每個箱子等級上的值                                                                                                                                                    |
+| `swampy`                                             | true/false                   | `false`      | `true`：每個一般房間（不含入口、頭目、洞穴與坑洞房間，也不含由範本建造的房間）的地板都是主題的 `liquid` 方塊，與行走表面齊平。門階、豎井與柱子保持乾燥。`false`：地板保持乾燥。 |
+| `decorators`                                         | 名稱到裝飾器的物件           | 無           | 房間類型可在 `decor` 中指定的裝飾器。見主題裝飾器                                                                                                                               |
+| `rolls`, `difficulty`, `decay`                       | 與地城相同                   | 無           | 主題預設值。地城自己的值優先，然後才是深度規則                                                                                                                                  |
+| `append`                                             | 文字或主題 id 清單           | 無           | 讓此檔案成為這些主題的附加。見主題附加                                                                                                                                          |
 
 方塊物件接受 `block`（方塊 id），以及選用的 `weight`（預設為 1，且至少為 1），還有 `properties`（方塊狀態名稱到值的對照）。每座地城每個系列各挑一種方塊，而 `variability` 擲骰可讓房間挑另一種。
 
@@ -9373,6 +9700,12 @@ pregenBorderLimit = 8192
 | `resetClearsScores`     | `true`：將資源包維護的每個目標重設為零，使新的比賽從零開始。隊伍本身會被保留。`false`：目標保留其分數                                                                                                                                                                                                                                                                                                                                                                                               | `true`                                                |
 | `resetClearsInventory`  | `true`：清空每位玩家的物品欄，包括盔甲和副手，使一輪回合從地圖發放的物品開始，而不是從上一輪留下的物品開始。陣營的 `gives` 隨後立即再次發放。`false`：保留物品欄                                                                                                                                                                                                                                                                                                                                    | `false`                                               |
 | `resetClearsExperience` | `true`：將每位玩家的經驗值重設為 0 級。`false`：保留經驗值                                                                                                                                                                                                                                                                                                                                                                                                                                          | `false`                                               |
+| `resetClearsGates`      | 忘記每個隊伍的閘門解鎖與計數，使隊伍閘門重新回到鎖定狀態。只屬於單一玩家或整個世界的閘門不受影響。`false`：保留閘門。                                                                                                                                                                                                                                                                                                                                                                               | `false`                                               |
+| `resetClearsCards`      | 忘記哪些每世界一次的卡片已經觸發，使它們能在下一輪再次觸發。`false`：卡片維持已用狀態。                                                                                                                                                                                                                                                                                                                                                                                                             | `false`                                               |
+| `resetClearsData`       | 清空腳本保存的資料，包括世界、每位玩家與每個隊伍的資料，即 `data()`、`data(player)` 與 `teamData(name)` 所儲存的內容。`false`：保留資料。                                                                                                                                                                                                                                                                                                                                                           | `false`                                               |
+| `resetClearsClaims`     | 釋放所有維度中已認領的區塊、錨點與排隊中的認領。`false`：保留認領。                                                                                                                                                                                                                                                                                                                                                                                                                                 | `false`                                               |
+| `resetClearsOwnership`  | 忘記所有擁有者紀錄。請與 `resetClearsClaims` 一起使用，否則沒有擁有者的認領會指向無人。`false`：保留擁有者。                                                                                                                                                                                                                                                                                                                                                                                        | `false`                                               |
+| `resetClearsEnderChest` | 清空每位玩家的終界箱。在重置期間離線的玩家，其背包、經驗與終界箱中被設為清除的部分，會在下次登入時清空，因此沒有人能保留上一輪留下的東西。`false`：保留終界箱。                                                                                                                                                                                                                                                                                                                                     | `false`                                               |
 | `spawnChunkRadius`      | 距出生點多遠（以方塊計）的區塊無論是否有玩家在場都保持載入，取整到整個區塊：每個方向 `(blocks + 8) / 16`，因此預設的 `128` 保持 8。世界啟動時，在伺服器就緒之前，主世界會在此基礎上每個方向再多準備 4 個區塊的正方形範圍。`0` 表示既不準備也不保持任何區塊。RDPL 用自己的區塊票據來保持它們，因此在 1.21.1 上，只要此鍵生效，`spawnChunkRadius` 遊戲規則就不起作用                                                                                                                                  | 讓出生點的機器或農場持續運作，或用 `0` 關閉出生點區塊 |
 | `spawnChunkRadii`       | 以 `dimension=blocks` 形式書寫的主世界半徑，如 `minecraft:overworld=64`，它會覆寫 `spawnChunkRadius`。只有主世界有出生點區塊，因此其他維度的項目不會改變任何東西                                                                                                                                                                                                                                                                                                                                    | 在依維度設定半徑的資源包中，設定出生區域的大小        |
 
@@ -9578,16 +9911,17 @@ See [the map](https://example.com/map) for the way, and \*this\* stays plain.
 
 *隊伍*
 
-| 設定        | 類型   | 預設    | 作用                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
-| ----------- | ------ | ------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `entities`  | 清單   | 空      | 實體 id，其每一次生成都會加入這個陣營，例如 `minecraft:zombie` 或你自己的實體                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
-| `players`   | 清單   | 空      | 登入時加入這個陣營的玩家名稱                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
-| `spawnBox`  | 清單   | 無      | 六個整數，x y z 到 x y z。在範圍內生成的任何東西都會加入，兩個角的順序可以任意                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
-| `joinable`  | 布林值 | `true`  | `true`：玩家可以用 `/rdplserver team join` 加入。`false`：沒有玩家能加入，此陣營只供生物使用                                                                                                                                                                                                                                                                                                                                                                                                                                      |
-| `balance`   | 布林值 | `false` | `true`：不帶名稱的 `/rdplserver team join` 可以把玩家放到這裡。在允許它的陣營中，會選擇玩家最少的那一個。`false`：從不把玩家放到這裡                                                                                                                                                                                                                                                                                                                                                                                              |
-| `picks`     | 數字   | `0`     | 這個陣營隨機抽取多少名成員。每一回合開始時，陣營會讓上一次抽到的成員回到原本站的位置，並從 `picksFrom` 所指的全部對象中重新抽取；兩次抽取之間，來自該範圍的登入或生成會立刻填補空位。它的用途是：從所有人中抽出一名玩家，自成一個陣營                                                                                                                                                                                                                                                                                             |
-| `picksFrom` | 清單   | 空      | 抽取的來源：`players` 表示所有在線玩家，實體 id 表示該種類的每一隻活著的生物                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
-| `standIn`   | 物件   | 無      | 在沒有玩家加入時代守該陣營的生物：`{ "entity": "mypack:herobrine", "at": "23,31,0" }` 會在主世界的那個位置保持一隻該實體存活，缺少時就生成一隻，並在有玩家加入該陣營的瞬間將其移除，因此遊戲會在對抗 AI 的狀態下進行，直到有玩家接手這個角色。每五秒檢查一次；該位置必須在已載入的地面上。在有大廳的遊戲中（`opens.by: leader`），替身只會在大廳等待期間和回合開始時生成，所以倒下的替身會在回合其餘時間及其結束後一直不再出現，直到所有人回到大廳；沒有大廳時，在以 `ends.lastStanding` 結束的回合進行期間，倒下的替身不會被補上 |
+| 設定            | 類型    | 預設    | 作用                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
+| --------------- | ------- | ------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `entities`      | 清單    | 空      | 實體 id，其每一次生成都會加入這個陣營，例如 `minecraft:zombie` 或你自己的實體                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
+| `players`       | 清單    | 空      | 登入時加入這個陣營的玩家名稱                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
+| `spawnBox`      | 清單    | 無      | 六個整數，x y z 到 x y z。在範圍內生成的任何東西都會加入，兩個角的順序可以任意                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
+| `joinable`      | 布林值  | `true`  | `true`：玩家可以用 `/rdplserver team join` 加入。`false`：沒有玩家能加入，此陣營只供生物使用                                                                                                                                                                                                                                                                                                                                                                                                                                      |
+| `balance`       | 布林值  | `false` | `true`：不帶名稱的 `/rdplserver team join` 可以把玩家放到這裡。在允許它的陣營中，會選擇玩家最少的那一個。`false`：從不把玩家放到這裡                                                                                                                                                                                                                                                                                                                                                                                              |
+| `picks`         | 數字    | `0`     | 這個陣營隨機抽取多少名成員。每一回合開始時，陣營會讓上一次抽到的成員回到原本站的位置，並從 `picksFrom` 所指的全部對象中重新抽取；兩次抽取之間，來自該範圍的登入或生成會立刻填補空位。它的用途是：從所有人中抽出一名玩家，自成一個陣營                                                                                                                                                                                                                                                                                             |
+| `picksFrom`     | 清單    | 空      | 抽取的來源：`players` 表示所有在線玩家，實體 id 表示該種類的每一隻活著的生物                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
+| `standIn`       | 物件    | 無      | 在沒有玩家加入時代守該陣營的生物：`{ "entity": "mypack:herobrine", "at": "23,31,0" }` 會在主世界的那個位置保持一隻該實體存活，缺少時就生成一隻，並在有玩家加入該陣營的瞬間將其移除，因此遊戲會在對抗 AI 的狀態下進行，直到有玩家接手這個角色。每五秒檢查一次；該位置必須在已載入的地面上。在有大廳的遊戲中（`opens.by: leader`），替身只會在大廳等待期間和回合開始時生成，所以倒下的替身會在回合其餘時間及其結束後一直不再出現，直到所有人回到大廳；沒有大廳時，在以 `ends.lastStanding` 結束的回合進行期間，倒下的替身不會被補上 |
+| `adoptsOutside` | boolean | `false` | `true`：成員若在 RDPL 之外被放到此側（透過 `/scoreboard teams join` 或函式），會在一秒內被察覺，並視同透過 RDPL 加入：取得此側的 `gives`、為 `first` 領導佔據其位置，並在成為領導時收到通知。世界載入時已在此側的成員不會再次獲得任何東西。`false`：只有透過 RDPL 加入才會這樣處理。                                                                                                                                                                                                                                              |
 
 有三種加入方式，一個陣營可以同時使用。`entities` 指明實體 id，該類型的任何東西在生成時加入，資源包就是這樣在不改動生物本身的情況下為牠們分配陣營的。`spawnBox` 劃定世界的一角，在其中生成的任何東西都會加入，適合雙方使用同一種生物的競技場。`players` 則直接指名玩家。除此之外，玩家可以用 `/rdplserver team join <name>` 加入，除非該陣營把 `joinable` 設為 false，並可用 `/rdplserver team leave` 離開。
 
@@ -9617,12 +9951,13 @@ See [the map](https://example.com/map) for the way, and \*this\* stays plain.
 
 *隊伍*
 
-| 設定            | 類型 | 預設                                                                            | 作用                                                                                                                                                                                       |
-| --------------- | ---- | ------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `seconds`       | 數字 | `0`                                                                             | 該陣營的玩家倒地後多少秒會失血而死。`0` 或沒有 `down` 物件則關閉此功能：陣營的玩家照常死亡，也不監聽任何事件。失血而死是真正的死亡，因此得分、淘汰和戰利品都在那時結算，而不是在玩家倒地時 |
-| `reviveSeconds` | 數字 | `5`                                                                             | 未倒地的隊友需要潛行站在倒地玩家 2 格以內多少秒才能將其救起。一旦停止潛行或走遠，進度會重新開始                                                                                            |
-| `says`          | 文字 | `You are down and bleed out in {seconds} seconds unless a teammate revives you` | 玩家倒地時對其說的話。`{seconds}` 是距離失血而死的時間。留空則不說任何話                                                                                                                   |
-| `revivedSays`   | 文字 | `You were revived`                                                              | 隊友將玩家救起時對其說的話。留空則不說任何話                                                                                                                                               |
+| 設定            | 類型                    | 預設                                                                            | 作用                                                                                                                                                                                          |
+| --------------- | ----------------------- | ------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `seconds`       | 數字                    | `0`                                                                             | 該陣營的玩家倒地後多少秒會失血而死。`0` 或沒有 `down` 物件則關閉此功能：陣營的玩家照常死亡，也不監聽任何事件。失血而死是真正的死亡，因此得分、淘汰和戰利品都在那時結算，而不是在玩家倒地時    |
+| `reviveSeconds` | 數字                    | `5`                                                                             | 未倒地的隊友需要潛行站在倒地玩家 2 格以內多少秒才能將其救起。一旦停止潛行或走遠，進度會重新開始                                                                                               |
+| `says`          | 文字                    | `You are down and bleed out in {seconds} seconds unless a teammate revives you` | 玩家倒地時對其說的話。`{seconds}` 是距離失血而死的時間。留空則不說任何話                                                                                                                      |
+| `revivedSays`   | 文字                    | `You were revived`                                                              | 隊友將玩家救起時對其說的話。留空則不說任何話                                                                                                                                                  |
+| `bleedOutAs`    | `outOfWorld` or `cause` | `outOfWorld`                                                                    | 時間耗盡時玩家的死亡方式。`outOfWorld` 為一般的流血致死。`cause` 以使其倒地的傷害致死，因此死亡訊息、掉落物與任何 `player_death` 腳本都會看到原始的擊殺者與傷害類型。該原因只保存在記憶體中。 |
 
 帶有 `down` 的陣營成員不會死亡，而是倒地：生命值維持在 1，既不能移動也不能跳躍（會被從坐騎上拉下，一旦移動就被放回倒地的位置，緩速效果拉滿作為提示），會發光，除虛空、`/kill` 和失血而死外不受任何傷害，也不能攻擊、使用物品或點擊方塊與實體。虛空和 `/kill` 會直接殺死未倒地的玩家，失血而死則算作把他擊倒的敵人的擊殺。被救起的玩家以最大生命值的一半回來。沒有陣營的玩家照常死亡，生物不受影響。該狀態只保存在記憶體中：倒地時登出的玩家會死亡，伺服器在有人倒地時停止，則此人會以 1 點生命值且沒有效果的狀態回來。這些訊息以 `rdpl:downed` 和 `rdpl:revived` 卡片的形式顯示
 
@@ -9933,14 +10268,15 @@ See [the map](https://example.com/map) for the way, and \*this\* stays plain.
 
 *計分*
 
-| 設定                | 類型   | 預設                               | 作用                                                                                                                                                                                                                                                                                                                                                                                                                          |
-| ------------------- | ------ | ---------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `ends.atScore`      | 整數   | `0`                                | 比賽在任何一個陣營達到此分數的瞬間結束。0 表示永遠不因分數而結束                                                                                                                                                                                                                                                                                                                                                              |
-| `ends.afterMinutes` | 整數   | `0`                                | 比賽在這麼多分鐘後結束。0 表示永遠不因時間而結束                                                                                                                                                                                                                                                                                                                                                                              |
-| `ends.afterRounds`  | 整數   | `0`                                | 對於另一個目標以 `awardsTo` 授予的目標：一旦總共授予了這麼多回合，比賽就結束，無論是誰拿下的。0 表示永遠不因回合數而結束                                                                                                                                                                                                                                                                                                      |
-| `ends.lastStanding` | 布林值 | `false`                            | `true`：當只剩一個陣營屹立不倒時，回合結束。參與的陣營是回合開始時上面有玩家或活著的生物的陣營，至少兩個；死亡的玩家出局，以旁觀者身分等到回合結束，而玩家全部出局或離開且生物全部死亡的陣營即為淘汰。留到最後的陣營拿下該回合，`awardsTo` 無論分數為何都會為該陣營記錄。搭配 `resets` 和 `opens.by: leader` 時，遊戲隨後會回到大廳。這類回合進行期間，陣營的 `standIn` 不會再次生成。`false`：最後屹立不倒的陣營不會結束回合 |
-| `ends.outSays`      | 文字   | `You are out until the round ends` | 告知被淘汰的玩家的內容。留空則不說任何話                                                                                                                                                                                                                                                                                                                                                                                      |
-| `ends.locksTeams`   | 布林值 | `true`                             | `true`：回合進行中加入陣營要等到回合結束，因此沒有人能在計分的回合中途插進來。`false`：玩家可以在回合中途加入陣營                                                                                                                                                                                                                                                                                                             |
+| 設定                | 類型    | 預設                               | 作用                                                                                                                                                                                                                                                                                                                                                                                                                          |
+| ------------------- | ------- | ---------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `ends.atScore`      | 整數    | `0`                                | 比賽在任何一個陣營達到此分數的瞬間結束。0 表示永遠不因分數而結束                                                                                                                                                                                                                                                                                                                                                              |
+| `ends.afterMinutes` | 整數    | `0`                                | 比賽在這麼多分鐘後結束。0 表示永遠不因時間而結束                                                                                                                                                                                                                                                                                                                                                                              |
+| `ends.afterRounds`  | 整數    | `0`                                | 對於另一個目標以 `awardsTo` 授予的目標：一旦總共授予了這麼多回合，比賽就結束，無論是誰拿下的。0 表示永遠不因回合數而結束                                                                                                                                                                                                                                                                                                      |
+| `ends.lastStanding` | 布林值  | `false`                            | `true`：當只剩一個陣營屹立不倒時，回合結束。參與的陣營是回合開始時上面有玩家或活著的生物的陣營，至少兩個；死亡的玩家出局，以旁觀者身分等到回合結束，而玩家全部出局或離開且生物全部死亡的陣營即為淘汰。留到最後的陣營拿下該回合，`awardsTo` 無論分數為何都會為該陣營記錄。搭配 `resets` 和 `opens.by: leader` 時，遊戲隨後會回到大廳。這類回合進行期間，陣營的 `standIn` 不會再次生成。`false`：最後屹立不倒的陣營不會結束回合 |
+| `ends.outSays`      | 文字    | `You are out until the round ends` | 告知被淘汰的玩家的內容。留空則不說任何話                                                                                                                                                                                                                                                                                                                                                                                      |
+| `ends.locksTeams`   | 布林值  | `true`                             | `true`：回合進行中加入陣營要等到回合結束，因此沒有人能在計分的回合中途插進來。`false`：玩家可以在回合中途加入陣營                                                                                                                                                                                                                                                                                                             |
+| `ends.watchesBoard` | boolean | `false`                            | `true`：會監看計分板目標，無論其如何達到，只要達到 `atScore`，回合就結束。需要 `atScore` 大於 0。                                                                                                                                                                                                                                                                                                                             |
 
 `ends` 決定比賽的結束，可以是任何一個陣營達到 `atScore` 的瞬間，或是 `afterMinutes` 分鐘過去之後。隨後會顯示排名，由遊戲本身排序：以聊天訊息呈現，若 `results` 要求則以卡片呈現。沒有安裝本模組的玩家會以聊天行收到同樣的排名，因此沒有人會看不到結果。搭配 `resets` 時，這個結束就是一回合的結束：排名會停留 `intermissionSeconds` 秒，同時動作列上倒數冷卻，地圖重置回歡迎狀態，然後在五秒倒數後開始下一回合。`awardsTo` 把該回合授予領先的陣營，記在一個跨重置保留（`carries`）的目標上。被保留的目標可以自行結束：用 `atScore` 打多戰制，用 `afterRounds` 打固定回合數，並在之後的重置時清除其排名，開啟全新的一場比賽。
 
@@ -10074,16 +10410,17 @@ See [the map](https://example.com/map) for the way, and \*this\* stays plain.
 }
 ```
 
-| 設定                | 類型 | 預設     | 作用                                                                                                                                                                                           |
-| ------------------- | ---- | -------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `turns.order`       | 文字 | `fixed`  | 誰在何時行動，在每一輪開始時決定。`fixed` 保持各陣營首次出現的順序，`random` 每一輪重新打亂，`lowestFirst` 從此目標上分數最低的陣營開始，`lastWinner` 從贏得上一回合的陣營開始，其餘依固定順序 |
-| `turns.seconds`     | 整數 | `60`     | 每次行動持續多久，至少一秒                                                                                                                                                                     |
-| `turns.gapSeconds`  | 整數 | `3`      | 兩次行動之間的停頓，期間所有陣營都在等待。0 表示直接繼續                                                                                                                                       |
-| `turns.held`        | 文字 | `frozen` | 玩家如何等待輪到自己：`frozen` 讓其站著不動，並像大廳那樣不讓其攻擊、挖掘、建造、使用或丟棄物品；`spectator` 或 `adventure` 把其切換到該遊戲模式，輪到自己時再換回原來的模式                   |
-| `turns.endsAtScore` | 整數 | `0`      | 一旦有陣營在此目標上達到這個分數，輪流行動就結束，這一回合也隨之結束。0 表示從不因分數結束                                                                                                     |
-| `turns.cycles`      | 整數 | `0`      | 這麼多輪之後輪流行動結束，這一回合也隨之結束；一輪就是在場的每個陣營各行動一次。0 表示一直進行到別的條件結束這一回合                                                                           |
-| `turns.mobTags`     | 清單 | 空       | 讓不在隊伍中的生物加入輪流行動的計分板標籤，每個標籤一組                                                                                                                                       |
-| `turns.mobTypes`    | 清單 | 空       | 讓不在隊伍中的生物加入輪流行動的實體 id，每個 id 一組                                                                                                                                          |
+| 設定                | 類型       | 預設     | 作用                                                                                                                                                                                           |
+| ------------------- | ---------- | -------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `turns.order`       | 文字       | `fixed`  | 誰在何時行動，在每一輪開始時決定。`fixed` 保持各陣營首次出現的順序，`random` 每一輪重新打亂，`lowestFirst` 從此目標上分數最低的陣營開始，`lastWinner` 從贏得上一回合的陣營開始，其餘依固定順序 |
+| `turns.seconds`     | 整數       | `60`     | 每次行動持續多久，至少一秒                                                                                                                                                                     |
+| `turns.gapSeconds`  | 整數       | `3`      | 兩次行動之間的停頓，期間所有陣營都在等待。0 表示直接繼續                                                                                                                                       |
+| `turns.held`        | 文字       | `frozen` | 玩家如何等待輪到自己：`frozen` 讓其站著不動，並像大廳那樣不讓其攻擊、挖掘、建造、使用或丟棄物品；`spectator` 或 `adventure` 把其切換到該遊戲模式，輪到自己時再換回原來的模式                   |
+| `turns.endsAtScore` | 整數       | `0`      | 一旦有陣營在此目標上達到這個分數，輪流行動就結束，這一回合也隨之結束。0 表示從不因分數結束                                                                                                     |
+| `turns.cycles`      | 整數       | `0`      | 這麼多輪之後輪流行動結束，這一回合也隨之結束；一輪就是在場的每個陣營各行動一次。0 表示一直進行到別的條件結束這一回合                                                                           |
+| `turns.mobTags`     | 清單       | 空       | 讓不在隊伍中的生物加入輪流行動的計分板標籤，每個標籤一組                                                                                                                                       |
+| `turns.mobTypes`    | 清單       | 空       | 讓不在隊伍中的生物加入輪流行動的實體 id，每個 id 一組                                                                                                                                          |
+| `skipDead`          | true/false | `false`  | `true`：輪到時會跳過已死亡的玩家。                                                                                                                                                             |
 
 `turns` 讓各陣營在回合進行時輪流行動。每個隊伍是一個陣營；沒有隊伍時，每位玩家各自是一個陣營，而屬於某隊伍的生物跟著該隊伍走。輪到一個陣營時，其他所有陣營都在等待：其玩家依 `held` 所述，其生物則像大廳那樣被凍結在原地。沒有人參與的陣營，或玩家全部被淘汰的陣營，會被跳過。
 
@@ -10149,6 +10486,8 @@ See [the map](https://example.com/map) for the way, and \*this\* stays plain.
 | `points`        | 整數           | `0`      | 突襲獲勝時記給範圍內每位玩家的積分，計入每個把 `points.raid` 設為 `true` 的目標。失敗不計分                                                                                                                                                                                                  |
 | `loot`          | 戰利品表       | 無       | 突襲獲勝時，為範圍內的每位玩家各擲出一次的戰利品表。物品會放入其背包，背包已滿則掉在腳邊                                                                                                                                                                                                     |
 | `bell`          | 方塊名稱或清單 | 無       | 在玩家使用時以及每波到來時，像鐘一樣敲響的其他方塊。類型為 `bell` 的方塊無需指定也會敲響                                                                                                                                                                                                     |
+| `onWave`        | 函式           | 無       | 每次波次到來時，以範圍內的每位玩家身分執行                                                                                                                                                                                                                                                   |
+| `waveLoot`      | 戰利品表       | 無       | 每次波次到來時，為範圍內的每位玩家擲一次戰利品表。物品放入其物品欄，物品欄已滿時掉落在其腳邊                                                                                                                                                                                                 |
 
 ### 一個群組
 
@@ -10424,21 +10763,27 @@ See [the map](https://example.com/map) for the way, and \*this\* stays plain.
 | `item`               | 文字                         | 無       | 物品，寫法與資源包中其他地方相同，例如 `minecraft:diamond_sword`                                                                                                                                                    |
 | `entity`             | 文字                         | 無       | 實體 id，例如 `minecraft:zombie`                                                                                                                                                                                    |
 | `count`              | 整數                         | `1`      | 用於 `kill`：需要擊殺多少次。規則觸發後重新開始計數                                                                                                                                                                 |
+| `killedBy`           | 文字或清單                   | 無       | 用於 `death`：擊殺者必須是其中之一，寫法與 `entities` 相同。只寫名稱但沒有可用內容的規則會被略過，並在日誌中說明                                                                                                    |
 | `rank`               | 文字                         | 無       | 用於 `kill`：只計入抽到此生物等級的生物。只寫名稱時使用該卡片的命名空間                                                                                                                                             |
 | `raid`               | 文字                         | 無       | 用於 `raid_won` 和 `raid_lost`：突襲的註冊鍵。留空表示任何突襲                                                                                                                                                      |
 | `below`, `above`     | 整數                         | 無       | 用於 `y_level`：要降到其下或升到其上的高度                                                                                                                                                                          |
+| `change`             | 文字                         | `enter`  | 用於 `environment_change`：`enter` 在環境開啟時觸發，`leave` 在關閉時觸發，`both` 則為兩者皆觸發                                                                                                                    |
 | `time`               | 整數                         | `0`      | 用於 `time_of_day`：一天中的刻                                                                                                                                                                                      |
 | `day`                | 整數                         | 無       | 用於 `day`：唯一觸發的那一天。不寫則每天都觸發                                                                                                                                                                      |
 | `minutes`            | 整數                         | 無       | 用於 `play_time`                                                                                                                                                                                                    |
 | `roll`               | 文字                         | 無       | 用於 `roll`：`coin`、形如 `2d6` 的寫法（`d6` 與 `1d6` 相同），或資料包裡骰子、牌組的名稱。不填時，每次擲骰都會觸發該規則                                                                                            |
 | `order`              | 文字                         | 無       | 用於 `order_done`：訂單的 `sign` 詞。不填時，每個完成的訂單都會觸發該規則                                                                                                                                           |
+| `drew`               | 文字                         | 無       | 用於 `roll`：抽牌時必須翻出的牌面文字，須與牌組列出的完全相同。沒有此項時，任何牌以及任何非牌組抽取的擲骰都會觸發該規則；有此項時，只有抽到該牌才會觸發                                                             |
 | `exposure`           | 文字                         | 無       | 用於 `exposure_level`：危險在 `exposures` 下的檔案名稱。不填時，每種危險都會觸發該規則                                                                                                                              |
+| `reward`             | 文字                         | 無       | 用於 `hearts_change`：心的獎勵或失去的 `id`。沒有此項時，每次給予都會觸發該規則                                                                                                                                     |
 | `level`              | 整數                         | 無       | 用於 `exposure_level`：僅當玩家的等級變為該值時觸發；`0` 表示不再暴露。不填時，每次變化都會觸發                                                                                                                     |
 | `environment`        | 文字                         | 無       | 用於 `environment_change`：啟用的環境名稱，例如 `night`，或 `default`。不填時，每個啟用的環境都會觸發該規則                                                                                                         |
 | `atLeast`, `atMost`  | 整數                         | 無       | 用於 `roll`：能觸發該規則的最小和最大總和。硬幣正面算 1、反面算 0，資料包裡的骰子或牌組則按結果在其檔案中的位置計，從 1 開始                                                                                        |
 | `objective`, `score` | 文字，整數                   | 無，`1`  | 用於 `score`：計分項和要達到的值                                                                                                                                                                                    |
+| `scoreOf`            | 文字                         | `player` | 用於 `score`：`team` 會讀取玩家所屬隊伍的列，而不是玩家自己的列                                                                                                                                                     |
 | `every`              | 整數，刻                     | `40`     | 用於 `worn`：數值刷新之間的刻數。不是 20 倍數的值會向上進位到下一個倍數，日誌會說明。最小值為 `20`                                                                                                                  |
 | `portway`            | 文字                         | 無       | 用於 `portway_*` 觸發：傳送通道的方塊 id，例如 `mypack:northgate`。不填則任何傳送通道都符合                                                                                                                         |
+| `game`               | 文字                         | 無       | 用於 `board_won`、`board_lost`、`board_drawn` 與 `board_move`：遊戲檔名，例如 `chess`。不填則每個遊戲都會觸發此規則                                                                                                 |
 | `network`            | 文字                         | 無       | 用於 `portway_*` 觸發：傳送通道的網路。不填則任何網路都符合                                                                                                                                                         |
 | `reason`             | 文字                         | 無       | 用於 `portway_refused`：`gate`、`dimension`、`cost`、`cooldown`、`nowhere`、`network`、`travel` 或 `item`；用於 `portway_forget`：`gone`、`player` 或 `command`。不填則任何原因都符合                               |
 | `requires`           | 模組 id 或資源包命名空間清單 | 無       | 除非全部存在，否則跳過該檔案                                                                                                                                                                                        |
@@ -10453,23 +10798,30 @@ See [the map](https://example.com/map) for the way, and \*this\* stays plain.
 { "when": { "season": ["winter", "spring"], "dimension": "minecraft:overworld" } }
 ```
 
-| 設定                        | 類型       | 檢查內容                                                                                                                                            |
-| --------------------------- | ---------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `biomes`                    | 清單       | 玩家位於這些生態域之一，寫法與觸發器相同                                                                                                            |
-| `environments`              | 清單       | 玩家所在維度中，這些環境之一處於啟用狀態，包括 `default`                                                                                            |
-| `season`                    | 清單       | 依季節時鐘，該維度處於這些季節之一，即使環境是手動切換的。季節名稱是季節 `order` 中某一項的第一個環境名稱                                           |
-| `dimension`                 | 文字       | `season` 讀取季節所用的維度，寫維度的 ID，例如 `minecraft:overworld`。不寫時為玩家所在的維度                                                        |
-| `timeFrom`, `timeTo`        | 整數       | 日夜時鐘在此區間內，區間可以跨越午夜，例如 `13000` 到 `1000`                                                                                        |
-| `dayAtLeast`                | 整數       | 天數至少為此值                                                                                                                                      |
-| `advancement`               | 文字       | 玩家擁有此進度                                                                                                                                      |
-| `portway`、`network`        | 文字       | 玩家的清單或全域站點中有一個具有該方塊 id 或屬於該網路的傳送通道。兩者都可以省略其一                                                                |
-| `gameMode`                  | 文字       | 玩家處於此遊戲模式：`survival`、`creative`、`adventure` 或 `spectator`                                                                              |
-| `team`                      | 文字       | 玩家屬於此計分板隊伍                                                                                                                                |
-| `dietAtLeast`               | 整數       | 玩家記住的餐食中至少有這麼多種不同的食物，或在 `dietCount` 為 `lifetime` 時為玩家吃過的每種食物（需要飲食多樣性檔案）                               |
-| `dietCount`                 | 文字       | `memory`（預設）或 `lifetime`：`dietAtLeast` 統計什麼                                                                                               |
-| `objective`, `scoreAtLeast` | 文字，整數 | 玩家在該目標上的分數至少為此值                                                                                                                      |
-| `worn`                      | 文本       | 玩家在護甲槽中穿戴此物品，或在安裝了 Curios 時在 Curios 槽中穿戴。在資源包其他地方以物品形式書寫，例如 `minecraft:iron_helmet`。`worn` 觸發器需要它 |
-| `data`                      | 物件或列表 | 以下每一項同步值檢查都必須成立。見[同步資料](#同步資料)                                                                                             |
+| 設定                        | 類型       | 檢查內容                                                                                                                                                                   |
+| --------------------------- | ---------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `biomes`                    | 清單       | 玩家位於這些生態域之一，寫法與觸發器相同                                                                                                                                   |
+| `environments`              | 清單       | 玩家所在維度中，這些環境之一處於啟用狀態，包括 `default`                                                                                                                   |
+| `season`                    | 清單       | 依季節時鐘，該維度處於這些季節之一，即使環境是手動切換的。季節名稱是季節 `order` 中某一項的第一個環境名稱                                                                  |
+| `dimension`                 | 文字       | `season` 讀取季節所用的維度，寫維度的 ID，例如 `minecraft:overworld`。不寫時為玩家所在的維度                                                                               |
+| `dimensionIs`               | 清單       | 玩家位於其中一個維度，每項可為維度 id（例如 `-1`）或名稱（例如 `the_nether`）。`dimension` 只用來選擇季節時鐘，因此這裡才是判斷玩家所在位置的條件                          |
+| `noTag`                     | 清單       | 玩家不具有以下任何計分板標籤                                                                                                                                               |
+| `holds`                     | 物件       | 玩家任一手持有此物品：`{ "item": "minecraft:diamond", "count": 2 }`。`item` 的寫法與資料包其他處相同，`count` 預設為 `1`，即該堆疊需要的數量                               |
+| `timeFrom`, `timeTo`        | 整數       | 日夜時鐘在此區間內，區間可以跨越午夜，例如 `13000` 到 `1000`                                                                                                               |
+| `dayAtLeast`                | 整數       | 天數至少為此值                                                                                                                                                             |
+| `advancement`               | 文字       | 玩家擁有此進度                                                                                                                                                             |
+| `portway`、`network`        | 文字       | 玩家的清單或全域站點中有一個具有該方塊 id 或屬於該網路的傳送通道。兩者都可以省略其一                                                                                       |
+| `via`                       | 文字       | 僅用於 `dimension_enter` 規則：玩家如何到達該處，為 `portal`、`portway` 或 `command`。其他機制都未認領的維度變更（例如 `/tp`）計為 `command`。沒有此項時，任何方式都會計入 |
+| `gameMode`                  | 文字       | 玩家處於此遊戲模式：`survival`、`creative`、`adventure` 或 `spectator`                                                                                                     |
+| `notTeam`                   | 文字或清單 | 玩家不屬於以下任何計分板隊伍                                                                                                                                               |
+| `anyTeam`                   | 布林值     | `true`：玩家屬於某個計分板隊伍                                                                                                                                             |
+| `team`                      | 文字       | 玩家屬於此計分板隊伍                                                                                                                                                       |
+| `dietAtLeast`               | 整數       | 玩家記住的餐食中至少有這麼多種不同的食物，或在 `dietCount` 為 `lifetime` 時為玩家吃過的每種食物（需要飲食多樣性檔案）                                                      |
+| `dietCount`                 | 文字       | `memory`（預設）或 `lifetime`：`dietAtLeast` 統計什麼                                                                                                                      |
+| `scoreOf`                   | 文字       | `player`（預設）或 `team`：`scoreAtLeast` 讀取目標中哪一方的列                                                                                                             |
+| `objective`, `scoreAtLeast` | 文字，整數 | 玩家在該目標上的分數至少為此值                                                                                                                                             |
+| `worn`                      | 文本       | 玩家在護甲槽中穿戴此物品，或在安裝了 Curios 時在 Curios 槽中穿戴。在資源包其他地方以物品形式書寫，例如 `minecraft:iron_helmet`。`worn` 觸發器需要它                        |
+| `data`                      | 物件或列表 | 以下每一項同步值檢查都必須成立。見[同步資料](#同步資料)                                                                                                                    |
 
 ### 該卡片
 
@@ -10597,23 +10949,25 @@ RDPL 隨附這些字型和字元。卡片、提示或介紹的 `font` 可以用�
 
 *對話*
 
-| 設定              | 類型                         | 預設             | 作用                                                                                    |
-| ----------------- | ---------------------------- | ---------------- | --------------------------------------------------------------------------------------- |
-| `start`           | 文字                         | 無，必填         | 對話開始的節點名稱。`start` 不是其任何節點的對話會被捨棄                                |
-| `nodes`           | 物件                         | 無，必填         | 各節點，每個都有自己的名稱。最多 64 個                                                  |
-| `title`           | 文字                         | 變體的名稱       | 面板的第一行。`{npc}` 是實體的名稱                                                      |
-| `icon`            | 文字                         | `saysIcon`       | 與卡片相同，見 [該卡片](#該卡片)                                                        |
-| `color`           | 文字                         | `saysColor`      | 與卡片相同，見 [該卡片](#該卡片)                                                        |
-| `image`           | 文字                         | `saysImage`      | 與卡片相同，見 [該卡片](#該卡片)                                                        |
-| `background`      | 布林值                       | `saysBackground` | `true`：與卡片相同，見 [該卡片](#該卡片)。`false`：不繪製面板、邊框或顏色條             |
-| `font`            | 文字                         | `saysFont`       | 與卡片相同，見 [該卡片](#該卡片)                                                        |
-| `titleColor`      | 文字                         | `FFFFFF`         | 標題的顏色，以十六進位文字填寫，例如 `FFFF55`                                           |
-| `textColor`       | 文字                         | `E8E8E8`         | 節點各行的顏色，以十六進位文字填寫                                                      |
-| `replyColor`      | 文字                         | `FFFFFF`         | 回覆的顏色，以十六進位文字填寫                                                          |
-| `hoverColor`      | 文字                         | `FFFF55`         | 指標下方回覆的顏色，以十六進位文字填寫                                                  |
-| `hoverBackground` | 文字                         | `FFFFFF`         | 指標下方回覆背後色帶的顏色，以十六進位文字填寫，以半透明繪製                            |
-| `history`         | 布林值                       | `true`           | `true`：保留 `<` 和 `>` 按鈕，它們用來往回翻看這段對話中已顯示過的行。`false`：移除它們 |
-| `requires`        | 模組 id 或資源包命名空間清單 | 無               | 除非全部存在，否則跳過該檔案                                                            |
+| 設定              | 類型                         | 預設             | 作用                                                                                                                                                                                                            |
+| ----------------- | ---------------------------- | ---------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `start`           | 文字                         | 無，必填         | 對話開始的節點名稱。`start` 不是其任何節點的對話會被捨棄                                                                                                                                                        |
+| `nodes`           | 物件                         | 無，必填         | 各節點，每個都有自己的名稱。最多 64 個                                                                                                                                                                          |
+| `title`           | 文字                         | 變體的名稱       | 面板的第一行。`{npc}` 是實體的名稱                                                                                                                                                                              |
+| `icon`            | 文字                         | `saysIcon`       | 與卡片相同，見 [該卡片](#該卡片)                                                                                                                                                                                |
+| `color`           | 文字                         | `saysColor`      | 與卡片相同，見 [該卡片](#該卡片)                                                                                                                                                                                |
+| `image`           | 文字                         | `saysImage`      | 與卡片相同，見 [該卡片](#該卡片)                                                                                                                                                                                |
+| `background`      | 布林值                       | `saysBackground` | `true`：與卡片相同，見 [該卡片](#該卡片)。`false`：不繪製面板、邊框或顏色條                                                                                                                                     |
+| `font`            | 文字                         | `saysFont`       | 與卡片相同，見 [該卡片](#該卡片)                                                                                                                                                                                |
+| `titleColor`      | 文字                         | `FFFFFF`         | 標題的顏色，以十六進位文字填寫，例如 `FFFF55`                                                                                                                                                                   |
+| `textColor`       | 文字                         | `E8E8E8`         | 節點各行的顏色，以十六進位文字填寫                                                                                                                                                                              |
+| `replyColor`      | 文字                         | `FFFFFF`         | 回覆的顏色，以十六進位文字填寫                                                                                                                                                                                  |
+| `hoverColor`      | 文字                         | `FFFF55`         | 指標下方回覆的顏色，以十六進位文字填寫                                                                                                                                                                          |
+| `hoverBackground` | 文字                         | `FFFFFF`         | 指標下方回覆背後色帶的顏色，以十六進位文字填寫，以半透明繪製                                                                                                                                                    |
+| `history`         | 布林值                       | `true`           | `true`：保留 `<` 和 `>` 按鈕，它們用來往回翻看這段對話中已顯示過的行。`false`：移除它們                                                                                                                         |
+| `requires`        | 模組 id 或資源包命名空間清單 | 無               | 除非全部存在，否則跳過該檔案                                                                                                                                                                                    |
+| `starts`          | 物件清單                     | 無               | 每一項為 `{ "node", "when" }`，其中 `when` 的寫法與 [時機](#時機) 相同。第一個 `when` 成立（或沒有 `when`）的項目，決定對話開啟的節點。`node` 必須是其中一個節點的名稱。沒有任何項目成立時，對話從 `start` 開啟 |
+| `closes`          | 函式 ID                      | 無               | 對話結束時以玩家身分執行，無論以何種方式結束                                                                                                                                                                    |
 
 ### 節點鍵
 
@@ -10629,17 +10983,18 @@ RDPL 隨附這些字型和字元。卡片、提示或介紹的 `font` 可以用�
 
 *對話*
 
-| 設定        | 類型   | 預設                    | 作用                                                                                                                                                      |
-| ----------- | ------ | ----------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `text`      | 文字   | 無，必填                | 玩家讀到的回覆文字。沒有 `text` 的回覆會被捨棄                                                                                                            |
-| `goto`      | 文字   | 無                      | 接下來前往的節點名稱。`goto` 沒有指向任何節點的回覆會被捨棄                                                                                               |
-| `card`      | 文字   | 無                      | 選擇該回覆時顯示的 [卡片](#卡片) 中的規則 id。其 `when`、`repeat` 和 `cooldown` 會被略過，`runs` 仍會執行                                                 |
-| `runs`      | 文字   | 無                      | 選擇該回覆時以玩家身分執行的函式。回覆就是這樣執行指令的                                                                                                  |
-| `when`      | 物件   | 無                      | [時機](#時機) 中的條件。不符合條件的回覆會被隱藏                                                                                                          |
-| `close`     | 布林值 | 沒有 `goto` 時為 `true` | `true`：選擇後結束對話。設定了 `goto` 時不起作用。`false`：選擇後對話不會結束                                                                             |
-| `trade`     | 布林值 | `false`                 | `true`：選擇後開啟說話者自己的交易並結束對話，因此 `goto` 會被忽略。不是商人或正在交易的說話者什麼也不會開啟，對話仍然結束。`false`：選擇後不開啟任何交易 |
-| `sets`      | 物件   | 無                      | 選擇者為該玩家設定的同步值，格式為 `name: value`。見[同步資料](#同步資料)                                                                                 |
-| `worldSets` | 物件   | 無                      | 為整個世界設定的同步值，格式相同                                                                                                                          |
+| 設定        | 類型   | 預設                    | 作用                                                                                                                                                                                               |
+| ----------- | ------ | ----------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `text`      | 文字   | 無，必填                | 玩家讀到的回覆文字。沒有 `text` 的回覆會被捨棄                                                                                                                                                     |
+| `goto`      | 文字   | 無                      | 接下來前往的節點名稱。`goto` 沒有指向任何節點的回覆會被捨棄                                                                                                                                        |
+| `card`      | 文字   | 無                      | 選擇該回覆時顯示的 [卡片](#卡片) 中的規則 id。其 `when`、`repeat` 和 `cooldown` 會被略過，`runs` 仍會執行                                                                                          |
+| `runs`      | 文字   | 無                      | 選擇該回覆時以玩家身分執行的函式。回覆就是這樣執行指令的                                                                                                                                           |
+| `when`      | 物件   | 無                      | [時機](#時機) 中的條件。不符合條件的回覆會被隱藏                                                                                                                                                   |
+| `takes`     | 物件   | 無                      | 回應取走的物品，寫法為 `{ "item", "count" }`，`count` 預設為 1。玩家缺少該物品時，此回應對其隱藏。選擇時會再次檢查玩家，若缺少則重新繪製該節點，否則取走物品。無法使用的物品會略過此回應並記錄錯誤 |
+| `close`     | 布林值 | 沒有 `goto` 時為 `true` | `true`：選擇後結束對話。設定了 `goto` 時不起作用。`false`：選擇後對話不會結束                                                                                                                      |
+| `trade`     | 布林值 | `false`                 | `true`：選擇後開啟說話者自己的交易並結束對話，因此 `goto` 會被忽略。不是商人或正在交易的說話者什麼也不會開啟，對話仍然結束。`false`：選擇後不開啟任何交易                                          |
+| `sets`      | 物件   | 無                      | 選擇者為該玩家設定的同步值，格式為 `name: value`。見[同步資料](#同步資料)                                                                                                                          |
+| `worldSets` | 物件   | 無                      | 為整個世界設定的同步值，格式相同                                                                                                                                                                   |
 
 選擇一個回覆時，先執行 `runs`，再顯示 `card`，然後前往 `goto` 或結束對話。對話本身不保存任何狀態：它不會被存檔，已關閉的對話，或因玩家登出而中斷的對話，都無法恢復。需要記住某件事的分支，應在其函式中設定一個分數或標籤。
 
@@ -10825,18 +11180,23 @@ RDPL 隨附這些字型和字元。卡片、提示或介紹的 `font` 可以用�
 }
 ```
 
-| 鍵       | 類型          | 預設             | 作用                                                                                                                                        |
-| -------- | ------------- | ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
-| `name`   | 文字          | 檔案名稱         | 在聊天和結果中顯示的名稱                                                                                                                    |
-| `board`  | 物件          | 8 × 8            | `files` 和 `ranks`，各 2 到 16，以及鋪在格子下面的方塊狀態 `light` 和 `dark`。不寫時地面保持原樣                                            |
-| `sides`  | 清單          | `White`, `Black` | 兩個由 `name` 和 `color`（聊天顏色）組成的物件。第一方先走，用大寫字母擺子                                                                  |
-| `pieces` | 物件          | 無               | 棋子名稱對應一個由下方棋子鍵組成的物件                                                                                                      |
-| `setup`  | 清單          | 無               | 每行一段文字，第 1 行在前。棋子的字母放置該棋子，第一方用大寫，第二方用小寫，`.` 留空該格                                                   |
-| `rules`  | 物件          | 無               | `mustCapture`, `chainCaptures`, `quietDraw` 和 `repeatDraw`，見下                                                                           |
-| `clock`  | 物件          | 無               | 每方的 `minutes`，以及每步後加上的 `addSeconds`。用完時間的一方判負                                                                         |
-| `ai`     | 數字          | `2`              | 電腦的等級，1 到 4，用於無人執掌的一方                                                                                                      |
-| `result` | 物件          | 無               | 對局結束時發放的 `objective`，以及 `win`, `draw`, `loss` 分數，不寫時為 1、0、0                                                             |
-| `quiet`  | true 或 false | `false`          | `true`：不在聊天中發送走棋、選子和將軍的訊息。`false`：這些訊息也發送到聊天中。拒絕提示和對局結果照常發送，每一步也照常寫入 `logs/rdpl.log` |
+| 鍵                   | 類型          | 預設             | 作用                                                                                                                                         |
+| -------------------- | ------------- | ---------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
+| `name`               | 文字          | 檔案名稱         | 在聊天和結果中顯示的名稱                                                                                                                     |
+| `board`              | 物件          | 8 × 8            | `files` 和 `ranks`，各 2 到 16，以及鋪在格子下面的方塊狀態 `light` 和 `dark`。不寫時地面保持原樣                                             |
+| `sides`              | 清單          | `White`, `Black` | 兩個由 `name` 和 `color`（聊天顏色）組成的物件。第一方先走，用大寫字母擺子                                                                   |
+| `pieces`             | 物件          | 無               | 棋子名稱對應一個由下方棋子鍵組成的物件                                                                                                       |
+| `setup`              | 清單          | 無               | 每行一段文字，第 1 行在前。棋子的字母放置該棋子，第一方用大寫，第二方用小寫，`.` 留空該格                                                    |
+| `rules`              | 物件          | 無               | `mustCapture`, `chainCaptures`, `quietDraw` 和 `repeatDraw`，見下                                                                            |
+| `clock`              | 物件          | 無               | 每方的 `minutes`，以及每步後加上的 `addSeconds`。用完時間的一方判負                                                                          |
+| `ai`                 | 數字          | `2`              | 電腦的等級，1 到 4，用於無人執掌的一方                                                                                                       |
+| `result`             | 物件          | 無               | 對局結束時發放的 `objective`，以及 `win`, `draw`, `loss` 分數，不寫時為 1、0、0                                                              |
+| `result.paysSelf`    | true 或 false | `true`           | `true`：同時持有雙方的玩家，兩方都會獲得報酬。`false`：一名玩家同時持有雙方時，不發放任何報酬                                                |
+| `result.paysClosed`  | true 或 false | `true`           | `true`：計分關閉時（例如等待大廳）仍發放分數。`false`：計分關閉時不發放任何分數。分數絕不會發放到已經結束的回合中                            |
+| `result.paysMembers` | true 或 false | `false`          | `true`：分數依目標的 `individuals` 與 `teamTotals` 所指定，發給持有者隊伍中每位在線成員。`false`：只發放給持有者自己的列                     |
+| `result.draws`       | 文字          | 無               | 對局以和局結束時，以每位持有任一方的在線玩家身分執行的函式。同時持有雙方的玩家適用相同規則                                                   |
+| `seat`               | 物件          | 無               | 玩家需符合的 `when` 條件（寫法與卡片相同），才能佔用空位。未通過的玩家會收到一行聊天訊息而被拒絕，不會佔有該座位。已被佔用的座位不會再次檢查 |
+| `quiet`              | true 或 false | `false`          | `true`：不在聊天中發送走棋、選子和將軍的訊息。`false`：這些訊息也發送到聊天中。拒絕提示和對局結果照常發送，每一步也照常寫入 `logs/rdpl.log`  |
 
 | 棋子鍵      | 類型          | 作用                                                                                                                                                                                                                                   |
 | ----------- | ------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -10849,12 +11209,13 @@ RDPL 隨附這些字型和字元。卡片、提示或介紹的 `font` 可以用�
 | `castles`   | 文字          | 一個搭檔棋子：這枚棋子朝未動過的搭檔走兩格，搭檔跳過它                                                                                                                                                                                 |
 | `promotes`  | 清單          | 到達底線時可以變成什麼。除非著法指定其他，否則用第一個                                                                                                                                                                                 |
 
-| 規則            | 作用                                                                                                                               |
-| --------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
-| `mustCapture`   | 能吃子的一方必須吃子                                                                                                               |
-| `chainCaptures` | 吃子的跳躍之後，同一枚棋子只要還能吃就繼續吃                                                                                       |
-| `quietDraw`     | 雙方合計連續多少步沒有吃子、也沒有可升變棋子走動之後，對局判和。0 表示永不判和                                                     |
-| `repeatDraw`    | 同一局面在同一方走棋時出現這麼多次後，對局判和；3 即西洋棋的三次重複局面。只計算上次吃子或可升變棋子走動之後的局面。0 表示永不判和 |
+| 規則             | 作用                                                                                                                                                                              |
+| ---------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `mustCapture`    | 能吃子的一方必須吃子                                                                                                                                                              |
+| `chainCaptures`  | 吃子的跳躍之後，同一枚棋子只要還能吃就繼續吃                                                                                                                                      |
+| `quietDraw`      | 雙方合計連續多少步沒有吃子、也沒有可升變棋子走動之後，對局判和。0 表示永不判和                                                                                                    |
+| `repeatDraw`     | 同一局面在同一方走棋時出現這麼多次後，對局判和；3 即西洋棋的三次重複局面。只計算上次吃子或可升變棋子走動之後的局面。0 表示永不判和                                                |
+| `respectsClaims` | `true`：玩家需在該格（點擊格子或棋子時為該格的方塊，`game board move` 則為起始格）具有領地權限，才能選子、移動或就座；被拒絕的玩家會收到一行聊天訊息。`false`（預設）：不檢查領地 |
 
 一方屬於第一個對其棋子按右鍵的玩家；若該玩家在計分板隊伍中，則屬於該隊伍，因此之後任何成員都能操作這一方。無人執掌的一方，會在另一方已有人執掌後由電腦來走，或在 `game board ai` 為其設定等級時立即由電腦來走；電腦在伺服器執行緒之外思考，其著法則在伺服器執行緒上執行。對一枚棋子按右鍵會顯示它能去哪裡，再對一個格子或對方的一枚棋子按右鍵即可移動過去。`game board move` 以格子名稱做同樣的事，例如 `e2 e4`，升變時在末尾加上棋子名稱。當一步棋造成升變且 `promotes` 列出不只一種棋子時，玩家要從聊天中可點擊的選項裡挑選；10 秒內沒有選擇，或玩家改為點擊棋盤時，會採用第一項。電腦會選擇它判斷最好的一項。吃子的棋子會先攻擊被吃的棋子，帶有揮擊動作、受傷閃紅與擊中音效，但不造成傷害，之後被吃的棋子會移到棋盤旁屬於它的那一列。
 
@@ -11180,12 +11541,13 @@ if (id === "Block{minecraft:gold_block}" && player.isCreative()) { rdpl.actionba
 
 篩選鍵：
 
-| 鍵          | 值                   | 符合                                     |
-| ----------- | -------------------- | ---------------------------------------- |
-| `dimension` | 維度 ID，或其清單    | 事件發生的維度                           |
-| `block`     | 方塊 ID，或 `#` 形式 | 被放置或破壞的方塊                       |
-| `entity`    | 實體 ID              | 事件所涉及的實體                         |
-| `item`      | 物品 ID，或 `#` 形式 | 玩家、攻擊者或放置者主手中的物品，見下文 |
+| 鍵          | 值                   | 符合                                                                                   |
+| ----------- | -------------------- | -------------------------------------------------------------------------------------- |
+| `dimension` | 維度 ID，或其清單    | 事件發生的維度                                                                         |
+| `block`     | 方塊 ID，或 `#` 形式 | 被放置或破壞的方塊                                                                     |
+| `entity`    | 實體 ID              | 事件所涉及的實體                                                                       |
+| `item`      | 物品 ID，或 `#` 形式 | 玩家、攻擊者或放置者主手中的物品，見下文                                               |
+| `game`      | 遊戲檔名，或其清單   | 事件所涉及的桌上遊戲，用於 `board_move` 與 `board_end`，寫法與遊戲檔相同，例如 `chess` |
 
 沒有方塊的事件永遠不會符合 `block` 篩選器。因此，帶有 `block` 鍵的 `entity_hurt`、`entity_spawn`、`entity_despawn` 或 `player_login` 項目永遠不會執行。
 
@@ -11376,6 +11738,30 @@ if (rdpl.score("altar") < 3) { rdpl.setScore("altar", rdpl.score("altar") + 1); 
 - 錯誤會以腳本的資源包路徑記錄於日誌，絕不會使遊戲當機。
 - `every` 與篩選器會在腳本執行前檢查，因此不符合的項目幾乎不耗費任何成本。
 - 腳本只編譯一次，並快取至 `/rdplserver reload` 為止。
+
+這些限制設定於設定檔的 `scripts` 分類：
+
+```json
+{
+  "scripts": {
+    "disableOnError": ["player_tick", "item_use"],
+    "errorLogLimit": 20,
+    "timeLimitMs": 50,
+    "tickBudgetMs": 10,
+    "maxScheduledPerScript": 200,
+    "respectClaims": true
+  }
+}
+```
+
+| 設定                    | 類型                    | 預設    | 作用                                                                                                                                                                                                                                             |
+| ----------------------- | ----------------------- | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `disableOnError`        | 事件種類清單，或 `none` | 空      | 腳本執行失敗或執行過久時，會在下次重新載入前停用的事件種類。留空時使用預設值：除 `block_place`、`block_break`、`entity_hurt`、`entity_spawn`、`entity_despawn` 與 `player_login` 以外的所有種類。`none` 不停用任何腳本。列出清單時會取代預設集合 |
+| `errorLogLimit`         | 整數，`0` 表示無上限    | `0`     | 日誌為一個腳本記錄的錯誤數量。達到上限時，會有一行說明該腳本已記錄那麼多錯誤，之後的錯誤在下次重新載入前不再記錄                                                                                                                                 |
+| `timeLimitMs`           | 毫秒，至少 1            | `50`    | 一次腳本執行在被停止前可用的時間                                                                                                                                                                                                                 |
+| `tickBudgetMs`          | 毫秒，`0` 表示無上限    | `0`     | 所有腳本在一個伺服器刻中合計可用的時間上限。超過時，將開始的腳本執行會等到下一刻，到期的排程函式則在佇列中等候                                                                                                                                   |
+| `maxScheduledPerScript` | 整數，`0` 表示無上限    | `0`     | 一個腳本同時可等候的排程函式數量。超出的會被丟棄                                                                                                                                                                                                 |
+| `respectClaims`         | `true` 或 `false`       | `false` | `true`：`placeStructure`、`summon`，以及 `capability` 與 `scanAt` 的位置形式，會拒絕位於腳本玩家不得建造之領地內的地點。沒有玩家時，任何領地都會拒絕。`false` 忽略領地                                                                           |
 
 ## 控制層
 
@@ -12635,13 +13021,15 @@ gotoBackLevel = 3
 gotoPlaceLevels = ["rubyworld:crypt=2"]
 ```
 
-| 設定              | 類型         | 預設 | 作用                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
-| ----------------- | ------------ | ---- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `locateLevel`     | 整數，0 到 4 | `2`  | 執行原版 /locate 所需的權限等級。2 就是原版的等級，因此在設定之前不會有任何變化。0 讓任何玩家都能執行，3 只留給管理員，4 則限定為 4 級管理員                                                                                                                                                                                                                                                                                                                                        |
-| `gotoLevel`       | 整數，0 到 4 | `3`  | 執行 /rdplserver goto <name> 所需的權限等級，該指令會把發送者帶到最近的一處。3 是管理員，也是指令其他部分所在的等級。2 讓協管員能執行，0 讓任何玩家都能輸入。無論此項設定為何，指令方塊或主控台一律能執行，因此資源包可以把這個跳轉放在按鈕或壓力板上，而不必把指令的其餘部分交給玩家。無論此項設定為何，/rdplserver 的其他部分都維持在 3                                                                                                                                           |
-| `gotoNextLevel`   | 整數，0 到 4 | `3`  | 執行 /rdplserver goto <name> next 所需的權限等級，該指令會略過上一次帶發送者去的那一處，改找另一處。刻度與 gotoLevel 相同                                                                                                                                                                                                                                                                                                                                                           |
-| `gotoBackLevel`   | 整數，0 到 4 | `3`  | 執行 /rdplserver goto <name> back 所需的權限等級，該指令會把發送者送回上一處。刻度與 gotoLevel 相同                                                                                                                                                                                                                                                                                                                                                                                 |
-| `gotoPlaceLevels` | 清單         | 空   | 針對單一地點的權限等級，寫成 name=level 項目，每行一個，僅對該地點覆寫上面三項設定，且對它的三種形式全都生效。名稱就是你在 goto 之後會輸入的內容，所以可以是原版的名稱，如 Village 或 Mansion，或資源包以 locateAs 為自己的結構註冊的名稱。刻度相同：3 為管理員，2 為協管員，0 為任何人；無論此項設定為何，指令方塊或主控台都可以前往任何地方。資源包因此可以對自己的遺跡開放前往的途徑，同時讓所有原版結構保持關閉，或反過來。沒有任何東西註冊過的名稱會被忽略，並在日誌中留下註記 |
+| 設定              | 類型              | 預設 | 作用                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
+| ----------------- | ----------------- | ---- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `locateLevel`     | 整數，0 到 4      | `2`  | 執行原版 /locate 所需的權限等級。2 就是原版的等級，因此在設定之前不會有任何變化。0 讓任何玩家都能執行，3 只留給管理員，4 則限定為 4 級管理員                                                                                                                                                                                                                                                                                                                                        |
+| `gotoLevel`       | 整數，0 到 4      | `3`  | 執行 /rdplserver goto <name> 所需的權限等級，該指令會把發送者帶到最近的一處。3 是管理員，也是指令其他部分所在的等級。2 讓協管員能執行，0 讓任何玩家都能輸入。無論此項設定為何，指令方塊或主控台一律能執行，因此資源包可以把這個跳轉放在按鈕或壓力板上，而不必把指令的其餘部分交給玩家。無論此項設定為何，/rdplserver 的其他部分都維持在 3                                                                                                                                           |
+| `gotoNextLevel`   | 整數，0 到 4      | `3`  | 執行 /rdplserver goto <name> next 所需的權限等級，該指令會略過上一次帶發送者去的那一處，改找另一處。刻度與 gotoLevel 相同                                                                                                                                                                                                                                                                                                                                                           |
+| `gotoBackLevel`   | 整數，0 到 4      | `3`  | 執行 /rdplserver goto <name> back 所需的權限等級，該指令會把發送者送回上一處。刻度與 gotoLevel 相同                                                                                                                                                                                                                                                                                                                                                                                 |
+| `scriptLevel`     | 整數，0 至 4      | `2`  | `rdpl.runCommand` 執行其指令時使用的權限等級。`2` 可執行指令方塊能執行的指令，`4` 可執行任何指令。**僅限設定檔。**                                                                                                                                                                                                                                                                                                                                                                  |
+| `commandLevels`   | `name=level` 清單 | 空   | `/rdplserver` 每個部分的權限等級，每個部分一筆 `name=level`，使用 `goto` 所用的等級刻度：`4` 對所有人關閉該部分，`3` 為管理員，`2` 也包含指令方塊，`0` 為任何人。未列出的部分保留其自身等級：`card`、`data`、`portway`、`environment`、`season`、`portal` 與 `talk open` 為 `2`，`intro`、`team`、`round`、`game`、`sneak`、`talk` 與 `weight own` 為 `0`，其餘為 `3`。`goto` 與 `game` 保留 `gotoLevel` 與 `gameLevels`。Tab 補全只提供發送者可執行的部分。**僅限設定檔。**        |
+| `gotoPlaceLevels` | 清單              | 空   | 針對單一地點的權限等級，寫成 name=level 項目，每行一個，僅對該地點覆寫上面三項設定，且對它的三種形式全都生效。名稱就是你在 goto 之後會輸入的內容，所以可以是原版的名稱，如 Village 或 Mansion，或資源包以 locateAs 為自己的結構註冊的名稱。刻度相同：3 為管理員，2 為協管員，0 為任何人；無論此項設定為何，指令方塊或主控台都可以前往任何地方。資源包因此可以對自己的遺跡開放前往的途徑，同時讓所有原版結構保持關閉，或反過來。沒有任何東西註冊過的名稱會被忽略，並在日誌中留下註記 |
 
 ### 世界生成，僅限設定
 
@@ -12726,27 +13114,28 @@ caneMaxHeight = 3
 cactusMaxHeight = 3
 ```
 
-| 設定                | 類型           | 預設    | 作用                                                                                                                                                                                                                                  |
-| ------------------- | -------------- | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `load`              | 布林值         | `true`  | `true`：註冊資源包定義的方塊、物品、流體、材料和創造模式分頁，並載入它們的曝露設定。需要重新啟動。`false`：不註冊任何資源包內容，也不載入曝露設定                                                                                     |
-| `vanillaClients`    | 布林值         | `false` | `true`：為純原版用戶端提供服務：不註冊任何資源包內容，沒有方塊、物品、流體或創造模式分頁，也不載入曝露設定，因此沒有安裝此模組的用戶端也能加入。所有僅存在於伺服器上的功能仍然有效。需要重新啟動。`false`：資源包內容照常在用戶端註冊 |
-| `sounds`            | 布林值         | `true`  | `true`：註冊 sounds/*.json 所指名的音效事件，讓資源包能附帶自己的音訊。`false`：不註冊任何音效事件                                                                                                                                    |
-| `fuels`             | 布林值         | `true`  | `true`：套用 fuels/*.json 檔案，這些檔案為物品設定熔爐燃燒時間。`false`：不套用這些檔案                                                                                                                                               |
-| `tooltips`          | 布林值         | `true`  | `true`：套用 tooltips/*.json 檔案，它們為物品和方塊加上工具提示行，並在附魔名稱下方加上說明。`false`：不套用這些檔案                                                                                                                  |
-| `potions`           | 布林值         | `true`  | `true`：註冊資源包中 potions/*.json 與 potion_types/*.json 所描述的藥水效果與藥水類型。需要重新啟動。`false`：不註冊這些內容                                                                                                          |
-| `brewing`           | 布林值         | `true`  | `true`：套用 brewing/*.json 檔案，這些檔案新增釀造台配方。`false`：不套用這些檔案                                                                                                                                                     |
-| `villagers`         | 布林值         | `true`  | `true`：註冊 villagers/*.json 所描述的村民職業，並套用 trades/*.json 中的交易。需要重新啟動。`false`：兩者都不進行                                                                                                                    |
-| `entities`          | 布林值         | `true`  | `true`：註冊資源包中 entities/*.json 所描述的實體變體。需要重新啟動。`false`：不註冊這些變體                                                                                                                                          |
-| `overrides`         | 布林值         | `true`  | `true`：套用 overrides/<namespace>/<name>.json 檔案，這些檔案更動已存在的方塊、物品和藥水類型的屬性，無論是原版還是模組的。`false`：不套用這些檔案                                                                                    |
-| `disabled`          | 布林值         | `true`  | `true`：套用 disabled/*.json 檔案，這些檔案讓方塊與物品退出遊戲：沒有創造模式分頁、JEI 條目、配方、戰利品、交易、標籤，無法放置、使用或撿起，且它們的物品堆會被刪除。`false`：不套用這些檔案                                          |
-| `hardness`          | 布林值         | `true`  | `true`：套用 hardness/*.json 檔案，這些檔案為一組方塊設定挖掘時間與爆炸抗性倍率，依每個方塊位置抽取。`false`：不套用這些檔案                                                                                                          |
-| `shovelPaths`       | 布林值         | `true`  | `true`：讓鏟子將標記為 behavesAs path 的方塊變成土徑，潛行時則將土徑還原。`false`：鏟子兩者都不做                                                                                                                                     |
-| `shovelPathBecomes` | 文字           | 空      | 鏟子將這些方塊變成什麼。留空則使用土徑                                                                                                                                                                                                |
-| `shovelPathReverts` | 文字           | 空      | 以鏟子潛行時將土徑變回什麼。留空則使用泥土                                                                                                                                                                                            |
-| `hoeTilling`        | 布林值         | `true`  | `true`：讓鋤頭耕標記為 behavesAs till 的方塊。`false`：鋤頭不耕這些方塊                                                                                                                                                               |
-| `hoeTillsInto`      | 文字           | 空      | 鋤頭將這些方塊變成什麼。留空則使用農地                                                                                                                                                                                                |
-| `caneMaxHeight`     | 整數，1 到 255 | `3`     | 原版甘蔗能長到多高。原版為 3。資源包定義的甘蔗方塊使用自己的生長區段，並忽略此項                                                                                                                                                      |
-| `cactusMaxHeight`   | 整數，1 到 255 | `3`     | 同上，針對原版仙人掌                                                                                                                                                                                                                  |
+| 設定                | 類型           | 預設    | 作用                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
+| ------------------- | -------------- | ------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `load`              | 布林值         | `true`  | `true`：註冊資源包定義的方塊、物品、流體、材料和創造模式分頁，並載入它們的曝露設定。需要重新啟動。`false`：不註冊任何資源包內容，也不載入曝露設定                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
+| `foldersOff`        | 清單           | 空      | 資料夾名稱，每行一個，其中的檔案不會被讀取：`carries`、`caveregions`、`command_guards`、`commands`、`dice`、`diets`、`dungeons`、`dungeonthemes`、`exposures`、`flower_spreads`、`gamerules`、`games`、`harvests`、`hearts`、`hurt_rules`、`leaf_decay`、`orders`、`paired_doors`、`portalframes`、`raids`、`ranks`、`recipe_locks`、`schedules`、`scripts`、`sleeping`、`spawn_locks`、`spawn_swaps`、`tabs`、`teams`、`tree_growth` 與 `zones`。這些是沒有自己開關的資料夾。不在此清單中的名稱會記錄在日誌中，且不產生任何作用。留空時會讀取每個資料夾；列出的每個資料夾若有包提供內容，會記錄在日誌中 |
+| `vanillaClients`    | 布林值         | `false` | `true`：為純原版用戶端提供服務：不註冊任何資源包內容，沒有方塊、物品、流體或創造模式分頁，也不載入曝露設定，因此沒有安裝此模組的用戶端也能加入。所有僅存在於伺服器上的功能仍然有效。需要重新啟動。`false`：資源包內容照常在用戶端註冊                                                                                                                                                                                                                                                                                                                                                                    |
+| `sounds`            | 布林值         | `true`  | `true`：註冊 sounds/*.json 所指名的音效事件，讓資源包能附帶自己的音訊。`false`：不註冊任何音效事件                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
+| `fuels`             | 布林值         | `true`  | `true`：套用 fuels/*.json 檔案，這些檔案為物品設定熔爐燃燒時間。`false`：不套用這些檔案                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
+| `tooltips`          | 布林值         | `true`  | `true`：套用 tooltips/*.json 檔案，它們為物品和方塊加上工具提示行，並在附魔名稱下方加上說明。`false`：不套用這些檔案                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
+| `potions`           | 布林值         | `true`  | `true`：註冊資源包中 potions/*.json 與 potion_types/*.json 所描述的藥水效果與藥水類型。需要重新啟動。`false`：不註冊這些內容                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
+| `brewing`           | 布林值         | `true`  | `true`：套用 brewing/*.json 檔案，這些檔案新增釀造台配方。`false`：不套用這些檔案                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
+| `villagers`         | 布林值         | `true`  | `true`：註冊 villagers/*.json 所描述的村民職業，並套用 trades/*.json 中的交易。需要重新啟動。`false`：兩者都不進行                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
+| `entities`          | 布林值         | `true`  | `true`：註冊資源包中 entities/*.json 所描述的實體變體。需要重新啟動。`false`：不註冊這些變體                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
+| `overrides`         | 布林值         | `true`  | `true`：套用 overrides/<namespace>/<name>.json 檔案，這些檔案更動已存在的方塊、物品和藥水類型的屬性，無論是原版還是模組的。`false`：不套用這些檔案                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
+| `disabled`          | 布林值         | `true`  | `true`：套用 disabled/*.json 檔案，這些檔案讓方塊與物品退出遊戲：沒有創造模式分頁、JEI 條目、配方、戰利品、交易、標籤，無法放置、使用或撿起，且它們的物品堆會被刪除。`false`：不套用這些檔案                                                                                                                                                                                                                                                                                                                                                                                                             |
+| `hardness`          | 布林值         | `true`  | `true`：套用 hardness/*.json 檔案，這些檔案為一組方塊設定挖掘時間與爆炸抗性倍率，依每個方塊位置抽取。`false`：不套用這些檔案                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
+| `shovelPaths`       | 布林值         | `true`  | `true`：讓鏟子將標記為 behavesAs path 的方塊變成土徑，潛行時則將土徑還原。`false`：鏟子兩者都不做                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
+| `shovelPathBecomes` | 文字           | 空      | 鏟子將這些方塊變成什麼。留空則使用土徑                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
+| `shovelPathReverts` | 文字           | 空      | 以鏟子潛行時將土徑變回什麼。留空則使用泥土                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
+| `hoeTilling`        | 布林值         | `true`  | `true`：讓鋤頭耕標記為 behavesAs till 的方塊。`false`：鋤頭不耕這些方塊                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
+| `hoeTillsInto`      | 文字           | 空      | 鋤頭將這些方塊變成什麼。留空則使用農地                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
+| `caneMaxHeight`     | 整數，1 到 255 | `3`     | 原版甘蔗能長到多高。原版為 3。資源包定義的甘蔗方塊使用自己的生長區段，並忽略此項                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
+| `cactusMaxHeight`   | 整數，1 到 255 | `3`     | 同上，針對原版仙人掌                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
 
 ### `data` 類別
 
@@ -12774,6 +13163,7 @@ functions = true
 | `lootRemovals`   | 布林值 | `true` | `true`：套用 loot_removals/*.json 檔案，從已存在的戰利品表中移除指定條目，或整張清空該表。`false`：不套用這些檔案                                   |
 | `playerLoot`     | 布林值 | `true` | `true`：套用 player_loot/*.json 檔案，這些檔案在玩家死亡時抽取戰利品表並掉落其產物，疊加在物品欄之上或取而代之。`false`：不套用這些檔案             |
 | `mobDrops`       | 布林值 | `true` | `true`：套用 mob_drops/*.json 檔案，在生物死亡時從其掉落物中移除指定物品，並按擊殺物品或傷害類型加入堆疊。`false`：不套用這些檔案                   |
+| `breeding`       | 布林值 | `true` | `true`：套用 breeding/*.json 檔案。`false`：不套用這些檔案                                                                                          |
 | `registryRemaps` | 布林值 | `true` | `true`：套用 registry_remap 檔案，這些檔案重新命名登錄表項目，讓重新命名之前儲存的世界保留它們的方塊與物品，而不是遺失。`false`：不套用這些檔案     |
 | `affixes`        | 布林值 | `true` | `true`：套用 affixes/*.json 和 gems/*.json 檔案，讓物品在玩家第一次持有時獲得隨機屬性加成與插槽，並讓鐵砧把寶石嵌入插槽。`false`：不套用這些檔案    |
 | `anvils`         | 布林值 | `true` | `true`：套用 anvils/*.json 檔案，這些檔案讓鐵砧以等級花費為物品加上指定的附魔，在取出時獲得進度，並在那之前禁止使用該物品。`false`：不套用這些檔案  |
@@ -12978,6 +13368,9 @@ Blast Plaster 負責處理爆炸後的行為：逐方塊修復彈坑、考量樹
 | `/rdpl team leave`                                                                                         | 無       | 離開你所在的陣營                                                                                                                              |
 | `/rdpl team vote <player>`                                                                                 | 無       | 在資源包以投票決定領導者之處，為你這一邊的領導者投票。平手時沒有人領導                                                                        |
 | `/rdpl team claim`                                                                                         | 無       | 在資源包允許認領、且你這一邊沒有人擔任領導者之處，接下領導者的位置                                                                            |
+| `/rdpl team members [side]`                                                                                | 伺服器的 | 已連結。每一方的玩家，或指定的那一方的玩家                                                                                                    |
+| `/rdpl round scores`                                                                                       | 伺服器的 | 已連結。本回合每一方的分數                                                                                                                    |
+| `/rdpl intro [player] [now]`                                                                               | 伺服器的 | 已連結。下次加入時重播開場介紹，或加上 `now` 立即重播。重播其他玩家需要管理員權限                                                             |
 | `/rdpl locate`, `goto`, `vein`, `gate`, `pregen`, `intro`, `team`, `round`, `dimensions`, `oregen`, `game` | 伺服器的 | 已連結。逐字轉交給 `/rdplserver`，由它決定，所以請見下方表格                                                                                  |
 
 **哪些伺服器子指令有連結，以及其餘為何沒有。** `locate`、`goto`、`vein`、`gate`、`pregen`、`intro`、`team`、`round`、`dimensions`、`oregen` 和 `game` 只可能指伺服器的，因為只有伺服器知道世界、其玩家與回合，所以 `/rdpl` 把它們轉交過去。在單人遊戲中，這些指令之後的 Tab 自動補全提供的內容與 `/rdplserver` 相同；在伺服器上，`goto` 提供原版結構名稱。其餘的 `reload`、`list`、`which`、`unused`、`config`、`pixelmap` 和 `biome` 保有它們對你的資源包與用戶端的原本含義。連結指令由伺服器自己的權限檢查決定，因此用戶端既無法作弊，也不會被告知捏造的答案。
@@ -13077,32 +13470,50 @@ Blast Plaster 負責處理爆炸後的行為：逐方塊修復彈坑、考量樹
 
 *伺服器指令*
 
-| 指令                                                                                     | 等級 | 作用                                                                                                                                                                                                                                               |
-| ---------------------------------------------------------------------------------------- | ---- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `/rdplserver intro`                                                                      | 0    | 讓世界介紹在你下次加入時再播放一次。任何玩家都能執行，而且它只會清除他們自己的紀錄；沒有資源包有介紹時會被拒絕                                                                                                                                     |
-| `/rdplserver sneak [on\|off]`                                                            | 0    | 在環境設有 `growth.sneak.toggle` 的地方，為你自己開啟或關閉潛行生長（不帶參數則切換）；其他地方只會提示效果已關閉。任何玩家都可以執行                                                                                                              |
-| `/rdplserver team`, `team join [name]`, `team leave`, `team vote <player>`, `team claim` | 0    | 資源包編組的各方，以及加入與離開它們的方式，只有當資源包編組了各方時才提供，參見[隊伍](#隊伍)                                                                                                                                                      |
-| `/rdplserver round start`, `round reset`, `round vote yes`, `round vote no`              | 0    | 開始資源包在大廳中保留的回合、重置進行中的回合或發起投票來重置，並在投票中表決，依資源包的計分規則而定，且只有玩家能開始回合；只有當資源包計分時才向玩家提供，參見[計分](#計分)                                                                    |
-| `/rdplserver card <rule> [players]`                                                      | 2    | 依 id 或檔名，向指定的玩家或你自己顯示一條[卡片規則](#卡片)。`when`、`repeat` 和 `cooldown` 會被略過                                                                                                                                               |
-| `/rdplserver card <rule> [players] key=value...`                                         | 2    | 與上方的指令相同，每個 `key=value` 都會取代卡片標題和行中的 `{key}`。緊跟在沒有 `=` 的配對之後的詞，屬於該配對的值                                                                                                                                 |
-| `/rdplserver talk <number>`                                                              | 0    | 在已開啟的對話中依編號選擇一個回覆。原版用戶端中可點擊的回覆會執行它。[對話](#對話)                                                                                                                                                                |
-| `/rdplserver talk open <players> <dialog> <npc>`                                         | 2    | 為指定的玩家開啟對話，並以指定的實體作為說話者，對話可依 ID 或檔名指定。說話者必須與玩家在同一世界，且相距不超過 8 格。[對話](#對話)                                                                                                               |
-| `/rdplserver raid <突襲> [玩家 或 x y z]`                                                | 3    | 在指定玩家處、指定位置，或兩者都不填時在你自己處開始指定的[突襲](#突襲)，無需村莊。若 `reach` 範圍內已有另一場突襲正在進行則會被拒絕                                                                                                               |
-| `/rdplserver raid <突襲> base [玩家]`                                                    | 3    | 在某玩家的基地處開始指定的突襲，不填玩家則為你自己的基地，選址方式見[突襲基地與玩家](#突襲基地與玩家)。若沒有符合條件的基地，或該玩家基地上已有突襲正在進行，則會被拒絕                                                                            |
-| `/rdplserver raid <突襲> player <玩家>`                                                  | 3    | 在指定玩家所在之處開始指定的突襲，無論其身在何處。若該玩家已有突襲正在進行則會被拒絕                                                                                                                                                               |
-| `/rdplserver environment [<dimension> <name>]`                                           | 2    | 把維度切換到它的某個[環境](#環境)，或以 `default` 恢復它自己的外觀。不帶參數時，列出每個有環境的維度以及它目前使用的環境                                                                                                                           |
-| `/rdplserver reset`                                                                      | 3    | 讓地圖恢復到一個回合結束時的樣子：所有人被攔住，實體被清掃，分數被清零，執行 `resetRuns`，玩家被送到 `resetSendsTo` 並被釋放，並以起始計數開啟一個回合，如[預先生成](#預先生成)下的重置設定所述。不會從 `/rdpl` 轉交                               |
-| `/rdplserver ownership sweep [dimension]`                                                | 3    | 每個 tick 載入一個已儲存的區塊，使已消失陣營的方塊釋放或移除也能觸及無人造訪的區塊。不帶維度時走過所有維度，然後重新統計每個擁有者持有的方塊數，並忘記已消失且一個方塊也不持有的擁有者；帶維度時只走過該維度，且不重新統計。重新啟動後從停止處繼續 |
-| `/rdplserver ownership status`                                                           | 3    | 掃描進行到哪裡                                                                                                                                                                                                                                     |
-| `/rdplserver ownership cancel`                                                           | 3    | 停止掃描                                                                                                                                                                                                                                           |
-| `/rdplserver claim`                                                                      | 0    | 按 `claimWho` 的設定，為你的隊伍或你自己宣告你所站的區塊。需要 `methods` 中有 `command`，等級由 `commandLevel` 決定                                                                                                                                |
-| `/rdplserver claim <radius>`                                                             | 0    | 以你為中心、該區塊數為半徑的正方形內，宣告每一個空閒區塊，上限為 `commandRadius`。已被佔用的區塊會被略過並在回覆中計數；若正方形會超過上限，則整條指令被拒絕                                                                                       |
-| `/rdplserver claim for <team or player>`                                                 | 2    | 為另一支隊伍或玩家宣告你所站的區塊，並略過上限、`mustTouch`、`minDistance` 和 `spawnRadius`。除指令本身的等級外，還需要 `opLevel`                                                                                                                  |
-| `/rdplserver unclaim`                                                                    | 0    | 若你所站的區塊屬於你，則取消其宣告。管理員可藉此釋放其他擁有者的區塊                                                                                                                                                                               |
-| `/rdplserver unclaim <radius>`                                                           | 0    | 釋放以你為中心、該區塊數為半徑的正方形內你的區塊                                                                                                                                                                                                   |
-| `/rdplserver unclaim all`                                                                | 0    | 釋放你的隊伍或你本人持有的每一個區塊                                                                                                                                                                                                               |
-| `/rdplserver claims`                                                                     | 0    | 按維度和區塊列出你的宣告，合併為連續區段，並附上數量和上限                                                                                                                                                                                         |
-| `/rdplserver claims <team or player>`                                                    | 2    | 列出另一擁有者的宣告。需要 `opLevel`                                                                                                                                                                                                               |
+| 指令                                                                                     | 等級 | 作用                                                                                                                                                                                                                                                                              |
+| ---------------------------------------------------------------------------------------- | ---- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `/rdplserver intro`                                                                      | 0    | 讓世界介紹在你下次加入時再播放一次。任何玩家都能執行，而且它只會清除他們自己的紀錄；沒有資源包有介紹時會被拒絕                                                                                                                                                                    |
+| `/rdplserver sneak [on\|off]`                                                            | 0    | 在環境設有 `growth.sneak.toggle` 的地方，為你自己開啟或關閉潛行生長（不帶參數則切換）；其他地方只會提示效果已關閉。任何玩家都可以執行                                                                                                                                             |
+| `/rdplserver team`, `team join [name]`, `team leave`, `team vote <player>`, `team claim` | 0    | 資源包編組的各方，以及加入與離開它們的方式，只有當資源包編組了各方時才提供，參見[隊伍](#隊伍)                                                                                                                                                                                     |
+| `/rdplserver round start`, `round reset`, `round vote yes`, `round vote no`              | 0    | 開始資源包在大廳中保留的回合、重置進行中的回合或發起投票來重置，並在投票中表決，依資源包的計分規則而定，且只有玩家能開始回合；只有當資源包計分時才向玩家提供，參見[計分](#計分)                                                                                                   |
+| `/rdplserver card <rule> [players]`                                                      | 2    | 依 id 或檔名，向指定的玩家或你自己顯示一條[卡片規則](#卡片)。`when`、`repeat` 和 `cooldown` 會被略過                                                                                                                                                                              |
+| `/rdplserver card <rule> [players] key=value...`                                         | 2    | 與上方的指令相同，每個 `key=value` 都會取代卡片標題和行中的 `{key}`。緊跟在沒有 `=` 的配對之後的詞，屬於該配對的值                                                                                                                                                                |
+| `/rdplserver talk <number>`                                                              | 0    | 在已開啟的對話中依編號選擇一個回覆。原版用戶端中可點擊的回覆會執行它。[對話](#對話)                                                                                                                                                                                               |
+| `/rdplserver talk open <players> <dialog> <npc>`                                         | 2    | 為指定的玩家開啟對話，並以指定的實體作為說話者，對話可依 ID 或檔名指定。說話者必須與玩家在同一世界，且相距不超過 8 格。[對話](#對話)                                                                                                                                              |
+| `/rdplserver raid <突襲> [玩家 或 x y z]`                                                | 3    | 在指定玩家處、指定位置，或兩者都不填時在你自己處開始指定的[突襲](#突襲)，無需村莊。若 `reach` 範圍內已有另一場突襲正在進行則會被拒絕                                                                                                                                              |
+| `/rdplserver raid <突襲> base [玩家]`                                                    | 3    | 在某玩家的基地處開始指定的突襲，不填玩家則為你自己的基地，選址方式見[突襲基地與玩家](#突襲基地與玩家)。若沒有符合條件的基地，或該玩家基地上已有突襲正在進行，則會被拒絕                                                                                                           |
+| `/rdplserver raid <突襲> player <玩家>`                                                  | 3    | 在指定玩家所在之處開始指定的突襲，無論其身在何處。若該玩家已有突襲正在進行則會被拒絕                                                                                                                                                                                              |
+| `/rdplserver season <dimension> [name]`                                                  | 2    | 顯示該維度目前的[季節](#季節)、其日數與在一年中的位置。指定名稱時，會把該維度的時鐘移到該季節的第一天：使用 `ownDay` 的維度只改變自己的日數，使用 `worldTime` 的維度會移動主世界的日數，因此同一時鐘上的所有維度也會跟著移動，使用 `totalTime` 的維度則會拒絕，因為該時鐘無法移動 |
+| `/rdplserver team members [side]`                                                        | 0    | 每一方的玩家，或指定的那一方的玩家，以該方的顏色顯示。無人的一方會說明此事                                                                                                                                                                                                        |
+| `/rdplserver round scores`                                                               | 0    | 本回合每一方的分數，每方一行並以該方的顏色顯示，列出本回合的每個計分目標                                                                                                                                                                                                          |
+| `/rdplserver locks [player]`                                                             | 3    | 顯示玩家可開啟的[物品鎖](#物品鎖)群組，以及[配方鎖](#配方鎖)對其阻擋的配方數量（依名稱列前十個）。未定義任何鎖時會說明此事                                                                                                                                                        |
+| `/rdplserver weight [player]`                                                            | 3    | 顯示玩家攜帶的重量、上限、等級與移動速度，或說明物品重量已關閉                                                                                                                                                                                                                    |
+| `/rdplserver weight held`                                                                | 3    | 顯示你主手物品的重量：單個、整組，以及當它是計算內容物的容器時，僅物品本身的重量                                                                                                                                                                                                  |
+| `/rdplserver scriptdata list world`                                                      | 3    | 列出世界的[腳本資料](#腳本)鍵。資料為空時會說明此事                                                                                                                                                                                                                               |
+| `/rdplserver scriptdata list player <player>`                                            | 3    | 列出該在線玩家的腳本資料鍵                                                                                                                                                                                                                                                        |
+| `/rdplserver scriptdata list team <team>`                                                | 3    | 列出該隊伍的腳本資料鍵。該隊伍必須是包所定義的                                                                                                                                                                                                                                    |
+| `/rdplserver scriptdata get <world, player <player> or team <team>> <key>`               | 3    | 顯示一個鍵的值：文字、數字或 true 或 false。鍵未設定時會被拒絕                                                                                                                                                                                                                    |
+| `/rdplserver scriptdata remove <world, player <player> or team <team>> <key>`            | 3    | 移除一個鍵。鍵未設定時會被拒絕                                                                                                                                                                                                                                                    |
+| `/rdplserver scriptdata clear <world, player <player> or team <team>>`                   | 3    | 移除該範圍內的所有鍵                                                                                                                                                                                                                                                              |
+| `/rdplserver schedule list`                                                              | 3    | 列出每個[排程](#排程)的 id、它執行的函式，以及下次執行的時機：幾刻後執行，`at` 排程則為每日執行，已執行過的單次排程則不再執行。id 為檔案的 `id`，沒有時則為檔名                                                                                                                   |
+| `/rdplserver schedule run <id>`                                                          | 3    | 立即以伺服器身分執行該排程的函式，不論其條件為何，且計時器維持原狀                                                                                                                                                                                                                |
+| `/rdplserver portal list <player>`                                                       | 2    | 顯示玩家在每個維度記住的傳送門，以及玩家點亮過的每個已載入維度中的傳送門                                                                                                                                                                                                          |
+| `/rdplserver portal forget <player> [dimension\|all]`                                    | 2    | 讓玩家忘記該維度記住的傳送門；不帶參數或帶 `all` 時則忘記每個維度的，使下次穿越從頭尋找或建造。玩家必須在線上                                                                                                                                                                     |
+| `/rdplserver portway global list`                                                        | 2    | 所有玩家都知道的站點，即設定了 `global` 的傳送道                                                                                                                                                                                                                                  |
+| `/rdplserver portway global forget <x> <y> <z> [dimension]`                              | 2    | 從共用的全域清單移除一個站點；`all` 與 `network <name>` 可代替位置使用                                                                                                                                                                                                            |
+| `/rdplserver environment [<dimension> <name>]`                                           | 2    | 把維度切換到它的某個[環境](#環境)，或以 `default` 恢復它自己的外觀。不帶參數時，列出每個有環境的維度以及它目前使用的環境                                                                                                                                                          |
+| `/rdplserver reset`                                                                      | 3    | 讓地圖恢復到一個回合結束時的樣子：所有人被攔住，實體被清掃，分數被清零，執行 `resetRuns`，玩家被送到 `resetSendsTo` 並被釋放，並以起始計數開啟一個回合，如[預先生成](#預先生成)下的重置設定所述。不會從 `/rdpl` 轉交                                                              |
+| `/rdplserver ownership sweep [dimension]`                                                | 3    | 每個 tick 載入一個已儲存的區塊，使已消失陣營的方塊釋放或移除也能觸及無人造訪的區塊。不帶維度時走過所有維度，然後重新統計每個擁有者持有的方塊數，並忘記已消失且一個方塊也不持有的擁有者；帶維度時只走過該維度，且不重新統計。重新啟動後從停止處繼續                                |
+| `/rdplserver ownership status`                                                           | 3    | 掃描進行到哪裡                                                                                                                                                                                                                                                                    |
+| `/rdplserver ownership cancel`                                                           | 3    | 停止掃描                                                                                                                                                                                                                                                                          |
+| `/rdplserver claim`                                                                      | 0    | 按 `claimWho` 的設定，為你的隊伍或你自己宣告你所站的區塊。需要 `methods` 中有 `command`，等級由 `commandLevel` 決定                                                                                                                                                               |
+| `/rdplserver claim <radius>`                                                             | 0    | 以你為中心、該區塊數為半徑的正方形內，宣告每一個空閒區塊，上限為 `commandRadius`。已被佔用的區塊會被略過並在回覆中計數；若正方形會超過上限，則整條指令被拒絕                                                                                                                      |
+| `/rdplserver claim for <team or player>`                                                 | 2    | 為另一支隊伍或玩家宣告你所站的區塊，並略過上限、`mustTouch`、`minDistance` 和 `spawnRadius`。除指令本身的等級外，還需要 `opLevel`                                                                                                                                                 |
+| `/rdplserver unclaim`                                                                    | 0    | 若你所站的區塊屬於你，則取消其宣告。管理員可藉此釋放其他擁有者的區塊                                                                                                                                                                                                              |
+| `/rdplserver unclaim <radius>`                                                           | 0    | 釋放以你為中心、該區塊數為半徑的正方形內你的區塊                                                                                                                                                                                                                                  |
+| `/rdplserver unclaim all`                                                                | 0    | 釋放你的隊伍或你本人持有的每一個區塊                                                                                                                                                                                                                                              |
+| `/rdplserver claims`                                                                     | 0    | 按維度和區塊列出你的宣告，合併為連續區段，並附上數量和上限                                                                                                                                                                                                                        |
+| `/rdplserver claims <team or player>`                                                    | 2    | 列出另一擁有者的宣告。需要 `opLevel`                                                                                                                                                                                                                                              |
 
 #### 前往各處
 
@@ -13146,6 +13557,10 @@ Blast Plaster 負責處理爆炸後的行為：逐方塊修復彈坑、考量樹
 | `/rdplserver game last [count]`                            | 0        | 最近的擲骰結果，最新的在前：10 筆，或所給的筆數，最多 50                                                 |
 | `/rdplserver game <roll> store <objective>`                | 該擲骰的 | 把擲骰的數字寫入發送者自己在該目標上的分數                                                               |
 | `/rdplserver game <roll> audience <who>`                   | 該擲骰的 | 覆寫資源包對該擲骰的預設受眾，如表格下方所述                                                             |
+| `/rdplserver ender <player> list`                          | 3        | 列出玩家的[終界箱](#容器)中的格子，無論玩家是否在線上                                                    |
+| `/rdplserver ender <player> give`                          | 3        | 將你主手的物品堆移入玩家的終界箱，先與相同的堆疊合併，空間不足時會說明此事                               |
+| `/rdplserver ender <player> take <slot>`                   | 3        | 將該格（從 1 起算）的堆疊移入你的物品欄；放不下的部分留在該格                                            |
+| `/rdplserver ender <player> clear [slot]`                  | 3        | 清空該格，不指定格子時則清空整個終界箱                                                                   |
 | `/rdplserver game pass`                                    | 0        | 在分數檔案採輪流制之處，提前結束發送者這一方的回合。從指令方塊或主控台執行時，則結束輪到的任何一方的回合 |
 
 任何擲骰都可以以 `store <objective>` 結尾，把結果數字寫入發送者自己在該目標中的分數；也可以以 `audience <who>` 結尾，取代資源包的預設值：`self`、`team`（發送者一方，沒有隊伍時只有發送者）、`all`、`radius <blocks>`（同一世界中該距離內的玩家）或 `silent`，後者只寫入紀錄。`/rdpl game` 會轉交給它。

@@ -31,6 +31,8 @@ public final class ContentTrade implements VillagerTrades.ItemListing {
         this.sellCount = amount(def.sell());
     }
 
+    public void gate(String set) { ContentTradeGate.gate(set, def, buy, buySecondary, sell); }
+
     private static AmountDef amount(TradeStackDef def) { return def.max() <= def.min() ? AmountDef.of(def.min()) : new AmountDef(def.min(), def.max()); }
 
     @Override public MerchantOffer getOffer(@Nullable Entity trader, @Nonnull RandomSource random) { return new MerchantOffer(sized(buy, buyCount, random), sized(buySecondary, buySecondaryCount, random), sized(sell, sellCount, random), def.maxUses(), def.xp(), 0.05F); }

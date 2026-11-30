@@ -28,6 +28,7 @@ import mctmods.resourcedatapackloader.common.entities.ReturningThrow;
 import mctmods.resourcedatapackloader.common.gui.ContentContainerMenu;
 import mctmods.resourcedatapackloader.common.gui.ContentPortwayMenu;
 import mctmods.resourcedatapackloader.common.gui.EntityStorageMenu;
+import mctmods.resourcedatapackloader.common.items.ContentBowItem;
 import mctmods.resourcedatapackloader.common.items.ContentLocatorItem;
 import mctmods.resourcedatapackloader.common.items.ContentPotionItem;
 import mctmods.resourcedatapackloader.common.items.ContentSeasonClock;
@@ -136,6 +137,10 @@ public final class ContentClient {
             if (portway != null) { MenuScreens.register(portway, ContentPortwayScreen::new); }
             for (ContentRegistry.ItemEntry entry : ContentRegistry.items()) {
                 if (entry.item() instanceof ContentLocatorItem) { ItemProperties.register(entry.item(), ResourceLocation.parse("angle"), new CompassItemPropertyFunction((level, stack, holder) -> CompassItem.isLodestoneCompass(stack) ? CompassItem.getLodestonePosition(stack.getOrCreateTag()) : null)); }
+                if (entry.item() instanceof ContentBowItem bow) {
+                    ItemProperties.register(bow, ResourceLocation.parse("pull"), (stack, level, holder, seed) -> holder == null || holder.getUseItem() != stack ? 0.0F : bow.pulled(stack.getUseDuration() - holder.getUseItemRemainingTicks()));
+                    ItemProperties.register(bow, ResourceLocation.parse("pulling"), (stack, level, holder, seed) -> holder != null && holder.isUsingItem() && holder.getUseItem() == stack ? 1.0F : 0.0F);
+                }
                 SeasonClockDef clock = entry.def() == null ? null : entry.def().seasonClock();
                 if (clock != null) {
                     ItemProperties.register(entry.item(), ResourceLocation.fromNamespaceAndPath("rdpl", "year"), (stack, level, holder, seed) -> ContentSeasonClock.year(clock, stack, level, holder));

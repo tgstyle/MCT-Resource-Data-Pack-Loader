@@ -1,5 +1,6 @@
 package mctmods.resourcedatapackloader.common.recipes;
 
+import mctmods.resourcedatapackloader.common.stacks.ContentStacks;
 import mctmods.resourcedatapackloader.common.util.ItemSelection;
 import mctmods.resourcedatapackloader.core.util.ContentLog;
 import mctmods.resourcedatapackloader.core.util.Summary;
@@ -10,18 +11,28 @@ import java.util.ArrayList;
 import java.util.Collection;
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.IdentityHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.function.BiFunction;
+import java.util.function.Function;
 import javax.annotation.Nullable;
+import net.minecraft.core.NonNullList;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.tags.TagKey;
 import net.minecraft.tags.TagManager;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.AbstractCookingRecipe;
+import net.minecraft.world.item.crafting.Ingredient;
 import net.minecraft.world.item.crafting.Recipe;
 import net.minecraft.world.item.crafting.RecipeType;
+import net.minecraft.world.item.crafting.ShapedRecipe;
+import net.minecraft.world.item.crafting.ShapelessRecipe;
+import net.minecraftforge.registries.ForgeRegistries;
 
 public final class RecipeSwaps {
     private static final String ITEM_TAGS = TagManager.getTagDir(Registries.ITEM);
@@ -31,8 +42,10 @@ public final class RecipeSwaps {
     private static final Set<ResourceLocation> LEFT = new HashSet<>();
     private static final Set<String> LEFT_TYPES = new HashSet<>();
     private static final Map<String, Map<ResourceLocation, Set<ResourceLocation>>> INPUTS = new HashMap<>();
+    private static final Set<ResourceLocation> SEEN = new HashSet<>();
     @Nullable private static volatile Map<ResourceLocation, Set<ResourceLocation>> built;
     private static Map<ResourceLocation, Set<ResourceLocation>> active = Map.of();
+    private static List<Swap> prepared = List.of();
     private static int ingredients;
     private static int results;
 
@@ -44,6 +57,8 @@ public final class RecipeSwaps {
         LEFT.clear();
         LEFT_TYPES.clear();
         INPUTS.clear();
+        SEEN.clear();
+        prepared = List.of();
         ingredients = 0;
         results = 0;
     }
@@ -69,17 +84,13 @@ public final class RecipeSwaps {
 
     @Nullable public static ResourceLocation originalResult(ResourceLocation id) { return ORIGINALS.get(id); }
 
-    public static void scriptedNote() {
-        if (SwapEntry.all().isEmpty()) { return; }
-        ContentLog.LOGGER.info("Recipe swaps ran on the recipe files only, recipes made by a script are not swapped");
-    }
-
     public static void apply(Map<ResourceLocation, JsonElement> recipes, BiFunction<ResourceLocation, JsonElement, Recipe<?>> parse) {
         List<SwapEntry> entries = SwapEntry.all();
         if (entries.isEmpty()) { return; }
         Map<ResourceLocation, Set<ResourceLocation>> stored = built;
         active = stored == null ? Map.of() : stored;
-        List<Swap> swaps = resolved(entries, stored != null);
+        prepared = resolved(entries, stored != null);
+        SEEN.addAll(recipes.keySet());
         for (Map.Entry<ResourceLocation, JsonElement> each : recipes.entrySet()) {
             if (each.getValue().isJsonObject()) { index(each.getValue().getAsJsonObject(), each.getKey(), active); }
         }
@@ -87,14 +98,19 @@ public final class RecipeSwaps {
             ResourceLocation id = each.getKey();
             if (id.getPath().startsWith("_") || !each.getValue().isJsonObject()) { continue; }
             JsonObject current = each.getValue().getAsJsonObject();
-            for (Swap swap : swaps) {
-                if (!swap.entry().inScope(id) && !swap.entry().foreign(type(current))) { continue; }
+            for (Swap swap : prepared) {
+                if (!inputScope(swap.entry(), id, current, parse) && !swap.entry().foreign(type(current))) { continue; }
                 JsonObject next = swap(swap, id, current, parse);
                 if (next != null) { current = next; }
             }
             each.setValue(current);
         }
-        summarize();
+    }
+
+    private static boolean inputScope(SwapEntry entry, ResourceLocation id, JsonObject current, BiFunction<ResourceLocation, JsonElement, Recipe<?>> parse) {
+        if (entry.unscoped() || entry.inScope(id)) { return true; }
+        Recipe<?> original = parsed(id, current, parse, "swap scope");
+        return original != null && entry.inScope(original);
     }
 
     private static List<Swap> resolved(List<SwapEntry> entries, boolean tagged) {
@@ -119,7 +135,7 @@ public final class RecipeSwaps {
                 ContentLog.LOGGER.error("The to item {} of a recipe swap is matched by its own from tags, skipping it", entry.to());
                 continue;
             }
-            if (!matched.isEmpty()) { swaps.add(new Swap(entry, new RecipeSwapJson(matched, entry.to(), entry.output(), entry.tagged(), active), targets)); }
+            if (!matched.isEmpty()) { swaps.add(new Swap(entry, new RecipeSwapJson(matched, entry.to(), entry.output(), entry.tagged(), active), targets, matched)); }
         }
         return swaps;
     }
@@ -173,7 +189,7 @@ public final class RecipeSwaps {
 
     private static boolean inScope(Recipe<?> recipe, SwapEntry entry, String type) {
         boolean cooking = recipe instanceof AbstractCookingRecipe;
-        return recipe.getType() == RecipeType.CRAFTING || cooking && !entry.scoped() || entry.foreign(type);
+        return recipe.getType() == RecipeType.CRAFTING || cooking && entry.unscoped() || entry.foreign(type);
     }
 
     @Nullable static Recipe<?> parsed(ResourceLocation id, JsonObject json, BiFunction<ResourceLocation, JsonElement, Recipe<?>> parse, String pass) {
@@ -184,9 +200,10 @@ public final class RecipeSwaps {
         }
     }
 
-    private static void markLeft(ResourceLocation id, JsonObject json) {
+    private static void markLeft(ResourceLocation id, JsonObject json) { markLeft(id, type(json)); }
+
+    private static void markLeft(ResourceLocation id, String type) {
         if (!LEFT.add(id)) { return; }
-        String type = type(json);
         if (LEFT_TYPES.add(type)) { ContentLog.LOGGER.info("Left {} alone, a recipe of type {} names a replaced item where RDPL cannot rewrite it", id, type); }
     }
 
@@ -224,5 +241,174 @@ public final class RecipeSwaps {
         if (!LEFT.isEmpty()) { Summary.info("recipes.swapped.left", "Left " + LEFT.size() + " recipe(s) alone, they name a replaced item in a form RDPL cannot rewrite"); }
     }
 
-    private record Swap(SwapEntry entry, RecipeSwapJson walker, Set<ResourceLocation> targets) {}
+    public static void scripted(Collection<Recipe<?>> recipes, Function<Recipe<?>, ItemStack> reader) {
+        if (SwapEntry.all().isEmpty()) { return; }
+        List<Recipe<?>> made = new ArrayList<>();
+        Map<NonNullList<Ingredient>, List<Recipe<?>>> holders = new IdentityHashMap<>();
+        for (Recipe<?> recipe : recipes) {
+            NonNullList<Ingredient> list = recipe.getIngredients();
+            if (!list.isEmpty()) { holders.computeIfAbsent(list, k -> new ArrayList<>()).add(recipe); }
+            if (SEEN.contains(recipe.getId())) { continue; }
+            made.add(recipe);
+            if (recipe instanceof AbstractCookingRecipe cooking) { index(cooking); }
+        }
+        for (Swap swap : prepared) {
+            for (Recipe<?> recipe : made) {
+                if (swap.entry().inScope(recipe.getId()) || swap.entry().inScope(recipe)) { swapMade(swap, recipe, holders, reader); }
+            }
+        }
+        summarize();
+    }
+
+    private static void swapMade(Swap swap, Recipe<?> recipe, Map<NonNullList<Ingredient>, List<Recipe<?>>> holders, Function<Recipe<?>, ItemStack> reader) {
+        ItemStack shown = reader.apply(recipe);
+        boolean made = swap.entry().output() && hits(swap, shown);
+        if (recipe instanceof AbstractCookingRecipe cooking) {
+            if (!swap.entry().unscoped()) { return; }
+            if (hits(swap, cooking.ingredient) && !collided(swap, cooking)) { cook(swap, cooking); }
+            if (made && unwritten(swap, recipe, shown, reader)) { markLeft(recipe.getId(), serializer(recipe)); }
+            return;
+        }
+        NonNullList<Ingredient> list = recipe.getIngredients();
+        boolean named = names(swap, list);
+        if (!named && !made) { return; }
+        boolean stuck = recipe.getType() != RecipeType.CRAFTING || named && !slots(swap, recipe, list, holders);
+        if (made && recipe.getType() == RecipeType.CRAFTING && unwritten(swap, recipe, shown, reader)) { stuck = true; }
+        if (stuck) { markLeft(recipe.getId(), serializer(recipe)); }
+    }
+
+    private static boolean names(Swap swap, NonNullList<Ingredient> list) {
+        for (Ingredient ingredient : list) {
+            if (hits(swap, ingredient)) { return true; }
+        }
+        return false;
+    }
+
+    private static boolean hits(Swap swap, Ingredient ingredient) {
+        for (ItemStack member : ingredient.getItems()) {
+            if (hits(swap, member)) { return true; }
+        }
+        return false;
+    }
+
+    private static boolean hits(Swap swap, ItemStack stack) { return !stack.isEmpty() && swap.from().contains(ForgeRegistries.ITEMS.getKey(stack.getItem())); }
+
+    private static boolean slots(Swap swap, Recipe<?> recipe, NonNullList<Ingredient> list, Map<NonNullList<Ingredient>, List<Recipe<?>>> holders) {
+        List<Recipe<?>> held = holders.get(list);
+        if (held == null) { return false; }
+        for (Recipe<?> other : held) {
+            if (SEEN.contains(other.getId()) || !swap.entry().inScope(other.getId()) && !swap.entry().inScope(other)) { return false; }
+        }
+        Map<Ingredient, Ingredient> fresh = new IdentityHashMap<>();
+        for (Ingredient each : list) {
+            if (!fresh.containsKey(each)) { fresh.put(each, replacement(swap, each)); }
+        }
+        Ingredient[] next = new Ingredient[list.size()];
+        int changed = 0;
+        for (int i = 0; i < next.length; i++) {
+            Ingredient swapped = fresh.get(list.get(i));
+            next[i] = swapped == null ? list.get(i) : swapped;
+            if (swapped != null) { changed++; }
+        }
+        try {
+            for (int i = 0; i < next.length; i++) {
+                if (next[i] != list.get(i)) { list.set(i, next[i]); }
+            }
+        }
+        catch (UnsupportedOperationException ex) { return false; }
+        NonNullList<Ingredient> again = recipe.getIngredients();
+        if (again.size() != next.length) { return false; }
+        for (int i = 0; i < next.length; i++) {
+            if (again.get(i) != next[i]) { return false; }
+        }
+        for (Recipe<?> other : held) { TOUCHED.add(other.getId()); }
+        ingredients += changed;
+        return true;
+    }
+
+    @Nullable private static Ingredient replacement(Swap swap, Ingredient ingredient) {
+        Item item = swap.entry().tagged() ? null : ContentStacks.item(swap.entry().to());
+        if (item == null && !swap.entry().tagged()) { return null; }
+        List<ItemStack> kept = new ArrayList<>();
+        boolean hit = false;
+        for (ItemStack member : ingredient.getItems()) {
+            if (hits(swap, member)) { hit = true; }
+            else { include(kept, member.copy()); }
+        }
+        if (!hit) { return null; }
+        if (item != null) {
+            include(kept, new ItemStack(item));
+            return Ingredient.of(kept.toArray(new ItemStack[0]));
+        }
+        Ingredient tag = Ingredient.of(TagKey.create(Registries.ITEM, swap.entry().to()));
+        return kept.isEmpty() ? tag : Ingredient.merge(List.of(Ingredient.of(kept.toArray(new ItemStack[0])), tag));
+    }
+
+    private static void include(List<ItemStack> stacks, ItemStack stack) {
+        for (ItemStack held : stacks) {
+            if (held.is(stack.getItem())) { return; }
+        }
+        stacks.add(stack);
+    }
+
+    private static boolean collided(Swap swap, AbstractCookingRecipe cooking) {
+        String type = serializer(cooking);
+        if (!collides(type, cooking.getId(), swap.targets())) { return false; }
+        ContentLog.LOGGER.info("Did not swap the ingredient of {}: {} already smelts in another {} recipe", cooking.getId(), swap.entry().to(), type);
+        return true;
+    }
+
+    private static void cook(Swap swap, AbstractCookingRecipe cooking) {
+        Ingredient next = replacement(swap, cooking.ingredient);
+        if (next == null) { return; }
+        unindex(serializer(cooking), cooking.getId());
+        cooking.ingredient = next;
+        index(cooking);
+        ingredients++;
+        TOUCHED.add(cooking.getId());
+    }
+
+    private static void index(AbstractCookingRecipe cooking) {
+        Map<ResourceLocation, Set<ResourceLocation>> byItem = INPUTS.computeIfAbsent(serializer(cooking), k -> new HashMap<>());
+        for (ItemStack stack : cooking.ingredient.getItems()) { byItem.computeIfAbsent(ForgeRegistries.ITEMS.getKey(stack.getItem()), k -> new HashSet<>()).add(cooking.getId()); }
+    }
+
+    private static boolean unwritten(Swap swap, Recipe<?> recipe, ItemStack shown, Function<Recipe<?>, ItemStack> reader) {
+        SwapEntry entry = swap.entry();
+        if (entry.tagged()) {
+            ContentLog.LOGGER.info("Left the result of {} alone, a swap in {} to the tag {} cannot make a result", recipe.getId(), entry.key(), entry.to());
+            return false;
+        }
+        ItemStack held = stored(recipe);
+        Item item = ContentStacks.item(entry.to());
+        if (held == null || item == null) { return true; }
+        store(recipe, new ItemStack(item, shown.getCount()));
+        if (!reader.apply(recipe).is(item)) {
+            store(recipe, held);
+            return true;
+        }
+        ORIGINALS.putIfAbsent(recipe.getId(), ForgeRegistries.ITEMS.getKey(shown.getItem()));
+        results++;
+        TOUCHED.add(recipe.getId());
+        return false;
+    }
+
+    @Nullable private static ItemStack stored(Recipe<?> recipe) {
+        if (recipe instanceof ShapedRecipe shaped) { return shaped.result; }
+        if (recipe instanceof ShapelessRecipe shapeless) { return shapeless.result; }
+        return recipe instanceof AbstractCookingRecipe cooking ? cooking.result : null;
+    }
+
+    private static void store(Recipe<?> recipe, ItemStack stack) {
+        if (recipe instanceof ShapedRecipe shaped) { shaped.result = stack; }
+        else if (recipe instanceof ShapelessRecipe shapeless) { shapeless.result = stack; }
+        else if (recipe instanceof AbstractCookingRecipe cooking) { cooking.result = stack; }
+    }
+
+    private static String serializer(Recipe<?> recipe) {
+        ResourceLocation key = ForgeRegistries.RECIPE_SERIALIZERS.getKey(recipe.getSerializer());
+        return key == null ? "" : key.toString();
+    }
+
+    private record Swap(SwapEntry entry, RecipeSwapJson walker, Set<ResourceLocation> targets, Set<ResourceLocation> from) {}
 }

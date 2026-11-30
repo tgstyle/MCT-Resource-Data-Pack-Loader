@@ -25,6 +25,7 @@ public final class CardIds {
     public static final String PROSPECT_NONE = "rdpl:prospect_none";
     public static final String PREGEN_ENDED = "rdpl:pregen_ended";
     public static final String PREGEN_RUNNING = "rdpl:pregen_running";
+    public static final String RETROGEN_DONE = "rdpl:retrogen_done";
     public static final String BOARD_RESULT = "rdpl:board_result";
     public static final String PORTWAY_ACTIVATED = "rdpl:portway_activated";
     public static final String PORTWAY_REFUSED = "rdpl:portway_refused";
@@ -33,7 +34,7 @@ public final class CardIds {
     public static final String GATE_EXPIRED = "rdpl:gate_expired";
     public static final String GATE_LOOT_LEFT = "rdpl:gate_loot_left";
     public static final List<String> ALL = List.of(GATE_UNLOCKED, GATE_BLOCKED, TEAM_JOINED, TEAM_LEAD, TEAM_PICKED, TEAM_ROUND_ENDED, DOWNED, REVIVED,
-            LOBBY_JOINS, LOBBY_NOTE, SCORING_RESULTS, SCORING_OUT, RESET_LEAD, RESET_VOTE, RESET_PASS, RESET_FAIL, ANVIL_WAITS, THREAT, PROSPECT, PROSPECT_NONE, PREGEN_ENDED, PREGEN_RUNNING,
+            LOBBY_JOINS, LOBBY_NOTE, SCORING_RESULTS, SCORING_OUT, RESET_LEAD, RESET_VOTE, RESET_PASS, RESET_FAIL, ANVIL_WAITS, THREAT, PROSPECT, PROSPECT_NONE, PREGEN_ENDED, PREGEN_RUNNING, RETROGEN_DONE,
             BOARD_RESULT, PORTWAY_ACTIVATED, PORTWAY_REFUSED, PORTWAY_FORGOT, GATE_STAY, GATE_EXPIRED, GATE_LOOT_LEFT);
 
     private CardIds() {}

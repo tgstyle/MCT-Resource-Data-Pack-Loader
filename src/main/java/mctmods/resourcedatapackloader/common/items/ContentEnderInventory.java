@@ -21,13 +21,15 @@ public final class ContentEnderInventory implements Container {
     private final NonNullList<ItemStack> items;
     private final int size;
     @Nullable private final Container at;
+    private final ContainerDef def;
 
     public ContentEnderInventory(Level level, UUID owner, ContainerDef def, @Nullable Container at) {
         this.store = ContentEnderStore.get(Objects.requireNonNull(level.getServer()));
         this.owner = owner;
-        this.items = store.items(owner);
+        this.items = store.swept(owner);
         this.size = Math.min(STORE, def.size());
         this.at = at;
+        this.def = def;
     }
 
     public int version() { return store.version(owner); }
@@ -75,7 +77,7 @@ public final class ContentEnderInventory implements Container {
         if (at != null) { at.stopOpen(player); }
     }
 
-    @Override public boolean canPlaceItem(int slot, @Nonnull ItemStack stack) { return ContentContainerMenu.storable(stack); }
+    @Override public boolean canPlaceItem(int slot, @Nonnull ItemStack stack) { return ContentContainerMenu.storable(stack, def); }
 
     @Override public void clearContent() {
         for (int slot = 0; slot < size; slot++) { items.set(slot, ItemStack.EMPTY); }

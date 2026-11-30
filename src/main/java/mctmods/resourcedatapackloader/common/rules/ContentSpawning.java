@@ -4,6 +4,8 @@ import mctmods.resourcedatapackloader.common.blocks.shield.ShieldIndexes;
 import mctmods.resourcedatapackloader.common.dimension.ContentDimensions;
 import mctmods.resourcedatapackloader.common.entities.behavior.ContentThreat;
 import mctmods.resourcedatapackloader.common.entities.spawning.ContentSpawnGate;
+import mctmods.resourcedatapackloader.common.ownership.claims.ClaimGuard;
+import mctmods.resourcedatapackloader.common.ownership.claims.ClaimSettings;
 import mctmods.resourcedatapackloader.common.pack.definitions.worlds.BiomeDef;
 import mctmods.resourcedatapackloader.common.pack.loading.ContentControl;
 import mctmods.resourcedatapackloader.common.pack.loading.ContentRegistry;
@@ -11,12 +13,14 @@ import mctmods.resourcedatapackloader.common.util.worldgen.TemplateMemo;
 import mctmods.resourcedatapackloader.common.worldgen.biome.ContentBiomes;
 import mctmods.resourcedatapackloader.common.worldgen.surface.ContentVoidWorld;
 import mctmods.resourcedatapackloader.common.worldgen.surface.ContentWorldShape;
+import mctmods.resourcedatapackloader.common.zones.ZoneRules;
 import mctmods.resourcedatapackloader.core.config.Config;
 import mctmods.resourcedatapackloader.core.util.Summary;
 
 import java.util.Locale;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.MobCategory;
 import net.minecraft.world.entity.MobSpawnType;
@@ -24,6 +28,7 @@ import net.minecraft.world.entity.animal.Animal;
 import net.minecraft.world.entity.monster.Enemy;
 import net.minecraft.world.level.BlockAndTintGetter;
 import net.minecraft.world.level.LightLayer;
+import net.minecraftforge.event.entity.EntityJoinLevelEvent;
 import net.minecraftforge.event.entity.living.MobSpawnEvent;
 import net.minecraftforge.eventbus.api.Event;
 
@@ -69,11 +74,16 @@ public final class ContentSpawning {
             deny(event);
             return;
         }
+        BlockPos pos = mob.blockPosition();
+        if (ZoneRules.refusingSpawn(mob, pos) != null || claimsProtectSpawn(event, level, mob, pos)) {
+            deny(event);
+            return;
+        }
         if (event.getSpawnType() == MobSpawnType.CHUNK_GENERATION) {
             if (ContentThreat.deniedAtGeneration(mob) || ContentSpawnGate.barred(mob)) { deny(event); }
             return;
         }
-        if (!spawner && (ContentThreat.barred(mob) || ContentSpawnGate.barred(mob))) {
+        if (!spawner && ContentThreat.barred(mob) || (!spawner || ClaimSettings.gateSpawners()) && ContentSpawnGate.barred(mob)) {
             event.setResult(Event.Result.DENY);
             return;
         }
@@ -81,7 +91,6 @@ public final class ContentSpawning {
             deny(event);
             return;
         }
-        BlockPos pos = mob.blockPosition();
         if (event.getSpawnType() == MobSpawnType.NATURAL && ContentSpawnSwitch.overCap(level, mob, pos)) {
             deny(event);
             return;
@@ -108,6 +117,18 @@ public final class ContentSpawning {
             return;
         }
         if (level.random.nextFloat() < rate - 1.0F) { event.setResult(Event.Result.ALLOW); }
+    }
+
+    public static void onJoin(EntityJoinLevelEvent event) {
+        Entity entity = event.getEntity();
+        if (event.getLevel().isClientSide() || event.loadedFromDisk() || !(entity instanceof Mob) || ZoneRules.refusingSpawn(entity, entity.blockPosition()) == null) { return; }
+        event.setCanceled(true);
+    }
+
+    private static boolean claimsProtectSpawn(MobSpawnEvent.PositionCheck event, ServerLevel level, Mob mob, BlockPos pos) {
+        boolean spawner = event.getSpawnType() == MobSpawnType.SPAWNER;
+        if (!ClaimSettings.protectMobSpawning() || !(mob instanceof Enemy) || spawner && !ClaimSettings.gateSpawners()) { return false; }
+        return ClaimGuard.covers(level, pos) != 0;
     }
 
     private static boolean deniedAboveWindow(Mob mob) {

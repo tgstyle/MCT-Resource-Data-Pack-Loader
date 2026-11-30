@@ -3,6 +3,7 @@ package mctmods.resourcedatapackloader.common.util;
 import mctmods.resourcedatapackloader.common.stacks.ContentStacks;
 import mctmods.resourcedatapackloader.core.util.ContentLog;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Function;
 import javax.annotation.Nullable;
@@ -11,6 +12,8 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import net.minecraftforge.registries.ForgeRegistries;
+import net.minecraftforge.registries.tags.ITagManager;
 
 public record ItemMatch(@Nullable Item item, @Nullable TagKey<Item> tag, int rank) {
     public static final String ANY = "*";
@@ -47,6 +50,17 @@ public record ItemMatch(@Nullable Item item, @Nullable TagKey<Item> tag, int ran
         if (stack.isEmpty()) { return false; }
         if (tag != null) { return stack.is(tag); }
         return item == null || stack.is(item);
+    }
+
+    public List<ItemStack> stacks() {
+        if (tag != null) {
+            List<ItemStack> tagged = new ArrayList<>();
+            ITagManager<Item> manager = ForgeRegistries.ITEMS.tags();
+            if (manager == null) { return tagged; }
+            for (Item each : manager.getTag(tag)) { tagged.add(new ItemStack(each)); }
+            return tagged;
+        }
+        return item == null ? List.of() : List.of(new ItemStack(item));
     }
 
     @Nullable public static <T> T pick(List<T> rules, Function<T, ItemMatch> match, ItemStack stack) {

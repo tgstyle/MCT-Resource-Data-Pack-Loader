@@ -5,7 +5,9 @@ import mctmods.resourcedatapackloader.common.ownership.ScoreboardOwnerSource;
 
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.scores.Team;
 import net.minecraftforge.common.util.FakePlayer;
 
 public final class ClaimOwners {
@@ -36,6 +38,15 @@ public final class ClaimOwners {
         if (claim == table.resolve(table.playerHandle(fake.getUUID()))) { return true; }
         if (server.getProfileCache() == null) { return false; }
         return server.getProfileCache().get(fake.getUUID()).map(profile -> ScoreboardOwnerSource.forSource(table.sourceOf(claim)).memberNames(server, claim).contains(profile.getName())).orElse(false);
+    }
+
+    public static boolean mobTeamHolds(Entity mob, int claimHandle) {
+        Team side = mob.getTeam();
+        MinecraftServer server = mob.level().getServer();
+        if (side == null || server == null) { return false; }
+        OwnerTable table = OwnerTable.get(server);
+        int claim = table.resolve(claimHandle);
+        return claim != 0 && claim == table.resolve(OwnerTable.handleForTeam(server, side.getName()));
     }
 
     public static boolean bypasses(Player player) { return !isFake(player) && player.hasPermissions(ClaimSettings.opLevel()); }

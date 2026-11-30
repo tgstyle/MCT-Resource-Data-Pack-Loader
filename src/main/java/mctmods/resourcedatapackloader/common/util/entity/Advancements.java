@@ -32,6 +32,8 @@ public final class Advancements {
         return FMLEnvironment.dist == Dist.CLIENT && ClientEarned.has(Settings.lower(name));
     }
 
+    public static boolean lacks(ServerPlayer player, String name, Standing standing) { return !name.isEmpty() && !has(player, name) || !standing.met(player); }
+
     public static void grant(ServerPlayer player, String name, String asking) {
         Advancement advancement = find(player.server, name);
         if (advancement == null) {

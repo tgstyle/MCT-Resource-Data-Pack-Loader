@@ -1,7 +1,9 @@
 package mctmods.resourcedatapackloader.common.gates;
 
+import mctmods.resourcedatapackloader.common.cards.CardEvents;
 import mctmods.resourcedatapackloader.common.cards.CardIds;
 import mctmods.resourcedatapackloader.common.cards.CardPlace;
+import mctmods.resourcedatapackloader.common.cards.CardRule;
 import mctmods.resourcedatapackloader.common.pack.definitions.portals.GateDef;
 import mctmods.resourcedatapackloader.common.util.Nbts;
 import mctmods.resourcedatapackloader.common.util.entity.Functions;
@@ -90,7 +92,10 @@ public final class GateStay {
         return entry.getInt(USED) >= stay.limit();
     }
 
-    static void refused(ServerPlayer player, GateDef def) { Says.bar(player, CardIds.GATE_EXPIRED, ChatFormatting.RED, Says.fill(def.stay().expired, "%dim%", def.name())); }
+    static void refused(ServerPlayer player, GateDef def) {
+        CardEvents.gate(player, CardRule.GATE_SPENT, def.id());
+        Says.bar(player, CardIds.GATE_EXPIRED, ChatFormatting.RED, Says.fill(def.stay().expired, "%dim%", def.name()));
+    }
 
     static void tick(MinecraftServer server, int step) {
         List<GateDef> gates = ContentGates.staying();

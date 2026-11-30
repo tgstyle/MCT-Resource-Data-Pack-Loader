@@ -2,6 +2,7 @@ package mctmods.resourcedatapackloader.client.renderer.sky;
 
 import mctmods.resourcedatapackloader.client.renderer.WhitenedTexture;
 import mctmods.resourcedatapackloader.client.util.WindGust;
+import mctmods.resourcedatapackloader.common.environment.ContentWeather;
 import mctmods.resourcedatapackloader.common.pack.definitions.sky.RainDef;
 import mctmods.resourcedatapackloader.core.util.math.Rgb;
 
@@ -102,7 +103,7 @@ public final class ContentWeatherRenderer {
         int seed = x * x * 3121 + x * 45238971 ^ z * z * 418711 + z * 13761;
         RandomSource random = RandomSource.create(seed);
         pos.set(x, bottom, z);
-        Biome.Precipitation precipitation = biome.getPrecipitationAt(pos);
+        Biome.Precipitation precipitation = ContentWeather.chilled(level, pos, biome, biome.getPrecipitationAt(pos));
         if (precipitation == Biome.Precipitation.NONE) { return; }
         BufferBuilder builder = begin(precipitation);
         int index = (z - blockZ + 16) * 32 + x - blockX + 16;

@@ -1,12 +1,15 @@
 package mctmods.resourcedatapackloader.common.rules;
 
 import mctmods.resourcedatapackloader.common.dimension.ContentEnvironments;
+import mctmods.resourcedatapackloader.common.entities.ai.EnvironmentTarget;
 import mctmods.resourcedatapackloader.common.entities.behavior.MobStats;
 import mctmods.resourcedatapackloader.common.pack.definitions.entities.MobSwitchDef;
 import mctmods.resourcedatapackloader.common.stacks.ContentStacks;
+import mctmods.resourcedatapackloader.common.util.entity.Goals;
 import mctmods.resourcedatapackloader.core.config.Settings;
 import mctmods.resourcedatapackloader.core.util.ContentLog;
 import mctmods.resourcedatapackloader.core.util.Enums;
+import mctmods.resourcedatapackloader.core.util.concurrent.Registered;
 import mctmods.resourcedatapackloader.core.util.json.Json;
 
 import com.google.gson.JsonElement;
@@ -20,18 +23,25 @@ import java.util.UUID;
 import javax.annotation.Nullable;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.ListTag;
+import net.minecraft.nbt.Tag;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.effect.MobEffect;
+import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.PathfinderMob;
 import net.minecraft.world.entity.ai.attributes.AttributeInstance;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraftforge.event.entity.EntityJoinLevelEvent;
+import net.minecraftforge.registries.ForgeRegistries;
 
 public final class ContentMobSwitch {
     private static final String ENTITIES_KEY = "entities";
@@ -39,7 +49,17 @@ public final class ContentMobSwitch {
     private static final String DAMAGE_KEY = "damage";
     private static final String SPEED_KEY = "speed";
     private static final String EQUIPMENT_KEY = "equipment";
-    private static final List<String> KEYS = List.of(ENTITIES_KEY, HEALTH_KEY, DAMAGE_KEY, SPEED_KEY, EQUIPMENT_KEY);
+    private static final String EXCEPT_KEY = "except";
+    private static final String FIRE_KEY = "fireImmune";
+    private static final String EFFECTS_KEY = "effects";
+    private static final String VANISH_KEY = "vanish";
+    private static final String TARGETS_KEY = "targets";
+    private static final String POTION = "potion";
+    private static final String AMPLIFIER = "amplifier";
+    private static final int TARGET_PRIORITY = 2;
+    private static final int LASTING = Integer.MAX_VALUE / 2;
+    private static final float MAX_AMPLIFIER = 255.0F;
+    private static final List<String> KEYS = List.of(ENTITIES_KEY, EXCEPT_KEY, HEALTH_KEY, DAMAGE_KEY, SPEED_KEY, EQUIPMENT_KEY, FIRE_KEY, EFFECTS_KEY, VANISH_KEY, TARGETS_KEY);
     private static final List<String> SLOTS = List.of("mainhand", "offhand", "head", "chest", "legs", "feet");
     private static final String ITEM = "item";
     private static final String DROP_CHANCE = "dropChance";
@@ -53,16 +73,39 @@ public final class ContentMobSwitch {
     private static final UUID DAMAGE = UUID.fromString("6f1a3c52-9b0e-4d7a-8a41-2e5c0d9b7a12");
     private static final UUID SPEED = UUID.fromString("6f1a3c52-9b0e-4d7a-8a41-2e5c0d9b7a13");
     private static boolean ready;
+    private static boolean fireImmuneAny;
 
     private ContentMobSwitch() {}
 
-    @Nullable public static MobSwitchDef parse(String owner, String name, @Nullable JsonElement element) {
+    @Nullable public static List<MobSwitchDef> parse(String owner, String name, @Nullable JsonElement element) {
         if (element == null) { return null; }
+        List<MobSwitchDef> found = new ArrayList<>();
+        if (element.isJsonArray()) {
+            int index = 0;
+            for (JsonElement entry : element.getAsJsonArray()) {
+                MobSwitchDef def = parseOne(owner, name + "#" + index, entry);
+                if (def != null) { found.add(def); }
+                index++;
+            }
+        }
+        else {
+            MobSwitchDef def = parseOne(owner, name, element);
+            if (def != null) { found.add(def); }
+        }
+        return found.isEmpty() ? null : found;
+    }
+
+    @Nullable private static MobSwitchDef parseOne(String owner, String name, JsonElement element) {
         if (!element.isJsonObject()) {
-            ContentLog.LOGGER.error("{} gives mobs that is not an object, ignoring it", owner);
+            ContentLog.LOGGER.error("{} gives mobs that is not an object, or a list of objects, ignoring it", owner);
             return null;
         }
         List<String> entities = List.of(MobStats.MONSTER);
+        List<String> except = List.of();
+        boolean fireImmune = false;
+        Map<String, Integer> effects = new LinkedHashMap<>();
+        boolean vanish = false;
+        List<String> targets = List.of();
         float health = 1.0F;
         float damage = 1.0F;
         float speed = 1.0F;
@@ -77,7 +120,18 @@ public final class ContentMobSwitch {
                 List<String> listed = MobStats.entities(owner, "mobs.entities", entry.getValue());
                 if (listed != null) { entities = listed; }
             }
+            else if (EXCEPT_KEY.equals(key)) {
+                List<String> listed = MobStats.entities(owner, "mobs.except", entry.getValue());
+                if (listed != null) { except = listed; }
+            }
+            else if (FIRE_KEY.equals(key)) { fireImmune = flag(owner, "mobs.fireImmune", entry.getValue()); }
             else if (EQUIPMENT_KEY.equals(key)) { equipment(owner, entry.getValue(), equipment); }
+            else if (EFFECTS_KEY.equals(key)) { effects(owner, entry.getValue(), effects); }
+            else if (VANISH_KEY.equals(key)) { vanish = flag(owner, "mobs.vanish", entry.getValue()); }
+            else if (TARGETS_KEY.equals(key)) {
+                List<String> listed = MobStats.entities(owner, "mobs.targets", entry.getValue());
+                if (listed != null) { targets = ids(owner, listed); }
+            }
             else {
                 float amount = ContentSpawnSwitch.amount(owner, "mobs." + key, entry.getValue());
                 if (amount == 0.0F && HEALTH_KEY.equals(key)) { ContentLog.LOGGER.error("{} gives mobs.health as 0, which is not above 0, ignoring it", owner); }
@@ -88,7 +142,51 @@ public final class ContentMobSwitch {
                 }
             }
         }
-        return new MobSwitchDef(owner, name, List.copyOf(entities), health, damage, speed, equipment);
+        return new MobSwitchDef(owner, name, List.copyOf(entities), List.copyOf(except), health, damage, speed, equipment, fireImmune, effects, vanish, List.copyOf(targets));
+    }
+
+    private static boolean flag(String owner, String where, JsonElement value) {
+        if (value.isJsonPrimitive() && value.getAsJsonPrimitive().isBoolean()) { return value.getAsBoolean(); }
+        ContentLog.LOGGER.error("{} gives {} that is not true or false, ignoring it", owner, where);
+        return false;
+    }
+
+    private static void effects(String owner, JsonElement value, Map<String, Integer> into) {
+        if (!value.isJsonArray()) {
+            ContentLog.LOGGER.error("{} gives mobs.effects that is not a list of objects of potion and amplifier, ignoring it", owner);
+            return;
+        }
+        for (JsonElement element : value.getAsJsonArray()) {
+            if (!element.isJsonObject()) {
+                ContentLog.LOGGER.error("{} gives mobs.effects an entry that is not an object of potion and amplifier keys, ignoring it", owner);
+                continue;
+            }
+            String potion = null;
+            int amplifier = 0;
+            for (Map.Entry<String, JsonElement> field : element.getAsJsonObject().entrySet()) {
+                if (POTION.equals(field.getKey())) { potion = Json.isString(field.getValue()) ? field.getValue().getAsString() : null; }
+                else if (AMPLIFIER.equals(field.getKey())) {
+                    float number = ContentSpawnSwitch.amount(owner, "mobs.effects.amplifier", field.getValue());
+                    if (number > MAX_AMPLIFIER) { ContentLog.LOGGER.error("{} gives mobs.effects.amplifier as {}, which is above 255, ignoring it", owner, number); }
+                    else if (number >= 0.0F) { amplifier = (int) number; }
+                }
+                else { ContentLog.LOGGER.error("{} gives mobs.effects.{}, which is not an effects key, ignoring it", owner, field.getKey()); }
+            }
+            if (potion == null || potion.isBlank()) {
+                ContentLog.LOGGER.error("{} gives mobs.effects an entry without a potion id, ignoring it", owner);
+                continue;
+            }
+            into.put(Settings.lower(potion.trim()), amplifier);
+        }
+    }
+
+    private static List<String> ids(String owner, List<String> found) {
+        List<String> ids = new ArrayList<>();
+        for (String id : found) {
+            if (id.startsWith("#")) { ContentLog.LOGGER.error("{} gives mobs.targets the kind '{}', but targets takes entity ids only, ignoring it", owner, id); }
+            else { ids.add(id); }
+        }
+        return ids;
     }
 
     private static void equipment(String owner, JsonElement element, Map<String, MobSwitchDef.Gear> into) {
@@ -146,12 +244,21 @@ public final class ContentMobSwitch {
 
     private static void settle(Mob mob, ServerLevel level) {
         if (!mob.isAlive()) { return; }
-        MobSwitchDef def = ContentEnvironments.mobs(level, mob.blockPosition());
-        String wanted = MobStats.targets(def.entities(), mob) ? level.dimension().location() + "/" + def.name() : "";
+        MobSwitchDef def = ContentEnvironments.mobs(level, mob.blockPosition(), mob);
+        String wanted = def != MobSwitchDef.NONE ? level.dimension().location() + "/" + def.name() : "";
         CompoundTag record = mob.getPersistentData().getCompound(RECORD);
         String held = record.getString(SET);
-        if (held.equals(wanted)) { return; }
-        if (!held.isEmpty()) { strip(mob, record); }
+        if (held.equals(wanted)) {
+            if (!wanted.isEmpty()) { aim(mob, def); }
+            return;
+        }
+        if (!held.isEmpty()) {
+            if (record.getBoolean(VANISH_KEY) && !mob.isPersistenceRequired()) {
+                mob.discard();
+                return;
+            }
+            strip(mob, record);
+        }
         if (!wanted.isEmpty()) { apply(mob, def, wanted); }
     }
 
@@ -173,7 +280,20 @@ public final class ContentMobSwitch {
             mob.setItemSlot(slot, new ItemStack(item));
             mob.setDropChance(slot, entry.getValue().chance());
         }
+        ListTag effects = new ListTag();
+        for (Map.Entry<String, Integer> entry : def.effects().entrySet()) {
+            MobEffect effect = Registered.find(ForgeRegistries.MOB_EFFECTS, ResourceLocation.tryParse(entry.getKey()));
+            if (effect == null || mob.hasEffect(effect)) { continue; }
+            mob.addEffect(new MobEffectInstance(effect, Integer.MAX_VALUE, entry.getValue(), false, false));
+            CompoundTag given = new CompoundTag();
+            given.putString(POTION, entry.getKey());
+            given.putByte(AMPLIFIER, entry.getValue().byteValue());
+            effects.add(given);
+        }
+        aim(mob, def);
         record.put(GEAR, gear);
+        if (!effects.isEmpty()) { record.put(EFFECTS_KEY, effects); }
+        if (def.vanish()) { record.putBoolean(VANISH_KEY, true); }
         mob.getPersistentData().put(RECORD, record);
     }
 
@@ -196,7 +316,29 @@ public final class ContentMobSwitch {
             mob.setItemSlot(slot, ItemStack.EMPTY);
             mob.setDropChance(slot, given.getFloat(CHANCE));
         }
+        ListTag effects = record.getList(EFFECTS_KEY, Tag.TAG_COMPOUND);
+        for (int index = 0; index < effects.size(); index++) {
+            CompoundTag given = effects.getCompound(index);
+            MobEffect effect = Registered.find(ForgeRegistries.MOB_EFFECTS, ResourceLocation.tryParse(given.getString(POTION)));
+            MobEffectInstance active = effect == null ? null : mob.getEffect(effect);
+            if (active != null && active.getDuration() > LASTING && (byte) active.getAmplifier() == given.getByte(AMPLIFIER)) { mob.removeEffect(effect); }
+        }
+        Goals.remove(mob.targetSelector, goal -> goal instanceof EnvironmentTarget);
         mob.getPersistentData().remove(RECORD);
+    }
+
+    private static void aim(Mob mob, MobSwitchDef def) {
+        if (def.targets().isEmpty() || !(mob instanceof PathfinderMob creature) || Goals.first(mob.targetSelector, EnvironmentTarget.class) != null) { return; }
+        for (String id : def.targets()) {
+            Class<? extends LivingEntity> sought = MobStats.livingClass(id);
+            if (sought != null) { mob.targetSelector.addGoal(TARGET_PRIORITY, new EnvironmentTarget<>(creature, sought)); }
+        }
+    }
+
+    public static boolean covers(MobSwitchDef def, Entity mob) { return MobStats.targets(def.entities(), mob) && !MobStats.targets(def.except(), mob); }
+
+    public static boolean fireImmune(Entity entity) {
+        return fireImmuneAny && ready && entity instanceof Mob && entity.level() instanceof ServerLevel level && ContentEnvironments.mobs(level, entity.blockPosition(), entity).fireImmune();
     }
 
     public static void settleAll(ServerLevel level) {
@@ -209,11 +351,21 @@ public final class ContentMobSwitch {
     }
 
     public static void start(MinecraftServer server, Collection<MobSwitchDef> defs) {
+        fireImmuneAny = false;
         for (MobSwitchDef def : defs) {
             for (String id : def.entities()) {
-                if (id.startsWith("#")) { continue; }
-                ResourceLocation entity = ResourceLocation.tryParse(id);
-                if (entity == null || !server.registryAccess().registryOrThrow(Registries.ENTITY_TYPE).containsKey(entity)) { ContentLog.LOGGER.error("{} gives mobs.entities for '{}', which is not an entity id, so it does nothing", def.owner(), id); }
+                if (unknownEntity(server, id)) { ContentLog.LOGGER.error("{} gives mobs.entities for '{}', which is not an entity id, so it does nothing", def.owner(), id); }
+            }
+            for (String id : def.except()) {
+                if (unknownEntity(server, id)) { ContentLog.LOGGER.error("{} gives mobs.except for '{}', which is not an entity id, so it excludes nothing", def.owner(), id); }
+            }
+            if (def.fireImmune()) { fireImmuneAny = true; }
+            for (String potion : def.effects().keySet()) {
+                ResourceLocation effect = ResourceLocation.tryParse(potion);
+                if (effect == null || !ForgeRegistries.MOB_EFFECTS.containsKey(effect)) { ContentLog.LOGGER.error("{} gives mobs.effects for '{}', which nothing registers, so it gives nothing", def.owner(), potion); }
+            }
+            for (String id : def.targets()) {
+                if (MobStats.livingClass(id) == null) { ContentLog.LOGGER.error("{} gives mobs.targets for '{}', which is not a living entity, so it targets nothing", def.owner(), id); }
             }
             for (MobSwitchDef.Gear gear : def.equipment().values()) {
                 if (ContentStacks.item(ResourceLocation.tryParse(gear.item())) == null) { ContentLog.LOGGER.error("{} gives mobs.equipment for '{}', which is not an item id, so it does nothing", def.owner(), gear.item()); }
@@ -223,5 +375,14 @@ public final class ContentMobSwitch {
         for (ServerLevel level : server.getAllLevels()) { settleAll(level); }
     }
 
-    public static void forget() { ready = false; }
+    private static boolean unknownEntity(MinecraftServer server, String id) {
+        if (id.startsWith("#")) { return false; }
+        ResourceLocation entity = ResourceLocation.tryParse(id);
+        return entity == null || !server.registryAccess().registryOrThrow(Registries.ENTITY_TYPE).containsKey(entity);
+    }
+
+    public static void forget() {
+        ready = false;
+        fireImmuneAny = false;
+    }
 }

@@ -31,7 +31,7 @@ public final class ContentDarkDamage {
     private static void tick(Player player) {
         if (player.isCreative() || player.isSpectator()) { return; }
         DimensionTraitsDef.DarkDamage dark = ContentWeather.traits(player.level()).darkDamage();
-        if (dark == null || player.tickCount % dark.interval() != 0 || brightness(player) > dark.brightness()) { return; }
+        if (dark == null || player.tickCount % dark.interval() != 0 || dark.immunity().covers(player) || brightness(player) > dark.brightness()) { return; }
         player.hurt(source(player), dark.damage());
     }
 

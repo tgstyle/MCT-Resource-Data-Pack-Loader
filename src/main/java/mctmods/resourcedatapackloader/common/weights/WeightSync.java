@@ -5,6 +5,7 @@ import mctmods.resourcedatapackloader.core.network.RDPLNetwork;
 import mctmods.resourcedatapackloader.core.util.ContentLog;
 
 import java.util.Objects;
+import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.event.entity.player.PlayerEvent;
@@ -30,6 +31,14 @@ public final class WeightSync {
 
     public static void onLogin(PlayerEvent.PlayerLoggedInEvent event) {
         if (event.getEntity() instanceof ServerPlayer player) { SYNC.fresh(player); }
+    }
+
+    public static void resendAll(MinecraftServer server) {
+        for (ServerPlayer player : server.getPlayerList().getPlayers()) {
+            boolean told = SYNC.told(player);
+            SYNC.fresh(player);
+            if (told && !ContentWeights.any()) { send(player, new Snapshot(0, 0, -1, true)); }
+        }
     }
 
     private static Snapshot snapshot(ServerPlayer player) {

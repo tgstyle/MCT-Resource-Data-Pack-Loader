@@ -1,6 +1,7 @@
 package mctmods.resourcedatapackloader.common.command;
 
 import mctmods.resourcedatapackloader.common.gates.ContentGates;
+import mctmods.resourcedatapackloader.common.gates.GateStorage;
 import mctmods.resourcedatapackloader.common.pack.definitions.portals.GateDef;
 import mctmods.resourcedatapackloader.core.util.text.Lang;
 
@@ -67,9 +68,10 @@ final class CommandGates {
         if (noGates(source)) { return; }
         CommandShared.send(source, ChatFormatting.GREEN, CommandShared.tr("rdpl.command.gatesfor", player.getGameProfile().getName()));
         for (GateDef def : ContentGates.all()) {
-            boolean open = ContentGates.unlocked(player, def);
-            CommandShared.send(source, open ? ChatFormatting.WHITE : ChatFormatting.GRAY, Component.literal("  " + def.key())
-                    .append(Lang.tr(source.getPlayer(), open ? "rdpl.command.open" : "rdpl.command.closed")));
+            boolean admitted = !ContentGates.bars(player, def);
+            CommandShared.send(source, admitted ? ChatFormatting.WHITE : ChatFormatting.GRAY, Component.literal("  " + def.key())
+                    .append(Lang.tr(source.getPlayer(), admitted ? "rdpl.command.open" : "rdpl.command.closed"))
+                    .append(Component.literal("  granted=" + GateStorage.unlocked(player, def)).withStyle(ChatFormatting.GRAY)));
         }
     }
 
@@ -84,8 +86,11 @@ final class CommandGates {
             CommandShared.send(source, ChatFormatting.RED, CommandShared.tr("rdpl.command.nogate", asked));
             return 0;
         }
-        if (grant) { ContentGates.unlock(player, def, false); }
-        else { ContentGates.lock(player, def); }
+        if (grant && !ContentGates.unlock(player, def, false)) {
+            CommandShared.send(source, ChatFormatting.RED, CommandShared.tr("rdpl.command.gatenoteam", def.key().toString(), player.getGameProfile().getName()));
+            return 0;
+        }
+        if (!grant) { ContentGates.lock(player, def); }
         CommandShared.send(source, ChatFormatting.GREEN, CommandShared.tr(grant ? "rdpl.command.gateopened" : "rdpl.command.gateclosed", def.key().toString(),player.getGameProfile().getName(), def.scope()));
         return 1;
     }

@@ -19,7 +19,7 @@ public final class HeartsDef {
     public static final float VANILLA = 10.0F;
     public static final List<String> STYLES = Arrays.asList("bar", "chat");
     public static final List<String> LOSS_HEALTH = Arrays.asList("keep", "scale");
-    private static final List<String> HEARTS_KEYS = List.of("startHearts", "cap", "floor", "keepOnDeath", "floorDebt", "floorKills", "style", "lossHealth", "sound", "particle",
+    private static final List<String> HEARTS_KEYS = List.of("startHearts", "cap", "floor", "keepOnDeath", "keepOnRound", "floorDebt", "floorKills", "style", "lossHealth", "sound", "particle",
             "lossSound", "lossParticle", "heartColors", "rewards", "losses");
     private static final Pattern COLOR = Pattern.compile("#[0-9A-Fa-f]{6}");
     public final ResourceLocation file;
@@ -27,6 +27,7 @@ public final class HeartsDef {
     @Nullable public final Float cap;
     @Nullable public final Float floor;
     @Nullable public final Boolean keepOnDeath;
+    @Nullable public final Boolean keepOnRound;
     @Nullable public final Boolean floorDebt;
     @Nullable public final Boolean floorKills;
     @Nullable public final String style;
@@ -45,6 +46,7 @@ public final class HeartsDef {
         this.cap = hearts(json, "cap");
         this.floor = hearts(json, "floor");
         this.keepOnDeath = json.has("keepOnDeath") ? flag(json, "keepOnDeath") : null;
+        this.keepOnRound = json.has("keepOnRound") ? flag(json, "keepOnRound") : null;
         this.floorDebt = json.has("floorDebt") ? flag(json, "floorDebt") : null;
         this.floorKills = json.has("floorKills") ? flag(json, "floorKills") : null;
         this.style = json.has("style") ? Json.choice(json, "style", null, "Hearts file " + file, STYLES) : null;

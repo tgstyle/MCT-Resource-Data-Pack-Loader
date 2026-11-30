@@ -1,6 +1,7 @@
 package mctmods.resourcedatapackloader.common.util.entity;
 
 import mctmods.resourcedatapackloader.common.pack.loading.PackManager;
+import mctmods.resourcedatapackloader.core.config.Config;
 import mctmods.resourcedatapackloader.core.util.ContentLog;
 
 import java.util.ArrayList;
@@ -39,7 +40,7 @@ public final class Functions {
     public static boolean command(ServerLevel level, @Nullable Entity entity, String command) {
         MinecraftServer server = level.getServer();
         CommandSourceStack source = entity == null ? server.createCommandSourceStack().withLevel(level).withPosition(Vec3.atBottomCenterOf(level.getSharedSpawnPos())) : entity.createCommandSourceStack();
-        return server.getCommands().performPrefixedCommand(source.withPermission(LEVEL).withSuppressedOutput(), command) > 0;
+        return server.getCommands().performPrefixedCommand(source.withPermission(Config.commands.scriptLevel()).withSuppressedOutput(), command) > 0;
     }
 
     public static void runWith(CommandSourceStack source, String named, String asking, Map<String, String> values) {

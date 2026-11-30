@@ -12,7 +12,9 @@ import mctmods.resourcedatapackloader.core.util.ContentLog;
 import mctmods.resourcedatapackloader.core.util.json.Json;
 
 import com.google.gson.JsonElement;
+import java.util.Collections;
 import java.util.HashSet;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -28,8 +30,8 @@ import net.minecraftforge.event.level.SleepFinishedTimeEvent;
 import net.minecraftforge.eventbus.api.Event;
 
 public final class ContentRuleSwitch {
-    private static final List<String> KEYS = List.of("dayLength", "weather", "weatherSpeed", "difficulty", "localDifficulty", "sleep", "wakeAt", "snow");
-    private static final List<String> WHOLE = List.of("dayLength", "weather", "weatherSpeed", "difficulty", "wakeAt");
+    private static final List<String> KEYS = List.of("dayLength", "weather", "weatherSpeed", "thunderSpeed", "difficulty", "localDifficulty", "sleep", "wakeAt", "snow", "gameRules", "daylight");
+    private static final List<String> WHOLE = List.of("dayLength", "weather", "weatherSpeed", "thunderSpeed", "difficulty", "wakeAt", "gameRules", "daylight");
     private static final List<String> WEATHERS = List.of("clear", "rain", "thunder");
     private static final float HARDEST = 6.75F;
 
@@ -44,11 +46,14 @@ public final class ContentRuleSwitch {
         long dayLength = RuleSwitchDef.NONE.dayLength();
         int weather = RuleSwitchDef.NONE.weather();
         float weatherSpeed = RuleSwitchDef.NONE.weatherSpeed();
+        float thunderSpeed = RuleSwitchDef.NONE.thunderSpeed();
         Difficulty difficulty = RuleSwitchDef.NONE.difficulty();
         float localDifficulty = RuleSwitchDef.NONE.localDifficulty();
         boolean sleep = RuleSwitchDef.NONE.sleep();
         int wakeAt = RuleSwitchDef.NONE.wakeAt();
         SnowRuleDef snow = RuleSwitchDef.NONE.snow();
+        Map<String, String> gameRules = RuleSwitchDef.NONE.gameRules();
+        float daylight = RuleSwitchDef.NONE.daylight();
         boolean given = false;
         for (Map.Entry<String, JsonElement> entry : element.getAsJsonObject().entrySet()) {
             String key = entry.getKey();
@@ -83,11 +88,27 @@ public final class ContentRuleSwitch {
                         given = true;
                     }
                 }
-                case "weatherSpeed" -> {
+                case "weatherSpeed", "thunderSpeed" -> {
                     float amount = ContentSpawnSwitch.amount(owner, "rules." + key, value);
                     if (amount > ContentGrowSwitch.MOST) { ContentLog.LOGGER.error("{} gives rules.{} as {}, which is above {}, ignoring it", owner, key, amount, ContentGrowSwitch.MOST); }
                     else if (amount >= 0.0F) {
-                        weatherSpeed = amount;
+                        if (key.equals("weatherSpeed")) { weatherSpeed = amount; }
+                        else { thunderSpeed = amount; }
+                        given = true;
+                    }
+                }
+                case "daylight" -> {
+                    float amount = ContentSpawnSwitch.amount(owner, "rules." + key, value);
+                    if (amount > 1.0F) { ContentLog.LOGGER.error("{} gives rules.{} as {}, which is above 1, ignoring it", owner, key, amount); }
+                    else if (amount >= 0.0F) {
+                        daylight = amount;
+                        given = true;
+                    }
+                }
+                case "gameRules" -> {
+                    Map<String, String> held = gameRules(owner, value);
+                    if (!held.isEmpty()) {
+                        gameRules = held;
                         given = true;
                     }
                 }
@@ -123,7 +144,20 @@ public final class ContentRuleSwitch {
                 }
             }
         }
-        return given ? new RuleSwitchDef(dayLength, weather, weatherSpeed, difficulty, localDifficulty, sleep, wakeAt, snow) : null;
+        return given ? new RuleSwitchDef(dayLength, weather, weatherSpeed, thunderSpeed, difficulty, localDifficulty, sleep, wakeAt, snow, gameRules, daylight) : null;
+    }
+
+    private static Map<String, String> gameRules(String owner, JsonElement element) {
+        if (!element.isJsonObject()) {
+            ContentLog.LOGGER.error("{} gives rules.gameRules that is not an object of game rule names to values, ignoring it", owner);
+            return Map.of();
+        }
+        Map<String, String> found = new LinkedHashMap<>();
+        for (Map.Entry<String, String> rule : Json.primitives(element.getAsJsonObject(), name -> ContentLog.LOGGER.error("{} gives rules.gameRules.{} as something that is not a value, ignoring it", owner, name)).entrySet()) {
+            if (ContentGameRules.exists(rule.getKey())) { found.put(rule.getKey(), rule.getValue()); }
+            else { ContentLog.LOGGER.error("{} gives rules.gameRules.{}, which is not a game rule, ignoring it", owner, rule.getKey()); }
+        }
+        return Collections.unmodifiableMap(found);
     }
 
     private static long whole(String owner, String key, JsonElement value, long low, long high) {
@@ -144,9 +178,11 @@ public final class ContentRuleSwitch {
 
     @Nullable private static SnowRuleDef snow(String owner, JsonElement element) {
         if (!element.isJsonObject()) {
-            ContentLog.LOGGER.error("{} gives rules.snow that is not an object of place, freeze, whenDry, melt, meltChance and meltBlocks keys, ignoring it", owner);
+            ContentLog.LOGGER.error("{} gives rules.snow that is not an object of place, freeze, whenDry, melt, meltChance, meltBlocks, meltArea and chill keys, ignoring it", owner);
             return null;
         }
+        boolean meltLoaded = SnowRuleDef.NONE.meltLoaded();
+        float chill = SnowRuleDef.NONE.chill();
         int place = SnowRuleDef.NONE.place();
         int freeze = SnowRuleDef.NONE.freeze();
         boolean whenDry = SnowRuleDef.NONE.whenDry();
@@ -156,41 +192,46 @@ public final class ContentRuleSwitch {
         for (Map.Entry<String, JsonElement> entry : element.getAsJsonObject().entrySet()) {
             JsonElement value = entry.getValue();
             switch (entry.getKey()) {
-                case "place" -> place = snowMode(owner, "rules.snow.place", value);
-                case "freeze" -> freeze = snowMode(owner, "rules.snow.freeze", value);
+                case "place" -> place = named(owner, "rules.snow.place", value, SnowRuleDef.MODES, "one of default, biome, any or never", SnowRuleDef.DEFAULT);
+                case "freeze" -> freeze = named(owner, "rules.snow.freeze", value, SnowRuleDef.MODES, "one of default, biome, any or never", SnowRuleDef.DEFAULT);
                 case "whenDry" -> {
                     Boolean held = flag(owner, "rules.snow.whenDry", value);
                     if (held != null) { whenDry = held; }
                 }
-                case "melt" -> melt = melt(owner, value);
+                case "melt" -> melt = named(owner, "rules.snow.melt", value, SnowRuleDef.THAWS, "never or always", 0) == 1;
                 case "meltChance" -> meltChance = meltChance(owner, value);
                 case "meltBlocks" -> meltBlocks = meltBlocks(owner, value);
+                case "meltArea" -> meltLoaded = named(owner, "rules.snow.meltArea", value, SnowRuleDef.AREAS, "players or loaded", 0) == SnowRuleDef.LOADED;
+                case "chill" -> chill = chill(owner, value);
                 default -> ContentLog.LOGGER.error("{} gives rules.snow.{}, which is not a snow key, ignoring it", owner, entry.getKey());
             }
         }
-        return new SnowRuleDef(place, freeze, whenDry, melt, meltChance, meltBlocks);
+        return new SnowRuleDef(place, freeze, whenDry, melt, meltChance, meltBlocks, meltLoaded, chill);
     }
 
-    private static int snowMode(String owner, String key, JsonElement value) {
-        int mode = Json.isString(value) ? SnowRuleDef.MODES.indexOf(Settings.lower(value.getAsString())) : -1;
-        if (mode >= 0) { return mode; }
-        ContentLog.LOGGER.error("{} gives {} as {}, which is not one of default, biome, any or never, ignoring it", owner, key, value);
-        return SnowRuleDef.DEFAULT;
-    }
-
-    private static boolean melt(String owner, JsonElement value) {
-        String name = Json.isString(value) ? Settings.lower(value.getAsString()) : "";
-        if (name.equals("always")) { return true; }
-        if (!name.equals("never")) { ContentLog.LOGGER.error("{} gives rules.snow.melt as {}, which is not never or always, ignoring it", owner, value); }
-        return false;
+    private static int named(String owner, String key, JsonElement value, List<String> names, String expected, int fallback) {
+        int index = Json.isString(value) ? names.indexOf(Settings.lower(value.getAsString())) : -1;
+        if (index >= 0) { return index; }
+        ContentLog.LOGGER.error("{} gives {} as {}, which is not {}, ignoring it", owner, key, value, expected);
+        return fallback;
     }
 
     private static float meltChance(String owner, JsonElement value) {
         float amount = ContentSpawnSwitch.amount(owner, "rules.snow.meltChance", value);
         if (amount < 0.0F) { return SnowRuleDef.MELT_CHANCE; }
-        if (amount == 0.0F || amount > 1.0F) {
-            ContentLog.LOGGER.error("{} gives rules.snow.meltChance as {}, which is not above 0 and at most 1, ignoring it", owner, value);
+        if (amount == 0.0F || amount > SnowRuleDef.MELT_MOST) {
+            ContentLog.LOGGER.error("{} gives rules.snow.meltChance as {}, which is not above 0 and at most 16, ignoring it", owner, value);
             return SnowRuleDef.MELT_CHANCE;
+        }
+        return amount;
+    }
+
+    private static float chill(String owner, JsonElement value) {
+        float amount = ContentSpawnSwitch.amount(owner, "rules.snow.chill", value);
+        if (amount < 0.0F) { return 0.0F; }
+        if (amount > SnowRuleDef.CHILL_MOST) {
+            ContentLog.LOGGER.error("{} gives rules.snow.chill as {}, which is not from 0 to {}, ignoring it", owner, value, SnowRuleDef.CHILL_MOST);
+            return 0.0F;
         }
         return amount;
     }
@@ -236,7 +277,15 @@ public final class ContentRuleSwitch {
 
     public static int speed(ServerLevel level) { return ContentGrowSwitch.roll(wide(level).weatherSpeed(), level.getRandom()); }
 
+    public static int calmSpeed(ServerLevel level, int steps) {
+        RuleSwitchDef rules = wide(level);
+        if (rules.thunderSpeed() == 1.0F) { return steps; }
+        return ContentGrowSwitch.roll(rules.weatherSpeed() * rules.thunderSpeed(), level.getRandom());
+    }
+
     @Nullable public static Difficulty difficulty(Level level) { return wide(level).difficulty(); }
+
+    public static float daylight(Level level, float factor) { return level.isClientSide() ? factor : factor * wide(level).daylight(); }
 
     public static DifficultyInstance local(ServerLevel level, BlockPos pos, DifficultyInstance found) {
         float ruled = ContentEnvironments.rules(level, pos).localDifficulty();

@@ -80,10 +80,7 @@ public final class ContentRegistry {
         loaded = true;
         VanillaFluidRules.load();
         if (Config.contentOff()) { return; }
-        Json.eachFile(PackManager.EXPOSURES, "exposure definition", (key, contents) -> {
-            ExposureDef def = ContentParser.exposure(key, contents);
-            if (def != null) { EXPOSURE_DEFS.put(key, def); }
-        });
+        parseExposures();
         if (!EXPOSURE_DEFS.isEmpty()) { Summary.info("exposures", "Loaded " + EXPOSURE_DEFS.size() + " exposure definition(s)"); }
         for (Map.Entry<ResourceLocation, String> held : ContentInherits.collect(PackManager.BLOCKS).entrySet()) {
             if (reserved(held.getKey())) { continue; }
@@ -116,6 +113,19 @@ public final class ContentRegistry {
         });
         if (!BLOCK_DEFS.isEmpty() || !ITEM_DEFS.isEmpty() || !FLUID_DEFS.isEmpty() || !TAB_DEFS.isEmpty()) { Summary.info("content", "Loaded " + BLOCK_DEFS.size() + " block, " + ITEM_DEFS.size() + " item, " + FLUID_DEFS.size() + " fluid and " + TAB_DEFS.size() + " creative tab definition(s)"); }
         if (!MATERIAL_DEFS.isEmpty()) { Summary.info("materials", "Loaded " + MATERIAL_DEFS.size() + " material definition(s)"); }
+    }
+
+    private static void parseExposures() {
+        Json.eachFile(PackManager.EXPOSURES, "exposure definition", (key, contents) -> {
+            ExposureDef def = ContentParser.exposure(key, contents);
+            if (def != null) { EXPOSURE_DEFS.put(key, def); }
+        });
+    }
+
+    public static void reloadExposures() {
+        if (!loaded || Config.contentOff()) { return; }
+        EXPOSURE_DEFS.clear();
+        parseExposures();
     }
 
     public static boolean reserved(ResourceLocation key) {
@@ -235,7 +245,7 @@ public final class ContentRegistry {
         BlockEntry entry = BY_BLOCK.get(block);
         if (entry == null || ContentBlockTypes.SLAB.equals(entry.def().type())) { return null; }
         BlockDef def = entry.def();
-        if (ContentBlockTypes.CONTAINER.equals(def.type()) && def.chested()) { return 0; }
+        if (ContentBlockTypes.CONTAINER.equals(def.type()) && def.drawnContainer()) { return 0; }
         if (ContentBlockTypes.BELL.equals(def.type())) { return 0; }
         return Mth.clamp(def.lightOpacity(), 0, 15);
     }
@@ -276,6 +286,7 @@ public final class ContentRegistry {
         for (ItemDef def : ITEM_DEFS.values()) {
             if (def.weight() >= 0) { ContentWeights.define(def.key(), def.weight()); }
             if (def.upgrade() != null) { ContentContainerUpgrades.check(def); }
+            if (def.bow() != null && !def.bow().repairItem.isEmpty()) { def.bow().resolveRepair(ContentStacks.parse(def.key(), def.bow().repairItem, 1)); }
             if (def.container().isEmpty()) { continue; }
             Item container = ContentStacks.find(def.key(), def.container());
             for (ItemEntry entry : ITEMS.values()) {

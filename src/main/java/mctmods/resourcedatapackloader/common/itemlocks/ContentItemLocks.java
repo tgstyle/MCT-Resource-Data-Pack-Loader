@@ -5,11 +5,13 @@ import mctmods.resourcedatapackloader.common.pack.loading.ContentRegistry;
 import mctmods.resourcedatapackloader.common.pack.loading.PackManager;
 import mctmods.resourcedatapackloader.common.util.ItemSelection;
 import mctmods.resourcedatapackloader.common.util.entity.Advancements;
+import mctmods.resourcedatapackloader.common.util.entity.LockCondition;
 import mctmods.resourcedatapackloader.common.util.worldgen.PackGeneration;
 import mctmods.resourcedatapackloader.core.config.Config;
 import mctmods.resourcedatapackloader.core.network.StringListCodec;
 import mctmods.resourcedatapackloader.core.util.ContentLog;
 import mctmods.resourcedatapackloader.core.util.Summary;
+import mctmods.resourcedatapackloader.core.util.VanillaClients;
 import mctmods.resourcedatapackloader.core.util.json.Json;
 
 import com.google.common.collect.ImmutableSet;
@@ -27,15 +29,18 @@ import javax.annotation.Nullable;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.tags.TagKey;
 import net.minecraft.tags.TagManager;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
 import net.minecraftforge.event.server.ServerStartedEvent;
 
 public final class ContentItemLocks {
     private static final String ITEM_TAGS = TagManager.getTagDir(Registries.ITEM);
     private static final String LOCKED = "locked/";
     private static final PackGeneration GENERATION = new PackGeneration();
-    private static final List<String> LOCK_KEYS = List.of("requires", "names", "namespaces", "tags", "advancement");
+    private static final List<String> LOCK_KEYS = LockCondition.keys("requires", "names", "namespaces", "tags", "fluids", "advancement", "recipes", "tooltip");
     private static volatile List<Group> groups = Collections.emptyList();
 
     private ContentItemLocks() {}
@@ -64,7 +69,9 @@ public final class ContentItemLocks {
 
     public static void report(MinecraftServer server) {
         for (Group group : groups) {
-            if (group.advancement.isEmpty()) { ContentLog.LOGGER.error("Item lock file {} names no advancement, so it stays locked for everyone", group.id); }
+            if (group.advancement.isEmpty()) {
+                if (!group.condition.any()) { ContentLog.LOGGER.error("Item lock file {} names no advancement, so it stays locked for everyone", group.id); }
+            }
             else if (!Advancements.defined(server, group.advancement)) { ContentLog.LOGGER.error("Item lock file {} names the advancement {}, which no pack defines, so it stays locked for everyone", group.id, group.advancement); }
         }
     }
@@ -76,12 +83,27 @@ public final class ContentItemLocks {
     public static Set<String> open(Player player) {
         Set<String> open = new HashSet<>();
         for (Group group : groups) {
-            if (Advancements.has(player, group.advancement)) { open.add(group.id); }
+            if (group.opens(player)) { open.add(group.id); }
         }
         return open;
     }
 
-    private static void reload() {
+    public static boolean recipeClosed(Player player, ItemStack result) {
+        for (Group group : groups) {
+            if (group.recipes && group.covers(result) && !group.opens(player)) { return true; }
+        }
+        return false;
+    }
+
+    public static List<String> tooltips(ItemStack stack, Player player) {
+        List<String> lines = new ArrayList<>();
+        for (Group group : groups) {
+            if (!group.tooltip.isEmpty() && group.covers(stack) && group.condition.standingFails(player)) { lines.add(group.tooltip); }
+        }
+        return lines;
+    }
+
+    public static void reload() {
         if (!GENERATION.stale()) { return; }
         List<Group> read = new ArrayList<>();
         if (Config.content.itemLocks()) { Json.eachObject(PackManager.ITEM_LOCKS, "item lock file", (key, json) -> read(read, key, json)); }
@@ -99,8 +121,13 @@ public final class ContentItemLocks {
             ContentLog.LOGGER.error("Item lock file {} selects no items, ignoring it", key);
             return;
         }
-        into.add(new Group(key.toString(), ResourceDataPackLoader.id(LOCKED + key.getNamespace() + "/" + key.getPath()), Json.getString(json, "advancement", "").trim(), selection));
+        VanillaClients.clientDrawn("Item lock file " + key, "locked item hiding");
+        into.add(new Group(key.toString(), ResourceDataPackLoader.id(LOCKED + key.getNamespace() + "/" + key.getPath()), Json.getString(json, "advancement", "").trim(), selection, LockCondition.parse(json, key, "Item lock"), Json.getBoolean(json, "recipes", false), Json.getString(json, "tooltip", "").trim()));
     }
 
-    private record Group(String id, ResourceLocation tag, String advancement, ItemSelection selection) {}
+    private record Group(String id, ResourceLocation tag, String advancement, ItemSelection selection, LockCondition condition, boolean recipes, String tooltip) {
+        boolean opens(Player player) { return (advancement.isEmpty() ? condition.any() : Advancements.has(player, advancement)) && (!(player instanceof ServerPlayer served) || condition.met(served)); }
+
+        boolean covers(ItemStack stack) { return stack.is(TagKey.create(Registries.ITEM, tag)); }
+    }
 }

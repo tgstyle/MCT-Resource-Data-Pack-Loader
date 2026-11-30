@@ -1,0 +1,66 @@
+package mctmods.resourcedatapackloader.common.pack.loading.parsers;
+
+import mctmods.resourcedatapackloader.common.pack.definitions.blocks.AmbientParticleDef;
+import mctmods.resourcedatapackloader.common.pack.definitions.blocks.ContactDamageDef;
+import mctmods.resourcedatapackloader.core.config.Settings;
+import mctmods.resourcedatapackloader.core.util.ContentLog;
+import mctmods.resourcedatapackloader.core.util.concurrent.Registered;
+import mctmods.resourcedatapackloader.core.util.json.Json;
+
+import com.google.gson.JsonElement;
+import com.google.gson.JsonObject;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
+import javax.annotation.Nullable;
+import net.minecraft.core.particles.SimpleParticleType;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraftforge.registries.ForgeRegistries;
+
+final class ContentParserEffects {
+    private static final List<String> CONTACT_KEYS = List.of("amount", "damageType", "every", "skipsFireImmune", "sneakSafe");
+    private static final List<String> PARTICLE_KEYS = List.of("type", "chance", "count", "spread");
+    private static final float MAX_DAMAGE = 1000.0F;
+    private static final int MAX_COUNT = 16;
+    private static final float MAX_SPREAD = 4.0F;
+
+    private ContentParserEffects() {}
+
+    @Nullable static ContactDamageDef contact(JsonObject json, String owner) {
+        if (!json.has("contactDamage")) { return null; }
+        JsonObject held = Json.objectOrNull(json, "contactDamage");
+        if (held == null) {
+            ContentLog.LOGGER.error("{} gives contactDamage as something other than an object, ignoring it", owner);
+            return null;
+        }
+        Json.unknownKeys(held, "contactDamage", CONTACT_KEYS);
+        return new ContactDamageDef(Json.clamped(held, "amount", 1.0F, 0.0F, MAX_DAMAGE), Json.getString(held, "damageType", "hot_floor").trim(),
+                Json.atLeast(held, "every", 20, 1), Json.getBoolean(held, "skipsFireImmune", true), Json.getBoolean(held, "sneakSafe", false));
+    }
+
+    @Nullable static List<AmbientParticleDef> particles(JsonObject json, String owner) {
+        if (!json.has("particles")) { return null; }
+        JsonElement held = json.get("particles");
+        if (!held.isJsonArray()) {
+            ContentLog.LOGGER.error("{} gives particles as something other than a list, ignoring it", owner);
+            return null;
+        }
+        List<AmbientParticleDef> list = new ArrayList<>();
+        for (JsonElement element : held.getAsJsonArray()) {
+            if (!element.isJsonObject()) {
+                ContentLog.LOGGER.error("{} has a particles entry that is not an object, skipping it", owner);
+                continue;
+            }
+            JsonObject each = element.getAsJsonObject();
+            Json.unknownKeys(each, "particles", PARTICLE_KEYS);
+            String named = Json.getString(each, "type", "").trim();
+            SimpleParticleType type = Registered.find(ForgeRegistries.PARTICLE_TYPES, ResourceLocation.tryParse(Settings.lower(named))) instanceof SimpleParticleType simple ? simple : null;
+            if (type == null) {
+                ContentLog.LOGGER.error("{} names the particle '{}' in particles, which is not a particle that needs no arguments, skipping it", owner, named);
+                continue;
+            }
+            list.add(new AmbientParticleDef(type, Json.clamped(each, "chance", 0.2F, 0.0F, 1.0F), Json.clamped(each, "count", 1, 1, MAX_COUNT), Json.clamped(each, "spread", 0.5F, 0.0F, MAX_SPREAD)));
+        }
+        return Collections.unmodifiableList(list);
+    }
+}

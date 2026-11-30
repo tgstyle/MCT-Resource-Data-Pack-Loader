@@ -11,6 +11,7 @@ import javax.annotation.Nullable;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.ItemStack;
 import net.minecraftforge.fml.ModList;
+import net.minecraftforge.items.IItemHandlerModifiable;
 
 public final class ContentCurios {
     public static final String MOD_ID = "curios";
@@ -20,7 +21,7 @@ public final class ContentCurios {
 
     private ContentCurios() {}
 
-    private record Api(Method inventoryOf, Method resolve, Method findCurios, Method stackOf) {}
+    private record Api(Method inventoryOf, Method resolve, Method findCurios, Method stackOf, Method equippedCurios) {}
 
     public static boolean missing() {
         if (absent == null) { absent = ModList.get() == null || !ModList.get().isLoaded(MOD_ID); }
@@ -45,6 +46,22 @@ public final class ContentCurios {
         return found;
     }
 
+    @Nullable public static IItemHandlerModifiable equipped(LivingEntity wearer) {
+        if (missing()) { return null; }
+        Api held = bound();
+        if (held == null) { return null; }
+        try {
+            Object lazy = held.inventoryOf().invoke(null, wearer);
+            Object handler = lazy == null ? null : ((Optional<?>) held.resolve().invoke(lazy)).orElse(null);
+            return handler == null ? null : (IItemHandlerModifiable) held.equippedCurios().invoke(handler);
+        }
+        catch (ReflectiveOperationException | RuntimeException ex) {
+            broken = true;
+            ContentLog.LOGGER.error("Curios is installed but its API did not answer as expected, so worn items cannot be read", ex);
+            return null;
+        }
+    }
+
     @Nullable private static Api bound() {
         if (api != null) { return api; }
         if (broken) { return null; }
@@ -54,7 +71,8 @@ public final class ContentCurios {
             api = new Api(hooks.getMethod("getCuriosInventory", LivingEntity.class),
                     Class.forName("net.minecraftforge.common.util.LazyOptional").getMethod("resolve"),
                     handler.getMethod("findCurios", Predicate.class),
-                    Class.forName("top.theillusivec4.curios.api.SlotResult").getMethod("stack"));
+                    Class.forName("top.theillusivec4.curios.api.SlotResult").getMethod("stack"),
+                    handler.getMethod("getEquippedCurios"));
             return api;
         }
         catch (ReflectiveOperationException ex) {

@@ -2,6 +2,7 @@ package mctmods.resourcedatapackloader.common.pack.loading.parsers;
 
 import mctmods.resourcedatapackloader.common.pack.definitions.items.FireworkDef;
 import mctmods.resourcedatapackloader.core.util.ContentLog;
+import mctmods.resourcedatapackloader.core.util.VanillaClients;
 import mctmods.resourcedatapackloader.core.util.json.Json;
 
 import com.google.gson.JsonArray;
@@ -17,10 +18,9 @@ public final class ContentParserFireworks {
     private static final List<String> MODES = List.of(FireworkDef.MODE_LAUNCH, FireworkDef.MODE_BURST);
     private static final List<String> TARGETS = List.of(FireworkDef.ON_BLOCK, FireworkDef.ON_AIR, FireworkDef.ON_BOTH);
     private static final List<String> PATTERNS = List.of(FireworkDef.PATTERN_SPHERE, FireworkDef.PATTERN_RING, FireworkDef.PATTERN_FOUNTAIN, FireworkDef.PATTERN_POINTS);
-    private static final List<String> SHAPES = List.of(FireworkDef.SHAPE_SMALL_BALL, FireworkDef.SHAPE_LARGE_BALL, FireworkDef.SHAPE_STAR, FireworkDef.SHAPE_CREEPER, FireworkDef.SHAPE_BURST);
-    private static final List<String> FIREWORK_KEYS = List.of("replaceUse", "mode", "on", "flight", "consume", "dispense", "explosions", "burst");
+    private static final List<String> FIREWORK_KEYS = List.of("replaceUse", "mode", "on", "flight", "consume", "dispense", "explosions", "burst", "detonate");
     private static final List<String> EXPLOSION_KEYS = List.of("shape", "colors", "fade", "trail", "twinkle");
-    private static final List<String> BURST_KEYS = List.of("particle", "count", "speed", "pattern", "sound", "delay", "spread", "points");
+    private static final List<String> BURST_KEYS = List.of("particle", "texture", "count", "speed", "pattern", "sound", "delay", "spread", "points");
     private static final int[] WHITE = {0xFFFFFF};
 
     private ContentParserFireworks() {}
@@ -42,7 +42,8 @@ public final class ContentParserFireworks {
                 Json.getBoolean(held, "consume", true),
                 Json.getBoolean(held, "dispense", true),
                 explosions(held, key),
-                bursts(held, key));
+                bursts(held, key),
+                Json.getString(held, "detonate", "").trim());
     }
 
     private static int inRange(JsonObject json, String member, int fallback, int low, int high, String owner) {
@@ -71,7 +72,7 @@ public final class ContentParserFireworks {
             Json.unknownKeys(json, "firework.explosions", EXPLOSION_KEYS);
             int[] colors = colors(json, "colors", owner);
             found.add(new FireworkDef.Explosion(
-                    Json.choice(json, "shape", FireworkDef.SHAPE_SMALL_BALL, owner, SHAPES),
+                    Json.choice(json, "shape", FireworkDef.SHAPE_SMALL_BALL, owner, FireworkDef.SHAPES),
                     colors.length == 0 ? WHITE : colors,
                     colors(json, "fade", owner),
                     Json.getBoolean(json, "trail", false),
@@ -140,9 +141,14 @@ public final class ContentParserFireworks {
     @Nullable private static FireworkDef.Burst burst(JsonObject json, String owner) {
         Json.unknownKeys(json, "firework.burst", BURST_KEYS);
         ResourceLocation particle = ContentParser.location(Json.getString(json, "particle", ""));
-        if (particle == null) {
-            ContentLog.LOGGER.error("{} has no valid 'particle' item, ignoring the burst", owner);
+        ResourceLocation texture = ContentParser.location(Json.getString(json, "texture", ""));
+        if (particle == null && texture == null) {
+            ContentLog.LOGGER.error("{} has neither a valid 'particle' nor 'texture', ignoring the burst", owner);
             return null;
+        }
+        VanillaClients.clientDrawn(owner, "burst particle");
+        if (particle != null && texture != null) {
+            ContentLog.LOGGER.warn("{} has both 'particle' and 'texture', using 'texture'", owner);
         }
         ResourceLocation sound = ContentParser.location(Json.getString(json, "sound", ""));
         if (sound == null && json.has("sound") && !Json.getString(json, "sound", "").isBlank()) {
@@ -156,6 +162,7 @@ public final class ContentParserFireworks {
         }
         return new FireworkDef.Burst(
                 particle,
+                texture,
                 inRange(json, "count", FireworkDef.DEFAULT_COUNT, FireworkDef.MIN_COUNT, FireworkDef.MAX_COUNT, owner),
                 Json.getFloat(json, "speed", FireworkDef.DEFAULT_SPEED),
                 pattern,

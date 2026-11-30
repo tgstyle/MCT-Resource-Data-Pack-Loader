@@ -9,6 +9,7 @@ import mctmods.resourcedatapackloader.common.raids.base.BaseLedger;
 import mctmods.resourcedatapackloader.common.raids.base.RaidOwner;
 import mctmods.resourcedatapackloader.common.rules.ContentRaidSwitch;
 import mctmods.resourcedatapackloader.common.scoring.ContentScoring;
+import mctmods.resourcedatapackloader.common.scripts.ScriptEventHandlers;
 import mctmods.resourcedatapackloader.common.sounds.ContentSounds;
 import mctmods.resourcedatapackloader.common.util.entity.Functions;
 import mctmods.resourcedatapackloader.common.util.loot.Rewards;
@@ -63,6 +64,7 @@ public final class ActiveRaid {
     private static final int LOADED_AROUND = 10;
     private static final int FOLLOW_STEP = 8;
     private static final int RECHECK = 200;
+    private static final int SETTLE = 200;
     private final RaidDef def;
     private final ServerBossEvent bar;
     private final Set<UUID> raiders = new LinkedHashSet<>();
@@ -83,6 +85,7 @@ public final class ActiveRaid {
     private float waveHealth;
     private long paused = -1;
     private int lost;
+    private int settle;
     private boolean anchored;
     private boolean resolved;
     private Status status = Status.ONGOING;
@@ -118,6 +121,24 @@ public final class ActiveRaid {
         RaidStorage.get(level).add(raid);
         ContentRaidSwitch.started(level, center, def.reach());
         ContentLog.LOGGER.info("Raid {} begins {} {}, {}, {} with {} wave(s) for {} point(s)", def.key(), raid.kind == RaidTarget.Kind.FREE ? "with no village at" : "on " + raid.site() + " at", center.getX(), center.getY(), center.getZ(), raid.waves, raid.points);
+        raid.begun(level);
+    }
+
+    private void begun(ServerLevel level) {
+        for (ServerPlayer player : inReach(level)) {
+            CardEvents.raidStarted(player, def.key().toString());
+            if (!def.starts().isEmpty()) { Functions.runAs(player, def.starts(), "Raid " + def.key()); }
+        }
+        ScriptEventHandlers.raidStart(level, center, def.key().toString(), waves);
+    }
+
+    private void waved(ServerLevel level) {
+        for (ServerPlayer player : inReach(level)) {
+            CardEvents.raidWaved(player, def.key().toString());
+            if (!def.onWave().isEmpty()) { Functions.runAs(player, def.onWave(), "Raid " + def.key()); }
+            Rewards.loot(level, player, def.waveLoot(), "Raid " + def.key());
+        }
+        ScriptEventHandlers.raidWave(level, center, def.key().toString(), wave, waves);
     }
 
     @Nullable private static BaseDef baseFor(RaidDef def, RaidTarget.Kind kind) { return guarded(kind) ? def.base() : null; }
@@ -126,7 +147,11 @@ public final class ActiveRaid {
 
     private String site() { return kind == RaidTarget.Kind.BASE ? "the base" : kind == RaidTarget.Kind.PLAYER ? "the player" : "the village"; }
 
-    BlockPos center() { return center; }
+    public BlockPos center() { return center; }
+
+    public int wave() { return wave; }
+
+    public int waves() { return waves; }
 
     public int owner() { return owner; }
 
@@ -228,6 +253,7 @@ public final class ActiveRaid {
                 return;
             }
         }
+        if (settle > 0) { settle--; }
         if (paused >= 0) { return; }
         ticksActive++;
         if (def.timeout() > 0 && ticksActive >= def.timeout()) {
@@ -235,7 +261,7 @@ public final class ActiveRaid {
             return;
         }
         List<LivingEntity> alive = alive(level);
-        if (alive.isEmpty() && wave < waves) {
+        if (cleared(alive) && wave < waves) {
             if (cooldown > 0) {
                 cooldown--;
                 bar.setName(Component.literal(def.title()));
@@ -258,15 +284,18 @@ public final class ActiveRaid {
             bar.setName(Component.literal(!alive.isEmpty() && alive.size() <= 2 ? def.title() + " - Raiders Remaining: " + alive.size() : def.title()));
             if (underway(center)) { ContentRaids.hide(level, center, def.reach()); }
         }
-        if (wave >= waves && alive.isEmpty() && ++quiet >= QUIET_BEFORE_VICTORY) { end(level, Status.VICTORY); }
+        if (wave >= waves && cleared(alive) && ++quiet >= QUIET_BEFORE_VICTORY) { end(level, Status.VICTORY); }
     }
+
+    private boolean cleared(List<LivingEntity> alive) { return alive.isEmpty() && (settle <= 0 || raiders.isEmpty()); }
 
     private List<LivingEntity> alive(ServerLevel level) {
         List<LivingEntity> found = new ArrayList<>();
         double stray = stray();
+        boolean watched = paused < 0 && settle <= 0 && !inReach(level).isEmpty();
         raiders.removeIf(id -> {
             Entity entity = level.getEntity(id);
-            if (entity == null) { return paused < 0; }
+            if (entity == null) { return watched; }
             if (!(entity instanceof LivingEntity living) || !entity.isAlive()) { return true; }
             if (center.distToLowCornerSqr(entity.getX(), entity.getY(), entity.getZ()) > stray) {
                 entity.getPersistentData().remove(RAIDER);
@@ -315,6 +344,7 @@ public final class ActiveRaid {
         quiet = 0;
         horn(level, at);
         ContentLog.LOGGER.info("Raid {} on {} at {}, {}, {} sends wave {} of {}: {} raider(s) at {}, {}, {}", def.key(), site(), center.getX(), center.getY(), center.getZ(), wave, waves, made, at.getX(), at.getY(), at.getZ());
+        waved(level);
         return true;
     }
 
@@ -390,6 +420,7 @@ public final class ActiveRaid {
             for (ServerPlayer player : paid) { reward(level, player); }
         }
         for (ServerPlayer player : present) { CardEvents.raidEnded(player, def.key().toString(), ending == Status.VICTORY); }
+        ScriptEventHandlers.raidEnd(level, center, def.key().toString(), wave, waves, ending == Status.VICTORY);
         if (function.isEmpty()) { return; }
         for (ServerPlayer player : paid) { Functions.runAs(player, function, "Raid " + def.key()); }
     }
@@ -418,7 +449,7 @@ public final class ActiveRaid {
 
     private List<ServerPlayer> inReach(ServerLevel level) { return BossBars.near(level, center, reach()); }
 
-    private void stop(ServerLevel level, @Nullable String why) {
+    public void stop(ServerLevel level, @Nullable String why) {
         if (why != null) { ContentLog.LOGGER.info("Raid {} on {} at {}, {}, {} stops: {}", def.key(), site(), center.getX(), center.getY(), center.getZ(), why); }
         if (status == Status.ONGOING) { release(level); }
         status = Status.STOPPED;
@@ -468,6 +499,7 @@ public final class ActiveRaid {
         raid.waveHealth = tag.getFloat("WaveHealth");
         raid.paused = tag.contains("Paused") ? tag.getLong("Paused") : -1;
         raid.lost = tag.getInt("Lost");
+        raid.settle = SETTLE;
         try { raid.status = Status.valueOf(tag.getString("Status")); }
         catch (IllegalArgumentException unknown) { raid.status = Status.STOPPED; }
         ListTag ids = tag.getList("Raiders", Tag.TAG_INT_ARRAY);

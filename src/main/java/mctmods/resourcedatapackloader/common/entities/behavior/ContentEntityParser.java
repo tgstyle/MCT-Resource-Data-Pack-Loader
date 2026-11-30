@@ -1,20 +1,25 @@
 package mctmods.resourcedatapackloader.common.entities.behavior;
 
+import mctmods.resourcedatapackloader.common.cards.CardPlace;
 import mctmods.resourcedatapackloader.common.pack.definitions.containers.FilterDef;
 import mctmods.resourcedatapackloader.common.pack.definitions.containers.StorageDef;
 import mctmods.resourcedatapackloader.common.pack.definitions.entities.BossBarDef;
 import mctmods.resourcedatapackloader.common.pack.definitions.entities.EntityVariantDef;
 import mctmods.resourcedatapackloader.common.pack.definitions.entities.PhaseDef;
+import mctmods.resourcedatapackloader.common.pack.definitions.entities.ShadowHandDef;
 import mctmods.resourcedatapackloader.common.pack.definitions.entities.SpawnEntryDef;
 import mctmods.resourcedatapackloader.common.pack.definitions.entities.SpawnGateDef;
 import mctmods.resourcedatapackloader.common.pack.definitions.games.PickDef;
 import mctmods.resourcedatapackloader.common.pack.definitions.sky.RocketDef;
+import mctmods.resourcedatapackloader.common.pack.loading.parsers.CardParser;
 import mctmods.resourcedatapackloader.common.pack.loading.parsers.ContentParser;
+import mctmods.resourcedatapackloader.common.pack.loading.parsers.ContentParserShoots;
 import mctmods.resourcedatapackloader.common.util.ContentAttributes;
 import mctmods.resourcedatapackloader.common.util.messages.BossBars;
 import mctmods.resourcedatapackloader.core.config.Settings;
 import mctmods.resourcedatapackloader.core.util.ContentLog;
 import mctmods.resourcedatapackloader.core.util.Enums;
+import mctmods.resourcedatapackloader.core.util.VanillaClients;
 import mctmods.resourcedatapackloader.core.util.json.Json;
 
 import com.google.gson.JsonElement;
@@ -35,16 +40,18 @@ import net.minecraft.util.Mth;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 
 public final class ContentEntityParser {
-    private static final Set<String> PHASE_KEYS = new LinkedHashSet<>(List.of("below", "attributes", "tasks", "charges", "pounces", "gusts", "gustPower", "bossBar"));
-    private static final List<String> ENTITY_KEYS = List.of("entity", "attributes", "tintParts", "spawns", "sounds", "effects", "pathPriorities", "egg", "bossBar", "name", "texture", "lootTable", "profession", "career", "baby", "keepsBaseBaby", "becomes", "immuneTo", "jumpMultiplier", "fallDamage", "hitEffects", "ignoresEffects", "soundVolume", "soundPitch", "waterSlowdown", "experience", "maxFallHeight", "absorption", "creatureAttribute", "breathesUnderwater", "swims", "amphibious", "despawns", "despawnAfter", "leash", "noAI", "leftHanded", "fireproof", "invulnerable", "glowing", "invisible", "dropChance", "scale", "angryScale", "leashable", "steerable", "width", "height", "trackingRange", "trackingFrequency", "trackVelocity", "hostile", "passive", "ignoresSpawnRules", "targets", "persistent", "silent", "picksUpLoot", "hideArmor", "hideHeld", "tint", "showName", "explodes", "throws", "throwReload", "throwRetreat", "throwAmmo", "throwPower", "throwArc", "explosionPower", "explosionFuse", "explosionFire", "equipment", "biomes", "biomeTypes", "requires", "charges", "pounces", "sniffs", "sleepsByDay", "home", "fleesWhenHurt", "patrols", "swoops", "gusts", "gustPower", "threatLeast", "threatHostile", "tasks", "attackReach", "hurtResistance", "stepHeight", "hitFire", "climbs", "teleports", "knockback", "digs", "bright", "collectsExperience", "walks", "throwReturns", "fleesLight", "followsPlayers", "teleportsWhenHit", "pulls", "pullReload", "pullPower", "pullItem", "adastra", "storage", "phases", "dialog", "dimensions", "structures", "radius", "timeFrom", "timeTo", "dayAtLeast", "advancement", "scoreAtLeast", "dietAtLeast", "dietCount", "team", "objective");
+    private static final Set<String> PHASE_KEYS = new LinkedHashSet<>(List.of("below", "attributes", "tasks", "charges", "pounces", "gusts", "gustPower", "bossBar", "runs", "leaveRuns", "when"));
+    private static final List<String> ENTITY_KEYS = List.of("entity", "attributes", "tintParts", "spawns", "sounds", "effects", "pathPriorities", "egg", "bossBar", "name", "texture", "lootTable", "profession", "career", "baby", "keepsBaseBaby", "becomes", "immuneTo", "jumpMultiplier", "fallDamage", "hitEffects", "ignoresEffects", "soundVolume", "soundPitch", "waterSlowdown", "experience", "maxFallHeight", "absorption", "creatureAttribute", "breathesUnderwater", "swims", "amphibious", "despawns", "despawnAfter", "leash", "noAI", "leftHanded", "fireproof", "invulnerable", "glowing", "invisible", "dropChance", "scale", "angryScale", "leashable", "steerable", "width", "height", "trackingRange", "trackingFrequency", "trackVelocity", "hostile", "passive", "ignoresSpawnRules", "targets", "persistent", "silent", "picksUpLoot", "hideArmor", "hideHeld", "tint", "showName", "explodes", "throws", "throwReload", "throwRetreat", "throwAmmo", "throwPower", "throwArc", "explosionPower", "explosionFuse", "explosionFire", "equipment", "biomes", "biomeTypes", "requires", "charges", "pounces", "sniffs", "sleepsByDay", "home", "fleesWhenHurt", "patrols", "swoops", "gusts", "gustPower", "threatLeast", "threatHostile", "tasks", "shoots", "attackReach", "hurtResistance", "stepHeight", "hitFire", "climbs", "teleports", "knockback", "digs", "bright", "collectsExperience", "walks", "throwReturns", "fleesLight", "followsPlayers", "teleportsWhenHit", "pulls", "pullReload", "pullPower", "pullItem", "shadowHand", "adastra", "storage", "phases", "dialog", "dimensions", "structures", "radius", "timeFrom", "timeTo", "dayAtLeast", "environments", "moonPhases", "advancement", "scoreAtLeast", "dietAtLeast", "dietCount", "team", "objective", "tag", "notTeam", "anyTeam", "scoreOf", "seasons", "data", "gate", "claim");
     private static final List<String> SOUNDS_KEYS = List.of("ambient", "hurt", "death", "target", "explode", "targetVaries", "throw");
     private static final List<String> EGG_KEYS = List.of("primary", "secondary");
     private static final List<String> EFFECT_KEYS = List.of("potion", "amplifier");
     private static final List<String> ADASTRA_KEYS = List.of("cargoSlots", "tier", "fuelTank", "cargo", "requiredPayload", "payload");
-    private static final List<String> STORAGE_KEYS = List.of("items", "fluid", "energy", "dropsOnDeath", "runsDry");
+    private static final List<String> STORAGE_KEYS = List.of("items", "fluid", "energy", "dropsOnDeath", "runsDry", "openedBy", "nesting");
+    private static final List<String> OPENED_BY = List.of(StorageDef.ANYONE, StorageDef.OWNER);
     private static final List<String> ITEMS_KEYS = List.of("filter");
     private static final List<String> FLUID_KEYS = List.of("capacity", "buckets", "use", "filter");
     private static final List<String> ENERGY_KEYS = List.of("capacity", "transfer", "use");
+    private static final List<String> SHADOW_HAND_KEYS = List.of("chance", "reload", "reloadSpread", "search", "light", "minRange", "maxRange", "gravity", "inaccuracy", "inaccuracyPerDifficulty", "leash", "pull", "lift", "overlay", "overlayTicks");
 
     private ContentEntityParser() {}
 
@@ -139,7 +146,7 @@ public final class ContentEntityParser {
                 equipment(key, json),
                 spawns(key, json),
                 Json.strings(json, "biomes"), Json.strings(json, "biomeTypes"), Json.strings(json, "requires"),
-                ContentTasks.parse(key, json), storage(key, json), rocket(key, json), SpawnGateDef.read(key, json, "Entity variant"), bar, phases(key, json, bar != null),
+                ContentTasks.parse(key, json, ContentParserShoots.read("Entity variant " + key, json)), storage(key, json), shadowHand(key, json), rocket(key, json), SpawnGateDef.read(key, json, "Entity variant"), bar, phases(key, json, bar != null),
                 Json.getString(json, "dialog", "").trim());
     }
 
@@ -180,7 +187,8 @@ public final class ContentEntityParser {
                 pounces = false;
                 gusts = false;
             }
-            phases.add(new PhaseDef(below, attributes, ContentTasks.parse(key, entry), charges, pounces, gusts, Math.max(0.1F, Json.getFloat(entry, "gustPower", 1.5F)), bar));
+            phases.add(new PhaseDef(below, attributes, ContentTasks.parse(key, entry), charges, pounces, gusts, Math.max(0.1F, Json.getFloat(entry, "gustPower", 1.5F)), bar,
+                    Json.getString(entry, Json.RUNS, "").trim(), Json.getString(entry, "leaveRuns", "").trim(), entry.has("when") ? CardParser.when(Json.getJsonObject(entry, "when"), key, "Entity variant") : null));
         }
         phases.sort((a, b) -> Float.compare(b.below(), a.below()));
         return phases;
@@ -202,6 +210,23 @@ public final class ContentEntityParser {
                 new FilterDef(entries(key, rocket, "cargo", "max", 0)), entries(key, rocket, "requiredPayload", "count", 1), entries(key, rocket, "payload", "count", 1));
     }
 
+    @Nullable private static ShadowHandDef shadowHand(ResourceLocation key, JsonObject json) {
+        if (!json.has("shadowHand")) { return null; }
+        JsonObject hand = Json.objectOrNull(json, "shadowHand");
+        if (hand == null) {
+            ContentLog.LOGGER.error("Entity variant {} sets shadowHand to something that is not an object, so it throws no shadow hand", key);
+            return null;
+        }
+        Json.unknownKeys(hand, "shadowHand", SHADOW_HAND_KEYS);
+        float least = Json.atLeast(hand, "minRange", 3.0F, 0.0F);
+        String overlay = Json.getString(hand, "overlay", "").trim();
+        if (!overlay.isEmpty()) { VanillaClients.clientDrawn(key, "shadowHand.overlay"); }
+        return new ShadowHandDef(Json.ranged(hand, "chance", 0.5F, 0.0F, 1.0F, "Entity variant " + key), Json.atLeast(hand, "reload", 200, 1), Json.atLeast(hand, "reloadSpread", 32, 0),
+                Json.atLeast(hand, "search", 16.0F, 1.0F), Json.clamped(hand, "light", 5, 0, 15), least, Json.atLeast(hand, "maxRange", 10.0F, least),
+                Json.atLeast(hand, "gravity", 0.03F, 0.0F), Json.atLeast(hand, "inaccuracy", 14.0F, 0.0F), Json.atLeast(hand, "inaccuracyPerDifficulty", 4.0F, 0.0F),
+                Json.atLeast(hand, "leash", 32.0F, 1.0F), Json.atLeast(hand, "pull", 0.31F, 0.0F), Json.atLeast(hand, "lift", 0.1F, 0.0F), overlay, Json.atLeast(hand, "overlayTicks", 60, 1));
+    }
+
     @Nullable private static StorageDef storage(ResourceLocation key, JsonObject json) {
         if (!json.has("storage")) { return null; }
         JsonObject storage = Json.getJsonObject(json, "storage");
@@ -218,7 +243,8 @@ public final class ContentEntityParser {
         boolean hasItems = storage.has("items");
         StorageDef def = new StorageDef(hasItems, new FilterDef(entries(key, items, "filter", "max", 0)), fluidCapacity, new FilterDef(entries(key, fluid, "filter", "max", 0)), energyCapacity, energyTransfer,
                 Json.getBoolean(fluid, "buckets", false), Json.getBoolean(storage, "dropsOnDeath", true), Math.max(0, Json.getInt(fluid, "use", 0)),
-                Math.max(0, Json.getInt(energy, "use", 0)), runsDry(key, storage));
+                Math.max(0, Json.getInt(energy, "use", 0)), runsDry(key, storage),
+                StorageDef.OWNER.equals(Json.choice(storage, "openedBy", StorageDef.ANYONE, "Entity variant " + key, OPENED_BY)), Json.getBoolean(storage, "nesting", true));
         if (!hasItems && def.gauges() == 0) {
             ContentLog.LOGGER.error("The storage on entity variant {} holds no items, fluid or energy, ignoring it", key);
             return null;
@@ -294,7 +320,8 @@ public final class ContentEntityParser {
         for (JsonObject entry : Json.objectsOrSkip(Json.getJsonArray(json, "spawns"), "A spawn entry in {} is not an object, skipping it", key)) {
             int least = Math.max(1, Json.getInt(entry, "min", 1));
             spawns.add(new SpawnEntryDef(Settings.lower(Json.getString(entry, "creatureType", "creature")),
-                    Math.max(1, Json.getInt(entry, "weight", 8)), least, Math.max(least, Json.getInt(entry, "max", 4))));
+                    Math.max(1, Json.getInt(entry, "weight", 8)), least, Math.max(least, Json.getInt(entry, "max", 4)),
+                    Json.strings(entry, "seasons"), CardPlace.dimensionIds(Json.strings(entry, "dimensions"))));
         }
         return spawns;
     }
@@ -318,12 +345,14 @@ public final class ContentEntityParser {
         return found;
     }
 
-    static Map<String, String> equipment(ResourceLocation key, JsonObject json) {
+    static Map<String, String> equipment(ResourceLocation key, JsonObject json) { return equipment(json, "equipment", "Entity variant " + key); }
+
+    public static Map<String, String> equipment(JsonObject json, String member, String owner) {
         Map<String, String> found = new LinkedHashMap<>();
-        if (!json.has("equipment")) { return found; }
-        for (Map.Entry<String, JsonElement> entry : Json.getJsonObject(json, "equipment").entrySet()) {
+        if (!json.has(member)) { return found; }
+        for (Map.Entry<String, JsonElement> entry : Json.getJsonObject(json, member).entrySet()) {
             if (!entry.getValue().isJsonPrimitive()) {
-                ContentLog.LOGGER.error("Entity variant {} sets slot '{}' to something that is not a name, ignoring it", key, entry.getKey());
+                ContentLog.LOGGER.error("{} sets slot '{}' to something that is not a name, ignoring it", owner, entry.getKey());
                 continue;
             }
             found.put(Settings.lower(entry.getKey()),entry.getValue().getAsString().trim());

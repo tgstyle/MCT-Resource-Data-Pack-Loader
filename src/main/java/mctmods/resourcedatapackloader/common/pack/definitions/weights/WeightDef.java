@@ -1,6 +1,9 @@
 package mctmods.resourcedatapackloader.common.pack.definitions.weights;
 
 import mctmods.resourcedatapackloader.common.pack.definitions.effects.PotionEffectDef;
+import mctmods.resourcedatapackloader.common.syncdata.DataCheck;
+import mctmods.resourcedatapackloader.common.util.ItemSelection;
+import mctmods.resourcedatapackloader.common.util.entity.Standing;
 
 import java.util.ArrayList;
 import java.util.Collections;
@@ -47,6 +50,7 @@ public final class WeightDef {
     public final int hudX;
     public final int hudY;
     public final boolean hudInventory;
+    public final boolean hudActionBar;
     public final boolean tooltip;
 
     private WeightDef(Builder from) {
@@ -70,12 +74,15 @@ public final class WeightDef {
         this.hudX = from.hudX;
         this.hudY = from.hudY;
         this.hudInventory = from.hudInventory;
+        this.hudActionBar = from.hudActionBar;
         this.tooltip = from.tooltip;
     }
 
     public boolean limited() { return limit > 0; }
 
-    public record Bonus(int add, @Nullable String advancement, List<String> worn) {}
+    public record Bonus(int add, @Nullable String advancement, @Nullable ItemSelection worn, Standing standing, List<DataCheck> data) {
+        public boolean triggered() { return advancement != null || worn != null; }
+    }
 
     public record Tier(double above, double speed, boolean sprint, boolean jump, double exhaustion, List<PotionEffectDef> effects, int color, String message) {}
 
@@ -98,6 +105,7 @@ public final class WeightDef {
         public int hudX = 0;
         public int hudY = 0;
         public boolean hudInventory = true;
+        public boolean hudActionBar = false;
         public boolean tooltip = true;
 
         public WeightDef build() { return new WeightDef(this); }

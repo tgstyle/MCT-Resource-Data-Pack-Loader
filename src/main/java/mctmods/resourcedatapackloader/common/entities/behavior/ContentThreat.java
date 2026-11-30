@@ -11,6 +11,7 @@ import mctmods.resourcedatapackloader.common.util.messages.Says;
 import mctmods.resourcedatapackloader.common.util.worldgen.TemplateMemo;
 import mctmods.resourcedatapackloader.core.config.Config;
 import mctmods.resourcedatapackloader.core.config.Settings;
+import mctmods.resourcedatapackloader.core.integration.curios.ContentCurios;
 import mctmods.resourcedatapackloader.core.util.ContentLog;
 
 import it.unimi.dsi.fastutil.ints.IntArrayList;
@@ -206,6 +207,7 @@ public final class ContentThreat {
             tally(held, player.getInventory().items);
             tally(held, player.getInventory().armor);
             tally(held, player.getInventory().offhand);
+            tally(held, ContentCurios.worn(player, stack -> !stack.isEmpty()));
         }
         else if (entity instanceof ItemEntity item) { tally(held, item.getItem()); }
         else {

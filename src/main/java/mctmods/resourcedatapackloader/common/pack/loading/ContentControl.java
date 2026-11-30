@@ -7,6 +7,8 @@ import mctmods.resourcedatapackloader.core.config.Config;
 import mctmods.resourcedatapackloader.core.config.Settings;
 import mctmods.resourcedatapackloader.core.util.ContentLog;
 import mctmods.resourcedatapackloader.core.util.Enums;
+import mctmods.resourcedatapackloader.core.util.Summary;
+import mctmods.resourcedatapackloader.core.util.VanillaClients;
 
 import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
@@ -47,6 +49,7 @@ public final class ContentControl {
     public static final String CLAIMS = "claims";
     public static final String DEFAULT = "default";
     public static final String LAYOUT = "villageLayout";
+    public static final String CITY_SPACING = "villageCitySpacing";
     public static final String PREGEN_DIMENSIONS = "pregenDimensions";
     public static final String PREGEN_ALL_DIMENSIONS = "pregenAllDimensions";
     public static final String PREGEN_DIMENSIONS_WHEN_ENTERED = "pregenDimensionsWhenEntered";
@@ -63,11 +66,18 @@ public final class ContentControl {
     public static final String WELCOME_SAYS = "welcomeSays";
     public static final String RESET_SAYS = "resetSays";
     public static final String RESET_RUNS = "resetRuns";
+    public static final String PREGEN_RUNS = "pregenRuns";
     public static final String RESET_SENDS_TO = "resetSendsTo";
     public static final String RESET_CLEARS_ENTITIES = "resetClearsEntities";
     public static final String RESET_CLEARS_SCORES = "resetClearsScores";
     public static final String RESET_CLEARS_INVENTORY = "resetClearsInventory";
     public static final String RESET_CLEARS_EXPERIENCE = "resetClearsExperience";
+    public static final String RESET_CLEARS_GATES = "resetClearsGates";
+    public static final String RESET_CLEARS_CARDS = "resetClearsCards";
+    public static final String RESET_CLEARS_DATA = "resetClearsData";
+    public static final String RESET_CLEARS_CLAIMS = "resetClearsClaims";
+    public static final String RESET_CLEARS_OWNERSHIP = "resetClearsOwnership";
+    public static final String RESET_CLEARS_ENDER_CHEST = "resetClearsEnderChest";
     private static final String GLOBAL = "global";
     private static final String OFF = "off";
     private static final ThreadLocal<JsonObject> ROAD_KEYS = new ThreadLocal<>();
@@ -94,7 +104,7 @@ public final class ContentControl {
             "slowDistantEntities", "slowRate", "slowRecheck", "slowedKinds", "spawnChunkRadii", "spawnChunkRadius", "structureBiomes",
             "structureBiomesAreBlacklist", "structureMinDistanceFromSpawn", "structureSeparation",
             "structureSpacing", "structureSpawners", "structureAdaptation", "terrainAdaptation", "gotoLevel",
-            "gotoNextLevel", "gotoBackLevel", "gotoPlaceLevels", "locateLevel", "gameLevels", "structureSpawns", "surfaceDayMonsterRate",
+            "gotoNextLevel", "gotoBackLevel", "gotoPlaceLevels", "locateLevel", "gameLevels", "commandLevels", "structureSpawns", "surfaceDayMonsterRate",
             "monsterSpawnLight", "threatItems", "threatLevels", "threatMost", "threatSpawnRate", "threatNotice",
             "threatSays", "deepStone", "noiseCaves", "skyStone", "skyShape", "skyIslands", "skyThickness", "skyHeights", "skyAnimals", "caveRegionCells", "caveRegionCellsY", "caveRegionPlainWeight",
             "surfaceNightMonsterRate", "undergroundDayMonsterRate", "undergroundNightMonsterRate", "villageBlocks",
@@ -123,9 +133,9 @@ public final class ContentControl {
             "villageRailLinkMost", "villageRailLinkBridgeMost", "villageRailLinkTunnelMost", "villageRailLinkStation",
             "villageRailLinkStationLength", "villageRailLinkPlatformWidth", "villageRailLinkPlatformBlock",
             "villagePlotsMost", "villagePlotsBackRow", "villageTieStreets", "villageBlockSizes",
-            "villageCitySpacing", LAYOUT, "voidPlatformBlock", "voidPlatformHeight", "voidPlatformSize",
+            CITY_SPACING, LAYOUT, "voidPlatformBlock", "voidPlatformHeight", "voidPlatformSize",
             "voidWorld", "voidWorldDimensions", "voidWorldDimensionsAreBlacklist", "waterCreatureCap", "weatherCeiling", "cloudHeight",
-            "structureAt", "structureMost", "pregenChunksInFlight", PREGEN_LOGO, PREGEN_BACKUP, PREGEN_BACKUP_SAYS, RESET_SAYS, RESET_SENDS_TO, RESET_RUNS, RESET_CLEARS_ENTITIES, RESET_CLEARS_SCORES, RESET_CLEARS_INVENTORY, RESET_CLEARS_EXPERIENCE, "biomes", "worldBorder", "worldBelow",
+            "structureAt", "structureMost", "pregenChunksInFlight", PREGEN_LOGO, PREGEN_BACKUP, PREGEN_BACKUP_SAYS, RESET_SAYS, RESET_SENDS_TO, RESET_RUNS, PREGEN_RUNS, RESET_CLEARS_ENTITIES, RESET_CLEARS_SCORES, RESET_CLEARS_INVENTORY, RESET_CLEARS_EXPERIENCE, RESET_CLEARS_GATES, RESET_CLEARS_CARDS, RESET_CLEARS_DATA, RESET_CLEARS_CLAIMS, RESET_CLEARS_OWNERSHIP, RESET_CLEARS_ENDER_CHEST, "biomes", "worldBorder", "worldBelow",
             "worldAbove", "worldSeamEntities", "worldSeamBedrock", "worldDifficulty", "worldFallDamage",
             "worldGameMode", "worldLanCommands", "worldForceGameMode", "worldPvp", "worldFlight", "worldSpawnProtection", "worldNether",
             "worldCommandBlocks", "worldIdleTimeout", "worldMotd", "worldMaxSize", "worldStructures", "worldSpawnMonsters", "worldSpawnAnimals",
@@ -137,6 +147,7 @@ public final class ContentControl {
             "limitMode", "limit", "limitPerMember", "limitScore", "mustTouch", "minDistance", "spawnRadius", "dimensions", "dimensionsAreBlacklist", "orphanAccess", "fakePlayers",
             "ftbAllies", "ftbClaimsOnRdpl", "dissolveOnFtbLand", "fakePlayerBlocks",
             "denyMessage", "protectBreak", "protectPlace", "protectUse", "protectExplosions", "protectMobGriefing", "protectFluids", "protectPistons", "protectFire", "protectPvp",
+            "protectStorageMobs", "mobGriefingAt", "mobGriefingOwners", "protectGrowth", "protectMobSpawning", "gateSpawners",
             "useBlocks", "useExceptions", "message", "messageWilderness", "claimOnDissolve", "restore", "regenerate", "restorePerTick", "movePlayers", "entities");
     private static final Map<String, String[]> MODES = new ConcurrentHashMap<>();
     private static final Map<String, JsonElement> SETTINGS = new ConcurrentHashMap<>();
@@ -219,6 +230,7 @@ public final class ContentControl {
 
     public static void check(@Nullable WorldTemplateDef template) {
         if (template == null || template.settings() == null) { return; }
+        if (template.settings().has("toasts")) { VanillaClients.clientDrawn("World template " + template.key(), "toasts"); }
         for (Map.Entry<String, JsonElement> entry : template.settings().entrySet()) {
             if (KNOWN.contains(entry.getKey())) { continue; }
             unknownSetting("World template " + template.key(), entry.getKey(), "", ". Check the spelling against the list of settings in HOWTO.md");
@@ -255,7 +267,17 @@ public final class ContentControl {
         return road != null && road.has(key) ? road.get(key) : null;
     }
 
-    public static boolean off(String group) { return OFF.equals(mode(group)); }
+    public static boolean off(String group) {
+        boolean off = OFF.equals(mode(group));
+        if (off) { voided(group); }
+        return off;
+    }
+
+    private static void voided(String group) {
+        WorldTemplateDef template = ContentWorldTemplates.active();
+        if (template == null || template.settings() == null || template.settings().size() == 0) { return; }
+        Summary.info("control." + group, "control." + group + " is " + mode(group) + ", so the settings of world template " + template.key() + " are not read for " + group);
+    }
 
     public static boolean packDecides(String group) { return DEFAULT.equals(mode(group)); }
 
@@ -358,10 +380,13 @@ public final class ContentControl {
     }
 
     @Nullable private static JsonElement setting(String group, String key) {
-        if (!packDecides(group)) { return null; }
+        if (!packDecides(group)) {
+            voided(group);
+            return null;
+        }
         JsonElement road = roadSetting(group, key);
         if (road != null) { return road; }
-        if (VILLAGES.equals(group) && !LAYOUT.equals(key)) {
+        if (VILLAGES.equals(group) && !LAYOUT.equals(key) && !CITY_SPACING.equals(key)) {
             JsonElement drawn = ContentCityMaps.setting(key);
             if (drawn != null) { return drawn; }
         }

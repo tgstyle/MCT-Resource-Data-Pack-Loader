@@ -406,7 +406,7 @@ public final class CityPlanPlots {
                 }
                 Plot facing = facingFor(grid, x, z, cellX, cellZ, cell, alongX, alongZ, def);
                 if (facing == null) {
-                    ContentLog.LOGGER.debug("City map {} cell {}, {} plot {} has no street beside it and no street along z to face east toward, so the cell stays open", map.key(), x, z, picked);
+                    ContentLog.LOGGER.debug("City map {} cell {}, {} plot {} has no street beside it and no street in the city to face, so the cell stays open", map.key(), x, z, picked);
                     continue;
                 }
                 if (fits(found, facing) && !onLine(alongX, facing, 0) && !onLine(alongZ, facing, 0)) { found.add(facing); }
@@ -449,7 +449,15 @@ public final class CityPlanPlots {
         for (Line line : alongZ) {
             if (nearest == null || Math.abs(line.middle() - midX) < Math.abs(nearest.middle() - midX)) { nearest = line; }
         }
-        if (nearest == null) { return null; }
+        if (nearest == null) {
+            for (Line line : alongX) {
+                if (nearest == null || Math.abs(line.middle() - midZ) < Math.abs(nearest.middle() - midZ)) { nearest = line; }
+            }
+            if (nearest == null) { return null; }
+            int fromX = midX - def.width() / 2;
+            int fromZ = midZ - def.depth() / 2;
+            return new Plot(fromX, fromZ, fromX + def.width() - 1, fromZ + def.depth() - 1, nearest, midZ < nearest.middle(), def, false);
+        }
         int fromX = midX - def.depth() / 2;
         int fromZ = midZ - def.width() / 2;
         return new Plot(fromX, fromZ, fromX + def.depth() - 1, fromZ + def.width() - 1, nearest, true, def, false);

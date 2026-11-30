@@ -8,7 +8,11 @@ import mctmods.resourcedatapackloader.common.pack.loading.parsers.ContentParserG
 import mctmods.resourcedatapackloader.common.scoring.ContentScoring;
 import mctmods.resourcedatapackloader.common.scoring.ContentScoringTie;
 import mctmods.resourcedatapackloader.common.scoring.ContentTeams;
+import mctmods.resourcedatapackloader.common.scripts.ScriptEventHandlers;
+import mctmods.resourcedatapackloader.common.util.LastWins;
+import mctmods.resourcedatapackloader.common.util.entity.Functions;
 import mctmods.resourcedatapackloader.common.util.entity.Scores;
+import mctmods.resourcedatapackloader.common.util.loot.Rewards;
 import mctmods.resourcedatapackloader.common.util.messages.Says;
 import mctmods.resourcedatapackloader.common.util.worldgen.WeightedPicks;
 import mctmods.resourcedatapackloader.core.util.ContentLog;
@@ -21,6 +25,7 @@ import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Date;
 import java.util.Deque;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -31,6 +36,7 @@ import java.util.regex.Pattern;
 import javax.annotation.Nullable;
 import net.minecraft.ChatFormatting;
 import net.minecraft.commands.CommandSourceStack;
+import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
@@ -44,6 +50,7 @@ public final class ContentDice {
     private static final String BAD_ROLL = "badroll";
     private static final String NO_DECK = "nodeck";
     private static final String NO_OBJECTIVE = "noobjective";
+    private static final String COIN = "coin";
     public static final String SILENT = "silent";
     public static final String SELF = "self";
     public static final String TEAM = "team";
@@ -58,7 +65,10 @@ public final class ContentDice {
     private static final Map<String, Map<String, Integer>> DICE = new LinkedHashMap<>();
     private static final Map<String, List<String>> DECKS = new LinkedHashMap<>();
     private static final Set<String> FIXED = new HashSet<>();
+    private static final Map<String, Map<String, String>> CARD_RUNS = new HashMap<>();
+    private static final Map<String, Map<String, String>> CARD_LOOT = new HashMap<>();
     private static final Map<String, String> SAYS = new LinkedHashMap<>();
+    private static final Map<String, ResourceLocation> OWNERS = new HashMap<>();
     private static final Deque<String> RECENT = new ArrayDeque<>();
     private static Audience heard = new Audience(ALL, 0);
     @Nullable private static ResourceLocation heardFrom;
@@ -69,7 +79,10 @@ public final class ContentDice {
         DICE.clear();
         DECKS.clear();
         FIXED.clear();
+        CARD_RUNS.clear();
+        CARD_LOOT.clear();
         SAYS.clear();
+        OWNERS.clear();
         heard = new Audience(ALL, 0);
         heardFrom = null;
         Json.eachFile(PackManager.DICE, "dice file", (key, contents) -> {
@@ -90,20 +103,28 @@ public final class ContentDice {
             else { ContentLog.LOGGER.error("Dice file {} sets audience too, and {} already set it, so the first one is kept", key, heardFrom); }
         }
         for (Map.Entry<String, Map<String, Integer>> die : def.dice().entrySet()) {
-            if (taken(die.getKey())) { ContentLog.LOGGER.error("Dice file {} names the die '{}', which another pack already named, so the later one is left out", key, die.getKey()); }
-            else { DICE.put(die.getKey(), die.getValue()); }
-        }
-        for (Map.Entry<String, List<String>> deck : def.decks().entrySet()) {
-            if (taken(deck.getKey())) { ContentLog.LOGGER.error("Dice file {} names the deck '{}', which another pack already named, so the later one is left out", key, deck.getKey()); }
+            if (DECKS.containsKey(die.getKey()) || COIN.equals(die.getKey())) { ContentLog.LOGGER.error("Dice file {} names the die '{}', which another pack already named, so it is left out", key, die.getKey()); }
             else {
-                DECKS.put(deck.getKey(), deck.getValue());
-                if (def.fixed().contains(deck.getKey())) { FIXED.add(deck.getKey()); }
+                LastWins.claim(OWNERS, "Die", die.getKey(), key);
+                DICE.put(die.getKey(), die.getValue());
             }
         }
-        for (Map.Entry<String, String> said : def.says().entrySet()) { SAYS.putIfAbsent(said.getKey(), said.getValue()); }
+        for (Map.Entry<String, List<String>> deck : def.decks().entrySet()) {
+            if (DICE.containsKey(deck.getKey()) || COIN.equals(deck.getKey())) { ContentLog.LOGGER.error("Dice file {} names the deck '{}', which another pack already named, so it is left out", key, deck.getKey()); }
+            else {
+                LastWins.claim(OWNERS, "Deck", deck.getKey(), key);
+                DECKS.put(deck.getKey(), deck.getValue());
+                if (def.fixed().contains(deck.getKey())) { FIXED.add(deck.getKey()); }
+                else { FIXED.remove(deck.getKey()); }
+                CARD_RUNS.put(deck.getKey(), def.cardRuns().getOrDefault(deck.getKey(), Map.of()));
+                CARD_LOOT.put(deck.getKey(), def.cardLoot().getOrDefault(deck.getKey(), Map.of()));
+            }
+        }
+        for (Map.Entry<String, String> said : def.says().entrySet()) {
+            LastWins.claim(OWNERS, "Say", said.getKey(), key);
+            SAYS.put(said.getKey(), said.getValue());
+        }
     }
-
-    private static boolean taken(String name) { return DICE.containsKey(name) || DECKS.containsKey(name) || "coin".equals(name); }
 
     public static List<String> dieNames() { return new ArrayList<>(DICE.keySet()); }
 
@@ -202,7 +223,7 @@ public final class ContentDice {
             card = ContentDicePile.draw(server, deck, cards.size(), random(server));
         }
         if (card < 0) { return Result.refused("empty", "deck", deck); }
-        return new Result(card + 1).as(deck).say(again ? "reshuffled" : "draw", "deck", deck, "result", cards.get(card), "left", ContentDicePile.left(server, deck, cards.size()));
+        return new Result(card + 1).as(deck).drew(cards.get(card)).say(again ? "reshuffled" : "draw", "deck", deck, "result", cards.get(card), "left", ContentDicePile.left(server, deck, cards.size()));
     }
 
     public static Result shuffle(MinecraftServer server, String deck) {
@@ -304,13 +325,27 @@ public final class ContentDice {
             Objective objective = Scores.objective(board, store);
             if (objective != null) { Scores.set(board, who, objective, result.value); }
         }
-        if (source.getPlayer() != null) { CardEvents.rolled(source.getPlayer(), result.what, result.value); }
+        if (source.getPlayer() != null) { CardEvents.rolled(source.getPlayer(), result.what, result.value, result.drew); }
+        dealt(server, source, result);
+        ScriptEventHandlers.diceRoll(source.getLevel(), source.getPlayer(), BlockPos.containing(source.getPosition()), result.what, result.value);
         if (SILENT.equals(audience.mode)) { return; }
         for (ServerPlayer hearer : hearers(server, source, audience)) {
             for (Line line : result.lines) { Says.line(hearer, ChatFormatting.YELLOW, said(hearer, line, who)); }
         }
         if (source.getPlayer() != null) { return; }
         for (Line line : result.lines) { source.sendSystemMessage(Component.literal(said(null, line, who)).withStyle(ChatFormatting.YELLOW)); }
+    }
+
+    private static void dealt(MinecraftServer server, CommandSourceStack source, Result result) {
+        if (result.drew.isEmpty()) { return; }
+        String function = CARD_RUNS.getOrDefault(result.what, Map.of()).get(result.drew);
+        String table = CARD_LOOT.getOrDefault(result.what, Map.of()).get(result.drew);
+        String asking = "Deck " + result.what + " card " + result.drew;
+        ServerPlayer player = source.getPlayer();
+        if (table != null && player != null) { Rewards.loot(player.serverLevel(), player, table, asking); }
+        if (function == null) { return; }
+        if (player != null) { Functions.runAs(player, function, asking); }
+        else { Functions.run(server, function, asking); }
     }
 
     public static void byItem(ServerPlayer player, String rolls, String store) {
@@ -387,8 +422,14 @@ public final class ContentDice {
         private int value;
         private boolean refused;
         private String what = "";
+        private String drew = "";
 
         Result(int value) { this.value = value; }
+
+        Result drew(String card) {
+            this.drew = card;
+            return this;
+        }
 
         Result as(String what) {
             this.what = what;

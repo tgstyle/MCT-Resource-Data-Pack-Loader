@@ -1,44 +1,73 @@
 package mctmods.resourcedatapackloader.common.entities.behavior;
 
+import mctmods.resourcedatapackloader.common.entities.ContentEntities;
 import mctmods.resourcedatapackloader.core.config.Settings;
 import mctmods.resourcedatapackloader.core.util.ContentLog;
+import mctmods.resourcedatapackloader.core.util.IdNames;
+import mctmods.resourcedatapackloader.core.util.concurrent.Registered;
 import mctmods.resourcedatapackloader.core.util.json.Json;
 
+import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
+import com.google.gson.JsonPrimitive;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 import javax.annotation.Nullable;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.MinecraftServer;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.ai.attributes.Attribute;
 import net.minecraft.world.entity.ai.attributes.AttributeInstance;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
+import net.minecraft.world.entity.ai.attributes.DefaultAttributes;
+import net.minecraft.world.entity.monster.AbstractSkeleton;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.scores.Team;
 import net.minecraftforge.registries.ForgeRegistries;
+import net.minecraftforge.server.ServerLifecycleHooks;
 
 public final class MobStats {
     public static final String MONSTER = "#monster";
-    private static final List<String> KINDS = List.of("#monster", "#creature", "#ambient", "#water_creature");
+    private static final String TEAM = "team:";
+    private static final String TAG = "tag:";
+    private static final String SKELETON = "#skeleton";
+    private static final List<String> KINDS = List.of("#monster", "#creature", "#ambient", "#water_creature", SKELETON);
 
     public static boolean unknownKind(String entry) {
         return entry.startsWith("#") && entry.indexOf(':') < 0 && !KINDS.contains(entry);
     }
 
+    public static boolean knownKind(String id) { return KINDS.contains(id); }
+
+    public static boolean selector(String id) { return id.startsWith(TEAM) || id.startsWith(TAG); }
+
     private MobStats() {}
 
     public static float health(LivingEntity living) { return living.getHealth() / living.getMaxHealth(); }
 
-    @Nullable public static List<String> entities(String owner, String label, JsonElement element) { return entities(owner, label, element, false); }
+    @Nullable public static List<String> list(String owner, String label, JsonElement value) {
+        if (!value.isJsonPrimitive()) { return entities(owner, label, value); }
+        if (value.getAsString().trim().isEmpty()) { return new ArrayList<>(); }
+        JsonArray single = new JsonArray();
+        single.add(value);
+        return entities(owner, label, single);
+    }
 
-    @Nullable public static List<String> entitiesOrTags(String owner, String label, JsonElement element) { return entities(owner, label, element, true); }
+    public static String one(String owner, String label, String text) {
+        if (text.isEmpty()) { return ""; }
+        List<String> found = list(owner, label, new JsonPrimitive(text));
+        return found == null || found.isEmpty() ? "" : found.get(0);
+    }
 
-    @Nullable private static List<String> entities(String owner, String label, JsonElement element, boolean tags) {
+    @Nullable public static List<String> entities(String owner, String label, JsonElement element) {
         if (!element.isJsonArray()) {
-            ContentLog.LOGGER.error("{} gives {} that is not a list of entity ids and kinds, ignoring it", owner, label);
+            ContentLog.LOGGER.error("{} gives {} that is not a list of entity ids, kinds, teams and tags, ignoring it", owner, label);
             return null;
         }
         List<String> listed = new ArrayList<>();
@@ -48,8 +77,13 @@ public final class MobStats {
                 continue;
             }
             String id = Settings.lower(item.getAsString());
-            if (id.startsWith("#")) {
-                if (KINDS.contains(id) || tags && ResourceLocation.tryParse(id.substring(1)) != null) { listed.add(id); }
+            if (selector(id)) {
+                String name = item.getAsString().trim().substring(id.indexOf(':') + 1);
+                if (name.isEmpty()) { ContentLog.LOGGER.error("{} gives {} the entry '{}' with no name after the colon, ignoring it", owner, label, id); }
+                else { listed.add(id.substring(0, id.indexOf(':') + 1) + name); }
+            }
+            else if (id.startsWith("#")) {
+                if (KINDS.contains(id) || ResourceLocation.tryParse(id.substring(1)) != null) { listed.add(id); }
                 else { ContentLog.LOGGER.error("{} gives {} '{}', which is not a kind, ignoring it", owner, label, id); }
             }
             else { listed.add(id.indexOf(':') < 0 ? "minecraft:" + id : id); }
@@ -57,11 +91,41 @@ public final class MobStats {
         return listed;
     }
 
-    public static boolean targets(List<String> entities, Entity mob) {
+    public static boolean targets(List<String> entities, Entity mob) { return targets(entities, mob, false); }
+
+    public static boolean targets(List<String> entities, Entity mob, boolean variants) {
         if (entities.isEmpty()) { return false; }
-        String id = String.valueOf(ForgeRegistries.ENTITY_TYPES.getKey(mob.getType()));
         String kind = "#" + mob.getType().getCategory().getName();
-        return entities.contains(id) || entities.contains(kind) || tagged(entities, mob);
+        if (entities.contains(kind) || entities.contains(SKELETON) && mob instanceof AbstractSkeleton || tagged(entities, mob)) { return true; }
+        for (String entry : entities) {
+            if (matches(entry, mob, variants)) { return true; }
+        }
+        return false;
+    }
+
+    private static boolean matches(String entry, Entity mob, boolean variants) {
+        if (entry.startsWith(TEAM)) {
+            Team team = mob.getTeam();
+            return team != null && team.getName().equals(entry.substring(TEAM.length()));
+        }
+        if (entry.startsWith(TAG)) { return mob.getTags().contains(entry.substring(TAG.length())); }
+        if (entry.startsWith("#")) { return false; }
+        for (EntityType<?> type = mob.getType(); type != null; type = variants ? ContentEntities.base(type) : null) {
+            if (entry.equals(String.valueOf(ForgeRegistries.ENTITY_TYPES.getKey(type)))) { return true; }
+        }
+        return false;
+    }
+
+    @Nullable public static Class<? extends LivingEntity> livingClass(String name) {
+        ResourceLocation location = ResourceLocation.tryParse(name);
+        if (location == null) { return null; }
+        if (IdNames.NAMESPACE.equals(location.getNamespace()) && "player".equals(location.getPath())) { return Player.class; }
+        EntityType<?> type = Registered.find(ForgeRegistries.ENTITY_TYPES, location);
+        if (type == null) { return null; }
+        MinecraftServer server = ServerLifecycleHooks.getCurrentServer();
+        if (server != null) { return ContentTasks.held(type, server.overworld()); }
+        @SuppressWarnings("unchecked") EntityType<? extends LivingEntity> living = (EntityType<? extends LivingEntity>) type;
+        return DefaultAttributes.hasSupplier(living) ? LivingEntity.class : null;
     }
 
     private static boolean tagged(List<String> entities, Entity mob) {

@@ -26,6 +26,7 @@ import net.minecraft.server.level.ServerPlayer;
 
 final class DataCommand {
     private static final String WORLD = "world";
+    private static final String TEAM = "team";
     private static final String ASKING = "The command /rdplserver";
     private static final List<String> ACTIONS = Arrays.asList("set", "add", "remove", "get");
     private static final List<String> TYPES = Arrays.asList("text", "number", "bool");
@@ -33,15 +34,38 @@ final class DataCommand {
     private DataCommand() {}
 
     static LiteralArgumentBuilder<CommandSourceStack> data(String root) {
-        LiteralArgumentBuilder<CommandSourceStack> data = Commands.literal("data").requires(source -> source.hasPermission(CommandShared.MODERATOR));
+        LiteralArgumentBuilder<CommandSourceStack> data = CommandLevels.gate("data", Commands.literal("data"));
         for (String action : ACTIONS) {
             data.then(Commands.literal(action).then(Commands.argument("args", StringArgumentType.greedyString()).suggests(rest(action))
                     .executes(context -> run(context, root, action))));
         }
+        data.then(Commands.literal(TEAM).then(Commands.argument("args", StringArgumentType.greedyString()).suggests(teamRest()).executes(context -> team(context, root))));
         return data.then(Commands.literal("list").executes(context -> list(context, root, ""))
                 .then(Commands.argument("args", StringArgumentType.greedyString()).suggests(rest("list"))
                         .executes(context -> list(context, root, StringArgumentType.getString(context, "args")))));
     }
+
+    private static SuggestionProvider<CommandSourceStack> teamRest() {
+        return (context, builder) -> {
+            String remaining = builder.getRemaining();
+            SuggestionsBuilder word = builder.createOffset(builder.getStart() + remaining.lastIndexOf(' ') + 1);
+            String[] before = remaining.split(" ", -1);
+            int at = before.length - 1;
+            if (at == 0) { return SharedSuggestionProvider.suggest(context.getSource().getServer().getScoreboard().getTeamNames(), word); }
+            if (at == 1) { return SharedSuggestionProvider.suggest(Arrays.asList("set", "add", "remove", "get", "list"), word); }
+            if (at == 2 && !"list".equals(before[1])) { return SharedSuggestionProvider.suggest(declaredNames(), word); }
+            if (at == 3 && "set".equals(before[1])) { return SharedSuggestionProvider.suggest(valueWords(before[2]), word); }
+            return word.buildFuture();
+        };
+    }
+
+    private static List<String> declaredNames() {
+        List<String> names = new ArrayList<>();
+        for (SyncDataRules.Declaration declared : SyncDataRules.all()) { names.add(declared.name); }
+        return names;
+    }
+
+    private static List<String> valueWords(String name) { return SyncDataRules.declared(name) == null ? TYPES : Arrays.asList("true", "false"); }
 
     private static SuggestionProvider<CommandSourceStack> rest(String action) {
         return (context, builder) -> {
@@ -54,34 +78,53 @@ final class DataCommand {
                 targets.add(WORLD);
                 return SharedSuggestionProvider.suggest(targets, word);
             }
-            if (at == 1 && !"list".equals(action)) {
-                List<String> names = new ArrayList<>();
-                for (SyncDataRules.Declaration declared : SyncDataRules.all()) { names.add(declared.name); }
-                return SharedSuggestionProvider.suggest(names, word);
-            }
-            if (at == 2 && "set".equals(action)) {
-                return SharedSuggestionProvider.suggest(SyncDataRules.declared(before[1]) == null ? TYPES : Arrays.asList("true", "false"), word);
-            }
+            if (at == 1 && !"list".equals(action)) { return SharedSuggestionProvider.suggest(declaredNames(), word); }
+            if (at == 2 && "set".equals(action)) { return SharedSuggestionProvider.suggest(valueWords(before[1]), word); }
             return word.buildFuture();
         };
     }
 
-    @Nullable private static ServerPlayer target(CommandSourceStack source, String token) throws CommandSyntaxException {
-        if (WORLD.equals(token)) { return null; }
-        return new EntitySelectorParser(new StringReader(token)).parse().findSinglePlayer(source);
+    private record Target(@Nullable ServerPlayer player, @Nullable String team) {
+        String label() { return team != null ? TEAM + " " + team : player == null ? WORLD : player.getGameProfile().getName(); }
     }
 
-    private static String label(@Nullable ServerPlayer target) { return target == null ? WORLD : target.getGameProfile().getName(); }
+    private static Target target(CommandSourceStack source, String token) throws CommandSyntaxException {
+        if (WORLD.equals(token)) { return new Target(null, null); }
+        return new Target(new EntitySelectorParser(new StringReader(token)).parse().findSinglePlayer(source), null);
+    }
 
     private static CommandSyntaxException usage() { return CommandSyntaxException.BUILT_IN_EXCEPTIONS.dispatcherUnknownArgument().create(); }
+
+    private static int team(CommandContext<CommandSourceStack> context, String root) throws CommandSyntaxException {
+        CommandSourceStack source = context.getSource();
+        String raw = StringArgumentType.getString(context, "args");
+        String[] given = raw.split(" ");
+        if (given.length < 2 || !ACTIONS.contains(given[1]) && !"list".equals(given[1])) { throw usage(); }
+        String action = given[1];
+        Target target = new Target(null, given[0]);
+        CommandShared.ran(source, root, "data team " + raw);
+        if ("list".equals(action)) {
+            if (given.length > 2) { throw usage(); }
+            return list(source, target);
+        }
+        String[] words = new String[given.length - 1];
+        words[0] = given[0];
+        System.arraycopy(given, 2, words, 1, given.length - 2);
+        return act(source, action, target, words);
+    }
 
     private static int run(CommandContext<CommandSourceStack> context, String root, String action) throws CommandSyntaxException {
         CommandSourceStack source = context.getSource();
         String raw = StringArgumentType.getString(context, "args");
         String[] words = raw.split(" ");
         if (words.length < 2) { throw usage(); }
-        ServerPlayer target = target(source, words[0]);
+        Target target = target(source, words[0]);
         CommandShared.ran(source, root, "data " + action + " " + raw);
+        return act(source, action, target, words);
+    }
+
+    private static int act(CommandSourceStack source, String action, Target target, String[] words) throws CommandSyntaxException {
+        if (words.length < 2) { throw usage(); }
         String name = words[1];
         if ("get".equals(action) && words.length == 2) { return get(source, target, name); }
         if ("remove".equals(action) && words.length == 2) { return remove(source, target, name); }
@@ -107,39 +150,42 @@ final class DataCommand {
         throw CommandSyntaxException.BUILT_IN_EXCEPTIONS.readerInvalidBool().create(text);
     }
 
-    @Nullable private static SyncValue own(CommandSourceStack source, @Nullable ServerPlayer target, String name) {
+    @Nullable private static SyncValue own(CommandSourceStack source, Target target, String name) {
         SyncData data = SyncData.peek(source.getLevel());
         if (data == null) { return null; }
         return values(data, target).get(name);
     }
 
-    private static Map<String, SyncValue> values(SyncData data, @Nullable ServerPlayer target) { return target == null ? data.worldValues() : data.playerValues(target.getUUID()); }
+    private static Map<String, SyncValue> values(SyncData data, Target target) {
+        if (target.team() != null) { return data.teamValues(target.team()); }
+        return target.player() == null ? data.worldValues() : data.playerValues(target.player().getUUID());
+    }
 
-    private static int get(CommandSourceStack source, @Nullable ServerPlayer target, String name) {
-        SyncValue value = target == null ? own(source, null, name) : SyncData.read(target, name);
-        if (value == null && target == null) { value = SyncDataRules.defaultOf(name); }
-        if (value == null) { CommandShared.send(source, ChatFormatting.YELLOW, CommandShared.tr("rdpl.command.dataunset", name, label(target))); }
-        else { CommandShared.send(source, ChatFormatting.GREEN, CommandShared.tr("rdpl.command.datashown", name, label(target), value.display)); }
+    private static int get(CommandSourceStack source, Target target, String name) {
+        SyncValue value = target.player() != null ? SyncData.read(target.player(), name) : own(source, target, name);
+        if (value == null && target.player() == null) { value = SyncDataRules.defaultOf(name); }
+        if (value == null) { CommandShared.send(source, ChatFormatting.YELLOW, CommandShared.tr("rdpl.command.dataunset", name, target.label())); }
+        else { CommandShared.send(source, ChatFormatting.GREEN, CommandShared.tr("rdpl.command.datashown", name, target.label(), value.display)); }
         return 1;
     }
 
-    private static int remove(CommandSourceStack source, @Nullable ServerPlayer target, String name) {
-        boolean removed = SyncData.remove(source.getLevel(), target, name);
-        CommandShared.send(source, removed ? ChatFormatting.GREEN : ChatFormatting.YELLOW, CommandShared.tr(removed ? "rdpl.command.dataremoved" : "rdpl.command.dataunset", name, label(target)));
+    private static int remove(CommandSourceStack source, Target target, String name) {
+        boolean removed = target.team() != null ? SyncData.removeTeam(source.getLevel(), target.team(), name) : SyncData.remove(source.getLevel(), target.player(), name);
+        CommandShared.send(source, removed ? ChatFormatting.GREEN : ChatFormatting.YELLOW, CommandShared.tr(removed ? "rdpl.command.dataremoved" : "rdpl.command.dataunset", name, target.label()));
         return removed ? 1 : 0;
     }
 
-    private static int add(CommandSourceStack source, @Nullable ServerPlayer target, String name, double amount) {
+    private static int add(CommandSourceStack source, Target target, String name, double amount) {
         SyncValue old = own(source, target, name);
         if (old == null) { old = SyncDataRules.defaultOf(name); }
         if (old != null && old.kind != SyncValue.NUMBER) {
-            CommandShared.send(source, ChatFormatting.RED, CommandShared.tr("rdpl.command.datarefused", name, label(target)));
+            CommandShared.send(source, ChatFormatting.RED, CommandShared.tr("rdpl.command.datarefused", name, target.label()));
             return 0;
         }
         return store(source, target, name, SyncValue.number((old == null ? 0.0D : old.number) + amount));
     }
 
-    private static int set(CommandSourceStack source, @Nullable ServerPlayer target, String name, String[] words) throws CommandSyntaxException {
+    private static int set(CommandSourceStack source, Target target, String name, String[] words) throws CommandSyntaxException {
         SyncDataRules.Declaration declared = SyncDataRules.declared(name);
         boolean typed = TYPES.contains(words[2]) && words.length >= 4 && (declared == null || SyncValue.kindName(declared.kind).equals(words[2]));
         if (declared == null && !typed) { throw usage(); }
@@ -152,10 +198,10 @@ final class DataCommand {
         return store(source, target, name, value);
     }
 
-    private static int store(CommandSourceStack source, @Nullable ServerPlayer target, String name, SyncValue value) {
-        boolean applied = SyncData.set(source.getLevel(), target, name, value.raw(), ASKING);
+    private static int store(CommandSourceStack source, Target target, String name, SyncValue value) {
+        boolean applied = target.team() != null ? SyncData.setTeam(source.getLevel(), target.team(), name, value.raw(), ASKING) : SyncData.set(source.getLevel(), target.player(), name, value.raw(), ASKING);
         CommandShared.send(source, applied ? ChatFormatting.GREEN : ChatFormatting.RED,
-                applied ? CommandShared.tr("rdpl.command.dataset", name, value.display, label(target)) : CommandShared.tr("rdpl.command.datarefused", name, label(target)));
+                applied ? CommandShared.tr("rdpl.command.dataset", name, value.display, target.label()) : CommandShared.tr("rdpl.command.datarefused", name, target.label()));
         return applied ? 1 : 0;
     }
 
@@ -164,16 +210,20 @@ final class DataCommand {
         String[] words = raw.split(" ");
         if (words.length > 1) { throw usage(); }
         String word = raw.isEmpty() ? WORLD : raw;
-        ServerPlayer target = target(source, word);
+        Target target = target(source, word);
         CommandShared.ran(source, root, "data list " + word);
+        return list(source, target);
+    }
+
+    private static int list(CommandSourceStack source, Target target) {
         SyncData data = SyncData.peek(source.getLevel());
         Map<String, SyncValue> values = data == null ? Collections.emptyMap() : values(data, target);
         if (values.isEmpty()) {
-            CommandShared.send(source, ChatFormatting.YELLOW, CommandShared.tr("rdpl.command.datanone", label(target)));
+            CommandShared.send(source, ChatFormatting.YELLOW, CommandShared.tr("rdpl.command.datanone", target.label()));
             return 0;
         }
         for (Map.Entry<String, SyncValue> entry : values.entrySet()) {
-            CommandShared.send(source, ChatFormatting.GREEN, CommandShared.tr("rdpl.command.datashown", entry.getKey(), label(target), entry.getValue().display));
+            CommandShared.send(source, ChatFormatting.GREEN, CommandShared.tr("rdpl.command.datashown", entry.getKey(), target.label(), entry.getValue().display));
         }
         return values.size();
     }

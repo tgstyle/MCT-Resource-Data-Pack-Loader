@@ -2,23 +2,26 @@ package mctmods.resourcedatapackloader.common.pack.loading.parsers;
 
 import mctmods.resourcedatapackloader.common.pack.definitions.effects.PotionEffectDef;
 import mctmods.resourcedatapackloader.common.pack.definitions.weights.WeightDef;
-import mctmods.resourcedatapackloader.core.config.Settings;
+import mctmods.resourcedatapackloader.common.syncdata.DataCheck;
+import mctmods.resourcedatapackloader.common.util.ItemSelection;
+import mctmods.resourcedatapackloader.common.util.entity.Standing;
 import mctmods.resourcedatapackloader.core.util.ContentLog;
 import mctmods.resourcedatapackloader.core.util.json.Json;
 
 import com.google.gson.JsonArray;
+import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
-import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
+import java.util.Map;
 import net.minecraft.resources.ResourceLocation;
 
 public final class ContentParserWeights {
     public static final int UNSET = -1;
     private static final List<String> WEIGHT_KEYS = List.of("requires", "items", "unit", "default", "limit", "bonuses", "tiers", "hardLimit", "hardLimitMode", "stackBudget", "stackBudgetMin", "containerFactor", "countContents", "wornFactor", "creative", "tooltip", "hud");
-    private static final List<String> HUD_KEYS = List.of("show", "inventory", "anchor", "x", "y");
-    private static final List<String> BONUS_KEYS = List.of("add", "advancement", "worn");
+    private static final List<String> HUD_KEYS = List.of("show", "inventory", "anchor", "x", "y", "actionBar");
+    private static final List<String> BONUS_KEYS = List.of("add", "advancement", "worn", "data", "team", "objective", "scoreAtLeast", "dietAtLeast", "dietCount", "tag", "notTeam", "anyTeam", "scoreOf");
     private static final List<String> TIER_KEYS = List.of("above", "effects", "speed", "sprint", "jump", "exhaustion", "color", "message");
 
     private ContentParserWeights() {}
@@ -73,8 +76,17 @@ public final class ContentParserWeights {
             into.hudX = Json.getInt(hud, "x", into.hudX);
             into.hudY = Json.getInt(hud, "y", into.hudY);
             into.hudInventory = Json.getBoolean(hud, "inventory", into.hudInventory);
+            into.hudActionBar = Json.getBoolean(hud, "actionBar", into.hudActionBar);
         }
         return defines;
+    }
+
+    public static boolean clientHud(JsonObject json) {
+        if (!json.has("hud")) { return false; }
+        for (Map.Entry<String, JsonElement> member : Json.getJsonObject(json, "hud", new JsonObject()).entrySet()) {
+            if (!"actionBar".equals(member.getKey())) { return true; }
+        }
+        return false;
     }
 
     private static int positive(int value, String member, Object owner) {
@@ -98,14 +110,24 @@ public final class ContentParserWeights {
                 continue;
             }
             String advancement = Json.getString(bonus, "advancement", "").trim();
-            List<String> worn = new ArrayList<>();
-            for (String name : Json.strings(bonus, "worn")) { worn.add(Settings.lower(name)); }
-            if (advancement.isEmpty() && worn.isEmpty()) {
-                ContentLog.LOGGER.error("A bonus in weight file {} names neither an advancement nor worn items, skipping it", key);
+            List<String> worn = Json.strings(bonus, "worn");
+            Standing standing = Standing.parse(bonus);
+            if (standing.halfScore()) {
+                ContentLog.LOGGER.error("A bonus in weight file {} sets only one of objective and scoreAtLeast, so it leaves the score condition out", key);
+                standing = standing.withoutScore();
+            }
+            List<DataCheck> data = bonus.has("data") ? DataCheck.parse(bonus.get("data"), "Weight file", "data", key) : Collections.emptyList();
+            if (advancement.isEmpty() && worn.isEmpty() && !standing.any() && data.isEmpty()) {
+                ContentLog.LOGGER.error("A bonus in weight file {} names no advancement, worn items, standing or data, skipping it", key);
                 continue;
             }
+            ItemSelection selection = null;
+            if (!worn.isEmpty()) {
+                selection = new ItemSelection("Weight bonus", "matches");
+                selection.readNames(worn, key);
+            }
             int add = (int) Math.round(Json.asDouble(bonus.get("add"), "add", 0.0D) * 1000.0D);
-            into.bonuses.add(new WeightDef.Bonus(add, advancement.isEmpty() ? null : advancement, Collections.unmodifiableList(worn)));
+            into.bonuses.add(new WeightDef.Bonus(add, advancement.isEmpty() ? null : advancement, selection, standing, data));
         }
     }
 

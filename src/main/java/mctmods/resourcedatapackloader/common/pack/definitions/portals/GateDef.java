@@ -11,15 +11,18 @@ import java.util.List;
 import javax.annotation.Nullable;
 import net.minecraft.resources.ResourceLocation;
 
-public record GateDef(ResourceLocation key, @Nullable ResourceLocation dimension, String name, String scope, String teamless, boolean open, String craft, String consume, int consumeCount, String hold, String advancement,
-                      @Nullable ResourceLocation killed, int killedCount, String killedDrops, String killedTally, String killedRank, Standing standing, String teamAndScore, List<String> portalBlocks, String blockedMessage, String unlockedMessage,
-                      boolean safeReturn, List<String> requires, WornCheck worn, GateStay stay, GateLoot loot, List<DataCheck> data) {
+public record GateDef(ResourceLocation key, @Nullable ResourceLocation dimension, String name, String scope, String teamless, boolean open, String craft, String pickup, String use, String smelt, String consume, int consumeCount, String hold, boolean holdInContents, String advancement,
+                      String killed, int killedCount, String killedDrops, String killedTally, String killedRank, Standing standing, String teamAndScore, List<String> portalBlocks, String blockedMessage, String unlockedMessage,
+                      boolean safeReturn, List<String> requires, WornCheck worn, GateStay stay, GateLoot loot, List<DataCheck> data,
+                      List<String> environments, List<String> seasons, String seasonsIn) {
     public static final String GLOBAL = "global";
     public static final String PLAYER = "player";
     public static final String TEAM = "team";
     public static final String ALONE = "alone";
     public static final String WITH = "with";
     public static final String REFUSE = "refuse";
+    public static final String INVENTORY = "inventory";
+    public static final String CONTENTS = "contents";
     public static final List<String> SCOPES = List.of(PLAYER, GLOBAL, TEAM);
 
     public static boolean dimensionMissing(@Nullable ResourceLocation dimension, ResourceLocation key, String option, String consequence) {
