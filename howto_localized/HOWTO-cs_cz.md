@@ -7014,27 +7014,49 @@ Hráč stojící tam, kde je světlo na úrovni `brightness` nebo nižší, dost
 
 *dimenze*
 
-Seznam `skyEvents` dává padající hvězdy a meteority. Položka meteoritu bere vedle zbytku položky tři klíče níže: `graceDays` mu nedovolí spadnout brzy v novém světě, `keepOff` drží pozdější meteority mimo místo, kam dopadl, a `summons` s sebou přivolá moby.
-
 ```json
 {
   "skyEvents": [
-    {
-      "type": "meteor",
-      "chance": 0.01,
-      "graceDays": 3,
-      "keepOff": { "chunks": 2, "ticks": 600 },
-      "summons": [ { "entity": "minecraft:zombie", "min": 1, "max": 3 } ]
-    }
+    { "type": "star", "chance": 0.3, "per": "player_minute", "night": true, "item": "mypack:fallen_star",
+      "height": [32, 64], "sound": "mypack:star_fall", "trail": "firework" },
+    { "type": "meteor", "chance": { "day": 0.004, "night": 0.007 }, "graceDays": 10, "radius": 1000,
+      "keepOff": { "chunks": 14, "ticks": 12000 }, "block": "minecraft:magma_block", "trail": "flame",
+      "structures": [ { "template": "mypack:meteor_small", "weight": 3 }, { "template": "mypack:meteor_big", "weight": 1 } ],
+      "explosion": 4.0, "summons": [ { "entity": "minecraft:zombie", "min": 1, "max": 3 } ],
+      "message": "A meteor has struck the ground!", "sound": "mypack:meteor_impact", "locateAs": "meteor" }
   ]
 }
 ```
 
-| Klíč        | Povinné      | Hodnota                                  | Default | Co dělá                                                                                                                                                                                   |
-| ----------- | ------------ | ---------------------------------------- | ------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `graceDays` | jen meteorit | celé číslo, 0 a více                     | `0`     | Celé dny, než meteorit vůbec může spadnout                                                                                                                                                |
-| `keepOff`   | jen meteorit | objekt s `chunks` a `ticks`              | none    | Po dopadu zůstanou pozdější meteority mimo chunky v okruhu `chunks` od místa po dobu `ticks` ticků. Každý klíč má výchozí `0` a oba musí být vyšší než `0`, aby něco dělaly               |
-| `summons`   | jen meteorit | seznam objektů s `entity`, `min` a `max` | none    | Moby, které spadnou s meteoritem. `min` má výchozí `1` a `max` výchozí `min`, nejvýš 64 každé. Položka bez entity, nebo s názvem, který žádnou entitou není, se zapíše do logu a přeskočí |
+Každou minutu má každý hráč šanci `chance`, že uvidí padat hvězdu: předmět druhu `item` se objeví 16 až 48 bloků daleko, `height` bloků nad ním, a dopadne na zem se stopou částic, kde si ho může vzít kdokoli. Hvězdy jsou obyčejné upuštěné předměty a stopa jsou obyčejné částice, takže je vidí i hráči bez módu. Losování probíhá pro každého hráče v dimenzi, a jen dokud dimenze (nebo její [prostředí](#prostředí)) událost uvádí. Padající hvězda je normální předmět, takže se uloží se světem jako každý jiný předmět; po restartu leží stále tam, kde dopadla, ale stopu už nemá.
+
+Meteor je padající blok, který se řítí dolů a udeří: vybuchne, zanechá strukturu a může s sebou přivést tvory. Dopadne do `radius` bloků od hráče, pro kterého se losovalo. Pokud je to místo mimo načtenou zemi, meteor čeká a udeří poprvé, kdy se místo načte, takže meteory dopadají i tam, kde nikdo není; `locateAs` zpřístupní každý meteor pro `/rdplserver locate <name>`, včetně čekajících. `keepOff` brání tomu, aby další meteor dopadl blízko nedávného. Během prvních `graceDays` dnů světa žádné meteory nepadají. Meteor ve vzduchu, když se server zastaví nebo když se jeho oblast vyloží, se uloží se světem a po opětovném načtení oblasti pokračuje v pádu se svou stopou; co udělá při nárazu, se určí už při losování. Meteory jsou obyčejné padající bloky, částice, výbuchy a chatový text, takže je vidí i hráči bez módu, pokud je `block` vanilla blok.
+
+| Klíč                                | Povinné | Hodnota                                                                            | Default                 | Co dělá                                                                                                              |
+| ----------------------------------- | ------- | ---------------------------------------------------------------------------------- | ----------------------- | -------------------------------------------------------------------------------------------------------------------- |
+| `skyEvents[].type`                  | ano     | `star`, `meteor`                                                                   | žádný                   | Druh události. Položky jiného typu se ignorují                                                                       |
+| `skyEvents[].item`                  | ano     | id předmětu                                                                        | žádný                   | Padající předmět. Pouze pro hvězdy                                                                                   |
+| `skyEvents[].chance`                | ne      | desetinné číslo, 0 až 1, nebo { "day": desetinné číslo, "night": desetinné číslo } | `0.3`                   | Šance pro každého hráče pokaždé. `1` znamená vždy. Objektový tvar dává šanci za denního světla a zvlášť šanci v noci |
+| `skyEvents[].per`                   | ne      | `player_minute`                                                                    | `player_minute`         | Jak často se šance losuje: jednou za minutu pro každého hráče                                                        |
+| `skyEvents[].night`                 | ne      | logická hodnota                                                                    | `false`                 | `true` nechá událost nastat jen v noci (denní šance 0)                                                               |
+| `skyEvents[].height`                | ne      | `[min, max]`, 1 až 256                                                             | `[32, 64]`              | Bloky nad hráčem, kde se objeví hvězda, nebo nad zemí, kde se objeví meteor                                          |
+| `skyEvents[].sound`                 | ne      | id zvuku                                                                           | žádný                   | Zvuk přehrávaný poblíž hráče, když padá hvězda, nebo tam, kde meteor udeří                                           |
+| `skyEvents[].trail`                 | ne      | název částice                                                                      | žádný                   | Částice zanechaná podél pádu, například `firework`                                                                   |
+| `skyEvents[].graceDays`             | ne      | celé číslo, 0 nebo více                                                            | `0`                     | Pouze meteory. Dny na začátku světa, kdy žádný meteor nepadá                                                         |
+| `skyEvents[].radius`                | ne      | celé číslo, 0 až 100000                                                            | `128`                   | Pouze meteory. Bloky od hráče, kam může meteor dopadnout                                                             |
+| `skyEvents[].block`                 | ne      | id bloku                                                                           | `minecraft:magma_block` | Pouze meteory. Blok, který padá                                                                                      |
+| `skyEvents[].keepOff.chunks`        | ne      | celé číslo                                                                         | `0`                     | Pouze meteory. Žádný jiný meteor nedopadne v tomto počtu chunků od tohoto. `0` znamená vypnuto                       |
+| `skyEvents[].keepOff.ticks`         | ne      | celé číslo                                                                         | `0`                     | Pouze meteory. Jak dlouho platí `keepOff.chunks`, v ticích                                                           |
+| `skyEvents[].structures`            | ne      | pole objektů                                                                       | žádný                   | Pouze meteory. Struktury zanechané při nárazu, jedna vybraná podle váhy, vycentrovaná na místo nárazu                |
+| `skyEvents[].structures[].template` | ano     | id šablony struktury                                                               | žádný                   | Struktura                                                                                                            |
+| `skyEvents[].structures[].weight`   | ne      | celé číslo, 1 nebo více                                                            | `1`                     | Jak je pravděpodobné, že bude vybrána                                                                                |
+| `skyEvents[].explosion`             | ne      | desetinné číslo, 0 až 16                                                           | `0`                     | Pouze meteory. Síla výbuchu při nárazu (TNT je 4). `0` znamená žádný                                                 |
+| `skyEvents[].summons`               | ne      | pole objektů                                                                       | žádný                   | Pouze meteory. Tvorové, kteří se při nárazu objeví                                                                   |
+| `skyEvents[].summons[].entity`      | ano     | id entity                                                                          | žádný                   | Tvor                                                                                                                 |
+| `skyEvents[].summons[].min`         | ne      | celé číslo, 0 až 64                                                                | `1`                     | Nejmenší počet, který se objeví                                                                                      |
+| `skyEvents[].summons[].max`         | ne      | celé číslo, 0 až 64                                                                | `min`                   | Největší počet, který se objeví                                                                                      |
+| `skyEvents[].message`               | ne      | text                                                                               | žádný                   | Pouze meteory. Řádek v chatu odeslaný každému hráči v dimenzi při nárazu                                             |
+| `skyEvents[].locateAs`              | ne      | název                                                                              | žádný                   | Pouze meteory. Název, pod kterým `/rdplserver locate` najde meteor                                                   |
 
 ### Blok `time`
 

@@ -7013,27 +7013,49 @@ Dynamic Trees 的树苗始终交给 Dynamic Trees 处理。命中其中一个的
 
 *维度*
 
-`skyEvents` 列表用于给出天上的落星和陨石。陨石条目在其余键旁边还可以写以下三个键：`graceDays` 使其不会在新世界中过早落下，`keepOff` 使之后的陨石避开它击中的位置，`summons` 使其带着生物一同落下。
-
 ```json
 {
   "skyEvents": [
-    {
-      "type": "meteor",
-      "chance": 0.01,
-      "graceDays": 3,
-      "keepOff": { "chunks": 2, "ticks": 600 },
-      "summons": [ { "entity": "minecraft:zombie", "min": 1, "max": 3 } ]
-    }
+    { "type": "star", "chance": 0.3, "per": "player_minute", "night": true, "item": "mypack:fallen_star",
+      "height": [32, 64], "sound": "mypack:star_fall", "trail": "firework" },
+    { "type": "meteor", "chance": { "day": 0.004, "night": 0.007 }, "graceDays": 10, "radius": 1000,
+      "keepOff": { "chunks": 14, "ticks": 12000 }, "block": "minecraft:magma_block", "trail": "flame",
+      "structures": [ { "template": "mypack:meteor_small", "weight": 3 }, { "template": "mypack:meteor_big", "weight": 1 } ],
+      "explosion": 4.0, "summons": [ { "entity": "minecraft:zombie", "min": 1, "max": 3 } ],
+      "message": "A meteor has struck the ground!", "sound": "mypack:meteor_impact", "locateAs": "meteor" }
   ]
 }
 ```
 
-| 键          | 必需   | 值                                     | 默认值 | 作用                                                                                                                           |
-| ----------- | ------ | -------------------------------------- | ------ | ------------------------------------------------------------------------------------------------------------------------------ |
-| `graceDays` | 仅陨石 | 整数，0 或以上                         | `0`    | 陨石落下前需要经过的整天数                                                                                                     |
-| `keepOff`   | 仅陨石 | 含 `chunks` 和 `ticks` 的对象          | 无     | 陨石击中后，之后的陨石在 `ticks` 刻内不会落在距该处 `chunks` 区块以内的范围。每个键默认为 `0`，两者都须大于 `0` 才会生效       |
-| `summons`   | 仅陨石 | 含 `entity`、`min` 和 `max` 的对象列表 | 无     | 随陨石一同落下的生物。`min` 默认为 `1`，`max` 默认与 `min` 相同，各最多 64。没有 entity 或名称不是实体的条目会被记入日志并跳过 |
+每分钟，每位玩家都有 `chance` 的几率看到一颗星星坠落：类型为 `item` 的物品会在 16 到 48 个方块外出现，位于他们上方 `height` 个方块处，然后带着粒子尾迹落到地面，任何人都可以捡起。星星是普通的掉落物，尾迹是普通的粒子，因此没有该模组的玩家也能看到它们。每位玩家在维度中都会进行一次判定，且仅当该维度（或其[环境](#环境)）列出此事件时才会进行。坠落的星星是普通物品，因此会像其他掉落物一样随世界保存；重启后它仍停留在坠落的位置，但不再显示尾迹。
+
+陨石是一个呼啸下落并撞击地面的方块：它会爆炸，留下一个结构，还可能带来生物。它会落在进行判定的那位玩家 `radius` 个方块之内。如果该位置不在已加载的区域内，陨石会等待，并在该位置首次加载时撞击，因此陨石也会落在无人之处；`locateAs` 让每颗陨石都能用 `/rdplserver locate <name>` 找到，包括等待中的陨石。`keepOff` 阻止第二颗陨石落在最近一颗的附近。世界的前 `graceDays` 天不会有陨石坠落。服务器停止或其所在区域卸载时仍在空中的陨石会随世界保存，并在该区域再次加载时带着尾迹继续坠落；撞击时的行为在判定时就已决定。陨石是普通的坠落方块、粒子、爆炸和聊天文本，因此只要 `block` 是原版方块，没有该模组的玩家也能看到它们。
+
+| 键                                  | 必需 | 值                                                  | 默认值                  | 作用                                                                       |
+| ----------------------------------- | ---- | --------------------------------------------------- | ----------------------- | -------------------------------------------------------------------------- |
+| `skyEvents[].type`                  | 是   | `star`、`meteor`                                    | 无                      | 事件的类型。其他类型的条目会被忽略                                         |
+| `skyEvents[].item`                  | 是   | 物品 id                                             | 无                      | 坠落的物品。仅用于星星                                                     |
+| `skyEvents[].chance`                | 否   | 浮点数，0 到 1，或 { "day": float, "night": float } | `0.3`                   | 每次每位玩家的几率。`1` 表示每次都会发生。对象形式分别给出白天和夜晚的几率 |
+| `skyEvents[].per`                   | 否   | `player_minute`                                     | `player_minute`         | 几率的判定频率：每位玩家每分钟一次                                         |
+| `skyEvents[].night`                 | 否   | 布尔值                                              | `false`                 | `true` 使该事件只在夜间发生（白天的几率为 0）                              |
+| `skyEvents[].height`                | 否   | `[min, max]`，1 到 256                              | `[32, 64]`              | 星星出现时位于玩家上方的方块数，或陨石出现时位于地面上方的方块数           |
+| `skyEvents[].sound`                 | 否   | 声音 id                                             | 无                      | 星星坠落时在玩家附近播放，或陨石撞击时在其落点播放的声音                   |
+| `skyEvents[].trail`                 | 否   | 粒子名称                                            | 无                      | 沿坠落路径留下的粒子，如 `firework`                                        |
+| `skyEvents[].graceDays`             | 否   | 整数，0 或更大                                      | `0`                     | 仅陨石。世界开始时不会有陨石坠落的天数                                     |
+| `skyEvents[].radius`                | 否   | 整数，0 到 100000                                   | `128`                   | 仅陨石。陨石可能落在距玩家多少个方块之内                                   |
+| `skyEvents[].block`                 | 否   | 方块 id                                             | `minecraft:magma_block` | 仅陨石。坠落的方块                                                         |
+| `skyEvents[].keepOff.chunks`        | 否   | 整数                                                | `0`                     | 仅陨石。此后不会有其他陨石落在距此陨石这么多个区块之内。`0` 表示关闭       |
+| `skyEvents[].keepOff.ticks`         | 否   | 整数                                                | `0`                     | 仅陨石。`keepOff.chunks` 生效的时长，以 tick 计                            |
+| `skyEvents[].structures`            | 否   | 对象数组                                            | 无                      | 仅陨石。撞击点留下的结构，按权重选取其中一个，以撞击点为中心               |
+| `skyEvents[].structures[].template` | 是   | 结构模板 id                                         | 无                      | 结构                                                                       |
+| `skyEvents[].structures[].weight`   | 否   | 整数，1 或更大                                      | `1`                     | 被选中的可能性                                                             |
+| `skyEvents[].explosion`             | 否   | 浮点数，0 到 16                                     | `0`                     | 仅陨石。撞击处爆炸的强度（TNT 为 4）。`0` 表示无爆炸                       |
+| `skyEvents[].summons`               | 否   | 对象数组                                            | 无                      | 仅陨石。撞击处出现的生物                                                   |
+| `skyEvents[].summons[].entity`      | 是   | 实体 id                                             | 无                      | 生物                                                                       |
+| `skyEvents[].summons[].min`         | 否   | 整数，0 到 64                                       | `1`                     | 出现的最少数量                                                             |
+| `skyEvents[].summons[].max`         | 否   | 整数，0 到 64                                       | `min`                   | 出现的最多数量                                                             |
+| `skyEvents[].message`               | 否   | 文本                                                | 无                      | 仅陨石。撞击时发送给维度中每位玩家的聊天消息                               |
+| `skyEvents[].locateAs`              | 否   | 名称                                                | 无                      | 仅陨石。`/rdplserver locate` 用来查找陨石的名称                            |
 
 ### `time` 块
 
