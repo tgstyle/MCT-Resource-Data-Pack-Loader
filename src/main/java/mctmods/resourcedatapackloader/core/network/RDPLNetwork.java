@@ -11,6 +11,7 @@ import mctmods.resourcedatapackloader.client.gui.intro.IntroLandMadeHandler;
 import mctmods.resourcedatapackloader.client.gui.intro.IntroPlayHandler;
 import mctmods.resourcedatapackloader.client.renderer.FireworkBurstParticle;
 import mctmods.resourcedatapackloader.client.renderer.sky.ContentSkyGates;
+import mctmods.resourcedatapackloader.client.util.ClientClaims;
 import mctmods.resourcedatapackloader.client.util.ClientDiet;
 import mctmods.resourcedatapackloader.client.util.ClientItemLocks;
 import mctmods.resourcedatapackloader.client.util.ClientRecipeLocks;
@@ -44,6 +45,7 @@ import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.entity.player.EntityPlayerMP;
 import net.minecraft.network.NetHandlerPlayServer;
 import net.minecraft.util.ResourceLocation;
+import net.minecraft.util.math.BlockPos;
 import net.minecraft.world.WorldServer;
 import net.minecraftforge.fml.common.network.NetworkRegistry;
 import net.minecraftforge.fml.common.network.simpleimpl.IMessage;
@@ -98,6 +100,8 @@ public final class RDPLNetwork {
         registerClient(() -> ClientRecipeLocks.Handler.class, RecipeLocksMessage.class);
         registerMessage(PouchRenameMessage.Handler.class, PouchRenameMessage.class);
         registerClient(() -> ShadowHandOverlay.Handler.class, ShadowHandMessage.class);
+        registerMessage(ClaimAskMessage.Handler.class, ClaimAskMessage.class);
+        registerClient(() -> ClientClaims.Handler.class, ClaimMessage.class);
     }
 
     private static <REQ extends IMessage> void registerClient(Supplier<Class<? extends IMessageHandler<REQ, IMessage>>> client, Class<REQ> messageClass) {
@@ -190,4 +194,8 @@ public final class RDPLNetwork {
     public static void sendTalkPick(int index) { toServer(new TalkPickMessage(index)); }
 
     public static void setSpawnHere() { toServer(new SetSpawnMessage()); }
+
+    public static void sendClaim(EntityPlayerMP player, BlockPos pos, String owner) { sendTo(new ClaimMessage(pos, owner), player); }
+
+    public static void askClaim(BlockPos pos) { toServer(new ClaimAskMessage(pos)); }
 }

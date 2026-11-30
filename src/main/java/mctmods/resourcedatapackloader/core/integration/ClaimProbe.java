@@ -22,8 +22,6 @@ public final class ClaimProbe {
 
     public static boolean hardnessActive() { return !ContentHardness.idle(); }
 
-    public static boolean isClaimed(World world, BlockPos pos) { return ClaimGuard.covers(world, pos) != 0; }
-
     public static String ownerLabel(World world, BlockPos pos) {
         int claim = ClaimGuard.covers(world, pos);
         return claim == 0 ? "" : ClaimOwners.labelOf(world.getMinecraftServer(), claim);
