@@ -1,5 +1,6 @@
 package mctmods.resourcedatapackloader.core.integration.jei;
 
+import mctmods.resourcedatapackloader.common.containers.ContainerLinks;
 import mctmods.resourcedatapackloader.common.util.ContentDisabled;
 import mctmods.resourcedatapackloader.core.util.ContentLog;
 import mctmods.resourcedatapackloader.core.util.Summary;
@@ -17,6 +18,7 @@ import mezz.jei.api.ingredients.IIngredientBlacklist;
         IIngredientBlacklist blacklist = registry.getJeiHelpers().getIngredientBlacklist();
         if (ContentDisabled.any()) { ContentDisabled.eachStack(blacklist::addIngredientToBlacklist); }
         if (ContentDisabled.anyHidden()) { ContentDisabled.eachHidden(blacklist::addIngredientToBlacklist); }
+        ContainerLinks.eachUnlisted(blacklist::addIngredientToBlacklist);
     }
 
     @Override public void onRuntimeAvailable(@Nonnull IJeiRuntime jeiRuntime) {

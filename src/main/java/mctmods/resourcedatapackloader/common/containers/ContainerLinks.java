@@ -9,6 +9,7 @@ import java.util.HashMap;
 import java.util.HashSet;
 import java.util.Map;
 import java.util.Set;
+import java.util.function.Consumer;
 import javax.annotation.Nullable;
 import net.minecraft.block.Block;
 import net.minecraft.block.SoundType;
@@ -25,6 +26,7 @@ import net.minecraft.util.SoundCategory;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.world.World;
 import net.minecraftforge.fml.common.registry.ForgeRegistries;
+import net.minecraftforge.oredict.OreDictionary;
 
 public final class ContainerLinks {
     private static final Map<Item, Block> PLACES = new HashMap<>();
@@ -98,6 +100,13 @@ public final class ContainerLinks {
         build();
         Item item = BACK.get(block);
         return new ItemStack(item == null ? Item.getItemFromBlock(block) : item, 1, meta);
+    }
+
+    public static void eachUnlisted(Consumer<ItemStack> sink) {
+        build();
+        for (Block block : BACK.keySet()) {
+            if (((ContentContainerBlock) block).getDef().creativeTab.isEmpty()) { sink.accept(new ItemStack(block, 1, OreDictionary.WILDCARD_VALUE)); }
+        }
     }
 
     @Nullable public static ContainerDef wears(ContentContainerBlock block, int meta) {
