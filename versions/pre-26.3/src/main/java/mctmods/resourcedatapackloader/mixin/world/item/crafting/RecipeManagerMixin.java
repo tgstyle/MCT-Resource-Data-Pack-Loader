@@ -4,6 +4,7 @@ import mctmods.resourcedatapackloader.common.recipes.FurnaceRecipes;
 import mctmods.resourcedatapackloader.common.recipes.IRecipeFilter;
 import mctmods.resourcedatapackloader.common.recipes.RecipeLoading;
 import mctmods.resourcedatapackloader.common.recipes.RecipeRemainders;
+import mctmods.resourcedatapackloader.common.recipes.RecipeSwaps;
 import mctmods.resourcedatapackloader.common.recipes.RecipeTransfer;
 import mctmods.resourcedatapackloader.common.weights.WeightStacks;
 import mctmods.resourcedatapackloader.core.util.LineCompat;
@@ -14,6 +15,7 @@ import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.DynamicOps;
+import com.mojang.serialization.JsonOps;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
@@ -71,7 +73,9 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
         ContextMap context = LineCompat.displayContext(registries);
         List<RecipeHolder<?>> kept = new ArrayList<>();
         Set<Identifier> named = new HashSet<>();
-        for (RecipeHolder<?> holder : recipes.values()) {
+        List<RecipeHolder<?>> candidates = new ArrayList<>(recipes.values());
+        if (!late) { candidates = RecipeSwaps.scripted(candidates, registries.createSerializationContext(JsonOps.INSTANCE), Recipe.CODEC); }
+        for (RecipeHolder<?> holder : candidates) {
             Identifier id = holder.id().identifier();
             ItemStack result = RecipeLoading.result(holder.value(), context, registries);
             if (late ? RecipeLoading.late(id, holder.value(), result) : RecipeLoading.doomed(id, holder.value(), result)) { continue; }

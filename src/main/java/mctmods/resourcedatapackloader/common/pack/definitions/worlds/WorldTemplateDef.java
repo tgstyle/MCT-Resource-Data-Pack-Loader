@@ -6,7 +6,7 @@ import java.util.List;
 import java.util.Map;
 import javax.annotation.Nullable;
 
-public record WorldTemplateDef(Identifier key, String name, @Nullable JsonObject settings, List<String> requires, String fallback, Map<String, String> roles, Map<String, Boolean> structures, List<String> dimensions) {
+public record WorldTemplateDef(Identifier key, String name, @Nullable JsonObject settings, List<String> requires, String fallback, Map<String, String> roles, Map<String, Boolean> structures, List<String> dimensions, Map<Identifier, Map<String, String>> gameRules) {
     public static final String VOID = "void";
 
     public boolean voidOnly() { return (fallback.isEmpty() || VOID.equalsIgnoreCase(fallback)) && roles.isEmpty(); }

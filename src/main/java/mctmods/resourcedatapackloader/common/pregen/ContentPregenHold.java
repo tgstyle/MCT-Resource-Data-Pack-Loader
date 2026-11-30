@@ -3,6 +3,8 @@ package mctmods.resourcedatapackloader.common.pregen;
 import mctmods.resourcedatapackloader.common.cards.CardIds;
 import mctmods.resourcedatapackloader.common.intro.ContentIntroPlay;
 import mctmods.resourcedatapackloader.common.pack.loading.ContentServer;
+import mctmods.resourcedatapackloader.common.scripts.ScriptEventHandlers;
+import mctmods.resourcedatapackloader.common.util.entity.Functions;
 import mctmods.resourcedatapackloader.common.util.messages.Says;
 import mctmods.resourcedatapackloader.common.welcome.ContentWelcome;
 import mctmods.resourcedatapackloader.common.worldgen.surface.ContentTerrain;
@@ -181,6 +183,14 @@ public final class ContentPregenHold {
     private static void flash(ServerPlayer player, Held held) {
         if (held.warning.isEmpty()) { return; }
         Says.title(player, 0, 15, 10, "", held.warning, ChatFormatting.RED);
+    }
+
+    public static void tell(MinecraftServer server, ChatFormatting color, String said, boolean finished) {
+        Says.tellAll(server, CardIds.PREGEN_ENDED, color, said);
+        if (!finished) { return; }
+        String runs = ContentPregenProgress.says("pregenRuns", "");
+        if (!runs.isEmpty()) { Functions.run(server, runs, "The pregeneration"); }
+        ScriptEventHandlers.pregenDone(server);
     }
 
     public static void releaseEveryone(MinecraftServer server, boolean welcomed) {

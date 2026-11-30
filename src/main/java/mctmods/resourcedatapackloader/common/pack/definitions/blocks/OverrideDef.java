@@ -10,8 +10,9 @@ import net.minecraft.world.level.block.Block;
 
 public record OverrideDef(Identifier target, Identifier source, @Nullable Float hardness, @Nullable Float resistance, @Nullable Float slipperiness, @Nullable Integer light, @Nullable Integer lightOpacity, @Nullable String soundType,
                           @Nullable String harvestTool, int harvestToolLevel, @Nullable Integer flammability, int fireSpread, @Nullable Integer maxStackSize, @Nullable Integer maxDamage, @Nullable String containerItem,
-                          @Nullable List<PotionEffectDef> effects, @Nullable FoodDef food, @Nullable ToolDef tool, List<String> requires, int weight) {
-    public boolean touchesBlock() { return hardness != null || resistance != null || slipperiness != null || light != null || lightOpacity != null || soundType != null || harvestTool != null || flammability != null; }
+                          @Nullable List<PotionEffectDef> effects, @Nullable FoodDef food, @Nullable ToolDef tool, List<String> requires, int weight,
+                          @Nullable SpawnShieldDef blocksSpawns, @Nullable WeatherShieldDef blocksWeather) {
+    public boolean touchesBlock() { return hardness != null || resistance != null || slipperiness != null || light != null || lightOpacity != null || soundType != null || harvestTool != null || flammability != null || blocksSpawns != null || blocksWeather != null; }
 
     public boolean touchesItem() { return maxStackSize != null || maxDamage != null || containerItem != null || food != null || tool != null || weight >= 0; }
 

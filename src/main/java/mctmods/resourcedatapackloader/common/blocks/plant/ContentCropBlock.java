@@ -2,11 +2,14 @@ package mctmods.resourcedatapackloader.common.blocks.plant;
 
 import mctmods.resourcedatapackloader.common.blocks.IContentSoil;
 import mctmods.resourcedatapackloader.common.pack.definitions.blocks.BlockDef;
+import mctmods.resourcedatapackloader.common.pack.definitions.blocks.GrowthDef;
 import mctmods.resourcedatapackloader.common.pack.definitions.blocks.TallDef;
 import mctmods.resourcedatapackloader.common.pack.definitions.items.ItemDef;
 import mctmods.resourcedatapackloader.common.pack.loading.ContentRegistry;
 import mctmods.resourcedatapackloader.common.types.ContentItemTypes;
+import mctmods.resourcedatapackloader.common.util.block.EnchantPower;
 import mctmods.resourcedatapackloader.common.util.plant.TallPlants;
+import mctmods.resourcedatapackloader.common.util.world.BlockEffects;
 import mctmods.resourcedatapackloader.core.util.LineCompat;
 
 import java.util.ArrayList;
@@ -67,8 +70,16 @@ public final class ContentCropBlock extends LineCompat.CropBase implements ICont
 
     @Override @Nonnull protected ItemLike getBaseSeedId() { return seed; }
 
+    @Override public float getEnchantPowerBonus(@Nonnull BlockState state, @Nonnull BlockGetter level, @Nonnull BlockPos pos) { return EnchantPower.of(def); }
+
+    @Override public void animateTick(@Nonnull BlockState state, @Nonnull Level level, @Nonnull BlockPos pos, @Nonnull RandomSource random) {
+        super.animateTick(state, level, pos, random);
+        BlockEffects.display(state, level, pos, random);
+    }
+
     @Override protected void randomTick(@Nonnull BlockState state, @Nonnull ServerLevel level, @Nonnull BlockPos pos, @Nonnull RandomSource random) {
-        super.randomTick(state, level, pos, random);
+        int chance = GrowthDef.orBush(def).chance();
+        if (chance <= 1 || random.nextInt(chance) == 0) { super.randomTick(state, level, pos, random); }
         if (def.tall() == null || !level.getBlockState(pos).is(this)) { return; }
         limitAndSync(level, pos, getAge(level.getBlockState(pos)));
     }

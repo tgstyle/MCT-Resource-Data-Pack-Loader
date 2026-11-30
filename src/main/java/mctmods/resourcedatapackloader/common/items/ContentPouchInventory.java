@@ -14,11 +14,13 @@ import net.minecraft.world.item.component.ItemContainerContents;
 
 public final class ContentPouchInventory extends SimpleContainer {
     private final ItemStack pouch;
+    private final ContainerDef def;
     private boolean loading;
 
     public ContentPouchInventory(ItemStack pouch, ContainerDef def) {
         super(def.size());
         this.pouch = pouch;
+        this.def = def;
         NonNullList<ItemStack> items = NonNullList.withSize(def.size(), ItemStack.EMPTY);
         load(pouch, items);
         loading = true;
@@ -28,9 +30,18 @@ public final class ContentPouchInventory extends SimpleContainer {
 
     public static void load(ItemStack stack, NonNullList<ItemStack> items) { stack.getOrDefault(DataComponents.CONTAINER, ItemContainerContents.EMPTY).copyInto(items); }
 
-    public static void store(ItemStack stack, List<ItemStack> items) { stack.set(DataComponents.CONTAINER, ItemContainerContents.fromItems(items)); }
+    public static List<ItemStack> held(ItemStack stack) { return new ArrayList<>(stack.getOrDefault(DataComponents.CONTAINER, ItemContainerContents.EMPTY).nonEmptyItemCopyStream().toList()); }
 
-    @Override public boolean canPlaceItem(int slot, @Nonnull ItemStack stack) { return ContentContainerMenu.storable(stack); }
+    public static void store(ItemStack stack, List<ItemStack> items) {
+        List<ItemStack> all = new ArrayList<>(items);
+        ItemContainerContents saved = stack.getOrDefault(DataComponents.CONTAINER, ItemContainerContents.EMPTY);
+        NonNullList<ItemStack> old = NonNullList.withSize(saved.getSlots(), ItemStack.EMPTY);
+        saved.copyInto(old);
+        for (int index = items.size(); index < old.size(); index++) { all.add(old.get(index)); }
+        stack.set(DataComponents.CONTAINER, ItemContainerContents.fromItems(all));
+    }
+
+    @Override public boolean canPlaceItem(int slot, @Nonnull ItemStack stack) { return ContentContainerMenu.storable(stack, def); }
 
     @Override public void setChanged() {
         super.setChanged();

@@ -20,7 +20,9 @@ import net.minecraft.world.item.trading.MerchantOffer;
 public final class ContentTrade {
     private static final float REPUTATION_DISCOUNT = 0.05F;
 
-    public record Listing(TradeDef def, Item buy, @Nullable Item buySecondary, Item sell) {}
+    public record Listing(TradeDef def, Item buy, @Nullable Item buySecondary, Item sell) {
+        public void gate(String set) { ContentTradeGate.gate(set, def, buy, buySecondary, sell); }
+    }
 
     private ContentTrade() {}
 

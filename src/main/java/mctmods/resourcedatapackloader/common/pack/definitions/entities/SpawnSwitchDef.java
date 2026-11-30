@@ -10,6 +10,7 @@ public final class SpawnSwitchDef {
     public final float[] rates = {-1.0F, -1.0F, -1.0F, -1.0F};
     public final int[] caps = {-1, -1, -1, -1};
     public final Map<Identifier, Float> weights = new LinkedHashMap<>();
+    public float minDistance = -1.0F;
 
     public SpawnSwitchDef(String owner) { this.owner = owner; }
 }

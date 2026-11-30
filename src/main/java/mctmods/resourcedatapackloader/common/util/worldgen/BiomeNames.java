@@ -18,8 +18,10 @@ import net.minecraft.core.Holder;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
+import net.minecraft.server.MinecraftServer;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.level.biome.Biome;
+import net.neoforged.neoforge.server.ServerLifecycleHooks;
 
 public final class BiomeNames {
     private BiomeNames() {}
@@ -31,19 +33,25 @@ public final class BiomeNames {
 
     public static boolean matches(List<String> wanted, Holder<Biome> biome) {
         if (wanted.isEmpty()) { return true; }
-        Identifier name = biome.unwrapKey().map(ResourceKey::identifier).orElse(null);
         for (String one : wanted) {
-            if (one.startsWith("#")) {
-                TagKey<Biome> tag = tag(one.substring(1));
-                if (tag != null && biome.is(tag)) { return true; }
-            }
-            else if (names(one, name)) { return true; }
+            if (hit(one, biome)) { return true; }
         }
         return false;
     }
 
-    private static boolean names(String one, @Nullable Identifier name) {
-        return name != null && (one.equals(name.toString()) || one.equals(name.getPath()));
+    public static boolean known(String name) {
+        MinecraftServer server = ServerLifecycleHooks.getCurrentServer();
+        return server == null || server.registryAccess().lookupOrThrow(Registries.BIOME).listElements().anyMatch(held -> hit(name, held));
+    }
+
+    private static boolean hit(String one, Holder<Biome> biome) {
+        String trimmed = one.trim();
+        if (trimmed.startsWith("#")) {
+            TagKey<Biome> tag = tag(trimmed.substring(1));
+            return tag != null && biome.is(tag);
+        }
+        Identifier name = biome.unwrapKey().map(ResourceKey::identifier).orElse(null);
+        return name != null && (trimmed.equalsIgnoreCase(shownName(name)) || trimmed.equalsIgnoreCase(name.toString()) || trimmed.equalsIgnoreCase(name.getPath()));
     }
 
     public static String title(Holder<Biome> biome) {

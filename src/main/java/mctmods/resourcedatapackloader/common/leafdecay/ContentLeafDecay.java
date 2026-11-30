@@ -1,6 +1,7 @@
 package mctmods.resourcedatapackloader.common.leafdecay;
 
 import mctmods.resourcedatapackloader.common.blocks.BlockGroup;
+import mctmods.resourcedatapackloader.common.cards.CardPlace;
 import mctmods.resourcedatapackloader.common.pack.definitions.blocks.BlockMatchDef;
 import mctmods.resourcedatapackloader.common.pack.loading.ContentRegistry;
 import mctmods.resourcedatapackloader.common.pack.loading.PackManager;
@@ -41,11 +42,15 @@ public final class ContentLeafDecay {
         return found[0];
     }
 
-    public static boolean load() {
-        if (!GENERATION.stale()) { return !RULES.isEmpty(); }
+    public static void refresh() {
+        if (!GENERATION.stale()) { return; }
         RULES.clear();
         Json.eachObject(PackManager.LEAF_DECAY, "leaf decay rule", ContentLeafDecay::read);
         if (!RULES.isEmpty()) { Summary.info("content.leafdecay", "Loaded " + RULES.size() + " leaf decay rule(s)"); }
+    }
+
+    static boolean active() {
+        refresh();
         return !RULES.isEmpty();
     }
 
@@ -87,7 +92,7 @@ public final class ContentLeafDecay {
             ContentLog.LOGGER.error("Leaf decay {} gives maxTicks {} below minTicks {}, ignoring it", key, max, min);
             return;
         }
-        RULES.add(new LeafDecayRule(blocks, tags, all, group(key, except, EXCEPT + "." + BLOCKS), tags(key, except, EXCEPT + "." + TAG), Json.names(json, "dimensions"), min, max));
+        RULES.add(new LeafDecayRule(blocks, tags, all, group(key, except, EXCEPT + "." + BLOCKS), tags(key, except, EXCEPT + "." + TAG), CardPlace.dimensionIds(Json.names(json, "dimensions")), min, max));
     }
 
     @Nullable static LeafDecayRule ruleFor(BlockState state, Level level) {
@@ -97,5 +102,5 @@ public final class ContentLeafDecay {
         return null;
     }
 
-    public static boolean covered(BlockState state, Level level) { return LeafDecays.qualifies(state) && load() && ruleFor(state, level) != null; }
+    public static boolean covered(BlockState state, Level level) { return LeafDecays.qualifies(state) && active() && ruleFor(state, level) != null; }
 }

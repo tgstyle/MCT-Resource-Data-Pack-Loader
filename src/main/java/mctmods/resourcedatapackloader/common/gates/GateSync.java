@@ -20,6 +20,8 @@ public final class GateSync {
 
     public static void watch(String gate) { WATCHED.add(gate); }
 
+    static void unwatchAll() { WATCHED.clear(); }
+
     private static Set<String> open(ServerPlayer player) {
         Set<String> open = new HashSet<>();
         for (String name : WATCHED) {

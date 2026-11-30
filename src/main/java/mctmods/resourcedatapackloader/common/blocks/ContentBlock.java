@@ -9,7 +9,9 @@ import mctmods.resourcedatapackloader.common.pack.definitions.items.AmountDef;
 import mctmods.resourcedatapackloader.common.pack.loading.ContentRegistry;
 import mctmods.resourcedatapackloader.common.sounds.ContentSounds;
 import mctmods.resourcedatapackloader.common.stacks.ContentStacks;
+import mctmods.resourcedatapackloader.common.util.block.EnchantPower;
 import mctmods.resourcedatapackloader.common.util.dimension.GrassSpread;
+import mctmods.resourcedatapackloader.common.util.world.BlockEffects;
 import mctmods.resourcedatapackloader.core.util.LineCompat;
 
 import javax.annotation.Nonnull;
@@ -69,6 +71,13 @@ public class ContentBlock extends Block implements IContentBlock, LineCompat.ITr
     public static AmountDef expRange(BlockDef def) { return def.expDropMax() <= def.expDropMin() ? AmountDef.of(def.expDropMin()) : new AmountDef(def.expDropMin(), def.expDropMax()); }
 
     @Override public BlockDef getDef() { return def; }
+
+    @Override public float getEnchantPowerBonus(@Nonnull BlockState state, @Nonnull BlockGetter level, @Nonnull BlockPos pos) { return EnchantPower.of(def); }
+
+    @Override public void animateTick(@Nonnull BlockState state, @Nonnull Level level, @Nonnull BlockPos pos, @Nonnull RandomSource random) {
+        super.animateTick(state, level, pos, random);
+        BlockEffects.display(state, level, pos, random);
+    }
 
     @Override protected boolean isRandomlyTicking(@Nonnull BlockState state) { return !def.spreadsOnto().isEmpty(); }
 

@@ -3,9 +3,12 @@ package mctmods.resourcedatapackloader.common.util;
 import mctmods.resourcedatapackloader.common.stacks.ContentStacks;
 import mctmods.resourcedatapackloader.core.util.ContentLog;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Function;
 import javax.annotation.Nullable;
+import net.minecraft.core.Holder;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.Identifier;
 import net.minecraft.tags.TagKey;
@@ -47,6 +50,15 @@ public record ItemMatch(@Nullable Item item, @Nullable TagKey<Item> tag, int ran
         if (stack.isEmpty()) { return false; }
         if (tag != null) { return stack.is(tag); }
         return item == null || stack.is(item);
+    }
+
+    public List<ItemStack> stacks() {
+        if (tag != null) {
+            List<ItemStack> tagged = new ArrayList<>();
+            for (Holder<Item> each : BuiltInRegistries.ITEM.getTagOrEmpty(tag)) { tagged.add(new ItemStack(each.value())); }
+            return tagged;
+        }
+        return item == null ? List.of() : List.of(new ItemStack(item));
     }
 
     @Nullable public static <T> T pick(List<T> rules, Function<T, ItemMatch> match, ItemStack stack) {

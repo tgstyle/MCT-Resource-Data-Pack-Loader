@@ -28,6 +28,7 @@ import mctmods.resourcedatapackloader.common.pack.definitions.items.TabDef;
 import mctmods.resourcedatapackloader.common.pack.loading.ContentRegistry;
 import mctmods.resourcedatapackloader.common.portways.ContentPortways;
 import mctmods.resourcedatapackloader.common.potions.ContentPotions;
+import mctmods.resourcedatapackloader.common.recipes.FireworkRecipeFactories;
 import mctmods.resourcedatapackloader.common.sounds.ContentSounds;
 import mctmods.resourcedatapackloader.common.stacks.ContentStacks;
 import mctmods.resourcedatapackloader.common.trades.ContentVillagers;
@@ -153,6 +154,10 @@ public final class ContentEvents {
             helper.register(id(ContentCity.STRUCTURE + "_station"), ContentCityStationPiece.TYPE);
             helper.register(id(ContentCity.STRUCTURE + "_stairs"), ContentCityStairsPiece.TYPE);
             helper.register(id(ContentCity.STRUCTURE + "_stamp"), ContentCityStampPiece.TYPE);
+        });
+        event.register(Registries.RECIPE_SERIALIZER, helper -> {
+            helper.register(id("firework_rocket"), FireworkRecipeFactories.ROCKET);
+            helper.register(id("firework_star"), FireworkRecipeFactories.STAR);
         });
         event.register(NeoForgeRegistries.Keys.ATTACHMENT_TYPES, helper -> {
             helper.register(id(ContentWorldgen.RETROGEN_TOKENS), ContentChunkTokens.type());
@@ -285,7 +290,7 @@ public final class ContentEvents {
         Set<Identifier> undeclared = new LinkedHashSet<>();
         for (ContentRegistry.ItemEntry entry : ContentRegistry.items()) {
             Identifier named = entry.tab().isEmpty() ? null : Identifier.tryParse(entry.tab());
-            if (named == null || "minecraft".equals(named.getNamespace()) || ContentRegistry.tab(entry.tab()) != null || BuiltInRegistries.CREATIVE_MODE_TAB.containsKey(named)) { continue; }
+            if (named == null || "minecraft".equals(named.getNamespace()) || declared(entry.tab()) || BuiltInRegistries.CREATIVE_MODE_TAB.containsKey(named)) { continue; }
             undeclared.add(named);
         }
         for (Identifier named : undeclared) {
@@ -293,6 +298,11 @@ public final class ContentEvents {
             count++;
         }
         if (count > 0) { Summary.info("content.tabs", "Registered " + count + " creative tab(s) from packs"); }
+    }
+
+    private static boolean declared(String label) {
+        TabDef def = ContentRegistry.tab(label);
+        return def != null && ContentRegistry.available(def.requires(), def.key());
     }
 
     private static CreativeModeTab tab(Identifier id, Identifier source, String declared) {
@@ -331,7 +341,7 @@ public final class ContentEvents {
 
     public static void onBuildTab(BuildCreativeModeTabContentsEvent event) {
         Identifier tab = event.getTabKey().identifier();
-        if (ContentRegistry.tab(tab.toString()) != null) { return; }
+        if (declared(tab.toString())) { return; }
         for (ContentRegistry.ItemEntry entry : ContentRegistry.items()) {
             if (inTab(entry, tab)) { show(entry.item(), event::accept); }
         }

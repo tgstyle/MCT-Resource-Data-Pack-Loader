@@ -33,14 +33,14 @@ public abstract class ContentFlowingFluid extends BaseFlowingFluid {
         intervals = behavior.reactions().stream().anyMatch(rule -> rule.interval > 0);
     }
 
-    private int floor(Level level) {
-        FluidBehaviorDef.Row row = behavior.rowFor(level);
+    private int floor(Level level, BlockPos pos) {
+        FluidBehaviorDef.Row row = behavior.rowFor(level, pos);
         int reach = row != null && row.spread() > 0 ? row.spread() : behavior.spread() > 0 ? behavior.spread() : defaultReach;
         return SOURCE_AMOUNT - Math.min(reach, SOURCE_AMOUNT - 1);
     }
 
-    protected final FluidState limit(Level level, FluidState next) {
-        if (!limited || next.isEmpty() || next.isSource() || next.getValue(FALLING) || next.getAmount() >= floor(level)) { return next; }
+    protected final FluidState limit(Level level, BlockPos pos, FluidState next) {
+        if (!limited || next.isEmpty() || next.isSource() || next.getValue(FALLING) || next.getAmount() >= floor(level, pos)) { return next; }
         return Fluids.EMPTY.defaultFluidState();
     }
 
@@ -51,20 +51,25 @@ public abstract class ContentFlowingFluid extends BaseFlowingFluid {
 
     @Override public int getTickDelay(@Nonnull LevelReader level) {
         if (level instanceof Level real) {
-            FluidBehaviorDef.Row row = behavior.rowFor(real);
+            FluidBehaviorDef.Row row = behavior.rowFor(real, null);
             if (row != null && row.flowTicks() > 0) { return row.flowTicks(); }
         }
         return super.getTickDelay(level);
     }
 
-    @Override public boolean canConvertToSource(@Nonnull FluidState state, @Nonnull ServerLevel level, @Nonnull BlockPos pos) {
-        FluidBehaviorDef.Row row = behavior.rowFor(level);
-        Boolean infinite = row == null ? null : row.infinite();
-        if (infinite != null) { return infinite; }
-        return behavior.infinite() || super.canConvertToSource(state, level, pos);
+    @Override protected int getSpreadDelay(@Nonnull Level level, @Nonnull BlockPos pos, @Nonnull FluidState current, @Nonnull FluidState next) {
+        FluidBehaviorDef.Row row = behavior.rowFor(level, pos);
+        return row != null && row.flowTicks() > 0 ? row.flowTicks() : super.getSpreadDelay(level, pos, current, next);
     }
 
-    @Override @Nonnull protected FluidState getNewLiquid(@Nonnull ServerLevel level, @Nonnull BlockPos pos, @Nonnull BlockState state) { return limit(level, super.getNewLiquid(level, pos, state)); }
+    @Override public boolean canConvertToSource(@Nonnull FluidState state, @Nonnull ServerLevel level, @Nonnull BlockPos pos) {
+        FluidBehaviorDef.Row row = behavior.rowFor(level, pos);
+        Boolean infinite = row == null ? null : row.infinite();
+        boolean open = infinite != null ? infinite : behavior.infinite();
+        return open || behavior.infiniteIn() != null && behavior.infiniteIn().matches(level, pos) || infinite == null && super.canConvertToSource(state, level, pos);
+    }
+
+    @Override @Nonnull protected FluidState getNewLiquid(@Nonnull ServerLevel level, @Nonnull BlockPos pos, @Nonnull BlockState state) { return limit(level, pos, super.getNewLiquid(level, pos, state)); }
 
     @Override @Nonnull protected Map<Direction, FluidState> getSpread(@Nonnull ServerLevel level, @Nonnull BlockPos pos, @Nonnull BlockState state) { return filled(super.getSpread(level, pos, state)); }
 

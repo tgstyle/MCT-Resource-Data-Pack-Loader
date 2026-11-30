@@ -1,6 +1,7 @@
 package mctmods.resourcedatapackloader.common.entities.ai;
 
 import mctmods.resourcedatapackloader.common.entities.ContentEntities;
+import mctmods.resourcedatapackloader.common.entities.behavior.DigRules;
 import mctmods.resourcedatapackloader.common.entities.orders.OrderItems;
 import mctmods.resourcedatapackloader.common.hardness.ContentHardness;
 import mctmods.resourcedatapackloader.common.util.entity.Looking;
@@ -15,6 +16,9 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.PathfinderMob;
 import net.minecraft.world.entity.ai.goal.Goal;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.LevelEvent;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.gamerules.GameRules;
 
@@ -23,14 +27,16 @@ public final class DigGoal extends Goal {
     private static final int REST = 30;
     private static final double SPEED = 1.0D;
     private final PathfinderMob mob;
+    private final DigRules rules;
     @Nullable private LivingEntity target;
     @Nullable private BlockPos digging;
     private int total;
     private int left;
     private int restUntil;
 
-    public DigGoal(PathfinderMob mob) {
+    public DigGoal(PathfinderMob mob, DigRules rules) {
         this.mob = mob;
+        this.rules = rules;
         setFlags(EnumSet.of(Flag.MOVE));
     }
 
@@ -41,12 +47,14 @@ public final class DigGoal extends Goal {
         restUntil = mob.tickCount + REST;
         LivingEntity found = mob.getTarget();
         if (unwanted(found)) { return false; }
+        if (rules.whenBlocked() && PathReach.reaches(mob, found)) { return false; }
         target = found;
         return true;
     }
 
     @Override public boolean canContinueToUse() {
         if (unwanted(target)) { return false; }
+        if (rules.whenBlocked() && digging == null && PathReach.reaches(mob, target)) { return false; }
         return digging == null || diggable(digging);
     }
 
@@ -74,10 +82,19 @@ public final class DigGoal extends Goal {
         }
         left = BlockBreak.step(mob, pos, total, left);
         if (left > 0) { return; }
-        ContentHardness.dig(mob, pos);
+        if (rules.repair() > 0) { quiet(pos); }
+        else { ContentHardness.dig(mob, pos); }
         OrderItems.wear(mob);
         digging = null;
         begin(pick());
+    }
+
+    private void quiet(BlockPos pos) {
+        if (!(mob.level() instanceof ServerLevel level)) { return; }
+        BlockState state = level.getBlockState(pos);
+        level.levelEvent(LevelEvent.PARTICLES_DESTROY_BLOCK, pos, Block.getId(state));
+        level.setBlock(pos, Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS);
+        BlockRestore.get(level).add(pos, state, BlockRestore.AIR, level.getGameTime() + rules.repair());
     }
 
     private void advance(LivingEntity aim) {
@@ -129,7 +146,8 @@ public final class DigGoal extends Goal {
     private boolean diggable(BlockPos pos) {
         BlockState state = mob.level().getBlockState(pos);
         if (state.isAir() || !state.getFluidState().isEmpty() || state.getDestroySpeed(mob.level(), pos) < 0.0F) { return false; }
-        ItemStack tool = mob.getMainHandItem();
-        return !ContentHardness.digBarred(mob, state, tool) && tool.isCorrectToolForDrops(state);
+        if (!rules.allows(state)) { return false; }
+        if (rules.repair() > 0 && (!(mob.level() instanceof ServerLevel level) || BlockRestore.get(level).full())) { return false; }
+        return !OrderItems.unharvestable(mob, state) && MobGriefing.allowed(mob, pos);
     }
 }

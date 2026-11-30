@@ -1,8 +1,13 @@
 package mctmods.resourcedatapackloader.common.entities.behavior;
 
 import mctmods.resourcedatapackloader.common.entities.ContentEntities;
+import mctmods.resourcedatapackloader.common.entities.ai.ClimbLadderGoal;
 import mctmods.resourcedatapackloader.common.entities.ai.RankBreakDoorGoal;
+import mctmods.resourcedatapackloader.common.entities.ai.RideBoatGoal;
+import mctmods.resourcedatapackloader.common.entities.ai.ShootGoal;
+import mctmods.resourcedatapackloader.common.entities.ai.VillagerTargetGoal;
 import mctmods.resourcedatapackloader.common.pack.definitions.entities.EntityVariantDef;
+import mctmods.resourcedatapackloader.common.pack.definitions.entities.ShootDef;
 import mctmods.resourcedatapackloader.common.pack.definitions.entities.TaskDef;
 import mctmods.resourcedatapackloader.common.pack.loading.parsers.ContentParser;
 import mctmods.resourcedatapackloader.common.stacks.ContentStacks;
@@ -25,6 +30,7 @@ import java.util.WeakHashMap;
 import java.util.function.Predicate;
 import javax.annotation.Nullable;
 import net.minecraft.resources.Identifier;
+import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntitySelector;
 import net.minecraft.world.entity.EntitySpawnReason;
@@ -110,11 +116,13 @@ public final class ContentTasks {
     private static final double RANGED_SPEED = 1.0D;
     private static final int RANGED_COOLDOWN = 20;
     private static final float RANGED_DISTANCE = 15.0F;
+    private static final int NEAREST_CHANCE = 10;
+    private static final String UNUSED_SHOOTS = "{} has shoots but no attackRanged task to fire it, so it never shoots; add {\"task\": \"attackRanged\", \"priority\": 1}";
     private static final List<String> TASK_KEYS = List.of("task", "priority", "speed", "nearSpeed", "distance", "near", "chance", "leap", "cooldown", "entity", "items", "sight", "nearby", "help", "memory", "close", "nocturnal", "scared");
 
     private ContentTasks() {}
 
-    @FunctionalInterface private interface IMaker { @Nullable Goal make(Mob mob, TaskDef task, EntityVariantDef def); }
+    @FunctionalInterface private interface IMaker { @Nullable Goal make(Mob mob, TaskDef task, String owner); }
 
     private record Kind(String name, Class<?> needs, String needsName, boolean targeting, @Nullable Class<? extends Goal> type, IMaker maker) {}
 
@@ -124,30 +132,31 @@ public final class ContentTasks {
 
     private static void gone(String name, String why) {
         KINDS.put(name.toLowerCase(Locale.ROOT), new Kind(name, Mob.class, ANY_NAME, false, null, (_, _, d) -> {
-            ContentLog.LOGGER.error("Entity variant {} asks for the task {}, which this line does not have: {}", d.key(), name, why);
+            ContentLog.LOGGER.error("{} asks for the task {}, which this line does not have: {}", d, name, why);
             return null;
         }));
     }
 
     static {
         task("attackMelee", PathfinderMob.class, WALKER, MeleeAttackGoal.class, (m, t, _) -> new MeleeAttackGoal((PathfinderMob) m, t.speed(1.0D), t.memory()));
-        task("attackRanged", RangedAttackMob.class, "a base that shoots, like a skeleton, witch, snow golem or blaze", RangedAttackGoal.class, (m, t, _) -> new RangedAttackGoal((RangedAttackMob) m, t.speed(RANGED_SPEED), t.cooldown(RANGED_COOLDOWN), t.distance(RANGED_DISTANCE)));
+        task("attackRanged", RangedAttackMob.class, "a base that shoots, like a skeleton, witch, snow golem or blaze", RangedAttackGoal.class, (m, t, _) -> t.shoots() == null ? new RangedAttackGoal((RangedAttackMob) m, t.speed(RANGED_SPEED), t.cooldown(RANGED_COOLDOWN), t.distance(RANGED_DISTANCE)) : new ShootGoal(m, t.shoots(), t.speed(RANGED_SPEED)));
         task("attackRangedBow", Monster.class, "a monster that shoots, like a skeleton", RangedBowAttackGoal.class, ContentTasks::bow);
         task("avoidEntity", PathfinderMob.class, WALKER, AvoidEntityGoal.class, (m, t, d) -> {
-            Class<? extends LivingEntity> avoided = entity(t, d, m.level());
+            Class<? extends LivingEntity> avoided = selected(t, d, m.level());
             if (avoided == null) { return null; }
-            Predicate<LivingEntity> only = only(t.entity());
+            Predicate<LivingEntity> only = chosen(t);
             return only == null ? new AvoidEntityGoal<>((PathfinderMob) m, avoided, t.distance(6.0F), t.speed(1.0D), t.nearSpeed(1.2D))
                     : new AvoidEntityGoal<>((PathfinderMob) m, avoided, only, t.distance(6.0F), t.speed(1.0D), t.nearSpeed(1.2D), EntitySelector.NO_CREATIVE_OR_SPECTATOR);
         });
         task("beg", Wolf.class, "a wolf", BegGoal.class, (m, t, _) -> new BegGoal((Wolf) m, t.distance(8.0F)));
         task("breakDoor", Mob.class, ANY_NAME, BreakDoorGoal.class, (m, _, _) -> MobAbilities.breakDoor(m));
+        task("climbLadder", PathfinderMob.class, WALKER, ClimbLadderGoal.class, (m, t, _) -> new ClimbLadderGoal((PathfinderMob) m, t.speed(1.0D), t.distance(8.0F)));
         task("creeperSwell", Creeper.class, "a creeper", SwellGoal.class, (m, _, _) -> new SwellGoal((Creeper) m));
         target("defendVillage", IronGolem.class, "an iron golem", DefendVillageTargetGoal.class, (m, _, _) -> new DefendVillageTargetGoal((IronGolem) m));
         task("eatGrass", Mob.class, ANY_NAME, EatBlockGoal.class, (m, _, _) -> new EatBlockGoal(m));
         target("findEntityNearest", Mob.class, ANY_NAME, NearestAttackableTargetGoal.class, (m, t, d) -> {
             Class<? extends LivingEntity> sought = entity(t, d, m.level());
-            return sought == null ? null : new NearestAttackableTargetGoal<>(m, sought, 0, true, false, fairGame(t.entity()));
+            return sought == null ? null : new NearestAttackableTargetGoal<>(m, sought, 0, true, false, fairGame(picked(t)));
         });
         target("findEntityNearestPlayer", Mob.class, ANY_NAME, NearestAttackableTargetGoal.class, (m, _, _) -> new NearestAttackableTargetGoal<>(m, Player.class, 0, true, false, ContentEntities::fairGame));
         task("fleeSun", PathfinderMob.class, WALKER, FleeSunGoal.class, (m, t, _) -> new FleeSunGoal((PathfinderMob) m, t.speed(1.0D)));
@@ -170,7 +179,7 @@ public final class ContentTasks {
             Class<? extends LivingEntity> partner = entity(t, d, m.level());
             if (partner == null) { return null; }
             if (!Animal.class.isAssignableFrom(partner)) {
-                ContentLog.LOGGER.error("Entity variant {} asks for the task {} on '{}', which is not {}", d.key(), t.name(), t.entity(), Animal.class.getSimpleName());
+                ContentLog.LOGGER.error("{} asks for the task {} on '{}', which is not {}", d, t.name(), t.entity().getFirst(), Animal.class.getSimpleName());
                 return null;
             }
             return new BreedGoal((Animal) m, t.speed(1.0D), partner.asSubclass(Animal.class));
@@ -179,8 +188,8 @@ public final class ContentTasks {
         task("moveTowardsRestriction", PathfinderMob.class, WALKER, MoveTowardsRestrictionGoal.class, (m, t, _) -> new MoveTowardsRestrictionGoal((PathfinderMob) m, t.speed(1.0D)));
         task("moveTowardsTarget", PathfinderMob.class, WALKER, MoveTowardsTargetGoal.class, (m, t, _) -> new MoveTowardsTargetGoal((PathfinderMob) m, t.speed(0.9D), t.distance(32.0F)));
         target("nearestAttackableTarget", Mob.class, ANY_NAME, NearestAttackableTargetGoal.class, (m, t, d) -> {
-            Class<? extends LivingEntity> sought = entity(t, d, m.level());
-            return sought == null ? null : new NearestAttackableTargetGoal<>(m, sought, 10, t.sight(), t.nearby(), fairGame(t.entity()));
+            Class<? extends LivingEntity> sought = selected(t, d, m.level());
+            return sought == null ? null : new NearestAttackableTargetGoal<>(m, sought, NEAREST_CHANCE, t.sight(), t.nearby(), fairGame(picked(t)));
         });
         task("ocelotAttack", Mob.class, ANY_NAME, OcelotAttackGoal.class, (m, _, _) -> new OcelotAttackGoal(m));
         task("ocelotSit", Cat.class, "a cat", CatSitOnBlockGoal.class, (m, t, _) -> new CatSitOnBlockGoal((Cat) m, t.speed(0.8D)));
@@ -189,14 +198,16 @@ public final class ContentTasks {
         target("ownerHurtTarget", TamableAnimal.class, TAME, OwnerHurtTargetGoal.class, (m, _, _) -> new OwnerHurtTargetGoal((TamableAnimal) m));
         task("panic", PathfinderMob.class, WALKER, PanicGoal.class, (m, t, _) -> new PanicGoal((PathfinderMob) m, t.speed(1.4D)));
         task("restrictSun", PathfinderMob.class, WALKER, RestrictSunGoal.class, (m, _, _) -> new RestrictSunGoal((PathfinderMob) m));
+        task("rideBoat", PathfinderMob.class, WALKER, RideBoatGoal.class, (m, t, _) -> new RideBoatGoal((PathfinderMob) m, t.speed(1.0D), t.distance(12.0F)));
         task("runAroundLikeCrazy", AbstractHorse.class, "a horse, donkey, mule or llama", RunAroundLikeCrazyGoal.class, (m, t, _) -> new RunAroundLikeCrazyGoal((AbstractHorse) m, t.speed(1.2D)));
         task("sit", TamableAnimal.class, TAME, SitWhenOrderedToGoal.class, (m, _, _) -> new SitWhenOrderedToGoal((TamableAnimal) m));
         task("skeletonRiders", SkeletonHorse.class, "a skeleton horse", SkeletonTrapGoal.class, (m, _, _) -> new SkeletonTrapGoal((SkeletonHorse) m));
         task("swimming", Mob.class, ANY_NAME, FloatGoal.class, (m, _, _) -> new FloatGoal(m));
         target("targetNonTamed", TamableAnimal.class, TAME, NonTameRandomTargetGoal.class, (m, t, d) -> {
-            Class<? extends LivingEntity> sought = entity(t, d, m.level());
-            return sought == null ? null : new NonTameRandomTargetGoal<>((TamableAnimal) m, sought, t.sight(), picks(t.entity()));
+            Class<? extends LivingEntity> sought = selected(t, d, m.level());
+            return sought == null ? null : new NonTameRandomTargetGoal<>((TamableAnimal) m, sought, t.sight(), picked(t));
         });
+        target("targetVillagers", PathfinderMob.class, WALKER, VillagerTargetGoal.class, (m, t, _) -> new VillagerTargetGoal((PathfinderMob) m, sees(m, t)));
         task("tempt", PathfinderMob.class, WALKER, TemptGoal.class, (m, t, d) -> {
             Set<Item> wanted = items(t, d);
             return wanted == null ? null : new TemptGoal((PathfinderMob) m, t.speed(1.2D), stack -> wanted.contains(stack.getItem()), t.scared());
@@ -206,12 +217,12 @@ public final class ContentTasks {
         task("wanderAvoidWater", PathfinderMob.class, WALKER, WaterAvoidingRandomStrollGoal.class, (m, t, _) -> t.chance() == null ? new WaterAvoidingRandomStrollGoal((PathfinderMob) m, t.speed(1.0D)) : new WaterAvoidingRandomStrollGoal((PathfinderMob) m, t.speed(1.0D), t.chance()));
         task("wanderAvoidWaterFlying", PathfinderMob.class, WALKER, WaterAvoidingRandomFlyingGoal.class, (m, t, _) -> new WaterAvoidingRandomFlyingGoal((PathfinderMob) m, t.speed(1.0D)));
         task("watchClosest", Mob.class, ANY_NAME, LookAtPlayerGoal.class, (m, t, d) -> {
-            Class<? extends LivingEntity> watched = t.entity().isEmpty() ? Player.class : entity(t, d, m.level());
+            Class<? extends LivingEntity> watched = t.entity().isEmpty() ? Player.class : selected(t, d, m.level());
             if (watched == null) { return null; }
             return watching(t.chance() == null ? new LookAtPlayerGoal(m, watched, t.distance(8.0F)) : new LookAtPlayerGoal(m, watched, t.distance(8.0F), t.chance()), t);
         });
         task("watchClosest2", Mob.class, ANY_NAME, InteractGoal.class, (m, t, d) -> {
-            Class<? extends LivingEntity> watched = t.entity().isEmpty() ? Player.class : entity(t, d, m.level());
+            Class<? extends LivingEntity> watched = t.entity().isEmpty() ? Player.class : selected(t, d, m.level());
             return watched == null ? null : watching(new InteractGoal(m, watched, t.distance(8.0F), t.chance() == null ? 0.02F : t.chance()), t);
         });
         task("zombieAttack", Zombie.class, "a zombie", ZombieAttackGoal.class, (m, t, _) -> new ZombieAttackGoal((Zombie) m, t.speed(1.0D), t.memory()));
@@ -225,9 +236,9 @@ public final class ContentTasks {
         gone("villagerMate", brains);
     }
 
-    @SuppressWarnings({"unchecked", "rawtypes"}) @Nullable private static Goal bow(Mob mob, TaskDef task, EntityVariantDef def) {
+    @SuppressWarnings({"unchecked", "rawtypes"}) @Nullable private static Goal bow(Mob mob, TaskDef task, String owner) {
         if (!(mob instanceof Monster && mob instanceof RangedAttackMob)) {
-            ContentLog.LOGGER.error("Entity variant {} asks for the task attackRangedBow, which needs a monster that shoots, like a skeleton; {} does not", def.key(), def.base());
+            ContentLog.LOGGER.error("{} asks for the task attackRangedBow, which needs a monster that shoots, like a skeleton; {} does not", owner, EntityType.getKey(mob.getType()));
             return null;
         }
         return new RangedBowAttackGoal((Monster) mob, task.speed(RANGED_SPEED), task.cooldown(RANGED_COOLDOWN), task.distance(RANGED_DISTANCE));
@@ -239,47 +250,65 @@ public final class ContentTasks {
         return String.join(", ", names);
     }
 
-    public static List<TaskDef> parse(Identifier key, JsonObject json) {
-        if (!json.has("tasks")) { return List.of(); }
+    private static boolean sees(Mob mob, TaskDef task) { return task.chance() == null ? task.sight() : RandomSource.create(mob.getUUID().getLeastSignificantBits()).nextFloat() < task.chance(); }
+
+    public static List<TaskDef> parse(Identifier key, JsonObject json) { return parse("Entity variant " + key, json, null); }
+
+    public static List<TaskDef> parse(Identifier key, JsonObject json, @Nullable ShootDef shoots) { return parse("Entity variant " + key, json, shoots); }
+
+    public static List<TaskDef> parse(String owner, JsonObject json) { return parse(owner, json, null); }
+
+    public static List<TaskDef> parse(String owner, JsonObject json, @Nullable ShootDef shoots) {
+        if (!json.has("tasks")) {
+            if (shoots != null) { ContentLog.LOGGER.error(UNUSED_SHOOTS, owner); }
+            return List.of();
+        }
         List<TaskDef> tasks = new ArrayList<>();
         for (JsonElement element : Json.getJsonArray(json, "tasks")) {
             if (element.isJsonPrimitive()) {
                 String text = element.getAsString().trim();
                 if (!text.startsWith("-")) {
-                    ContentLog.LOGGER.error("Entity variant {} lists the task '{}' as a bare name; a task to add is an object with \"task\" and \"priority\", a task to drop is its name after a '-'", key, text);
+                    ContentLog.LOGGER.error("{} lists the task '{}' as a bare name; a task to add is an object with \"task\" and \"priority\", a task to drop is its name after a '-'", owner, text);
                     continue;
                 }
-                Kind kind = known(key, text.substring(1));
+                Kind kind = known(owner, text.substring(1));
                 if (kind != null) { tasks.add(TaskDef.removal(kind.name())); }
                 continue;
             }
             if (!element.isJsonObject()) {
-                ContentLog.LOGGER.error("Entity variant {} has a tasks entry that is neither an object nor a name, ignoring it", key);
+                ContentLog.LOGGER.error("{} has a tasks entry that is neither an object nor a name, ignoring it", owner);
                 continue;
             }
             JsonObject entry = element.getAsJsonObject();
             Json.unknownKeys(entry, "tasks", TASK_KEYS);
-            Kind kind = known(key, Json.getString(entry, "task", ""));
+            Kind kind = known(owner, Json.getString(entry, "task", ""));
             if (kind == null) { continue; }
             if (!entry.has("priority")) {
-                ContentLog.LOGGER.error("Entity variant {} adds the task {} without a priority, so it is dropped; vanilla runs 0 first and its own tasks sit between 1 and 8", key, kind.name());
+                ContentLog.LOGGER.error("{} adds the task {} without a priority, so it is dropped; vanilla runs 0 first and its own tasks sit between 1 and 8", owner, kind.name());
                 continue;
             }
+            if (shoots != null && kind.name().equals("attackRanged") && (entry.has("cooldown") || entry.has("distance"))) { ContentLog.LOGGER.warn("{} gives attackRanged a cooldown or distance next to shoots, which has its own cooldown and range, ignoring them", owner); }
             tasks.add(new TaskDef(kind.name(), false, Math.max(0, Json.getInt(entry, "priority")),
                     number(entry, "speed"), number(entry, "nearSpeed"),
                     decimal(entry, "distance"), decimal(entry, "near"), decimal(entry, "chance"), decimal(entry, "leap"),
                     entry.has("cooldown") ? Math.max(1, Json.getInt(entry, "cooldown")) : null,
-                    Json.getString(entry, "entity", "").trim(), Json.strings(entry, "items"),
+                    entities(owner, entry), Json.strings(entry, "items"),
                     Json.getBoolean(entry, "sight", true), Json.getBoolean(entry, "nearby", false), Json.getBoolean(entry, "help", false),
                     Json.getBoolean(entry, "memory", false), Json.getBoolean(entry, "close", false), Json.getBoolean(entry, "nocturnal", false),
-                    Json.getBoolean(entry, "scared", false)));
+                    Json.getBoolean(entry, "scared", false), kind.name().equals("attackRanged") ? shoots : null));
         }
+        if (shoots != null && tasks.stream().noneMatch(task -> task.shoots() != null)) { ContentLog.LOGGER.error(UNUSED_SHOOTS, owner); }
         return tasks;
     }
 
-    @Nullable private static Kind known(Identifier key, String name) {
+    private static List<String> entities(String owner, JsonObject entry) {
+        List<String> found = entry.has("entity") ? MobStats.list(owner, "entity", entry.get("entity")) : null;
+        return found == null ? List.of() : found;
+    }
+
+    @Nullable private static Kind known(String owner, String name) {
         Kind kind = KINDS.get(Settings.lower(name));
-        if (kind == null) { ContentLog.LOGGER.error("Entity variant {} names the task '{}', which is not one of {}", key, name, names()); }
+        if (kind == null) { ContentLog.LOGGER.error("{} names the task '{}', which is not one of {}", owner, name, names()); }
         return kind;
     }
 
@@ -289,7 +318,9 @@ public final class ContentTasks {
 
     public static void apply(Mob mob, EntityVariantDef def) { apply(mob, def, def.tasks()); }
 
-    static void apply(Mob mob, EntityVariantDef def, List<TaskDef> asked) {
+    static void apply(Mob mob, EntityVariantDef def, List<TaskDef> asked) { apply(mob, "Entity variant " + def.key(), asked); }
+
+    public static void apply(Mob mob, String owner, List<TaskDef> asked) {
         if (asked.isEmpty()) { return; }
         StringBuilder taken = new StringBuilder();
         for (TaskDef task : asked) {
@@ -303,17 +334,17 @@ public final class ContentTasks {
                 taken.append(" -").append(kind.name());
                 continue;
             }
-            if (!kind.needs().isInstance(mob)) {
-                ContentLog.LOGGER.error("Entity variant {} asks for the task {}, which needs {}; {} is not one", def.key(), kind.name(), kind.needsName(), def.base());
+            if (task.shoots() == null && !kind.needs().isInstance(mob)) {
+                ContentLog.LOGGER.error("{} asks for the task {}, which needs {}; {} is not one", owner, kind.name(), kind.needsName(), EntityType.getKey(mob.getType()));
                 continue;
             }
-            Goal made = kind.maker().make(mob, task, def);
+            Goal made = kind.maker().make(mob, task, owner);
             if (made == null) { continue; }
             (kind.targeting() ? mob.targetSelector : mob.goalSelector).addGoal(task.priority(), made);
             MADE.put(made, kind);
             taken.append(' ').append(kind.name()).append('@').append(task.priority());
         }
-        ContentLog.LOGGER.debug("Entity variant {} at {}, {}, {} takes its tasks:{}", def.key(), mob.getBlockX(), mob.getBlockY(), mob.getBlockZ(), taken);
+        ContentLog.LOGGER.debug("{} at {}, {}, {} takes its tasks:{}", owner, mob.getBlockX(), mob.getBlockY(), mob.getBlockZ(), taken);
     }
 
     public static void drop(GoalSelector selector, Class<? extends Goal> type) { Goals.remove(selector, goal -> goal.getClass() == type); }
@@ -344,27 +375,47 @@ public final class ContentTasks {
         return null;
     }
 
-    @Nullable private static Class<? extends LivingEntity> entity(TaskDef task, EntityVariantDef def, Level level) {
+    @Nullable private static Class<? extends LivingEntity> entity(TaskDef task, String owner, Level level) {
         if (task.entity().isEmpty()) {
-            ContentLog.LOGGER.error("Entity variant {} asks for the task {} without saying which entity, add \"entity\"", def.key(), task.name());
+            ContentLog.LOGGER.error("{} asks for the task {} without saying which entity, add \"entity\"", owner, task.name());
             return null;
         }
-        return living(task.entity(), def.key(), level);
+        if (!exact(task)) {
+            ContentLog.LOGGER.error("{} asks for the task {} on several entities, kinds, teams or tags, which it takes one entity id only", owner, task.name());
+            return null;
+        }
+        return living(task.entity().getFirst(), owner, level);
     }
 
-    @Nullable public static Class<? extends LivingEntity> living(String name, Identifier owner, Level level) {
+    @Nullable private static Class<? extends LivingEntity> selected(TaskDef task, String owner, Level level) { return !task.entity().isEmpty() && !exact(task) ? LivingEntity.class : entity(task, owner, level); }
+
+    private static boolean exact(TaskDef task) { return task.entity().size() == 1 && !task.entity().getFirst().startsWith("#") && !MobStats.selector(task.entity().getFirst()); }
+
+    @Nullable private static Predicate<LivingEntity> chosen(TaskDef task) {
+        if (task.entity().isEmpty()) { return null; }
+        return exact(task) ? only(task.entity().getFirst()) : found -> MobStats.targets(task.entity(), found, true);
+    }
+
+    @Nullable private static TargetingConditions.Selector picked(TaskDef task) {
+        if (task.entity().isEmpty()) { return null; }
+        return exact(task) ? picks(task.entity().getFirst()) : (found, _) -> MobStats.targets(task.entity(), found, true);
+    }
+
+    @Nullable public static Class<? extends LivingEntity> living(String name, Identifier owner, Level level) { return living(name, "Entity variant " + owner, level); }
+
+    @Nullable public static Class<? extends LivingEntity> living(String name, String owner, Level level) {
         Identifier location = ContentParser.location(name);
         if (location != null && "minecraft".equals(location.getNamespace()) && "player".equals(location.getPath())) { return Player.class; }
         EntityType<?> type = Compat.entityType(location);
         Class<? extends LivingEntity> found = type == null ? null : held(type, level);
         if (found == null) {
-            ContentLog.LOGGER.error("Entity variant {} names '{}', which is not a living entity that is registered", owner, name);
+            ContentLog.LOGGER.error("{} names '{}', which is not a living entity that is registered", owner, name);
             return null;
         }
         return found;
     }
 
-    @Nullable private static Class<? extends LivingEntity> held(EntityType<?> type, Level level) {
+    @Nullable static Class<? extends LivingEntity> held(EntityType<?> type, Level level) {
         if (CLASSES.containsKey(type)) { return CLASSES.get(type); }
         Class<? extends LivingEntity> found = null;
         Entity made = null;
@@ -391,28 +442,29 @@ public final class ContentTasks {
         return only == null ? null : (found, _) -> only.test(found);
     }
 
-    static TargetingConditions.Selector fairGame(String name) {
-        Predicate<LivingEntity> only = only(name);
-        return only == null ? ContentEntities::fairGame : (found, level) -> only.test(found) && ContentEntities.fairGame(found, level);
+    static TargetingConditions.Selector fairGame(String name) { return fairGame(picks(name)); }
+
+    private static TargetingConditions.Selector fairGame(@Nullable TargetingConditions.Selector only) {
+        return only == null ? ContentEntities::fairGame : (found, level) -> only.test(found, level) && ContentEntities.fairGame(found, level);
     }
 
     private static Goal watching(LookAtPlayerGoal goal, TaskDef task) {
-        TargetingConditions.Selector only = picks(task.entity());
+        TargetingConditions.Selector only = picked(task);
         if (only != null) { goal.lookAtContext.selector(only); }
         return goal;
     }
 
     public static boolean mates(Animal animal, Animal partner) { return animal.getType() == partner.getType() || ContentEntities.def(animal) == null && ContentEntities.def(partner) == null; }
 
-    @Nullable private static Set<Item> items(TaskDef task, EntityVariantDef def) {
+    @Nullable private static Set<Item> items(TaskDef task, String owner) {
         if (task.items().isEmpty()) {
-            ContentLog.LOGGER.error("Entity variant {} asks to be tempted without saying by what, add \"items\"", def.key());
+            ContentLog.LOGGER.error("{} asks to be tempted without saying by what, add \"items\"", owner);
             return null;
         }
         Set<Item> wanted = new HashSet<>();
         for (String name : task.items()) {
             Item item = ContentStacks.item(ContentParser.location(name));
-            if (item == null) { ContentLog.LOGGER.error("Entity variant {} would be tempted by '{}', which is not a registered item", def.key(), name); }
+            if (item == null) { ContentLog.LOGGER.error("{} would be tempted by '{}', which is not a registered item", owner, name); }
             else { wanted.add(item); }
         }
         return wanted.isEmpty() ? null : wanted;

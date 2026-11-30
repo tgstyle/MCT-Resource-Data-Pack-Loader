@@ -7,6 +7,7 @@ import mctmods.resourcedatapackloader.common.worldgen.structure.city.ContentCity
 import mctmods.resourcedatapackloader.common.worldgen.structure.city.layout.CityGround;
 import mctmods.resourcedatapackloader.common.worldgen.structure.city.layout.CityPlan;
 import mctmods.resourcedatapackloader.common.worldgen.structure.city.layout.CityPlanTowns;
+import mctmods.resourcedatapackloader.common.worldgen.structure.map.ContentMapStructure;
 import mctmods.resourcedatapackloader.core.config.Settings;
 import mctmods.resourcedatapackloader.core.util.ContentLog;
 
@@ -72,7 +73,7 @@ public final class ContentStructureMost {
     }
 
     public static boolean refuses(Structure structure, StructureManager manager, RegistryAccess registries, ChunkPos chunk) {
-        if (RAW.isEmpty() && ContentDimensions.allStructuresOn()) { return false; }
+        if (structure instanceof ContentMapStructure || RAW.isEmpty() && ContentDimensions.allStructuresOn()) { return false; }
         ServerLevel level = level(manager);
         if (level == null) { return false; }
         if (ContentDimensions.structuresOff(level)) {

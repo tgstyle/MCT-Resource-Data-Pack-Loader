@@ -2,6 +2,7 @@ package mctmods.resourcedatapackloader.common.entities;
 
 import mctmods.resourcedatapackloader.common.entities.behavior.MobStats;
 import mctmods.resourcedatapackloader.common.pack.definitions.entities.HurtRuleDef;
+import mctmods.resourcedatapackloader.common.pack.definitions.entities.SpawnGateDef;
 import mctmods.resourcedatapackloader.common.pack.loading.PackManager;
 import mctmods.resourcedatapackloader.common.util.entity.Functions;
 import mctmods.resourcedatapackloader.core.config.Settings;
@@ -24,38 +25,48 @@ import net.minecraft.tags.TagKey;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.OwnableEntity;
 import net.minecraft.world.entity.player.Player;
 import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent;
 
 public final class HurtRules {
-    private static final List<String> FILE_KEYS = List.of("attacker", "victim", "cancel", "runs");
+    private static final List<String> FILE_KEYS = SpawnGateDef.worldKeys("attacker", "victim", "cancel", "owner", "runs");
     private static final Map<Identifier, List<HurtRuleDef>> BY_VICTIM = new HashMap<>();
     private static final List<HurtRuleDef> BY_KIND = new ArrayList<>();
+    private static final List<HurtRuleDef> BY_OWNER = new ArrayList<>();
 
     private HurtRules() {}
 
     public static void load() {
         BY_VICTIM.clear();
         BY_KIND.clear();
+        BY_OWNER.clear();
         Json.eachObject(PackManager.HURT_RULES, "hurt rule file", HurtRules::read);
-        int count = BY_KIND.size();
+        int count = BY_KIND.size() + BY_OWNER.size();
         for (List<HurtRuleDef> rules : BY_VICTIM.values()) { count += rules.size(); }
         if (count > 0) { Summary.info("entities.hurt", "Loaded " + count + " hurt rule entr(ies)"); }
     }
 
     public static void onAttack(LivingIncomingDamageEvent event) {
-        if (BY_VICTIM.isEmpty() && BY_KIND.isEmpty()) { return; }
+        if (BY_VICTIM.isEmpty() && BY_KIND.isEmpty() && BY_OWNER.isEmpty()) { return; }
         LivingEntity victim = event.getEntity();
         Entity attacker = event.getSource().getEntity();
-        if (victim.level().isClientSide() || attacker == null || victim instanceof Player || attacker instanceof Player) { return; }
+        if (victim.level().isClientSide() || attacker == null || victim instanceof Player) { return; }
+        if (attacker instanceof Player player) {
+            if (owns(player, victim)) { apply(BY_OWNER, event, victim, attacker); }
+            return;
+        }
         List<HurtRuleDef> byId = BY_VICTIM.get(BuiltInRegistries.ENTITY_TYPE.getKey(victim.getType()));
         if (byId != null) { apply(byId, event, victim, attacker); }
         if (!BY_KIND.isEmpty()) { apply(BY_KIND, event, victim, attacker); }
     }
 
+    private static boolean owns(Player player, LivingEntity victim) { return victim instanceof OwnableEntity ownable && ownable.getOwnerReference() != null && player.getUUID().equals(ownable.getOwnerReference().getUUID()); }
+
     private static void apply(List<HurtRuleDef> rules, LivingIncomingDamageEvent event, LivingEntity victim, Entity attacker) {
         for (HurtRuleDef rule : rules) {
-            if (!rule.victims().matches(victim) || !rule.attackers().matches(attacker)) { continue; }
+            if (!rule.victims().matches(victim) || !rule.owner() && !rule.attackers().matches(attacker)) { continue; }
+            if (rule.gate() != SpawnGateDef.NONE && !rule.gate().holds(victim.level())) { continue; }
             if (rule.cancel()) { event.setCanceled(true); }
             if (!rule.runs().isEmpty()) { Functions.runAs(victim, rule.runs(), "A hurt rule"); }
         }
@@ -87,10 +98,15 @@ public final class HurtRules {
 
     private static void read(Identifier key, JsonObject json) {
         Json.unknownKeys(json, "the top level", FILE_KEYS);
-        HurtRuleDef.Who attackers = who(key, json, "attacker");
+        boolean owner = Json.getBoolean(json, "owner", false);
+        if (owner && json.has("attacker")) {
+            ContentLog.LOGGER.error("Hurt rule file {} gives owner and attacker, which cannot be used together, ignoring it", key);
+            return;
+        }
+        HurtRuleDef.Who attackers = owner ? new HurtRuleDef.Who(List.of(), List.of(), List.of()) : who(key, json, "attacker");
         HurtRuleDef.Who victims = who(key, json, "victim");
         if (attackers == null || victims == null) {
-            ContentLog.LOGGER.error("Hurt rule file {} needs both an attacker and a victim, ignoring it", key);
+            ContentLog.LOGGER.error("Hurt rule file {} needs both an attacker and a victim, or owner and a victim, ignoring it", key);
             return;
         }
         boolean cancel = Json.getBoolean(json, "cancel", false);
@@ -99,7 +115,11 @@ public final class HurtRules {
             ContentLog.LOGGER.error("Hurt rule file {} neither cancels nor runs a function, ignoring it", key);
             return;
         }
-        HurtRuleDef rule = new HurtRuleDef(attackers, victims, cancel, runs);
+        HurtRuleDef rule = new HurtRuleDef(attackers, victims, cancel, owner, runs, SpawnGateDef.read(key, json, "Hurt rule file"));
+        if (owner) {
+            BY_OWNER.add(rule);
+            return;
+        }
         if (!victims.listsOnlyIds()) {
             BY_KIND.add(rule);
             return;

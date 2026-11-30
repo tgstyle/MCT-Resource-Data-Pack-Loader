@@ -3,6 +3,7 @@ package mctmods.resourcedatapackloader.common.blocks.container;
 import mctmods.resourcedatapackloader.common.blocks.ContentBlock;
 import mctmods.resourcedatapackloader.common.blocks.IContentBlock;
 import mctmods.resourcedatapackloader.common.blocks.container.logic.ContentContainerBlockEntity;
+import mctmods.resourcedatapackloader.common.containers.ContainerLinks;
 import mctmods.resourcedatapackloader.common.containers.ContentContainers;
 import mctmods.resourcedatapackloader.common.containers.IContentContainer;
 import mctmods.resourcedatapackloader.common.gui.ContentContainerMenu;
@@ -10,6 +11,7 @@ import mctmods.resourcedatapackloader.common.items.ContentEnderInventory;
 import mctmods.resourcedatapackloader.common.pack.definitions.blocks.BlockDef;
 import mctmods.resourcedatapackloader.common.pack.definitions.containers.ContainerDef;
 import mctmods.resourcedatapackloader.common.pack.definitions.items.AmountDef;
+import mctmods.resourcedatapackloader.common.scripts.ScriptEventHandlers;
 import mctmods.resourcedatapackloader.core.util.LineCompat;
 
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
@@ -19,6 +21,7 @@ import javax.annotation.Nonnull;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -83,7 +86,7 @@ public final class ContentContainerBlock extends LineCompat.ContainerBase implem
 
     @Override @Nonnull protected BlockState mirror(BlockState state, Mirror mirror) { return state.setValue(HorizontalDirectionalBlock.FACING, mirror.getRotation(state.getValue(HorizontalDirectionalBlock.FACING)).rotate(state.getValue(HorizontalDirectionalBlock.FACING))); }
 
-    @Override @Nonnull protected RenderShape getRenderShape(@Nonnull BlockState state) { return container.chestModel() ? RenderShape.INVISIBLE : RenderShape.MODEL; }
+    @Override @Nonnull protected RenderShape getRenderShape(@Nonnull BlockState state) { return container.drawn() ? RenderShape.INVISIBLE : RenderShape.MODEL; }
 
     @Override @Nonnull protected VoxelShape getShape(@Nonnull BlockState state, @Nonnull BlockGetter level, @Nonnull BlockPos pos, @Nonnull CollisionContext context) { return shape == null ? super.getShape(state, level, pos, context) : shape; }
 
@@ -91,7 +94,7 @@ public final class ContentContainerBlock extends LineCompat.ContainerBase implem
 
     @Override @Nullable public <T extends BlockEntity> BlockEntityTicker<T> getTicker(@Nonnull Level level, @Nonnull BlockState state, @Nonnull BlockEntityType<T> type) {
         if (!level.isClientSide()) { return container.ender() && container.enderAutomation() ? createTickerHelper(type, ContentContainers.TYPE.get(), ContentContainerBlockEntity::storeTick) : null; }
-        if (!container.chestModel()) { return null; }
+        if (!container.drawn()) { return null; }
         return createTickerHelper(type, ContentContainers.TYPE.get(), ContentContainerBlockEntity::lidTick);
     }
 
@@ -100,6 +103,7 @@ public final class ContentContainerBlock extends LineCompat.ContainerBase implem
     @Override @Nonnull protected InteractionResult useWithoutItem(@Nonnull BlockState state, @Nonnull Level level, @Nonnull BlockPos pos, @Nonnull Player player, @Nonnull BlockHitResult hit) {
         if (level.isClientSide()) { return InteractionResult.SUCCESS; }
         if (!(level.getBlockEntity(pos) instanceof ContentContainerBlockEntity held) || !(player instanceof ServerPlayer server)) { return InteractionResult.PASS; }
+        ScriptEventHandlers.containerOpen(server, pos, String.valueOf(BuiltInRegistries.BLOCK.getKey(this)));
         server.openMenu(held, extra -> ContentContainerMenu.write(extra, held.shape()));
         return InteractionResult.CONSUME;
     }
@@ -111,13 +115,24 @@ public final class ContentContainerBlock extends LineCompat.ContainerBase implem
         if (container.ender() && placer instanceof Player player && !(player instanceof FakePlayer)) { held.own(player.getUUID()); }
     }
 
+    public void placedOn(@Nonnull Level level, @Nonnull BlockPos pos, @Nonnull Direction side) {
+        if (!container.shulkerModel() || !(level.getBlockEntity(pos) instanceof ContentContainerBlockEntity held)) { return; }
+        held.face(side);
+        held.setChanged();
+        BlockState state = level.getBlockState(pos);
+        level.sendBlockUpdated(pos, state, state, Block.UPDATE_ALL);
+    }
+
     @Override @Nonnull public BlockState playerWillDestroy(@Nonnull Level level, @Nonnull BlockPos pos, @Nonnull BlockState state, @Nonnull Player player) {
         if (!level.isClientSide() && container.keepContents() && level.getBlockEntity(pos) instanceof ContentContainerBlockEntity held) { held.brokenBy(player); }
         return super.playerWillDestroy(level, pos, state, player);
     }
 
     @Override @Nonnull protected List<ItemStack> getDrops(@Nonnull BlockState state, @Nonnull LootParams.Builder builder) {
-        if (!container.keepContents()) { return super.getDrops(state, builder); }
+        if (!container.keepContents()) {
+            ItemStack back = ContainerLinks.dropFor(this);
+            return back.getItem() == asItem() ? super.getDrops(state, builder) : List.of(back);
+        }
         LootParams params = builder.withParameter(LootContextParams.BLOCK_STATE, state).create(LootContextParamSets.BLOCK);
         return CommonHooks.modifyLoot(getLootTable().map(ResourceKey::identifier).orElse(LootTableIdCondition.UNKNOWN_LOOT_TABLE), new ObjectArrayList<>(), new LootContext.Builder(params).create(Optional.empty()));
     }

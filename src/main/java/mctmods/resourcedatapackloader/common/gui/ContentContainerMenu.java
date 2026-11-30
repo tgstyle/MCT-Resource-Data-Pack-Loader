@@ -3,7 +3,9 @@ package mctmods.resourcedatapackloader.common.gui;
 import mctmods.resourcedatapackloader.common.blocks.container.ContentContainerBlock;
 import mctmods.resourcedatapackloader.common.containers.ContentContainers;
 import mctmods.resourcedatapackloader.common.items.ContentContainerItem;
+import mctmods.resourcedatapackloader.common.pack.definitions.containers.ContainerCarryDef;
 import mctmods.resourcedatapackloader.common.pack.definitions.containers.ContainerDef;
+import mctmods.resourcedatapackloader.common.util.ItemSelection;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -11,7 +13,9 @@ import java.util.function.Predicate;
 import java.util.function.Supplier;
 import javax.annotation.Nonnull;
 import javax.annotation.Nullable;
+import net.minecraft.core.component.DataComponents;
 import net.minecraft.network.RegistryFriendlyByteBuf;
+import net.minecraft.resources.Identifier;
 import net.minecraft.util.Mth;
 import net.minecraft.world.Container;
 import net.minecraft.world.SimpleContainer;
@@ -34,9 +38,9 @@ public final class ContentContainerMenu extends AbstractContainerMenu {
     @Nullable private final Supplier<ItemStack> source;
     private final int worn;
 
-    public ContentContainerMenu(int id, Inventory inventory, RegistryFriendlyByteBuf extra) { this(id, inventory, read(extra), extra.readVarInt()); }
+    public ContentContainerMenu(int id, Inventory inventory, RegistryFriendlyByteBuf extra) { this(id, inventory, read(extra), extra.readVarInt(), ItemStack.OPTIONAL_STREAM_CODEC.decode(extra)); }
 
-    private ContentContainerMenu(int id, Inventory inventory, ContainerDef def, int worn) { this(id, inventory, new SimpleContainer(def.size()), def, ItemStack.EMPTY, null, worn); }
+    private ContentContainerMenu(int id, Inventory inventory, ContainerDef def, int worn, ItemStack named) { this(id, inventory, new SimpleContainer(def.size()), def, named, null, worn); }
 
     public ContentContainerMenu(int id, Inventory inventory, Container held, ContainerDef def) { this(id, inventory, held, def, ItemStack.EMPTY, null, -1); }
 
@@ -49,7 +53,7 @@ public final class ContentContainerMenu extends AbstractContainerMenu {
         this.worn = worn;
         held.startOpen(inventory.player);
         for (Slot slot : gridSlots(width(def), def.columns(), def.rows() * def.columns(), (index, x, y) -> new Slot(held, index, x, y) {
-            @Override public boolean mayPlace(@Nonnull ItemStack stack) { return storable(stack); }
+            @Override public boolean mayPlace(@Nonnull ItemStack stack) { return storable(stack, def); }
         })) { addSlot(slot); }
         for (Slot slot : playerSlots(inventory, width(def), height(def), this::locking)) { addSlot(slot); }
     }
@@ -77,7 +81,9 @@ public final class ContentContainerMenu extends AbstractContainerMenu {
 
     public static void write(RegistryFriendlyByteBuf extra, ContainerDef def) { write(extra, def, -1); }
 
-    public static void write(RegistryFriendlyByteBuf extra, ContainerDef def, int worn) {
+    public static void write(RegistryFriendlyByteBuf extra, ContainerDef def, int worn) { write(extra, def, worn, ItemStack.EMPTY); }
+
+    public static void write(RegistryFriendlyByteBuf extra, ContainerDef def, int worn, ItemStack open) {
         extra.writeVarInt(def.rows());
         extra.writeVarInt(def.columns());
         extra.writeBoolean(def.guiTexture() != null);
@@ -86,14 +92,30 @@ public final class ContentContainerMenu extends AbstractContainerMenu {
             extra.writeVarInt(def.guiWidth());
             extra.writeVarInt(def.guiHeight());
         }
+        extra.writeBoolean(def.blacklist() != null);
+        if (def.blacklist() != null) { def.blacklist().write(extra); }
+        extra.writeBoolean(def.carry().rename());
         extra.writeVarInt(worn);
+        ItemStack.OPTIONAL_STREAM_CODEC.encode(extra, def.carry().rename() ? named(open) : ItemStack.EMPTY);
+    }
+
+    private static ItemStack named(ItemStack open) {
+        if (open.isEmpty()) { return ItemStack.EMPTY; }
+        ItemStack named = new ItemStack(open.getItem());
+        if (open.has(DataComponents.CUSTOM_NAME)) { named.set(DataComponents.CUSTOM_NAME, open.get(DataComponents.CUSTOM_NAME)); }
+        return named;
     }
 
     private static ContainerDef read(RegistryFriendlyByteBuf extra) {
         int rows = Mth.clamp(extra.readVarInt(), 1, ContainerDef.MOST_ROWS);
         int columns = Mth.clamp(extra.readVarInt(), 1, ContainerDef.MOST_COLUMNS);
-        if (!extra.readBoolean()) { return new ContainerDef(rows, columns, "", false, null, null, 0, 0, false); }
-        return new ContainerDef(rows, columns, "", false, null, extra.readIdentifier(), extra.readVarInt(), extra.readVarInt(), false);
+        boolean textured = extra.readBoolean();
+        Identifier gui = textured ? extra.readIdentifier() : null;
+        int guiWidth = textured ? extra.readVarInt() : 0;
+        int guiHeight = textured ? extra.readVarInt() : 0;
+        ItemSelection blacklist = extra.readBoolean() ? ItemSelection.read(extra, "Container blacklist", "matches") : null;
+        boolean rename = extra.readBoolean();
+        return new ContainerDef(rows, columns, "", false, false, null, gui, guiWidth, guiHeight, false, false, false, false, 0, false, blacklist, rename ? new ContainerCarryDef("", "", true, false) : ContainerCarryDef.NONE);
     }
 
     public static boolean storable(ItemStack stack) {
@@ -101,6 +123,8 @@ public final class ContentContainerMenu extends AbstractContainerMenu {
         if (stack.getItem() instanceof ContentContainerItem) { return false; }
         return !(stack.getItem() instanceof BlockItem placed && placed.getBlock() instanceof ContentContainerBlock);
     }
+
+    public static boolean storable(ItemStack stack, @Nullable ContainerDef def) { return storable(stack) && (def == null || def.allows(stack)); }
 
     private Slot locking(Inventory inventory, int index, int x, int y) {
         return new Slot(inventory, index, x, y) {
@@ -118,11 +142,15 @@ public final class ContentContainerMenu extends AbstractContainerMenu {
 
     public int worn() { return worn; }
 
+    public ItemStack opened() { return open; }
+
+    @Nullable public Supplier<ItemStack> source() { return source; }
+
     @Override public boolean stillValid(@Nonnull Player player) { return source == null ? held.stillValid(player) : source.get() == open; }
 
     @Override @Nonnull public ItemStack quickMoveStack(@Nonnull Player player, int index) {
         int size = held.getContainerSize();
-        return transfer(this, player, index, size, this::moveItemStackTo, stack -> moveItemStackTo(stack, 0, size, false));
+        return transfer(this, player, index, size, this::moveItemStackTo, stack -> storable(stack, def) && moveItemStackTo(stack, 0, size, false));
     }
 
     @Nonnull public static ItemStack transfer(AbstractContainerMenu menu, Player player, int index, int mine, IMerge merge, Predicate<ItemStack> store) {

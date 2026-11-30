@@ -1,6 +1,7 @@
 package mctmods.resourcedatapackloader.common.fireworks;
 
 import mctmods.resourcedatapackloader.common.pack.definitions.items.FireworkDef;
+import mctmods.resourcedatapackloader.core.network.RDPLNetwork;
 import mctmods.resourcedatapackloader.core.util.ContentLog;
 import mctmods.resourcedatapackloader.core.util.concurrent.Registered;
 
@@ -9,10 +10,12 @@ import java.util.Iterator;
 import java.util.List;
 import java.util.Random;
 import net.minecraft.core.particles.ItemParticleOption;
+import net.minecraft.core.particles.ParticleOptions;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.Mth;
@@ -58,9 +61,14 @@ public final class FireworkBursts {
     private static void run(ServerLevel level, double x, double y, double z, FireworkDef.Burst burst) {
         ContentLog.LOGGER.debug("FireworkBursts fired a {} burst at {} {} {} in dimension {}", burst.pattern(), x, y, z, level.dimension().identifier());
         playSound(level, x, y, z, burst.sound());
-        Item item = Registered.find(BuiltInRegistries.ITEM, burst.particle());
-        if (item == null || item == Items.AIR) { return; }
-        ItemParticleOption option = FireworkDef.PATTERN_FOUNTAIN.equals(burst.pattern()) ? new ItemParticleOption(ParticleTypes.ITEM, item) : new ItemParticleOption(FireworkParticles.BURST_ITEM.get(), item);
+        ParticleOptions option;
+        if (burst.texture() != null) {
+            option = new FireworkParticleOption(FireworkParticles.BURST_TEXTURE.get(), burst.texture());
+        } else {
+            Item item = Registered.find(BuiltInRegistries.ITEM, burst.particle());
+            if (item == null || item == Items.AIR) { return; }
+            option = FireworkDef.PATTERN_FOUNTAIN.equals(burst.pattern()) ? new ItemParticleOption(ParticleTypes.ITEM, item) : new ItemParticleOption(FireworkParticles.BURST_ITEM.get(), item);
+        }
         if (FireworkDef.PATTERN_POINTS.equals(burst.pattern())) {
             for (float[] point : burst.points()) {
                 if (point.length < 3) { continue; }
@@ -74,12 +82,16 @@ public final class FireworkBursts {
         }
     }
 
-    private static void spawn(ServerLevel level, double x, double y, double z, FireworkDef.Burst burst, ItemParticleOption option, double dx, double dy, double dz) {
+    private static void spawn(ServerLevel level, double x, double y, double z, FireworkDef.Burst burst, ParticleOptions option, double dx, double dy, double dz) {
         double jitter = burst.spread();
         double ox = dx + jitter(jitter);
         double oy = dy + jitter(jitter);
         double oz = dz + jitter(jitter);
-        level.sendParticles(option, true, false, x, y, z, 0, ox, oy, oz, burst.speed());
+        boolean modded = option instanceof FireworkParticleOption || option.getType() == FireworkParticles.BURST_ITEM.get();
+        for (ServerPlayer player : level.players()) {
+            if (modded && !RDPLNetwork.reaches(player)) { continue; }
+            level.sendParticles(player, option, false, false, x, y, z, 0, ox, oy, oz, burst.speed());
+        }
     }
 
     private static double jitter(double spread) {

@@ -1,7 +1,10 @@
 package mctmods.resourcedatapackloader.common.pack.io.port.modern;
 
 import mctmods.resourcedatapackloader.common.generated.ContentGeneratedModels;
+import mctmods.resourcedatapackloader.common.pack.definitions.items.BowDef;
+import mctmods.resourcedatapackloader.common.pack.definitions.items.ItemDef;
 import mctmods.resourcedatapackloader.common.pack.io.port.Ported;
+import mctmods.resourcedatapackloader.common.pack.loading.ContentRegistry;
 import mctmods.resourcedatapackloader.common.pack.loading.PackManager;
 import mctmods.resourcedatapackloader.core.util.IdNames;
 
@@ -16,6 +19,7 @@ import java.util.function.Consumer;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import javax.annotation.Nullable;
+import net.minecraft.resources.Identifier;
 import net.minecraft.util.GsonHelper;
 
 public final class ModernAssets {
@@ -24,6 +28,7 @@ public final class ModernAssets {
     private static final String TYPE = "type";
     private static final String MODEL = "model";
     private static final int LARGEST = 1 << 20;
+    private static final float VANILLA_PULL = 0.05F;
     private static final Pattern ARMOR = Pattern.compile("textures/models/armor/(.+)_layer_([12])(_overlay)?\\.png");
     private static final Pattern TRIM = Pattern.compile("textures/trims/models/armor/(.+?)(_leggings)?\\.png");
     private static final Pattern HORSE = Pattern.compile("textures/entity/horse/armor/horse_armor_(.+)\\.png");
@@ -57,7 +62,7 @@ public final class ModernAssets {
             JsonObject inner = plain(IdNames.namespaced(override.getAsJsonObject().get(MODEL).getAsString()));
             boolean kept = true;
             for (int i = tests.size() - 1; i >= 0 && kept; i--) {
-                JsonObject tested = test(tests.get(i).getKey(), tests.get(i).getValue().getAsFloat(), inner, current);
+                JsonObject tested = test(tests.get(i).getKey(), tests.get(i).getValue().getAsFloat(), pullScale(namespace, path), inner, current);
                 if (tested == null) {
                     kept = false;
                     note.accept("'" + file + "' switches its model on '" + tests.get(i).getKey() + "', which item definitions have no plain twin for, so that override is left out");
@@ -83,14 +88,24 @@ public final class ModernAssets {
         return out;
     }
 
-    @Nullable private static JsonObject test(String predicate, float value, JsonObject on, JsonObject off) {
+    private static float pullScale(String namespace, String path) {
+        Identifier id = Identifier.tryParse(namespace + ":" + path.substring(ITEM_MODELS.length(), path.length() - PackManager.JSON_SUFFIX.length()));
+        if (id == null) { return VANILLA_PULL; }
+        for (ItemDef def : ContentRegistry.itemDefs()) {
+            BowDef bow = def.bow();
+            if (def.key().equals(id) && bow != null) { return 1.0F / (20.0F * bow.drawTime()); }
+        }
+        return VANILLA_PULL;
+    }
+
+    @Nullable private static JsonObject test(String predicate, float value, float pull, JsonObject on, JsonObject off) {
         String bare = IdNames.bare(predicate);
         if (value <= 0.0F && !RANGES.containsKey(bare)) { return on; }
         JsonObject out = new JsonObject();
         if (RANGES.containsKey(bare)) {
             out.addProperty(TYPE, "minecraft:range_dispatch");
             out.addProperty("property", RANGES.get(bare));
-            if ("pull".equals(bare)) { out.addProperty("scale", 0.05F); }
+            if ("pull".equals(bare)) { out.addProperty("scale", pull); }
             JsonObject entry = new JsonObject();
             entry.addProperty("threshold", value);
             entry.add(MODEL, on);

@@ -1,7 +1,7 @@
 package mctmods.resourcedatapackloader.common.worldgen.placement;
 
 import mctmods.resourcedatapackloader.common.blocks.ContentStates;
-import mctmods.resourcedatapackloader.common.generated.ContentFormats;
+import mctmods.resourcedatapackloader.common.cards.CardPlace;
 import mctmods.resourcedatapackloader.common.pack.loading.ContentControl;
 import mctmods.resourcedatapackloader.common.util.world.BlockFlags;
 import mctmods.resourcedatapackloader.core.config.Config;
@@ -137,7 +137,7 @@ public final class ContentReplacements {
             wanted = false;
             return;
         }
-        for (String entry : ContentControl.list(ContentControl.REPLACEMENTS, "blockReplacementDimensions", Config.worldgen.blockReplacementDimensions())) { dimensions.add(ContentFormats.dimensionId(entry)); }
+        for (String entry : ContentControl.list(ContentControl.REPLACEMENTS, "blockReplacementDimensions", Config.worldgen.blockReplacementDimensions())) { dimensions.add(CardPlace.dimensionId(entry)); }
         minHeight = ContentControl.number(ContentControl.REPLACEMENTS, "blockReplacementMinHeight", Config.worldgen.blockReplacementMinHeight());
         maxHeight = Math.max(minHeight, ContentControl.number(ContentControl.REPLACEMENTS, "blockReplacementMaxHeight", Config.worldgen.blockReplacementMaxHeight()));
         EXACT.clear();

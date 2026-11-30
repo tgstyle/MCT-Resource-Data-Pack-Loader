@@ -3,12 +3,15 @@ package mctmods.resourcedatapackloader.common.entities.orders;
 import mctmods.resourcedatapackloader.common.carry.ContentCarry;
 import mctmods.resourcedatapackloader.common.entities.ContentEntities;
 import mctmods.resourcedatapackloader.common.pack.definitions.entities.EntityVariantDef;
+import mctmods.resourcedatapackloader.common.pack.definitions.entities.SpawnGateDef;
 import mctmods.resourcedatapackloader.common.pack.definitions.villages.OrderDef;
 import mctmods.resourcedatapackloader.common.pack.loading.PackManager;
 import mctmods.resourcedatapackloader.common.stacks.ContentStacks;
 import mctmods.resourcedatapackloader.common.util.Nbts;
 import mctmods.resourcedatapackloader.common.util.entity.Scores;
+import mctmods.resourcedatapackloader.common.util.entity.Standing;
 import mctmods.resourcedatapackloader.common.util.world.TileScan;
+import mctmods.resourcedatapackloader.common.util.worldgen.PackGeneration;
 import mctmods.resourcedatapackloader.core.util.ContentLog;
 import mctmods.resourcedatapackloader.core.util.Enums;
 import mctmods.resourcedatapackloader.core.util.LineCompat;
@@ -26,6 +29,7 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.stream.Stream;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -37,6 +41,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.PathfinderMob;
@@ -66,9 +71,11 @@ public final class ContentOrders {
     private static final String TEAM = "team:";
     private static final String TAG = "tag:";
     private static final List<String> FILE_KEYS = List.of("stockName", "hire", "spawnCap", "orders");
-    private static final List<String> ORDER_KEYS = List.of("job", "blocks", "takers", "deliver", "areaByTier", "area", "limit", "standing", "workers", "priority", "sign", "speed", "tool", "wins", "points", "loot");
+    private static final List<String> ORDER_KEYS = Stream.concat(Stream.of("job", "blocks", "takers", "deliver", "areaByTier", "area", "limit", "standing", "workers", "priority", "sign", "speed", "tool", "wins", "points", "loot", "claims", "advancement", "team", "objective", "scoreAtLeast", "dietAtLeast", "dietCount", "gate", "data", "seasons", "dimensions"), Standing.KEYS.stream()).toList();
+    private static final List<String> CLAIMS = List.of("ignore", "owner");
     private static final int SIGN_WAIT = 2400;
     private static final int CHECK = 20;
+    private static final PackGeneration GENERATION = new PackGeneration();
     private static final Map<String, OrderDef> DEFS = new LinkedHashMap<>();
     private static final Map<ResourceKey<Level>, Map<BlockPos, Pending>> PENDING = new ConcurrentHashMap<>();
     private static String stockName = "Stock";
@@ -80,6 +87,7 @@ public final class ContentOrders {
     private ContentOrders() {}
 
     public static boolean load() {
+        if (!GENERATION.stale()) { return !DEFS.isEmpty(); }
         DEFS.clear();
         OrderItems.forget();
         anyGrouped = false;
@@ -103,14 +111,14 @@ public final class ContentOrders {
         JsonArray list = Json.getJsonArray(json, "orders");
         for (int i = 0; i < list.size(); i++) {
             String name = key + "#" + i;
-            OrderDef def = list.get(i).isJsonObject() ? order(name, list.get(i).getAsJsonObject()) : null;
+            OrderDef def = list.get(i).isJsonObject() ? order(key, name, list.get(i).getAsJsonObject()) : null;
             if (def == null) { continue; }
             DEFS.put(name, def);
             for (String taker : def.takers()) { anyGrouped |= grouped(taker); }
         }
     }
 
-    @Nullable private static OrderDef order(String name, JsonObject json) {
+    @Nullable private static OrderDef order(Identifier key, String name, JsonObject json) {
         Json.unknownKeys(json, "orders", ORDER_KEYS);
         String named = Json.getString(json, "job", "");
         OrderDef.Job job = Enums.byName(OrderDef.Job.class, named);
@@ -143,7 +151,8 @@ public final class ContentOrders {
         return new OrderDef(name, job, items, Json.atLeast(json, "area", 16, 1), List.copyOf(byTier), "self".equalsIgnoreCase(deliver), Json.atLeast(json, "limit", 64, 1),
                 Json.atLeast(json, "standing", 0, 0), Json.atLeast(json, "workers", 1, 1), Json.getInt(json, "priority", 0), takers,
                 Json.getString(json, "sign", "").trim(), Json.atLeast(json, "speed", 1.0F, 0.01F), Json.getString(json, "tool", "").trim(),
-                Json.getString(json, "wins", "").trim(), Json.getInt(json, "points", 0), Json.getString(json, "loot", "").trim());
+                Json.getString(json, "wins", "").trim(), Json.getInt(json, "points", 0), Json.getString(json, "loot", "").trim(),
+                "owner".equals(Json.choice(json, "claims", "ignore", "Order " + name, CLAIMS)), SpawnGateDef.read(key, json, "Order file"));
     }
 
     @Nullable static OrderDef def(String name) { return DEFS.get(name); }
@@ -203,6 +212,11 @@ public final class ContentOrders {
         String kept = mob.getPersistentData().getStringOr(BOSS, "");
         if (kept.isEmpty()) { return null; }
         return Nbts.uuid(kept);
+    }
+
+    public static boolean boundToOther(Entity target, Player player) {
+        UUID boss = target instanceof Mob mob ? boss(mob) : null;
+        return boss != null && !boss.equals(player.getUUID());
     }
 
     static void bind(Mob mob, UUID player) {
@@ -379,14 +393,15 @@ public final class ContentOrders {
         if (side == null && boss != null && !boss.equals(player.getUUID())) { return false; }
         BlockPos chest = nearestChest(level, mob.blockPosition(), def.widest());
         if (chest == null) { return false; }
+        OrderBoard board = OrderBoard.of(level);
+        WorkOrder order = board.open(level, def, chest, null, player, false);
+        if (order == null) { return false; }
         if (free(mob)) { enlist(player, mob); }
         ItemStack old = mob.getMainHandItem();
         mob.setItemSlot(EquipmentSlot.MAINHAND, held.copy());
         mob.setDropChance(EquipmentSlot.MAINHAND, 2.0F);
         if (!player.getAbilities().instabuild) { player.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY); }
         if (!old.isEmpty() && !player.getInventory().add(old)) { LineCompat.drop(player, old); }
-        OrderBoard board = OrderBoard.of(level);
-        WorkOrder order = board.open(level, def, chest, null, player, false);
         OrderBoard.release(mob, board.byId(mob.getPersistentData().getIntOr(OrderBoard.ORDER, 0)));
         board.lease(mob, order, level.getGameTime());
         ContentLog.LOGGER.info("{} handed {} a {} and the job {}, anchored to the chest at {}, {}, {}", player.getName().getString(), mob.getName().getString(), def.tool(), def.name(), chest.getX(), chest.getY(), chest.getZ());

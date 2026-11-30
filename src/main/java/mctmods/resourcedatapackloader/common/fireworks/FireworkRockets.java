@@ -10,7 +10,6 @@ import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.world.entity.projectile.FireworkRocketEntity;
-import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.component.CustomData;
@@ -28,17 +27,22 @@ public final class FireworkRockets {
 
     private FireworkRockets() {}
 
-    public static ItemStack stack(Item source, FireworkDef def) {
+    public static ItemStack stack(ItemStack source, FireworkDef def) {
         ItemStack stack = new ItemStack(Items.FIREWORK_ROCKET);
+        Fireworks crafted = source.get(DataComponents.FIREWORKS);
+        stack.set(DataComponents.FIREWORKS, crafted == null ? fireworksOf(def) : crafted);
+        CompoundTag root = new CompoundTag();
+        root.putString(TAG_SOURCE, BuiltInRegistries.ITEM.getKey(source.getItem()).toString());
+        stack.set(DataComponents.CUSTOM_DATA, CustomData.of(root));
+        return stack;
+    }
+
+    private static Fireworks fireworksOf(FireworkDef def) {
         List<FireworkExplosion> explosions = new ArrayList<>();
         for (FireworkDef.Explosion explosion : def.explosions()) {
             explosions.add(explosion(explosion));
         }
-        stack.set(DataComponents.FIREWORKS, new Fireworks(def.flight(), explosions));
-        CompoundTag root = new CompoundTag();
-        root.putString(TAG_SOURCE, BuiltInRegistries.ITEM.getKey(source).toString());
-        stack.set(DataComponents.CUSTOM_DATA, CustomData.of(root));
-        return stack;
+        return new Fireworks(def.flight(), explosions);
     }
 
     public static FireworkRocketEntity spawn(Level level, double x, double y, double z, ItemStack stack, boolean now) {
@@ -70,7 +74,7 @@ public final class FireworkRockets {
         return new FireworkExplosion(shape(explosion.shape()), new IntArrayList(explosion.colors()), new IntArrayList(explosion.fade()), explosion.trail(), explosion.twinkle());
     }
 
-    private static FireworkExplosion.Shape shape(String shape) {
+    public static FireworkExplosion.Shape shape(String shape) {
         return switch (shape) {
             case FireworkDef.SHAPE_LARGE_BALL -> FireworkExplosion.Shape.LARGE_BALL;
             case FireworkDef.SHAPE_STAR -> FireworkExplosion.Shape.STAR;

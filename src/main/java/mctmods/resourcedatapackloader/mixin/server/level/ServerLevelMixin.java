@@ -80,12 +80,14 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
             return false;
         }
         if (window != null && window.gives(TimeWindowDef.ALWAYS_RAIN) ? window.alwaysRain() : traits.alwaysRain()) { return ContentWeatherCycle.pour(level, original.call(level)); }
+        int steps = ContentRuleSwitch.steps(level);
+        int calm = ContentRuleSwitch.calmSteps(level, steps);
         if (cycle != null) {
-            rdpl$weatherCycle.tick(level, cycle, ContentRuleSwitch.steps(level));
+            rdpl$weatherCycle.tick(level, cycle, steps, calm);
             return false;
         }
         boolean advances = original.call(level);
-        if (advances) { ContentWeatherCycle.hurry(level, ContentRuleSwitch.steps(level)); }
+        if (advances) { ContentWeatherCycle.hurry(level, steps, calm); }
         return advances;
     }
 

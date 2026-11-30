@@ -12,7 +12,7 @@ import java.util.Random;
 import javax.annotation.Nullable;
 import net.minecraft.resources.Identifier;
 
-public record DungeonDef(Identifier key, String name, List<PickDef> themes, List<String> dimensions, boolean dimensionsAreBlacklist, int chance, int minDistance, String group, int minDistanceFromSpawn, boolean noOceans, List<String> biomes, List<String> biomeTypes, boolean biomesAreBlacklist, @Nullable int[][] at, @Nullable String locateAs, List<DungeonSizeDef> sizes, int shrink, int surfaceBuffer, @Nullable Integer minY, int[] levelHeight, int[] roomSize, Corridor corridor, int loops, Map<String, Degree> rolls, List<RoomKindDef> roomKinds, Entrance entrance, @Nullable Boss boss, List<PickDef> shafts, @Nullable Difficulty difficulty, int supportDepth, @Nullable Decay decay, List<LevelRule> levelRules, @Nullable RespawnDef respawn) {
+public record DungeonDef(Identifier key, String name, List<PickDef> themes, List<String> dimensions, boolean dimensionsAreBlacklist, int chance, int minDistance, String group, int minDistanceFromSpawn, boolean noOceans, List<String> biomes, List<String> biomeTypes, boolean biomesAreBlacklist, @Nullable int[][] at, @Nullable String locateAs, List<DungeonSizeDef> sizes, int shrink, int surfaceBuffer, @Nullable Integer minY, int[] levelHeight, int[] roomSize, Corridor corridor, int loops, Map<String, Degree> rolls, List<RoomKindDef> roomKinds, Entrance entrance, @Nullable Boss boss, List<PickDef> shafts, @Nullable Difficulty difficulty, int supportDepth, @Nullable Decay decay, List<LevelRule> levelRules, @Nullable RespawnDef respawn, boolean retrogen) {
     public static final int DEFAULT_CHANCE = 75;
     public static final int DEFAULT_MIN_DISTANCE = 600;
     public static final int DEFAULT_SURFACE_BUFFER = 7;

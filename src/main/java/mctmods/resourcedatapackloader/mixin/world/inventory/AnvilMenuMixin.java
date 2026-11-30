@@ -1,6 +1,7 @@
 package mctmods.resourcedatapackloader.mixin.world.inventory;
 
 import mctmods.resourcedatapackloader.common.anvils.AnvilCosts;
+import mctmods.resourcedatapackloader.common.anvils.AnvilRules;
 import mctmods.resourcedatapackloader.common.anvils.ContentAnvils;
 
 import javax.annotation.Nullable;
@@ -30,6 +31,15 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
     @ModifyConstant(method = "createResultInternal", constant = @Constant(intValue = 40)) private int rdpl$tooExpensive(int vanilla) { return AnvilCosts.cap(player.level().isClientSide()); }
 
     @ModifyConstant(method = "createResultInternal", constant = @Constant(intValue = 39)) private int rdpl$renamingStaysBelow(int vanilla) { return AnvilCosts.cap(player.level().isClientSide()) - 1; }
+
+    @Inject(method = "createResult", at = @At("HEAD")) private void rdpl$clearRefusal(CallbackInfo ci) { AnvilRules.begin(); }
+
+    @Inject(method = "createResult", at = @At("RETURN")) private void rdpl$refuseByRule(CallbackInfo ci) {
+        Integer refused = AnvilRules.refusal();
+        if (refused == null) { return; }
+        resultSlots.setItem(0, ItemStack.EMPTY);
+        ((AnvilMenu) (Object) this).setCost(refused);
+    }
 
     @Inject(method = "onTake", at = @At("HEAD")) private void rdpl$noteWhatStays(Player player, ItemStack carried, CallbackInfo ci) {
         AnvilMenu menu = (AnvilMenu) (Object) this;

@@ -28,7 +28,7 @@ final class SwapEntry {
     static final List<String> FILE_KEYS = List.of("requires", "swaps", "remainder", "transfer", "recipes", "template", "edit", "scriptFile", "script", "types", "before_swaps");
     private static final List<String> SWAP_KEYS = List.of("from", "to", "output", "recipes", "types", "paths");
     private static final List<String> FROM_KEYS = List.of("names", "namespaces", "tags");
-    private static final List<String> SCOPE_KEYS = List.of("names", "namespaces", "outputs");
+    private static final List<String> SCOPE_KEYS = List.of("names", "namespaces", "outputs", "regex", "inputs");
     private static final PackGeneration GENERATION = new PackGeneration();
     private static final List<SwapEntry> ALL = new ArrayList<>();
     private final ItemSelection from = new ItemSelection("Recipe swap", "replaces");
@@ -69,11 +69,13 @@ final class SwapEntry {
 
     boolean output() { return output; }
 
-    boolean scoped() { return scoped; }
+    boolean unscoped() { return !scoped; }
 
     boolean needsTags() { return !from.tags().isEmpty(); }
 
     boolean inScope(Identifier id) { return !scoped || scope.matchesName(id); }
+
+    boolean inScope(JsonObject recipe, Map<Identifier, List<Identifier>> tags) { return scoped && scope.matchesInput(RecipeSwapJson.allInputs(recipe, tags), tags); }
 
     Set<Identifier> members(@Nullable Map<Identifier, List<Identifier>> tagged) {
         Set<Identifier> ids = new LinkedHashSet<>(from.items());
@@ -161,7 +163,7 @@ final class SwapEntry {
         Json.unknownKeys(recipes, "recipes", SCOPE_KEYS);
         if (recipes.has("outputs")) { ContentLog.LOGGER.error("A swap in {} has outputs in its recipes, which a swap does not read, ignoring it", key); }
         JsonObject limits = new JsonObject();
-        for (String member : new String[] {"names", "namespaces"}) {
+        for (String member : new String[] {"names", "namespaces", "regex", "inputs"}) {
             if (recipes.has(member)) { limits.add(member, recipes.get(member)); }
         }
         scope.read(key, limits);

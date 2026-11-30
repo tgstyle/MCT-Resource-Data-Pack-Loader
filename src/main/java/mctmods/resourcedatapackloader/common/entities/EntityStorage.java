@@ -2,10 +2,15 @@ package mctmods.resourcedatapackloader.common.entities;
 
 import mctmods.resourcedatapackloader.ResourceDataPackLoader;
 import mctmods.resourcedatapackloader.common.carry.ContentCarry;
+import mctmods.resourcedatapackloader.common.entities.orders.ContentOrders;
+import mctmods.resourcedatapackloader.common.gui.ContentContainerMenu;
 import mctmods.resourcedatapackloader.common.gui.EntityStorageMenu;
+import mctmods.resourcedatapackloader.common.ownership.claims.ClaimProtection;
 import mctmods.resourcedatapackloader.common.pack.definitions.containers.FilterDef;
 import mctmods.resourcedatapackloader.common.pack.definitions.containers.StorageDef;
 import mctmods.resourcedatapackloader.common.pack.definitions.entities.EntityVariantDef;
+import mctmods.resourcedatapackloader.common.util.ContentDisabled;
+import mctmods.resourcedatapackloader.common.zones.ZoneGuard;
 
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
@@ -14,6 +19,7 @@ import java.util.List;
 import javax.annotation.Nonnull;
 import javax.annotation.Nullable;
 import net.minecraft.SharedConstants;
+import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -63,6 +69,7 @@ public final class EntityStorage {
     public static final Identifier KEY = ResourceDataPackLoader.id("storage");
     public static final AttachmentType<EntityStorage> TYPE = AttachmentType.builder(holder -> new EntityStorage(holder instanceof Entity entity ? def(entity) : null)).serialize(new Saved()).build();
     private static final String ITEMS = "Items";
+    private static final String NOT_OWNER = "rdpl.storage.not_owner";
     private static final String FLUID = "Fluid";
     private static final String ENERGY = "Energy";
     private static final String SLOT = "Slot";
@@ -77,7 +84,7 @@ public final class EntityStorage {
     private final StorageDef.Dry runsDry;
 
     private EntityStorage(@Nullable StorageDef def) {
-        this.items = def != null && def.slots() > 0 ? new Items(def.slots(), def.items()) : null;
+        this.items = def != null && def.slots() > 0 ? new Items(def.slots(), def.items(), def.nesting()) : null;
         this.tank = def != null && def.fluidCapacity() > 0 ? new Tank(def.fluidCapacity(), def.fluids()) : null;
         this.energy = def != null && def.energyCapacity() > 0 ? new SimpleEnergyHandler(def.energyCapacity(), def.energyTransfer()) : null;
         this.buckets = def != null && def.buckets();
@@ -205,6 +212,17 @@ public final class EntityStorage {
         StorageDef def = def(target);
         if (event.getHand() != InteractionHand.MAIN_HAND || def == null) { return; }
         if (event.getEntity().isShiftKeyDown() && event.getEntity().getMainHandItem().isEmpty() && ContentCarry.listsMob(target)) { return; }
+        if (!event.getLevel().isClientSide() && (ClaimProtection.refusesStorage(event.getEntity(), target) || ZoneGuard.refusesOpening(event.getEntity(), target))) {
+            event.setCanceled(true);
+            event.setCancellationResult(InteractionResult.FAIL);
+            return;
+        }
+        if (!event.getLevel().isClientSide() && def.ownerOnly() && ContentOrders.boundToOther(target, event.getEntity())) {
+            event.getEntity().sendOverlayMessage(Component.translatable(NOT_OWNER));
+            event.setCanceled(true);
+            event.setCancellationResult(InteractionResult.FAIL);
+            return;
+        }
         if (!event.getEntity().isSecondaryUseActive()) {
             if (poured(event)) {
                 event.setCanceled(true);
@@ -242,10 +260,12 @@ public final class EntityStorage {
 
     private static final class Items extends ItemStacksResourceHandler {
         private final FilterDef filter;
+        private final boolean nesting;
 
-        private Items(int slots, FilterDef filter) {
+        private Items(int slots, FilterDef filter, boolean nesting) {
             super(slots);
             this.filter = filter;
+            this.nesting = nesting;
         }
 
         private void load(ValueInput input) {
@@ -262,9 +282,12 @@ public final class EntityStorage {
             }
         }
 
-        @Override public boolean isValid(int index, @Nonnull ItemResource resource) { return filter.room(resource.toStack(), stacks) > 0; }
+        @Override public boolean isValid(int index, @Nonnull ItemResource resource) { return allowed(resource.toStack()) && filter.room(resource.toStack(), stacks) > 0; }
+
+        private boolean allowed(ItemStack stack) { return !ContentDisabled.disabled(stack) && (nesting || ContentContainerMenu.storable(stack)); }
 
         @Override public int insert(int index, @Nonnull ItemResource resource, int amount, @Nonnull TransactionContext transaction) {
+            if (!allowed(resource.toStack())) { return 0; }
             int room = filter.room(resource.toStack(), stacks);
             return room <= 0 ? 0 : super.insert(index, resource, Math.min(amount, room), transaction);
         }

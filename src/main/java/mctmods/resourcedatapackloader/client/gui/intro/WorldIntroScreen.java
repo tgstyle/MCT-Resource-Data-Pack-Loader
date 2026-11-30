@@ -61,18 +61,18 @@ public final class WorldIntroScreen extends Screen {
         this.landBeingMade = landBeingMade;
     }
 
-    public static void open(boolean landBeingMade) {
-        List<IntroPageDef> pages = ContentWorldIntro.pages();
+    public static void open(boolean landBeingMade, List<Identifier> keys) {
+        List<IntroPageDef> pages = ContentWorldIntro.pages(keys);
         if (pages.isEmpty()) { return; }
-        ClientCompat.setScreen(Minecraft.getInstance(), new WorldIntroScreen(pages, track(), landBeingMade));
+        ClientCompat.setScreen(Minecraft.getInstance(), new WorldIntroScreen(pages, track(keys), landBeingMade));
     }
 
     public static void landMade() { if (ClientCompat.screen(Minecraft.getInstance()) instanceof WorldIntroScreen screen) { screen.landBeingMade = false; } }
 
     @Override public boolean isPauseScreen() { return !landBeingMade; }
 
-    @Nullable private static SoundInstance track() {
-        Identifier key = ContentWorldIntro.music();
+    @Nullable private static SoundInstance track(List<Identifier> keys) {
+        Identifier key = ContentWorldIntro.music(keys);
         if (key == null) { return null; }
         SoundEvent event = ContentSounds.find(key);
         if (event == null) {

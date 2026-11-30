@@ -9,7 +9,7 @@ import java.util.Map;
 import javax.annotation.Nullable;
 import net.minecraft.resources.Identifier;
 
-public record DungeonThemeDef(Identifier key, String name, @Nullable Integer weight, List<String> dimensions, boolean dimensionsAreBlacklist, List<PickDef> biomes, List<PickDef> biomeTypes, List<PickDef> notBiomes, List<PickDef> notBiomeTypes, @Nullable Integer minY, @Nullable Integer maxY, Map<String, List<BlockWeightDef>> blocks, Map<String, List<Mob>> mobs, List<SpawnGroup> spawnGroups, Map<String, List<LootEntry>> loot, Map<String, Decorator> decorators, @Nullable Map<String, DungeonDef.Degree> rolls, @Nullable DungeonDef.Difficulty difficulty, @Nullable DungeonDef.Decay decay, @Nullable Integer lootLevels, @Nullable Integer lootBonus, List<Identifier> append, Map<String, List<String>> removals) {
+public record DungeonThemeDef(Identifier key, String name, @Nullable Integer weight, List<String> dimensions, boolean dimensionsAreBlacklist, List<PickDef> biomes, List<PickDef> biomeTypes, List<PickDef> notBiomes, List<PickDef> notBiomeTypes, @Nullable Integer minY, @Nullable Integer maxY, Map<String, List<BlockWeightDef>> blocks, Map<String, List<Mob>> mobs, List<SpawnGroup> spawnGroups, Map<String, List<LootEntry>> loot, Map<String, Decorator> decorators, @Nullable Map<String, DungeonDef.Degree> rolls, @Nullable DungeonDef.Difficulty difficulty, @Nullable DungeonDef.Decay decay, @Nullable Integer lootLevels, @Nullable Integer lootBonus, List<Identifier> append, Map<String, List<String>> removals, @Nullable Boolean swampy) {
     public static final int DEFAULT_WEIGHT = 1;
     public static final int DEFAULT_LOOT_LEVELS = 6;
     public static final int MAX_LOOT_LEVELS = 12;
@@ -24,11 +24,15 @@ public record DungeonThemeDef(Identifier key, String name, @Nullable Integer wei
 
     public int lootBonusOrDefault() { return Fallbacks.orDefault(lootBonus, DEFAULT_LOOT_BONUS); }
 
+    public boolean isSwampy() { return Boolean.TRUE.equals(swampy); }
+
     public boolean allowsDimension(String dimension) { return dimensions.isEmpty() || dimensions.contains(dimension) != dimensionsAreBlacklist; }
 
     public record Mob(String id, int weight, @Nullable String nbt) {}
 
-    public record SpawnGroup(String name, List<Mob> mobs, int weight, double minDepth, double maxDepth, List<String> kinds, @Nullable String tier) {}
+    public record SpawnGroup(String name, List<Mob> mobs, int weight, double minDepth, double maxDepth, List<String> kinds, @Nullable String tier, int chance) {
+        public static final int ALWAYS = 100;
+    }
 
     public record LootEntry(Identifier table, int weight, int minLevel, int maxLevel) {
         public static final int ANY_LEVEL = Integer.MAX_VALUE;

@@ -1,7 +1,10 @@
 package mctmods.resourcedatapackloader.common.cards;
 
+import mctmods.resourcedatapackloader.common.dimension.ContentDimensions;
+import mctmods.resourcedatapackloader.common.environment.ContentTimeWindows;
 import mctmods.resourcedatapackloader.common.generated.ContentFormats;
 import mctmods.resourcedatapackloader.common.locate.ContentLocate;
+import mctmods.resourcedatapackloader.common.locate.ContentStructureSearch;
 import mctmods.resourcedatapackloader.common.pack.definitions.worlds.DimensionTraitsDef;
 import mctmods.resourcedatapackloader.core.util.LineCompat;
 import mctmods.resourcedatapackloader.core.util.concurrent.Registered;
@@ -21,6 +24,7 @@ import net.minecraft.world.level.levelgen.structure.Structure;
 
 public final class CardPlace {
     public static final int NEAR = 32;
+    private static final String PLOT = "plot:";
 
     private CardPlace() {}
 
@@ -29,6 +33,8 @@ public final class CardPlace {
         String id = ContentFormats.dimensionId(named);
         return id.contains(":") ? id : "minecraft:" + id;
     }
+
+    public static List<String> dimensionIds(List<String> named) { return named.stream().map(CardPlace::dimensionId).toList(); }
 
     static boolean elsewhere(String wanted, ServerPlayer player) { return elsewhere(wanted, player.level()); }
 
@@ -51,6 +57,10 @@ public final class CardPlace {
 
     public static boolean inStructure(ServerLevel level, BlockPos at, List<String> wanted, int radius) {
         for (String name : wanted) {
+            if (name.startsWith(PLOT)) {
+                if (ContentStructureSearch.inPlot(level, at, name.substring(PLOT.length()))) { return true; }
+                continue;
+            }
             if (name.startsWith("#")) {
                 Identifier tag = Registered.tagId(name);
                 if (tag != null && level.structureManager().getStructureWithPieceAt(at, TagKey.create(Registries.STRUCTURE, tag)).isValid()) { return true; }
@@ -72,7 +82,7 @@ public final class CardPlace {
 
     public static long day(Level level) { return day(level.getOverworldClockTime()); }
 
-    public static int timeOfDay(Level level) { return (int) (level.getOverworldClockTime() % SharedConstants.TICKS_PER_GAME_DAY); }
+    public static int timeOfDay(Level level) { return Math.floorMod(ContentTimeWindows.clock(level, ContentDimensions.def(level)), SharedConstants.TICKS_PER_GAME_DAY); }
 
     public static int tickOf(JsonObject json, String member) { return json.has(member) ? Math.floorMod(Json.getInt(json, member), SharedConstants.TICKS_PER_GAME_DAY) : -1; }
 

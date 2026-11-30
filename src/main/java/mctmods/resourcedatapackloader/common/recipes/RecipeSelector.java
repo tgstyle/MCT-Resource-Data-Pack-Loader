@@ -12,6 +12,7 @@ import com.google.gson.JsonObject;
 import java.util.ArrayList;
 import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import java.util.regex.Pattern;
 import java.util.regex.PatternSyntaxException;
@@ -51,9 +52,12 @@ final class RecipeSelector {
         return true;
     }
 
-    @Nullable static RecipeSelector scopeOf(String kind, Identifier key, JsonObject json) {
+    @Nullable static RecipeSelector scopeOf(String kind, Identifier key, JsonObject json) { return scopeOf(kind, key, json, true); }
+
+    @Nullable static RecipeSelector scopeOf(String kind, Identifier key, JsonObject json, boolean withInputs) {
         RecipeSelector scope = new RecipeSelector();
-        scope.read(key, json);
+        if (withInputs) { scope.read(key, json); }
+        else { scope.readWithoutInputs(key, json); }
         if (!scope.isEmpty()) { return scope; }
         ContentLog.LOGGER.error("{} file {} selects no recipes, ignoring it", kind, key);
         return null;
@@ -72,7 +76,11 @@ final class RecipeSelector {
 
     boolean isEmpty() { return named.isEmpty() && prefixes.isEmpty() && outputItems.isEmpty() && outputTags.isEmpty() && patterns.isEmpty() && types.isEmpty() && inputs.unnamed(); }
 
-    void read(Identifier key, JsonObject json) {
+    void read(Identifier key, JsonObject json) { read(key, json, true); }
+
+    void readWithoutInputs(Identifier key, JsonObject json) { read(key, json, false); }
+
+    private void read(Identifier key, JsonObject json, boolean withInputs) {
         for (JsonElement element : array(json, NAMES)) {
             String name = element.getAsString();
             if (name.endsWith("*")) { prefixes.add(name.substring(0, name.length() - 1)); }
@@ -81,6 +89,7 @@ final class RecipeSelector {
         for (JsonElement element : array(json, NAMESPACES)) { prefixes.add(element.getAsString() + ":"); }
         for (JsonElement element : array(json, OUTPUTS)) { readOutput(key, element.getAsString()); }
         for (String regex : Json.strings(json, REGEX)) { readPattern(key, regex); }
+        if (!withInputs) { return; }
         for (String type : Json.strings(json, TYPES)) { readType(key, type); }
         inputs.readNames(Json.strings(json, INPUTS), key);
     }
@@ -117,6 +126,8 @@ final class RecipeSelector {
         }
         return false;
     }
+
+    boolean matchesInput(Set<Identifier> ids, Map<Identifier, List<Identifier>> tags) { return !inputs.unnamed() && inputs.matches(ids, tags); }
 
     boolean matches(Identifier id, Recipe<?> recipe, ItemStack result) { return matchesName(id) || matchesOutput(result) || matchesType(recipe) || matchesInput(recipe); }
 

@@ -70,7 +70,9 @@ public final class OrderItems {
         return def.job() == OrderDef.Job.MINE && items != null && items.contains(stack.getItem());
     }
 
-    public static boolean wanted(OrderDef def, Level level, BlockPos pos, BlockState state) {
+    public static boolean wanted(WorkOrder order, Level level, BlockPos pos, BlockState state) { return matching(order.def, level, pos, state) && OrderClaims.allows(order, level, pos, state); }
+
+    private static boolean matching(OrderDef def, Level level, BlockPos pos, BlockState state) {
         if (state.isAir() || state.getBlock() instanceof LiquidBlock || state.getDestroySpeed(level, pos) < 0.0F) { return false; }
         if (def.job() == OrderDef.Job.FARM) {
             if (!(state.getBlock() instanceof CropBlock crop) || !crop.isMaxAge(state)) { return false; }

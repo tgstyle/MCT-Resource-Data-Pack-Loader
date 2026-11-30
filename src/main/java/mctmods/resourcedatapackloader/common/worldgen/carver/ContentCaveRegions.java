@@ -86,6 +86,8 @@ public final class ContentCaveRegions {
 
     private ContentCaveRegions() {}
 
+    public static List<CaveRegionDef> defs() { return List.copyOf(DEFS.values()); }
+
     public static void load() {
         if (loaded) { return; }
         loaded = true;

@@ -13,7 +13,7 @@ import net.minecraft.resources.Identifier;
 
 public final class ContentParserRespawn {
     private static final String KEY = "respawn";
-    private static final List<String> RESPAWN_KEYS = List.of("after", "loot", "rebuild", "playerDistance", "spawners", "mobs", "mobCap");
+    private static final List<String> RESPAWN_KEYS = List.of("after", "loot", "rebuild", "playerDistance", "spawners", "mobs", "mobCap", "keepPortals", "skipClaimed");
 
     private ContentParserRespawn() {}
 
@@ -48,7 +48,9 @@ public final class ContentParserRespawn {
                 Json.getBoolean(json, "spawners", true),
                 Json.getBoolean(json, "mobs", true),
                 within(json, "mobCap", 0, RespawnDef.MOST_CAP, where),
-                RespawnDef.Rebuild.valueOf(rebuild.toUpperCase(Locale.ROOT)));
+                RespawnDef.Rebuild.valueOf(rebuild.toUpperCase(Locale.ROOT)),
+                Json.getBoolean(json, "keepPortals", false),
+                Json.getBoolean(json, "skipClaimed", false));
     }
 
     private static int within(JsonObject json, String member, int fallback, int most, String where) {

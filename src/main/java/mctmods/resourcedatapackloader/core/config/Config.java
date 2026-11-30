@@ -16,6 +16,7 @@ public final class Config {
     public static final ConfigOwnership ownership;
     public static final ConfigClaims claims;
     public static final ConfigControl control;
+    public static final ConfigScripts scripts;
     public static final String WELCOME = "Welcome to your World!";
     public static final String PREGEN_RUNNING = "World pregeneration running, %d%% done";
     public static final String PREGEN_FINISHED = "World pregeneration finished";
@@ -36,6 +37,7 @@ public final class Config {
         ownership = new ConfigOwnership(builder);
         claims = new ConfigClaims(builder);
         control = new ConfigControl(builder);
+        scripts = new ConfigScripts(builder);
         SPEC = builder.build();
     }
 

@@ -13,7 +13,7 @@ public record EntityVariantDef(Identifier key, Identifier base, String name, boo
                                boolean despawns, int despawnTicks, Flags flags, float dropChance, float scale, float angryScale, float width, float height, Map<String, Float> pathPriorities,
                                Egg egg, Tracking tracking, Map<String, Double> attributes, boolean hostile, boolean passive, List<String> targets, int tint, List<String> tintParts,
                                Combat combat, Stalk stalk, int threatLeast, int threatHostile, Map<String, String> equipment, List<SpawnEntryDef> spawns, List<String> biomes, List<String> biomeTypes,
-                               List<String> requires, List<TaskDef> tasks, @Nullable StorageDef storage, SpawnGateDef gate, @Nullable BossBarDef bossBar, List<PhaseDef> phases, String dialog) {
+                               List<String> requires, List<TaskDef> tasks, @Nullable StorageDef storage, @Nullable ShadowHandDef shadowHand, SpawnGateDef gate, @Nullable BossBarDef bossBar, List<PhaseDef> phases, String dialog) {
     public static final String BODY = "body";
     public static final String ARMOR = "armor";
     public static final String HELD = "held";
@@ -40,6 +40,8 @@ public record EntityVariantDef(Identifier key, Identifier base, String name, boo
 
         public boolean any() { return walks() || teleportsWhenHit > 0; }
     }
+
+    public boolean throwsHands() { return stalk.pulls() || shadowHand != null; }
 
     public boolean keepsSize() { return scale == 1.0F && angryScale == scale; }
 

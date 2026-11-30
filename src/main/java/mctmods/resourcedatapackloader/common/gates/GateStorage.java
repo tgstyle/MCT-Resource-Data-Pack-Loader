@@ -166,4 +166,11 @@ public final class GateStorage extends SavedData {
         setFlag(data.open, key, false);
         data.setDirty();
     }
+
+    public static void clearTeams(MinecraftServer server) {
+        GateStorage data = get(server);
+        data.teams = new CompoundTag();
+        data.teamKills = new CompoundTag();
+        data.setDirty();
+    }
 }

@@ -26,7 +26,7 @@ public final class LeafDecayQueue {
     private LeafDecayQueue() {}
 
     public static void onNeighborNotify(BlockEvent.NeighborNotifyEvent event) {
-        if (!(event.getLevel() instanceof ServerLevel level) || !(event.getState().getBlock() instanceof LeavesBlock) || !ContentLeafDecay.load()) { return; }
+        if (!(event.getLevel() instanceof ServerLevel level) || !(event.getState().getBlock() instanceof LeavesBlock) || !ContentLeafDecay.active()) { return; }
         BlockState state = event.getState();
         if (!LeafDecays.qualifies(state)) { return; }
         LeafDecayRule rule = ContentLeafDecay.ruleFor(state, level);

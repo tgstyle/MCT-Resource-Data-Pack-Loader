@@ -2,6 +2,8 @@ package mctmods.resourcedatapackloader.common.util.dimension;
 
 import mctmods.resourcedatapackloader.common.cards.CardPlace;
 import mctmods.resourcedatapackloader.common.dimension.ContentEnvironments;
+import mctmods.resourcedatapackloader.common.environment.ContentSeasons;
+import mctmods.resourcedatapackloader.common.environment.SeasonState;
 import mctmods.resourcedatapackloader.common.pack.definitions.entities.ExposureBandDef;
 import mctmods.resourcedatapackloader.common.pack.definitions.entities.ExposureDef;
 import mctmods.resourcedatapackloader.common.pack.definitions.worlds.CaveRegionDef;
@@ -27,11 +29,18 @@ public final class ExposurePlaces {
     private ExposurePlaces() {}
 
     public static int level(ExposureDef def, ServerPlayer player) {
-        if (def.biomes().isEmpty() && def.environments().isEmpty() && def.structures().isEmpty() && def.caveRegions().isEmpty() && def.heights().isEmpty()) { return 0; }
+        if (def.biomes().isEmpty() && def.environments().isEmpty() && def.structures().isEmpty() && def.caveRegions().isEmpty() && def.heights().isEmpty() && def.seasons().isEmpty()) { return 0; }
         ServerLevel level = player.level();
         BlockPos feet = player.blockPosition();
         warnUnknown(def, level);
-        return Math.max(Math.max(Math.max(biomeLevel(def, level, feet), environmentLevel(def, level)), structureLevel(def, level, feet)), Math.max(regionLevel(def, level, feet), heightLevel(def, feet.getY())));
+        int reached = Math.max(Math.max(Math.max(biomeLevel(def, level, feet), environmentLevel(def, level)), structureLevel(def, level, feet)), Math.max(regionLevel(def, level, feet), heightLevel(def, feet.getY())));
+        return Math.max(reached, seasonLevel(def, level));
+    }
+
+    private static int seasonLevel(ExposureDef def, ServerLevel level) {
+        if (def.seasons().isEmpty()) { return 0; }
+        SeasonState state = ContentSeasons.state(def.seasonDimension(), level.dimension().identifier());
+        return state == null ? 0 : best(def.seasons(), name -> state.isOneOf(List.of(name)));
     }
 
     private static int environmentLevel(ExposureDef def, ServerLevel level) {

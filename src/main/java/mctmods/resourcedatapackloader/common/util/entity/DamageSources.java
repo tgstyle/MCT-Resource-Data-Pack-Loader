@@ -12,6 +12,7 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.damagesource.DamageType;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.level.Level;
 
 public final class DamageSources {
@@ -26,6 +27,8 @@ public final class DamageSources {
         if (WARNED.add(owner + " " + name)) { ContentLog.LOGGER.error("{} names the damage type '{}', which is not registered, so generic damage is used instead", owner, name); }
         return level.damageSources().generic();
     }
+
+    public static DamageSource by(String name, Entity attacker, String owner) { return new DamageSource(source(attacker.level(), name, owner).typeHolder(), attacker); }
 
     @Nullable public static Holder<DamageType> type(Level level, Identifier id) {
         return level.registryAccess().lookupOrThrow(Registries.DAMAGE_TYPE).get(ResourceKey.create(Registries.DAMAGE_TYPE, id)).orElse(null);

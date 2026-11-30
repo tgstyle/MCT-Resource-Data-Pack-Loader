@@ -82,6 +82,10 @@ public final class ClaimProtection {
         ClaimMessages.deny(attacker, claim);
     }
 
+    public static boolean refusesStorage(Player player, Entity target) { return ClaimSettings.protectStorageMobs() && refuse(player, target.blockPosition()); }
+
+    public static boolean refusesPlacing(Player player, BlockPos pos) { return !ClaimSettings.placeOpen() && refuse(player, pos); }
+
     private static boolean refuse(Player player, BlockPos pos) {
         if (!(player instanceof ServerPlayer served) || ClaimGuard.passes(served, served.level(), pos)) { return false; }
         ClaimMessages.deny(served, ClaimGuard.covers(served.level(), pos));

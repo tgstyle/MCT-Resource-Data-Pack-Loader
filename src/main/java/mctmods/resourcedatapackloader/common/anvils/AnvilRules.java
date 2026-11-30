@@ -1,5 +1,7 @@
 package mctmods.resourcedatapackloader.common.anvils;
 
+import mctmods.resourcedatapackloader.common.pack.definitions.items.ItemNeed;
+import mctmods.resourcedatapackloader.common.pack.loading.parsers.ContentParserItemNeeds;
 import mctmods.resourcedatapackloader.common.util.ItemMatch;
 import mctmods.resourcedatapackloader.core.util.ContentLog;
 import mctmods.resourcedatapackloader.core.util.json.Json;
@@ -9,7 +11,9 @@ import com.google.gson.JsonObject;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
+import javax.annotation.Nullable;
 import net.minecraft.resources.Identifier;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.ItemStack;
 import net.neoforged.neoforge.event.AnvilUpdateEvent;
 
@@ -24,10 +28,11 @@ public final class AnvilRules {
     private static final int MOST_FACTOR = 16;
     private static final List<String> PENALTY_KEYS = List.of(FACTOR);
     private static final List<Entry> RULES = new ArrayList<>();
+    private static final ThreadLocal<Integer> REFUSED = new ThreadLocal<>();
 
     private AnvilRules() {}
 
-    private record Entry(ItemMatch match, AnvilMath.Rule rule) {}
+    private record Entry(ItemMatch match, AnvilMath.Rule rule, @Nullable ItemNeed needs) {}
 
     static void reset() { RULES.clear(); }
 
@@ -43,8 +48,8 @@ public final class AnvilRules {
             with = ItemMatch.parse(key, Json.text(json, REPAIR_WITH, ""));
             if (with == null) { return; }
         }
-        AnvilMath.Rule rule = new AnvilMath.Rule(with, Json.ranged(json, PER_UNIT, 0.0F, Float.MIN_VALUE, 1.0F, key), cost(key, json, "repairCost"), cost(key, json, "combineCost"), cost(key, json, "bookCost"), growth(key, json), Json.getBoolean(json, "repair", true), Json.getBoolean(json, "combine", true));
-        RULES.add(new Entry(match, rule));
+        AnvilMath.Rule rule = new AnvilMath.Rule(with, Json.ranged(json, PER_UNIT, 0.25F, Float.MIN_VALUE, 1.0F, key), cost(key, json, "repairCost"), cost(key, json, "combineCost"), cost(key, json, "bookCost"), growth(key, json), Json.getBoolean(json, "repair", true), Json.getBoolean(json, "combine", true));
+        RULES.add(new Entry(match, rule, ContentParserItemNeeds.gate("Anvil rule " + key, json)));
     }
 
     private static AnvilMath.Cost cost(Identifier key, JsonObject json, String name) {
@@ -77,11 +82,25 @@ public final class AnvilRules {
         return AnvilMath.VANILLA_GROWTH;
     }
 
+    public static void begin() { REFUSED.remove(); }
+
+    @Nullable public static Integer refusal() {
+        Integer refused = REFUSED.get();
+        REFUSED.remove();
+        return refused;
+    }
+
     static void apply(AnvilUpdateEvent event) {
         if (RULES.isEmpty() || event.getRight().isEmpty() || !AnvilMath.works(event.getLeft())) { return; }
         Entry entry = ItemMatch.pick(RULES, Entry::match, event.getLeft());
         if (entry == null) { return; }
+        if (entry.needs() != null && event.getPlayer() instanceof ServerPlayer server && !entry.needs().met(server)) { return; }
         AnvilMath.Worked worked = AnvilMath.work(event.getLeft(), event.getRight(), event.getName(), event.getPlayer(), entry.rule());
+        if (worked.output().isEmpty()) {
+            REFUSED.set(worked.cost());
+            event.setCanceled(true);
+            return;
+        }
         offer(event, worked.output(), worked.cost(), worked.material());
     }
 

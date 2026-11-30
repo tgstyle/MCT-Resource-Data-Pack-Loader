@@ -16,6 +16,7 @@ import mctmods.resourcedatapackloader.common.pack.loading.PackManager;
 import mctmods.resourcedatapackloader.common.pack.loading.parsers.ContentWorldgenParser;
 import mctmods.resourcedatapackloader.common.util.worldgen.BiomeFilter;
 import mctmods.resourcedatapackloader.common.util.worldgen.BiomeNames;
+import mctmods.resourcedatapackloader.common.util.worldgen.PackGeneration;
 import mctmods.resourcedatapackloader.common.worldgen.biome.ContentBiomes;
 import mctmods.resourcedatapackloader.common.worldgen.carver.ContentCaveRegions;
 import mctmods.resourcedatapackloader.common.worldgen.feature.IContentChunkShape;
@@ -83,15 +84,31 @@ public final class ContentWorldgen {
     private static final String VEGETAL = "vegetal_decoration";
     private static final Map<Identifier, WorldgenDef> DEFS = new LinkedHashMap<>();
     private static final Map<Identifier, Entry> ENTRIES = new LinkedHashMap<>();
+    private static final PackGeneration GENERATION = new PackGeneration();
     private static boolean loaded;
     private static final Set<String> CHAIN_WARNED = ConcurrentHashMap.newKeySet();
     private static final int EDGE_REACH = 16;
 
     private ContentWorldgen() {}
 
+    public static List<WorldgenDef> defs() { return List.copyOf(DEFS.values()); }
+
     public static void load() {
         if (loaded) { return; }
         loaded = true;
+        GENERATION.stale();
+        read();
+    }
+
+    public static void reload() {
+        if (!GENERATION.stale()) { return; }
+        DEFS.clear();
+        read();
+        resolveAll(false);
+        ContentRetrogen.setup(ENTRIES.values());
+    }
+
+    private static void read() {
         if (Config.worldgen.loadOff()) { return; }
         Json.eachFile(PackManager.WORLDGEN, "worldgen definition", (key, contents) -> {
             if (ContentRegistry.reserved(key)) { return; }
@@ -112,7 +129,7 @@ public final class ContentWorldgen {
         catch (RuntimeException ex) { return false; }
     }
 
-    public static void generate() {
+    private static void resolveAll(boolean generated) {
         ENTRIES.clear();
         CHAIN_WARNED.clear();
         ContentImprint.forget();
@@ -120,8 +137,12 @@ public final class ContentWorldgen {
             Entry entry = resolve(def);
             if (entry == null) { continue; }
             ENTRIES.put(def.key(), entry);
-            write(entry);
+            if (generated) { write(entry); }
         }
+    }
+
+    public static void generate() {
+        resolveAll(true);
         if (!ENTRIES.isEmpty()) { Summary.info("worldgen", "Generating " + ENTRIES.size() + " vein type(s) from packs"); }
         if (Config.worldgen.blockOres() && ENTRIES.isEmpty()) { ContentLog.LOGGER.warn("blockOres is on and no pack vein survived, so nothing will generate ore at all. Check the skipped entries above"); }
         ContentRetrogen.setup(ENTRIES.values());

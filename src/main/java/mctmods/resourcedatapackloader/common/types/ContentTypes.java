@@ -216,7 +216,7 @@ public final class ContentTypes {
         int light = variant.light();
         if (light > 0) { properties = properties.lightLevel(_ -> light); }
         if (preset.tool()) { properties = properties.requiresCorrectToolForDrops(); }
-        if (!def.opaque() || !def.fullCube() || def.chested()) { properties = properties.noOcclusion(); }
+        if (!def.opaque() || !def.fullCube() || def.drawnContainer()) { properties = properties.noOcclusion(); }
         if (preset.burns()) { properties = properties.ignitedByLava(); }
         if (preset.replaceable()) { properties = properties.replaceable(); }
         properties = preset.blocks() ? properties.forceSolidOn() : properties.forceSolidOff();

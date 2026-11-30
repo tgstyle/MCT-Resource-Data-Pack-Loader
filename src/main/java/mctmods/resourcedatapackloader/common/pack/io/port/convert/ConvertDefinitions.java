@@ -200,6 +200,27 @@ final class ConvertDefinitions {
         if (changed) { flatNote("Team file " + team + " gives a spawnBox", box.toString(), pack); }
     }
 
+    static JsonArray exposureBiomes(JsonArray names, Ported pack) {
+        JsonArray out = new JsonArray();
+        for (JsonElement element : names) {
+            if (!element.isJsonPrimitive()) {
+                out.add(element);
+                continue;
+            }
+            String text = element.getAsString();
+            int split = text.indexOf('=');
+            String name = (split < 0 ? text : text.substring(0, split)).trim();
+            if (name.indexOf(':') < 0) {
+                out.add(element);
+                continue;
+            }
+            String mapped = pack.owns(name) ? name : Ids.biome(name);
+            if (!mapped.equals(name)) { pack.rewrote(); }
+            out.add(mapped + (split < 0 ? "" : text.substring(split)));
+        }
+        return out;
+    }
+
     static void environmentLoot(JsonObject json, Ported pack) {
         if (!GsonHelper.isObjectNode(json, "environments")) { return; }
         for (Map.Entry<String, JsonElement> entry : json.getAsJsonObject("environments").entrySet()) {
@@ -273,6 +294,26 @@ final class ConvertDefinitions {
             entry.addProperty("tag", Ids.oreDictTag(entry.remove("oreDict").getAsString()));
             pack.rewrote();
         }
+    }
+
+    static void names(JsonObject json, Ported pack) {
+        for (String key : List.of("names", "untag")) {
+            if (!GsonHelper.isArrayNode(json, key)) { continue; }
+            JsonArray out = new JsonArray();
+            for (JsonElement element : json.getAsJsonArray(key)) {
+                if (element.isJsonPrimitive() && element.getAsJsonPrimitive().isString()) { listed(element.getAsString(), pack).forEach(out::add); }
+                else { out.add(element); }
+            }
+            json.add(key, out);
+        }
+    }
+
+    private static List<String> listed(String text, Ported pack) {
+        String trimmed = text.trim();
+        String[] parts = trimmed.split(":", -1);
+        if (trimmed.isEmpty() || trimmed.startsWith("#") || "*".equals(trimmed) || trimmed.endsWith("*") && parts.length == 2) { return List.of(text); }
+        List<String> mapped = Convert.itemNames(trimmed, pack);
+        return mapped.isEmpty() ? List.of(text) : mapped;
     }
 
     static void orderTags(JsonObject json, Ported pack) {

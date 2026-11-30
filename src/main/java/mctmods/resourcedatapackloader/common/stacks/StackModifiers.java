@@ -18,17 +18,19 @@ import net.minecraft.world.item.component.ItemAttributeModifiers;
 
 public final class StackModifiers {
     public static final String ANY = "any";
-    public static final List<EquipmentSlot> WORN = List.of(EquipmentSlot.MAINHAND, EquipmentSlot.OFFHAND, EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET);
+    public static final String WORN = "worn";
+    private static final List<EquipmentSlot> CONCRETE = List.of(EquipmentSlot.MAINHAND, EquipmentSlot.OFFHAND, EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET);
 
     private StackModifiers() {}
 
     @Nullable public static List<EquipmentSlot> slots(Identifier key, String text) {
         String named = text.trim();
-        if (named.isEmpty() || ANY.equalsIgnoreCase(named)) { return WORN; }
-        for (EquipmentSlot slot : WORN) {
+        if (named.isEmpty() || ANY.equalsIgnoreCase(named)) { return CONCRETE; }
+        if (WORN.equalsIgnoreCase(named)) { return List.of(); }
+        for (EquipmentSlot slot : CONCRETE) {
             if (slot.getName().equalsIgnoreCase(named)) { return List.of(slot); }
         }
-        ContentLog.LOGGER.error("Unknown slot '{}' in {}, which takes mainhand, offhand, head, chest, legs, feet or {}", text, key, ANY);
+        ContentLog.LOGGER.error("Unknown slot '{}' in {}, which takes mainhand, offhand, head, chest, legs, feet, {} or {}", text, key, WORN, ANY);
         return null;
     }
 
@@ -42,6 +44,7 @@ public final class StackModifiers {
     }
 
     public static void add(ItemStack stack, String kind, int index, Holder<Attribute> attribute, double amount, int operation, List<EquipmentSlot> slots) {
+        if (slots.isEmpty()) { return; }
         ItemAttributeModifiers held = stack.getOrDefault(DataComponents.ATTRIBUTE_MODIFIERS, ItemAttributeModifiers.EMPTY);
         for (EquipmentSlot slot : slots) {
             Identifier id = Identifier.fromNamespaceAndPath("rdpl", kind + "/" + index + "/" + slot.getName());

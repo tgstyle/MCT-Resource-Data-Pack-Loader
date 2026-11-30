@@ -2,6 +2,7 @@ package mctmods.resourcedatapackloader.common.pack.loading.parsers;
 
 import mctmods.resourcedatapackloader.common.pack.definitions.items.FireworkDef;
 import mctmods.resourcedatapackloader.core.util.ContentLog;
+import mctmods.resourcedatapackloader.core.util.VanillaClients;
 import mctmods.resourcedatapackloader.core.util.json.Json;
 
 import com.google.gson.JsonArray;
@@ -23,9 +24,9 @@ final class ContentParserFireworks {
     private static final List<String> TARGETS = List.of(FireworkDef.ON_BLOCK, FireworkDef.ON_AIR, FireworkDef.ON_BOTH);
     private static final List<String> SHAPES = List.of(FireworkDef.SHAPE_SMALL_BALL, FireworkDef.SHAPE_LARGE_BALL, FireworkDef.SHAPE_STAR, FireworkDef.SHAPE_CREEPER, FireworkDef.SHAPE_BURST);
     private static final List<String> PATTERNS = List.of(FireworkDef.PATTERN_SPHERE, FireworkDef.PATTERN_RING, FireworkDef.PATTERN_FOUNTAIN, FireworkDef.PATTERN_POINTS);
-    private static final List<String> FIREWORK_KEYS = List.of("replaceUse", "mode", "on", "flight", "consume", "dispense", "explosions", "burst");
+    private static final List<String> FIREWORK_KEYS = List.of("replaceUse", "mode", "on", "flight", "consume", "dispense", "explosions", "burst", "detonate");
     private static final List<String> EXPLOSION_KEYS = List.of("shape", "colors", "fade", "trail", "twinkle");
-    private static final List<String> BURST_KEYS = List.of("particle", "count", "speed", "pattern", "sound", "delay", "spread", "points");
+    private static final List<String> BURST_KEYS = List.of("particle", "texture", "count", "speed", "pattern", "sound", "delay", "spread", "points");
 
     private ContentParserFireworks() {}
 
@@ -41,7 +42,7 @@ final class ContentParserFireworks {
         }
         return new FireworkDef(Json.getBoolean(firework, "replaceUse", false), Json.choice(firework, "mode", FireworkDef.MODE_LAUNCH, owner, MODES),
                 Json.choice(firework, "on", FireworkDef.ON_BLOCK, owner, TARGETS), flight, Json.getBoolean(firework, "consume", true),
-                Json.getBoolean(firework, "dispense", true), explosions(firework, owner), bursts(firework, owner));
+                Json.getBoolean(firework, "dispense", true), explosions(firework, owner), bursts(firework, owner), Json.getString(firework, "detonate", "").trim());
     }
 
     private static List<FireworkDef.Explosion> explosions(JsonObject firework, String owner) {
@@ -116,10 +117,13 @@ final class ContentParserFireworks {
     @Nullable private static FireworkDef.Burst burst(JsonObject burst, String owner) {
         Json.unknownKeys(burst, "firework.burst", BURST_KEYS);
         Identifier particle = id(burst, "particle", owner);
-        if (particle == null) {
-            ContentLog.LOGGER.error("{} has a burst without a usable particle, so the burst is ignored", owner);
+        Identifier texture = id(burst, "texture", owner);
+        if (particle == null && texture == null) {
+            ContentLog.LOGGER.error("{} has neither a valid 'particle' nor 'texture', ignoring the burst", owner);
             return null;
         }
+        VanillaClients.clientDrawn(owner, "burst particle");
+        if (particle != null && texture != null) { ContentLog.LOGGER.warn("{} has both 'particle' and 'texture', using 'texture'", owner); }
         int count = Json.getInt(burst, "count", FireworkDef.DEFAULT_COUNT);
         if (count < FireworkDef.MIN_COUNT || count > FireworkDef.MAX_COUNT) {
             ContentLog.LOGGER.error("{} sets burst count to {}, which is outside {} to {}, so {} is used instead", owner, count, FireworkDef.MIN_COUNT, FireworkDef.MAX_COUNT, FireworkDef.DEFAULT_COUNT);
@@ -131,7 +135,7 @@ final class ContentParserFireworks {
             ContentLog.LOGGER.error("{} has a points burst without a non-empty points list, so the burst is ignored", owner);
             return null;
         }
-        return new FireworkDef.Burst(particle, count, Json.getFloat(burst, "speed", FireworkDef.DEFAULT_SPEED), pattern, id(burst, "sound", owner),
+        return new FireworkDef.Burst(particle, texture, count, Json.getFloat(burst, "speed", FireworkDef.DEFAULT_SPEED), pattern, id(burst, "sound", owner),
                 (int) Json.ranged(burst, "delay", 0, FireworkDef.MIN_DELAY, FireworkDef.MAX_DELAY, owner),
                 Json.ranged(burst, "spread", 0.0F, FireworkDef.MIN_SPREAD, FireworkDef.MAX_SPREAD, owner), Collections.unmodifiableList(points));
     }

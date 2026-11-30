@@ -171,13 +171,17 @@ public final class ContentEntityBehavior {
 
     private static void stalks(Mob mob, EntityVariantDef def) {
         EntityVariantDef.Stalk stalk = def.stalk();
-        if (!stalk.walks()) { return; }
+        if (!stalk.walks() && def.shadowHand() == null) { return; }
         if (!(mob instanceof PathfinderMob creature)) {
             ContentLog.LOGGER.error("Entity variant {} asks to flee light, follow players or pull, but {} does not walk the ground the way those behaviors need", def.key(), def.base());
             return;
         }
         if (stalk.fleesLight() > 0) { mob.goalSelector.addGoal(1, new FleeLightGoal(creature, stalk.fleesLight(), 1.2D)); }
         if (stalk.followsPlayers() > 0) { mob.goalSelector.addGoal(3, new FollowPlayerGoal(creature, stalk.followsPlayers(), stalk.fleesLight(), 1.0D)); }
+        if (def.shadowHand() != null) {
+            mob.goalSelector.addGoal(1, new PullGoal(creature, pullStack(def), def.shadowHand()));
+            return;
+        }
         if (!stalk.pulls()) { return; }
         if (!def.hostile() && stalk.followsPlayers() == 0) { ContentLog.LOGGER.error("Entity variant {} asks to pull, but is neither hostile nor follows players, so it never has anyone to pull", def.key()); }
         else { mob.goalSelector.addGoal(1, new PullGoal(creature, pullStack(def), stalk.pullReload(), stalk.pullPower(), stalk.followsPlayers() > 0)); }

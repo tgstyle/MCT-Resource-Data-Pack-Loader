@@ -5,8 +5,10 @@ import mctmods.resourcedatapackloader.common.pack.definitions.blocks.BlockDef;
 import mctmods.resourcedatapackloader.common.pack.definitions.blocks.FluidDef;
 import mctmods.resourcedatapackloader.common.pack.definitions.blocks.GrowthDef;
 import mctmods.resourcedatapackloader.common.pack.loading.ContentRegistry;
+import mctmods.resourcedatapackloader.common.util.block.EnchantPower;
 import mctmods.resourcedatapackloader.common.util.plant.PlantWater;
 import mctmods.resourcedatapackloader.common.util.plant.TallPlants;
+import mctmods.resourcedatapackloader.common.util.world.BlockEffects;
 
 import javax.annotation.Nonnull;
 import net.minecraft.core.BlockPos;
@@ -33,14 +35,23 @@ import net.neoforged.neoforge.common.CommonHooks;
 public final class ContentCaneBlock extends Block implements IContentSoil {
     public static final IntegerProperty AGE = BlockStateProperties.AGE_15;
     private static final VoxelShape SHAPE = Block.box(2.0D, 0.0D, 2.0D, 14.0D, 16.0D, 14.0D);
+    private final BlockDef def;
     private final GrowthDef growth;
     private final ContentSoil soil;
 
     public ContentCaneBlock(BlockDef def, GrowthDef growth, Properties properties) {
         super(properties);
+        this.def = def;
         this.growth = growth;
         this.soil = new ContentSoil(def.key());
         registerDefaultState(stateDefinition.any().setValue(AGE, 0));
+    }
+
+    @Override public float getEnchantPowerBonus(@Nonnull BlockState state, @Nonnull BlockGetter level, @Nonnull BlockPos pos) { return EnchantPower.of(def); }
+
+    @Override public void animateTick(@Nonnull BlockState state, @Nonnull Level level, @Nonnull BlockPos pos, @Nonnull RandomSource random) {
+        super.animateTick(state, level, pos, random);
+        BlockEffects.display(state, level, pos, random);
     }
 
     @Override public void resolveSoil(@Nonnull ContentRegistry.BlockEntry entry) { soil.resolve(growth.soil()); }

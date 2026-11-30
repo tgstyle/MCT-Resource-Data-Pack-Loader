@@ -5,6 +5,7 @@ import mctmods.resourcedatapackloader.common.environment.ContentTimeWindows;
 import mctmods.resourcedatapackloader.common.intro.ContentIntroPlay;
 import mctmods.resourcedatapackloader.common.pack.definitions.worlds.DimensionTraitsDef;
 import mctmods.resourcedatapackloader.common.util.PlayerLogout;
+import mctmods.resourcedatapackloader.common.util.dimension.WorldWhere;
 import mctmods.resourcedatapackloader.common.util.entity.PlayerPersisted;
 import mctmods.resourcedatapackloader.common.util.entity.Standing;
 import mctmods.resourcedatapackloader.common.util.worldgen.BiomeNames;
@@ -63,10 +64,11 @@ public final class CardScan {
         return switch (rule.trigger) {
             case CardRule.BIOME_ENTER -> BiomeNames.matches(rule.biomes, player.level().getBiome(player.blockPosition()));
             case CardRule.STRUCTURE_ENTER -> CardPlace.inStructure(player, rule.structures, rule.radius);
+            case CardRule.CAVE_REGION_ENTER -> WorldWhere.inCaveRegions(player.level(), player.blockPosition(), rule.caveRegions);
             case CardRule.Y_LEVEL -> rule.below != null && player.getY() < rule.below || rule.above != null && player.getY() > rule.above;
             case CardRule.PLAY_TIME -> (played(player) - PlayerPersisted.of(player, PLAY_FROM).getIntOr(PLAY_FROM, 0)) / MINUTE_TICKS >= rule.minutes;
             default -> {
-                Integer score = Standing.score(player, rule.objective);
+                Integer score = Standing.score(player, rule.scoreOfTeam, rule.objective);
                 yield score != null && score >= rule.score;
             }
         };
@@ -102,9 +104,11 @@ public final class CardScan {
         }
     }
 
-    static void fireAll(CardRule rule, List<ServerPlayer> here) {
+    static void fireAll(CardRule rule, List<ServerPlayer> here) { fireAll(rule, here, Map.of()); }
+
+    static void fireAll(CardRule rule, List<ServerPlayer> here, Map<String, String> args) {
         for (ServerPlayer player : List.copyOf(here)) {
-            CardFire.fire(rule, player);
+            CardFire.fire(rule, player, player.blockPosition(), args);
             if (!CardRule.PLAYER.equals(rule.audience)) { return; }
         }
     }

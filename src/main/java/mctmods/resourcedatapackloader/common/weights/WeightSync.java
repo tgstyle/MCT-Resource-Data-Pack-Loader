@@ -42,6 +42,14 @@ public final class WeightSync {
         if (ContentWeights.any()) { RDPLNetwork.sendWeightFloors(player, WeightStacks.floors()); }
     }
 
+    public static void resendAll(MinecraftServer server) {
+        for (ServerPlayer player : server.getPlayerList().getPlayers()) {
+            boolean told = SYNC.told(player);
+            SYNC.fresh(player);
+            if (told && !ContentWeights.any()) { send(player, new Snapshot(0, 0, -1, true)); }
+        }
+    }
+
     private static Snapshot snapshot(ServerPlayer player) {
         PlayerWeights.Entry entry = PlayerWeights.current(player);
         return new Snapshot(entry.total, entry.limit, entry.tier, !PlayerWeights.counted(player, ContentWeights.settings()));

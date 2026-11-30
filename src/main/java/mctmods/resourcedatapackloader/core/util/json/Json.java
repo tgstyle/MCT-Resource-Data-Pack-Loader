@@ -1,6 +1,7 @@
 package mctmods.resourcedatapackloader.core.util.json;
 
 import mctmods.resourcedatapackloader.common.pack.loading.ContentInherits;
+import mctmods.resourcedatapackloader.common.pack.loading.PackFolders;
 import mctmods.resourcedatapackloader.common.pack.loading.PackManager;
 import mctmods.resourcedatapackloader.core.util.ContentLog;
 import mctmods.resourcedatapackloader.core.util.IdNames;
@@ -175,6 +176,11 @@ public final class Json {
         return json;
     }
 
+    public static JsonObject timed(JsonObject timeCheck) {
+        if (!timeCheck.has("clock")) { timeCheck.addProperty("clock", IdNames.MINECRAFT + "overworld"); }
+        return timeCheck;
+    }
+
     public static JsonArray arr(Object... values) {
         JsonArray array = new JsonArray();
         for (Object value : values) { array.add(element(value)); }
@@ -248,13 +254,6 @@ public final class Json {
     public static List<Integer> dimensions(JsonObject json) {
         if (!json.has("dimensions")) { return Collections.emptyList(); }
         return Collections.unmodifiableList(ints(getJsonArray(json, "dimensions"), "dimensions"));
-    }
-
-    @Nullable public static JsonObject objectOrFlag(JsonObject json, String member) {
-        JsonElement value = json.get(member);
-        if (value == null) { return null; }
-        if (value.isJsonPrimitive() && value.getAsJsonPrimitive().isBoolean()) { return value.getAsBoolean() ? new JsonObject() : null; }
-        return getJsonObject(json, member, new JsonObject());
     }
 
     @Nullable public static JsonObject object(Identifier key, String contents, String kind) {
@@ -410,7 +409,10 @@ public final class Json {
         }
     }
 
-    public static void eachFile(String folder, String kind, BiConsumer<Identifier, String> reader) { PackManager.get().forEach(folder, PackManager.JSON, (namespace, path, contents) -> read(Identifier.fromNamespaceAndPath(namespace, path), contents, kind, reader)); }
+    public static void eachFile(String folder, String kind, BiConsumer<Identifier, String> reader) {
+        if (PackFolders.off(folder)) { return; }
+        PackManager.get().forEach(folder, PackManager.JSON, (namespace, path, contents) -> read(Identifier.fromNamespaceAndPath(namespace, path), contents, kind, reader));
+    }
 
     public static void eachInheritedFile(String folder, String kind, Set<String> identity, BiConsumer<Identifier, String> reader) {
         for (Map.Entry<Identifier, String> file : ContentInherits.collectFiles(folder, identity).entrySet()) { read(file.getKey(), file.getValue(), kind, reader); }

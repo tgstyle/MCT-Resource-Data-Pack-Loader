@@ -2,6 +2,9 @@ package mctmods.resourcedatapackloader.common.util.world;
 
 import mctmods.resourcedatapackloader.ResourceDataPackLoader;
 import mctmods.resourcedatapackloader.common.cards.CardStorage;
+import mctmods.resourcedatapackloader.common.entities.ai.BlockRestore;
+import mctmods.resourcedatapackloader.common.environment.MeteorSites;
+import mctmods.resourcedatapackloader.common.environment.SeasonDayStorage;
 import mctmods.resourcedatapackloader.common.gates.GateStorage;
 import mctmods.resourcedatapackloader.common.gates.PortalStorage;
 import mctmods.resourcedatapackloader.common.locate.ContentLocate;
@@ -9,6 +12,9 @@ import mctmods.resourcedatapackloader.common.pregen.PregenMemory;
 import mctmods.resourcedatapackloader.common.pregen.VoidMemory;
 import mctmods.resourcedatapackloader.common.raids.RaidStorage;
 import mctmods.resourcedatapackloader.common.raids.base.BaseLedger;
+import mctmods.resourcedatapackloader.common.rules.GameRuleStorage;
+import mctmods.resourcedatapackloader.common.scoring.ScoringState;
+import mctmods.resourcedatapackloader.common.syncdata.SyncData;
 import mctmods.resourcedatapackloader.common.worldgen.structure.ContentStructureCounts;
 import mctmods.resourcedatapackloader.common.worldgen.surface.SeamMemory;
 import mctmods.resourcedatapackloader.core.util.ContentLog;
@@ -26,7 +32,7 @@ import net.minecraft.world.level.storage.LevelResource;
 import net.neoforged.neoforge.event.server.ServerAboutToStartEvent;
 
 public final class SavedDataMigration {
-    private static final List<String> NAMES = List.of(PregenMemory.NAME, SeamMemory.NAME, VoidMemory.NAME, ContentStructureCounts.NAME, ContentLocate.NAME, CardStorage.NAME, RaidStorage.NAME, BaseLedger.NAME, GateStorage.NAME, PortalStorage.NAME);
+    private static final List<String> NAMES = List.of(PregenMemory.NAME, SeamMemory.NAME, VoidMemory.NAME, ContentStructureCounts.NAME, ContentLocate.NAME, CardStorage.NAME, RaidStorage.NAME, BaseLedger.NAME, GateStorage.NAME, PortalStorage.NAME, SeasonDayStorage.NAME, ScoringState.NAME, SyncData.NAME, GameRuleStorage.NAME, MeteorSites.NAME, BlockRestore.NAME);
 
     private SavedDataMigration() {}
 

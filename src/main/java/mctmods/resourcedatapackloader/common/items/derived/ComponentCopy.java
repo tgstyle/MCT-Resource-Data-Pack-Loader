@@ -2,6 +2,7 @@ package mctmods.resourcedatapackloader.common.items.derived;
 
 import mctmods.resourcedatapackloader.common.pack.definitions.items.DerivedDef;
 import mctmods.resourcedatapackloader.common.pack.definitions.items.ItemDef;
+import mctmods.resourcedatapackloader.common.types.ContentItemTypes;
 import mctmods.resourcedatapackloader.core.util.ContentLog;
 
 import java.util.List;
@@ -12,8 +13,10 @@ import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
+import net.minecraft.util.Unit;
 import net.minecraft.util.Util;
 import net.minecraft.world.item.Item;
+import net.minecraft.world.item.component.TooltipDisplay;
 
 final class ComponentCopy {
     private static final String ITEM_NAME = "minecraft:item_name";
@@ -34,9 +37,11 @@ final class ComponentCopy {
         DerivedDef derived = Objects.requireNonNull(def.derived());
         boolean named = !derived.name().isEmpty();
         if (named && derived.components().has(ITEM_NAME)) { ContentLog.LOGGER.warn("Derived item {} gives both a name and an item_name component, the component wins", key); }
+        boolean lasting = ContentItemTypes.unbreakable(def);
         Component title = named ? Component.literal(derived.name()) : Component.translatable(Util.makeDescriptionId("item", key));
         all.add(own, (builder, context, _) -> {
             builder.set(DataComponents.ITEM_NAME, title).set(DataComponents.ITEM_MODEL, key);
+            if (lasting) { builder.set(DataComponents.UNBREAKABLE, Unit.INSTANCE).set(DataComponents.TOOLTIP_DISPLAY, TooltipDisplay.DEFAULT.withHidden(DataComponents.UNBREAKABLE, true)); }
             ComponentPatch.apply(builder, context, derived.components(), key);
         });
     }

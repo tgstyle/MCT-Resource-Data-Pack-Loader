@@ -13,7 +13,13 @@ public final class MobSwitchDef {
     public final String name;
     public final Set<Identifier> ids = new LinkedHashSet<>();
     public final Set<String> kinds = new LinkedHashSet<>();
+    public final Set<Identifier> exceptIds = new LinkedHashSet<>();
+    public final Set<String> exceptKinds = new LinkedHashSet<>();
     public final Map<EquipmentSlot, Gear> equipment = new LinkedHashMap<>();
+    public final Map<String, Integer> effects = new LinkedHashMap<>();
+    public final Set<String> targets = new LinkedHashSet<>();
+    public boolean fireImmune;
+    public boolean vanish;
     public float health = 1.0F;
     public float damage = 1.0F;
     public float speed = 1.0F;

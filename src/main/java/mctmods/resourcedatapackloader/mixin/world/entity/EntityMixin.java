@@ -2,6 +2,7 @@ package mctmods.resourcedatapackloader.mixin.world.entity;
 
 import mctmods.resourcedatapackloader.common.board.ContentBoards;
 import mctmods.resourcedatapackloader.common.entities.ContentEntities;
+import mctmods.resourcedatapackloader.common.rules.ContentMobSwitch;
 import mctmods.resourcedatapackloader.common.environment.ContentPhysics;
 
 import net.minecraft.nbt.CompoundTag;
@@ -53,6 +54,6 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
     @Inject(method = "igniteForTicks", at = @At("HEAD"), cancellable = true) private void rdpl$noFireFromBlows(int numberOfTicks, CallbackInfo ci) {
         Entity self = (Entity) (Object) this;
-        if (ContentEntities.struckFireless(self) || ContentBoards.piece(self)) { ci.cancel(); }
+        if (ContentEntities.struckFireless(self) || ContentBoards.piece(self) || ContentMobSwitch.fireImmune(self)) { ci.cancel(); }
     }
 }

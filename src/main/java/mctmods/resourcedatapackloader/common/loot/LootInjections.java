@@ -1,7 +1,9 @@
 package mctmods.resourcedatapackloader.common.loot;
 
+import mctmods.resourcedatapackloader.common.pack.loading.ContentRegistry;
 import mctmods.resourcedatapackloader.common.pack.loading.PackManager;
 import mctmods.resourcedatapackloader.common.pack.loading.parsers.ContentParser;
+import mctmods.resourcedatapackloader.common.util.dimension.WhereRule;
 import mctmods.resourcedatapackloader.common.util.worldgen.PackGeneration;
 import mctmods.resourcedatapackloader.core.config.Config;
 import mctmods.resourcedatapackloader.core.util.ContentLog;
@@ -9,6 +11,7 @@ import mctmods.resourcedatapackloader.core.util.LineCompat;
 import mctmods.resourcedatapackloader.core.util.Summary;
 import mctmods.resourcedatapackloader.core.util.json.Json;
 
+import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParseException;
@@ -25,7 +28,9 @@ import net.neoforged.neoforge.event.LootTableLoadEvent;
 public final class LootInjections {
     private static final String TARGET = "target";
     private static final String POOLS = "pools";
-    private static final List<String> INJECTION_KEYS = List.of(TARGET, POOLS);
+    private static final String WHERE = "where";
+    private static final String CONDITIONS = "conditions";
+    private static final List<String> INJECTION_KEYS = List.of("requires", TARGET, POOLS, WHERE);
     private static final Map<Identifier, List<JsonElement>> BY_TABLE = new LinkedHashMap<>();
     private static final PackGeneration GENERATION = new PackGeneration();
 
@@ -40,6 +45,7 @@ public final class LootInjections {
 
     private static void read(Identifier key, JsonObject json, int[] count) {
         Json.unknownKeys(json, "the top level", INJECTION_KEYS);
+        if (!ContentRegistry.available(json, key)) { return; }
         String target = Json.required(json, TARGET, key, "Loot injection {} has no target table, ignoring it");
         if (target.isEmpty()) { return; }
         Identifier table = ContentParser.location(target);
@@ -49,8 +55,15 @@ public final class LootInjections {
         }
         if (Json.missing(json, POOLS, key, "Loot injection {} has no pools, ignoring it")) { return; }
         List<JsonElement> pools = BY_TABLE.computeIfAbsent(table, _ -> new ArrayList<>());
+        WhereRule where = WhereRule.parseMember(json, WHERE);
         for (JsonElement element : Json.getJsonArray(json, POOLS)) {
-            pools.add(element);
+            if (!where.anywhere() && element.isJsonObject()) {
+                JsonObject pool = element.getAsJsonObject();
+                JsonArray conditions = pool.has(CONDITIONS) && pool.get(CONDITIONS).isJsonArray() ? pool.getAsJsonArray(CONDITIONS) : new JsonArray();
+                conditions.add(WhereCondition.asCondition(where));
+                pool.add(CONDITIONS, conditions);
+            }
+            pools.add(element.isJsonObject() ? LineCompat.lootOut(element.getAsJsonObject()) : element);
             count[0]++;
         }
     }

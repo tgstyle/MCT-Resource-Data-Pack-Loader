@@ -1,18 +1,23 @@
 package mctmods.resourcedatapackloader.client.gui.hud;
 
 import mctmods.resourcedatapackloader.client.util.ClientDiet;
+import mctmods.resourcedatapackloader.client.util.ClientEarned;
 import mctmods.resourcedatapackloader.client.util.ClientWeights;
 import mctmods.resourcedatapackloader.common.affixes.ContentAffixes;
 import mctmods.resourcedatapackloader.common.diet.ContentDiet;
 import mctmods.resourcedatapackloader.common.dimension.ContentEnvironments;
 import mctmods.resourcedatapackloader.common.environment.ContentSeasons;
+import mctmods.resourcedatapackloader.common.itemlocks.ContentItemLocks;
 import mctmods.resourcedatapackloader.common.items.ContentContainerBlockItem;
+import mctmods.resourcedatapackloader.common.items.ContentContainerItem;
 import mctmods.resourcedatapackloader.common.pack.definitions.blocks.GrowSwitchDef;
 import mctmods.resourcedatapackloader.common.pack.definitions.blocks.WaterDef;
 import mctmods.resourcedatapackloader.common.pack.definitions.sky.SeasonDef;
+import mctmods.resourcedatapackloader.common.recipes.RecipeLocks;
 import mctmods.resourcedatapackloader.common.rules.ContentGrowWater;
 import mctmods.resourcedatapackloader.common.pack.definitions.weights.WeightDef;
 import mctmods.resourcedatapackloader.common.soulbound.ContentSoulbound;
+import mctmods.resourcedatapackloader.common.stacks.ContentStacks;
 import mctmods.resourcedatapackloader.common.syncdata.DataCheck;
 import mctmods.resourcedatapackloader.common.syncdata.DataReader;
 import mctmods.resourcedatapackloader.common.tooltips.ContentTooltips;
@@ -36,7 +41,9 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
+import net.minecraft.world.InteractionHand;
 import net.minecraft.world.item.BlockItem;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.component.ItemContainerContents;
 import net.minecraft.world.item.enchantment.Enchantment;
@@ -77,7 +84,18 @@ public final class PackTooltips {
         }
     }
 
-    private static boolean shown(ContentTooltips.Rule rule) { return (!rule.shift() || Minecraft.getInstance().hasShiftDown()) && (rule.data().isEmpty() || DataCheck.met(rule.data(), DataReader.client())); }
+    private static boolean shown(ContentTooltips.Rule rule) { return (!rule.shift() || Minecraft.getInstance().hasShiftDown()) && (rule.data().isEmpty() || DataCheck.met(rule.data(), DataReader.client())) && with(rule, Minecraft.getInstance().player); }
+
+    private static boolean with(ContentTooltips.Rule rule, @Nullable LocalPlayer player) {
+        if (!rule.advancement().isEmpty() && !ClientEarned.has(rule.advancement())) { return false; }
+        if (rule.worn().present() && (player == null || !rule.worn().met(player))) { return false; }
+        if (rule.holds().isEmpty()) { return true; }
+        if (player == null) { return false; }
+        for (InteractionHand hand : InteractionHand.values()) {
+            if (ContentStacks.matches(player.getItemInHand(hand), rule.holds())) { return true; }
+        }
+        return false;
+    }
 
     private static Component line(ContentTooltips.Line line, ItemStack stack, @Nullable HolderLookup.Provider access) {
         String filled = line.render(stack, access, translated(line.raw()));
@@ -117,8 +135,16 @@ public final class PackTooltips {
         for (int at = 0; at < sockets.size(); at++) {
             CompoundTag socket = sockets.getCompoundOrEmpty(at);
             if (socket.getStringOr(ContentAffixes.GEM, "").isEmpty()) { tooltip.add(text("rdpl.socket.empty")); }
-            else { tooltip.add(Component.translatable("rdpl.socket.filled", translated(socket.getStringOr(ContentAffixes.NAME, ""))).withStyle(ChatFormatting.GRAY)); }
+            else { tooltip.add(Component.translatable("rdpl.socket.filled", gemName(socket)).withStyle(ChatFormatting.GRAY)); }
         }
+    }
+
+    private static String gemName(CompoundTag socket) {
+        String name = socket.getStringOr(ContentAffixes.NAME, "");
+        if (!name.isEmpty()) { return translated(name); }
+        String gemId = socket.getStringOr(ContentAffixes.GEM, "");
+        Item gem = ContentStacks.item(Identifier.tryParse(gemId));
+        return gem == null ? gemId : new ItemStack(gem).getHoverName().getString();
     }
 
     private static Component grey(String key, String... values) { return Component.translatable(key, (Object[]) values).withStyle(ChatFormatting.GRAY); }
@@ -136,13 +162,13 @@ public final class PackTooltips {
     }
 
     private static void kept(ItemStack stack, List<Component> tooltip) {
-        if (!ContentContainerBlockItem.holdsKept(stack)) { return; }
+        if (!(ContentContainerBlockItem.holdsKept(stack) || ContentContainerItem.listsContents(stack))) { return; }
         long held = stack.getOrDefault(DataComponents.CONTAINER, ItemContainerContents.EMPTY).nonEmptyItemCopyStream().count();
         if (held > 0L) { tooltip.add(grey("rdpl.container.kept", String.valueOf(held))); }
     }
 
     private static void diet(ItemStack stack, List<Component> tooltip) {
-        if (Config.content.vanillaClients() || !ContentDiet.tooltip() || ClientDiet.waiting() || !stack.has(DataComponents.FOOD)) { return; }
+        if (Config.content.vanillaClients() || !ContentDiet.tooltip() || ClientDiet.waiting() || ContentDiet.inedible(stack)) { return; }
         String kind = ContentDiet.counted(stack);
         if (kind.isEmpty()) { tooltip.add(Component.translatable("rdpl.diet.tooltip.ignored").withStyle(ChatFormatting.GRAY)); }
         else if (ClientDiet.ate(kind)) { tooltip.add(Component.translatable("rdpl.diet.tooltip.eaten").withStyle(ChatFormatting.GREEN)); }
@@ -204,17 +230,29 @@ public final class PackTooltips {
 
     private static void soulbound(ItemStack stack, HolderLookup.Provider access, List<Component> tooltip) {
         if (Config.content.vanillaClients() || stack.isEmpty()) { return; }
-        for (String line : ContentSoulbound.tooltips(access, stack)) { tooltip.add(text(line)); }
+        for (String line : ContentSoulbound.tooltips(access, stack, Minecraft.getInstance().player)) { tooltip.add(text(line)); }
+    }
+
+    private static void locks(ItemStack stack, List<Component> tooltip) {
+        LocalPlayer player = Minecraft.getInstance().player;
+        if (Config.content.vanillaClients() || player == null || stack.isEmpty()) { return; }
+        for (String line : ContentItemLocks.tooltips(stack, player)) { tooltip.add(text(line)); }
+        for (String line : RecipeLocks.tooltips(stack, player)) { tooltip.add(text(line)); }
     }
 
     public static void onTooltip(ItemTooltipEvent event) {
         HolderLookup.Provider access = event.getContext().registries();
         if (access != null) { weight(event.getItemStack(), access, event.getToolTip()); }
-        affixes(event.getItemStack(), event.getToolTip());
         kept(event.getItemStack(), event.getToolTip());
         diet(event.getItemStack(), event.getToolTip());
         fertility(event.getItemStack(), event.getToolTip());
         if (access != null) { soulbound(event.getItemStack(), access, event.getToolTip()); }
+        locks(event.getItemStack(), event.getToolTip());
+        lines(event, access);
+        affixes(event.getItemStack(), event.getToolTip());
+    }
+
+    private static void lines(ItemTooltipEvent event, @Nullable HolderLookup.Provider access) {
         if (ContentTooltips.none()) { return; }
         ItemStack stack = event.getItemStack();
         List<Component> tooltip = event.getToolTip();

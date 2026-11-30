@@ -2,16 +2,20 @@ package mctmods.resourcedatapackloader.common.anvils;
 
 import mctmods.resourcedatapackloader.common.affixes.ContentAffixes;
 import mctmods.resourcedatapackloader.common.cards.CardIds;
+import mctmods.resourcedatapackloader.common.entities.ai.MobGriefing;
 import mctmods.resourcedatapackloader.common.entities.behavior.ContentMobExperience;
 import mctmods.resourcedatapackloader.common.pack.definitions.effects.AnvilDef;
 import mctmods.resourcedatapackloader.common.pack.loading.ContentRegistry;
 import mctmods.resourcedatapackloader.common.pack.loading.PackManager;
 import mctmods.resourcedatapackloader.common.pack.loading.parsers.ContentParser;
+import mctmods.resourcedatapackloader.common.pack.loading.parsers.ContentParserItemNeeds;
 import mctmods.resourcedatapackloader.common.stacks.ContentStacks;
+import mctmods.resourcedatapackloader.common.util.ItemMatch;
 import mctmods.resourcedatapackloader.common.util.ItemUseGate;
 import mctmods.resourcedatapackloader.common.util.TellThrottle;
 import mctmods.resourcedatapackloader.common.util.entity.Advancements;
 import mctmods.resourcedatapackloader.common.util.messages.Says;
+import mctmods.resourcedatapackloader.common.util.worldgen.PackGeneration;
 import mctmods.resourcedatapackloader.core.config.Config;
 import mctmods.resourcedatapackloader.core.config.Settings;
 import mctmods.resourcedatapackloader.core.util.ContentLog;
@@ -47,9 +51,7 @@ import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AnvilMenu;
-import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.Items;
 import net.minecraft.world.item.enchantment.Enchantment;
 import net.minecraft.world.item.enchantment.EnchantmentHelper;
 import net.minecraft.world.item.enchantment.ItemEnchantments;
@@ -70,21 +72,31 @@ public final class ContentAnvils {
     private static final String TOO_EXPENSIVE = "tooExpensive";
     private static final int TOLD_EVERY = 40;
     private static final float BREAK_CHANCE = 0.12F;
+    private static final PackGeneration GENERATION = new PackGeneration();
     private static final List<AnvilDef> DEFS = new ArrayList<>();
     private static final int MOST_LEVEL = 255;
-    private static final Map<AnvilDef, Resolved> RESOLVED = new IdentityHashMap<>();
+    private static final Map<AnvilDef, List<ItemMatch>> ITEMS = new IdentityHashMap<>();
+    private static final Map<AnvilDef, List<ItemMatch>> WITH = new IdentityHashMap<>();
+    private static final Map<AnvilDef, ItemStack> RESULTS = Collections.synchronizedMap(new IdentityHashMap<>());
     private static final Set<String> UNKNOWN = new HashSet<>();
     private static final TellThrottle TOLD = new TellThrottle(TOLD_EVERY);
-    private static final List<String> ANVIL_KEYS = List.of("requires", "match", "repairWith", "repairPerUnit", "repairCost", "combineCost", "bookCost", "penalty", "repair", "combine", TOO_EXPENSIVE, "item", "with", "result", "levels", "enchantments", "grants", "locks");
+    private static final List<String> ANVIL_KEYS = anvilKeys();
     private static final List<String> STACK_KEYS = List.of("item", "count");
 
     private ContentAnvils() {}
 
-    private record Resolved(List<Item> item, List<Item> with, @Nullable Item result) {}
+    private static List<String> anvilKeys() {
+        List<String> keys = new ArrayList<>(List.of("requires", "match", "repairWith", "repairPerUnit", "repairCost", "combineCost", "bookCost", "penalty", "repair", "combine", TOO_EXPENSIVE, "item", "with", "result", "levels", "enchantments", "grants", "locks"));
+        keys.addAll(ContentParserItemNeeds.GATE_KEYS);
+        return List.copyOf(keys);
+    }
 
     public static void load() {
+        if (!GENERATION.stale()) { return; }
         DEFS.clear();
-        RESOLVED.clear();
+        ITEMS.clear();
+        WITH.clear();
+        RESULTS.clear();
         UNKNOWN.clear();
         AnvilCosts.resetAnvil();
         AnvilRules.reset();
@@ -100,16 +112,13 @@ public final class ContentAnvils {
             if (settings(key, json) && !json.has("item")) { return; }
             AnvilDef def = read(key, json);
             if (def == null) { return; }
-            List<Item> stack = stacks(key, def.item());
-            List<Item> with = stacks(key, def.with());
+            List<ItemMatch> stack = matches(key, def.item());
+            List<ItemMatch> with = matches(key, def.with());
             if (stack.isEmpty() || with.isEmpty()) { return; }
-            Item result = null;
-            if (!def.result().isEmpty()) {
-                result = ContentStacks.find(key, def.result());
-                if (result == null || result == Items.AIR) { return; }
-            }
+            if (!def.result().isEmpty() && ContentStacks.find(key, resultItem(def.result())) == null) { return; }
             DEFS.add(def);
-            RESOLVED.put(def, new Resolved(stack, with, result));
+            ITEMS.put(def, stack);
+            WITH.put(def, with);
         });
         if (!DEFS.isEmpty()) { Summary.info("anvils", "Loaded " + DEFS.size() + " piece(s) of anvil work"); }
         if (AnvilRules.count() > 0) { Summary.info("anvils", "Loaded " + AnvilRules.count() + " anvil rule(s)"); }
@@ -147,7 +156,7 @@ public final class ContentAnvils {
             enchantments.put(Settings.lower(entry.getKey()),Mth.clamp(Json.asInt(entry.getValue(), entry.getKey(), 1), 1, MOST_LEVEL));
         }
         return new AnvilDef(key, item, countOf(json, "item"), with, countOf(json, "with"), resultOf(json), countOf(json, "result"), Json.atLeast(json, "levels", 1, 1),
-                enchantments, Json.getString(json, "grants", "").trim(), Json.getBoolean(json, "locks", false));
+                enchantments, Json.getString(json, "grants", "").trim(), Json.getBoolean(json, "locks", false), ContentParserItemNeeds.gate("Anvil work " + key, json));
     }
 
     private static String resultOf(JsonObject json) {
@@ -169,21 +178,39 @@ public final class ContentAnvils {
         return single.isEmpty() ? List.of() : List.of(single);
     }
 
-    private static List<Item> stacks(Identifier key, List<String> names) {
-        List<Item> found = new ArrayList<>();
+    private static List<ItemMatch> matches(Identifier key, List<String> names) {
+        List<ItemMatch> found = new ArrayList<>();
         for (String name : names) {
-            Item item = ContentStacks.find(key, name);
-            if (item == null || item == Items.AIR) { return List.of(); }
-            found.add(item);
+            ItemMatch match = ItemMatch.parse(key, name);
+            if (match == null) { return List.of(); }
+            found.add(match);
         }
         return found;
     }
 
-    private static boolean any(ItemStack held, List<Item> wanted) {
-        for (Item each : wanted) {
-            if (held.is(each)) { return true; }
+    private static boolean any(ItemStack held, List<ItemMatch> wanted) {
+        for (ItemMatch each : wanted) {
+            if (each.matches(held)) { return true; }
         }
         return false;
+    }
+
+    private static List<ItemStack> stacksOf(List<ItemMatch> matches) {
+        List<ItemStack> stacks = new ArrayList<>();
+        for (ItemMatch each : matches) { stacks.addAll(each.stacks()); }
+        return stacks;
+    }
+
+    public static List<AnvilDef> defs() { return Collections.unmodifiableList(DEFS); }
+
+    public static List<ItemStack> lefts(AnvilDef def) { return stacksOf(ITEMS.get(def)); }
+
+    public static List<ItemStack> rights(AnvilDef def) { return stacksOf(WITH.get(def)); }
+
+    public static ItemStack shown(Level level, AnvilDef def, ItemStack left) {
+        ItemStack output = worked(level, def, left);
+        if (!output.isEmpty() || !def.enchantments().isEmpty() || def.grants().isEmpty()) { return output; }
+        return left.copyWithCount(def.itemCount());
     }
 
     public static boolean anvil(BlockState state) { return state.is(Blocks.ANVIL) || state.is(Blocks.CHIPPED_ANVIL) || state.is(Blocks.DAMAGED_ANVIL); }
@@ -197,23 +224,30 @@ public final class ContentAnvils {
     @Nullable private static AnvilDef holding(ItemStack held) {
         if (held.isEmpty()) { return null; }
         for (AnvilDef def : DEFS) {
-            if (any(held, RESOLVED.get(def).item())) { return def; }
+            if (any(held, ITEMS.get(def))) { return def; }
         }
         return null;
     }
 
-    private static boolean pairs(AnvilDef def, ItemStack left, ItemStack right) {
-        Resolved resolved = RESOLVED.get(def);
-        return any(left, resolved.item()) && left.getCount() >= def.itemCount() && any(right, resolved.with()) && right.getCount() >= def.withCount();
+    private static boolean pairs(AnvilDef def, ItemStack left, ItemStack right) { return any(left, ITEMS.get(def)) && left.getCount() >= def.itemCount() && any(right, WITH.get(def)) && right.getCount() >= def.withCount(); }
+
+    private static String resultItem(String result) {
+        int brace = result.indexOf('{');
+        return brace < 0 ? result : result.substring(0, brace).trim();
+    }
+
+    @Nullable private static ItemStack resolved(AnvilDef def) {
+        if (def.result().isEmpty()) { return null; }
+        return RESULTS.computeIfAbsent(def, wanted -> ContentStacks.parse(wanted.key(), wanted.result(), wanted.resultCount()));
     }
 
     private static ItemStack worked(Level level, AnvilDef def, ItemStack left) {
         ItemStack output = left.copy();
         output.setCount(def.itemCount());
-        Item resultItem = RESOLVED.get(def).result();
-        ItemStack result = resultItem == null ? null : new ItemStack(resultItem, def.resultCount());
+        ItemStack result = resolved(def);
+        if (result != null && result.isEmpty()) { return ItemStack.EMPTY; }
         if (result != null) {
-            output = result;
+            output = result.copy();
             if (!left.getComponentsPatch().isEmpty()) {
                 output = new ItemStack(result.typeHolder(), result.getCount(), left.getComponentsPatch());
                 if (result.has(DataComponents.DAMAGE)) { output.set(DataComponents.DAMAGE, result.getDamageValue()); }
@@ -243,6 +277,7 @@ public final class ContentAnvils {
         if (DEFS.isEmpty() || event.getRight().isEmpty()) { return false; }
         AnvilDef def = holding(event.getLeft());
         if (def == null || !pairs(def, event.getLeft(), event.getRight())) { return false; }
+        if (def.needs() != null && !(event.getPlayer() instanceof ServerPlayer worker && def.needs().met(worker))) { return false; }
         ItemStack output = worked(event.getPlayer().level(), def, event.getLeft());
         if (output.isEmpty()) {
             if (resolvesAny(event.getPlayer().level(), def) || def.grants().isEmpty()) { return false; }
@@ -287,7 +322,7 @@ public final class ContentAnvils {
     public static void gather(Mob mob) {
         if (DEFS.isEmpty()) { return; }
         for (ItemEntity dropped : mob.level().getEntitiesOfClass(ItemEntity.class, mob.getBoundingBox().inflate(1.0D, 0.5D, 1.0D))) {
-            if (!dropped.isAlive() || dropped.hasPickUpDelay()) { continue; }
+            if (!dropped.isAlive() || dropped.hasPickUpDelay() || !MobGriefing.allowed(mob, dropped.blockPosition())) { continue; }
             ItemStack stack = dropped.getItem();
             if (paysNothing(stack)) { continue; }
             ItemStack right = mob.getOffhandItem();
@@ -305,7 +340,7 @@ public final class ContentAnvils {
 
     private static boolean paysNothing(ItemStack stack) {
         for (AnvilDef def : DEFS) {
-            if (any(stack, RESOLVED.get(def).with())) { return false; }
+            if (any(stack, WITH.get(def))) { return false; }
         }
         return true;
     }
@@ -315,7 +350,7 @@ public final class ContentAnvils {
         ItemStack right = mob.getOffhandItem();
         Level level = mob.level();
         BlockState state = level.getBlockState(anvil);
-        if (!anvil(state) || def.levels() > ContentMobExperience.level(mob) || !pairs(def, left, right)) { return; }
+        if (!anvil(state) || !MobGriefing.allowed(mob, anvil) || def.levels() > ContentMobExperience.level(mob) || !pairs(def, left, right)) { return; }
         ItemStack output = worked(level, def, left);
         if (output.isEmpty()) { return; }
         ContentMobExperience.addLevels(mob, -def.levels());
@@ -374,9 +409,11 @@ public final class ContentAnvils {
 
     public static void onUseOn(PlayerInteractEvent.RightClickBlock event) { ItemUseGate.denyUse(event, locked(event.getEntity(), event.getItemStack())); }
 
+    public static void onUseOnEntity(PlayerInteractEvent.EntityInteract event) { ItemUseGate.cancel(event, locked(event.getEntity(), event.getItemStack())); }
+
     public static void onDig(PlayerInteractEvent.LeftClickBlock event) { ItemUseGate.cancel(event, locked(event.getEntity(), event.getItemStack())); }
 
-    private static boolean locked(Player player, ItemStack held) {
+    public static boolean locked(Player player, ItemStack held) {
         if (DEFS.isEmpty()) { return false; }
         AnvilDef def = holding(held);
         if (def == null || !def.locks() || def.grants().isEmpty() || Advancements.has(player, def.grants())) { return false; }

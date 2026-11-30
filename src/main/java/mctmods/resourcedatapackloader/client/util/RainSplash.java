@@ -1,5 +1,6 @@
 package mctmods.resourcedatapackloader.client.util;
 
+import mctmods.resourcedatapackloader.common.environment.ContentWeather;
 import mctmods.resourcedatapackloader.common.pack.definitions.sky.RainDef;
 import mctmods.resourcedatapackloader.common.sounds.ContentSounds;
 
@@ -79,6 +80,7 @@ public final class RainSplash {
 
     private static Biome.Precipitation precipitation(ClientLevel level, BlockPos pos) {
         if (!level.getChunkSource().hasChunk(SectionPos.blockToSectionCoord(pos.getX()), SectionPos.blockToSectionCoord(pos.getZ()))) { return Biome.Precipitation.NONE; }
-        return level.getBiome(pos).value().getPrecipitationAt(pos, level.getSeaLevel());
+        Biome biome = level.getBiome(pos).value();
+        return ContentWeather.chilled(level, pos, biome, biome.getPrecipitationAt(pos, level.getSeaLevel()));
     }
 }

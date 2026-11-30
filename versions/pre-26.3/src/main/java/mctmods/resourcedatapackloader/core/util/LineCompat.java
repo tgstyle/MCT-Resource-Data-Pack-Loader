@@ -4,6 +4,7 @@ import mctmods.resourcedatapackloader.common.blocks.compress.CompressedFuel;
 import mctmods.resourcedatapackloader.common.fuels.ContentFuels;
 import mctmods.resourcedatapackloader.common.pack.io.GeneratedResources;
 import mctmods.resourcedatapackloader.common.pack.loading.WorldgenFiles;
+import mctmods.resourcedatapackloader.common.potions.BrewingTable;
 import mctmods.resourcedatapackloader.common.potions.ContentPotions;
 import mctmods.resourcedatapackloader.common.util.worldgen.LegacyTerrainShape;
 import mctmods.resourcedatapackloader.common.worldgen.surface.ContentCraters;
@@ -68,9 +69,7 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.ShovelItem;
 import net.minecraft.world.item.ToolMaterial;
-import net.minecraft.world.item.alchemy.Potion;
 import net.minecraft.world.item.component.BundleContents;
-import net.minecraft.world.item.crafting.Ingredient;
 import net.minecraft.world.item.crafting.display.SlotDisplayContext;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.Level;
@@ -138,6 +137,7 @@ import net.neoforged.neoforge.event.AddServerReloadListenersEvent;
 import net.neoforged.neoforge.event.LootTableLoadEvent;
 import net.neoforged.neoforge.event.brewing.RegisterBrewingRecipesEvent;
 import net.neoforged.neoforge.event.furnace.FurnaceFuelBurnTimeEvent;
+import net.neoforged.neoforge.event.server.ServerStartedEvent;
 
 public final class LineCompat {
     public static final PushReaction PUSH_NORMAL = PushReaction.NORMAL;
@@ -203,16 +203,16 @@ public final class LineCompat {
 
     public static void recipeRegistries(@SuppressWarnings("unused") AddServerReloadListenersEvent event) {}
 
+    public static void rebuildBrewing() { BrewingTable.rebuild(); }
+
     public static void listen(@SuppressWarnings("unused") IEventBus modBus) {
-        NeoForge.EVENT_BUS.addListener(RegisterBrewingRecipesEvent.class, event -> ContentPotions.applyBrewing(new ContentPotions.IBrewing() {
-            @Override public void mix(Holder<Potion> from, Item ingredient, Holder<Potion> to) { event.getBuilder().addMix(from, ingredient, to); }
-
-            @Override public void recipe(Item input, Item ingredient, ItemStack output) { event.getBuilder().addRecipe(Ingredient.of(input), Ingredient.of(ingredient), output); }
-
-            @Override public void container(Item item) { event.getBuilder().addContainer(item); }
-        }));
+        NeoForge.EVENT_BUS.addListener(RegisterBrewingRecipesEvent.class, event -> {
+            ContentPotions.registerContainers(event.getBuilder()::addContainer);
+            BrewingTable.apply(event.getBuilder());
+        });
         NeoForge.EVENT_BUS.addListener(EventPriority.LOWEST, FurnaceFuelBurnTimeEvent.class, LineCompat::burnTime);
         NeoForge.EVENT_BUS.addListener(EventPriority.LOWEST, FurnaceFuelBurnTimeEvent.class, LineCompat::compressedBurnTime);
+        NeoForge.EVENT_BUS.addListener(ServerStartedEvent.class, _ -> ContentFuels.load());
     }
 
     private static void burnTime(FurnaceFuelBurnTimeEvent event) {
@@ -236,6 +236,8 @@ public final class LineCompat {
     public static ContextMap displayContext(HolderLookup.Provider registries) { return new ContextMap.Builder().withParameter(SlotDisplayContext.REGISTRIES, registries).create(SlotDisplayContext.CONTEXT); }
 
     public static void swing(LivingEntity mob) { mob.swing(InteractionHand.MAIN_HAND); }
+
+    public static void swing(LivingEntity mob, InteractionHand hand) { mob.swing(hand); }
 
     public static void markVelocity(Entity entity) { entity.hurtMarked = true; }
 
@@ -335,6 +337,10 @@ public final class LineCompat {
     @Nullable public static JsonObject worldgenIn(Identifier at) { return GameData.json(at); }
 
     public static JsonObject worldgenOut(@SuppressWarnings("unused") String path, JsonObject json) { return json; }
+
+    public static JsonObject lootOut(JsonObject json) { return json; }
+
+    public static String stateName(CompoundTag state) { return state.getStringOr("Name", ""); }
 
     public static StructureTemplate.JigsawBlockInfo jigsaw(StructureTemplate.StructureBlockInfo info) { return StructureTemplate.JigsawBlockInfo.of(info); }
 

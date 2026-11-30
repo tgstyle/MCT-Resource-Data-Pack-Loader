@@ -3,6 +3,9 @@ package mctmods.resourcedatapackloader.common.scripts;
 import mctmods.resourcedatapackloader.common.util.Nbts;
 import mctmods.resourcedatapackloader.common.util.world.SavedTypes;
 
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
 import javax.annotation.Nullable;
 import net.minecraft.nbt.ByteTag;
 import net.minecraft.nbt.CompoundTag;
@@ -18,6 +21,7 @@ public final class ScriptData extends SavedData {
     private static final String WORLD = "world";
     private static final String PLAYERS = "players";
     private static final String TEAMS = "teams";
+    private static final String TEAM_SCOPE = "team:";
     private static final SavedDataType<ScriptData> TYPE = SavedTypes.of(NAME, ScriptData::new, ScriptData::read, ScriptData::write);
     private CompoundTag world = new CompoundTag();
     private CompoundTag players = new CompoundTag();
@@ -30,6 +34,25 @@ public final class ScriptData extends SavedData {
     public View player(Player player) { return new View(this, Nbts.child(players, player.getUUID().toString())); }
 
     public View team(String name) { return new View(this, Nbts.child(teams, name)); }
+
+    public void clearAll() {
+        empty(world);
+        empty(players);
+        empty(teams);
+        setDirty();
+    }
+
+    public void clear(String scope, @Nullable Player who) {
+        if (WORLD.equals(scope)) { empty(world); }
+        else if ("player".equals(scope) && who != null) { players.remove(who.getUUID().toString()); }
+        else if (scope.startsWith(TEAM_SCOPE)) { teams.remove(scope.substring(TEAM_SCOPE.length())); }
+        else { throw new IllegalArgumentException("Script data scope must be world, player or team:<name>"); }
+        setDirty();
+    }
+
+    private static void empty(CompoundTag tag) {
+        for (String key : new ArrayList<>(tag.keySet())) { tag.remove(key); }
+    }
 
     private static ScriptData read(CompoundTag tag) {
         ScriptData data = new ScriptData();
@@ -78,6 +101,12 @@ public final class ScriptData extends SavedData {
         public void remove(String key) {
             values.remove(key);
             owner.setDirty();
+        }
+
+        public List<String> keys() {
+            List<String> found = new ArrayList<>(values.keySet());
+            Collections.sort(found);
+            return found;
         }
 
         public boolean has(String key) { return values.contains(key); }

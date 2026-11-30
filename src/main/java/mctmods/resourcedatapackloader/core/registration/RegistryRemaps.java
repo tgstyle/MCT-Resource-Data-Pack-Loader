@@ -50,6 +50,13 @@ public final class RegistryRemaps {
         return count;
     }
 
+    @Nullable public static Identifier renamed(Identifier registry, Identifier from) {
+        if (Config.data.registryRemapsOff()) { return null; }
+        if (GENERATION.stale()) { reload(); }
+        Map<Identifier, Identifier> target = REMAPS.get(registry);
+        return target == null ? null : follow(target, from);
+    }
+
     @Nullable private static Identifier follow(Map<Identifier, Identifier> target, Identifier from) {
         Identifier current = target.get(from);
         if (current == null) { return null; }

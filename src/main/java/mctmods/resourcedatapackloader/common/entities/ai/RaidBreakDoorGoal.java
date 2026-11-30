@@ -22,7 +22,6 @@ import net.minecraft.world.level.block.TrapDoorBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.pathfinder.Node;
 import net.minecraft.world.level.pathfinder.Path;
-import net.neoforged.neoforge.event.EventHooks;
 
 public final class RaidBreakDoorGoal extends Goal {
     private static final int BREAK_TICKS = 240;
@@ -124,7 +123,7 @@ public final class RaidBreakDoorGoal extends Goal {
         if (!(mob.level() instanceof ServerLevel level)) { return false; }
         BlockState state = level.getBlockState(at);
         mob.getPersistentData().putLong(ActiveRaid.DOOR, at.asLong());
-        return hardEnough() && EventHooks.canEntityGrief(level, mob) && state.canEntityDestroy(level, at, mob) && EventHooks.onEntityDestroyBlock(mob, at, state);
+        return hardEnough() && MobGriefing.mayBreak(mob, at, state);
     }
 
     private boolean hardEnough() { return mob.level().getDifficulty().getId() >= Difficulty.NORMAL.getId(); }

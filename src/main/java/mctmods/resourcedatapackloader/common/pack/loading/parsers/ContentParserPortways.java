@@ -1,6 +1,6 @@
 package mctmods.resourcedatapackloader.common.pack.loading.parsers;
 
-import mctmods.resourcedatapackloader.common.generated.ContentFormats;
+import mctmods.resourcedatapackloader.common.cards.CardPlace;
 import mctmods.resourcedatapackloader.common.pack.definitions.blocks.CarryDef;
 import mctmods.resourcedatapackloader.common.pack.definitions.effects.CostDef;
 import mctmods.resourcedatapackloader.common.pack.definitions.effects.CostPart;
@@ -27,7 +27,8 @@ final class ContentParserPortways {
     private static final List<String> COST_KEYS = List.of("xp", "item", "health", "hunger", "cooldown");
     private static final List<String> PART_KEYS = List.of("amount", "perBlocks", "dimension", "max");
     private static final List<String> XP_KEYS = List.of("amount", "perBlocks", "dimension", "max", "points");
-    private static final List<String> COST_ITEM_KEYS = List.of("id", "amount", "perBlocks", "dimension", "max");
+    private static final List<String> COST_ITEM_KEYS = List.of("id", "amount", "perBlocks", "dimension", "max", "from");
+    private static final List<String> FROM = List.of(CostPart.INVENTORY, CostPart.ENDER);
     private static final List<String> MENU_KEYS = List.of("order", "previous", "next", "page", "sort", "locked", "scope", "slots");
     private static final List<String> SLOT_KEYS = List.of(BUTTONS);
 
@@ -132,7 +133,7 @@ final class ContentParserPortways {
 
     private static List<String> dimensions(List<String> named) {
         List<String> out = new ArrayList<>();
-        for (String text : named) { out.add(Settings.lower(ContentFormats.dimensionId(text))); }
+        for (String text : named) { out.add(Settings.lower(CardPlace.dimensionId(text))); }
         return List.copyOf(out);
     }
 
@@ -151,8 +152,12 @@ final class ContentParserPortways {
             ContentLog.LOGGER.error("Portway {} asks for the item '{}', which is not an item id, so it costs no item", key, itemId);
             itemId = "";
         }
-        return new CostDef(part(xp), Json.getBoolean(xp, "points", false), itemId, part(item), part(health), part(hunger), Json.atLeast(cost, "cooldown", 0, 0));
+        return new CostDef(part(xp), Json.getBoolean(xp, "points", false), itemId, itemPart(item), part(health), part(hunger), Json.atLeast(cost, "cooldown", 0, 0));
     }
 
-    private static CostPart part(JsonObject part) { return new CostPart(Json.atLeast(part, "amount", 0, 0), Json.atLeast(part, "perBlocks", 0, 0), Json.atLeast(part, "dimension", 0, 0), Json.atLeast(part, "max", 0, 0)); }
+    private static CostPart part(JsonObject part) { return part(part, false); }
+
+    private static CostPart itemPart(JsonObject part) { return part(part, CostPart.ENDER.equals(Json.choice(part, "from", CostPart.INVENTORY, "portway.cost.item", FROM))); }
+
+    private static CostPart part(JsonObject part, boolean fromEnder) { return new CostPart(Json.atLeast(part, "amount", 0, 0), Json.atLeast(part, "perBlocks", 0, 0), Json.atLeast(part, "dimension", 0, 0), Json.atLeast(part, "max", 0, 0), fromEnder); }
 }

@@ -130,7 +130,7 @@ public final class AnvilMath {
         int cost = price <= 0 ? 0 : Math.clamp(tax + price, 0, Integer.MAX_VALUE);
         if (price <= 0) { result = ItemStack.EMPTY; }
         if (naming == price && naming > 0 && cost >= cap) { cost = cap - 1; }
-        if (cost >= cap && !player.hasInfiniteMaterials()) { result = ItemStack.EMPTY; }
+        if (cost >= cap && !creative) { result = ItemStack.EMPTY; }
         if (result.isEmpty()) { return refused(cost); }
         int penalty = Math.max(result.getOrDefault(DataComponents.REPAIR_COST, 0), right.getOrDefault(DataComponents.REPAIR_COST, 0));
         if (naming != price || naming == 0) { penalty = rule.grown(penalty); }

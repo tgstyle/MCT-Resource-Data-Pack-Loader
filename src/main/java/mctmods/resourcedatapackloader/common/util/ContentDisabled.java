@@ -1,8 +1,10 @@
 package mctmods.resourcedatapackloader.common.util;
 
 import mctmods.resourcedatapackloader.ResourceDataPackLoader;
+import mctmods.resourcedatapackloader.common.cards.CardPlace;
 import mctmods.resourcedatapackloader.common.pack.loading.ContentRegistry;
 import mctmods.resourcedatapackloader.common.pack.loading.PackManager;
+import mctmods.resourcedatapackloader.common.util.dimension.WorldWhere;
 import mctmods.resourcedatapackloader.common.util.worldgen.PackGeneration;
 import mctmods.resourcedatapackloader.core.config.Config;
 import mctmods.resourcedatapackloader.core.util.ContentLog;
@@ -12,18 +14,22 @@ import mctmods.resourcedatapackloader.core.util.json.Json;
 import com.google.common.collect.ImmutableSet;
 import com.google.gson.JsonObject;
 import java.util.ArrayList;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.function.Function;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.Identifier;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
 
@@ -35,8 +41,10 @@ public final class ContentDisabled {
     private static final String ITEM_TAGS = Registries.tagsDirPath(Registries.ITEM);
     private static final String BLOCK_TAGS = Registries.tagsDirPath(Registries.BLOCK);
     private static final String FLUID_TAGS = Registries.tagsDirPath(Registries.FLUID);
-    private static final List<String> KEYS = List.of("requires", "hideOnly", "untag", "hideCategories", "fluids", "names", "namespaces", "tags");
+    private static final List<String> KEYS = List.of("requires", "hideOnly", "untag", "hideCategories", "fluids", "names", "namespaces", "tags", "dimensions");
     private static final ItemSelection SELECTION = new ItemSelection("Disabled", "disables");
+    private static final List<Scoped> SCOPED = new CopyOnWriteArrayList<>();
+    private static volatile List<Scoped> applied = List.of();
     private static final ItemSelection HIDE = new ItemSelection("Hidden", "hides");
     private static final ItemSelection UNTAG_ITEMS = new ItemSelection("Untagged", "untags");
     private static final ItemSelection UNTAG_FLUIDS = new ItemSelection("Untagged fluid", "untags");
@@ -45,12 +53,52 @@ public final class ContentDisabled {
     private static final Set<Identifier> EMPTIED = ConcurrentHashMap.newKeySet();
     private static final Set<String> CATEGORIES = ConcurrentHashMap.newKeySet();
     private static volatile boolean active;
+    private static volatile Set<Identifier> globalItems = Set.of();
+    private static volatile Set<Identifier> globalBlocks = Set.of();
 
     private ContentDisabled() {}
 
     public static boolean disabled(ItemStack stack) { return !stack.isEmpty() && stack.is(ITEMS); }
 
     public static boolean disabled(BlockState state) { return state.is(BLOCKS); }
+
+    public static boolean disabled(ItemStack stack, Level level) { return disabled(stack) && applies(BuiltInRegistries.ITEM.getKey(stack.getItem()), level, true); }
+
+    public static boolean disabled(BlockState state, Level level) { return disabled(state) && applies(BuiltInRegistries.BLOCK.getKey(state.getBlock()), level, false); }
+
+    private static boolean applies(Identifier id, Level level, boolean items) {
+        if (applied.isEmpty() || (items ? globalItems : globalBlocks).contains(id)) { return true; }
+        boolean scoped = false;
+        for (Scoped each : applied) {
+            if (!each.ids(items).contains(id)) { continue; }
+            if (each.in(level)) { return true; }
+            scoped = true;
+        }
+        return !scoped;
+    }
+
+    private static boolean allUnnamed() {
+        if (!SELECTION.unnamed()) { return false; }
+        for (Scoped each : SCOPED) {
+            if (!each.selection.unnamed()) { return false; }
+        }
+        return true;
+    }
+
+    private static boolean tagged(Identifier tag) {
+        if (SELECTION.tags().contains(tag)) { return true; }
+        for (Scoped each : SCOPED) {
+            if (each.selection.tags().contains(tag)) { return true; }
+        }
+        return false;
+    }
+
+    private static <T> Set<Identifier> resolve(ItemSelection selection, Map<Identifier, List<T>> built, boolean items) {
+        Set<Identifier> ids = items ? selection.items() : selection.blocks();
+        selection.tagged(built, ids, tag -> ContentLog.LOGGER.debug("Disabled tag {} is no {} tag", tag, items ? "item" : "block"));
+        if (items) { selection.unknown(); }
+        return ids;
+    }
 
     public static boolean hidden(ItemStack stack) { return !stack.isEmpty() && stack.is(HIDDEN); }
 
@@ -86,10 +134,17 @@ public final class ContentDisabled {
             untag(built, UNTAG_ITEMS, UNTAG_ITEMS.items(), "item");
             hide(built, lookup);
         }
-        if (SELECTION.unnamed()) { return; }
-        Set<Identifier> ids = items ? SELECTION.items() : SELECTION.blocks();
-        SELECTION.tagged(built, ids, tag -> ContentLog.LOGGER.debug("Disabled tag {} is no {} tag", tag, items ? "item" : "block"));
-        if (items) { SELECTION.unknown(); }
+        if (allUnnamed()) { return; }
+        Set<Identifier> global = resolve(SELECTION, built, items);
+        Set<Identifier> ids = new LinkedHashSet<>(global);
+        for (Scoped each : SCOPED) {
+            Set<Identifier> own = resolve(each.selection, built, items);
+            each.set(items, own);
+            ids.addAll(own);
+        }
+        applied = List.copyOf(SCOPED);
+        if (items) { globalItems = global; }
+        else { globalBlocks = global; }
         List<T> values = new ArrayList<>();
         for (Identifier id : ids) { lookup.apply(id).ifPresent(values::add); }
         rebuild(built, ids, items);
@@ -124,7 +179,7 @@ public final class ContentDisabled {
     private static <T> void rebuild(Map<Identifier, List<T>> built, Set<Identifier> ids, boolean items) {
         for (Map.Entry<Identifier, List<T>> entry : built.entrySet()) {
             ImmutableSet.Builder<T> kept = ImmutableSet.builder();
-            if (!SELECTION.tags().contains(entry.getKey())) {
+            if (!tagged(entry.getKey())) {
                 for (T value : entry.getValue()) {
                     if (!ids.contains(ItemSelection.id(value))) { kept.add(value); }
                 }
@@ -135,9 +190,10 @@ public final class ContentDisabled {
         }
     }
 
-    private static synchronized void reload() {
+    public static synchronized void reload() {
         if (!GENERATION.stale()) { return; }
         SELECTION.clear();
+        SCOPED.clear();
         HIDE.clear();
         UNTAG_ITEMS.clear();
         UNTAG_FLUIDS.clear();
@@ -151,9 +207,36 @@ public final class ContentDisabled {
         if (json == null) { return; }
         Json.unknownKeys(json, "the top level", KEYS);
         if (!ContentRegistry.available(Json.strings(json, "requires"), key)) { return; }
-        (Json.getBoolean(json, "hideOnly", false) ? HIDE : SELECTION).read(json, key);
+        selection(json).read(json, key);
         UNTAG_ITEMS.readNames(Json.strings(json, "untag"), key);
         UNTAG_FLUIDS.readNames(Json.strings(json, "fluids"), key);
         CATEGORIES.addAll(Json.strings(json, "hideCategories"));
+    }
+
+    private static ItemSelection selection(JsonObject json) {
+        if (Json.getBoolean(json, "hideOnly", false)) { return HIDE; }
+        List<String> dimensions = CardPlace.dimensionIds(Json.strings(json, "dimensions"));
+        if (dimensions.isEmpty()) { return SELECTION; }
+        Scoped scoped = new Scoped(dimensions);
+        SCOPED.add(scoped);
+        return scoped.selection;
+    }
+
+    private static final class Scoped {
+        private final ItemSelection selection = new ItemSelection("Disabled", "disables");
+        private final List<String> dimensions;
+        private volatile Set<Identifier> items = Set.of();
+        private volatile Set<Identifier> blocks = Set.of();
+
+        private Scoped(List<String> dimensions) { this.dimensions = dimensions; }
+
+        private boolean in(Level level) { return !WorldWhere.outsideDimensions(level, dimensions); }
+
+        private Set<Identifier> ids(boolean forItems) { return forItems ? items : blocks; }
+
+        private void set(boolean forItems, Set<Identifier> ids) {
+            if (forItems) { items = ids; }
+            else { blocks = ids; }
+        }
     }
 }

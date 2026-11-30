@@ -4,6 +4,7 @@ import mctmods.resourcedatapackloader.common.blocks.portal.ContentPortwayBlock;
 import mctmods.resourcedatapackloader.common.blocks.portal.logic.ContentPortwayBlockEntity;
 import mctmods.resourcedatapackloader.common.cards.CardRule;
 import mctmods.resourcedatapackloader.common.pack.definitions.portals.PortwayDef;
+import mctmods.resourcedatapackloader.common.scripts.ScriptEventHandlers;
 import mctmods.resourcedatapackloader.common.util.entity.PlayerPersisted;
 import mctmods.resourcedatapackloader.common.util.entity.Standing;
 import mctmods.resourcedatapackloader.core.util.ContentLog;
@@ -178,6 +179,14 @@ public final class Portways {
         return true;
     }
 
+    public static void grant(ServerPlayer player, ServerLevel level, PortwayStop stop) {
+        PortwayDef def = stop.def();
+        String team = def != null && def.teamWide() ? Standing.teamOf(player) : "";
+        if (def != null && globalNow(level, stop.pos(), def)) { ContentPortwayGlobal.get(level.getServer()).put(stop); }
+        else if (team.isEmpty()) { learn(player, stop); }
+        else { ContentPortwayTeam.learn(level.getServer(), team, stop); }
+    }
+
     public static List<PortwayStop> forget(Player player, Predicate<PortwayStop> which) {
         List<PortwayStop> kept = new ArrayList<>();
         List<PortwayStop> removed = new ArrayList<>();
@@ -209,6 +218,7 @@ public final class Portways {
     public static void touch(ServerPlayer player, ServerLevel level, BlockPos pos, PortwayDef def) {
         PortwayStop stop = snapshot(level, pos);
         if (stop == null) { return; }
+        ScriptEventHandlers.portwayActivate(player, pos, stop.block(), def.network());
         PortwayFx.card(player, CardRule.PORTWAY_ACTIVATE, stop.block(), def.network(), "");
         String who = player.getGameProfile().name();
         if (globalNow(level, pos, def)) {

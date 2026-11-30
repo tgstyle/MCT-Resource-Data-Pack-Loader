@@ -58,7 +58,7 @@ final class ModernLoot {
             if (GsonHelper.isValidPrimitive(json, key) && TARGETS.containsKey(json.get(key).getAsString())) { json.addProperty(key, TARGETS.get(json.get(key).getAsString())); }
         }
         String condition = namespaced(Json.text(json, "condition"));
-        if ("minecraft:time_check".equals(condition) && !json.has("clock")) { json.addProperty("clock", MINECRAFT + "overworld"); }
+        if ("minecraft:time_check".equals(condition)) { Json.timed(json); }
         if (GsonHelper.isValidPrimitive(json, "recipe")) { json.addProperty("recipe", ModernFixes.recipe(json.get("recipe").getAsString())); }
         String function = Json.text(json, "function");
         if (!function.isEmpty()) { function(json, function, stacks); }

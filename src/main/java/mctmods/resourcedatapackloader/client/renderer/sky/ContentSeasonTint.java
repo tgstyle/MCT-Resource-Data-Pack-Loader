@@ -1,7 +1,6 @@
 package mctmods.resourcedatapackloader.client.renderer.sky;
 
 import mctmods.resourcedatapackloader.client.util.ClientCompat;
-import mctmods.resourcedatapackloader.common.dimension.ContentDimensions;
 import mctmods.resourcedatapackloader.common.dimension.ContentEnvironments;
 import mctmods.resourcedatapackloader.common.pack.definitions.sky.SkyLookDef;
 import mctmods.resourcedatapackloader.common.pack.definitions.worlds.DimensionDef;
@@ -34,10 +33,11 @@ public final class ContentSeasonTint {
     private static final int GRASS = 0;
     private static final int FOLIAGE = 1;
     private static final int BIRCH_TINT = 2;
-    private static final int[] NONE = {WHITE, WHITE, WHITE};
+    private static final int MODE = 3;
+    private static final int[] NONE = {WHITE, WHITE, WHITE, SkyLookDef.MULTIPLY};
     private static final Map<Identifier, Map<Biome, int[]>> CACHE = new ConcurrentHashMap<>();
-    private static final ColorResolver EVERGREEN = (biome, _, _) -> multiply(FoliageColor.FOLIAGE_EVERGREEN, tints(biome)[FOLIAGE]);
-    private static final ColorResolver BIRCH = (biome, _, _) -> multiply(FoliageColor.FOLIAGE_BIRCH, tints(biome)[BIRCH_TINT]);
+    private static final ColorResolver EVERGREEN = (biome, _, _) -> blend(FoliageColor.FOLIAGE_EVERGREEN, tints(biome), FOLIAGE);
+    private static final ColorResolver BIRCH = (biome, _, _) -> blend(FoliageColor.FOLIAGE_BIRCH, tints(biome), BIRCH_TINT);
     @Nullable private static volatile Boolean found;
     private static volatile boolean dirty;
     @Nullable private static List<Object> last;
@@ -113,9 +113,24 @@ public final class ContentSeasonTint {
 
     private static int tinted(Biome biome, int which, int color) {
         if (!wanted()) { return color; }
-        int tint = tints(biome)[which];
-        return tint == WHITE ? color : multiply(color, tint);
+        return blend(color, tints(biome), which);
     }
+
+    private static int blend(int color, int[] tints, int which) {
+        int tint = tints[which];
+        if (tint == SkyLookDef.UNSET || tint == WHITE && tints[MODE] == SkyLookDef.MULTIPLY) { return color; }
+        if (tints[MODE] == SkyLookDef.ABSOLUTE) { return color & 0xFF000000 | tint; }
+        return tints[MODE] == SkyLookDef.OVERLAY ? overlay(color, tint) : multiply(color, tint);
+    }
+
+    private static int overlay(int color, int tint) {
+        int red = overlayChannel(ARGB.red(color), ARGB.red(tint));
+        int green = overlayChannel(ARGB.green(color), ARGB.green(tint));
+        int blue = overlayChannel(ARGB.blue(color), ARGB.blue(tint));
+        return color & 0xFF000000 | red << 16 | green << 8 | blue;
+    }
+
+    private static int overlayChannel(int base, int tint) { return base < 128 ? 2 * base * tint / 255 : 255 - 2 * (255 - base) * (255 - tint) / 255; }
 
     private static int multiply(int color, int tint) {
         int red = ARGB.red(color) * ARGB.red(tint) / 255;
@@ -133,10 +148,11 @@ public final class ContentSeasonTint {
 
     private static int[] look(ClientLevel level, Identifier dimension, Biome biome) {
         Holder<Biome> holder = level.registryAccess().lookupOrThrow(Registries.BIOME).wrapAsHolder(biome);
-        DimensionDef def = ContentDimensions.def(dimension, holder);
+        DimensionDef def = ContentEnvironments.plainLook(dimension, holder);
         SkyLookDef look = def == null ? null : def.look();
         if (look == null) { return NONE; }
-        int foliage = look.foliageTint() == SkyLookDef.UNSET ? WHITE : look.foliageTint();
-        return new int[] {look.grassTint() == SkyLookDef.UNSET ? WHITE : look.grassTint(), foliage, look.birchTint() == SkyLookDef.UNSET ? foliage : look.birchTint()};
+        int keep = look.tintMode() == SkyLookDef.MULTIPLY ? WHITE : SkyLookDef.UNSET;
+        int foliage = look.foliageTint() == SkyLookDef.UNSET ? keep : look.foliageTint();
+        return new int[] {look.grassTint() == SkyLookDef.UNSET ? keep : look.grassTint(), foliage, look.birchTint() == SkyLookDef.UNSET ? foliage : look.birchTint(), look.tintMode()};
     }
 }

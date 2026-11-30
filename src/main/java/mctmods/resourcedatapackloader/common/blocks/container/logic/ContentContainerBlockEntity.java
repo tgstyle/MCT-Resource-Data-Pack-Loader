@@ -1,5 +1,7 @@
 package mctmods.resourcedatapackloader.common.blocks.container.logic;
 
+import mctmods.resourcedatapackloader.common.blocks.container.ContentContainerBlock;
+import mctmods.resourcedatapackloader.common.containers.ContainerLinks;
 import mctmods.resourcedatapackloader.common.containers.ContentContainerUpgrades;
 import mctmods.resourcedatapackloader.common.containers.ContentContainers;
 import mctmods.resourcedatapackloader.common.containers.IContentContainer;
@@ -10,6 +12,7 @@ import mctmods.resourcedatapackloader.common.pack.definitions.containers.Contain
 import mctmods.resourcedatapackloader.common.util.loot.StructureLoot;
 import mctmods.resourcedatapackloader.core.util.ContentLog;
 
+import com.mojang.serialization.Codec;
 import java.util.Collections;
 import java.util.Objects;
 import java.util.UUID;
@@ -17,11 +20,14 @@ import javax.annotation.Nonnull;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.HolderLookup;
 import net.minecraft.core.NonNullList;
 import net.minecraft.core.UUIDUtil;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.Connection;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
 import net.minecraft.resources.Identifier;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
@@ -54,6 +60,7 @@ public final class ContentContainerBlockEntity extends RandomizableContainerBloc
     private static final String ROWS = "RdplRows";
     private static final String COLUMNS = "RdplColumns";
     private static final String OWNER = "RdplOwner";
+    private static final String OPENS_TO = "RdplOpensTo";
     private final ChestLidController lid = new ChestLidController();
     private NonNullList<ItemStack> items;
     private int openers;
@@ -64,6 +71,7 @@ public final class ContentContainerBlockEntity extends RandomizableContainerBloc
     @Nullable private UUID owner;
     @Nullable private ContentEnderInventory pipes;
     private int seen;
+    @Nullable private Direction opensTo;
 
     public ContentContainerBlockEntity(BlockPos pos, BlockState state) {
         super(ContentContainers.TYPE.get(), pos, state);
@@ -112,17 +120,21 @@ public final class ContentContainerBlockEntity extends RandomizableContainerBloc
 
     private void onOpenerCountChanged() {
         if (level == null) { return; }
-        if (openers == 1) { sound(SoundEvents.CHEST_OPEN); }
-        if (openers == 0) { sound(SoundEvents.CHEST_CLOSE); }
+        if (openers == 1) { sound(def().shulkerModel() ? SoundEvents.SHULKER_BOX_OPEN : SoundEvents.CHEST_OPEN); }
+        if (openers == 0) { sound(def().shulkerModel() ? SoundEvents.SHULKER_BOX_CLOSE : SoundEvents.CHEST_CLOSE); }
         level.blockEvent(getBlockPos(), getBlockState().getBlock(), 1, openers);
         level.updateNeighborsAt(getBlockPos(), getBlockState().getBlock());
     }
 
     private void sound(SoundEvent event) {
-        if (level == null || !def().chestModel()) { return; }
+        if (level == null || !def().drawn()) { return; }
         BlockPos at = getBlockPos();
         level.playSound(null, at.getX() + 0.5D, at.getY() + 0.5D, at.getZ() + 0.5D, event, SoundSource.BLOCKS, 0.5F, level.getRandom().nextFloat() * 0.1F + 0.9F);
     }
+
+    public Direction opensTo() { return def().shulkerModel() && opensTo != null ? opensTo : Direction.UP; }
+
+    public void face(Direction turned) { opensTo = turned; }
 
     @Override public float getOpenNess(float partial) { return lid.getOpenness(partial); }
 
@@ -140,6 +152,7 @@ public final class ContentContainerBlockEntity extends RandomizableContainerBloc
         ContainerDef def = def();
         this.rows = input.getInt(ROWS).map(held -> Math.max(1, held)).orElse(def.rows());
         this.columns = input.getInt(COLUMNS).map(held -> Math.max(1, held)).orElse(def.columns());
+        readOpensTo(input);
         this.owner = input.read(OWNER, UUIDUtil.CODEC).orElse(null);
         this.pipes = null;
         this.items = NonNullList.withSize(rows * columns, ItemStack.EMPTY);
@@ -151,6 +164,7 @@ public final class ContentContainerBlockEntity extends RandomizableContainerBloc
         super.saveAdditional(output);
         output.putBoolean(STOCKED, stocked);
         saveSize(output);
+        if (opensTo != null) { output.putByte(OPENS_TO, (byte) opensTo.get3DDataValue()); }
         output.storeNullable(OWNER, UUIDUtil.CODEC, owner);
         if (!trySaveLootTable(output)) { ContainerHelper.saveAllItems(output, this.items); }
     }
@@ -159,6 +173,20 @@ public final class ContentContainerBlockEntity extends RandomizableContainerBloc
         output.putInt(ROWS, rows);
         output.putInt(COLUMNS, columns);
     }
+
+    private void readOpensTo(ValueInput input) { opensTo = input.read(OPENS_TO, Codec.BYTE).map(Direction::from3DDataValue).orElse(null); }
+
+    @Override @Nonnull public CompoundTag getUpdateTag(@Nonnull HolderLookup.Provider registries) {
+        CompoundTag tag = super.getUpdateTag(registries);
+        if (opensTo != null) { tag.putByte(OPENS_TO, (byte) opensTo.get3DDataValue()); }
+        return tag;
+    }
+
+    @Override public ClientboundBlockEntityDataPacket getUpdatePacket() { return ClientboundBlockEntityDataPacket.create(this); }
+
+    @Override public void handleUpdateTag(@Nonnull ValueInput input) { readOpensTo(input); }
+
+    @Override public void onDataPacket(@Nonnull Connection net, @Nonnull ValueInput input) { readOpensTo(input); }
 
     public void placed() {
         stocked = true;
@@ -194,7 +222,7 @@ public final class ContentContainerBlockEntity extends RandomizableContainerBloc
 
     @Override public boolean stillValid(@Nonnull Player player) { return Container.stillValidBlockEntity(this, player); }
 
-    @Override public boolean canPlaceItem(int slot, @Nonnull ItemStack stack) { return !def().ender() && (!def().keepContents() || ContentContainerMenu.storable(stack)); }
+    @Override public boolean canPlaceItem(int slot, @Nonnull ItemStack stack) { return !def().ender() && (!def().keepContents() || ContentContainerMenu.storable(stack)) && def().allows(stack); }
 
     public void brokenBy(Player player) {
         creative = player.isCreative();
@@ -202,7 +230,7 @@ public final class ContentContainerBlockEntity extends RandomizableContainerBloc
     }
 
     @Override public void preRemoveSideEffects(@Nonnull BlockPos pos, @Nonnull BlockState state) {
-        if (level != null && def(state).keepContents() && !ContentContainerUpgrades.swapping()) { Block.popResource(level, pos, kept(level, pos, new ItemStack(state.getBlock()))); }
+        if (level != null && def(state).keepContents() && !ContentContainerUpgrades.swapping() && state.getBlock() instanceof ContentContainerBlock block) { Block.popResource(level, pos, kept(level, pos, ContainerLinks.dropFor(block))); }
         super.preRemoveSideEffects(pos, state);
     }
 

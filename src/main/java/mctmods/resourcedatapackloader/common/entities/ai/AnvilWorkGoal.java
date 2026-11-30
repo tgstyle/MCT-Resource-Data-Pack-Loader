@@ -37,6 +37,7 @@ public final class AnvilWorkGoal extends Goal {
     @Override public boolean canUse() {
         if (mob.tickCount < nextLook) { return false; }
         nextLook = mob.tickCount + LOOK_EVERY - Math.floorMod(mob.tickCount - FIRST_LOOK, LOOK_EVERY);
+        if (!MobGriefing.allowed(mob)) { return false; }
         work = ContentAnvils.affordable(mob, ContentMobExperience.level(mob));
         if (work == null) { return false; }
         anvil = nearestAnvil();
@@ -47,12 +48,12 @@ public final class AnvilWorkGoal extends Goal {
         BlockPos feet = mob.blockPosition();
         List<BlockPos> anvils = new ArrayList<>();
         for (BlockPos at : BlockPos.betweenClosed(feet.offset(-REACH, -RISE, -REACH), feet.offset(REACH, RISE, REACH))) {
-            if (ContentAnvils.anvil(mob.level().getBlockState(at))) { anvils.add(at.immutable()); }
+            if (ContentAnvils.anvil(mob.level().getBlockState(at)) && MobGriefing.allowed(mob, at)) { anvils.add(at.immutable()); }
         }
         return Walking.nearest(anvils, at -> at.distSqr(feet), Double.MAX_VALUE);
     }
 
-    @Override public boolean canContinueToUse() { return anvil != null && work != null && walked < GIVE_UP && ContentAnvils.anvil(mob.level().getBlockState(anvil)); }
+    @Override public boolean canContinueToUse() { return anvil != null && work != null && walked < GIVE_UP && ContentAnvils.anvil(mob.level().getBlockState(anvil)) && MobGriefing.allowed(mob, anvil); }
 
     @Override public void start() {
         walked = 0;

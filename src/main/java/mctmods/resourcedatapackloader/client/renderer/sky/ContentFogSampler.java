@@ -48,6 +48,13 @@ public final class ContentFogSampler {
         return def == null ? null : def.look();
     }
 
+    @Nullable public static SkyLookDef visionLook(@Nullable Level level) { SkyLookDef look = look(level); return look != null && look.tintsVision() ? look : null; }
+
+    public static boolean tintsFog(@Nullable Level level) {
+        SkyLookDef look = visionLook(level);
+        return look != null && look.nightVisionFog();
+    }
+
     public static float sun(@Nullable Level level) {
         SkyLookDef look = look(level);
         return look == null ? 1.0F : look.sunBrightness();
@@ -140,7 +147,7 @@ public final class ContentFogSampler {
         float partialTick = LineClientCompat.partialTick(event);
         if (camera.getFluidInCamera() != FogType.NONE) { return; }
         if (!samples && !ContentWindowLook.colorsFog(level)) {
-            tintVision(event, look, camera, partialTick);
+            if (tintsFog(level)) { tintVision(event, look, camera, partialTick); }
             return;
         }
         Vec3 sky = LineClientCompat.skyColor(camera, partialTick);

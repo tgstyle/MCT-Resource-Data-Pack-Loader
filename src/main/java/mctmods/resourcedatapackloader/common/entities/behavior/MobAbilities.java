@@ -16,8 +16,10 @@ import net.minecraft.world.entity.player.Player;
 public final class MobAbilities {
     private MobAbilities() {}
 
-    public static void dig(PathfinderMob mob, boolean sightlessPlayer) {
-        mob.goalSelector.addGoal(1, new DigGoal(mob));
+    public static void dig(PathfinderMob mob, boolean sightlessPlayer) { dig(mob, sightlessPlayer, DigRules.ANY); }
+
+    public static void dig(PathfinderMob mob, boolean sightlessPlayer, DigRules rules) {
+        mob.goalSelector.addGoal(1, new DigGoal(mob, rules));
         if (sightlessPlayer) { mob.targetSelector.addGoal(2, new NearestAttackableTargetGoal<>(mob, Player.class, false)); }
     }
 

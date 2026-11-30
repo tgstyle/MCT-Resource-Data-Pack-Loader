@@ -3,7 +3,9 @@ package mctmods.resourcedatapackloader.common.blocks.plant;
 import mctmods.resourcedatapackloader.common.blocks.IContentBlock;
 import mctmods.resourcedatapackloader.common.pack.definitions.blocks.BlockDef;
 import mctmods.resourcedatapackloader.common.pack.definitions.blocks.TallDef;
+import mctmods.resourcedatapackloader.common.util.block.EnchantPower;
 import mctmods.resourcedatapackloader.common.util.plant.TallPlants;
+import mctmods.resourcedatapackloader.common.util.world.BlockEffects;
 import mctmods.resourcedatapackloader.core.util.LineCompat;
 
 import javax.annotation.Nonnull;
@@ -55,6 +57,13 @@ public final class ContentPlantPartBlock extends LineCompat.PartBase implements 
     }
 
     @Override public BlockDef getDef() { return def; }
+
+    @Override public float getEnchantPowerBonus(@Nonnull BlockState state, @Nonnull BlockGetter level, @Nonnull BlockPos pos) { return EnchantPower.of(def); }
+
+    @Override public void animateTick(@Nonnull BlockState state, @Nonnull Level level, @Nonnull BlockPos pos, @Nonnull RandomSource random) {
+        super.animateTick(state, level, pos, random);
+        BlockEffects.display(state, level, pos, random);
+    }
 
     @Override protected void createBlockStateDefinition(@Nonnull StateDefinition.Builder<Block, BlockState> builder) { if (Boolean.TRUE.equals(PENDING.get())) { builder.add(AGE); } }
 

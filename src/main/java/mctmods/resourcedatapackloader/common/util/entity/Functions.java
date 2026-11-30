@@ -1,5 +1,6 @@
 package mctmods.resourcedatapackloader.common.util.entity;
 
+import mctmods.resourcedatapackloader.core.config.Config;
 import mctmods.resourcedatapackloader.core.util.ContentLog;
 
 import java.util.Map;
@@ -18,6 +19,7 @@ import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.permissions.LevelBasedPermissionSet;
+import net.minecraft.server.permissions.PermissionLevel;
 import net.minecraft.server.permissions.PermissionSet;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.phys.Vec3;
@@ -63,7 +65,7 @@ public final class Functions {
         MinecraftServer server = level.getServer();
         CommandSourceStack source = entity == null ? server.createCommandSourceStack().withLevel(level).withPosition(Vec3.atBottomCenterOf(level.getRespawnData().pos())) : entity.createCommandSourceStackForNameResolution(level);
         boolean[] done = {false};
-        server.getCommands().performPrefixedCommand(source.withPermission(LEVEL).withSuppressedOutput().withCallback((success, result) -> done[0] |= success && result > 0), command);
+        server.getCommands().performPrefixedCommand(source.withPermission(LevelBasedPermissionSet.forLevel(PermissionLevel.byId(Config.commands.scriptLevel()))).withSuppressedOutput().withCallback((success, result) -> done[0] |= success && result > 0), command);
         return done[0];
     }
 

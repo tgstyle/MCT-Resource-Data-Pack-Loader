@@ -1,5 +1,7 @@
 package mctmods.resourcedatapackloader.common.zones;
 
+import mctmods.resourcedatapackloader.common.blocks.portal.ContentPortwayBlock;
+import mctmods.resourcedatapackloader.common.entities.EntityStorage;
 import mctmods.resourcedatapackloader.common.ownership.claims.ClaimProtection;
 import mctmods.resourcedatapackloader.common.pack.definitions.zones.ZoneDef;
 import mctmods.resourcedatapackloader.common.pack.definitions.zones.ZoneListDef;
@@ -11,12 +13,19 @@ import java.util.function.Function;
 import java.util.function.Predicate;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.Container;
 import net.minecraft.world.MenuProvider;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
+import net.neoforged.neoforge.capabilities.Capabilities;
+import net.neoforged.neoforge.event.entity.player.AttackEntityEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
 import net.neoforged.neoforge.event.level.BlockEvent;
 import net.neoforged.neoforge.event.level.block.BreakBlockEvent;
@@ -56,7 +65,28 @@ public final class ZoneGuard {
         if (refuse(player, refusing(player, pos, ZoneDef::opens, list -> list.refusesBlock(state)))) { ClaimProtection.deny(event); }
     }
 
-    static boolean holdsNothing(Level level, BlockPos pos, BlockState state) { return state.getMenuProvider(level, pos) == null && !(level.getBlockEntity(pos) instanceof MenuProvider); }
+    public static void onInteractEntity(PlayerInteractEvent.EntityInteract event) {
+        if (refusesOpening(event.getEntity(), event.getTarget())) { event.setCanceled(true); }
+    }
+
+    public static void onAttackEntity(AttackEntityEvent event) {
+        if (!(event.getEntity() instanceof ServerPlayer player) || ZoneRules.none(player.level())) { return; }
+        Identifier id = BuiltInRegistries.ENTITY_TYPE.getKey(event.getTarget().getType());
+        if (refuse(player, refusing(player, event.getTarget().blockPosition(), ZoneDef::breaks, list -> list.refusesEntity(id)))) { event.setCanceled(true); }
+    }
+
+    public static boolean refusesOpening(Player who, Entity target) {
+        if (!(who instanceof ServerPlayer player) || ZoneRules.none(player.level()) || holdsNothing(target)) { return false; }
+        Identifier id = BuiltInRegistries.ENTITY_TYPE.getKey(target.getType());
+        return refuse(player, refusing(player, target.blockPosition(), ZoneDef::opens, list -> list.refusesEntity(id)));
+    }
+
+    private static boolean holdsNothing(Entity entity) { return EntityStorage.of(entity) == null && !(entity instanceof Container) && entity.getCapability(Capabilities.Item.ENTITY) == null; }
+
+    static boolean holdsNothing(Level level, BlockPos pos, BlockState state) {
+        if (state.getBlock() instanceof ContentPortwayBlock) { return false; }
+        return state.getMenuProvider(level, pos) == null && !(level.getBlockEntity(pos) instanceof MenuProvider);
+    }
 
     static void tell(ServerPlayer player, ZoneDef zone) {
         long now = player.level().getGameTime();

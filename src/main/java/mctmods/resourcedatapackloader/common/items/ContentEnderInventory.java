@@ -26,6 +26,7 @@ public final class ContentEnderInventory implements WorldlyContainer {
     private final NonNullList<ItemStack> items;
     private final int size;
     @Nullable private final Container at;
+    @Nullable private final ContainerDef def;
 
     private ContentEnderInventory() {
         this.store = null;
@@ -33,14 +34,16 @@ public final class ContentEnderInventory implements WorldlyContainer {
         this.items = NonNullList.create();
         this.size = 0;
         this.at = null;
+        this.def = null;
     }
 
     public ContentEnderInventory(Level level, @Nullable UUID owner, ContainerDef def, @Nullable Container at) {
         this.store = ContentEnderStore.get(Objects.requireNonNull(level.getServer()));
         this.owner = owner;
-        this.items = store.items(owner);
+        this.items = store.swept(owner);
         this.size = Math.min(STORE, def.size());
         this.at = at;
+        this.def = def;
     }
 
     public static int[] every(int size) { return IntStream.range(0, size).toArray(); }
@@ -96,7 +99,7 @@ public final class ContentEnderInventory implements WorldlyContainer {
         if (at != null) { at.stopOpen(user); }
     }
 
-    @Override public boolean canPlaceItem(int slot, @Nonnull ItemStack stack) { return ContentContainerMenu.storable(stack); }
+    @Override public boolean canPlaceItem(int slot, @Nonnull ItemStack stack) { return ContentContainerMenu.storable(stack, def); }
 
     @Override public void clearContent() {
         for (int slot = 0; slot < size; slot++) { items.set(slot, ItemStack.EMPTY); }

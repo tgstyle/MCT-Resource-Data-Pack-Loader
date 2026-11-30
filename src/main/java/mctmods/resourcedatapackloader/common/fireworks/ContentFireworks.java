@@ -3,6 +3,7 @@ package mctmods.resourcedatapackloader.common.fireworks;
 import mctmods.resourcedatapackloader.common.items.ContentContainerItem;
 import mctmods.resourcedatapackloader.common.items.ContentContainerUpgradeItem;
 import mctmods.resourcedatapackloader.common.items.ContentDrinkItem;
+import mctmods.resourcedatapackloader.common.items.ContentItemRuns;
 import mctmods.resourcedatapackloader.common.items.ContentLocatorItem;
 import mctmods.resourcedatapackloader.common.items.ContentPortwayItem;
 import mctmods.resourcedatapackloader.common.items.ContentRollItem;
@@ -12,10 +13,14 @@ import mctmods.resourcedatapackloader.common.pack.definitions.items.ItemDef;
 
 import java.util.Collections;
 import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.Map;
+import java.util.Set;
 import javax.annotation.Nullable;
 import net.minecraft.core.Direction;
 import net.minecraft.core.component.DataComponents;
+import net.minecraft.resources.Identifier;
+import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.BlockItem;
@@ -35,6 +40,7 @@ public final class ContentFireworks {
     private static final double AIR_REACH = 2.0D;
     private static final double FACE_OFFSET = 0.15D;
     private static final Map<Item, Entry> ENTRIES = new LinkedHashMap<>();
+    private static final Set<Identifier> TEXTURES = new LinkedHashSet<>();
 
     private ContentFireworks() {}
 
@@ -44,7 +50,12 @@ public final class ContentFireworks {
         FireworkDef def = itemDef.firework();
         if (def == null) { return; }
         ENTRIES.put(item, new Entry(def, itemDef, itemDef.cooldown()));
+        for (FireworkDef.Burst burst : def.bursts()) {
+            if (burst.texture() != null) { TEXTURES.add(burst.texture()); }
+        }
     }
+
+    public static Set<Identifier> textures() { return Collections.unmodifiableSet(TEXTURES); }
 
     @Nullable public static FireworkDef def(Item item) {
         Entry entry = ENTRIES.get(item);
@@ -86,7 +97,7 @@ public final class ContentFireworks {
         }
         event.setCanceled(true);
         event.setCancellationResult(InteractionResult.SUCCESS);
-        launch(entry, player, event.getItemStack(), blockPoint(event.getHitVec().getLocation(), event.getHitVec().getDirection()));
+        launch(entry, player, event.getItemStack(), event.getHand(), blockPoint(event.getHitVec().getLocation(), event.getHitVec().getDirection()));
     }
 
     private static InteractionResult blockUse(PlayerInteractEvent.RightClickBlock event, Level level, Player player) {
@@ -106,7 +117,7 @@ public final class ContentFireworks {
         Vec3 end = eye.add(player.getLookAngle().scale(AIR_REACH));
         BlockHitResult hit = player.level().clip(new ClipContext(eye, end, ClipContext.Block.OUTLINE, ClipContext.Fluid.NONE, player));
         Vec3 at = hit.getType() == HitResult.Type.BLOCK ? blockPoint(hit.getLocation(), hit.getDirection()) : end;
-        launch(entry, player, event.getItemStack(), at);
+        launch(entry, player, event.getItemStack(), event.getHand(), at);
     }
 
     @Nullable private static Entry fires(Player player, ItemStack held) {
@@ -121,11 +132,11 @@ public final class ContentFireworks {
         return hit.add(face.getStepX() * FACE_OFFSET, face.getStepY() * FACE_OFFSET, face.getStepZ() * FACE_OFFSET);
     }
 
-    private static void launch(Entry entry, Player player, ItemStack held, Vec3 at) {
+    private static void launch(Entry entry, Player player, ItemStack held, InteractionHand hand, Vec3 at) {
         if (player.level().isClientSide()) { return; }
-        Item item = held.getItem();
-        FireworkRockets.spawn(player.level(), at.x, at.y, at.z, FireworkRockets.stack(item, entry.def()), entry.def().burstMode());
-        if (entry.cooldown() > 0) { player.getCooldowns().addCooldown(held, entry.cooldown()); }
+        boolean cools = ContentItemRuns.allowed(player.level(), player, held, hand, entry.itemDef(), player.blockPosition(), player.getDirection());
+        FireworkRockets.spawn(player.level(), at.x, at.y, at.z, FireworkRockets.stack(held, entry.def()), entry.def().burstMode());
+        if (cools && entry.cooldown() > 0) { player.getCooldowns().addCooldown(held, entry.cooldown()); }
         if (entry.def().consume() && !player.getAbilities().instabuild) { held.shrink(1); }
     }
 }

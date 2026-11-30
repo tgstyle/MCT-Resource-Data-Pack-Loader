@@ -4,6 +4,8 @@ import mctmods.resourcedatapackloader.common.pack.definitions.worlds.WorldTempla
 import mctmods.resourcedatapackloader.common.pack.loading.ContentControl;
 import mctmods.resourcedatapackloader.common.pack.loading.ContentRegistry;
 import mctmods.resourcedatapackloader.common.pack.loading.PackManager;
+import mctmods.resourcedatapackloader.common.pack.loading.parsers.ContentDimensionParser;
+import mctmods.resourcedatapackloader.common.util.dimension.DimensionValues;
 import mctmods.resourcedatapackloader.core.config.Config;
 import mctmods.resourcedatapackloader.core.config.Settings;
 import mctmods.resourcedatapackloader.core.util.ContentLog;
@@ -25,10 +27,13 @@ public final class ContentWorldTemplates {
     private static final String BUILT_IN = "rdpl";
     public static final List<String> ROLE_ORDER = List.of("ocean", "river", "beach", "mushroom", "swamp", "hills", "mountain", "jungle", "forest", "savanna", "sandy", "mesa", "snowy", "wasteland", "plains", "water");
     private static final List<String> ROLES = List.of("ocean", "river", "water", "beach", "mushroom", "swamp", "hills", "mountain", "jungle", "forest", "savanna", "sandy", "mesa", "snowy", "wasteland", "plains", "nether", "end");
+    private static final List<String> TEMPLATE_KEYS = List.of("name", "default", "fallback", "roles", "structures", "settings", "dimensions", "requires", "gameRules");
     private static final Map<Identifier, WorldTemplateDef> DEFS = new LinkedHashMap<>();
     @Nullable private static WorldTemplateDef active;
 
     private ContentWorldTemplates() {}
+
+    public static List<WorldTemplateDef> defs() { return List.copyOf(DEFS.values()); }
 
     public static void load() {
         DEFS.clear();
@@ -40,7 +45,7 @@ public final class ContentWorldTemplates {
             if (def != null) { DEFS.put(key, def); }
         });
         active = select();
-        ContentControl.check(active);
+        for (WorldTemplateDef def : DEFS.values()) { ContentControl.check(def); }
         if (active != null) { Summary.info("worldtemplate", "Using world template " + active.key() + " (" + active.name() + ") for its settings"); }
     }
 
@@ -49,8 +54,19 @@ public final class ContentWorldTemplates {
     @Nullable private static WorldTemplateDef parse(Identifier key, String contents) {
         JsonObject json = Json.object(key, contents, "world template");
         if (json == null) { return null; }
+        Json.unknownKeys(json, "the top level", TEMPLATE_KEYS);
         JsonObject settings = json.has("settings") ? Json.getJsonObject(json, "settings") : null;
-        return new WorldTemplateDef(key, Json.getString(json, "name", key.getPath()), settings, Json.strings(json, "requires"), Json.getString(json, "fallback", Json.getString(json, "default", WorldTemplateDef.VOID)).trim(), roles(key, json), switches(json), Json.strings(json, "dimensions"));
+        Map<Identifier, Map<String, String>> rules = json.has("gameRules") ? ContentDimensionParser.gameRuleMap("World template", key, Json.getJsonObject(json, "gameRules")) : Map.of();
+        return new WorldTemplateDef(key, Json.getString(json, "name", key.getPath()), settings, Json.strings(json, "requires"), Json.getString(json, "fallback", Json.getString(json, "default", WorldTemplateDef.VOID)).trim(), roles(key, json), switches(json), Json.strings(json, "dimensions"), rules);
+    }
+
+    public static Map<Identifier, Map<String, String>> gameRules() {
+        Map<Identifier, Map<String, String>> found = new LinkedHashMap<>();
+        if (active == null) { return found; }
+        for (Map.Entry<Identifier, Map<String, String>> entry : active.gameRules().entrySet()) {
+            if (DimensionValues.listed(entry.getKey().toString(), active.dimensions(), false)) { found.put(entry.getKey(), entry.getValue()); }
+        }
+        return found;
     }
 
     private static Map<String, String> roles(Identifier key, JsonObject json) {
@@ -120,5 +136,5 @@ public final class ContentWorldTemplates {
                 built("plains", "Plains world", "minecraft:plains", Map.of()), built("desert", "Desert world", "minecraft:desert", Map.of()));
     }
 
-    private static WorldTemplateDef built(String path, String name, String fallback, Map<String, String> roles) { return new WorldTemplateDef(Identifier.fromNamespaceAndPath(BUILT_IN, path), name, null, List.of(), fallback, Collections.unmodifiableMap(roles), Map.of(), List.of()); }
+    private static WorldTemplateDef built(String path, String name, String fallback, Map<String, String> roles) { return new WorldTemplateDef(Identifier.fromNamespaceAndPath(BUILT_IN, path), name, null, List.of(), fallback, Collections.unmodifiableMap(roles), Map.of(), List.of(), Map.of()); }
 }

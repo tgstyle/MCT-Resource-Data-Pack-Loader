@@ -7,6 +7,7 @@ import mctmods.resourcedatapackloader.core.util.math.Hashes;
 import net.minecraft.resources.Identifier;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.block.Rotation;
+import net.minecraft.world.level.levelgen.structure.BoundingBox;
 
 public final class ContentMapCells {
     private ContentMapCells() {}
@@ -16,6 +17,13 @@ public final class ContentMapCells {
     public interface Reach { boolean takes(int cornerX, int cornerZ); }
 
     public interface Visit { boolean place(Cell cell); }
+
+    public static BoundingBox box(StructureMapDef def, Rotation turn, int originX, int base, int originZ) {
+        boolean swapped = turn == Rotation.CLOCKWISE_90 || turn == Rotation.COUNTERCLOCKWISE_90;
+        int wide = def.cellsWide() * def.cell();
+        int deep = def.cellsDeep() * def.cell();
+        return new BoundingBox(originX, base, originZ, originX + (swapped ? deep : wide) - 1, base + def.layers().size() * def.cell() - 1, originZ + (swapped ? wide : deep) - 1);
+    }
 
     public static int each(StructureMapDef def, long seed, Rotation turn, int originX, int base, int originZ, Reach reach, Visit visit) {
         int wide = def.cellsWide() * def.cell();

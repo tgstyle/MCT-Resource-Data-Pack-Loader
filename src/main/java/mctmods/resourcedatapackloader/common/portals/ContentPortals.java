@@ -2,14 +2,20 @@ package mctmods.resourcedatapackloader.common.portals;
 
 import mctmods.resourcedatapackloader.common.blocks.fluid.FluidTouch;
 import mctmods.resourcedatapackloader.common.blocks.portal.ContentPortalBlock;
+import mctmods.resourcedatapackloader.common.cards.CardEvents;
+import mctmods.resourcedatapackloader.common.cards.CardRule;
 import mctmods.resourcedatapackloader.common.dimension.ContentDimensions;
+import mctmods.resourcedatapackloader.common.gates.ContentGates;
+import mctmods.resourcedatapackloader.common.gates.PortalStorage;
 import mctmods.resourcedatapackloader.common.pack.definitions.blocks.BlockDef;
 import mctmods.resourcedatapackloader.common.pack.definitions.blocks.BlockMatchDef;
 import mctmods.resourcedatapackloader.common.pack.definitions.portals.DimensionPortalDef;
+import mctmods.resourcedatapackloader.common.pack.definitions.portals.GateDef;
 import mctmods.resourcedatapackloader.common.pack.definitions.portals.PortalFrameDef;
 import mctmods.resourcedatapackloader.common.pack.definitions.worlds.DimensionDef;
 import mctmods.resourcedatapackloader.common.pack.loading.ContentRegistry;
 import mctmods.resourcedatapackloader.common.pack.loading.parsers.ContentParser;
+import mctmods.resourcedatapackloader.common.scripts.ScriptEventHandlers;
 import mctmods.resourcedatapackloader.common.stacks.ContentStacks;
 import mctmods.resourcedatapackloader.core.util.ContentLog;
 
@@ -26,6 +32,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
@@ -96,10 +103,14 @@ public final class ContentPortals {
         travel.addProperty("owned", portal.travel().owned());
         travel.addProperty("walkIn", true);
         travel.addProperty("landing", portal.travel().sameLanding() ? "same" : "surface");
+        travel.addProperty("sameHeight", portal.travel().sameHeightWindow() ? "window" : "absolute");
+        travel.addProperty("avoidStructures", portal.travel().avoidStructures());
         travel.addProperty("torches", portal.travel().torches());
         travel.addProperty("useRange", portal.travel().useRange());
         travel.addProperty("mounted", portal.travel().mounted());
         travel.addProperty("returnTo", portal.travel().returnToOrigin() ? "origin" : "fixed");
+        travel.addProperty("allow", portal.travel().allow());
+        travel.add("entities", portal.travel().entities().toJson());
         return travel;
     }
 
@@ -115,6 +126,10 @@ public final class ContentPortals {
             if (igniter == null && !portal.ignitedBy().isEmpty()) { ContentLog.LOGGER.error("Dimension {} is lit by {}, which no mod registers, so nothing can open it", entry.getKey(), portal.ignitedBy()); }
             Fluid fluid = portal.ignitedByFluid().isEmpty() ? null : FluidTouch.named(portal.ignitedByFluid());
             if (fluid == null && !portal.ignitedByFluid().isEmpty()) { ContentLog.LOGGER.error("Dimension {} is lit by fluid {}, which is not a loaded fluid with a block, so lighting it that way is off", entry.getKey(), portal.ignitedByFluid()); }
+            if (fluid != null && !portal.lightGate().isEmpty()) {
+                ContentLog.LOGGER.error("Dimension {} sets lightGate and is lit by fluid {}, which has no player to check the gate for, so lighting it by fluid is off", entry.getKey(), portal.ignitedByFluid());
+                fluid = null;
+            }
             if (igniter == null && fluid == null) { continue; }
             ContentRegistry.BlockEntry held = ContentRegistry.block(blockName(entry.getKey()));
             if (held == null || !(held.block() instanceof ContentPortalBlock block)) {
@@ -190,8 +205,9 @@ public final class ContentPortals {
             for (PortalFrameDef frame : binding.fluidFrames()) {
                 PortalFit fit = ContentPortalFrames.fit(level, at, frame, null, fluid);
                 if (fit == null) { continue; }
-                fill(level, fit, binding);
-                ContentLog.LOGGER.debug("{} was lit by fluid at {} and opened {}, {} block(s) of portal in it", frame.name(), at, binding.name(), fit.size());
+                lit(level, fit, binding, null);
+                fill(level, fit, binding, null);
+                ContentLog.LOGGER.debug("{} was lit by {} at {} and opened {}: {} block(s) of portal in it", fit.frame().name(), binding.portal().ignitedByFluid(), at, binding.name(), fit.size());
                 return;
             }
         }
@@ -205,14 +221,28 @@ public final class ContentPortals {
         return false;
     }
 
-    public static boolean lightFailed(Level level, BlockPos clicked, @Nullable Direction face, ItemStack held) {
-        if (level.isClientSide()) { return true; }
+    private static void lit(Level level, PortalFit fit, Binding binding, @Nullable ServerPlayer player) {
+        String portal = blockName(binding.name()).toString();
+        ScriptEventHandlers.portalLit(level, fit.holes().getFirst(), player, portal);
+        if (player != null) { CardEvents.portal(player, CardRule.PORTAL_LIT, portal); }
+    }
+
+    public enum Light { NONE, REFUSED, LIT }
+
+    public static Light light(Level level, BlockPos clicked, @Nullable Direction face, ItemStack held, ServerPlayer player) {
+        if (level.isClientSide()) { return Light.NONE; }
         Lighting found = find(level, clicked, face, held);
-        if (found == null) { return true; }
-        fill(level, found.fit(), found.binding());
+        if (found == null) { return Light.NONE; }
+        GateDef gate = found.binding().portal().lightGate().isEmpty() ? null : ContentGates.find(found.binding().portal().lightGate());
+        if (gate != null && ContentGates.bars(player, gate)) {
+            ContentGates.refuse(player, gate);
+            return Light.REFUSED;
+        }
+        lit(level, found.fit(), found.binding(), player);
+        fill(level, found.fit(), found.binding(), player);
         PortalFit fit = found.fit();
         ContentLog.LOGGER.debug("{} was lit at {} and opened {}: {} by {} {}, {} block(s) of portal in it", fit.frame().name(), found.at(), found.binding().name(), fit.columns(), fit.rows(), fit.flat() ? "lying flat" : fit.alongX() ? "standing along x" : "standing along z", fit.size());
-        return false;
+        return Light.LIT;
     }
 
     private static List<BlockPos> candidates(Level level, BlockPos clicked, @Nullable Direction face) {
@@ -225,9 +255,12 @@ public final class ContentPortals {
         return out;
     }
 
-    public static void fill(Level level, PortalFit fit, Binding binding) {
+    public static void fill(Level level, PortalFit fit, Binding binding, @Nullable ServerPlayer lighter) {
         BlockState state = binding.block().oriented(fit);
-        for (BlockPos hole : fit.holes()) { level.setBlock(hole, state, Block.UPDATE_CLIENTS); }
+        for (BlockPos hole : fit.holes()) {
+            level.setBlock(hole, state, Block.UPDATE_CLIENTS);
+            if (lighter != null) { PortalStorage.add(lighter.level(), hole, lighter.getUUID()); }
+        }
     }
 
     @Nullable public static PortalFit fitAt(Level level, BlockPos pos, Binding binding) { return fitAt(level, pos, binding, null); }

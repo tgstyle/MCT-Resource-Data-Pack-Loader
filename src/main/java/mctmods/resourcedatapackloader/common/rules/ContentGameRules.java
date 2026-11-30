@@ -1,6 +1,8 @@
 package mctmods.resourcedatapackloader.common.rules;
 
 import mctmods.resourcedatapackloader.common.dimension.ContentDimensions;
+import mctmods.resourcedatapackloader.common.dimension.ContentEnvironments;
+import mctmods.resourcedatapackloader.common.dimension.ContentWorldTemplates;
 import mctmods.resourcedatapackloader.common.generated.ContentFormats;
 import mctmods.resourcedatapackloader.common.pack.definitions.worlds.DimensionDef;
 import mctmods.resourcedatapackloader.common.pack.loading.PackManager;
@@ -14,7 +16,9 @@ import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import java.util.Collections;
 import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.Map;
+import java.util.Set;
 import java.util.WeakHashMap;
 import javax.annotation.Nullable;
 import net.minecraft.resources.Identifier;
@@ -28,6 +32,7 @@ public final class ContentGameRules {
     private static final Map<Identifier, Map<String, String>> BY_DIMENSION = new LinkedHashMap<>();
     private static final Map<Level, GameRules> BUILT = Collections.synchronizedMap(new WeakHashMap<>());
     private static final Map<Identifier, Map<GameRule<?>, String>> WANTED = new LinkedHashMap<>();
+    private static final Map<Identifier, Set<String>> COVERED = new LinkedHashMap<>();
     private static boolean loaded;
 
     private ContentGameRules() {}
@@ -36,6 +41,7 @@ public final class ContentGameRules {
         if (loaded) { return; }
         loaded = true;
         if (Config.definitionsOff()) { return; }
+        for (Map.Entry<Identifier, Map<String, String>> entry : ContentWorldTemplates.gameRules().entrySet()) { BY_DIMENSION.computeIfAbsent(entry.getKey(), _ -> new LinkedHashMap<>()).putAll(entry.getValue()); }
         Json.eachFile(PackManager.GAMERULES, "game rule file", (key, contents) -> {
             JsonObject json = Json.object(key, contents, "game rule file");
             if (json == null) { return; }
@@ -56,7 +62,6 @@ public final class ContentGameRules {
             if (def.gameRules().isEmpty()) { continue; }
             BY_DIMENSION.computeIfAbsent(def.key(), _ -> new LinkedHashMap<>()).putAll(def.gameRules());
         }
-        if (BY_DIMENSION.isEmpty()) { return; }
         for (Map.Entry<Identifier, Map<String, String>> entry : BY_DIMENSION.entrySet()) {
             Map<GameRule<?>, String> rules = new LinkedHashMap<>();
             for (Map.Entry<String, String> rule : GameRuleNames.modernize(entry.getValue()).entrySet()) {
@@ -69,7 +74,38 @@ public final class ContentGameRules {
             }
             if (!rules.isEmpty()) { WANTED.put(entry.getKey(), rules); }
         }
+        for (Map.Entry<Identifier, Set<String>> entry : ContentEnvironments.gameRuled().entrySet()) {
+            Set<String> names = new LinkedHashSet<>();
+            for (String rule : entry.getValue()) { names.addAll(ids(rule)); }
+            if (names.isEmpty()) { continue; }
+            COVERED.put(entry.getKey(), names);
+            WANTED.computeIfAbsent(entry.getKey(), _ -> new LinkedHashMap<>());
+        }
         if (!WANTED.isEmpty()) { Summary.info("gamerules", "Applying separate game rules in dimension(s) " + WANTED.keySet()); }
+    }
+
+    public static boolean exists(String rule) { return !ids(rule).isEmpty(); }
+
+    private static Set<String> ids(String rule) {
+        Set<String> found = new LinkedHashSet<>(modern(Map.of(rule, "false")).keySet());
+        found.addAll(modern(Map.of(rule, "true")).keySet());
+        return found;
+    }
+
+    static Map<String, String> modern(Map<String, String> named) {
+        Map<String, String> found = new LinkedHashMap<>();
+        for (Map.Entry<String, String> rule : GameRuleNames.modernize(named).entrySet()) {
+            GameRule<?> known = GameRuleNames.rule(rule.getKey());
+            if (known != null) { found.put(known.id(), rule.getValue()); }
+        }
+        return found;
+    }
+
+    static void assign(GameRules rules, Map<String, String> values) {
+        for (Map.Entry<String, String> rule : values.entrySet()) {
+            GameRule<?> known = GameRuleNames.rule(rule.getKey());
+            if (known != null) { GameRuleNames.apply(rules, known, rule.getValue()); }
+        }
     }
 
     @Nullable public static GameRules forLevel(Level level) {
@@ -85,20 +121,28 @@ public final class ContentGameRules {
         return held;
     }
 
+    public static void environmentChanged(MinecraftServer server, Identifier dimension) {
+        if (!WANTED.containsKey(dimension)) { return; }
+        GameRuleStorage.of(server).overlay(dimension.toString(), modern(ContentEnvironments.wide(dimension).gameRules()));
+        if (!dimension.equals(Level.OVERWORLD.identifier())) { return; }
+        GameRules held = forLevel(server.overworld());
+        if (held != null) { daylight(server, held); }
+    }
+
     public static void serverStarted(MinecraftServer server) {
         if (WANTED.isEmpty()) { return; }
         GameRuleStorage storage = GameRuleStorage.of(server);
         for (ServerLevel level : server.getAllLevels()) {
             GameRules held = forLevel(level);
             if (held == null) { continue; }
-            String dimension = level.dimension().identifier().toString();
+            Identifier key = level.dimension().identifier();
+            String dimension = key.toString();
+            Map<String, String> overlay = modern(ContentEnvironments.wide(key).gameRules());
+            assign(held, overlay);
             Map<String, String> saved = storage.saved(dimension);
-            for (Map.Entry<String, String> rule : saved.entrySet()) {
-                GameRule<?> known = GameRuleNames.rule(rule.getKey());
-                if (known != null) { GameRuleNames.apply(held, known, rule.getValue()); }
-            }
-            if (level.dimension() == Level.OVERWORLD && saved.containsKey(GameRules.ADVANCE_TIME.id())) { daylight(server, held); }
-            storage.watch(dimension, held, GameRuleStorage.values(build(level, WANTED.get(level.dimension().identifier()))));
+            assign(held, saved);
+            if (level.dimension() == Level.OVERWORLD && (overlay.containsKey(GameRules.ADVANCE_TIME.id()) || saved.containsKey(GameRules.ADVANCE_TIME.id()))) { daylight(server, held); }
+            storage.watch(dimension, held, GameRuleStorage.values(build(level, WANTED.get(key))), COVERED.getOrDefault(key, Set.of()), overlay);
         }
         for (String dimension : storage.unwatched()) { ContentLog.LOGGER.warn("Dimension {} was saved with its own game rules, but no pack gives it any now, so they are dropped", dimension); }
     }

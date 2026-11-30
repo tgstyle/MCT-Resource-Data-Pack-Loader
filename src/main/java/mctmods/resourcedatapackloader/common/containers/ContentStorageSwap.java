@@ -86,6 +86,8 @@ public final class ContentStorageSwap {
         InteractionResult early = ContentContainerUpgrades.early(player, kit, context.getLevel());
         if (early != null) { return early; }
         ServerPlayer serverPlayer = (ServerPlayer) player;
+        InteractionResult locked = ContentContainerUpgrades.locked(serverPlayer, path);
+        if (locked != null) { return locked; }
         ContentStorageSwap swap = new ContentStorageSwap(upgrade, path, serverPlayer, (ServerLevel) context.getLevel(), context.getClickedPos(), state);
         InteractionResult refused = swap.preflight(kit);
         if (refused != null) { return refused; }

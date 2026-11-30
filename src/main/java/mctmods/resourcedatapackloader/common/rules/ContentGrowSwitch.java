@@ -31,7 +31,7 @@ import net.neoforged.neoforge.event.level.block.CropGrowEvent;
 import net.neoforged.neoforge.event.tick.LevelTickEvent;
 
 public final class ContentGrowSwitch {
-    private static final List<String> KEYS = List.of("crops", "saplings", "animals", "breeding");
+    private static final List<String> KEYS = List.of("crops", "saplings", "animals", "breeding", "mushrooms", "grass");
     private static final String BY_BLOCK = "byBlock";
     private static final String TOOLTIP = "tooltip";
     private static final String WAIVER = "waiver";
@@ -278,11 +278,13 @@ public final class ContentGrowSwitch {
         if (ContentEnvironments.growth(level, parent.blockPosition()).scale(GrowSwitchDef.BREEDING) <= 0.0F) { event.setCanceled(true); }
     }
 
-    public static boolean skips(ServerLevel level, BlockPos pos, Block block, RandomSource random) {
+    public static boolean skips(ServerLevel level, BlockPos pos, Block block, RandomSource random) { return skips(level, pos, block, GrowSwitchDef.SAPLINGS, random); }
+
+    public static boolean skips(ServerLevel level, BlockPos pos, Block block, int kind, RandomSource random) {
         if (draining) { return false; }
         GrowSwitchDef def = ContentEnvironments.growth(level, pos);
-        if (ContentGrowWater.broke(def, level, pos, block, GrowSwitchDef.SAPLINGS)) { return true; }
-        int steps = steps(def, level, pos, block, GrowSwitchDef.SAPLINGS, random);
+        if (ContentGrowWater.broke(def, level, pos, block, kind)) { return true; }
+        int steps = steps(def, level, pos, block, kind, random);
         if (steps > 1) { queue(level, pos.immutable(), new Pending(block, steps - 1)); }
         return steps == 0;
     }

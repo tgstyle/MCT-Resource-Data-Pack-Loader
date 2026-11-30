@@ -1,6 +1,8 @@
 package mctmods.resourcedatapackloader.common.blocks.portal;
 
 import mctmods.resourcedatapackloader.common.blocks.ContentBlock;
+import mctmods.resourcedatapackloader.common.cards.CardEvents;
+import mctmods.resourcedatapackloader.common.cards.CardRule;
 import mctmods.resourcedatapackloader.common.gates.ContentGates;
 import mctmods.resourcedatapackloader.common.gates.ContentTeleporter;
 import mctmods.resourcedatapackloader.common.gates.PortalStorage;
@@ -8,7 +10,9 @@ import mctmods.resourcedatapackloader.common.pack.definitions.blocks.BlockDef;
 import mctmods.resourcedatapackloader.common.pack.definitions.portals.GateDef;
 import mctmods.resourcedatapackloader.common.pack.definitions.portals.PortalDef;
 import mctmods.resourcedatapackloader.common.portals.ContentPortals;
+import mctmods.resourcedatapackloader.common.portals.PortalAccess;
 import mctmods.resourcedatapackloader.common.portals.PortalFit;
+import mctmods.resourcedatapackloader.common.scripts.ScriptEventHandlers;
 import mctmods.resourcedatapackloader.common.sounds.ContentSounds;
 import mctmods.resourcedatapackloader.common.util.PlayerLogout;
 import mctmods.resourcedatapackloader.core.util.ContentLog;
@@ -22,6 +26,7 @@ import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.network.chat.Component;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvent;
@@ -115,8 +120,8 @@ public final class ContentPortalBlock extends ContentBlock {
     }
 
     @Override protected void entityInside(@Nonnull BlockState state, @Nonnull Level level, @Nonnull BlockPos pos, @Nonnull Entity entity, @Nonnull InsideBlockEffectApplier applier, boolean precise) {
-        if (!portal.walkIn() || !(entity instanceof ServerPlayer player)) { return; }
-        travel(player, state, pos);
+        if (level.isClientSide() || !portal.walkIn() || !portal.entities().admits(entity)) { return; }
+        travel(entity, state, pos);
     }
 
     @Override @Nonnull protected InteractionResult useWithoutItem(@Nonnull BlockState state, @Nonnull Level level, @Nonnull BlockPos pos, @Nonnull Player player, @Nonnull BlockHitResult hit) {
@@ -133,59 +138,79 @@ public final class ContentPortalBlock extends ContentBlock {
         level.removeBlock(pos, false);
     }
 
-    private void travel(ServerPlayer player, BlockState state, BlockPos pos) {
-        if (recently(player)) { return; }
+    private void travel(Entity entity, BlockState state, BlockPos pos) {
+        ServerPlayer player = entity instanceof ServerPlayer server ? server : null;
+        if (entity instanceof Player && player == null || entity.isRemoved()) { return; }
+        if (recently(entity)) { return; }
         ContentPortals.Binding binding = ContentPortals.forBlock(this);
-        PortalFit fit = binding == null ? null : ContentPortals.fitAt(player.level(), pos, binding);
-        if (!portal.mounted() && player.isPassenger()) {
-            player.sendOverlayMessage(Component.translatable("rdpl.portal.mounted"));
+        PortalFit fit = binding == null ? null : ContentPortals.fitAt(entity.level(), pos, binding);
+        if (entity.isVehicle() && player == null || entity.isPassenger() && (player == null || !portal.mounted())) {
+            if (player != null) { player.sendOverlayMessage(Component.translatable("rdpl.portal.mounted")); }
             return;
         }
-        if (portal.useRange() > 0 && !near(player, state, pos, fit, portal.useRange())) {
-            player.sendOverlayMessage(Component.translatable("rdpl.portal.far"));
+        if (portal.useRange() > 0 && !near(entity, pos, fit, state.getValue(AXIS) == Direction.Axis.Y)) {
+            if (player != null) { player.sendOverlayMessage(Component.translatable("rdpl.portal.far")); }
             return;
         }
-        GateDef gate = portal.gate().isEmpty() ? null : ContentGates.find(portal.gate());
+        if (player != null && !PortalAccess.admits(player.level(), pos, portal, player)) {
+            player.sendOverlayMessage(Component.translatable("rdpl.portal.owned"));
+            return;
+        }
+        GateDef gate = portal.gate().isEmpty() || player == null ? null : ContentGates.find(portal.gate());
         if (gate != null && !ContentGates.admits(player, gate)) {
             ContentGates.refuse(player, gate);
             return;
         }
-        if (ContentTeleporter.target(player, portal).equals(player.level().dimension().identifier())) { return; }
-        sound(player);
-        RECENT.put(player.getUUID(), player.level().getGameTime());
-        ContentTeleporter.travel(player, portal, state, pos, (binding == null || binding.portal().noReturn()) ? null : fit);
+        Identifier here = entity.level().dimension().identifier();
+        Identifier target = ContentTeleporter.target(entity, portal);
+        if (target.equals(here)) { return; }
+        if (player != null) {
+            String id = getDef().key().toString();
+            ScriptEventHandlers.portalTravel(player, pos, id);
+            CardEvents.portal(player, CardRule.PORTAL_TRAVEL, id);
+        }
+        sound(entity);
+        stamp(entity);
+        ContentTeleporter.travel(entity, portal, state, pos, binding == null || binding.portal().noReturn() ? null : fit);
     }
 
-    private static boolean near(ServerPlayer player, BlockState state, BlockPos pos, @Nullable PortalFit fit, int range) {
-        List<BlockPos> holes = fit == null ? List.of(pos) : fit.holes();
+    private void stamp(Entity entity) {
+        if (entity instanceof Player) { RECENT.put(entity.getUUID(), entity.level().getGameTime()); }
+        else { entity.setPortalCooldown(portal.cooldown()); }
+    }
+
+    private boolean near(Entity entity, BlockPos pos, @Nullable PortalFit fit, boolean flat) {
+        List<BlockPos> holes = fit == null || fit.holes().isEmpty() ? List.of(pos) : fit.holes();
         int low = Integer.MAX_VALUE;
         int high = Integer.MIN_VALUE;
         for (BlockPos hole : holes) {
             low = Math.min(low, hole.getY());
             high = Math.max(high, hole.getY());
         }
-        if (state.getValue(AXIS) == Direction.Axis.Y) { high = low + 1; }
-        int feet = player.blockPosition().getY();
+        if (flat) { high++; }
+        int feet = entity.blockPosition().getY();
         if (feet < low || feet > high) { return false; }
+        double reach = (double) portal.useRange() * portal.useRange();
         for (BlockPos hole : holes) {
-            double dx = player.getX() - (hole.getX() + 0.5D);
-            double dz = player.getZ() - (hole.getZ() + 0.5D);
-            if (dx * dx + dz * dz <= (double) range * range) { return true; }
+            double dx = entity.getX() - (hole.getX() + 0.5D);
+            double dz = entity.getZ() - (hole.getZ() + 0.5D);
+            if (dx * dx + dz * dz <= reach) { return true; }
         }
         return false;
     }
 
-    private boolean recently(ServerPlayer player) {
-        Long last = RECENT.get(player.getUUID());
+    private boolean recently(Entity entity) {
+        if (!(entity instanceof Player)) { return entity.isOnPortalCooldown(); }
+        Long last = RECENT.get(entity.getUUID());
         if (last == null) { return false; }
-        long since = player.level().getGameTime() - last;
+        long since = entity.level().getGameTime() - last;
         return since >= 0L && since < portal.cooldown();
     }
 
-    private void sound(ServerPlayer player) {
+    private void sound(Entity entity) {
         if (portal.sound().isEmpty()) { return; }
         SoundEvent event = ContentSounds.find(portal.sound());
         if (event == null) { return; }
-        player.level().playSound(null, player.blockPosition(), event, SoundSource.BLOCKS, 1.0F, 1.0F);
+        entity.level().playSound(null, entity.blockPosition(), event, SoundSource.BLOCKS, 1.0F, 1.0F);
     }
 }

@@ -1,6 +1,8 @@
 package mctmods.resourcedatapackloader.common.gates;
 
 import mctmods.resourcedatapackloader.common.cards.CardIds;
+import mctmods.resourcedatapackloader.common.items.ContentEnderStore;
+import mctmods.resourcedatapackloader.common.items.ContentPouchInventory;
 import mctmods.resourcedatapackloader.common.loot.PlayerLoot;
 import mctmods.resourcedatapackloader.common.pack.definitions.portals.GateDef;
 import mctmods.resourcedatapackloader.common.util.ItemHandlers;
@@ -20,6 +22,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
+import java.util.function.Predicate;
 import javax.annotation.Nullable;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
@@ -50,6 +53,8 @@ import net.neoforged.neoforge.event.tick.ServerTickEvent;
 import net.neoforged.neoforge.transfer.ResourceHandler;
 import net.neoforged.neoforge.transfer.access.ItemAccess;
 import net.neoforged.neoforge.transfer.item.ItemResource;
+import net.neoforged.neoforge.transfer.item.ItemUtil;
+import net.neoforged.neoforge.transfer.transaction.Transaction;
 
 public final class GateLoot {
     public static final GateLoot NONE = new GateLoot(false, Set.of(), true, "");
@@ -104,6 +109,7 @@ public final class GateLoot {
         if (!ContentGates.timed() || ++ticks % TIMED_EVERY != 0) { return; }
         MinecraftServer server = event.getServer();
         GateStay.tick(server, TIMED_EVERY);
+        if (!ContentGates.looting()) { return; }
         for (ServerPlayer player : server.getPlayerList().getPlayers()) {
             if (ContentGates.lootDimension(player.level().dimension().identifier()) == null) {
                 OWN.remove(player.getUUID());
@@ -194,25 +200,45 @@ public final class GateLoot {
         return data != null && data.contains(MARK) && key.equals(data.copyTag().getStringOr(MARK, ""));
     }
 
-    private static boolean holds(ItemStack stack, String key) {
-        ItemContainerContents contents = stack.get(DataComponents.CONTAINER);
-        if (contents != null && contents.nonEmptyItemCopyStream().anyMatch(inner -> marked(inner, key))) { return true; }
+    private static boolean holds(ItemStack stack, String key) { return holdsAny(stack, held -> marked(held, key)); }
+
+    public static boolean holdsAny(ItemStack stack, Predicate<ItemStack> test) {
+        for (ItemStack inner : inside(stack)) {
+            if (test.test(inner) || holdsAny(inner, test)) { return true; }
+        }
+        return false;
+    }
+
+    private static List<ItemStack> inside(ItemStack stack) {
+        List<ItemStack> all = new ArrayList<>(ContentPouchInventory.held(stack));
+        stack.getOrDefault(DataComponents.CONTAINER, ItemContainerContents.EMPTY).nonEmptyItemCopyStream().forEach(all::add);
         BundleContents bundle = stack.get(DataComponents.BUNDLE_CONTENTS);
-        if (bundle != null && bundle.items().stream().anyMatch(inner -> marked(inner.create(), key))) { return true; }
-        if (stack.isEmpty()) { return false; }
+        if (bundle != null) { bundle.items().forEach(inner -> all.add(inner.create())); }
+        if (stack.isEmpty()) { return all; }
         ResourceHandler<ItemResource> handler = ItemAccess.forStack(stack.copy()).getCapability(Capabilities.Item.ITEM);
-        if (handler == null) { return false; }
-        return ItemHandlers.any(handler, held -> marked(held, key));
+        if (handler != null) { all.addAll(ItemHandlers.stacks(handler)); }
+        return all;
     }
 
     private static boolean carriesMarked(Entity entity, String key) {
         if (entity instanceof ItemEntity item) { return marked(item.getItem(), key); }
-        if (!(entity instanceof Container inventory)) { return false; }
-        for (int slot = 0; slot < inventory.getContainerSize(); slot++) {
-            ItemStack stack = inventory.getItem(slot);
+        for (ItemStack stack : contents(entity)) {
+            if (marked(stack, key) || holds(stack, key)) { return true; }
+        }
+        for (ItemStack stack : contents(entity.getVehicle())) {
             if (marked(stack, key) || holds(stack, key)) { return true; }
         }
         return false;
+    }
+
+    private static List<ItemStack> contents(@Nullable Entity entity) {
+        List<ItemStack> all = new ArrayList<>();
+        if (entity instanceof Container inventory) { all.addAll(ItemHandlers.stacks(inventory)); }
+        if (entity != null) {
+            ResourceHandler<ItemResource> handler = entity.getCapability(Capabilities.Item.ENTITY, null);
+            if (handler != null) { all.addAll(ItemHandlers.stacks(handler)); }
+        }
+        return all;
     }
 
     private static int total(List<ItemStack> stacks, ItemStack kind) {
@@ -253,26 +279,41 @@ public final class GateLoot {
 
     private static void drop(ServerPlayer player, GateDef def, ServerLevel level, BlockPos at, boolean enderChest) {
         String key = def.id();
-        List<Container> sources = new ArrayList<>();
-        sources.add(player.getInventory());
-        if (enderChest) { sources.add(player.getEnderChestInventory()); }
-        if (player.getVehicle() instanceof Container vehicle) { sources.add(vehicle); }
-        int count = 0;
-        for (Container source : sources) {
-            for (int slot = 0; slot < source.getContainerSize(); slot++) {
-                ItemStack stack = source.getItem(slot);
-                if (stack.isEmpty() || !marked(stack, key) && !holds(stack, key)) { continue; }
-                count += spill(stack.copy(), key, level, at);
-                source.setItem(slot, ItemStack.EMPTY);
-            }
+        List<ItemStack> carried = new ArrayList<>(ItemHandlers.stacks(player.getInventory()));
+        if (enderChest) {
+            carried.addAll(ItemHandlers.stacks(player.getEnderChestInventory()));
+            carried.addAll(ContentEnderStore.stacks(player.level(), player.getUUID()));
         }
-        for (ItemStack stack : ContentCurios.worn(player, worn -> marked(worn, key) || holds(worn, key))) {
+        if (player.getVehicle() instanceof Container vehicle) { carried.addAll(ItemHandlers.stacks(vehicle)); }
+        if (!ContentCurios.missing()) { carried.addAll(ContentCurios.worn(player, worn -> marked(worn, key) || holds(worn, key))); }
+        int count = 0;
+        for (ItemStack stack : carried) {
+            if (stack.isEmpty() || !marked(stack, key) && !holds(stack, key)) { continue; }
             count += spill(stack.copy(), key, level, at);
             stack.setCount(0);
         }
+        count += spillHandler(player.getVehicle(), key, level, at);
         if (count == 0) { return; }
+        if (enderChest) { ContentEnderStore.touch(player.level(), player.getUUID()); }
         ContentLog.LOGGER.info("Gate {} dropped {} marked item(s) of {} on leaving dimension {}", key, count, player.getName().getString(), def.dimension());
         Says.bar(player, CardIds.GATE_LOOT_LEFT, ChatFormatting.YELLOW, Says.fill(def.loot().message, "%dim%", def.name(), "%count%", Integer.toString(count)));
+    }
+
+    private static int spillHandler(@Nullable Entity entity, String key, ServerLevel level, BlockPos at) {
+        ResourceHandler<ItemResource> handler = entity == null ? null : entity.getCapability(Capabilities.Item.ENTITY, null);
+        if (handler == null) { return 0; }
+        int count = 0;
+        for (int slot = 0; slot < handler.size(); slot++) {
+            ItemStack stack = ItemUtil.getStack(handler, slot);
+            if (stack.isEmpty() || !marked(stack, key) && !holds(stack, key)) { continue; }
+            int taken;
+            try (Transaction transaction = Transaction.openRoot()) {
+                taken = handler.extract(slot, ItemResource.of(stack), stack.getCount(), transaction);
+                transaction.commit();
+            }
+            if (taken > 0) { count += spill(stack.copyWithCount(taken), key, level, at); }
+        }
+        return count;
     }
 
     private static int spill(ItemStack dropped, String key, ServerLevel level, BlockPos at) {

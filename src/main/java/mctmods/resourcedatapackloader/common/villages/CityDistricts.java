@@ -10,6 +10,7 @@ import mctmods.resourcedatapackloader.common.worldgen.structure.city.ContentCity
 import mctmods.resourcedatapackloader.common.worldgen.structure.city.layout.CityGround;
 import mctmods.resourcedatapackloader.common.worldgen.structure.city.layout.CityPlan;
 import mctmods.resourcedatapackloader.common.worldgen.structure.city.layout.CityPlanPlots;
+import mctmods.resourcedatapackloader.common.worldgen.structure.map.ContentCityMaps;
 import mctmods.resourcedatapackloader.core.config.Config;
 import mctmods.resourcedatapackloader.core.config.Settings;
 import mctmods.resourcedatapackloader.core.util.ContentLog;
@@ -199,8 +200,8 @@ public final class CityDistricts {
         int spacing = CityPlan.spacing();
         if (spacing <= 1 || districts.isEmpty() || villagesPinned()) { return; }
         CityMapDef map = ContentCity.layout();
-        int reachX = map == null ? 0 : (map.blocksWide() + CityPlan.district() - 1) / CityPlan.district() + 2;
-        int reachZ = map == null ? 0 : (map.blocksDeep() + CityPlan.district() - 1) / CityPlan.district() + 2;
+        int reachX = map == null ? 0 : (ContentCityMaps.blocksWide() + CityPlan.district() - 1) / CityPlan.district() + 2;
+        int reachZ = map == null ? 0 : (ContentCityMaps.blocksDeep() + CityPlan.district() - 1) / CityPlan.district() + 2;
         int around = map == null ? 1 : 0;
         Set<Long> founding = new LinkedHashSet<>();
         for (int[] span : districts) {

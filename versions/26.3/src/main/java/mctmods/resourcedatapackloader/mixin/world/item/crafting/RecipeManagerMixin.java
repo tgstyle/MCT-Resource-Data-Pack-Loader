@@ -6,10 +6,12 @@ import mctmods.resourcedatapackloader.common.recipes.IRecipeFilter;
 import mctmods.resourcedatapackloader.common.recipes.IRecipeRegistries;
 import mctmods.resourcedatapackloader.common.recipes.RecipeLoading;
 import mctmods.resourcedatapackloader.common.recipes.RecipeRemainders;
+import mctmods.resourcedatapackloader.common.recipes.RecipeSwaps;
 import mctmods.resourcedatapackloader.common.recipes.RecipeTransfer;
 import mctmods.resourcedatapackloader.common.weights.WeightStacks;
 import mctmods.resourcedatapackloader.core.util.LineCompat;
 
+import com.mojang.serialization.JsonOps;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.HashSet;
@@ -59,7 +61,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
         List<RecipeHolder<?>> kept = new ArrayList<>();
         Set<Identifier> named = new HashSet<>();
         List<RecipeHolder<?>> candidates = new ArrayList<>(recipes.values());
-        if (!late) { candidates.addAll(BrewingRecipes.build(recipes.values())); }
+        if (!late) { candidates = BrewingRecipes.build(RecipeSwaps.scripted(candidates, rdpl$registries.createSerializationContext(JsonOps.INSTANCE), Recipe.DIRECT_CODEC)); }
         for (RecipeHolder<?> holder : candidates) {
             Identifier id = holder.id().identifier();
             ItemStack result = RecipeLoading.result(holder.value(), context, rdpl$registries);

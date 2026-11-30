@@ -69,12 +69,12 @@ public final class ContentWeatherCycle {
         stepThunder(level, kind == RuleSwitchDef.THUNDER ? THUNDER_STEP : -THUNDER_STEP, 1.0F);
     }
 
-    public static void hurry(ServerLevel level, int steps) {
-        if (steps == 1 || level.dimension() != Level.OVERWORLD || !level.getGameRules().get(GameRules.ADVANCE_WEATHER)) { return; }
+    public static void hurry(ServerLevel level, int steps, int calm) {
+        if (steps == 1 && calm == 1 || level.dimension() != Level.OVERWORLD || !level.getGameRules().get(GameRules.ADVANCE_WEATHER)) { return; }
         WeatherData data = level.getWeatherData();
         data.setClearWeatherTime(hurried(data.getClearWeatherTime(), steps));
         data.setRainTime(hurried(data.getRainTime(), steps));
-        data.setThunderTime(hurried(data.getThunderTime(), steps));
+        data.setThunderTime(hurried(data.getThunderTime(), data.isThundering() ? steps : calm));
     }
 
     private static int hurried(int time, int steps) {
@@ -82,7 +82,9 @@ public final class ContentWeatherCycle {
         return steps == 0 ? time + 1 : Math.max(1, time - (steps - 1));
     }
 
-    public void tick(Level level, DimensionTraitsDef.Cycle cycle, int steps) {
+    private int thunderSteps(int steps, int calm) { return thundering ? steps : calm; }
+
+    public void tick(Level level, DimensionTraitsDef.Cycle cycle, int steps, int calm) {
         if (level.isClientSide()) { return; }
         RandomSource random = level.getRandom();
         if (!started) {
@@ -94,7 +96,7 @@ public final class ContentWeatherCycle {
             left = raining ? Mth.randomBetweenInclusive(random, cycle.rainMin(), cycle.rainMax()) : Mth.randomBetweenInclusive(random, cycle.clearMin(), cycle.clearMax());
         }
         if (cycle.thunderMax() <= 0) { thundering = false; }
-        else if (steps > 0 && (thunderLeft -= steps) <= 0) {
+        else if (thunderSteps(steps, calm) > 0 && (thunderLeft -= thunderSteps(steps, calm)) <= 0) {
             thundering = !thundering;
             thunderLeft = thundering ? Mth.randomBetweenInclusive(random, cycle.thunderMin(), cycle.thunderMax()) : Mth.randomBetweenInclusive(random, cycle.calmMin(), cycle.calmMax());
         }

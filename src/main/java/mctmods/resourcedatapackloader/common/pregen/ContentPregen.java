@@ -1,8 +1,6 @@
 package mctmods.resourcedatapackloader.common.pregen;
 
-import mctmods.resourcedatapackloader.common.cards.CardIds;
 import mctmods.resourcedatapackloader.common.pack.loading.ContentControl;
-import mctmods.resourcedatapackloader.common.util.messages.Says;
 import mctmods.resourcedatapackloader.core.config.Config;
 import mctmods.resourcedatapackloader.core.util.ContentLog;
 import mctmods.resourcedatapackloader.core.util.text.Lang;
@@ -393,7 +391,7 @@ public final class ContentPregen {
                 ending += Lang.tr("rdpl.pregen.tooktime", took / 3600L, took / 60L % 60L, took % 60L);
             }
             chainBegun = 0L;
-            Says.tellAll(server, CardIds.PREGEN_ENDED, ChatFormatting.GREEN, ending);
+            ContentPregenHold.tell(server, ChatFormatting.GREEN, ending, !stopping);
             if (!stopping) { keepPristine(server); }
             ContentPregenHold.releaseEveryone(server, !stopping);
         }

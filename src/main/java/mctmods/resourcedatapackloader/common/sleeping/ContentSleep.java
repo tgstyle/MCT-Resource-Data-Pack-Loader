@@ -2,6 +2,7 @@ package mctmods.resourcedatapackloader.common.sleeping;
 
 import mctmods.resourcedatapackloader.common.pack.loading.PackManager;
 import mctmods.resourcedatapackloader.common.rules.ContentGameRules;
+import mctmods.resourcedatapackloader.common.util.worldgen.PackGeneration;
 import mctmods.resourcedatapackloader.core.network.RDPLNetwork;
 import mctmods.resourcedatapackloader.core.util.Summary;
 import mctmods.resourcedatapackloader.core.util.VanillaClients;
@@ -53,6 +54,7 @@ public final class ContentSleep {
     private static final Map<UUID, Integer> DECIDED = new HashMap<>();
     private static final Map<ResourceKey<Level>, Set<UUID>> SEEN = new HashMap<>();
     private static final Set<ResourceKey<Level>> SKIPPED = new HashSet<>();
+    private static final PackGeneration GENERATION = new PackGeneration();
     private static boolean setsSpawn = true;
     private static boolean byDay;
     private static int share = UNSET;
@@ -68,6 +70,7 @@ public final class ContentSleep {
     private record Count(int counted, int leftOut) {}
 
     public static void load() {
+        if (!GENERATION.stale()) { return; }
         setsSpawn = true;
         byDay = false;
         share = UNSET;

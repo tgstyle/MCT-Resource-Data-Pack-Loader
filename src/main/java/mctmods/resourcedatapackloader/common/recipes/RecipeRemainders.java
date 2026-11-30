@@ -1,5 +1,6 @@
 package mctmods.resourcedatapackloader.common.recipes;
 
+import mctmods.resourcedatapackloader.common.pack.loading.ContentRegistry;
 import mctmods.resourcedatapackloader.common.pack.loading.PackManager;
 import mctmods.resourcedatapackloader.common.stacks.ContentStacks;
 import mctmods.resourcedatapackloader.common.util.ItemSelection;
@@ -76,6 +77,7 @@ public final class RecipeRemainders {
     private static void read(Identifier key, JsonObject json) {
         if (!json.has("remainder")) { return; }
         if (!json.has("swaps") && !json.has("transfer")) { Json.unknownKeys(json, "the top level", SwapEntry.FILE_KEYS); }
+        if (!ContentRegistry.available(json, key)) { return; }
         if (RecipeSelector.lacksRecipes(KIND, key, json)) { return; }
         List<Remainder> remainders = new ArrayList<>();
         for (JsonElement element : Json.getJsonArray(json, "remainder")) {

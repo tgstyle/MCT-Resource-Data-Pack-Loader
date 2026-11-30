@@ -9,6 +9,15 @@ import mctmods.resourcedatapackloader.common.blocks.bell.ContentBellBlock;
 import mctmods.resourcedatapackloader.common.blocks.compress.CompressedSet;
 import mctmods.resourcedatapackloader.common.blocks.compress.ContentCompressables;
 import mctmods.resourcedatapackloader.common.blocks.container.ContentContainerBlock;
+import mctmods.resourcedatapackloader.common.blocks.shape.ContentDoorBlock;
+import mctmods.resourcedatapackloader.common.blocks.shape.ContentFenceBlock;
+import mctmods.resourcedatapackloader.common.blocks.shape.ContentFenceGateBlock;
+import mctmods.resourcedatapackloader.common.blocks.shape.ContentLadderBlock;
+import mctmods.resourcedatapackloader.common.blocks.shape.ContentPaneBlock;
+import mctmods.resourcedatapackloader.common.blocks.shape.ContentSlabBlock;
+import mctmods.resourcedatapackloader.common.blocks.shape.ContentStairsBlock;
+import mctmods.resourcedatapackloader.common.blocks.shape.ContentTrapDoorBlock;
+import mctmods.resourcedatapackloader.common.blocks.shape.ContentWallBlock;
 import mctmods.resourcedatapackloader.common.blocks.light.ContentTorchBlock;
 import mctmods.resourcedatapackloader.common.blocks.light.ContentWallTorchBlock;
 import mctmods.resourcedatapackloader.common.blocks.plant.ContentBushBlock;
@@ -48,15 +57,6 @@ import net.minecraft.world.item.StandingAndWallBlockItem;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.CarpetBlock;
-import net.minecraft.world.level.block.DoorBlock;
-import net.minecraft.world.level.block.FenceBlock;
-import net.minecraft.world.level.block.FenceGateBlock;
-import net.minecraft.world.level.block.IronBarsBlock;
-import net.minecraft.world.level.block.LadderBlock;
-import net.minecraft.world.level.block.SlabBlock;
-import net.minecraft.world.level.block.StairBlock;
-import net.minecraft.world.level.block.TrapDoorBlock;
-import net.minecraft.world.level.block.WallBlock;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BlockSetType;
@@ -115,15 +115,15 @@ public final class ContentBlockTypes {
         BlockBehaviour.Properties properties = ContentTypes.properties(def, variant, type).setId(ResourceKey.create(Registries.BLOCK, id));
         return switch (type) {
             case FALLING -> List.of(new Created(id, new ContentFallingBlock(def, properties), ContentRegistry.MAIN));
-            case SLAB -> List.of(new Created(id, new SlabBlock(properties), ContentRegistry.MAIN));
-            case STAIRS -> List.of(new Created(id, new StairBlock(base(def), properties), ContentRegistry.MAIN));
-            case FENCE -> List.of(new Created(id, new FenceBlock(properties), ContentRegistry.MAIN));
-            case PANE -> List.of(new Created(id, new IronBarsBlock(properties.noOcclusion()), ContentRegistry.MAIN));
-            case WALL -> List.of(new Created(id, new WallBlock(properties), ContentRegistry.MAIN));
-            case DOOR -> List.of(new Created(id, new DoorBlock(setType(def, type), properties.noOcclusion()), ContentRegistry.MAIN));
-            case TRAPDOOR -> List.of(new Created(id, new TrapDoorBlock(setType(def, type), properties.noOcclusion()), ContentRegistry.MAIN));
-            case FENCE_GATE -> List.of(new Created(id, new FenceGateBlock(properties, SoundEvents.FENCE_GATE_OPEN, SoundEvents.FENCE_GATE_CLOSE), ContentRegistry.MAIN));
-            case LADDER -> List.of(new Created(id, new LadderBlock(properties.noOcclusion().noCollision()), ContentRegistry.MAIN));
+            case SLAB -> List.of(new Created(id, new ContentSlabBlock(def, properties), ContentRegistry.MAIN));
+            case STAIRS -> List.of(new Created(id, new ContentStairsBlock(def, base(def), properties), ContentRegistry.MAIN));
+            case FENCE -> List.of(new Created(id, new ContentFenceBlock(def, properties), ContentRegistry.MAIN));
+            case PANE -> List.of(new Created(id, new ContentPaneBlock(def, properties.noOcclusion()), ContentRegistry.MAIN));
+            case WALL -> List.of(new Created(id, new ContentWallBlock(def, properties), ContentRegistry.MAIN));
+            case DOOR -> List.of(new Created(id, new ContentDoorBlock(def, properties.noOcclusion(), setType(def, type)), ContentRegistry.MAIN));
+            case TRAPDOOR -> List.of(new Created(id, new ContentTrapDoorBlock(def, properties.noOcclusion(), setType(def, type)), ContentRegistry.MAIN));
+            case FENCE_GATE -> List.of(new Created(id, new ContentFenceGateBlock(def, properties, SoundEvents.FENCE_GATE_OPEN, SoundEvents.FENCE_GATE_CLOSE), ContentRegistry.MAIN));
+            case LADDER -> List.of(new Created(id, new ContentLadderBlock(def, properties.noOcclusion().noCollision()), ContentRegistry.MAIN));
             case BANNER -> {
                 ContentBannerBlock standing = new ContentBannerBlock(id, properties.noCollision().forceSolidOn());
                 ContentWallBannerBlock wall = new ContentWallBannerBlock(id, ContentTypes.properties(def, variant, type).setId(ResourceKey.create(Registries.BLOCK, wallId)).noCollision().forceSolidOn());
@@ -138,7 +138,7 @@ public final class ContentBlockTypes {
             case BELL -> List.of(new Created(id, new ContentBellBlock(def, properties.noOcclusion()), ContentRegistry.MAIN));
             case SEASON_SENSOR -> List.of(new Created(id, new ContentSeasonSensorBlock(def, properties), ContentRegistry.MAIN));
             case PORTWAY -> List.of(new Created(id, ContentPortwayBlock.create(def, properties), ContentRegistry.MAIN));
-            case LOG, PILLAR -> List.of(new Created(id, new ContentLogBlock(properties), ContentRegistry.MAIN));
+            case LOG, PILLAR -> List.of(new Created(id, new ContentLogBlock(def, properties), ContentRegistry.MAIN));
             case CARPET -> List.of(new Created(id, new CarpetBlock(properties), ContentRegistry.MAIN));
             case LEAVES -> List.of(new Created(id, new ContentLeavesBlock(def, LineCompat.notViewBlocking(properties.randomTicks().isSuffocating((_, _, _) -> false))), ContentRegistry.MAIN));
             case SAPLING -> {
@@ -157,7 +157,7 @@ public final class ContentBlockTypes {
                 }
                 yield List.of(new Created(id, new ContentCaneBlock(def, def.growth(), properties), ContentRegistry.MAIN));
             }
-            case VINE -> List.of(new Created(id, new ContentVineBlock(GrowthDef.orBush(def), properties.noOcclusion()), ContentRegistry.MAIN));
+            case VINE -> List.of(new Created(id, new ContentVineBlock(def, GrowthDef.orBush(def), properties.noOcclusion()), ContentRegistry.MAIN));
             case PORTAL -> {
                 if (def.portal() == null) {
                     ContentLog.LOGGER.error("Block {} is a portal but has no 'portal' section, so it has nowhere to lead", variant.id());

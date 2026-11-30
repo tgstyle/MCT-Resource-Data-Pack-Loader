@@ -28,7 +28,7 @@ public final class ContentDarkDamage {
         if (!on || !(event.getEntity() instanceof ServerPlayer player) || player.isCreative() || player.isSpectator()) { return; }
         DimensionDef def = ContentDimensions.def(player.level());
         DimensionTraitsDef.DarkDamage dark = def == null ? null : def.traits().darkDamage();
-        if (dark == null || player.tickCount % dark.interval() != 0 || player.getLightLevelDependentMagicValue() > dark.brightness()) { return; }
+        if (dark == null || player.tickCount % dark.interval() != 0 || dark.immunity().covers(player) || player.getLightLevelDependentMagicValue() > dark.brightness()) { return; }
         ServerLevel level = player.level();
         player.hurtServer(level, source(player, level), dark.damage());
     }

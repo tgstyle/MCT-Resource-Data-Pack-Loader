@@ -2,11 +2,17 @@ package mctmods.resourcedatapackloader.common.blocks.banner;
 
 import mctmods.resourcedatapackloader.common.banners.IContentBanner;
 import mctmods.resourcedatapackloader.common.blocks.banner.logic.ContentBannerBlockEntity;
+import mctmods.resourcedatapackloader.common.pack.loading.ContentRegistry;
+import mctmods.resourcedatapackloader.common.util.block.EnchantPower;
+import mctmods.resourcedatapackloader.common.util.world.BlockEffects;
 
 import javax.annotation.Nonnull;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.resources.Identifier;
+import net.minecraft.util.RandomSource;
+import net.minecraft.world.level.BlockGetter;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.EntityBlock;
 import net.minecraft.world.level.block.RenderShape;
@@ -21,6 +27,16 @@ abstract class ContentBannerBase extends Block implements EntityBlock, IContentB
         super(properties);
         this.texture = IContentBanner.textureOf(id);
         this.modeled = IContentBanner.shipsBlockstate(id.getNamespace(), statePath);
+    }
+
+    @Override public float getEnchantPowerBonus(@Nonnull BlockState state, @Nonnull BlockGetter level, @Nonnull BlockPos pos) {
+        ContentRegistry.BlockEntry entry = ContentRegistry.entry(this);
+        return entry == null ? 0.0F : EnchantPower.of(entry.def());
+    }
+
+    @Override public void animateTick(@Nonnull BlockState state, @Nonnull Level level, @Nonnull BlockPos pos, @Nonnull RandomSource random) {
+        super.animateTick(state, level, pos, random);
+        BlockEffects.display(state, level, pos, random);
     }
 
     @Override public Identifier texture() { return texture; }

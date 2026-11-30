@@ -1,10 +1,13 @@
 package mctmods.resourcedatapackloader.client.gui;
 
+import mctmods.resourcedatapackloader.client.util.ClientCompat;
 import mctmods.resourcedatapackloader.common.gui.ContentContainerMenu;
 import mctmods.resourcedatapackloader.common.pack.definitions.containers.ContainerDef;
 
 import javax.annotation.Nonnull;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.components.Button;
+import net.minecraft.client.gui.components.Tooltip;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.network.chat.Component;
@@ -27,6 +30,9 @@ public final class ContentContainerScreen extends AbstractContainerScreen<Conten
     private static final int PLAIN_Y = 5;
     private static final int PLAIN_WIDE = 16;
     private static final int PLAIN_TALL = 10;
+    private static final String RENAME_LABEL = "Aa";
+    private static final String ELLIPSIS = "...";
+    private static final int TITLE_TEXT = 0xFF404040;
     private final ContainerDef def;
 
     public ContentContainerScreen(ContentContainerMenu menu, Inventory inventory, Component title) {
@@ -37,6 +43,29 @@ public final class ContentContainerScreen extends AbstractContainerScreen<Conten
     private static int wide(ContainerDef def) { return def.guiTexture() != null ? def.guiWidth() : ContentContainerMenu.width(def); }
 
     private static int tall(ContainerDef def) { return def.guiTexture() != null ? def.guiHeight() : ContentContainerMenu.height(def); }
+
+    @Override protected void init() {
+        super.init();
+        if (!def.carry().rename()) { return; }
+        addRenderableWidget(Button.builder(Component.literal(RENAME_LABEL), _ -> renaming()).bounds(leftPos + imageWidth - 24, topPos + 3, 16, 12).tooltip(Tooltip.create(Component.translatable("rdpl.container.rename"))).build());
+    }
+
+    private void renaming() {
+        ClientCompat.setScreen(minecraft, new RenamePouchScreen(this, menu.opened()));
+    }
+
+    private int titleWidth() { return imageWidth - 16 - (def.carry().rename() ? 18 : 0); }
+
+    @Override public void extractRenderState(@Nonnull GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partial) {
+        super.extractRenderState(graphics, mouseX, mouseY, partial);
+        if (font.width(title) > titleWidth() && mouseX >= leftPos + titleLabelX && mouseX < leftPos + titleLabelX + titleWidth() && mouseY >= topPos + titleLabelY && mouseY < topPos + titleLabelY + font.lineHeight) { graphics.setTooltipForNextFrame(title, mouseX, mouseY); }
+    }
+
+    @Override protected void extractLabels(@Nonnull GuiGraphicsExtractor graphics, int mouseX, int mouseY) {
+        Component shown = font.width(title) > titleWidth() ? Component.literal(font.plainSubstrByWidth(title.getString(), titleWidth() - font.width(ELLIPSIS)) + ELLIPSIS) : title;
+        graphics.text(font, shown, titleLabelX, titleLabelY, TITLE_TEXT, false);
+        graphics.text(font, playerInventoryTitle, inventoryLabelX, inventoryLabelY, TITLE_TEXT, false);
+    }
 
     @Override public void extractBackground(@Nonnull GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partial) {
         super.extractBackground(graphics, mouseX, mouseY, partial);

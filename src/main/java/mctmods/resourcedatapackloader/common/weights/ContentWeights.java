@@ -1,13 +1,17 @@
 package mctmods.resourcedatapackloader.common.weights;
 
+import mctmods.resourcedatapackloader.common.blocks.compress.CompressedSet;
+import mctmods.resourcedatapackloader.common.blocks.compress.ContentCompressables;
 import mctmods.resourcedatapackloader.common.pack.definitions.weights.WeightDef;
 import mctmods.resourcedatapackloader.common.pack.loading.ContentRegistry;
 import mctmods.resourcedatapackloader.common.pack.loading.PackManager;
 import mctmods.resourcedatapackloader.common.pack.loading.parsers.ContentParserWeights;
 import mctmods.resourcedatapackloader.common.util.ItemSelection;
+import mctmods.resourcedatapackloader.common.util.entity.Advancements;
 import mctmods.resourcedatapackloader.core.config.Config;
 import mctmods.resourcedatapackloader.core.util.ContentLog;
 import mctmods.resourcedatapackloader.core.util.Summary;
+import mctmods.resourcedatapackloader.core.util.VanillaClients;
 import mctmods.resourcedatapackloader.core.util.concurrent.Registered;
 import mctmods.resourcedatapackloader.core.util.json.Json;
 
@@ -24,6 +28,7 @@ import net.minecraft.core.Holder;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.Identifier;
+import net.minecraft.server.MinecraftServer;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
@@ -83,6 +88,30 @@ public final class ContentWeights {
         if (!sources.isEmpty()) { Summary.info("weights", "Loaded " + sources.size() + " weight entries"); }
     }
 
+    private static void scale(Map<Item, Integer> table, CompressedSet set, int fallback) {
+        ItemStack source = set.source();
+        if (source.isEmpty()) { return; }
+        Integer held = table.get(source.getItem());
+        int base = held == null ? fallback : held;
+        if (base == 0) { return; }
+        for (int layer = set.low(); layer <= set.layers; layer++) {
+            ItemStack made = set.stack(layer);
+            if (!made.isEmpty()) { table.put(made.getItem(), times(base, set.oreLevel(layer))); }
+        }
+    }
+
+    private static int times(int base, int level) {
+        long weight = base;
+        for (int step = 0; step < level && weight < Integer.MAX_VALUE; step++) { weight *= 9; }
+        return (int) Math.min(weight, Integer.MAX_VALUE);
+    }
+
+    public static void report(MinecraftServer server) {
+        for (WeightDef.Bonus bonus : state.settings().bonuses) {
+            if (bonus.advancement() != null && !Advancements.defined(server, bonus.advancement())) { ContentLog.LOGGER.error("A weight bonus names the advancement {}, which no pack defines, so that bonus never applies", bonus.advancement()); }
+        }
+    }
+
     public static boolean any() {
         State now = state;
         return !now.sources.isEmpty() || now.settings.defaultWeight > 0 || now.settings.limited();
@@ -117,6 +146,8 @@ public final class ContentWeights {
     private static void read(WeightDef.Builder settings, List<Source> sources, Identifier key, JsonObject json) {
         if (!ContentRegistry.available(json, key)) { return; }
         boolean defines = ContentParserWeights.apply(settings, key, json);
+        if (json.has("tooltip")) { VanillaClients.clientDrawn("Weight file " + key, "tooltip"); }
+        if (ContentParserWeights.clientHud(json)) { VanillaClients.clientDrawn("Weight file " + key, "hud"); }
         int before = sources.size();
         if (json.has("items")) {
             for (JsonObject element : Json.objectsOrSkip(Json.getJsonArray(json, "items", new JsonArray()), "An items entry in weight file {} is not an object, skipping it", key)) { entry(sources, key, element); }
@@ -184,6 +215,9 @@ public final class ContentWeights {
             }
             Map<Item, Integer> built = new IdentityHashMap<>();
             for (Map.Entry<Item, Candidate> chosen : best.entrySet()) { built.put(chosen.getKey(), chosen.getValue().weight); }
+            for (CompressedSet set : ContentCompressables.sets()) {
+                if (set.def.scaledWeight()) { scale(built, set, settings.defaultWeight); }
+            }
             return new State(settings, sources, built);
         }
 

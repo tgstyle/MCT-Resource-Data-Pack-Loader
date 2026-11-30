@@ -1,6 +1,7 @@
 package mctmods.resourcedatapackloader.common.generated;
 
 import mctmods.resourcedatapackloader.common.blocks.compress.ContentCompressables;
+import mctmods.resourcedatapackloader.common.fireworks.ContentFireworks;
 import mctmods.resourcedatapackloader.common.pack.definitions.blocks.BlockDef;
 import mctmods.resourcedatapackloader.common.pack.definitions.containers.ContainerDef;
 import mctmods.resourcedatapackloader.common.pack.definitions.portals.PortwayDef;
@@ -15,7 +16,9 @@ import mctmods.resourcedatapackloader.core.util.json.Json;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
+import java.util.LinkedHashSet;
 import java.util.Map;
+import java.util.Set;
 import javax.annotation.Nullable;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.packs.PackType;
@@ -43,7 +46,8 @@ public final class ContentGeneratedModels {
         String texture = texture(namespace, name);
         switch (type) {
             case ContentBlockTypes.CONTAINER -> {
-                if (def.chested()) { blockstate(namespace, name, singleVariant("resourcedatapackloader:block/pack_chest")); }
+                ContainerDef held = def.container();
+                if (held != null && held.drawn()) { blockstate(namespace, name, singleVariant(drawnModel(held))); }
                 else {
                     model(def, namespace, name, cube(def, texture, "cube_all"));
                     blockstate(namespace, name, singleVariant(main));
@@ -371,14 +375,35 @@ public final class ContentGeneratedModels {
         return model.getNamespace() + ":block/" + model.getPath();
     }
 
-    private static JsonObject chestItem(BlockDef def, String main) {
-        ContainerDef held = def.container();
-        if (held == null || !held.chestModel()) { return Json.obj("parent", main); }
-        if (held.chestTexture() == null) { return Json.obj("parent", "resourcedatapackloader:block/pack_chest"); }
-        String path = held.chestTexture().getPath();
+    private static String drawnModel(ContainerDef held) { return "resourcedatapackloader:block/pack_" + (held.chestModel() ? "chest" : "shulker"); }
+
+    private static String sheet(Identifier texture) {
+        String path = texture.getPath();
         if (path.startsWith("textures/")) { path = path.substring("textures/".length()); }
         if (path.endsWith(".png")) { path = path.substring(0, path.length() - ".png".length()); }
-        return Json.obj("parent", "resourcedatapackloader:block/pack_chest", "textures", Json.obj("texture", held.chestTexture().getNamespace() + ":" + path));
+        return texture.getNamespace() + ":" + path;
+    }
+
+    private static JsonObject drawnItem(BlockDef def, String main) {
+        ContainerDef held = def.container();
+        if (held == null || !held.drawn()) { return Json.obj("parent", main); }
+        if (held.modelTexture() == null) { return Json.obj("parent", drawnModel(held)); }
+        String sheet = sheet(held.modelTexture());
+        return Json.obj("parent", drawnModel(held), "textures", held.chestModel() ? Json.obj("texture", sheet) : Json.obj("texture", sheet, "particle", sheet));
+    }
+
+    static void blocksAtlas() {
+        Set<String> sheets = new LinkedHashSet<>();
+        for (Identifier texture : ContentFireworks.textures()) { sheets.add(texture.toString()); }
+        for (ContentRegistry.BlockEntry entry : ContentRegistry.blocks()) {
+            ContainerDef held = entry.def().container();
+            if (held == null || !held.drawn() || held.modelTexture() == null) { continue; }
+            String sheet = sheet(held.modelTexture());
+            if (!sheet.contains(":entity/chest/") && !sheet.contains(":entity/shulker/")) { sheets.add(sheet); }
+        }
+        JsonArray sources = new JsonArray();
+        for (String sheet : sheets) { sources.add(Json.obj("type", "minecraft:single", "resource", sheet)); }
+        if (!sources.isEmpty()) { ContentGenerated.asset(Identifier.DEFAULT_NAMESPACE, "atlases/blocks.json", Json.obj("sources", sources)); }
     }
 
     static void itemModel(BlockDef def, String namespace, String name, String type) {
@@ -387,12 +412,13 @@ public final class ContentGeneratedModels {
             case ContentBlockTypes.FENCE, ContentBlockTypes.WALL -> Json.obj("parent", main + "_inventory");
             case ContentBlockTypes.TRAPDOOR -> Json.obj("parent", main + "_bottom");
             case ContentBlockTypes.BANNER -> Json.obj("parent", "minecraft:item/template_banner");
-            case ContentBlockTypes.CONTAINER -> chestItem(def, main);
+            case ContentBlockTypes.CONTAINER -> drawnItem(def, main);
             case ContentBlockTypes.PORTAL -> Json.obj("parent", def.fullCube() ? main : main + "_x");
             case ContentBlockTypes.BELL -> bellItem(texture(namespace, name));
             case ContentBlockTypes.DOOR, ContentBlockTypes.LADDER, ContentBlockTypes.TORCH, ContentBlockTypes.SAPLING, ContentBlockTypes.FLOWER, ContentBlockTypes.CANE, ContentBlockTypes.VINE, ContentBlockTypes.PANE -> {
                 String flat = ContentGenerated.provided(PackType.CLIENT_RESOURCES, namespace, "textures/item/" + name + ".png") ? namespace + ":item/" + name : texture(namespace, name);
-                yield flat == null ? Json.obj("parent", main) : Json.obj("parent", ContentGenerated.ITEM_GENERATED, "textures", Json.obj("layer0", flat));
+                String part = ContentBlockTypes.DOOR.equals(type) ? "_bottom_left" : ContentBlockTypes.PANE.equals(type) ? "_post" : "";
+                yield flat == null ? Json.obj("parent", main + part) : Json.obj("parent", ContentGenerated.ITEM_GENERATED, "textures", Json.obj("layer0", flat));
             }
             default -> Json.obj("parent", main);
         };

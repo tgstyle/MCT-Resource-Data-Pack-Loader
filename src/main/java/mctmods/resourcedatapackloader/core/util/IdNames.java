@@ -18,6 +18,8 @@ public final class IdNames {
 
     public static String namespaced(String id) { return id.indexOf(':') < 0 ? MINECRAFT + id : id; }
 
+    public static String namespaced(String id, String namespace) { return id.isEmpty() || id.indexOf(':') >= 0 ? id : namespace + ":" + id; }
+
     @Nullable public static <T> T byName(Map<String, T> defs, String asked) {
         T exact = defs.get(asked);
         if (exact != null) { return exact; }

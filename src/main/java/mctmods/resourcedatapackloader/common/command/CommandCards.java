@@ -32,7 +32,7 @@ final class CommandCards {
     private CommandCards() {}
 
     static LiteralArgumentBuilder<CommandSourceStack> card(String name) {
-        return Commands.literal("card").requires(source -> CommandShared.allowed(source, CommandShared.MODERATOR))
+        return CommandLevels.gate("card", Commands.literal("card"))
                 .then(Commands.argument("rule", IdentifierArgument.id()).suggests((_, suggestions) -> SharedSuggestionProvider.suggest(CardRules.keys(), suggestions))
                         .executes(context -> show(context, name, ""))
                         .then(Commands.argument("targets", StringArgumentType.greedyString()).executes(context -> show(context, name, StringArgumentType.getString(context, "targets")))));

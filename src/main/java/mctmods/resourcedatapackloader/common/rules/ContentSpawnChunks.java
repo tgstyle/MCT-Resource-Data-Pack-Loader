@@ -1,7 +1,7 @@
 package mctmods.resourcedatapackloader.common.rules;
 
+import mctmods.resourcedatapackloader.common.cards.CardPlace;
 import mctmods.resourcedatapackloader.common.dimension.ContentDimensions;
-import mctmods.resourcedatapackloader.common.generated.ContentFormats;
 import mctmods.resourcedatapackloader.common.pack.loading.ContentControl;
 import mctmods.resourcedatapackloader.common.worldgen.surface.ContentWorldShape;
 import mctmods.resourcedatapackloader.core.config.Config;
@@ -43,7 +43,7 @@ public final class ContentSpawnChunks {
             String[] sides = Settings.split(entry);
             Integer blocks = sides != null && !sides[0].isEmpty() ? ContentDimensions.height(sides[1]) : null;
             if (blocks == null) { ContentLog.LOGGER.errorOnce(ContentWorldShape.WARNED, "spawnChunkRadii:" + entry, "spawnChunkRadii entry '{}' is not written as dimension=blocks, ignoring it", entry); }
-            else if (ContentFormats.dimensionId(sides[0]).equals(Level.OVERWORLD.identifier().toString())) { asked = blocks; }
+            else if (CardPlace.dimensionId(sides[0]).equals(Level.OVERWORLD.identifier().toString())) { asked = blocks; }
         }
         return asked;
     }

@@ -1,11 +1,11 @@
 package mctmods.resourcedatapackloader.common.blocks.fluid;
 
-import mctmods.resourcedatapackloader.common.cards.CardPlace;
-import mctmods.resourcedatapackloader.common.ownership.claims.ClaimGuard;
+import mctmods.resourcedatapackloader.common.pack.definitions.blocks.FluidPlace;
+import mctmods.resourcedatapackloader.common.pack.definitions.blocks.FluidRain;
 import mctmods.resourcedatapackloader.common.pack.definitions.blocks.FluidReactionDef;
 import mctmods.resourcedatapackloader.common.pack.loading.PackManager;
 import mctmods.resourcedatapackloader.common.pack.loading.parsers.ContentParserFluids;
-import mctmods.resourcedatapackloader.common.util.worldgen.BiomeNames;
+import mctmods.resourcedatapackloader.common.util.worldgen.PackGeneration;
 import mctmods.resourcedatapackloader.core.config.Config;
 import mctmods.resourcedatapackloader.core.util.ContentLog;
 import mctmods.resourcedatapackloader.core.util.VanillaClients;
@@ -20,12 +20,10 @@ import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.core.Holder;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.GsonHelper;
 import net.minecraft.world.level.Level;
-import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.LiquidBlock;
@@ -39,21 +37,16 @@ public final class VanillaFluidRules {
     private static final Identifier LAVA_ID = Identifier.fromNamespaceAndPath("minecraft", "lava");
     private static final List<FluidReactionDef> WATER = new ArrayList<>();
     private static final List<FluidReactionDef> LAVA = new ArrayList<>();
-    private static final List<Place> SOURCES = new ArrayList<>();
-    private static final List<Rain> RAIN = new ArrayList<>();
+    private static final List<FluidPlace> SOURCES = new ArrayList<>();
+    private static final List<FluidRain> RAIN = new ArrayList<>();
+    private static final PackGeneration GENERATION = new PackGeneration();
     private static final String BIOMES = "biomes";
     private static final String DIMENSIONS = "dimensions";
-    private static final String CHANCE = "chance";
-    private static final String MAX_LEVEL = "maxLevel";
-    private static final String MIN_HEIGHT = "minHeight";
-    private static final String MAX_HEIGHT = "maxHeight";
-    private static final String SEA_LEVEL = "seaLevel";
-    private static final String IN_CLAIMS = "inClaims";
     private static final String INFINITE = "infinite";
     private static final String RAIN_KEY = "rain";
     private static final String FLUID = "fluid";
     private static final List<String> RULE_KEYS = List.of(FLUID, INFINITE, RAIN_KEY, "reactions");
-    private static final Set<String> RAIN_MEMBERS = Set.of(BIOMES, DIMENSIONS, CHANCE, MAX_LEVEL, MIN_HEIGHT, MAX_HEIGHT, SEA_LEVEL, IN_CLAIMS);
+    private static final Set<String> RAIN_MEMBERS = Set.copyOf(FluidRain.MEMBERS);
     private static final Map<BlockState, Boolean> TOUCHED = new ConcurrentHashMap<>();
 
     private VanillaFluidRules() {}
@@ -61,6 +54,7 @@ public final class VanillaFluidRules {
     public static boolean wanted() { return !WATER.isEmpty() || !LAVA.isEmpty(); }
 
     public static void load() {
+        if (!GENERATION.stale()) { return; }
         WATER.clear();
         LAVA.clear();
         SOURCES.clear();
@@ -144,7 +138,7 @@ public final class VanillaFluidRules {
             ContentLog.LOGGER.error("Fluid rule {} has an 'infinite' that names no biomes and no dimensions, so the entry is ignored", key);
             return;
         }
-        SOURCES.add(new Place(Collections.unmodifiableList(biomes), Collections.unmodifiableList(dimensions)));
+        SOURCES.add(new FluidPlace(Collections.unmodifiableList(biomes), Collections.unmodifiableList(dimensions)));
     }
 
     private static void readRain(Identifier key, JsonObject json, boolean water) {
@@ -163,30 +157,15 @@ public final class VanillaFluidRules {
                 return;
             }
         }
-        int chance = Json.number(rain, CHANCE, 160);
-        if (chance < 1) {
-            ContentLog.LOGGER.error("Fluid rule {} sets rain chance to {}, which is below 1, so 1 is used", key, chance);
-            chance = 1;
-        }
-        int maxLevel = Json.number(rain, MAX_LEVEL, 4);
-        if (maxLevel < 1 || maxLevel > 7) {
-            ContentLog.LOGGER.error("Fluid rule {} sets rain maxLevel to {}, which is outside 1 to 7, so it is clamped", key, maxLevel);
-            maxLevel = Math.clamp(maxLevel, 1, 7);
-        }
-        int minHeight = rain.has(MIN_HEIGHT) ? Json.number(rain, MIN_HEIGHT, Integer.MIN_VALUE) : Integer.MIN_VALUE;
-        int maxHeight = rain.has(MAX_HEIGHT) ? Json.number(rain, MAX_HEIGHT, Integer.MAX_VALUE) : Integer.MAX_VALUE;
-        RAIN.add(new Rain(Collections.unmodifiableList(Json.names(rain, BIOMES)), Collections.unmodifiableList(Json.names(rain, DIMENSIONS)), chance, maxLevel, minHeight, maxHeight, Json.flag(rain, SEA_LEVEL), !Json.getBoolean(rain, IN_CLAIMS, true)));
+        RAIN.add(FluidRain.read(key, rain, FluidRain.VANILLA_LEVELS));
     }
 
     public static void rained(Level level, BlockPos pos, BlockState state) {
         if (RAIN.isEmpty() || state.getBlock() != Blocks.WATER) { return; }
         int depth = state.getValue(LiquidBlock.LEVEL);
-        Holder<Biome> biome = level.getBiome(pos);
-        for (Rain rain : RAIN) {
-            if (depth < 1 || depth > rain.maxLevel() || pos.getY() < rain.minHeight() || pos.getY() > rain.maxHeight()) { continue; }
-            if (!BiomeNames.matches(rain.biomes(), biome) || !rain.dimensions().isEmpty() && !CardPlace.inAny(rain.dimensions(), level)) { continue; }
-            if (rain.seaLevel() && pos.getY() > level.getSeaLevel() || rain.outsideClaims() && ClaimGuard.covers(level, pos) != 0) { continue; }
-            if (level.getRandom().nextInt(rain.chance()) == 0) { level.setBlock(pos, Blocks.WATER.defaultBlockState(), 3); }
+        for (FluidRain rain : RAIN) {
+            if (!rain.accepts(level, pos, depth)) { continue; }
+            if (rain.roll(level)) { level.setBlock(pos, Blocks.WATER.defaultBlockState(), 3); }
             return;
         }
     }
@@ -196,14 +175,9 @@ public final class VanillaFluidRules {
     public static void onCreateSource(CreateFluidSourceEvent event) {
         if (SOURCES.isEmpty() || !event.getFluidState().getType().isSame(Fluids.WATER)) { return; }
         ServerLevel level = event.getLevel();
-        Holder<Biome> biome = level.getBiome(event.getPos());
-        for (Place place : SOURCES) {
-            if (BiomeNames.matches(place.biomes(), biome) && (place.dimensions().isEmpty() || CardPlace.inAny(place.dimensions(), level))) { return; }
+        for (FluidPlace source : SOURCES) {
+            if (source.matches(level, event.getPos())) { return; }
         }
         event.setCanConvert(false);
     }
-
-    private record Place(List<String> biomes, List<String> dimensions) {}
-
-    private record Rain(List<String> biomes, List<String> dimensions, int chance, int maxLevel, int minHeight, int maxHeight, boolean seaLevel, boolean outsideClaims) {}
 }

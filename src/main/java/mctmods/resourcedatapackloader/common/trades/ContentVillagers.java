@@ -1,5 +1,7 @@
 package mctmods.resourcedatapackloader.common.trades;
 
+import mctmods.resourcedatapackloader.common.cards.CardEvents;
+import mctmods.resourcedatapackloader.common.cards.CardPlace;
 import mctmods.resourcedatapackloader.common.generated.ContentGenerated;
 import mctmods.resourcedatapackloader.common.pack.definitions.villages.PriceScaleDef;
 import mctmods.resourcedatapackloader.common.pack.definitions.villages.TradeClearDef;
@@ -9,12 +11,14 @@ import mctmods.resourcedatapackloader.common.pack.definitions.villages.VillagerD
 import mctmods.resourcedatapackloader.common.pack.io.GeneratedResources;
 import mctmods.resourcedatapackloader.common.pack.loading.ContentRegistry;
 import mctmods.resourcedatapackloader.common.pack.loading.PackManager;
+import mctmods.resourcedatapackloader.common.scripts.ScriptEventHandlers;
 import mctmods.resourcedatapackloader.common.sounds.ContentSounds;
 import mctmods.resourcedatapackloader.common.stacks.ContentStacks;
 import mctmods.resourcedatapackloader.common.util.entity.Standing;
 import mctmods.resourcedatapackloader.core.config.Config;
 import mctmods.resourcedatapackloader.core.util.Compat;
 import mctmods.resourcedatapackloader.core.util.ContentLog;
+import mctmods.resourcedatapackloader.core.util.LineCompat;
 import mctmods.resourcedatapackloader.core.util.Summary;
 import mctmods.resourcedatapackloader.core.util.concurrent.Registered;
 import mctmods.resourcedatapackloader.core.util.json.Json;
@@ -41,16 +45,20 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.packs.PackType;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.ai.village.poi.PoiType;
 import net.minecraft.world.entity.monster.zombie.ZombieVillager;
+import net.minecraft.world.entity.npc.villager.AbstractVillager;
 import net.minecraft.world.entity.npc.villager.Villager;
 import net.minecraft.world.entity.npc.villager.VillagerData;
 import net.minecraft.world.entity.npc.villager.VillagerProfession;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
+import net.minecraft.world.item.trading.MerchantOffer;
 import net.minecraft.world.item.trading.TradeSet;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
@@ -59,9 +67,9 @@ import net.neoforged.neoforge.registries.RegisterEvent;
 public final class ContentVillagers {
     private static final List<String> VILLAGER_KEYS = List.of("careers", "texture", "zombieTexture", "jobSite", "workSound", "requires");
     private static final List<String> TRADE_FILE_KEYS = List.of("trades", "clear");
-    private static final List<String> TRADE_KEYS = List.of("level", "sell", "buy", "buySecondary", "profession", "career", "maxUses", "xp", "requires", "advancement", "scoreAtLeast", "dietAtLeast", "dietCount", "team", "objective", "priceScale");
+    private static final List<String> TRADE_KEYS = List.of("level", "sell", "buy", "buySecondary", "profession", "career", "maxUses", "xp", "requires", "advancement", "scoreAtLeast", "dietAtLeast", "dietCount", "tag", "notTeam", "anyTeam", "scoreOf", "team", "objective", "priceScale", "dimensions", "environments", "seasons");
     private static final List<String> CLEAR_KEYS = List.of("profession", "career", "level", "requires");
-    private static final List<String> STACK_KEYS = List.of("item", "min", "max");
+    private static final List<String> STACK_KEYS = List.of("item", "min", "max", "nbt");
     private static final List<String> SCALE_KEYS = List.of("objective", "perPoint", "min", "max");
     private static final byte[] PLAIN_SKIN = Base64.getDecoder().decode("iVBORw0KGgoAAAANSUhEUgAAAEAAAABACAYAAACqaXHeAAAAJ0lEQVR42u3BAQ0AAADCoPdPbQ43oAAAAAAAAAAAAAAAAAAAAIB3A0BAAAGveg7oAAAAAElFTkSuQmCC");
     private static final Map<Identifier, VillagerDef> VILLAGERS = new LinkedHashMap<>();
@@ -214,6 +222,9 @@ public final class ContentVillagers {
                 Json.strings(entry, "requires"),
                 Json.getString(entry, "advancement", "").trim(),
                 Standing.parse(entry),
+                CardPlace.dimensionIds(Json.strings(entry, "dimensions")),
+                Json.strings(entry, "environments"),
+                Json.strings(entry, "seasons"),
                 scale(key, entry));
     }
 
@@ -230,11 +241,11 @@ public final class ContentVillagers {
     }
 
     private static TradeStackDef stack(JsonObject json, String name) {
-        if (!json.has(name)) { return new TradeStackDef("", 1, 1); }
+        if (!json.has(name)) { return new TradeStackDef("", 1, 1, ""); }
         JsonObject entry = Json.getJsonObject(json, name);
         Json.unknownKeys(entry, name, STACK_KEYS);
         int min = Math.max(1, Json.getInt(entry, "min", 1));
-        return new TradeStackDef(Json.getString(entry, "item", ""), min, Math.max(min, Json.getInt(entry, "max", min)));
+        return new TradeStackDef(Json.getString(entry, "item", ""), min, Math.max(min, Json.getInt(entry, "max", min)), Json.getString(entry, "nbt", ""));
     }
 
     public static void registerJobSites(RegisterEvent.RegisterHelper<PoiType> helper) {
@@ -290,6 +301,12 @@ public final class ContentVillagers {
         return professions;
     }
 
+    public static void traded(Player player, AbstractVillager villager, MerchantOffer offer) {
+        if (player.level().isClientSide()) { return; }
+        if (player instanceof ServerPlayer holder) { CardEvents.traded(holder, offer.getResult()); }
+        ScriptEventHandlers.traded(player, villager, offer);
+    }
+
     @Nullable private static Holder<VillagerProfession> pick(RandomSource random) {
         List<Holder<VillagerProfession>> professions = professions();
         return professions.isEmpty() ? null : professions.get(random.nextInt(professions.size()));
@@ -310,12 +327,14 @@ public final class ContentVillagers {
         if (picked == null) { return; }
         if (made instanceof Villager villager) {
             villager.setVillagerData(villager.getVillagerData().withProfession(picked));
-            if (villager.getVillagerXp() == 0) { villager.setVillagerXp(KEEPS_PROFESSION_XP); }
+            holdsJob(villager);
         }
         else if (made instanceof ZombieVillager zombie) { zombie.setVillagerData(zombie.getVillagerData().withProfession(picked)); }
     }
 
-    public static void keepsJob(Villager villager) { if (JOBLESS.contains(villager.getVillagerData().profession().value()) && villager.getVillagerXp() == 0) { villager.setVillagerXp(KEEPS_PROFESSION_XP); } }
+    private static void keepsJob(Villager villager) { if (JOBLESS.contains(villager.getVillagerData().profession().value())) { holdsJob(villager); } }
+
+    public static void holdsJob(Villager villager) { if (villager.getVillagerXp() == 0) { villager.setVillagerXp(KEEPS_PROFESSION_XP); } }
 
     public static void generateTrades() {
         load();
@@ -347,10 +366,10 @@ public final class ContentVillagers {
                 ContentLog.LOGGER.error("Trade in {} asks for level {} of profession '{}', which that profession does not offer, skipping it", def.key(), def.level(), def.profession());
                 continue;
             }
-            if (!ContentTradeGate.register(named.toString(), def, listing.buy(), listing.buySecondary(), listing.sell())) { continue; }
+            listing.gate("");
             int number = numbered.merge(def.key(), 1, Integer::sum);
             Identifier trade = def.key().withSuffix("/" + number);
-            GeneratedResources.put(PackType.SERVER_DATA, trade.getNamespace(), VILLAGER_TRADES + "/" + trade.getPath() + PackManager.JSON_SUFFIX, ContentTrade.json(def, listing.buy(), listing.buySecondary(), listing.sell()).toString());
+            GeneratedResources.put(PackType.SERVER_DATA, trade.getNamespace(), VILLAGER_TRADES + "/" + trade.getPath() + PackManager.JSON_SUFFIX, LineCompat.lootOut(ContentTrade.json(def, listing.buy(), listing.buySecondary(), listing.sell())).toString());
             tags.computeIfAbsent(set.identifier(), _ -> new ArrayList<>()).add(trade.toString());
             made.merge(named, 1, Integer::sum);
         }

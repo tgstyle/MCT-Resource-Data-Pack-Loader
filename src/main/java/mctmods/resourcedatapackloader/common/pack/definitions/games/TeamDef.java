@@ -11,8 +11,8 @@ import net.minecraft.world.scores.Team;
 public record TeamDef(String name, String displayName, ChatFormatting color, String prefix, String suffix, boolean friendlyFire, boolean mobFriendlyFire,
                       boolean seeFriendlyInvisibles, Team.Visibility nameTags, Team.Visibility deathMessages, Team.CollisionRule collision, List<String> entities,
                       List<String> players, @Nullable int[] spawnBox, boolean joinable, String lead, String leadOn, String leadIs, String leadSays, String leadRuns,
-                      boolean balance, boolean scoreboard, int picks, List<String> picksFrom, List<ItemGiveDef> gives, String standIn, @Nullable int[] standInAt,
-                      @Nullable int[] spawnAt, @Nullable DownDef down) {
+                      boolean balance, boolean scoreboard, int picks, List<String> picksFrom, List<ItemGiveDef> gives, String standIn, @Nullable ScoreDef.Place standInAt,
+                      @Nullable ScoreDef.Place spawnAt, @Nullable DownDef down, boolean adoptsOutside) {
     public static final String NONE = "none";
     public static final String FIRST = "first";
     public static final String TOP_SCORE = "topScore";

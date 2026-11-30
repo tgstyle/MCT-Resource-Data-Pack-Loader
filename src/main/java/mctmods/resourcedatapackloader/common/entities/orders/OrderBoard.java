@@ -16,7 +16,9 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
+import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.EntityType;
@@ -36,6 +38,7 @@ public final class OrderBoard extends SavedData {
     private static final String ORDERS = "Orders";
     private static final String NEXT = "NextId";
     static final String ORDER = "rdplOrder";
+    private static final String REFUSED = "rdpl.order.refused";
     private static final String PAUSED = "rdplOrderPaused";
     private static final int PAUSE = SharedConstants.TICKS_PER_MINUTE;
     private static final int BUDGET = 2048;
@@ -73,16 +76,22 @@ public final class OrderBoard extends SavedData {
         return compound;
     }
 
-    public WorkOrder open(ServerLevel level, OrderDef def, BlockPos chest, @Nullable BlockPos sign, @Nullable Player by, boolean stock) {
+    @Nullable public WorkOrder open(ServerLevel level, OrderDef def, BlockPos chest, @Nullable BlockPos sign, @Nullable Player by, boolean stock) {
         for (WorkOrder order : orders) {
             if (order.def == def && order.chest.equals(chest) && order.stock == stock) { return order; }
+        }
+        String job = def.job().name().toLowerCase(Locale.ROOT);
+        if (by instanceof ServerPlayer player && !def.gate().holds(player)) {
+            player.sendOverlayMessage(Component.translatable(REFUSED));
+            ContentLog.LOGGER.info("{} may not open the {} order {} yet, so it stays closed", player.getName().getString(), job, def.name());
+            return null;
         }
         PlayerTeam side = by == null ? null : ContentOrders.teamOf(by);
         WorkOrder order = new WorkOrder(nextId++, def, chest.immutable(), sign == null ? null : sign.immutable(), side == null ? "" : side.getName(), by == null ? null : by.getUUID(), stock, def.limit());
         order.idleSince = level.getGameTime();
         orders.add(order);
         setDirty();
-        ContentLog.LOGGER.info("{} opened the {} order {} at the chest at {}, {}, {}{}", by == null ? "A village plot" : by.getName().getString(), def.job().name().toLowerCase(Locale.ROOT), def.name(), chest.getX(), chest.getY(), chest.getZ(), side == null ? "" : " for team " + side.getName());
+        ContentLog.LOGGER.info("{} opened the {} order {} at the chest at {}, {}, {}{}", by == null ? "A village plot" : by.getName().getString(), job, def.name(), chest.getX(), chest.getY(), chest.getZ(), side == null ? "" : " for team " + side.getName());
         refresh(level, order, level.getGameTime());
         return order;
     }

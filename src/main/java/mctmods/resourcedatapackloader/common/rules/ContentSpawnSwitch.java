@@ -32,6 +32,8 @@ public final class ContentSpawnSwitch {
     static final List<String> RATE_KEYS = List.of("surfaceDayMonsterRate", "surfaceNightMonsterRate", "undergroundDayMonsterRate", "undergroundNightMonsterRate");
     static final List<String> CAP_KEYS = List.of("monsterCap", "creatureCap", "ambientCap", "waterCreatureCap");
     private static final String WEIGHTS = "weights";
+    private static final String MIN_DISTANCE = "minDistance";
+    private static final float FARTHEST = 128.0F;
     private static final int CHUNK_DIVISOR = 289;
     @Nullable private static NaturalSpawner.SpawnState heldState;
     @Nullable private static ServerLevel heldLevel;
@@ -60,6 +62,12 @@ public final class ContentSpawnSwitch {
                 else { def.caps[cap] = value.intValue(); }
             }
             else if (WEIGHTS.equals(key)) { weights(owner, def, entry.getValue()); }
+            else if (MIN_DISTANCE.equals(key)) {
+                Double value = number(entry.getValue());
+                if (value == null || value < 0.0D) { ContentLog.LOGGER.error("{} gives spawning.{} that is not a number of 0 or more, ignoring it", owner, key); }
+                else if (value > FARTHEST) { ContentLog.LOGGER.error("{} gives spawning.{} as {}, which is above {}, ignoring it", owner, key, value, FARTHEST); }
+                else { def.minDistance = value.floatValue(); }
+            }
             else { ContentLog.LOGGER.error("{} gives spawning.{}, which is not a spawning key, ignoring it", owner, key); }
         }
         return def;
@@ -113,6 +121,11 @@ public final class ContentSpawnSwitch {
         SpawnSwitchDef def = at(level, pos);
         if (def == null) { return -1.0F; }
         return def.rates[sky ? (day ? 0 : 1) : (day ? 2 : 3)];
+    }
+
+    public static double minDistance(ServerLevel level, BlockPos pos, double vanilla) {
+        SpawnSwitchDef def = at(level, pos);
+        return def == null || def.minDistance < 0.0F ? vanilla : def.minDistance;
     }
 
     public static int ceiling(ServerLevel level, MobCategory category) {

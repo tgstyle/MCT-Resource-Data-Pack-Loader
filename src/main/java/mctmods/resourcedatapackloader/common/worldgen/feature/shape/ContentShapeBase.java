@@ -13,7 +13,7 @@ abstract class ContentShapeBase extends ContentPlacedShape {
 
     ContentShapeBase(ShapeDef shape) { this.shape = shape; }
 
-    final int radius(RandomSource random) { return radius(random, 0, ShapeDef.MOST_REACH); }
+    final int radius(RandomSource random) { return radius(random, 0, ShapeDef.radiusLimit(shape.type())); }
 
     final int radius(RandomSource random, int least, int most) { return radius(random, shape.radius(), least, most); }
 

@@ -4,6 +4,7 @@ import mctmods.resourcedatapackloader.common.pack.loading.ContentRegistry;
 import mctmods.resourcedatapackloader.common.pack.loading.PackManager;
 import mctmods.resourcedatapackloader.common.pack.loading.RDPLPack;
 import mctmods.resourcedatapackloader.core.util.ContentLog;
+import mctmods.resourcedatapackloader.core.util.Summary;
 import mctmods.resourcedatapackloader.core.util.json.Json;
 
 import com.google.gson.JsonElement;
@@ -18,12 +19,14 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
+import java.util.TreeSet;
 import javax.annotation.Nullable;
 import net.minecraft.server.packs.PackType;
 
 public final class LangGates {
     public static final String GATE_FILE = "gate";
     private static final String LANG = "lang/";
+    private static final List<String> GATE_KEYS = List.of(PackRequirements.REQUIRES);
     private static volatile Map<Boolean, Map<String, Map<String, List<Part>>>> index = Map.of();
     private static volatile Set<String> used = Set.of();
 
@@ -66,7 +69,10 @@ public final class LangGates {
                     return;
                 }
                 Builder builder = found.computeIfAbsent(groupKey, _ -> new Builder(order, pack.isOverriding(), namespace, name));
-                if (GATE_FILE.equalsIgnoreCase(file)) { builder.requires = List.copyOf(Json.strings(parsed, PackRequirements.REQUIRES)); }
+                if (GATE_FILE.equalsIgnoreCase(file)) {
+                    Json.unknownKeys(parsed, name, GATE_KEYS);
+                    builder.requires = List.copyOf(Json.strings(parsed, PackRequirements.REQUIRES));
+                }
                 else { builder.files.put(file.toLowerCase(Locale.ROOT), parsed); }
             });
         }
@@ -87,6 +93,22 @@ public final class LangGates {
         }
         used = options;
         index = built;
+    }
+
+    public static void logActive() {
+        Set<String> all = new TreeSet<>();
+        Set<String> active = new TreeSet<>();
+        for (Map<String, Map<String, List<Part>>> tier : index.values()) {
+            for (Map<String, List<Part>> paths : tier.values()) {
+                for (List<Part> parts : paths.values()) {
+                    for (Part part : parts) {
+                        all.add(part.key());
+                        if (ContentRegistry.holds(part.requires(), part.key())) { active.add(part.key()); }
+                    }
+                }
+            }
+        }
+        if (!all.isEmpty()) { Summary.info("langgates", "Language gates active: " + active + " of " + all.size() + " loaded"); }
     }
 
     public static void clear() {

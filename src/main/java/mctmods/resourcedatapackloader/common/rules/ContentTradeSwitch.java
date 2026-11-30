@@ -4,6 +4,7 @@ import mctmods.resourcedatapackloader.common.dimension.ContentEnvironments;
 import mctmods.resourcedatapackloader.common.pack.definitions.villages.TradeDef;
 import mctmods.resourcedatapackloader.common.pack.definitions.villages.TradeSwitchDef;
 import mctmods.resourcedatapackloader.common.trades.ContentTrade;
+import mctmods.resourcedatapackloader.common.trades.ContentTradeGate;
 import mctmods.resourcedatapackloader.common.trades.ContentVillagers;
 import mctmods.resourcedatapackloader.common.trades.ITradeSwitchHolder;
 import mctmods.resourcedatapackloader.core.config.Config;
@@ -80,7 +81,9 @@ public final class ContentTradeSwitch {
             Map<String, List<ContentTrade.Listing>> byProfession = new HashMap<>();
             for (TradeDef trade : def.trades()) {
                 ContentTrade.Listing listing = ContentVillagers.known(trade) ? ContentVillagers.listing(trade) : null;
-                if (listing != null) { byProfession.computeIfAbsent(trade.profession(), _ -> new ArrayList<>()).add(listing); }
+                if (listing == null) { continue; }
+                ContentTradeGate.gate(def.set(), trade, listing.buy(), listing.buySecondary(), listing.sell());
+                byProfession.computeIfAbsent(trade.profession(), _ -> new ArrayList<>()).add(listing);
             }
             LISTINGS.put(def, byProfession);
             STAMPS.put(def.set(), def.stamp());

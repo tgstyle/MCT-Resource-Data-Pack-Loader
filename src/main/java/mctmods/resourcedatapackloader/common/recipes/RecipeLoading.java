@@ -155,6 +155,10 @@ public final class RecipeLoading {
     }
 
     public static boolean doomed(Identifier id, Recipe<?> recipe, ItemStack result) {
+        if (RecipeRemovals.removesUnspared(id, recipe, original(id, result))) {
+            removedByFile++;
+            return true;
+        }
         if (spared(id)) { return false; }
         ItemStack original = original(id, result);
         if (RecipeRemovals.removesType(recipe)) {
@@ -215,11 +219,12 @@ public final class RecipeLoading {
     private static boolean spared(Identifier id) { return !LOADED.contains(id) || SCRIPTED.contains(id.getNamespace().toLowerCase(Locale.ROOT)); }
 
     public static void afterReload(IRecipeFilter filter) {
-        if (rebuilt) { return; }
-        ContentLog.LOGGER.info("The recipe pass did not run inside RecipeManager.apply (another mod took the method over), running it after the reload instead");
-        attach(filter);
-        RecipeSwaps.scripted();
-        RecipeRewrites.scriptedNote();
+        if (!rebuilt) {
+            ContentLog.LOGGER.info("The recipe pass did not run inside RecipeManager.apply (another mod took the method over), running it after the reload instead");
+            attach(filter);
+            RecipeRewrites.scriptedNote();
+        }
+        rebuilt = false;
     }
 
     public static void componentsBound(IRecipeFilter filter) {

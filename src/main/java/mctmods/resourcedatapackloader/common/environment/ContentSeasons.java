@@ -3,6 +3,8 @@ package mctmods.resourcedatapackloader.common.environment;
 import mctmods.resourcedatapackloader.common.cards.CardPlace;
 import mctmods.resourcedatapackloader.common.dimension.ContentEnvironments;
 import mctmods.resourcedatapackloader.common.pack.definitions.sky.SeasonDef;
+import mctmods.resourcedatapackloader.common.pack.definitions.worlds.DimensionTraitsDef;
+import mctmods.resourcedatapackloader.common.util.worldgen.BiomeNames;
 import mctmods.resourcedatapackloader.core.config.Settings;
 import mctmods.resourcedatapackloader.core.network.RDPLNetwork;
 import mctmods.resourcedatapackloader.core.util.ContentLog;
@@ -12,24 +14,36 @@ import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.HashSet;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
 import javax.annotation.Nullable;
-import net.minecraft.SharedConstants;
+import net.minecraft.core.Holder;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.clock.WorldClocks;
+import net.minecraft.world.level.biome.Biome;
 import net.neoforged.neoforge.event.tick.ServerTickEvent;
 import net.neoforged.neoforge.server.ServerLifecycleHooks;
 
 public final class ContentSeasons {
     private static final String SEASONS = "seasons";
-    private static final List<String> SEASON_KEYS = List.of("days", "order");
+    private static final String TRACKS = "tracks";
+    private static final String EXCLUDE = "exclude";
+    private static final List<String> SEASON_KEYS = List.of("days", "start", "clock", "order", TRACKS, EXCLUDE);
+    private static final List<String> TRACK_KEYS = List.of("biomes", "days", "order");
     private static final int INTERVAL = 20;
     private static final int CLOCK_INTERVAL = 200;
     private static final Map<Identifier, SeasonDef> BY_DIMENSION = new HashMap<>();
-    private static final Map<Identifier, Integer> APPLIED = new HashMap<>();
+    private static final Map<Identifier, List<Integer>> APPLIED = new HashMap<>();
+    private static final Set<SeasonDef> CHECKED = ConcurrentHashMap.newKeySet();
     private static int ticks;
+    private static long lastDay = Long.MIN_VALUE;
+    private static long lastTime = Long.MIN_VALUE;
 
     private ContentSeasons() {}
 
@@ -51,20 +65,89 @@ public final class ContentSeasons {
             ContentLog.LOGGER.error("{} gives days {}, which is not a whole number above 0, ignoring it", owner, days);
             return;
         }
+        SeasonDef.Clock clock = clock(owner, seasons);
+        if (clock == null) { return; }
         if (!seasons.has("order") || !seasons.get("order").isJsonArray() || seasons.getAsJsonArray("order").isEmpty()) {
             ContentLog.LOGGER.error("{} needs order, a list of environment names or lists of names, ignoring it", owner);
             return;
         }
         List<List<String>> order = new ArrayList<>();
         for (JsonElement entry : seasons.getAsJsonArray("order")) {
-            List<String> group = group(owner, key, entry);
+            List<String> group = group(owner, key, entry, false);
             if (group == null) { return; }
             order.add(List.copyOf(group));
         }
-        BY_DIMENSION.put(key, new SeasonDef(days, List.copyOf(order)));
+        List<SeasonDef> tracks = tracks(owner, seasons, key, days, order);
+        BY_DIMENSION.put(key, new SeasonDef(days, Json.getInt(seasons, "start", 0), clock, List.copyOf(order), tracks, Json.strings(seasons, EXCLUDE)));
     }
 
-    @Nullable private static List<String> group(String owner, Identifier key, JsonElement entry) {
+    @Nullable private static SeasonDef.Clock clock(String owner, JsonObject seasons) {
+        String name = Json.getString(seasons, "clock", "worldTime");
+        return switch (Settings.lower(name)) {
+            case "worldtime" -> SeasonDef.Clock.WORLD_TIME;
+            case "totaltime" -> SeasonDef.Clock.TOTAL_TIME;
+            case "ownday" -> SeasonDef.Clock.OWN_DAY;
+            default -> {
+                ContentLog.LOGGER.error("{} gives clock '{}', which is not worldTime, totalTime or ownDay, ignoring it", owner, name);
+                yield null;
+            }
+        };
+    }
+
+    private static List<SeasonDef> tracks(String owner, JsonObject seasons, Identifier key, int days, List<List<String>> order) {
+        if (!seasons.has(TRACKS)) { return List.of(); }
+        if (!seasons.get(TRACKS).isJsonArray()) {
+            ContentLog.LOGGER.error("{} tracks is not a list of tracks, ignoring it", owner);
+            return List.of();
+        }
+        Set<String> used = new HashSet<>();
+        for (List<String> entry : order) { used.addAll(entry); }
+        List<SeasonDef> found = new ArrayList<>();
+        int number = 0;
+        for (JsonElement element : seasons.getAsJsonArray(TRACKS)) {
+            number++;
+            SeasonDef track = track(owner + " track " + number, element, key, days, used);
+            if (track != null) { found.add(track); }
+        }
+        return List.copyOf(found);
+    }
+
+    @Nullable private static SeasonDef track(String owner, JsonElement element, Identifier key, int days, Set<String> used) {
+        if (!element.isJsonObject()) {
+            ContentLog.LOGGER.error("{} is not an object of biomes, days and order, ignoring it", owner);
+            return null;
+        }
+        JsonObject json = element.getAsJsonObject();
+        Json.unknownKeys(json, owner, TRACK_KEYS);
+        List<String> biomes = Json.strings(json, "biomes");
+        int length = Json.getInt(json, "days", days);
+        if (biomes.isEmpty() || length <= 0) {
+            ContentLog.LOGGER.error("{} needs biomes, a list of biome names, and days above 0, ignoring it", owner);
+            return null;
+        }
+        if (!json.has("order") || !json.get("order").isJsonArray() || json.getAsJsonArray("order").isEmpty()) {
+            ContentLog.LOGGER.error("{} needs order, a list of environment names or lists of names, ignoring it", owner);
+            return null;
+        }
+        List<List<String>> order = new ArrayList<>();
+        for (JsonElement entry : json.getAsJsonArray("order")) {
+            List<String> group = group(owner, key, entry, true);
+            if (group == null) { return null; }
+            order.add(List.copyOf(group));
+        }
+        SeasonDef track = new SeasonDef(length, 0, SeasonDef.Clock.WORLD_TIME, List.copyOf(order), List.of(), List.of());
+        for (String name : track.seasonal()) {
+            if (used.contains(name)) {
+                ContentLog.LOGGER.error("{} order names '{}', which another order or track already uses, ignoring it", owner, name);
+                return null;
+            }
+        }
+        used.addAll(track.seasonal());
+        ContentEnvironments.place(key, track.seasonal(), biomes);
+        return track;
+    }
+
+    @Nullable private static List<String> group(String owner, Identifier key, JsonElement entry, boolean track) {
         List<String> names = new ArrayList<>();
         if (entry.isJsonArray()) {
             for (JsonElement element : entry.getAsJsonArray()) {
@@ -90,7 +173,11 @@ public final class ContentSeasons {
                 ContentLog.LOGGER.error("{} order names '{}', which is not an environment of the dimension, ignoring seasons", owner, name);
                 return null;
             }
-            if (!ContentEnvironments.local(key, name)) { whole++; }
+            if (track && ContentEnvironments.local(key, name)) {
+                ContentLog.LOGGER.error("{} order names '{}', which has biomes of its own or is in another track, and a track gives the biomes, ignoring seasons", owner, name);
+                return null;
+            }
+            if (!track && !ContentEnvironments.local(key, name)) { whole++; }
         }
         if (whole > 1) {
             ContentLog.LOGGER.error("{} order has an entry with {} whole environments, and at most one may lack biomes, ignoring seasons", owner, whole);
@@ -101,43 +188,103 @@ public final class ContentSeasons {
 
     public static void onServerTick(ServerTickEvent.Post event) { tick(event.getServer()); }
 
+    private static List<Identifier> ownDayDimensions() {
+        List<Identifier> found = new ArrayList<>();
+        for (Map.Entry<Identifier, SeasonDef> entry : BY_DIMENSION.entrySet()) {
+            if (entry.getValue().clock() == SeasonDef.Clock.OWN_DAY) { found.add(entry.getKey()); }
+        }
+        return found;
+    }
+
+    private static void countDays(MinecraftServer server) {
+        List<Identifier> own = ownDayDimensions();
+        if (own.isEmpty()) { return; }
+        SeasonDayStorage storage = SeasonDayStorage.get(server);
+        long t = server.overworld().getOverworldClockTime();
+        for (Identifier key : own) {
+            if (storage.get(key) == null) { storage.put(key, CardPlace.day(t)); }
+        }
+        if (lastTime != Long.MIN_VALUE && CardPlace.day(t) == lastDay + 1 && Math.floorMod(t, DimensionTraitsDef.VANILLA_DAY) <= 1 && t - lastTime < 12000L) {
+            for (Identifier key : own) { storage.put(key, SeasonClock.ownDays(server, key) + 1); }
+            sendClock(server);
+        }
+        lastDay = CardPlace.day(t);
+        lastTime = t;
+    }
+
     private static void tick(MinecraftServer server) {
         if (BY_DIMENSION.isEmpty()) { return; }
+        countDays(server);
         ticks++;
         if (ticks % CLOCK_INTERVAL == 0) { sendClock(server); }
         if (ticks % INTERVAL != 0) { return; }
-        long day = CardPlace.day(server.overworld());
         for (Map.Entry<Identifier, SeasonDef> entry : BY_DIMENSION.entrySet()) {
-            int index = entry.getValue().index(day);
-            Integer applied = APPLIED.get(entry.getKey());
-            if (applied != null && applied == index) { continue; }
-            APPLIED.put(entry.getKey(), index);
-            enter(server, entry.getKey(), entry.getValue(), index, day);
+            long day = SeasonClock.ticks(server, entry.getValue(), entry.getKey()) / DimensionTraitsDef.VANILLA_DAY;
+            List<Integer> indexes = entry.getValue().indexes(day);
+            if (indexes.equals(APPLIED.get(entry.getKey()))) { continue; }
+            APPLIED.put(entry.getKey(), indexes);
+            enter(server, entry.getKey(), entry.getValue(), indexes, day);
             sendClock(server);
         }
     }
 
     @Nullable public static SeasonDef def(Identifier dimension) { return BY_DIMENSION.get(dimension); }
 
+    @Nullable public static SeasonDef barring(Identifier dimension, Holder<Biome> biome) {
+        if (BY_DIMENSION.isEmpty()) { return null; }
+        SeasonDef def = def(dimension);
+        if (def == null || def.exclude().isEmpty()) { return null; }
+        warnUnknown(def);
+        return def.excludes(biome) ? def : null;
+    }
+
+    private static void warnUnknown(SeasonDef def) {
+        if (!CHECKED.add(def)) { return; }
+        for (String name : def.exclude()) {
+            if (!name.startsWith("#") && !BiomeNames.known(name)) { ContentLog.LOGGER.error("Seasons exclude names biome {}, which is not registered, so it is ignored", name); }
+        }
+    }
+
     @Nullable public static SeasonState state(Identifier dimension) {
         SeasonDef def = BY_DIMENSION.get(dimension);
         if (def == null) { return null; }
-        long clock = SeasonClock.ticks(ServerLifecycleHooks.getCurrentServer());
-        return new SeasonState(def, def.index(clock / SharedConstants.TICKS_PER_GAME_DAY), clock);
+        long clock = SeasonClock.ticks(ServerLifecycleHooks.getCurrentServer(), def, dimension);
+        return new SeasonState(def, def.index(clock / DimensionTraitsDef.VANILLA_DAY), clock);
     }
 
     @Nullable public static SeasonState state(@Nullable Identifier dimension, Identifier own) { return state(dimension == null ? own : dimension); }
 
+    public static boolean set(MinecraftServer server, Identifier dimension, int index) {
+        SeasonDef def = def(dimension);
+        if (def == null || def.clock() == SeasonDef.Clock.TOTAL_TIME) { return false; }
+        long day = def.dayFor(index, SeasonClock.ticks(server, def, dimension) / DimensionTraitsDef.VANILLA_DAY);
+        if (def.clock() == SeasonDef.Clock.OWN_DAY) { SeasonDayStorage.get(server).put(dimension, day); }
+        else {
+            long now = server.overworld().getOverworldClockTime();
+            server.registryAccess().get(WorldClocks.OVERWORLD).ifPresent(clock -> server.overworld().clockManager().setTotalTicks(clock, day * DimensionTraitsDef.VANILLA_DAY + Math.floorMod(now, DimensionTraitsDef.VANILLA_DAY)));
+        }
+        sendClock(server);
+        return true;
+    }
+
     public static void sendClock(ServerPlayer player) {
-        if (!BY_DIMENSION.isEmpty()) { RDPLNetwork.sendSeasonClock(player, SeasonClock.ticks(player.level().getServer())); }
+        if (BY_DIMENSION.isEmpty()) { return; }
+        MinecraftServer server = player.level().getServer();
+        RDPLNetwork.sendSeasonClock(player, SeasonClock.worldTicks(server), SeasonClock.totalTicks(server), ownDayMap(server));
+    }
+
+    private static Map<Identifier, Long> ownDayMap(MinecraftServer server) {
+        Map<Identifier, Long> days = new LinkedHashMap<>();
+        for (Identifier key : ownDayDimensions()) { days.put(key, SeasonClock.ownDays(server, key)); }
+        return days;
     }
 
     private static void sendClock(MinecraftServer server) {
         for (ServerPlayer player : server.getPlayerList().getPlayers()) { sendClock(player); }
     }
 
-    private static void enter(MinecraftServer server, Identifier key, SeasonDef seasons, int index, long day) {
-        List<String> target = seasons.order().get(index);
+    private static void enter(MinecraftServer server, Identifier key, SeasonDef seasons, List<Integer> indexes, long day) {
+        List<String> target = seasons.order().get(indexes.getFirst());
         List<String> seasonal = seasons.seasonal();
         List<String> before = ContentEnvironments.active(key);
         for (String name : before.subList(1, before.size())) {
@@ -153,14 +300,30 @@ public final class ContentSeasons {
         for (String name : target) {
             if (ContentEnvironments.local(key, name) && !ContentEnvironments.active(key).contains(name)) { ContentEnvironments.change(server, key, name, true); }
         }
+        enterTracks(server, key, seasons, indexes);
         if (!before.equals(ContentEnvironments.active(key))) {
             ContentEnvironments.announce(server, key, before);
             ContentLog.LOGGER.info("Dimension {} enters the season '{}' on day {}", key, target.getFirst(), day);
         }
     }
 
+    private static void enterTracks(MinecraftServer server, Identifier key, SeasonDef seasons, List<Integer> indexes) {
+        for (int number = 0; number < seasons.tracks().size(); number++) {
+            SeasonDef track = seasons.tracks().get(number);
+            List<String> target = track.order().get(indexes.get(number + 1));
+            for (String name : track.seasonal()) {
+                if (!target.contains(name) && ContentEnvironments.active(key).contains(name)) { ContentEnvironments.change(server, key, name, false); }
+            }
+            for (String name : target) {
+                if (!ContentEnvironments.active(key).contains(name)) { ContentEnvironments.change(server, key, name, true); }
+            }
+        }
+    }
+
     public static void forget() {
         APPLIED.clear();
         ticks = 0;
+        lastDay = Long.MIN_VALUE;
+        lastTime = Long.MIN_VALUE;
     }
 }

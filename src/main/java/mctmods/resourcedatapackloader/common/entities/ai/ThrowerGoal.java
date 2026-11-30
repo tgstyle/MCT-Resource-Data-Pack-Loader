@@ -16,7 +16,6 @@ import net.minecraft.world.entity.ai.attributes.AttributeInstance;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.ai.goal.Goal;
 import net.minecraft.world.entity.item.ItemEntity;
-import net.minecraft.world.entity.item.PrimedTnt;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.TntBlock;
@@ -122,10 +121,7 @@ public final class ThrowerGoal extends Goal {
     private void restock() { mob.setItemSlot(EquipmentSlot.MAINHAND, pack.copy()); }
 
     private void lit(Vec3 push) {
-        PrimedTnt primed = new PrimedTnt(mob.level(), mob.getX(), mob.getEyeY(), mob.getZ(), mob);
-        primed.setFuse(fuse);
-        primed.setDeltaMovement(push);
-        mob.level().addFreshEntity(primed);
+        TntToss.prime(mob, mob.getX(), mob.getEyeY(), mob.getZ(), fuse, push);
         thrownWith(SoundEvents.TNT_PRIMED);
     }
 

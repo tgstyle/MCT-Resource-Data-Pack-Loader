@@ -5,6 +5,7 @@ import mctmods.resourcedatapackloader.client.ClientSetup;
 import mctmods.resourcedatapackloader.common.affixes.ContentAffixes;
 import mctmods.resourcedatapackloader.common.anvils.AnvilCosts;
 import mctmods.resourcedatapackloader.common.anvils.ContentAnvils;
+import mctmods.resourcedatapackloader.common.blocks.BlockContactEvents;
 import mctmods.resourcedatapackloader.common.blocks.ContentBlock;
 import mctmods.resourcedatapackloader.common.blocks.ContentColumns;
 import mctmods.resourcedatapackloader.common.blocks.ContentPairedDoors;
@@ -27,6 +28,7 @@ import mctmods.resourcedatapackloader.common.carry.ContentCarry;
 import mctmods.resourcedatapackloader.common.command.ServerCommands;
 import mctmods.resourcedatapackloader.common.command.custom.CommandGuards;
 import mctmods.resourcedatapackloader.common.command.custom.PackCommands;
+import mctmods.resourcedatapackloader.common.containers.ContainerWashing;
 import mctmods.resourcedatapackloader.common.containers.ContentContainers;
 import mctmods.resourcedatapackloader.common.containers.ContentStorageSwap;
 import mctmods.resourcedatapackloader.common.dialogs.ContentDialogs;
@@ -37,7 +39,9 @@ import mctmods.resourcedatapackloader.common.dimension.ContentEnvironments;
 import mctmods.resourcedatapackloader.common.dimension.ContentWorldTemplates;
 import mctmods.resourcedatapackloader.common.enchantments.ContentEnchanting;
 import mctmods.resourcedatapackloader.common.enchantments.ContentEnchantments;
+import mctmods.resourcedatapackloader.common.enchantments.EnchantmentEvents;
 import mctmods.resourcedatapackloader.common.enchantments.TableLapis;
+import mctmods.resourcedatapackloader.common.entities.ContentBreeding;
 import mctmods.resourcedatapackloader.common.entities.ContentEntities;
 import mctmods.resourcedatapackloader.common.entities.ContentEntityTypes;
 import mctmods.resourcedatapackloader.common.entities.EntityStorage;
@@ -56,6 +60,7 @@ import mctmods.resourcedatapackloader.common.environment.ContentDarkDamage;
 import mctmods.resourcedatapackloader.common.environment.ContentPhysics;
 import mctmods.resourcedatapackloader.common.environment.ContentSeasonSnow;
 import mctmods.resourcedatapackloader.common.environment.ContentSeasons;
+import mctmods.resourcedatapackloader.common.environment.ContentSkyEvents;
 import mctmods.resourcedatapackloader.common.exposures.ContentExposures;
 import mctmods.resourcedatapackloader.common.fireworks.ContentFireworks;
 import mctmods.resourcedatapackloader.common.fireworks.FireworkBursts;
@@ -74,14 +79,19 @@ import mctmods.resourcedatapackloader.common.intro.ContentIntroPlay;
 import mctmods.resourcedatapackloader.common.intro.ContentWorldIntro;
 import mctmods.resourcedatapackloader.common.itemlocks.ContentItemLocks;
 import mctmods.resourcedatapackloader.common.itemlocks.ItemLockSync;
+import mctmods.resourcedatapackloader.common.items.ChargeLeap;
 import mctmods.resourcedatapackloader.common.items.ContentWeapons;
+import mctmods.resourcedatapackloader.common.items.ContentWear;
 import mctmods.resourcedatapackloader.common.items.ContentWorn;
+import mctmods.resourcedatapackloader.common.items.ItemNeeds;
 import mctmods.resourcedatapackloader.common.items.derived.DerivedItems;
+import mctmods.resourcedatapackloader.common.items.derived.DerivedUse;
 import mctmods.resourcedatapackloader.common.leafdecay.ContentLeafDecay;
 import mctmods.resourcedatapackloader.common.leafdecay.LeafDecayQueue;
 import mctmods.resourcedatapackloader.common.locate.ContentProspect;
 import mctmods.resourcedatapackloader.common.locate.ContentStructureSearch;
 import mctmods.resourcedatapackloader.common.loot.BlockDrops;
+import mctmods.resourcedatapackloader.common.loot.LootConditions;
 import mctmods.resourcedatapackloader.common.loot.LootFunctions;
 import mctmods.resourcedatapackloader.common.loot.LootInjections;
 import mctmods.resourcedatapackloader.common.loot.LootRemovals;
@@ -92,6 +102,7 @@ import mctmods.resourcedatapackloader.common.ownership.DissolvePass;
 import mctmods.resourcedatapackloader.common.ownership.OwnershipEvents;
 import mctmods.resourcedatapackloader.common.ownership.OwnershipSettings;
 import mctmods.resourcedatapackloader.common.ownership.claims.ClaimSettings;
+import mctmods.resourcedatapackloader.common.pack.definitions.LangGates;
 import mctmods.resourcedatapackloader.common.pack.definitions.PackOptionsWorld;
 import mctmods.resourcedatapackloader.common.pack.definitions.PackRequirements;
 import mctmods.resourcedatapackloader.common.pack.loading.ContentRegistry;
@@ -101,11 +112,15 @@ import mctmods.resourcedatapackloader.common.pack.loading.PackManager;
 import mctmods.resourcedatapackloader.common.portals.ContentPortalFrames;
 import mctmods.resourcedatapackloader.common.portals.ContentPortals;
 import mctmods.resourcedatapackloader.common.portals.PortalEvents;
+import mctmods.resourcedatapackloader.common.potions.BrewingRecipes;
+import mctmods.resourcedatapackloader.common.potions.PotionBehaviors;
 import mctmods.resourcedatapackloader.common.pregen.ContentPristine;
 import mctmods.resourcedatapackloader.common.raids.ContentRaids;
 import mctmods.resourcedatapackloader.common.raids.base.BaseSignals;
 import mctmods.resourcedatapackloader.common.recipes.IRecipeFilter;
+import mctmods.resourcedatapackloader.common.recipes.RecipeDisabled;
 import mctmods.resourcedatapackloader.common.recipes.RecipeLoading;
+import mctmods.resourcedatapackloader.common.recipes.RecipeLocks;
 import mctmods.resourcedatapackloader.common.respawn.RespawnEvents;
 import mctmods.resourcedatapackloader.common.schedules.PackSchedules;
 import mctmods.resourcedatapackloader.common.rules.ContentGameRules;
@@ -120,6 +135,7 @@ import mctmods.resourcedatapackloader.common.rules.ContentSpawning;
 import mctmods.resourcedatapackloader.common.rules.ContentTradeSwitch;
 import mctmods.resourcedatapackloader.common.scoring.ContentScoring;
 import mctmods.resourcedatapackloader.common.scoring.ContentTeams;
+import mctmods.resourcedatapackloader.common.scoring.ScoringState;
 import mctmods.resourcedatapackloader.common.scripts.ScriptEventHandlers;
 import mctmods.resourcedatapackloader.common.scripts.ScriptEvents;
 import mctmods.resourcedatapackloader.common.scripts.ScriptRegistries;
@@ -128,8 +144,10 @@ import mctmods.resourcedatapackloader.common.sleeping.ContentSleep;
 import mctmods.resourcedatapackloader.common.sleeping.ContentSleepingBags;
 import mctmods.resourcedatapackloader.common.syncdata.SyncDataEvents;
 import mctmods.resourcedatapackloader.common.trades.ContentVillagers;
+import mctmods.resourcedatapackloader.common.util.ContentDisabled;
 import mctmods.resourcedatapackloader.common.util.ContentDisabledEvents;
 import mctmods.resourcedatapackloader.common.util.PlayerLogout;
+import mctmods.resourcedatapackloader.common.util.dimension.DimensionNames;
 import mctmods.resourcedatapackloader.common.util.messages.Toasts;
 import mctmods.resourcedatapackloader.common.util.world.SavedDataMigration;
 import mctmods.resourcedatapackloader.common.weights.ContentWeights;
@@ -150,6 +168,7 @@ import mctmods.resourcedatapackloader.core.integration.curios.ContentCurioSlots;
 import mctmods.resourcedatapackloader.core.integration.ftbchunks.ContentFtbChunks;
 import mctmods.resourcedatapackloader.core.integration.ftbteams.ContentFtbTeams;
 import mctmods.resourcedatapackloader.core.network.RDPLNetwork;
+import mctmods.resourcedatapackloader.core.util.Compat;
 import mctmods.resourcedatapackloader.core.util.ContentLog;
 import mctmods.resourcedatapackloader.core.util.LineCompat;
 import mctmods.resourcedatapackloader.core.util.text.Lang;
@@ -192,7 +211,6 @@ public class ModSetup {
         SpawnLocks.load();
         SpawnSwaps.load();
         HurtRules.load();
-        MobDrops.load();
         ContentWorldTemplates.load();
         WorldgenSetup.loadDefinitions();
         ContentEnchantments.load();
@@ -222,6 +240,35 @@ public class ModSetup {
         NeoForge.EVENT_BUS.addListener(PackOptionsWorld::onLevelSave);
         NeoForge.EVENT_BUS.addListener(ContentTeams::onFriendlyFire);
         NeoForge.EVENT_BUS.addListener(ContentWorn::onPlayerTick);
+        NeoForge.EVENT_BUS.addListener(ContentWorn::onEquipmentChange);
+        NeoForge.EVENT_BUS.addListener(ContentWear::onFall);
+        NeoForge.EVENT_BUS.addListener(ContentWear::onHurt);
+        NeoForge.EVENT_BUS.addListener(ContentWear::onPlayerTick);
+        NeoForge.EVENT_BUS.addListener(ItemNeeds::onUse);
+        NeoForge.EVENT_BUS.addListener(ItemNeeds::onUseBlock);
+        NeoForge.EVENT_BUS.addListener(ItemNeeds::onAttack);
+        NeoForge.EVENT_BUS.addListener(ChargeLeap::onTick);
+        NeoForge.EVENT_BUS.addListener(EventPriority.LOW, PotionBehaviors::onBreakSpeed);
+        NeoForge.EVENT_BUS.addListener(PotionBehaviors::onJump);
+        NeoForge.EVENT_BUS.addListener(PotionBehaviors::onPlayerTick);
+        NeoForge.EVENT_BUS.addListener(PotionBehaviors::onJoin);
+        NeoForge.EVENT_BUS.addListener(PotionBehaviors::onEffectRemove);
+        NeoForge.EVENT_BUS.addListener(PotionBehaviors::onEffectExpired);
+        NeoForge.EVENT_BUS.addListener(ContainerWashing::onRightClickBlock);
+        NeoForge.EVENT_BUS.addListener(EventPriority.LOW, DerivedUse::onUse);
+        NeoForge.EVENT_BUS.addListener(ContentBreeding::onJoin);
+        NeoForge.EVENT_BUS.addListener(ContentSpawning::onJoin);
+        if (ContentSkyEvents.enabled()) {
+            NeoForge.EVENT_BUS.addListener(ContentSkyEvents::onPlayerTick);
+            NeoForge.EVENT_BUS.addListener(ContentSkyEvents::onLevelTick);
+            NeoForge.EVENT_BUS.addListener(ContentSkyEvents::onJoin);
+        }
+        if (BlockContactEvents.enabled()) { NeoForge.EVENT_BUS.addListener(BlockContactEvents::onLivingTick); }
+        NeoForge.EVENT_BUS.addListener(EventPriority.LOWEST, ContentCarry::onDeath);
+        NeoForge.EVENT_BUS.addListener(ContentAnvils::onUseOnEntity);
+        Compat.refuseSpecificInteractUsing(ContentAnvils::locked);
+        NeoForge.EVENT_BUS.addListener(EventPriority.HIGHEST, EnchantmentEvents::hurt);
+        NeoForge.EVENT_BUS.addListener(EnchantmentEvents::playerTick);
         NeoForge.EVENT_BUS.addListener(ContentScoring::onLevelLoad);
         NeoForge.EVENT_BUS.addListener(ContentScoring::onDeath);
         NeoForge.EVENT_BUS.addListener(ContentScoring::onServerTick);
@@ -253,6 +300,8 @@ public class ModSetup {
         OwnershipEvents.register();
         NeoForge.EVENT_BUS.addListener(EventPriority.NORMAL, true, ContentDiet::onTick);
         NeoForge.EVENT_BUS.addListener(ContentDiet::onFinish);
+        NeoForge.EVENT_BUS.addListener(ContentDiet::onRightClickBlock);
+        NeoForge.EVENT_BUS.addListener(ContentDiet::onPlayerTick);
         NeoForge.EVENT_BUS.addListener(ContentDiet::onLogin);
         NeoForge.EVENT_BUS.addListener(ContentDiet::onClone);
         NeoForge.EVENT_BUS.addListener(ContentHearts::onLogin);
@@ -269,6 +318,7 @@ public class ModSetup {
         NeoForge.EVENT_BUS.addListener(ContentSeasons::onServerTick);
         NeoForge.EVENT_BUS.addListener(ContentSeasonSnow::onLevelTick);
         NeoForge.EVENT_BUS.addListener(ContentBoards::onTick);
+        NeoForge.EVENT_BUS.addListener(ContentStructureSearch::onTick);
         NeoForge.EVENT_BUS.addListener(ContentBoards::onJoin);
         NeoForge.EVENT_BUS.addListener(ContentBoards::onAttack);
         NeoForge.EVENT_BUS.addListener(ContentBoards::onTouch);
@@ -318,6 +368,8 @@ public class ModSetup {
         NeoForge.EVENT_BUS.addListener(EventPriority.LOWEST, ContentWeapons::onAttack);
         NeoForge.EVENT_BUS.addListener(EventPriority.LOWEST, ContentWeapons::onHurt);
         NeoForge.EVENT_BUS.addListener(ContentWeapons::onTick);
+        NeoForge.EVENT_BUS.addListener(ContentWeapons::onBreak);
+        NeoForge.EVENT_BUS.addListener(ContentWeapons::onClickBlock);
         NeoForge.EVENT_BUS.addListener(ContentAnvils::onServerStarted);
         NeoForge.EVENT_BUS.addListener(EventPriority.HIGHEST, true, ContentHardness::onBreak);
         NeoForge.EVENT_BUS.addListener(ContentHardness::onAdvancement);
@@ -335,6 +387,8 @@ public class ModSetup {
         NeoForge.EVENT_BUS.addListener(ZoneGuard::onPlace);
         NeoForge.EVENT_BUS.addListener(ZoneGuard::onUseItem);
         NeoForge.EVENT_BUS.addListener(ZoneGuard::onClickBlock);
+        NeoForge.EVENT_BUS.addListener(ZoneGuard::onInteractEntity);
+        NeoForge.EVENT_BUS.addListener(ZoneGuard::onAttackEntity);
         NeoForge.EVENT_BUS.addListener(ZoneFly::onTick);
         ZoneToolEvents.register();
         NeoForge.EVENT_BUS.addListener(ZoneDamage::onAttack);
@@ -397,11 +451,21 @@ public class ModSetup {
         NeoForge.EVENT_BUS.addListener(WeightSync::onLogin);
         NeoForge.EVENT_BUS.addListener(WeightSync::onDatapackSync);
         NeoForge.EVENT_BUS.addListener(ContentItemLocks::onServerStarted);
+        NeoForge.EVENT_BUS.addListener(DimensionNames::onServerStarted);
         NeoForge.EVENT_BUS.addListener(GateEvents::onTravel);
         NeoForge.EVENT_BUS.addListener(GateEvents::onKill);
         NeoForge.EVENT_BUS.addListener(GateEvents::onCraft);
+        NeoForge.EVENT_BUS.addListener((ServerStartedEvent event) -> {
+            RecipeLocks.report(event.getServer());
+            ContentWeights.report(event.getServer());
+        });
         NeoForge.EVENT_BUS.addListener(GateEvents::onRightClick);
+        NeoForge.EVENT_BUS.addListener(GateEvents::onSmelt);
+        NeoForge.EVENT_BUS.addListener(GateEvents::onPickup);
+        NeoForge.EVENT_BUS.addListener(GateEvents::onUse);
+        NeoForge.EVENT_BUS.addListener(GateEvents::onTick);
         NeoForge.EVENT_BUS.addListener(GateEvents::onAdvancement);
+        NeoForge.EVENT_BUS.addListener(GateEvents::onArrive);
         NeoForge.EVENT_BUS.addListener(ContentSleepingBags::onCanContinue);
         NeoForge.EVENT_BUS.addListener(ContentSleepingBags::onWakeUp);
         NeoForge.EVENT_BUS.addListener(ContentSleep::onSetSpawn);
@@ -415,6 +479,12 @@ public class ModSetup {
         NeoForge.EVENT_BUS.addListener(CardEvents::onAdvancement);
         NeoForge.EVENT_BUS.addListener(CardEvents::onCraft);
         NeoForge.EVENT_BUS.addListener(CardEvents::onPickup);
+        NeoForge.EVENT_BUS.addListener(EventPriority.LOWEST, CardEvents::onAttack);
+        NeoForge.EVENT_BUS.addListener(CardEvents::onConsume);
+        NeoForge.EVENT_BUS.addListener(CardEvents::onUseItem);
+        NeoForge.EVENT_BUS.addListener(CardEvents::onUseBlock);
+        NeoForge.EVENT_BUS.addListener(CardEvents::onSmelt);
+        NeoForge.EVENT_BUS.addListener(CardEvents::onToss);
         NeoForge.EVENT_BUS.addListener(EventPriority.LOW, DialogEvents::onInteract);
         NeoForge.EVENT_BUS.addListener(CardScan::onTick);
         NeoForge.EVENT_BUS.addListener(ContentFireworks::onUseBlock);
@@ -463,7 +533,10 @@ public class ModSetup {
         modBus.addListener(ContentEntityTypes::extraAttributes);
         modBus.addListener(ContentEntityTypes::placements);
         modBus.addListener(RDPLNetwork::register);
-        if (ContentExposures.enabled()) { NeoForge.EVENT_BUS.addListener(ContentExposures::onPlayerTick); }
+        if (ContentExposures.enabled()) {
+            NeoForge.EVENT_BUS.addListener(ContentExposures::onPlayerTick);
+            NeoForge.EVENT_BUS.addListener(ContentExposures::onServerStarted);
+        }
         if (ContentExposures.spreads()) { NeoForge.EVENT_BUS.addListener(ContentExposures::onMobTick); }
         if (VanillaFluidRules.wanted()) { NeoForge.EVENT_BUS.addListener(VanillaFluidRules::onNeighborNotify); }
         if (VanillaFluidRules.sourcesWanted()) { NeoForge.EVENT_BUS.addListener(VanillaFluidRules::onCreateSource); }
@@ -505,6 +578,7 @@ public class ModSetup {
         FireworkParticles.REGISTER.register(modBus);
         WorldgenSetup.registerTrees(modBus);
         BlockDrops.REGISTER.register(modBus);
+        LootConditions.REGISTER.register(modBus);
         ContentLootSwitch.REGISTER.register(modBus);
         NeoForge.EVENT_BUS.addListener(EventPriority.LOWEST, LootInjections::onLootTableLoad);
         NeoForge.EVENT_BUS.addListener(EventPriority.LOW, LootRemovals::onLootTableLoad);
@@ -513,7 +587,7 @@ public class ModSetup {
         NeoForge.EVENT_BUS.addListener(EventPriority.LOWEST, true, SoulboundDeath::onDeathCanceled);
         NeoForge.EVENT_BUS.addListener(EventPriority.LOWEST, true, SoulboundDeath::onDrops);
         NeoForge.EVENT_BUS.addListener(SoulboundDeath::onClone);
-        NeoForge.EVENT_BUS.addListener(EventPriority.LOW, MobDrops::onDrops);
+        NeoForge.EVENT_BUS.addListener(MobDrops::onDrops);
         NeoForge.EVENT_BUS.addListener(EventPriority.LOWEST, ModSetup::onAddReloadListeners);
         NeoForge.EVENT_BUS.addListener(ModSetup::onRegisterCommands);
         NeoForge.EVENT_BUS.addListener(ModSetup::beforeServerStart);
@@ -555,6 +629,7 @@ public class ModSetup {
             ContentPortals.bind();
             ContentVillagers.generateTrades();
             ContentHardness.setup();
+            ContentHardness.reportDisabled();
             ContentAnvils.load();
             ContentEnchanting.load();
             ContentSleep.load();
@@ -572,6 +647,7 @@ public class ModSetup {
                 NeoForge.EVENT_BUS.addListener(ContentRanks::onTick);
                 NeoForge.EVENT_BUS.addListener(ContentRanks::onDeath);
                 NeoForge.EVENT_BUS.addListener(EventPriority.HIGH, ContentRanks::onDrops);
+                NeoForge.EVENT_BUS.addListener(ContentRanks::onLevelTick);
                 if (ContentRanks.stealing()) { NeoForge.EVENT_BUS.addListener(EventPriority.LOWEST, RankSteal::onOpen); }
             }
             ContentOverrides.reload();
@@ -596,13 +672,23 @@ public class ModSetup {
         if (root == null) { return; }
         PackManager.get().scan(root);
         PackManager.get().report();
+        LangGates.logActive();
         RegistryRemaps.applyAliases();
         CompressedAliases.apply();
+        BrewingRecipes.reload();
+        ContentExposures.reload();
+        ContentItemLocks.reload();
+        ContentDisabled.reload();
+        RecipeDisabled.dropBrewing();
+        MobDrops.reload();
+        ContentRanks.load();
         ContentOverrides.reload();
+        ContentLeafDecay.refresh();
         OwnershipSettings.reload();
         ClaimSettings.reload();
         ContentWeights.load();
         WorldgenSetup.reloadReplacements();
+        WorldgenSetup.reloadVeins();
         StructureSetup.reloadCityMaps();
         ContentWorldTemplates.load();
         ContentEntityTicks.reload();
@@ -629,12 +715,14 @@ public class ModSetup {
 
     private static void onServerStopped(ServerStoppedEvent event) {
         ContentStructureSearch.forget();
+        GateEvents.serverStopped();
         StructureSetup.forgetCity();
         ContentWeapons.clear();
         ContentEnvironments.stopped();
         ContentSneakGrow.forget();
         ContentTradeSwitch.forget();
         DissolvePass.clear();
+        ScoringState.stopped();
         if (FMLEnvironment.getDist() == Dist.CLIENT) { return; }
         PackManager.get().close();
     }

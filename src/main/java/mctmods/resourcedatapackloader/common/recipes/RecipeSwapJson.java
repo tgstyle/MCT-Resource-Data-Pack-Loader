@@ -18,6 +18,7 @@ import net.minecraft.resources.Identifier;
 
 final class RecipeSwapJson {
     private static final String KEY = "key";
+    private static final String PATTERN = "pattern";
     private static final String INGREDIENTS = "ingredients";
     private static final String INGREDIENT = "ingredient";
     private static final String RESULT = "result";
@@ -64,8 +65,10 @@ final class RecipeSwapJson {
         if (recipe.has(KEY) && recipe.get(KEY).isJsonObject()) {
             JsonObject key = recipe.getAsJsonObject(KEY);
             for (String symbol : new ArrayList<>(key.keySet())) {
+                int before = outcome.slots;
                 JsonElement next = slot(key.get(symbol));
                 if (next != null) { key.add(symbol, next); }
+                outcome.slots = before + (outcome.slots - before) * cells(recipe, symbol);
             }
         }
         if (recipe.has(INGREDIENTS) && recipe.get(INGREDIENTS).isJsonArray()) {
@@ -81,6 +84,21 @@ final class RecipeSwapJson {
         }
         if (output) { result(recipe); }
         return outcome;
+    }
+
+    private static int cells(JsonObject recipe, String symbol) {
+        JsonElement pattern = recipe.get(PATTERN);
+        if (symbol.length() != 1 || pattern == null || !pattern.isJsonArray()) { return 1; }
+        char mark = symbol.charAt(0);
+        int count = 0;
+        for (JsonElement row : pattern.getAsJsonArray()) {
+            if (!row.isJsonPrimitive()) { continue; }
+            String line = row.getAsString();
+            for (int i = 0; i < line.length(); i++) {
+                if (line.charAt(i) == mark) { count++; }
+            }
+        }
+        return count;
     }
 
     Outcome rewriteForeign(JsonObject recipe, List<String> paths) {
@@ -112,6 +130,39 @@ final class RecipeSwapJson {
         Set<Identifier> ids = new LinkedHashSet<>();
         if (recipe.has(INGREDIENT) && unresolved(recipe.get(INGREDIENT), ids, tags)) { ids.clear(); }
         return ids;
+    }
+
+    static Set<Identifier> allInputs(JsonObject recipe, Map<Identifier, List<Identifier>> tags) {
+        Set<Identifier> ids = new LinkedHashSet<>();
+        collect(recipe, ids, tags);
+        return ids;
+    }
+
+    private static void collect(JsonElement element, Set<Identifier> ids, Map<Identifier, List<Identifier>> tags) {
+        if (element.isJsonArray()) {
+            for (JsonElement each : element.getAsJsonArray()) { collect(each, ids, tags); }
+            return;
+        }
+        if (isText(element)) {
+            String text = element.getAsString();
+            if (text.startsWith("#")) { expand(Identifier.tryParse(text.substring(1)), ids, tags); }
+            else {
+                Identifier id = Identifier.tryParse(text);
+                if (id != null) { ids.add(id); }
+            }
+            return;
+        }
+        if (!element.isJsonObject()) { return; }
+        JsonObject object = element.getAsJsonObject();
+        for (Map.Entry<String, JsonElement> member : object.entrySet()) {
+            if (TYPE.equals(member.getKey()) || GROUP.equals(member.getKey()) || PATTERN.equals(member.getKey()) || resultKey(member.getKey())) { continue; }
+            if (TAG.equals(member.getKey()) && isText(member.getValue())) { expand(string(object, TAG), ids, tags); }
+            else { collect(member.getValue(), ids, tags); }
+        }
+    }
+
+    private static void expand(@Nullable Identifier tag, Set<Identifier> ids, Map<Identifier, List<Identifier>> tags) {
+        if (tag != null) { ids.addAll(tags.getOrDefault(tag, List.of())); }
     }
 
     private static boolean resultPath(String path) {

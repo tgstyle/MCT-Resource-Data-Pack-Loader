@@ -15,7 +15,7 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.Entity;
 
 public final class SpawnLocks {
-    private static final List<String> FILE_KEYS = List.of("entities", "dimensions", "structures", "radius", "timeFrom", "timeTo", "dayAtLeast", "advancement", "team", "objective", "scoreAtLeast", "dietAtLeast", "dietCount");
+    private static final List<String> FILE_KEYS = List.of("entities", "dimensions", "structures", "radius", "timeFrom", "timeTo", "dayAtLeast", "environments", "moonPhases", "advancement", "team", "objective", "scoreAtLeast", "dietAtLeast", "dietCount", "tag", "notTeam", "anyTeam", "scoreOf", "seasons", "biomes", "data", "gate", "claim");
     private static final List<Lock> LOCKS = new ArrayList<>();
 
     private SpawnLocks() {}
@@ -40,7 +40,7 @@ public final class SpawnLocks {
             ContentLog.LOGGER.error("{} names no entities, ignoring it", owner);
             return;
         }
-        SpawnGateDef gate = SpawnGateDef.read(key, json, "Spawn lock file");
+        SpawnGateDef gate = SpawnGateDef.read(key, json, "Spawn lock file", true);
         if (gate == SpawnGateDef.NONE) {
             ContentLog.LOGGER.error("{} sets no spawn condition, ignoring it", owner);
             return;

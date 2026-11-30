@@ -201,6 +201,11 @@ subprojects {
             runtimeOnly "curse.maven:terrablender-940057:8384529"
             runtimeOnly "curse.maven:glitchcore-955399:8109770"
         }
+        if (companion('kubejs') && version_minecraft == '26.1.2') {
+            runtimeOnly "curse.maven:kubejs-238086:8299241"
+            runtimeOnly "curse.maven:rhino-416294:8218748"
+            runtimeOnly "curse.maven:better-advanced-tooltips-1637623:9148547"
+        }
         if (version_curios != null) {
             runtimeOnly "top.theillusivec4.curios:curios-neoforge:${version_curios}"
         }

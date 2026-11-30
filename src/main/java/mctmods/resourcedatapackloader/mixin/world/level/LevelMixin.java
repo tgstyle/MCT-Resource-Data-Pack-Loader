@@ -16,6 +16,7 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LevelAccessor;
 import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.block.entity.TickingBlockEntity;
+import net.minecraft.world.timeline.Timelines;
 import org.spongepowered.asm.mixin.Implements;
 import org.spongepowered.asm.mixin.Interface;
 import org.spongepowered.asm.mixin.Mixin;
@@ -36,7 +37,8 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
     @ModifyExpressionValue(method = "isRainingAt(Lnet/minecraft/core/BlockPos;)Z", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/level/Level;precipitationAt(Lnet/minecraft/core/BlockPos;)Lnet/minecraft/world/level/biome/Biome$Precipitation;")) private Biome.Precipitation rdpl$rainWhereSnowIsOff(Biome.Precipitation found, BlockPos pos) {
         Level level = (Level) (Object) this;
-        return ContentWeather.fallsAs(level, level.getBiome(pos).value(), found);
+        Biome biome = level.getBiome(pos).value();
+        return ContentWeather.fallsAs(level, biome, ContentWeather.chilled(level, pos, biome, found));
     }
 
     @Inject(method = "canHaveWeather()Z", at = @At("HEAD"), cancellable = true) private void rdpl$cycleHasWeather(CallbackInfoReturnable<Boolean> cir) {
@@ -53,4 +55,9 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
     }
 
     @Redirect(method = "tickBlockEntities()V", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/level/block/entity/TickingBlockEntity;tick()V")) private void rdpl$standStillWhileLandIsMade(TickingBlockEntity ticker) { if (((Level) (Object) this).isClientSide() || !ContentPregen.busy()) { ticker.tick(); } }
+
+    @ModifyExpressionValue(method = "updateSkyBrightness()V", at = @At(value = "INVOKE", target = "Ljava/lang/Float;floatValue()F")) private float rdpl$daylight(float skyLight) {
+        float factor = ContentRuleSwitch.daylight((Level) (Object) this, 1.0F);
+        return factor == 1.0F || skyLight <= Timelines.NIGHT_SKY_LIGHT_LEVEL ? skyLight : Timelines.NIGHT_SKY_LIGHT_LEVEL + (skyLight - Timelines.NIGHT_SKY_LIGHT_LEVEL) * factor;
+    }
 }

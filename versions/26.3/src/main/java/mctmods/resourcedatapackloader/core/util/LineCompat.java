@@ -5,8 +5,10 @@ import mctmods.resourcedatapackloader.common.fuels.ContentFuels;
 import mctmods.resourcedatapackloader.common.loot.CompressedFuelProvider;
 import mctmods.resourcedatapackloader.common.recipes.IRecipeRegistries;
 import mctmods.resourcedatapackloader.common.types.ContentTypes;
+import mctmods.resourcedatapackloader.common.util.loot.LootUp;
 import mctmods.resourcedatapackloader.common.util.worldgen.WorldgenUp;
 import mctmods.resourcedatapackloader.core.config.ConfigCore;
+import mctmods.resourcedatapackloader.core.util.text.NumberUp;
 
 import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
@@ -226,6 +228,8 @@ public final class LineCompat {
 
     public static void recipeRegistries(AddServerReloadListenersEvent event) { if (event.getServerResources().getRecipeManager() instanceof IRecipeRegistries recipes) { recipes.rdpl$registries(event.getServerResources().registryAccess); } }
 
+    public static void rebuildBrewing() {}
+
     public static void listen(IEventBus modBus) {
         modBus.addListener(ModifyDefaultComponentsEvent.class, event -> event.modifyMatching((_, _) -> true, LineCompat::fuel));
         CompressedFuelProvider.REGISTER.register(modBus);
@@ -259,6 +263,8 @@ public final class LineCompat {
     public static ContextMap displayContext(HolderLookup.Provider registries) { return ContextMap.builder().set(SlotDisplayContext.REGISTRIES, registries instanceof RegistryAccess access ? access : null).buildAndValidate(SlotDisplayContext.CONTEXT); }
 
     public static void swing(LivingEntity mob) { mob.swing(InteractionHand.MAIN_HAND, SwingAnimation.DEFAULT, false); }
+
+    public static void swing(LivingEntity mob, InteractionHand hand) { mob.swing(hand, SwingAnimation.DEFAULT, false); }
 
     public static void markVelocity(Entity entity) { entity.syncVelocity = true; }
 
@@ -367,6 +373,10 @@ public final class LineCompat {
         if (path.startsWith(FEATURES + "/") || path.startsWith(CARVERS)) { return WorldgenUp.configured(json); }
         return json;
     }
+
+    public static JsonObject lootOut(JsonObject json) { return NumberUp.fitted(LootUp.loot(json)).getAsJsonObject(); }
+
+    public static String stateName(CompoundTag state) { return state.getStringOr("id", ""); }
 
     private static JsonObject veinsBeforeDeepStone(JsonObject settings) {
         JsonElement rule = settings.get("material_rule");

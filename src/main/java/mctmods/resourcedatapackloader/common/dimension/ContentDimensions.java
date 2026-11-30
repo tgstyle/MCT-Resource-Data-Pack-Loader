@@ -131,7 +131,7 @@ public final class ContentDimensions {
 
     @Nullable public static DimensionDef def(@Nullable Level level) { return level == null ? null : def(level.dimension().identifier()); }
 
-    @Nullable static DimensionDef base(Identifier dimension) { return DEFS.get(dimension); }
+    @Nullable public static DimensionDef base(Identifier dimension) { return DEFS.get(dimension); }
 
     public static boolean bedsWork(Level level) {
         DimensionDef def = def(level);

@@ -7,7 +7,6 @@ import mctmods.resourcedatapackloader.common.util.messages.BossBars;
 import java.util.Collection;
 import java.util.HashMap;
 import java.util.Map;
-import java.util.Set;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerBossEvent;
@@ -18,9 +17,9 @@ final class ContentScoringBar {
 
     private ContentScoringBar() {}
 
-    static void second(MinecraftServer server, Collection<ScoreDef> defs, Set<String> finished, int ticks) {
+    static void second(MinecraftServer server, Collection<ScoreDef> defs, int ticks) {
         for (ScoreDef def : defs) {
-            if (def.bossBar() == null || finished.contains(def.name())) { continue; }
+            if (def.bossBar() == null || ContentScoring.FINISHED.contains(def.name())) { continue; }
             ServerBossEvent bar = BARS.computeIfAbsent(def.name(), _ ->BossBars.create(def.bossBar(), Component.literal(def.displayName())));
             BossBars.progress(bar, progress(server, def, ticks));
             BossBars.sync(bar, server.getPlayerList().getPlayers());

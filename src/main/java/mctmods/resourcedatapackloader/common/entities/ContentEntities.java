@@ -9,6 +9,7 @@ import mctmods.resourcedatapackloader.common.entities.behavior.ContentEntityPars
 import mctmods.resourcedatapackloader.common.entities.behavior.ContentEntityPhases;
 import mctmods.resourcedatapackloader.common.entities.behavior.ContentEntityWatch;
 import mctmods.resourcedatapackloader.common.entities.behavior.ContentMobExperience;
+import mctmods.resourcedatapackloader.common.entities.behavior.MobStats;
 import mctmods.resourcedatapackloader.common.entities.spawning.EntitySwap;
 import mctmods.resourcedatapackloader.common.entities.spawning.SpawnSwaps;
 import mctmods.resourcedatapackloader.common.pack.definitions.entities.EntityVariantDef;
@@ -231,7 +232,7 @@ public final class ContentEntities {
             ContentLog.LOGGER.error("Entity variant {} can become {}, which nothing registers, so it stays as it is", def.key(), chosen);
             return false;
         }
-        return EntitySwap.place(level, wanted, was, false);
+        return EntitySwap.place(level, wanted, was, false, null);
     }
 
     public static void tick(LivingEntity living) {
@@ -275,6 +276,12 @@ public final class ContentEntities {
             return true;
         }
         return held.getLongOr(CALM, 0L) > now;
+    }
+
+    @Nullable public static Class<? extends LivingEntity> living(String name, String owner) {
+        Class<? extends LivingEntity> found = MobStats.livingClass(name);
+        if (found == null) { ContentLog.LOGGER.error("{} wants to attack '{}', which is not a living entity that is registered", owner, name); }
+        return found;
     }
 
     private static boolean timeIsUp(Mob mob, EntityVariantDef def) {

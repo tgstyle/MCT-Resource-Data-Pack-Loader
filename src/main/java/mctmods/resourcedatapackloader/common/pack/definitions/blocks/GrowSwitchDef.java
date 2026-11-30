@@ -10,7 +10,9 @@ public final class GrowSwitchDef {
     public static final int SAPLINGS = 1;
     public static final int ANIMALS = 2;
     public static final int BREEDING = 3;
-    public static final int KINDS = 4;
+    public static final int MUSHROOMS = 4;
+    public static final int GRASS = 5;
+    public static final int KINDS = 6;
     public static final int TOOLTIP_OFF = 0;
     public static final int TOOLTIP_YEAR = 2;
     public static final GrowSwitchDef NONE = new GrowSwitchDef(filled(1.0F), List.of(), null, TOOLTIP_OFF, null, null);

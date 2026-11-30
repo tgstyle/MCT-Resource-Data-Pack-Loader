@@ -1,5 +1,6 @@
 package mctmods.resourcedatapackloader.common.pack.definitions.villages;
 
+import mctmods.resourcedatapackloader.common.cards.CardWhen;
 import mctmods.resourcedatapackloader.common.pack.definitions.entities.BossBarDef;
 import mctmods.resourcedatapackloader.common.pack.definitions.items.AmountDef;
 import mctmods.resourcedatapackloader.common.raids.RaidTarget;
@@ -11,7 +12,7 @@ import net.minecraft.world.BossEvent;
 
 public record RaidDef(Identifier key, String omen, String name, BossEvent.BossBarColor color, List<List<Group>> waves, int waveDelay, int spawnDistance, int reach, int timeout,
         String sound, String wins, String loses, List<String> bells, int points, String loot, boolean anywhere, @Nullable BossBarDef bossBar,
-        List<RaidTarget.Kind> target, @Nullable BaseDef base) {
+        List<RaidTarget.Kind> target, @Nullable BaseDef base, String starts, String onWave, String waveLoot, @Nullable CardWhen when) {
     public String title() { return bossBar != null && !bossBar.name().isEmpty() ? bossBar.name() : name; }
 
     public record Group(String entity, AmountDef count) {}

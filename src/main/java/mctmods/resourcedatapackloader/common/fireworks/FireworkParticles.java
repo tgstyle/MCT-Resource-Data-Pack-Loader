@@ -16,7 +16,19 @@ public final class FireworkParticles {
     public static final DeferredRegister<ParticleType<?>> REGISTER = DeferredRegister.create(Registries.PARTICLE_TYPE, ResourceDataPackLoader.MOD_ID);
     public static final DeferredHolder<ParticleType<?>, BurstType> BURST_ITEM = REGISTER.register("burst_item", BurstType::new);
 
+    public static final DeferredHolder<ParticleType<?>, ParticleType<FireworkParticleOption>> BURST_TEXTURE = REGISTER.register("burst_texture", TextureType::new);
+
     private FireworkParticles() {}
+
+    private static final class TextureType extends ParticleType<FireworkParticleOption> {
+        TextureType() { super(false); }
+
+        @Override @Nonnull
+        public MapCodec<FireworkParticleOption> codec() { return FireworkParticleOption.codec(this); }
+
+        @Override @Nonnull
+        public StreamCodec<? super RegistryFriendlyByteBuf, FireworkParticleOption> streamCodec() { return FireworkParticleOption.streamCodec(this); }
+    }
 
     public static final class BurstType extends ParticleType<ItemParticleOption> {
         private final MapCodec<ItemParticleOption> codec = ItemParticleOption.codec(this);

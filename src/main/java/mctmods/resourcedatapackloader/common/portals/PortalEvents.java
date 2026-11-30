@@ -4,10 +4,10 @@ import mctmods.resourcedatapackloader.common.carry.ContentCarry;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.InteractionResult;
-import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
@@ -35,10 +35,13 @@ public final class PortalEvents {
             event.setCancellationResult(InteractionResult.SUCCESS);
             return;
         }
-        if (ContentPortals.lightFailed(level, clicked, event.getFace(), held)) { return; }
-        Player player = event.getEntity();
-        level.playSound(null, clicked, SoundEvents.FLINTANDSTEEL_USE, SoundSource.BLOCKS, 1.0F, level.getRandom().nextFloat() * 0.4F + 0.8F);
-        if (held.isDamageableItem()) { held.hurtAndBreak(1, player, event.getHand()); }
+        if (!(event.getEntity() instanceof ServerPlayer player)) { return; }
+        ContentPortals.Light lit = ContentPortals.light(level, clicked, event.getFace(), held, player);
+        if (lit == ContentPortals.Light.NONE) { return; }
+        if (lit == ContentPortals.Light.LIT) {
+            level.playSound(null, clicked, SoundEvents.FLINTANDSTEEL_USE, SoundSource.BLOCKS, 1.0F, level.getRandom().nextFloat() * 0.4F + 0.8F);
+            if (held.isDamageableItem()) { held.hurtAndBreak(1, player, event.getHand()); }
+        }
         event.setCanceled(true);
         event.setCancellationResult(InteractionResult.SUCCESS);
     }

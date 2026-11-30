@@ -5,7 +5,9 @@ import mctmods.resourcedatapackloader.common.pack.definitions.blocks.BlockMatchD
 import mctmods.resourcedatapackloader.common.pack.loading.ContentRegistry;
 import mctmods.resourcedatapackloader.common.pack.loading.PackManager;
 import mctmods.resourcedatapackloader.common.pack.loading.parsers.ContentParser;
+import mctmods.resourcedatapackloader.common.scripts.ScriptEventHandlers;
 import mctmods.resourcedatapackloader.common.util.worldgen.PackGeneration;
+import mctmods.resourcedatapackloader.common.zones.ZoneRules;
 import mctmods.resourcedatapackloader.core.util.ContentLog;
 import mctmods.resourcedatapackloader.core.util.concurrent.Registered;
 import mctmods.resourcedatapackloader.core.util.json.Json;
@@ -15,12 +17,14 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.tags.TagKey;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
 import net.neoforged.neoforge.common.util.FakePlayer;
@@ -105,9 +109,13 @@ public final class ContentPairedDoors {
         BlockState partner = level.getBlockState(partnerPos);
         for (Rule rule : RULES) {
             if (rule.misses(door) || rule.misses(partner) || !pairs(door, partner, open) || player != null && rule.unlessSneaking() && player.isShiftKeyDown() || player == null && !redstone && !rule.mobs()) { continue; }
-            if (ClaimGuard.sameOwnerAcross(level, lower, partnerPos) && (player == null || ClaimGuard.passes(player, level, partnerPos))) { follow(level, partnerPos, partner, open); }
+            if (ClaimGuard.sameOwnerAcross(level, lower, partnerPos) && (player == null || ClaimGuard.passes(player, level, partnerPos)) && !zoned(level, player, partnerPos, partner) && !ScriptEventHandlers.partnerRefused(level, partnerPos, partner, player)) { follow(level, partnerPos, partner, open); }
             return;
         }
+    }
+
+    private static boolean zoned(ServerLevel level, @Nullable Player player, BlockPos partnerPos, BlockState partner) {
+        return ZoneRules.covering(level, player, partnerPos, zone -> zone.opens() != null && zone.opens().refusesBlock(partner)) != null;
     }
 
     private static boolean pairs(BlockState door, BlockState partner, boolean open) {

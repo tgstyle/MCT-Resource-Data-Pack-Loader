@@ -33,7 +33,7 @@ public final class ContentWorldgenParser {
     private static final List<String> SHAPE_ONLY_KEYS = List.of("rarity", "rarityIsPerChunk", "pattern", "threshold", "density", "taper", "rich", "poor");
     private static final List<String> WORLDGEN_KEYS = List.of("block", "meta", "blocks", "size", "attempts", "minHeight", "maxHeight", "replace", "adjacent", "sparse", "dimensions", "dimensionsAreBlacklist", "biomes", "biomeTypes", "biomesAreBlacklist", "requires", "retrogen", "retrogenKey", "minDistanceFromSpawn", "spread", "shape", "minTemperature", "maxTemperature", "minRainfall", "maxRainfall", "caveRegions", "indicators", "indicatorCount", "indicatorSpread", "then", "thenCount", "thenSpread", "thenDepth", "prospectAs", "snap", "snapDepth");
     private static final List<String> SPREAD_KEYS = List.of("type", "center", "range", "smoothness", "veinHeight", "veinDiameter", "verticalDensity", "horizontalDensity", "offsetMin", "offsetMax", "ceiling");
-    private static final List<String> SHAPE_KEYS = List.of("type", "plane", "radius", "height", "width", "slim", "outline", "fill", "surface", "stackHeight", "seeSky", "checkStay", "scatterX", "scatterY", "scatterZ", "log", "leaves", "hanging", "structure", "structures", "turns", "mirrors", "taper", "integrity", "rarity", "rarityIsPerChunk", "field", "threshold", "lootTable", "respawn", "locateAs", "fade", "pattern", "density", "rich", "poor", "richAt", "poorAt", "middle", "budding", "buddingChance", "crystal", "crystalChance", "crack", "at");
+    private static final List<String> SHAPE_KEYS = List.of("type", "plane", "radius", "height", "width", "slim", "outline", "fill", "surface", "stackHeight", "seeSky", "checkStay", "scatterX", "scatterY", "scatterZ", "log", "leaves", "hanging", "structure", "structures", "turns", "mirrors", "taper", "integrity", "rarity", "rarityIsPerChunk", "field", "threshold", "lootTable", "respawn", "locateAs", "fade", "pattern", "density", "rich", "poor", "richAt", "poorAt", "middle", "budding", "buddingChance", "crystal", "crystalChance", "crack", "vines", "at");
     private static final List<String> FIELD_KEYS = List.of("type", "spread", "chances", "cell", "seeds", "reach", "arms", "armReach");
     private static final List<String> THEN_KEYS = List.of("name", "weight", "spread", "depth");
 
@@ -239,8 +239,11 @@ public final class ContentWorldgenParser {
         String type = choice(key, entry, "type", "shape", ShapeDef.CLUSTER, KNOWN_SHAPES);
         String plane = choice(key, entry, "plane", "plane", ShapeDef.CIRCLE, List.of(ShapeDef.CIRCLE, ShapeDef.SQUARE));
         float richAt = Mth.clamp(Json.getFloat(entry, "richAt", 0.88F), 0.0F, 1.0F);
+        AmountDef radius = ContentParser.amount(entry, "radius", ShapeDef.BELT.equals(type) ? 32 : 6, 0);
+        int limit = ShapeDef.radiusLimit(type);
+        if (limit > 0 && radius.most() > limit) { ContentLog.LOGGER.warn("Worldgen {} sets a radius of {}, over the most a {} takes, {}, so it is cut to {}", key, radius.most(), type, limit, limit); }
         return new ShapeDef(type,
-                ContentParser.amount(entry, "radius", ShapeDef.BELT.equals(type) ? 32 : 6, 0),
+                radius,
                 ContentParser.amount(entry, "height", ShapeDef.GEODE.equals(type) ? 8 : ShapeDef.TREE.equals(type) ? 5 : 1, 0),
                 ContentParser.amount(entry, "width", 12, 3),
                 plane,
@@ -281,6 +284,7 @@ public final class ContentWorldgenParser {
                 Json.getString(entry, "crystal", "").trim(),
                 Mth.clamp(Json.getFloat(entry, "crystalChance", 0.35F), 0.0F, 1.0F),
                 Mth.clamp(Json.getFloat(entry, "crack", 0.0F), 0.0F, 1.0F),
+                Json.getBoolean(entry, "vines", false),
                 ContentParserRespawn.parse(key, entry));
     }
 
@@ -315,16 +319,22 @@ public final class ContentWorldgenParser {
 
     public static List<PickDef> picks(JsonObject entry, String listKey, String nameKey) { return picks(entry, listKey, nameKey, 1); }
 
-    public static List<PickDef> picks(JsonObject entry, String listKey, String nameKey, int weight) {
+    public static List<PickDef> picks(JsonObject entry, String listKey, String nameKey, int weight) { return picks(entry, listKey, nameKey, weight, (name, picked, _) -> new PickDef(name, picked)); }
+
+    public static <T> List<T> picks(JsonObject entry, String listKey, String nameKey, PickMaker<T> maker) { return picks(entry, listKey, nameKey, 1, maker); }
+
+    public static <T> List<T> picks(JsonObject entry, String listKey, String nameKey, int weight, PickMaker<T> maker) {
         if (!entry.has(listKey)) { return List.of(); }
-        List<PickDef> picked = new ArrayList<>();
+        List<T> picked = new ArrayList<>();
         for (JsonElement element : Json.getJsonArray(entry, listKey)) {
-            if (element.isJsonPrimitive()) { picked.add(new PickDef(Settings.lower(element.getAsString()), weight)); }
+            if (element.isJsonPrimitive()) { picked.add(maker.make(Settings.lower(element.getAsString()), weight, null)); }
             else if (element.isJsonObject()) {
                 JsonObject held = element.getAsJsonObject();
-                picked.add(new PickDef(Settings.lower(Json.getString(held, nameKey, "")), Math.max(1, Json.getInt(held, "weight", weight))));
+                picked.add(maker.make(Settings.lower(Json.getString(held, nameKey, "")), Math.max(1, Json.getInt(held, "weight", weight)), held));
             }
         }
         return List.copyOf(picked);
     }
+
+    public interface PickMaker<T> { T make(String name, int weight, @Nullable JsonObject held); }
 }

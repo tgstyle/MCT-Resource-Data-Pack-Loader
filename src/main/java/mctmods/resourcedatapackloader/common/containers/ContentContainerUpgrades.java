@@ -3,9 +3,13 @@ package mctmods.resourcedatapackloader.common.containers;
 import mctmods.resourcedatapackloader.common.blocks.ContentStates;
 import mctmods.resourcedatapackloader.common.blocks.container.logic.ContentContainerBlockEntity;
 import mctmods.resourcedatapackloader.common.carry.ContentCarry;
+import mctmods.resourcedatapackloader.common.gates.ContentGates;
+import mctmods.resourcedatapackloader.common.items.ContentContainerItem;
 import mctmods.resourcedatapackloader.common.pack.definitions.containers.ContainerDef;
 import mctmods.resourcedatapackloader.common.pack.definitions.containers.ContainerUpgradeDef;
 import mctmods.resourcedatapackloader.common.pack.definitions.items.ItemDef;
+import mctmods.resourcedatapackloader.common.pack.definitions.portals.GateDef;
+import mctmods.resourcedatapackloader.common.util.entity.Advancements;
 import mctmods.resourcedatapackloader.core.util.ContentLog;
 
 import java.util.function.Predicate;
@@ -52,6 +56,8 @@ public final class ContentContainerUpgrades {
         if (early != null) { return early; }
         ServerLevel server = (ServerLevel) level;
         ServerPlayer serverPlayer = (ServerPlayer) player;
+        InteractionResult locked = locked(serverPlayer, path);
+        if (locked != null) { return locked; }
         if (!(level.getBlockEntity(pos) instanceof ContentContainerBlockEntity old)) { return InteractionResult.PASS; }
         if (path == null) { return refuse(serverPlayer, "no path for that container", "wrong"); }
         BlockState parsed = ContentStates.parse(path.to(), key);
@@ -74,9 +80,21 @@ public final class ContentContainerUpgrades {
         return level instanceof ServerLevel && player instanceof ServerPlayer ? null : InteractionResult.PASS;
     }
 
+    @Nullable static InteractionResult locked(ServerPlayer player, @Nullable ContainerUpgradeDef.Path path) {
+        if (path == null) { return null; }
+        if (!path.advancement().isEmpty() && !Advancements.has(player, path.advancement())) { return refuse(player, "advancement " + path.advancement() + " not earned", "advancement"); }
+        if (path.gate().isEmpty()) { return null; }
+        GateDef gate = ContentGates.find(path.gate());
+        return gate != null && ContentGates.admits(player, gate) ? null : refuse(player, "gate " + path.gate() + " is closed", "gate");
+    }
+
     public static void check(ItemDef def) {
         if (def.upgrade() == null) { return; }
         for (ContainerUpgradeDef.Path path : def.upgrade().paths()) {
+            if (path.item()) {
+                validateItem(def, path);
+                continue;
+            }
             boolean storage = path.contents() != ContainerUpgradeDef.Contents.CONTAINER;
             BlockState from = ContentStates.known(path.from(), def.key());
             BlockState to = ContentStates.known(path.to(), def.key());
@@ -84,6 +102,20 @@ public final class ContentContainerUpgrades {
             if (storage) { validate(def, path, from, to, BlockState::hasBlockEntity, "holds nothing", true); }
             else { validate(def, path, from, to, held -> held.getBlock() instanceof IContentContainer, "is not a container", false); }
         }
+    }
+
+    private static void validateItem(ItemDef def, ContainerUpgradeDef.Path path) {
+        Item from = stackOf(path.fromItem());
+        Item to = stackOf(path.toItem());
+        if (!(from instanceof ContentContainerItem fromItem)) { ContentLog.LOGGER.error("The container upgrade {} names {} as a fromItem, which is not a container item", def.key(), path.fromItem()); }
+        else if (!(to instanceof ContentContainerItem toItem)) { ContentLog.LOGGER.error("The container upgrade {} names {} as a toItem, which is not a container item", def.key(), path.toItem()); }
+        else if (path.fromItem().equals(path.toItem())) { ContentLog.LOGGER.error("The container upgrade {} changes {} into itself", def.key(), path.fromItem()); }
+        else if (toItem.holds().size() < fromItem.holds().size()) { ContentLog.LOGGER.error("The container upgrade {} changes {} into {}, which holds fewer slots", def.key(), path.fromItem(), path.toItem()); }
+    }
+
+    @Nullable private static Item stackOf(String named) {
+        Identifier id = Identifier.tryParse(named);
+        return id == null ? null : BuiltInRegistries.ITEM.getOptional(id).orElse(null);
     }
 
     private static void validate(ItemDef def, ContainerUpgradeDef.Path path, BlockState from, BlockState to, Predicate<BlockState> holds, String lacking, boolean storage) {
@@ -101,7 +133,7 @@ public final class ContentContainerUpgrades {
 
     @Nullable private static ContainerUpgradeDef.Path pathFor(ContainerUpgradeDef upgrade, BlockState state, Identifier key) {
         for (ContainerUpgradeDef.Path path : upgrade.paths()) {
-            if (ContentStates.fits(path.from(), state, key)) { return path; }
+            if (!path.item() && ContentStates.fits(path.from(), state, key)) { return path; }
         }
         return null;
     }

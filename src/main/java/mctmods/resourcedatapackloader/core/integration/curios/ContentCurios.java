@@ -20,7 +20,30 @@ public final class ContentCurios {
 
     private ContentCurios() {}
 
-    private record Api(Method inventoryOf, Method findCurios, Method stackOf) {}
+    private record Api(Method inventoryOf, Method findCurios, Method stackOf, Method equippedCurios, Method slots, Method stackIn, Method putIn) {}
+
+    public record Worn(Object handler, Method slots, Method stackIn, Method putIn) {
+        public int size() {
+            try { return (int) slots.invoke(handler); }
+            catch (ReflectiveOperationException | RuntimeException ex) { return failed(ex, 0); }
+        }
+
+        public ItemStack get(int slot) {
+            try { return (ItemStack) stackIn.invoke(handler, slot); }
+            catch (ReflectiveOperationException | RuntimeException ex) { return failed(ex, ItemStack.EMPTY); }
+        }
+
+        public void set(int slot, ItemStack stack) {
+            try { putIn.invoke(handler, slot, stack); }
+            catch (ReflectiveOperationException | RuntimeException ex) { failed(ex, null); }
+        }
+    }
+
+    private static <T> T failed(Exception ex, T fallback) {
+        broken = true;
+        ContentLog.LOGGER.error("Curios is installed but its API did not answer as expected, so worn items cannot be read", ex);
+        return fallback;
+    }
 
     public static boolean missing() {
         if (absent == null) { absent = ModList.get() == null || !ModList.get().isLoaded(MOD_ID); }
@@ -44,15 +67,29 @@ public final class ContentCurios {
         return found;
     }
 
+    @Nullable public static Worn equipped(LivingEntity wearer) {
+        if (missing()) { return null; }
+        Api held = bound();
+        if (held == null) { return null; }
+        try {
+            Object handler = ((Optional<?>) held.inventoryOf().invoke(null, wearer)).orElse(null);
+            return handler == null ? null : new Worn(held.equippedCurios().invoke(handler), held.slots(), held.stackIn(), held.putIn());
+        }
+        catch (ReflectiveOperationException | RuntimeException ex) { return failed(ex, null); }
+    }
+
     @Nullable private static Api bound() {
         if (api != null) { return api; }
         if (broken) { return null; }
         try {
             Class<?> hooks = Class.forName("top.theillusivec4.curios.api.CuriosApi");
             Class<?> handler = Class.forName("top.theillusivec4.curios.api.type.capability.ICuriosItemHandler");
+            Method equipped = handler.getMethod("getEquippedCurios");
+            Class<?> items = equipped.getReturnType();
             api = new Api(hooks.getMethod("getCuriosInventory", LivingEntity.class),
                     handler.getMethod("findCurios", Predicate.class),
-                    Class.forName("top.theillusivec4.curios.api.SlotResult").getMethod("stack"));
+                    Class.forName("top.theillusivec4.curios.api.SlotResult").getMethod("stack"),
+                    equipped, items.getMethod("getSlots"), items.getMethod("getStackInSlot", int.class), items.getMethod("setStackInSlot", int.class, ItemStack.class));
             return api;
         }
         catch (ReflectiveOperationException ex) {

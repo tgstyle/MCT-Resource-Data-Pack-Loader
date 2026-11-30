@@ -21,8 +21,9 @@ public final class CompressedTexture {
         int[][] base = CompressedBase.image(set);
         int side = base == null ? GREY_SIDE : base[0][0];
         int[] pixels = base == null ? null : base[1];
-        float factor = 1.0F - DARKEST * layer / set.layers;
-        int frame = Math.max(1, Math.round(layer * side * FRAME_SHARE / set.layers));
+        int top = Math.max(1, set.layers);
+        float factor = 1.0F - DARKEST * layer / top;
+        int frame = Math.max(1, Math.round(layer * side * FRAME_SHARE / top));
         BufferedImage image = new BufferedImage(side, side, BufferedImage.TYPE_INT_ARGB);
         for (int y = 0; y < side; y++) {
             for (int x = 0; x < side; x++) {

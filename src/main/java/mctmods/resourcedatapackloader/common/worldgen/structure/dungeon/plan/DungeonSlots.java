@@ -149,7 +149,7 @@ public final class DungeonSlots {
         Random random = SeedStreams.random(levelSeed, "template", -1);
         String id = PickDef.pick(boss.templates(), random, null);
         if (id == null) {
-            int[] span = boss.size() != null ? boss.size() : new int[] {def.roomSize()[1], def.roomSize()[1]};
+            int[] span = boss.size() != null ? boss.size() : new int[] {size.roomMax(def.roomSize()[1]), size.roomMax(def.roomSize()[1])};
             Spec spec = new Spec(hall, null, 0, true);
             spec.sx = span[0];
             spec.sz = span[1];
@@ -184,7 +184,7 @@ public final class DungeonSlots {
 
     private void chooseGrid() {
         int low = def.roomSize()[0] + 2 * m;
-        int high = Math.max(low, def.roomSize()[1] + 2 * m);
+        int high = Math.max(low, size.roomMax(def.roomSize()[1]) + 2 * m);
         for (int side = high; side >= low; side--) {
             gridFor(side);
             if (cols * rows >= (int) Math.ceil(rooms * SLOT_SURPLUS) + blockSlots(side)) { return; }
@@ -456,7 +456,7 @@ public final class DungeonSlots {
         RoomKindDef kind = spec != null ? spec.kind : rollKind(SeedStreams.random(levelSeed, "kind", index));
         boolean boss = spec != null && spec.boss;
         int side = q - 2 * m;
-        int high = Math.max(1, Math.min(def.roomSize()[1], side));
+        int high = Math.max(1, Math.min(size.roomMax(def.roomSize()[1]), side));
         int lowX = start ? Math.max(MIN_START_SIDE, def.roomSize()[0]) : def.roomSize()[0];
         int lowZ = lowX;
         if (kind.minSize() != null) {

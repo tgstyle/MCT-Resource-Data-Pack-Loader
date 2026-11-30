@@ -15,6 +15,7 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.tags.TagKey;
+import net.minecraft.world.attribute.BedRule;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
@@ -28,6 +29,7 @@ import net.minecraft.world.entity.monster.Slime;
 import net.minecraft.world.entity.monster.zombie.ZombieVillager;
 import net.minecraft.world.entity.npc.villager.Villager;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.StructureManager;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
@@ -78,6 +80,10 @@ public final class Compat {
         NeoForge.EVENT_BUS.addListener((PlayerInteractEvent.EntityInteractSpecific event) -> { if (refused.test(event.getEntity(), event.getTarget())) { event.setCanceled(true); } });
     }
 
+    public static void refuseSpecificInteractUsing(BiPredicate<Player, ItemStack> refused) {
+        NeoForge.EVENT_BUS.addListener((PlayerInteractEvent.EntityInteractSpecific event) -> { if (refused.test(event.getEntity(), event.getItemStack())) { event.setCanceled(true); } });
+    }
+
     public static boolean isSlime(Mob mob) { return mob instanceof Slime; }
 
     public static MoveControl moveControl(Mob mob) { return new MoveControl(mob); }
@@ -98,6 +104,8 @@ public final class Compat {
     public static TagKey<Block> saplings() { return BlockTags.SAPLINGS; }
 
     @SuppressWarnings("deprecation") public static LakeFeature.Configuration lake(Block fluid, Block barrier) { return new LakeFeature.Configuration(BlockStateProvider.simple(fluid), BlockStateProvider.simple(barrier)); }
+
+    public static boolean explodes(BedRule rule) { return rule.explodes(); }
 
     public static void markPostProcessing(ChunkAccess chunk, BlockPos pos) { chunk.markPosForPostprocessing(pos); }
 

@@ -12,6 +12,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import javax.annotation.Nullable;
+import net.minecraft.core.BlockPos;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.Entity;
@@ -27,14 +28,23 @@ public final class ScriptEvents {
     static final String ENTITY = "entity";
     static final String PLAYER = "player";
     static final String POS = "pos";
+    static final String ITEM = "item";
     static final String STATE = "state";
     static final String FROM = "from";
     static final String TO = "to";
     static final String ATTACKER = "attacker";
     static final String DAMAGE_TYPE = "damageType";
     static final String DROPS = "drops";
+    static final String RAID = "raid";
 
     private ScriptEvents() {}
+
+    static void complete(Map<String, Object> bindings, BlockPos pos, @Nullable Entity entity, ItemStack item, @Nullable Player player) {
+        bindings.putIfAbsent(POS, pos);
+        bindings.putIfAbsent(ENTITY, entity);
+        bindings.putIfAbsent(ITEM, item);
+        bindings.putIfAbsent(PLAYER, entity instanceof Player ? entity : player);
+    }
 
     public static Map<String, Object> bind(ServerLevel level, @Nullable Player player) {
         Map<String, Object> bindings = new HashMap<>();
@@ -63,15 +73,16 @@ public final class ScriptEvents {
         return true;
     }
 
-    public static boolean fire(String kind, ServerLevel level, @Nullable BlockState state, @Nullable Entity entity, ItemStack item, Map<String, Object> bindings) {
+    public static boolean fire(String kind, ServerLevel level, BlockPos pos, @Nullable BlockState state, @Nullable Entity entity, ItemStack item, Map<String, Object> bindings) {
         List<ScriptEventDef> entries = EVENTS.get(kind);
         if (entries == null) { return false; }
         boolean cancelled = false;
         boolean disable = ScriptEventDef.disablesOnError(kind);
+        boolean cancels = ScriptEventDef.cancellable(kind);
         for (ScriptEventDef entry : entries) {
             if (!entry.due(level.getGameTime())) { continue; }
-            if (!entry.filter.matches(level, state, entity, item)) { continue; }
-            if (ScriptEngine.CANCEL.equals(ScriptEngine.run(entry.script, bindings, disable))) { cancelled = true; }
+            if (!entry.filter.matches(level, pos, state, entity, item) || !entry.filter.matchesRaid(bindings.get(RAID)) || !entry.filter.named(bindings)) { continue; }
+            if (ScriptEngine.CANCEL.equals(ScriptEngine.run(entry.script, bindings, disable)) && cancels) { cancelled = true; }
         }
         return cancelled;
     }

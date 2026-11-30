@@ -1,7 +1,9 @@
 package mctmods.resourcedatapackloader.common.soulbound;
 
+import mctmods.resourcedatapackloader.common.pack.loading.ContentRegistry;
 import mctmods.resourcedatapackloader.common.pack.loading.PackManager;
 import mctmods.resourcedatapackloader.common.stacks.ContentStacks;
+import mctmods.resourcedatapackloader.common.util.entity.Standing;
 import mctmods.resourcedatapackloader.common.util.worldgen.PackGeneration;
 import mctmods.resourcedatapackloader.core.config.Config;
 import mctmods.resourcedatapackloader.core.util.ContentLog;
@@ -14,9 +16,11 @@ import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
 import java.util.function.Predicate;
+import javax.annotation.Nullable;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.resources.Identifier;
 import net.minecraft.util.RandomSource;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.enchantment.EnchantmentEffectComponents;
 import net.minecraft.world.item.enchantment.EnchantmentHelper;
@@ -32,9 +36,11 @@ public final class ContentSoulbound {
     private static final String ROLL_ON_KEEP_INVENTORY = "rollOnKeepInventory";
     private static final String LOSE_FIRST = "loseFirst";
     private static final String KEEP_VANISHING = "keepVanishing";
+    private static final String ADVANCEMENT = "advancement";
+    private static final String BAUBLES = "baubles";
     private static final String TOOLTIP = "tooltip";
     private static final String DEFAULT_TOOLTIP = "rdpl.tooltip.soulbound";
-    private static final List<String> KEYS = List.of(ENCHANTMENT, ITEMS, NBT, LOSE_CHANCE, GRAVES, ROLL_ON_KEEP_INVENTORY, LOSE_FIRST, KEEP_VANISHING, TOOLTIP);
+    private static final List<String> KEYS = List.of("requires", ENCHANTMENT, ITEMS, NBT, LOSE_CHANCE, GRAVES, ROLL_ON_KEEP_INVENTORY, LOSE_FIRST, KEEP_VANISHING, TOOLTIP, ADVANCEMENT, BAUBLES, "team", "notTeam", "anyTeam", "tag", "objective", "scoreAtLeast", "scoreOf", "dietAtLeast");
     private static final List<SoulboundMark> MARKS = new ArrayList<>();
     private static final PackGeneration GENERATION = new PackGeneration();
 
@@ -50,6 +56,7 @@ public final class ContentSoulbound {
 
     private static void read(Identifier key, JsonObject json) {
         Json.unknownKeys(json, "the top level", KEYS);
+        if (!ContentRegistry.available(json, key)) { return; }
         SoulboundMark.Kind kind = null;
         String name = "";
         List<ItemStack> items = new ArrayList<>();
@@ -83,17 +90,22 @@ public final class ContentSoulbound {
         if (kind == SoulboundMark.Kind.ITEMS && json.has(LOSE_CHANCE)) { ContentLog.LOGGER.error("Soulbound file {} sets {} on an items mark, which cannot be lost, so the key is ignored", key, LOSE_CHANCE); }
         float chance = kind == SoulboundMark.Kind.ITEMS ? 0.0F : Json.ranged(json, LOSE_CHANCE, 0.0F, 0.0F, 1.0F, key);
         boolean grave = Json.choice(json, GRAVES, PLAYER, key, Arrays.asList(PLAYER, GRAVE)).equals(GRAVE);
-        MARKS.add(new SoulboundMark(kind, key, name, items, chance, Json.getBoolean(json, ROLL_ON_KEEP_INVENTORY, false), grave, Json.getBoolean(json, LOSE_FIRST, false), Json.getBoolean(json, KEEP_VANISHING, false), Json.getString(json, TOOLTIP, DEFAULT_TOOLTIP)));
+        Standing standing = Standing.parse(json);
+        if (standing.halfScore()) {
+            ContentLog.LOGGER.error("Soulbound file {} sets only one of objective and scoreAtLeast, so it leaves the score condition out", key);
+            standing = standing.withoutScore();
+        }
+        MARKS.add(new SoulboundMark(kind, key, name, items, chance, Json.getBoolean(json, ROLL_ON_KEEP_INVENTORY, false), grave, Json.getBoolean(json, LOSE_FIRST, false), Json.getBoolean(json, KEEP_VANISHING, false), Json.getString(json, TOOLTIP, DEFAULT_TOOLTIP), Json.getString(json, ADVANCEMENT, "").trim(), standing, Json.getBoolean(json, BAUBLES, false)));
     }
 
-    static List<SoulboundMark> matching(HolderLookup.Provider access, ItemStack stack) {
+    static List<SoulboundMark> matching(HolderLookup.Provider access, ItemStack stack, @Nullable Player player) {
         if (Config.data.soulboundOff() || stack.isEmpty()) { return Collections.emptyList(); }
         if (GENERATION.stale()) { reload(); }
         if (MARKS.isEmpty()) { return Collections.emptyList(); }
         boolean vanishing = vanishing(stack);
         List<SoulboundMark> found = new ArrayList<>();
         for (SoulboundMark mark : MARKS) {
-            if ((!vanishing || mark.keepVanishing) && mark.matches(access, stack)) { found.add(mark); }
+            if ((!vanishing || mark.keepVanishing) && mark.allows(player) && mark.matches(access, stack)) { found.add(mark); }
         }
         return found;
     }
@@ -106,11 +118,11 @@ public final class ContentSoulbound {
         }
     }
 
-    public static boolean marked(HolderLookup.Provider access, ItemStack stack) { return !matching(access, stack).isEmpty(); }
+    public static boolean marked(HolderLookup.Provider access, ItemStack stack, Player player) { return !matching(access, stack, player).isEmpty(); }
 
-    public static List<String> tooltips(HolderLookup.Provider access, ItemStack stack) {
+    public static List<String> tooltips(HolderLookup.Provider access, ItemStack stack, @Nullable Player player) {
         List<String> lines = new ArrayList<>();
-        for (SoulboundMark mark : matching(access, stack)) {
+        for (SoulboundMark mark : matching(access, stack, player)) {
             if (!mark.tooltip.isEmpty() && !lines.contains(mark.tooltip)) { lines.add(mark.tooltip); }
         }
         return lines;

@@ -1,6 +1,10 @@
 package mctmods.resourcedatapackloader.common.fireworks;
 
 import mctmods.resourcedatapackloader.common.pack.definitions.items.FireworkDef;
+import mctmods.resourcedatapackloader.common.scripts.ScriptEventHandlers;
+import mctmods.resourcedatapackloader.common.util.entity.Functions;
+
+import net.minecraft.core.BlockPos;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.Identifier;
@@ -26,12 +30,16 @@ public final class FireworkDetonations {
         for (FireworkRocketEntity rocket : level.getEntitiesOfClass(FireworkRocketEntity.class, new AABB(at, at).inflate(REACH))) {
             CustomData data = rocket.getItem().get(DataComponents.CUSTOM_DATA);
             if (data == null) { continue; }
-            Identifier id = Identifier.tryParse(data.copyTag().getStringOr(FireworkRockets.TAG_SOURCE, ""));
+            String source = data.copyTag().getStringOr(FireworkRockets.TAG_SOURCE, "");
+            Identifier id = Identifier.tryParse(source);
             if (id == null) { continue; }
-            Item source = BuiltInRegistries.ITEM.getOptional(id).orElse(null);
-            FireworkDef def = source == null ? null : ContentFireworks.def(source);
+            Item item = BuiltInRegistries.ITEM.getOptional(id).orElse(null);
+            FireworkDef def = item == null ? null : ContentFireworks.def(item);
             if (def == null) { continue; }
             FireworkBursts.fire(server, at.x, at.y, at.z, def.bursts());
+            BlockPos pos = BlockPos.containing(at);
+            if (!def.detonate().isEmpty()) { Functions.runAt(server, pos, def.detonate(), "The firework " + source); }
+            ScriptEventHandlers.fireworkBurst(server, pos, source);
         }
     }
 }

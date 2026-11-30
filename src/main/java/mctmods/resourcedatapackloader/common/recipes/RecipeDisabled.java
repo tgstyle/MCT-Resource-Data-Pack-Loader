@@ -1,5 +1,6 @@
 package mctmods.resourcedatapackloader.common.recipes;
 
+import mctmods.resourcedatapackloader.common.potions.BrewingRecipes;
 import mctmods.resourcedatapackloader.common.util.ContentDisabled;
 
 import java.util.List;
@@ -16,6 +17,11 @@ import net.neoforged.neoforge.common.crafting.ICustomIngredient;
 
 public final class RecipeDisabled {
     private RecipeDisabled() {}
+
+    public static void dropBrewing() {
+        if (ContentDisabled.none()) { return; }
+        BrewingRecipes.dropDisabled();
+    }
 
     public static boolean uses(Recipe<?> recipe, ItemStack result) {
         if (ContentDisabled.none()) { return false; }

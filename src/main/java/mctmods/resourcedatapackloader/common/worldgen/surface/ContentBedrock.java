@@ -1,6 +1,6 @@
 package mctmods.resourcedatapackloader.common.worldgen.surface;
 
-import mctmods.resourcedatapackloader.common.generated.ContentFormats;
+import mctmods.resourcedatapackloader.common.cards.CardPlace;
 import mctmods.resourcedatapackloader.common.pack.loading.ContentControl;
 import mctmods.resourcedatapackloader.common.util.dimension.DimensionValues;
 import mctmods.resourcedatapackloader.common.util.world.BlockFlags;
@@ -136,7 +136,7 @@ public final class ContentBedrock {
                 continue;
             }
             String name = sides[1];
-            if (ContentWorldShape.block(name, "flatBedrockFillers") != null) { fillers.put(ContentFormats.dimensionId(sides[0]), name); }
+            if (ContentWorldShape.block(name, "flatBedrockFillers") != null) { fillers.put(CardPlace.dimensionId(sides[0]), name); }
         }
         return fillers;
     }

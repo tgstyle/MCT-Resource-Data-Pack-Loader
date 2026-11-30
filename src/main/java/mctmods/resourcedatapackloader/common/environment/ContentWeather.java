@@ -2,6 +2,7 @@ package mctmods.resourcedatapackloader.common.environment;
 
 import mctmods.resourcedatapackloader.common.blocks.shield.ShieldIndexes;
 import mctmods.resourcedatapackloader.common.dimension.ContentDimensions;
+import mctmods.resourcedatapackloader.common.dimension.ContentEnvironments;
 import mctmods.resourcedatapackloader.common.pack.definitions.worlds.DimensionDef;
 import mctmods.resourcedatapackloader.common.pack.definitions.worlds.DimensionTraitsDef;
 import mctmods.resourcedatapackloader.common.pack.loading.ContentControl;
@@ -39,6 +40,12 @@ public final class ContentWeather {
     public static Biome.Precipitation fallsAs(Level level, Biome biome, Biome.Precipitation found) {
         if (found != Biome.Precipitation.SNOW || traits(level).snow()) { return found; }
         return biome.getBaseTemperature() >= 0.15F ? Biome.Precipitation.RAIN : found;
+    }
+
+    @SuppressWarnings("deprecation") public static Biome.Precipitation chilled(Level level, BlockPos pos, Biome biome, Biome.Precipitation found) {
+        if (found != Biome.Precipitation.RAIN) { return found; }
+        float chill = ContentEnvironments.snow(level, pos).chill();
+        return chill > 0.0F && biome.getTemperature(pos, level.getSeaLevel()) - chill < 0.15F ? Biome.Precipitation.SNOW : found;
     }
 
     @Nullable public static Level level(@Nullable LevelReader world) { return world instanceof Level own ? own : world instanceof WorldGenLevel region ? region.getLevel() : null; }

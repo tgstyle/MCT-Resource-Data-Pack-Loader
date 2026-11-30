@@ -1,6 +1,7 @@
 package mctmods.resourcedatapackloader.common.sleeping;
 
 import mctmods.resourcedatapackloader.common.util.PlayerLogout;
+import mctmods.resourcedatapackloader.core.util.Compat;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -31,6 +32,10 @@ public final class ContentSleepingBags {
         ServerLevel level = player.level();
         BlockPos target = clicked.above();
         if (face != Direction.UP || !level.getBlockState(target).canBeReplaced() || !level.getBlockState(clicked).isFaceSturdy(level, clicked, Direction.UP)) { return InteractionResult.PASS; }
+        if (Compat.explodes(level.environmentAttributes().getValue(EnvironmentAttributes.BED_RULE, target))) {
+            player.sendOverlayMessage(Component.translatable("tile.bed.explode"));
+            return InteractionResult.FAIL;
+        }
         Player.BedSleepingProblem problem = problem(player, level, target);
         if (problem != null) {
             Component message = problem.message();

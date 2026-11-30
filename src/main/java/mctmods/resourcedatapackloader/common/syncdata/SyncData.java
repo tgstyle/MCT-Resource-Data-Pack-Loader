@@ -1,5 +1,7 @@
 package mctmods.resourcedatapackloader.common.syncdata;
 
+import mctmods.resourcedatapackloader.common.util.entity.Scores;
+import mctmods.resourcedatapackloader.common.util.entity.Standing;
 import mctmods.resourcedatapackloader.common.util.world.SavedTypes;
 import mctmods.resourcedatapackloader.core.util.ContentLog;
 
@@ -27,15 +29,17 @@ public final class SyncData extends SavedData {
     static final String WORLD_KEY = "w:";
     static final String PLAYER_KEY = "p:";
     static final Map<UUID, Set<String>> QUEUE = new HashMap<>();
-    private static final String NAME = "rdpl_synced_data";
+    public static final String NAME = "rdpl_synced_data";
     private static final String WORLD = "world";
     private static final String PLAYERS = "players";
+    private static final String TEAMS = "teams";
     private static final String THE_WORLD = "the world";
     private static final Pattern VALID = Pattern.compile("[a-z0-9_.:/-]{1,64}");
     private static final SavedDataType<SyncData> TYPE = SavedTypes.of(NAME, SyncData::new, SyncData::read, SyncData::write);
     @Nullable private static SyncData loaded;
     private final Map<String, SyncValue> world = new LinkedHashMap<>();
     private final Map<UUID, Map<String, SyncValue>> players = new HashMap<>();
+    private final Map<String, Map<String, SyncValue>> teams = new HashMap<>();
 
     public static boolean valid(String name) { return VALID.matcher(name).matches(); }
 
@@ -57,9 +61,17 @@ public final class SyncData extends SavedData {
         return server == null ? null : server.overworld().getDataStorage();
     }
 
-    public static boolean set(Level world, @Nullable Player player, String name, Object value, String asking) {
+    public static boolean set(Level world, @Nullable Player player, String name, Object value, String asking) { return set(world, player, null, name, value, asking); }
+
+    public static boolean setTeam(Level world, String team, String name, Object value, String asking) { return set(world, null, team, name, value, asking); }
+
+    private static boolean set(Level world, @Nullable Player player, @Nullable String team, String name, Object value, String asking) {
         if (!valid(name)) {
             ContentLog.LOGGER.error("{} sets the synced value {}, which is not a valid name, so nothing is set", asking, name);
+            return false;
+        }
+        if (team != null && Scores.team(world.getScoreboard(), team) == null) {
+            ContentLog.LOGGER.error("{} sets the synced value {} for the team {}, which does not exist, so nothing is set", asking, name, team);
             return false;
         }
         SyncValue given = SyncValue.of(value);
@@ -78,15 +90,19 @@ public final class SyncData extends SavedData {
             return false;
         }
         SyncData data = get(world);
-        return data != null && data.store(world.getServer(), player, name, given, asking);
+        return data != null && data.store(world.getServer(), player, team, name, given, asking);
     }
 
-    public static boolean remove(Level world, @Nullable Player player, String name) {
+    public static boolean remove(Level world, @Nullable Player player, String name) { return remove(world, player, null, name); }
+
+    public static boolean removeTeam(Level world, String team, String name) { return remove(world, null, team, name); }
+
+    private static boolean remove(Level world, @Nullable Player player, @Nullable String team, String name) {
         SyncData data = peek(world);
-        Map<String, SyncValue> scope = data == null ? null : player == null ? data.world : data.players.get(player.getUUID());
+        Map<String, SyncValue> scope = data == null ? null : data.held(player, team);
         if (scope == null || scope.remove(name) == null) { return false; }
         data.setDirty();
-        queue(world.getServer(), player == null ? null : player.getUUID(), name);
+        queue(world.getServer(), player == null ? null : player.getUUID(), team, name);
         return true;
     }
 
@@ -95,10 +111,18 @@ public final class SyncData extends SavedData {
         if (data != null) {
             SyncValue own = data.playerValue(player.getUUID(), name);
             if (own != null) { return own; }
+            SyncValue team = data.teamValue(Standing.teamOf(player), name);
+            if (team != null) { return team; }
             SyncValue shared = data.world.get(name);
             if (shared != null) { return shared; }
         }
         return SyncDataRules.defaultOf(name);
+    }
+
+    @Nullable public static SyncValue readWorld(Level world, String name) {
+        SyncData data = peek(world);
+        SyncValue shared = data == null ? null : data.world.get(name);
+        return shared != null ? shared : SyncDataRules.defaultOf(name);
     }
 
     public static void revalidate(Level world) {
@@ -106,6 +130,7 @@ public final class SyncData extends SavedData {
         if (data == null) { return; }
         data.trim(data.world, THE_WORLD);
         for (Map.Entry<UUID, Map<String, SyncValue>> held : data.players.entrySet()) { data.trim(held.getValue(), held.getKey().toString()); }
+        for (Map.Entry<String, Map<String, SyncValue>> held : data.teams.entrySet()) { data.trim(held.getValue(), "team " + held.getKey()); }
     }
 
     public static void logout(UUID id) {
@@ -126,6 +151,34 @@ public final class SyncData extends SavedData {
 
     public Map<String, SyncValue> playerValues(UUID id) { return players.containsKey(id) ? Collections.unmodifiableMap(players.get(id)) : Collections.emptyMap(); }
 
+    public Map<String, SyncValue> teamValues(String team) { return teams.containsKey(team) ? Collections.unmodifiableMap(teams.get(team)) : Collections.emptyMap(); }
+
+    Map<String, SyncValue> visibleTo(Player player) {
+        Map<String, SyncValue> seen = new LinkedHashMap<>(teamValues(Standing.teamOf(player)));
+        seen.putAll(playerValues(player.getUUID()));
+        return seen;
+    }
+
+    @Nullable SyncValue ownFor(Player player, String name) {
+        SyncValue own = playerValue(player.getUUID(), name);
+        return own != null ? own : teamValue(Standing.teamOf(player), name);
+    }
+
+    @Nullable SyncValue teamValue(String team, String name) {
+        Map<String, SyncValue> held = team.isEmpty() ? null : teams.get(team);
+        return held == null ? null : held.get(name);
+    }
+
+    @Nullable private Map<String, SyncValue> held(@Nullable Player player, @Nullable String team) {
+        if (team != null) { return teams.get(team); }
+        return player == null ? world : players.get(player.getUUID());
+    }
+
+    private Map<String, SyncValue> made(@Nullable Player player, @Nullable String team) {
+        if (team != null) { return teams.computeIfAbsent(team, _ -> new LinkedHashMap<>()); }
+        return player == null ? world : players.computeIfAbsent(player.getUUID(), _ -> new LinkedHashMap<>());
+    }
+
     @Nullable SyncValue worldValue(String name) { return world.get(name); }
 
     @Nullable SyncValue playerValue(UUID id, String name) {
@@ -133,28 +186,32 @@ public final class SyncData extends SavedData {
         return own == null ? null : own.get(name);
     }
 
-    private boolean store(@Nullable MinecraftServer server, @Nullable Player player, String name, SyncValue value, String asking) {
-        Map<String, SyncValue> scope = player == null ? world : players.computeIfAbsent(player.getUUID(), _ -> new LinkedHashMap<>());
+    private boolean store(@Nullable MinecraftServer server, @Nullable Player player, @Nullable String team, String name, SyncValue value, String asking) {
+        String label = team != null ? "team " + team : player == null ? THE_WORLD : player.getName().getString();
+        Map<String, SyncValue> scope = made(player, team);
         SyncValue old = scope.get(name);
         if (old != null && old.matches(value.raw())) { return true; }
         if (old == null && scope.size() >= MAX_VALUES) {
-            ContentLog.LOGGER.error("{} sets the synced value {} for {}, which already holds {}, so nothing is set", asking, name, player == null ? THE_WORLD : player.getName().getString(), MAX_VALUES);
+            ContentLog.LOGGER.error("{} sets the synced value {} for {}, which already holds {}, so nothing is set", asking, name, label, MAX_VALUES);
             return false;
         }
         scope.put(name, value);
         setDirty();
-        queue(server, player == null ? null : player.getUUID(), name);
-        ContentLog.LOGGER.debug("Synced value {} set to {} for {}", name, value.display, player == null ? THE_WORLD : player.getName().getString());
+        queue(server, player == null ? null : player.getUUID(), team, name);
+        ContentLog.LOGGER.debug("Synced value {} set to {} for {}", name, value.display, label);
         return true;
     }
 
-    private static void queue(@Nullable MinecraftServer server, @Nullable UUID id, String name) {
+    private static void queue(@Nullable MinecraftServer server, @Nullable UUID id, @Nullable String team, String name) {
         if (id != null) {
             QUEUE.computeIfAbsent(id, _ -> new HashSet<>()).add(PLAYER_KEY + name);
             return;
         }
         if (server == null) { return; }
-        for (ServerPlayer online : server.getPlayerList().getPlayers()) { QUEUE.computeIfAbsent(online.getUUID(), _ -> new HashSet<>()).add(WORLD_KEY + name); }
+        for (ServerPlayer online : server.getPlayerList().getPlayers()) {
+            if (team == null) { QUEUE.computeIfAbsent(online.getUUID(), _ -> new HashSet<>()).add(WORLD_KEY + name); }
+            else if (team.equals(Standing.teamOf(online))) { QUEUE.computeIfAbsent(online.getUUID(), _ -> new HashSet<>()).add(PLAYER_KEY + name); }
+        }
     }
 
     private void trim(Map<String, SyncValue> scope, String label) {
@@ -176,6 +233,8 @@ public final class SyncData extends SavedData {
             try { load(own.getCompoundOrEmpty(key), held.players.computeIfAbsent(UUID.fromString(key), _ -> new LinkedHashMap<>())); }
             catch (IllegalArgumentException ex) { ContentLog.LOGGER.error("The synced data store holds the player key {}, which is not an id, skipping it", key); }
         }
+        CompoundTag kept = tag.getCompoundOrEmpty(TEAMS);
+        for (String key : kept.keySet()) { load(kept.getCompoundOrEmpty(key), held.teams.computeIfAbsent(key, _ -> new LinkedHashMap<>())); }
         return held;
     }
 
@@ -195,6 +254,12 @@ public final class SyncData extends SavedData {
             if (!values.isEmpty()) { held.put(own.getKey().toString(), values); }
         }
         tag.put(PLAYERS, held);
+        CompoundTag kept = new CompoundTag();
+        for (Map.Entry<String, Map<String, SyncValue>> own : teams.entrySet()) {
+            CompoundTag values = save(own.getValue());
+            if (!values.isEmpty()) { kept.put(own.getKey(), values); }
+        }
+        if (!kept.isEmpty()) { tag.put(TEAMS, kept); }
         return tag;
     }
 

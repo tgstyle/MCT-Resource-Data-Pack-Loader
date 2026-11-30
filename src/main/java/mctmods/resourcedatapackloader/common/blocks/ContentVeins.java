@@ -7,6 +7,7 @@ import mctmods.resourcedatapackloader.common.pack.loading.PackManager;
 import mctmods.resourcedatapackloader.common.pack.loading.parsers.ContentParser;
 import mctmods.resourcedatapackloader.common.stacks.ContentStacks;
 import mctmods.resourcedatapackloader.common.util.entity.Advancements;
+import mctmods.resourcedatapackloader.common.util.entity.Standing;
 import mctmods.resourcedatapackloader.common.util.worldgen.PackGeneration;
 import mctmods.resourcedatapackloader.core.util.ContentLog;
 import mctmods.resourcedatapackloader.core.util.json.Json;
@@ -27,13 +28,14 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
+import net.neoforged.neoforge.common.util.FakePlayer;
 import net.neoforged.neoforge.event.level.block.BreakBlockEvent;
 
 public final class ContentVeins {
     private static final String BLOCKS = "blocks";
     private static final String TOOLS = "tools";
     private static final float EXHAUSTION_PER_POINT = 4.0F;
-    private static final List<String> VEIN_KEYS = List.of("requires", BLOCKS, TOOLS, "limit", "hunger", "advancement");
+    private static final List<String> VEIN_KEYS = List.of("requires", BLOCKS, TOOLS, "limit", "hunger", "advancement", "team", "notTeam", "anyTeam", "tag", "objective", "scoreAtLeast", "scoreOf", "dietAtLeast", "dietCount");
     private static final List<Rule> RULES = new ArrayList<>();
     private static final PackGeneration GENERATION = new PackGeneration();
     private static boolean veining;
@@ -42,7 +44,7 @@ public final class ContentVeins {
 
     private ContentVeins() {}
 
-    private record Rule(BlockGroup group, List<ItemStack> tools, int limit, float hunger, String advancement) {
+    private record Rule(BlockGroup group, List<ItemStack> tools, int limit, float hunger, String advancement, Standing standing) {
         boolean holds(ItemStack held) {
             for (ItemStack tool : tools) {
                 if (ContentStacks.matches(held, tool)) { return true; }
@@ -72,19 +74,25 @@ public final class ContentVeins {
             ContentLog.LOGGER.error("Vein mining {} names no registered blocks or no registered tools, ignoring it", key);
             return;
         }
-        RULES.add(new Rule(group, tools, Mth.clamp(Json.getInt(json, "limit", 16), 1, 256), Math.max(0.0F, Json.getFloat(json, "hunger", 0.1F)), Json.getString(json, "advancement", "").trim()));
+        Standing standing = Standing.parse(json);
+        if (standing.halfScore()) {
+            ContentLog.LOGGER.error("Vein mining {} sets only one of objective and scoreAtLeast, so it leaves the score condition out", key);
+            standing = standing.withoutScore();
+        }
+        RULES.add(new Rule(group, tools, Mth.clamp(Json.getInt(json, "limit", 16), 1, 256), Math.max(0.0F, Json.getFloat(json, "hunger", 0.1F)), Json.getString(json, "advancement", "").trim(), standing));
     }
 
     @Nullable private static Rule ruleFor(ServerPlayer player, BlockState state, ItemStack held) {
         for (Rule rule : RULES) {
             if (!rule.advancement().isEmpty() && !Advancements.has(player, rule.advancement())) { continue; }
+            if (!rule.standing().met(player)) { continue; }
             if (rule.group().contains(state) && rule.holds(held)) { return rule; }
         }
         return null;
     }
 
     public static void onBreak(BreakBlockEvent event) {
-        if (veining || ContentColumns.clearing() || ContentCarry.probing() || !(event.getLevel() instanceof ServerLevel level) || !(event.getPlayer() instanceof ServerPlayer player)) { return; }
+        if (veining || ContentColumns.clearing() || ContentCarry.probing() || !(event.getLevel() instanceof ServerLevel level) || !(event.getPlayer() instanceof ServerPlayer player) || player instanceof FakePlayer) { return; }
         if (player.isCreative() || player.isSpectator()) { return; }
         if (idle()) { return; }
         BlockState state = event.getState();

@@ -1,5 +1,6 @@
 package mctmods.resourcedatapackloader.common.loot;
 
+import mctmods.resourcedatapackloader.common.pack.loading.ContentRegistry;
 import mctmods.resourcedatapackloader.common.pack.loading.PackManager;
 import mctmods.resourcedatapackloader.common.pack.loading.parsers.ContentParser;
 import mctmods.resourcedatapackloader.common.util.worldgen.PackGeneration;
@@ -37,7 +38,7 @@ public final class LootRemovals {
     private static final String CHILDREN = "children";
     private static final String MAIN = "main";
     private static final String POOL_PREFIX = "pool";
-    private static final List<String> REMOVAL_KEYS = List.of(TARGET, CLEAR, ENTRIES, ITEMS);
+    private static final List<String> REMOVAL_KEYS = List.of("requires", TARGET, CLEAR, ENTRIES, ITEMS);
     private static final List<String> PICK_KEYS = List.of("pool", "entry");
     private static final Map<Identifier, Removal> BY_TABLE = new LinkedHashMap<>();
     private static final PackGeneration GENERATION = new PackGeneration();
@@ -61,6 +62,7 @@ public final class LootRemovals {
 
     private static void read(Identifier key, JsonObject json, int[] count) {
         Json.unknownKeys(json, "the top level", REMOVAL_KEYS);
+        if (!ContentRegistry.available(json, key)) { return; }
         String target = Json.required(json, TARGET, key, "Loot removal {} has no target table, ignoring it");
         if (target.isEmpty()) { return; }
         Identifier table = ContentParser.location(target);
