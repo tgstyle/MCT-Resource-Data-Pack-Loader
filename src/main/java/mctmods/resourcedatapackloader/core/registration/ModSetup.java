@@ -637,6 +637,7 @@ public class ModSetup {
         PackFinder.ensureScanned();
         PackManager.get().warnAboutDisabledFeatures();
         event.enqueueWork(ContentRegistry::resolveStacks);
+        event.enqueueWork(ContentEnvironments::settle);
         event.enqueueWork(ZoneRules::load);
         event.enqueueWork(ContentRegistry::resolveFluidReactions);
         event.enqueueWork(ContentPotions::registerContainers);
