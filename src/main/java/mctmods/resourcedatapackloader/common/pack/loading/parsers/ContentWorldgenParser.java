@@ -33,7 +33,7 @@ public final class ContentWorldgenParser {
     private static final List<String> SHAPE_ONLY_KEYS = List.of("rarity", "rarityIsPerChunk", "pattern", "threshold", "density", "taper", "rich", "poor");
     private static final List<String> WORLDGEN_KEYS = List.of("block", "meta", "blocks", "size", "attempts", "minHeight", "maxHeight", "replace", "adjacent", "sparse", "dimensions", "dimensionsAreBlacklist", "biomes", "biomeTypes", "biomesAreBlacklist", "requires", "retrogen", "retrogenKey", "minDistanceFromSpawn", "spread", "shape", "minTemperature", "maxTemperature", "minRainfall", "maxRainfall", "caveRegions", "indicators", "indicatorCount", "indicatorSpread", "then", "thenCount", "thenSpread", "thenDepth", "prospectAs", "snap", "snapDepth");
     private static final List<String> SPREAD_KEYS = List.of("type", "center", "range", "smoothness", "veinHeight", "veinDiameter", "verticalDensity", "horizontalDensity", "offsetMin", "offsetMax", "ceiling");
-    private static final List<String> SHAPE_KEYS = List.of("type", "plane", "radius", "height", "width", "slim", "outline", "fill", "surface", "stackHeight", "seeSky", "checkStay", "scatterX", "scatterY", "scatterZ", "log", "leaves", "hanging", "structure", "structures", "turns", "mirrors", "taper", "integrity", "rarity", "rarityIsPerChunk", "field", "threshold", "lootTable", "respawn", "locateAs", "fade", "pattern", "density", "rich", "poor", "richAt", "poorAt", "middle", "budding", "buddingChance", "crystal", "crystalChance", "crack", "vines", "at");
+    private static final List<String> SHAPE_KEYS = List.of("type", "plane", "radius", "height", "width", "slim", "outline", "fill", "surface", "stackHeight", "seeSky", "checkStay", "scatterX", "scatterY", "scatterZ", "log", "leaves", "hanging", "structure", "structures", "turns", "mirrors", "taper", "integrity", "rarity", "rarityIsPerChunk", "field", "threshold", "lootTable", "respawn", "locateAs", "fade", "pattern", "density", "rich", "poor", "richAt", "poorAt", "middle", "budding", "buddingChance", "crystal", "crystalChance", "crack", "vines", "whole", "at");
     private static final List<String> FIELD_KEYS = List.of("type", "spread", "chances", "cell", "seeds", "reach", "arms", "armReach");
     private static final List<String> THEN_KEYS = List.of("name", "weight", "spread", "depth");
 
@@ -285,6 +285,7 @@ public final class ContentWorldgenParser {
                 Mth.clamp(Json.getFloat(entry, "crystalChance", 0.35F), 0.0F, 1.0F),
                 Mth.clamp(Json.getFloat(entry, "crack", 0.0F), 0.0F, 1.0F),
                 Json.getBoolean(entry, "vines", false),
+                Json.getBoolean(entry, "whole", false),
                 ContentParserRespawn.parse(key, entry));
     }
 

@@ -276,7 +276,7 @@ public final class ContentWorldgen {
             return null;
         }
         Set<Block> surface = new LinkedHashSet<>();
-        if (ShapeDef.DECORATION.equals(def.shape().type()) || ShapeDef.TREE.equals(def.shape().type())) {
+        if (ShapeDef.DECORATION.equals(def.shape().type()) || ShapeDef.TREE.equals(def.shape().type()) || ShapeDef.SPIRE.equals(def.shape().type())) {
             List<String> unknown = new ArrayList<>();
             for (String name : def.shape().surface()) {
                 Block found = Registered.block(name);
