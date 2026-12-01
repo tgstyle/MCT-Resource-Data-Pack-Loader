@@ -9044,6 +9044,7 @@ Um decorador é um objeto com um `type`, um `block` (um id, ou uma lista de ids)
   "shelves": { "type": "wallLine", "block": ["minecraft:bookshelf"], "height": 3, "gap": 4 },
   "lamps": { "type": "torchLine", "block": ["minecraft:torch"], "gap": 6, "height": 2 },
   "carpet": { "type": "floorPatch", "block": ["minecraft:red_carpet", "minecraft:blue_carpet", "minecraft:lime_carpet"], "percent": 100, "pick": "room" },
+  "gallery": { "type": "painting", "art": ["minecraft:pool", "minecraft:sea", "minecraft:sunset"], "gap": 5 },
   "loot": { "type": "fill", "loot": "treasure", "per100": 3 }
 } }
 ```
@@ -9052,15 +9053,16 @@ Um decorador é um objeto com um `type`, um `block` (um id, ou uma lista de ids)
 | ------ | ---------------- | ------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `pick` | `cell` ou `room` | `cell` | Como uma lista `block` com várias entradas é usada. `cell`: cada bloco colocado escolhe a própria entrada, então elas se misturam. `room`: cada cômodo escolhe uma entrada e todo bloco deste decorador nesse cômodo a usa, como uma cor de tapete por cômodo |
 
-| Tipo         | Números que lê (padrão)          | O que coloca                                                                                                            |
-| ------------ | -------------------------------- | ----------------------------------------------------------------------------------------------------------------------- |
-| `wallLine`   | `height` (1), `gap` (1)          | Sequências de quatro blocos ao longo das paredes, cada uma com `height` de altura, com `gap` blocos entre as sequências |
-| `floorPatch` | `percent` (10)                   | Blocos no piso na porcentagem indicada das células do piso                                                              |
-| `scatter`    | `per100` (3), `on` (floor)       | Blocos ao acaso no piso, no teto ou nas paredes, `per100` em 100 de chance por célula                                   |
-| `pillarsRow` | `height` (3), `gap` (2)          | Uma fileira de pilares no meio do cômodo, com `height` de altura, espaçados por `gap`                                   |
-| `bannerLine` | `gap` (4), `height` (2)          | Blocos pendurados nas paredes a cada `gap` blocos, `height` acima do piso                                               |
-| `torchLine`  | `gap` (4), `height` (2)          | Tochas penduradas nas paredes do mesmo jeito que uma linha de bandeiras                                                 |
-| `fill`       | `per100` (3), `loot` obrigatório | Baús nas células das paredes, `per100` em 100 de chance por célula, cheios do conjunto de saque nomeado                 |
+| Tipo         | Números que lê (padrão)          | O que coloca                                                                                                                                                                                                                                                                                                              |
+| ------------ | -------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `wallLine`   | `height` (1), `gap` (1)          | Sequências de quatro blocos ao longo das paredes, cada uma com `height` de altura, com `gap` blocos entre as sequências                                                                                                                                                                                                   |
+| `floorPatch` | `percent` (10)                   | Blocos no piso na porcentagem indicada das células do piso                                                                                                                                                                                                                                                                |
+| `scatter`    | `per100` (3), `on` (floor)       | Blocos ao acaso no piso, no teto ou nas paredes, `per100` em 100 de chance por célula                                                                                                                                                                                                                                     |
+| `pillarsRow` | `height` (3), `gap` (2)          | Uma fileira de pilares no meio do cômodo, com `height` de altura, espaçados por `gap`                                                                                                                                                                                                                                     |
+| `bannerLine` | `gap` (4), `height` (2)          | Blocos pendurados nas paredes a cada `gap` blocos, `height` acima do piso                                                                                                                                                                                                                                                 |
+| `torchLine`  | `gap` (4), `height` (2)          | Tochas penduradas nas paredes do mesmo jeito que uma linha de bandeiras                                                                                                                                                                                                                                                   |
+| `painting`   | `gap` (4), `height` (2), `art`   | Pinturas penduradas nas paredes a cada `gap` blocos, `height` acima do piso. Não precisa de `block`. `art` é o id de uma pintura ou uma lista deles, e cada lugar usa uma que caiba na parede. Sem `art`, são usadas todas as pinturas que um jogador pode colocar. Com `pick` em `room`, cada sala usa uma única pintura |
+| `fill`       | `per100` (3), `loot` obrigatório | Baús nas células das paredes, `per100` em 100 de chance por célula, cheios do conjunto de saque nomeado                                                                                                                                                                                                                   |
 
 Um `fill` sem conjunto `loot` fica de fora, e um `scatter` com `on` que não seja `floor`, `ceiling` ou `wall` é descartado, então o scatter cai no piso.
 

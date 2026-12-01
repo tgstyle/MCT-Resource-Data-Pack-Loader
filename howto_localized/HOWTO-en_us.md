@@ -9051,6 +9051,7 @@ A decorator is an object with a `type`, a `block` (one id, or a list of ids), an
   "shelves": { "type": "wallLine", "block": ["minecraft:bookshelf"], "height": 3, "gap": 4 },
   "lamps": { "type": "torchLine", "block": ["minecraft:torch"], "gap": 6, "height": 2 },
   "carpet": { "type": "floorPatch", "block": ["minecraft:red_carpet", "minecraft:blue_carpet", "minecraft:lime_carpet"], "percent": 100, "pick": "room" },
+  "gallery": { "type": "painting", "art": ["minecraft:pool", "minecraft:sea", "minecraft:sunset"], "gap": 5 },
   "loot": { "type": "fill", "loot": "treasure", "per100": 3 }
 } }
 ```
@@ -9059,15 +9060,16 @@ A decorator is an object with a `type`, a `block` (one id, or a list of ids), an
 | ------ | ---------------- | ------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `pick` | `cell` or `room` | `cell`  | How a `block` list with several entries is used. `cell`: each placed block picks its own entry, so the entries mix. `room`: each room picks one entry and every block of this decorator in that room uses it, such as one carpet color per room |
 
-| Type         | Numbers it reads (default)    | What it places                                                                              |
-| ------------ | ----------------------------- | ------------------------------------------------------------------------------------------- |
-| `wallLine`   | `height` (1), `gap` (1)       | Runs of four blocks along the walls, each run `height` tall, with `gap` blocks between runs |
-| `floorPatch` | `percent` (10)                | Blocks on the floor at that percent of the floor cells                                      |
-| `scatter`    | `per100` (3), `on` (floor)    | Blocks at random on the floor, the ceiling or the walls, `per100` in 100 chance per cell    |
-| `pillarsRow` | `height` (3), `gap` (2)       | A row of pillars down the middle of the room, `height` tall, spaced by `gap`                |
-| `bannerLine` | `gap` (4), `height` (2)       | Blocks hung on the walls every `gap` blocks, `height` above the floor                       |
-| `torchLine`  | `gap` (4), `height` (2)       | Torches hung on the walls the same way as a banner line                                     |
-| `fill`       | `per100` (3), `loot` required | Chests on the wall cells, `per100` in 100 chance per cell, filled from the named loot set   |
+| Type         | Numbers it reads (default)     | What it places                                                                                                                                                                                                                                                                                                |
+| ------------ | ------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `wallLine`   | `height` (1), `gap` (1)        | Runs of four blocks along the walls, each run `height` tall, with `gap` blocks between runs                                                                                                                                                                                                                   |
+| `floorPatch` | `percent` (10)                 | Blocks on the floor at that percent of the floor cells                                                                                                                                                                                                                                                        |
+| `scatter`    | `per100` (3), `on` (floor)     | Blocks at random on the floor, the ceiling or the walls, `per100` in 100 chance per cell                                                                                                                                                                                                                      |
+| `pillarsRow` | `height` (3), `gap` (2)        | A row of pillars down the middle of the room, `height` tall, spaced by `gap`                                                                                                                                                                                                                                  |
+| `bannerLine` | `gap` (4), `height` (2)        | Blocks hung on the walls every `gap` blocks, `height` above the floor                                                                                                                                                                                                                                         |
+| `torchLine`  | `gap` (4), `height` (2)        | Torches hung on the walls the same way as a banner line                                                                                                                                                                                                                                                       |
+| `painting`   | `gap` (4), `height` (2), `art` | Paintings hung on the walls every `gap` blocks, `height` above the floor. It needs no `block`. `art` is one painting id or a list of them, and each spot takes one that fits the wall there. Without `art`, every painting a player can place is used. With `pick` set to `room`, each room uses one painting |
+| `fill`       | `per100` (3), `loot` required  | Chests on the wall cells, `per100` in 100 chance per cell, filled from the named loot set                                                                                                                                                                                                                     |
 
 A `fill` with no `loot` set is left out, and a `scatter` `on` that is not `floor`, `ceiling` or `wall` is dropped, so the scatter lands on the floor.
 
