@@ -1,9 +1,12 @@
 package mctmods.resourcedatapackloader.common.entities.ai;
 
+import java.util.HashMap;
+import java.util.Map;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
+import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.monster.RangedAttackMob;
@@ -14,6 +17,8 @@ import net.minecraft.world.entity.projectile.ThrowableProjectile;
 import net.minecraft.world.entity.projectile.ThrownEnderpearl;
 import net.minecraft.world.entity.projectile.ThrownPotion;
 import net.minecraft.world.item.BlockItem;
+import net.minecraft.world.item.enchantment.Enchantment;
+import net.minecraft.world.item.enchantment.EnchantmentHelper;
 import net.minecraft.world.item.BowItem;
 import net.minecraft.world.item.EnderpearlItem;
 import net.minecraft.world.item.ItemStack;
@@ -27,8 +32,10 @@ import net.minecraft.world.level.block.TntBlock;
 import net.minecraft.world.phys.Vec3;
 
 public enum UseKind {
-    POTION(4.0D, 14.0D), TNT(0.0D, 16.0D), PEARL(8.0D, 32.0D), LAVA(0.0D, 5.0D), SNOWBALL(3.0D, 16.0D), BOW(4.0D, 20.0D);
+    POTION(4.0D, 14.0D), TNT(0.0D, 16.0D), PEARL(8.0D, 32.0D), LAVA(0.0D, 5.0D), SNOWBALL(3.0D, 16.0D), BOW(4.0D, 20.0D), FIRE(0.0D, 3.0D), BOOK(0.0D, 32.0D);
 
+    private static final EquipmentSlot[] READERS = { EquipmentSlot.MAINHAND, EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET };
+    private static final int BURN_SECONDS = 8;
     private static final double PLACE = 4.5D;
     private static final int PLACED_FUSE = 40;
     private static final int THROWN_FUSE = 60;
@@ -47,6 +54,8 @@ public enum UseKind {
         if (stack.getItem() instanceof EnderpearlItem) { return PEARL; }
         if (stack.is(Items.LAVA_BUCKET)) { return LAVA; }
         if (stack.getItem() instanceof SnowballItem) { return SNOWBALL; }
+        if (stack.is(Items.FLINT_AND_STEEL)) { return FIRE; }
+        if (stack.is(Items.ENCHANTED_BOOK)) { return BOOK; }
         return stack.getItem() instanceof BowItem ? BOW : null;
     }
 
@@ -54,10 +63,32 @@ public enum UseKind {
         double apart = mob.distanceTo(aim);
         if (apart < near || apart > far || this == BOW && mob instanceof RangedAttackMob) { return false; }
         if (this == LAVA) { return MobGriefing.allowed(mob); }
+        if (this == BOOK) { return reader(mob) != null; }
+        if (this == FIRE && aim.isOnFire()) { return false; }
         return mob.getSensing().hasLineOfSight(aim) && (this != TNT || apart > PLACE || MobGriefing.allowed(mob));
     }
 
-    boolean consumes() { return this != BOW; }
+    boolean consumes() { return this != BOW && this != FIRE; }
+
+    boolean wears() { return this == FIRE; }
+
+    @Nullable private static ItemStack reader(Mob mob) {
+        for (EquipmentSlot slot : READERS) {
+            ItemStack worn = mob.getItemBySlot(slot);
+            if (!worn.isEmpty()) { return worn; }
+        }
+        return null;
+    }
+
+    private static boolean read(Mob mob, ItemStack book) {
+        ItemStack reader = reader(mob);
+        if (reader == null) { return false; }
+        Map<Enchantment, Integer> merged = new HashMap<>(EnchantmentHelper.getEnchantments(reader));
+        for (Map.Entry<Enchantment, Integer> entry : EnchantmentHelper.getEnchantments(book).entrySet()) { merged.merge(entry.getKey(), entry.getValue(), Math::max); }
+        EnchantmentHelper.setEnchantments(merged, reader);
+        mob.playSound(SoundEvents.PLAYER_LEVELUP, 0.5F, 1.0F);
+        return true;
+    }
 
     boolean use(Mob mob, LivingEntity aim, ItemStack stack, int lifetime) {
         Level level = mob.level();
@@ -84,6 +115,12 @@ public enum UseKind {
             case PEARL: return fling(new ThrownEnderpearl(level, mob), dx, dy, dz, flat, 1.5F, 1.0F);
             case SNOWBALL: return fling(new Snowball(level, mob), dx, dy, dz, flat, 1.6F, 12.0F);
             case LAVA: return lava(mob, aim, lifetime);
+            case FIRE: {
+                aim.setSecondsOnFire(BURN_SECONDS);
+                mob.playSound(SoundEvents.FLINTANDSTEEL_USE, 1.0F, level.getRandom().nextFloat() * 0.4F + 0.8F);
+                return true;
+            }
+            case BOOK: return read(mob, stack);
             default: return shoot(mob, dx, dy, dz, flat);
         }
     }

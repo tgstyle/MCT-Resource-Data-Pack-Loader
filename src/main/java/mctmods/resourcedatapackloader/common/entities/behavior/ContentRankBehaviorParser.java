@@ -16,7 +16,7 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.TagParser;
 
 final class ContentRankBehaviorParser {
-    static final List<String> KEYS = List.of("digBlocks", "digTileEntities", "digWhenBlocked", "digRepair", "uses", "tasks", "hostileChance");
+    static final List<String> KEYS = List.of("digBlocks", "digTileEntities", "digWhenBlocked", "digRepair", "uses", "tasks", "hostileChance", "hostileVillagers", "digOffhand");
     private static final List<String> USE_KEYS = List.of("item", "nbt", "weight", "count", "cooldown", "lifetime");
 
     private ContentRankBehaviorParser() {}
@@ -30,11 +30,13 @@ final class ContentRankBehaviorParser {
         Boolean blocked = ContentRankParser.flag(owner, json, "digWhenBlocked");
         Float repair = ContentRankParser.number(owner, json, "digRepair", 0.0F, 0.0F, Float.POSITIVE_INFINITY, true, "a whole number of 0 or more");
         Float hostile = ContentRankParser.number(owner, json, "hostileChance", 0.0F, 0.0F, 1.0F, false, "a number from 0 to 1");
-        if (tiles == null || blocked == null || repair == null || hostile == null) { return null; }
+        Boolean villagers = ContentRankParser.flag(owner, json, "hostileVillagers");
+        Boolean offhand = ContentRankParser.flag(owner, json, "digOffhand");
+        if (tiles == null || blocked == null || repair == null || hostile == null || villagers == null || offhand == null) { return null; }
         List<RankUseDef> uses = uses(owner, json);
         if (uses == null) { return null; }
         List<TaskDef> tasks = ContentTasks.parse(owner, json);
-        return new RankBehaviorDef(List.copyOf(blocks), tiles, blocked, repair.intValue(), List.copyOf(uses), List.copyOf(tasks), hostile);
+        return new RankBehaviorDef(List.copyOf(blocks), tiles, blocked, repair.intValue(), List.copyOf(uses), List.copyOf(tasks), hostile, villagers, offhand);
     }
 
     private static boolean hasAny(JsonObject json) {

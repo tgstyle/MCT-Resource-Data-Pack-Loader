@@ -38,6 +38,9 @@ import net.minecraftforge.registries.ForgeRegistries;
 
 public final class DungeonShapes {
     private static final int SLOT_SALT = 7;
+    private static final int POOL_SALT = 11;
+    private static final int POOL_CELL = 5;
+    private static final int POOL_REACH = 5;
     private static final int RANK_SHELL = 1;
     private static final int RANK_AIR = 2;
     private static final int RANK_LIQUID = 3;
@@ -202,8 +205,18 @@ public final class DungeonShapes {
     private static void flood(DungeonPlan plan, DungeonPlan.Bucket bucket, Room room, int x, int y, int z, Palette.Kit palette, int slot, Hit hit) {
         boolean liquidRow = y == room.y0 - 1;
         if (!liquidRow && y != room.y0 - 2) { return; }
-        if (isCave(room, room.features) || room.entrance || room.boss || pitRect(room) != null || !room.contains(x, z) || solidShape(room, x, z) || kept(plan, bucket, room, x, z)) { return; }
+        if (isCave(room, room.features) || room.entrance || room.boss || pitRect(room) != null || !room.contains(x, z) || solidShape(room, x, z) || kept(plan, bucket, room, x, z) || !pooled(room, x, z, palette.swampPercent)) { return; }
         hit.offer(liquidRow ? RANK_LIQUID : RANK_SHELL, palette.state(liquidRow ? Palette.LIQUID : Palette.FLOORS, slot));
+    }
+
+    private static boolean pooled(Room room, int x, int z, int percent) {
+        if (percent >= DungeonThemeDef.DEFAULT_SWAMP_PERCENT) { return true; }
+        int gx = Math.floorDiv(x, POOL_CELL);
+        int gz = Math.floorDiv(z, POOL_CELL);
+        if (MathUtil.percent(Hashes.mix(room.seed, POOL_SALT, gx, gz)) >= percent) { return false; }
+        int dx = Math.floorMod(x, POOL_CELL) - POOL_CELL / 2;
+        int dz = Math.floorMod(z, POOL_CELL) - POOL_CELL / 2;
+        return dx * dx + dz * dz <= POOL_REACH;
     }
 
     private static void shape(DungeonPlan plan, DungeonPlan.Bucket bucket, Room room, int x, int y, int z, Palette.Kit palette, int slot, Hit hit) {
@@ -485,10 +498,12 @@ public final class DungeonShapes {
 
         public static final class Kit {
             public final boolean swampy;
+            public final int swampPercent;
             private final Map<String, BlockState[]> states = new HashMap<>();
 
             private Kit(@Nullable DungeonThemeDef theme, long seed) {
                 this.swampy = theme != null && theme.isSwampy();
+                this.swampPercent = theme == null ? DungeonThemeDef.DEFAULT_SWAMP_PERCENT : theme.swampPercentOrDefault();
                 BlockState[] walls = resolve(theme, WALLS, seed, filled(Blocks.STONE.defaultBlockState()));
                 states.put(WALLS, walls);
                 for (String family : Arrays.asList(FLOORS, CEILINGS, PILLARS, FENCING, CAVE)) {

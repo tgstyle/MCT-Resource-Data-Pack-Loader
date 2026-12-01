@@ -102,8 +102,9 @@ public final class OrderItems {
         }
     }
 
-    public static boolean unharvestable(Mob mob, BlockState state) {
-        ItemStack tool = mob.getMainHandItem();
+    public static boolean unharvestable(Mob mob, BlockState state) { return unharvestable(mob, state, mob.getMainHandItem()); }
+
+    public static boolean unharvestable(Mob mob, BlockState state, ItemStack tool) {
         if (ContentHardness.digBarred(mob, state, tool)) { return true; }
         return state.requiresCorrectToolForDrops() && !tool.isCorrectToolForDrops(state);
     }

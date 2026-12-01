@@ -48,8 +48,9 @@ final class ContentParserWear {
             ContentLog.LOGGER.error("{} sets fallImmune but is not worn on the feet, so the key is ignored", owner);
             fallImmune = false;
         }
-        if (!fallImmune && resistance == 0.0F && strength == 0.0D) { return null; }
-        return new WearDef(fallImmune, resistance, radius, strength);
+        ResourceLocation heldSound = ContentParser.location(Json.getString(json, "heldSound", ""));
+        if (!fallImmune && resistance == 0.0F && strength == 0.0D && heldSound == null) { return null; }
+        return new WearDef(fallImmune, resistance, radius, strength, heldSound);
     }
 
     private static double ranged(JsonObject json, String member, double fallback, double low, double high, Object owner) {

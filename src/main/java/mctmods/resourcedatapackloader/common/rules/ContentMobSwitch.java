@@ -52,6 +52,8 @@ public final class ContentMobSwitch {
     private static final String EXCEPT_KEY = "except";
     private static final String FIRE_KEY = "fireImmune";
     private static final String EFFECTS_KEY = "effects";
+    private static final String POOL_KEY = "effectPool";
+    private static final String WEIGHT = "weight";
     private static final String VANISH_KEY = "vanish";
     private static final String TARGETS_KEY = "targets";
     private static final String POTION = "potion";
@@ -59,7 +61,8 @@ public final class ContentMobSwitch {
     private static final int TARGET_PRIORITY = 2;
     private static final int LASTING = Integer.MAX_VALUE / 2;
     private static final float MAX_AMPLIFIER = 255.0F;
-    private static final List<String> KEYS = List.of(ENTITIES_KEY, EXCEPT_KEY, HEALTH_KEY, DAMAGE_KEY, SPEED_KEY, EQUIPMENT_KEY, FIRE_KEY, EFFECTS_KEY, VANISH_KEY, TARGETS_KEY);
+    private static final int MAX_WEIGHT = 10000;
+    private static final List<String> KEYS = List.of(ENTITIES_KEY, EXCEPT_KEY, HEALTH_KEY, DAMAGE_KEY, SPEED_KEY, EQUIPMENT_KEY, FIRE_KEY, EFFECTS_KEY, POOL_KEY, VANISH_KEY, TARGETS_KEY);
     private static final List<String> SLOTS = List.of("mainhand", "offhand", "head", "chest", "legs", "feet");
     private static final String ITEM = "item";
     private static final String DROP_CHANCE = "dropChance";
@@ -104,6 +107,7 @@ public final class ContentMobSwitch {
         List<String> except = List.of();
         boolean fireImmune = false;
         Map<String, Integer> effects = new LinkedHashMap<>();
+        MobSwitchDef.Pool pool = MobSwitchDef.Pool.NONE;
         boolean vanish = false;
         List<String> targets = List.of();
         float health = 1.0F;
@@ -127,6 +131,7 @@ public final class ContentMobSwitch {
             else if (FIRE_KEY.equals(key)) { fireImmune = flag(owner, "mobs.fireImmune", entry.getValue()); }
             else if (EQUIPMENT_KEY.equals(key)) { equipment(owner, entry.getValue(), equipment); }
             else if (EFFECTS_KEY.equals(key)) { effects(owner, entry.getValue(), effects); }
+            else if (POOL_KEY.equals(key)) { pool = pool(owner, entry.getValue()); }
             else if (VANISH_KEY.equals(key)) { vanish = flag(owner, "mobs.vanish", entry.getValue()); }
             else if (TARGETS_KEY.equals(key)) {
                 List<String> listed = MobStats.entities(owner, "mobs.targets", entry.getValue());
@@ -142,7 +147,59 @@ public final class ContentMobSwitch {
                 }
             }
         }
-        return new MobSwitchDef(owner, name, List.copyOf(entities), List.copyOf(except), health, damage, speed, equipment, fireImmune, effects, vanish, List.copyOf(targets));
+        return new MobSwitchDef(owner, name, List.copyOf(entities), List.copyOf(except), health, damage, speed, equipment, fireImmune, effects, pool, vanish, List.copyOf(targets));
+    }
+
+    private static MobSwitchDef.Pool pool(String owner, JsonElement value) {
+        if (!value.isJsonObject()) {
+            ContentLog.LOGGER.error("{} gives mobs.effectPool that is not an object of chance and effects keys, ignoring it", owner);
+            return MobSwitchDef.Pool.NONE;
+        }
+        float chance = 1.0F;
+        List<MobSwitchDef.Pick> picks = new ArrayList<>();
+        for (Map.Entry<String, JsonElement> field : value.getAsJsonObject().entrySet()) {
+            if (CHANCE.equals(field.getKey())) {
+                float number = ContentSpawnSwitch.amount(owner, "mobs.effectPool.chance", field.getValue());
+                if (number > 1.0F) { ContentLog.LOGGER.error("{} gives mobs.effectPool.chance as {}, which is above 1, ignoring it", owner, number); }
+                else if (number >= 0.0F) { chance = number; }
+            }
+            else if (EFFECTS_KEY.equals(field.getKey())) { picks(owner, field.getValue(), picks); }
+            else { ContentLog.LOGGER.error("{} gives mobs.effectPool.{}, which is not an effectPool key, ignoring it", owner, field.getKey()); }
+        }
+        if (picks.isEmpty()) { ContentLog.LOGGER.error("{} gives mobs.effectPool without any effects, so it gives nothing", owner); }
+        return picks.isEmpty() ? MobSwitchDef.Pool.NONE : new MobSwitchDef.Pool(chance, List.copyOf(picks));
+    }
+
+    private static void picks(String owner, JsonElement value, List<MobSwitchDef.Pick> into) {
+        if (!value.isJsonArray()) {
+            ContentLog.LOGGER.error("{} gives mobs.effectPool.effects that is not a list of objects of potion, amplifier and weight, ignoring it", owner);
+            return;
+        }
+        for (JsonElement element : value.getAsJsonArray()) {
+            if (!element.isJsonObject()) {
+                ContentLog.LOGGER.error("{} gives mobs.effectPool.effects an entry that is not an object of potion, amplifier and weight keys, ignoring it", owner);
+                continue;
+            }
+            String potion = null;
+            int amplifier = 0;
+            int weight = 1;
+            for (Map.Entry<String, JsonElement> field : element.getAsJsonObject().entrySet()) {
+                if (POTION.equals(field.getKey())) { potion = Json.isString(field.getValue()) ? field.getValue().getAsString() : null; }
+                else if (AMPLIFIER.equals(field.getKey())) {
+                    Integer number = Json.whole(field.getValue(), 0, (int) MAX_AMPLIFIER);
+                    if (number == null) { ContentLog.LOGGER.error("{} gives mobs.effectPool.effects.amplifier that is not a whole number of 0 to 255, ignoring it", owner); }
+                    else { amplifier = number; }
+                }
+                else if (WEIGHT.equals(field.getKey())) {
+                    Integer number = Json.whole(field.getValue(), 1, MAX_WEIGHT);
+                    if (number == null) { ContentLog.LOGGER.error("{} gives mobs.effectPool.effects.weight that is not a whole number of 1 to {}, ignoring it", owner, MAX_WEIGHT); }
+                    else { weight = number; }
+                }
+                else { ContentLog.LOGGER.error("{} gives mobs.effectPool.effects.{}, which is not an effects key, ignoring it", owner, field.getKey()); }
+            }
+            if (potion == null || potion.isBlank()) { ContentLog.LOGGER.error("{} gives mobs.effectPool.effects an entry without a potion id, ignoring it", owner); }
+            else { into.add(new MobSwitchDef.Pick(Settings.lower(potion.trim()), amplifier, weight)); }
+        }
     }
 
     private static boolean flag(String owner, String where, JsonElement value) {
@@ -281,20 +338,34 @@ public final class ContentMobSwitch {
             mob.setDropChance(slot, entry.getValue().chance());
         }
         ListTag effects = new ListTag();
-        for (Map.Entry<String, Integer> entry : def.effects().entrySet()) {
-            MobEffect effect = Registered.find(ForgeRegistries.MOB_EFFECTS, ResourceLocation.tryParse(entry.getKey()));
-            if (effect == null || mob.hasEffect(effect)) { continue; }
-            mob.addEffect(new MobEffectInstance(effect, Integer.MAX_VALUE, entry.getValue(), false, false));
-            CompoundTag given = new CompoundTag();
-            given.putString(POTION, entry.getKey());
-            given.putByte(AMPLIFIER, entry.getValue().byteValue());
-            effects.add(given);
-        }
+        for (Map.Entry<String, Integer> entry : def.effects().entrySet()) { give(mob, effects, entry.getKey(), entry.getValue()); }
+        MobSwitchDef.Pick picked = roll(mob, def.pool());
+        if (picked != null) { give(mob, effects, picked.potion(), picked.amplifier()); }
         aim(mob, def);
         record.put(GEAR, gear);
         if (!effects.isEmpty()) { record.put(EFFECTS_KEY, effects); }
         if (def.vanish()) { record.putBoolean(VANISH_KEY, true); }
         mob.getPersistentData().put(RECORD, record);
+    }
+
+    private static void give(Mob mob, ListTag record, String id, int amplifier) {
+        MobEffect effect = Registered.find(ForgeRegistries.MOB_EFFECTS, ResourceLocation.tryParse(id));
+        if (effect == null || mob.hasEffect(effect)) { return; }
+        mob.addEffect(new MobEffectInstance(effect, Integer.MAX_VALUE, amplifier, false, false));
+        CompoundTag given = new CompoundTag();
+        given.putString(POTION, id);
+        given.putByte(AMPLIFIER, (byte) amplifier);
+        record.add(given);
+    }
+
+    @Nullable private static MobSwitchDef.Pick roll(Mob mob, MobSwitchDef.Pool pool) {
+        if (pool.picks().isEmpty() || mob.getRandom().nextFloat() >= pool.chance()) { return null; }
+        int at = mob.getRandom().nextInt(pool.total());
+        for (MobSwitchDef.Pick pick : pool.picks()) {
+            at -= pick.weight();
+            if (at < 0) { return pick; }
+        }
+        return null;
     }
 
     private static void strip(Mob mob, CompoundTag record) {
@@ -363,6 +434,10 @@ public final class ContentMobSwitch {
             for (String potion : def.effects().keySet()) {
                 ResourceLocation effect = ResourceLocation.tryParse(potion);
                 if (effect == null || !ForgeRegistries.MOB_EFFECTS.containsKey(effect)) { ContentLog.LOGGER.error("{} gives mobs.effects for '{}', which nothing registers, so it gives nothing", def.owner(), potion); }
+            }
+            for (MobSwitchDef.Pick pick : def.pool().picks()) {
+                ResourceLocation effect = ResourceLocation.tryParse(pick.potion());
+                if (effect == null || !ForgeRegistries.MOB_EFFECTS.containsKey(effect)) { ContentLog.LOGGER.error("{} gives mobs.effectPool for '{}', which nothing registers, so it gives nothing", def.owner(), pick.potion()); }
             }
             for (String id : def.targets()) {
                 if (MobStats.livingClass(id) == null) { ContentLog.LOGGER.error("{} gives mobs.targets for '{}', which is not a living entity, so it targets nothing", def.owner(), id); }

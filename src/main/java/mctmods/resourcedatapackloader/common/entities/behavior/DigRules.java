@@ -16,12 +16,13 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraftforge.registries.ForgeRegistries;
 
 public final class DigRules {
-    public static final DigRules ANY = new DigRules(List.of(), List.of(), true, false, 0);
+    public static final DigRules ANY = new DigRules(List.of(), List.of(), true, false, 0, false);
     private final List<Entry> allowed;
     private final List<Entry> barred;
     private final boolean blockEntities;
     private final boolean whenBlocked;
     private final int repair;
+    private final boolean offhand;
 
     private record Entry(Predicate<BlockState> test) {
         private boolean matches(BlockState state) { return test.test(state); }
@@ -34,7 +35,8 @@ public final class DigRules {
         return false;
     }
 
-    private DigRules(List<Entry> allowed, List<Entry> barred, boolean blockEntities, boolean whenBlocked, int repair) {
+    private DigRules(List<Entry> allowed, List<Entry> barred, boolean blockEntities, boolean whenBlocked, int repair, boolean offhand) {
+        this.offhand = offhand;
         this.allowed = allowed;
         this.barred = barred;
         this.blockEntities = blockEntities;
@@ -46,7 +48,9 @@ public final class DigRules {
 
     public int repair() { return repair; }
 
-    @Nullable public static DigRules compile(ResourceLocation rank, List<String> digBlocks, boolean digBlockEntities, boolean digWhenBlocked, int digRepair) {
+    public boolean offhand() { return offhand; }
+
+    @Nullable public static DigRules compile(ResourceLocation rank, List<String> digBlocks, boolean digBlockEntities, boolean digWhenBlocked, int digRepair, boolean digOffhand) {
         List<Entry> allowed = new ArrayList<>();
         List<Entry> barred = new ArrayList<>();
         for (String raw : digBlocks) {
@@ -58,7 +62,7 @@ public final class DigRules {
             }
             (exclude ? barred : allowed).add(entry);
         }
-        return new DigRules(List.copyOf(allowed), List.copyOf(barred), digBlockEntities && digRepair == 0, digWhenBlocked, digRepair);
+        return new DigRules(List.copyOf(allowed), List.copyOf(barred), digBlockEntities && digRepair == 0, digWhenBlocked, digRepair, digOffhand);
     }
 
     @Nullable private static Entry entry(String name) {

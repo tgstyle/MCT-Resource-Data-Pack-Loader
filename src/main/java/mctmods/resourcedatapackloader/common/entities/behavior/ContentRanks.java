@@ -150,7 +150,7 @@ public final class ContentRanks {
         }
         if (def.digs()) {
             RankBehaviorDef behavior = def.behavior();
-            DigRules rules = DigRules.compile(def.key(), behavior.digBlocks(), behavior.digTileEntities(), behavior.digWhenBlocked(), behavior.digRepair());
+            DigRules rules = DigRules.compile(def.key(), behavior.digBlocks(), behavior.digTileEntities(), behavior.digWhenBlocked(), behavior.digRepair(), behavior.digOffhand());
             if (rules == null) { missing = true; }
             else { RULES.put(def.key().toString(), rules); }
         }
@@ -260,7 +260,7 @@ public final class ContentRanks {
         data.remove(GEAR_PENDING);
         List<RankDef> defs = applied(data);
         boolean digging = false;
-        for (RankDef def : defs) { digging |= def.digs(); }
+        for (RankDef def : defs) { digging |= def.digs() && !def.behavior().digOffhand(); }
         for (RankDef def : defs) { gear(mob, def, stepsOf(data, def), digging); }
     }
 
@@ -268,10 +268,11 @@ public final class ContentRanks {
         RankScalingDef scaling = RankScaling.of(def);
         RankRandomDef random = def.random();
         MobGear.fixed(mob, def.equipment(), def.dropChance(), def.key().toString());
+        if (def.digs() && def.behavior().digOffhand()) { MobAbilities.armPick(mob, def.digItem(), def.dropChance(), def.key().toString(), true); }
         RankBehavior.give(mob, def);
         MobGear.random(mob, RankScaling.chance(random.armor(), scaling.armor(), steps), RankScaling.chance(random.armorPiece(), scaling.armor(), steps), RankScaling.chance(random.weapon(), scaling.weapon(), steps), RankScaling.chance(random.offhand(), scaling.weapon(), steps), RankScaling.chance(random.enchant(), scaling.enchant(), steps), random, digging, def.dropChance());
         if (def.picksUpLoot() != null) { mob.setCanPickUpLoot(def.picksUpLoot()); }
-        if (def.digs()) { MobAbilities.armPick(mob, def.digItem(), def.dropChance(), def.key().toString()); }
+        if (def.digs() && !def.behavior().digOffhand()) { MobAbilities.armPick(mob, def.digItem(), def.dropChance(), def.key().toString(), false); }
     }
 
     private static Component named(String label, Mob mob) {

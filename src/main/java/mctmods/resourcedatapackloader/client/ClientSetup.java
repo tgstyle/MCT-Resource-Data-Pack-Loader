@@ -32,6 +32,7 @@ import mctmods.resourcedatapackloader.client.util.ClientWeights;
 import mctmods.resourcedatapackloader.client.util.ContentClient;
 import mctmods.resourcedatapackloader.client.util.ContentHardnessCheck;
 import mctmods.resourcedatapackloader.client.util.FaceCacheReset;
+import mctmods.resourcedatapackloader.client.util.HeldSounds;
 import mctmods.resourcedatapackloader.client.util.PouchKey;
 import mctmods.resourcedatapackloader.client.util.ToastFilter;
 import mctmods.resourcedatapackloader.common.anvils.AnvilCosts;
@@ -93,6 +94,7 @@ public class ClientSetup {
         MinecraftForge.EVENT_BUS.addListener(ContentSeasonTint::onTick);
         MinecraftForge.EVENT_BUS.addListener(SeasonClock::onClientTick);
         if (ContentAdAstra.active()) { AdAstraSystemMap.register(); }
+        MinecraftForge.EVENT_BUS.addListener(HeldSounds::onTick);
         MinecraftForge.EVENT_BUS.addListener(ContentHeatShimmer::onTick);
         MinecraftForge.EVENT_BUS.addListener(ContentHeatShimmer::onStage);
         MinecraftForge.EVENT_BUS.addListener(EventPriority.NORMAL, true, HoldView::onFog);

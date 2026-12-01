@@ -274,6 +274,7 @@ public class ModSetup {
         MinecraftForge.EVENT_BUS.addListener(ContentSpawning::onJoin);
         if (ContentSkyEvents.enabled()) {
             MinecraftForge.EVENT_BUS.addListener(ContentSkyEvents::onPlayerTick);
+            MinecraftForge.EVENT_BUS.addListener(ContentSkyEvents::onDimension);
             MinecraftForge.EVENT_BUS.addListener(ContentSkyEvents::onLevelTick);
             MinecraftForge.EVENT_BUS.addListener(ContentSkyEvents::onJoin);
         }
