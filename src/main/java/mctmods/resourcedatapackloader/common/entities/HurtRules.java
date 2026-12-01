@@ -25,7 +25,7 @@ import net.minecraft.world.entity.player.Player;
 import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent;
 
 public final class HurtRules {
-    private static final List<String> FILE_KEYS = SpawnGateDef.worldKeys("attacker", "victim", "cancel", "owner", "runs");
+    private static final List<String> FILE_KEYS = SpawnGateDef.worldKeys("attacker", "victim", "cancel", "owner", "unlessSneaking", "runs");
     private static final Map<String, List<HurtRuleDef>> BY_VICTIM = new HashMap<>();
     private static final List<HurtRuleDef> BY_KIND = new ArrayList<>();
     private static final List<HurtRuleDef> BY_OWNER = new ArrayList<>();
@@ -61,6 +61,7 @@ public final class HurtRules {
     private static void apply(List<HurtRuleDef> rules, LivingIncomingDamageEvent event, LivingEntity victim, Entity attacker) {
         for (HurtRuleDef rule : rules) {
             if (!MobStats.targets(rule.victims(), victim) || !rule.owner() && !MobStats.targets(rule.attackers(), attacker)) { continue; }
+            if (rule.unlessSneaking() && attacker.isShiftKeyDown()) { continue; }
             if (rule.gate() != SpawnGateDef.NONE && !rule.gate().holds(victim.level())) { continue; }
             if (rule.cancel()) { event.setCanceled(true); }
             if (!rule.runs().isEmpty()) { Functions.runAs(victim, rule.runs(), "A hurt rule"); }
@@ -81,6 +82,11 @@ public final class HurtRules {
             ContentLog.LOGGER.error("Hurt rule file {} gives owner and attacker, which cannot be used together, ignoring it", key);
             return;
         }
+        boolean unlessSneaking = Json.getBoolean(json, "unlessSneaking", false);
+        if (unlessSneaking && !owner) {
+            ContentLog.LOGGER.error("Hurt rule file {} gives unlessSneaking without owner, which it needs, ignoring it", key);
+            return;
+        }
         List<String> attackers = owner ? null : kinds(key, json, "attacker");
         List<String> victims = kinds(key, json, "victim");
         if (attackers == null && !owner || victims == null) {
@@ -93,7 +99,7 @@ public final class HurtRules {
             ContentLog.LOGGER.error("Hurt rule file {} neither cancels nor runs a function, ignoring it", key);
             return;
         }
-        HurtRuleDef rule = new HurtRuleDef(attackers == null ? List.of() : attackers, victims, cancel, owner, runs, SpawnGateDef.read(key, json, "Hurt rule file"));
+        HurtRuleDef rule = new HurtRuleDef(attackers == null ? List.of() : attackers, victims, cancel, owner, unlessSneaking, runs, SpawnGateDef.read(key, json, "Hurt rule file"));
         if (owner) {
             BY_OWNER.add(rule);
             return;

@@ -117,7 +117,10 @@ public final class ContentDimensionEffects extends DimensionSpecialEffects {
         DimensionDef def = def();
         SkyLookDef look = def == null ? null : def.look();
         Vec3 own = def == null || def.fogColor() < 0 ? base.getBrightnessDependentFogColor(color, brightness) : litFog(def.fogColor(), brightness);
-        return ContentWindowLook.fogColor(def, look != null && look.sampleFog() ? ContentFogSampler.color(own) : own, brightness);
+        if (look != null && look.sampleFog()) { return ContentWindowLook.fogColor(def, ContentFogSampler.color(own), brightness); }
+        DimensionDef before = ContentEnvironmentFade.before();
+        if (before != null) { own = ContentEnvironmentFade.mix(before.fogColor() < 0 ? base.getBrightnessDependentFogColor(color, brightness) : litFog(before.fogColor(), brightness), own); }
+        return ContentWindowLook.fogColor(def, own, brightness);
     }
 
     static Vec3 litFog(int rgb, float brightness) { return DAYLIT.getBrightnessDependentFogColor(Vec3.fromRGB24(rgb), brightness); }

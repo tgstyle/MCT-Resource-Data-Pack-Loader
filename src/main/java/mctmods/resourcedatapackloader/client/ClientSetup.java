@@ -35,6 +35,7 @@ import mctmods.resourcedatapackloader.client.util.ClientWeights;
 import mctmods.resourcedatapackloader.client.util.ContentClient;
 import mctmods.resourcedatapackloader.client.util.ContentHardnessCheck;
 import mctmods.resourcedatapackloader.client.util.FaceCacheReset;
+import mctmods.resourcedatapackloader.client.util.HeldSounds;
 import mctmods.resourcedatapackloader.client.util.PouchKey;
 import mctmods.resourcedatapackloader.client.util.ToastFilter;
 import mctmods.resourcedatapackloader.common.anvils.AnvilCosts;
@@ -101,6 +102,7 @@ public class ClientSetup {
         NeoForge.EVENT_BUS.addListener(ClientTickEvent.Post.class, event -> ContentHeatShimmer.tick());
         NeoForge.EVENT_BUS.addListener(ClientTickEvent.Post.class, event -> ContentSeasonTint.tick());
         NeoForge.EVENT_BUS.addListener(ClientTickEvent.Post.class, event -> SeasonClock.tick());
+        NeoForge.EVENT_BUS.addListener(ClientTickEvent.Post.class, event -> HeldSounds.tick());
         if (ContentAdAstra.active()) { AdAstraSystemMap.register(); }
         NeoForge.EVENT_BUS.addListener(ContentHeatShimmer::onStage);
         NeoForge.EVENT_BUS.addListener(EventPriority.NORMAL, true, HoldView::onFog);

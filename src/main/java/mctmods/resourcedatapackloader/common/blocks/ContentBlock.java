@@ -10,6 +10,7 @@ import mctmods.resourcedatapackloader.common.sounds.ContentSounds;
 import mctmods.resourcedatapackloader.common.stacks.ContentStacks;
 import mctmods.resourcedatapackloader.common.util.block.EnchantPower;
 import mctmods.resourcedatapackloader.common.util.dimension.GrassSpread;
+import mctmods.resourcedatapackloader.common.util.ticks.RandomBecomes;
 import mctmods.resourcedatapackloader.common.util.world.BlockEffects;
 
 import java.util.function.BiConsumer;
@@ -81,9 +82,12 @@ public class ContentBlock extends Block implements IContentBlock {
         BlockEffects.display(state, level, pos, random);
     }
 
-    @Override protected boolean isRandomlyTicking(@Nonnull BlockState state) { return !def.spreadsOnto().isEmpty(); }
+    @Override protected boolean isRandomlyTicking(@Nonnull BlockState state) { return !def.spreadsOnto().isEmpty() || def.randomTick() != null; }
 
-    @Override protected void randomTick(@Nonnull BlockState state, @Nonnull ServerLevel level, @Nonnull BlockPos pos, @Nonnull RandomSource random) { GrassSpread.tick(level, pos, state, random, def.spreadsOnto(), def.key()); }
+    @Override protected void randomTick(@Nonnull BlockState state, @Nonnull ServerLevel level, @Nonnull BlockPos pos, @Nonnull RandomSource random) {
+        GrassSpread.tick(level, pos, state, random, def.spreadsOnto(), def.key());
+        RandomBecomes.tick(level, pos, random, def.randomTick(), def.key());
+    }
 
     @Override @Nonnull protected VoxelShape getShape(@Nonnull BlockState state, @Nonnull BlockGetter level, @Nonnull BlockPos pos, @Nonnull CollisionContext context) { return shape == null ? super.getShape(state, level, pos, context) : shape; }
 

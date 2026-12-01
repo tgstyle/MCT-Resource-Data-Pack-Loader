@@ -10,6 +10,7 @@ import mctmods.resourcedatapackloader.common.containers.ContentContainers;
 import mctmods.resourcedatapackloader.common.containers.IContentContainer;
 import mctmods.resourcedatapackloader.common.gui.ContentContainerMenu;
 import mctmods.resourcedatapackloader.common.pack.definitions.blocks.BlockDef;
+import mctmods.resourcedatapackloader.common.pack.definitions.blocks.BlockVariant;
 import mctmods.resourcedatapackloader.common.pack.definitions.containers.ContainerDef;
 import mctmods.resourcedatapackloader.common.pack.definitions.items.AmountDef;
 import mctmods.resourcedatapackloader.common.scripts.ScriptEventHandlers;
@@ -62,9 +63,10 @@ public final class ContentContainerBlock extends BaseEntityBlock implements ICon
     @Nullable private final VoxelShape shape;
     private final AmountDef expDrop;
 
-    public ContentContainerBlock(BlockDef def, Properties properties) {
+    public ContentContainerBlock(BlockDef def, BlockVariant variant, Properties properties) {
         super(properties);
-        this.container = def.container() == null ? ContentContainers.FALLBACK : def.container();
+        ContainerDef base = def.container() == null ? ContentContainers.FALLBACK : def.container();
+        this.container = variant.rows() == 0 && variant.columns() == 0 ? base : base.sized(variant.rows() == 0 ? base.rows() : variant.rows(), variant.columns() == 0 ? base.columns() : variant.columns());
         this.def = def;
         this.shape = ContentBlock.shape(def);
         this.expDrop = ContentBlock.expRange(def);

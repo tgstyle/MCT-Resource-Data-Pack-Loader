@@ -66,8 +66,11 @@ final class ContentWindowLook {
     @Nullable static float[] sunTint(@Nullable DimensionDef def) {
         SkyLookDef look = def == null ? null : def.look();
         boolean windowed = def != null && def.windows().stream().anyMatch(window -> window.gives(TimeWindowDef.SUN_COLOR));
-        if ((look == null || look.sunColor() == SkyLookDef.UNSET) && !windowed) { return null; }
+        SkyLookDef was = ContentEnvironmentFade.look();
+        boolean wasLit = was != null && was.sunColor() != SkyLookDef.UNSET;
+        if ((look == null || look.sunColor() == SkyLookDef.UNSET) && !windowed && !wasLit) { return null; }
         float[] tint = look == null || look.sunColor() == SkyLookDef.UNSET ? new float[] {1.0F, 1.0F, 1.0F, 1.0F} : rgba(look.sunColor(), 1.0F);
+        if (ContentEnvironmentFade.active()) { blend(tint, wasLit ? rgba(was.sunColor(), 1.0F) : new float[] {1.0F, 1.0F, 1.0F, 1.0F}, 1.0F - ContentEnvironmentFade.progress()); }
         DimensionDef own = current(def);
         if (own == null) { return tint; }
         each(own, TimeWindowDef.SUN_COLOR, (window, weight) -> blend(tint, rgba(window.sunColor(), 1.0F), weight));

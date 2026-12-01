@@ -271,6 +271,7 @@ public class ModSetup {
             NeoForge.EVENT_BUS.addListener(ContentSkyEvents::onPlayerTick);
             NeoForge.EVENT_BUS.addListener(ContentSkyEvents::onLevelTick);
             NeoForge.EVENT_BUS.addListener(ContentSkyEvents::onJoin);
+            NeoForge.EVENT_BUS.addListener(ContentSkyEvents::onDimension);
         }
         if (BlockContactEvents.enabled()) { NeoForge.EVENT_BUS.addListener(BlockContactEvents::onLivingTick); }
         NeoForge.EVENT_BUS.addListener(EventPriority.LOWEST, ContentCarry::onDeath);
