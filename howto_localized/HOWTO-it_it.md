@@ -2937,7 +2937,7 @@ Blocchi, oggetti e secchi nominano la propria scheda in `creativeTab`. Un id com
 
 Il nome del file lo scegli tu, viene letta solo la cartella, e più file si sommano.
 
-Il formato `sounds.json` vanilla, così un pack può includere un audio proprio. Un file qui registra gli eventi sonori; il client legge ancora l'audio tramite il `assets/<namespace>/sounds.json` del pack, quindi includi entrambi, l'indice sotto `assets` e gli eventi sotto `data`.
+Un file qui registra un evento sonoro con il nome del file, e il suo contenuto non viene letto. L'audio proviene dal `assets/<namespace>/sounds.json` del pack, nel formato vanilla, quindi includi entrambi, l'indice sotto `assets` e gli eventi sotto `data`.
 
 ### Tag
 

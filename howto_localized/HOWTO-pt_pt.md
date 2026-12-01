@@ -2937,7 +2937,7 @@ Blocos, itens e baldes indicam o seu separador em `creativeTab`. Um id completo,
 
 O nome do ficheiro é à tua escolha, só a pasta é lida, e vários ficheiros acumulam-se.
 
-O formato `sounds.json` do vanilla, para que um pacote possa incluir o seu próprio áudio. Um ficheiro aqui regista os eventos de som; o cliente continua a ler o áudio através do `assets/<namespace>/sounds.json` do próprio pacote, por isso inclui os dois, o índice em `assets` e os eventos em `data`.
+Um ficheiro aqui regista um evento de som com o nome do ficheiro, e o seu conteúdo não é lido. O áudio vem do `assets/<namespace>/sounds.json` do próprio pacote, no formato do vanilla, por isso inclui os dois, o índice em `assets` e os eventos em `data`.
 
 ### Tags
 
