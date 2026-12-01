@@ -31,6 +31,9 @@ abstract class ContentShapeBase extends ContentPlacedShape {
         int step = step();
         boolean round = shape.isRound();
         boolean placed = false;
+        for (int level = 0; shape.whole() && level < height; level++) {
+            if (placer.discBlocked(origin, reachAt.at(radius, level, height), round, origin.getY() + step * level)) { return false; }
+        }
         for (int level = 0; level < height; level++) {
             int y = origin.getY() + step * level;
             boolean hit = placer.disc(random, origin, reachAt.at(radius, level, height), round, y, y);
