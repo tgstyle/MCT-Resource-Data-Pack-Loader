@@ -23,7 +23,14 @@ public final class BlockVariant {
     @Nullable public final ContactDamageDef contactDamage;
     @Nullable public final List<AmbientParticleDef> particles;
 
-    public BlockVariant(String name, int meta, EnumRarity rarity, int maxSize, List<String> oreDict, float hardness, float resistance, int harvestLevel, int light, @Nullable PortalDef portal, List<DropDef> drops, boolean hidden, @Nullable ContactDamageDef contactDamage, @Nullable List<AmbientParticleDef> particles) {
+    public final int rows;
+    public final int columns;
+
+    public BlockVariant(String name, int meta, EnumRarity rarity, int maxSize, List<String> oreDict, float hardness, float resistance, int harvestLevel, int light, @Nullable PortalDef portal, List<DropDef> drops, boolean hidden, @Nullable ContactDamageDef contactDamage, @Nullable List<AmbientParticleDef> particles) { this(name, meta, rarity, maxSize, oreDict, hardness, resistance, harvestLevel, light, portal, drops, hidden, contactDamage, particles, 0, 0); }
+
+    public BlockVariant(String name, int meta, EnumRarity rarity, int maxSize, List<String> oreDict, float hardness, float resistance, int harvestLevel, int light, @Nullable PortalDef portal, List<DropDef> drops, boolean hidden, @Nullable ContactDamageDef contactDamage, @Nullable List<AmbientParticleDef> particles, int rows, int columns) {
+        this.rows = rows;
+        this.columns = columns;
         this.name = name;
         this.meta = meta;
         this.rarity = rarity;

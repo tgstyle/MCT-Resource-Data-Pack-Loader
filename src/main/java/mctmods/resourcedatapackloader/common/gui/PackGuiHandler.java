@@ -12,7 +12,7 @@ import mctmods.resourcedatapackloader.common.pack.definitions.containers.Storage
 import mctmods.resourcedatapackloader.core.util.text.Lang;
 
 import javax.annotation.Nullable;
-import net.minecraft.block.Block;
+import net.minecraft.block.state.IBlockState;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.inventory.IInventory;
@@ -129,8 +129,8 @@ public class PackGuiHandler implements IGuiHandler {
         if (shown != null) { return new mctmods.resourcedatapackloader.client.gui.GuiPackContainer(pouchContainer(player, shown, id, x), shown.inventory, shown.def.rows, shown.def.columns, shown.def); }
         TileEntityPackContainer tile = held(world, x, y, z);
         if (id != CONTAINER || tile == null) { return null; }
-        Block block = world.getBlockState(new BlockPos(x, y, z)).getBlock();
-        ContainerDef def = block instanceof ContentContainerBlock ? ((ContentContainerBlock) block).container() : null;
+        IBlockState state = world.getBlockState(new BlockPos(x, y, z));
+        ContainerDef def = state.getBlock() instanceof ContentContainerBlock ? ((ContentContainerBlock) state.getBlock()).container(state) : null;
         EnderInventory ender = tile.ender(player);
         if (ender != null) { return new mctmods.resourcedatapackloader.client.gui.GuiPackContainer(new ContainerPack(player.inventory, ender), ender, ender.rows(), ender.columns(), def); }
         return new mctmods.resourcedatapackloader.client.gui.GuiPackContainer(player.inventory, tile, def);

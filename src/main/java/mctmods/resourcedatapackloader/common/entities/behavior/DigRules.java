@@ -17,12 +17,13 @@ import net.minecraftforge.fml.common.registry.ForgeRegistries;
 import net.minecraftforge.oredict.OreDictionary;
 
 public final class DigRules {
-    public static final DigRules ANY = new DigRules(new ArrayList<>(), new ArrayList<>(), true, false, 0);
+    public static final DigRules ANY = new DigRules(new ArrayList<>(), new ArrayList<>(), true, false, 0, false);
     private final List<Entry> allowed;
     private final List<Entry> barred;
     private final boolean tileEntities;
     public final boolean whenBlocked;
     public final int repair;
+    public final boolean offhand;
 
     private enum Kind { ID, CLASS, ORE }
 
@@ -58,12 +59,13 @@ public final class DigRules {
         }
     }
 
-    private DigRules(List<Entry> allowed, List<Entry> barred, boolean tileEntities, boolean whenBlocked, int repair) {
+    private DigRules(List<Entry> allowed, List<Entry> barred, boolean tileEntities, boolean whenBlocked, int repair, boolean offhand) {
         this.allowed = allowed;
         this.barred = barred;
         this.tileEntities = tileEntities;
         this.whenBlocked = whenBlocked;
         this.repair = repair;
+        this.offhand = offhand;
     }
 
     @Nullable public static DigRules compile(ResourceLocation rank, RankBehaviorDef behavior) {
@@ -79,7 +81,7 @@ public final class DigRules {
             }
             (exclude ? barred : allowed).add(entry);
         }
-        return new DigRules(allowed, barred, behavior.digTileEntities && behavior.digRepair == 0, behavior.digWhenBlocked, behavior.digRepair);
+        return new DigRules(allowed, barred, behavior.digTileEntities && behavior.digRepair == 0, behavior.digWhenBlocked, behavior.digRepair, behavior.digOffhand);
     }
 
     @Nullable private static Entry entry(String name) {

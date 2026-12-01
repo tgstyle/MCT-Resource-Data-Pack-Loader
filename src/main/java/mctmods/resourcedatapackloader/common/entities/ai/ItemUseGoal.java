@@ -47,6 +47,7 @@ public final class ItemUseGoal extends EntityAIBase {
         readyAt = mob.world.getTotalWorldTime() + (entry == null ? FALLBACK_COOLDOWN : entry.cooldown);
         if (kind == UseKind.LAVA) { mob.setItemStackToSlot(slot, new ItemStack(Items.BUCKET)); }
         else if (kind.consumes()) { stack.shrink(1); }
+        else if (kind.wears()) { stack.damageItem(1, mob); }
     }
 
     @Nullable private EntityEquipmentSlot slot() {

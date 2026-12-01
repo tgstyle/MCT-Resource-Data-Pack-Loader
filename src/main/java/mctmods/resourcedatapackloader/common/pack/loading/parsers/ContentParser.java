@@ -74,7 +74,7 @@ public final class ContentParser {
     private static final List<String> GROWTH_KEYS = Collections.unmodifiableList(Arrays.asList("maxHeight", "stages", "soil", "needsWater", "waterRange", "needsSky", "damage", "damageAmount", "breaksNeighbors", "spread", "drop", "dropCount", "chance", "produceCount"));
     private static final List<String> PORTAL_KEYS = Collections.unmodifiableList(Arrays.asList("dimension", "returnDimension", "gate", "cooldown", "platform", "platformBlock", "sound", "owned", "walkIn", "landing", "sameHeight", "avoidStructures", "torches", "useRange", "mounted", "returnTo", "allow", "entities"));
     private static final List<String> SAPLING_KEYS = Collections.unmodifiableList(Arrays.asList("soil", "stages", "chance", "light", "structure", "structures", "log", "leaves", "height", "trees", "steps", "blocked", "growBy", "stepTicks", "catchUp", "catchUpLimit", "bonemeal", "bonemealTicks", "bonemealChecks", "biomes", "needsSky", "needsWater", "waterRange"));
-    private static final List<String> BLOCK_VARIANT_KEYS = Collections.unmodifiableList(Arrays.asList("meta", "rarity", "maxSize", "oreDict", "hardness", "resistance", "harvestLevel", "light", "portal", "drops", "contactDamage", "particles"));
+    private static final List<String> BLOCK_VARIANT_KEYS = Collections.unmodifiableList(Arrays.asList("meta", "rarity", "maxSize", "oreDict", "hardness", "resistance", "harvestLevel", "light", "portal", "drops", "contactDamage", "particles", "container"));
     private static final List<String> ITEM_VARIANT_KEYS = Collections.unmodifiableList(Arrays.asList("meta", "rarity", "maxSize", "oreDict", "healAmount", "saturation", "potion", "potions", "container"));
     private static final List<String> MATCH_KEYS = Collections.unmodifiableList(Arrays.asList("block", "meta", "properties"));
     private static final List<String> DROP_KEYS = Collections.unmodifiableList(Arrays.asList("block", "entity", "meta", "amount", "chance", "weight", "bonusChance", "guaranteed"));
@@ -115,7 +115,7 @@ public final class ContentParser {
                 ContentLog.LOGGER.error("Block variants '{}' and '{}' in {} both claim meta {}, skipping '{}'", byMeta[meta].name, name, key, meta, name);
                 continue;
             }
-            BlockVariant parsed = blockVariant(key, name, meta, variant);
+            BlockVariant parsed = blockVariant(key, name, meta, variant, json.has("container"));
             byMeta[meta] = parsed;
             visible.add(parsed);
         }
@@ -171,7 +171,8 @@ public final class ContentParser {
                 Json.getBoolean(json, "tagged", true),
                 Json.clamped(json, "enchantPower", 0.0F, 0.0F, BlockDef.MAX_ENCHANT_POWER),
                 ContentParserEffects.contact(json, key.toString()),
-                ContentParserEffects.particles(json, key.toString()));
+                ContentParserEffects.particles(json, key.toString()),
+                ContentParserEffects.randomTick(json, key.toString()));
     }
 
     @Nullable private static BellDef bell(JsonObject json) {
@@ -290,7 +291,8 @@ public final class ContentParser {
                 Json.atLeast(entry, "height", 4, 1), ContentParserTrees.growth(entry));
     }
 
-    private static BlockVariant blockVariant(ResourceLocation key, String name, int meta, JsonObject json) {
+    private static BlockVariant blockVariant(ResourceLocation key, String name, int meta, JsonObject json, boolean blockHolds) {
+        int[] size = ContentParserContainers.blockVariantSize(key, name, json, blockHolds);
         List<DropDef> drops = new ArrayList<>();
         if (json.has("drops")) {
             JsonArray array = Json.getJsonArray(json, "drops");
@@ -311,7 +313,8 @@ public final class ContentParser {
                 portal(json),
                 Collections.unmodifiableList(drops), false,
                 ContentParserEffects.contact(json, key + " " + name),
-                ContentParserEffects.particles(json, key + " " + name));
+                ContentParserEffects.particles(json, key + " " + name),
+                size[0], size[1]);
     }
 
     @Nullable private static DropDef drop(ResourceLocation key, String name, JsonObject json) {

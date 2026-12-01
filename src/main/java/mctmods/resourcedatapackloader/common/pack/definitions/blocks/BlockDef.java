@@ -78,8 +78,9 @@ public final class BlockDef {
     public final float enchantPower;
     @Nullable public final ContactDamageDef contactDamage;
     @Nullable public final List<AmbientParticleDef> particles;
+    @Nullable public final RandomBecomesDef randomTick;
 
-    public BlockDef(ResourceLocation registryName, String type, Material material, MapColor mapColor, @Nullable SoundType soundType, String creativeTab, String harvestTool, int harvestToolLevel, boolean silkHarvest, int expDropMin, int expDropMax, float explosionResistanceDivisor, BlockVariant[] byMeta, List<BlockVariant> visible, List<String> requires, BlockRenderLayer renderLayer, boolean opaque, boolean fullCube, int lightOpacity, float slipperiness, @Nullable AxisAlignedBB bounds, int flammability, int fireSpread, String modelBlock, int modelMeta, boolean itemModelFromFile, String torchParticle, boolean torchSmoke, int torchColor, String cropSeed, String cropProduce, int cropMaxAge, @Nullable SaplingDef sapling, @Nullable PortalDef portal, @Nullable GrowthDef growth, List<String> plantTypes, List<String> behavesAs, String tint, String leafSapling, int leafSaplingChance, @Nullable ResourceLocation opensWith, String openSound, @Nullable ContainerDef container, @Nullable BellDef bell, @Nullable SeasonSensorDef sensor, List<String> spreadsOnto, boolean needsOxygen, @Nullable PortwayDef portway, int weight, @Nullable TallDef tall, @Nullable SpawnShieldDef blocksSpawns, @Nullable WeatherShieldDef blocksWeather, boolean tagged, float enchantPower, @Nullable ContactDamageDef contactDamage, @Nullable List<AmbientParticleDef> particles) {
+    public BlockDef(ResourceLocation registryName, String type, Material material, MapColor mapColor, @Nullable SoundType soundType, String creativeTab, String harvestTool, int harvestToolLevel, boolean silkHarvest, int expDropMin, int expDropMax, float explosionResistanceDivisor, BlockVariant[] byMeta, List<BlockVariant> visible, List<String> requires, BlockRenderLayer renderLayer, boolean opaque, boolean fullCube, int lightOpacity, float slipperiness, @Nullable AxisAlignedBB bounds, int flammability, int fireSpread, String modelBlock, int modelMeta, boolean itemModelFromFile, String torchParticle, boolean torchSmoke, int torchColor, String cropSeed, String cropProduce, int cropMaxAge, @Nullable SaplingDef sapling, @Nullable PortalDef portal, @Nullable GrowthDef growth, List<String> plantTypes, List<String> behavesAs, String tint, String leafSapling, int leafSaplingChance, @Nullable ResourceLocation opensWith, String openSound, @Nullable ContainerDef container, @Nullable BellDef bell, @Nullable SeasonSensorDef sensor, List<String> spreadsOnto, boolean needsOxygen, @Nullable PortwayDef portway, int weight, @Nullable TallDef tall, @Nullable SpawnShieldDef blocksSpawns, @Nullable WeatherShieldDef blocksWeather, boolean tagged, float enchantPower, @Nullable ContactDamageDef contactDamage, @Nullable List<AmbientParticleDef> particles, @Nullable RandomBecomesDef randomTick) {
         this.registryName = registryName;
         this.type = type;
         this.material = material;
@@ -136,6 +137,7 @@ public final class BlockDef {
         this.enchantPower = enchantPower;
         this.contactDamage = contactDamage;
         this.particles = particles;
+        this.randomTick = randomTick;
     }
 
     public BlockVariant at(int meta) { return byMeta[meta < 0 || meta >= byMeta.length ? 0 : meta]; }

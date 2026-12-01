@@ -27,8 +27,8 @@ import mctmods.resourcedatapackloader.core.config.Settings;
 import mctmods.resourcedatapackloader.core.network.EnvironmentsMessage;
 import mctmods.resourcedatapackloader.core.network.RDPLNetwork;
 import mctmods.resourcedatapackloader.core.util.ContentLog;
-import mctmods.resourcedatapackloader.core.util.VanillaClients;
 import mctmods.resourcedatapackloader.core.util.json.Json;
+import mctmods.resourcedatapackloader.core.util.json.JsonTree;
 
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
@@ -72,10 +72,7 @@ public final class ContentEnvironments {
     private static final String TRADES = "trades";
     private static final String RULES = "rules";
     private static final String RAIDS = "raids";
-    private static final List<String> OWN_BLOCKS = Arrays.asList(BIOMES, STRUCTURES, SPAWNING, GROWTH, MOBS, LOOT, TRADES, RULES, RAIDS);
-    private static final List<String> BLOCKS = Arrays.asList("sky", "ambience");
-    private static final String SKY_EVENTS = "skyEvents";
-    private static final List<String> FIXED = Arrays.asList("hasSkyLight", "surfaceWorld", "respawn", "respawnDimension", "spawning", "nether", "beds", "waterVaporizes", "groundLevel", "movementFactor", "fixedTime", "ambientLight");
+    static final List<String> OWN_BLOCKS = Arrays.asList(BIOMES, STRUCTURES, SPAWNING, GROWTH, MOBS, LOOT, TRADES, RULES, RAIDS, EnvironmentLayers.LAYERED_KEY, EnvironmentLayers.FADE_KEY);
     private static final Map<DimensionDef, Map<String, DimensionDef>> SETS = new IdentityHashMap<>();
     private static final Map<DimensionDef, DimensionDef> BASES = new IdentityHashMap<>();
     private static final Map<DimensionDef, List<String>> PLACES = new IdentityHashMap<>();
@@ -112,6 +109,8 @@ public final class ContentEnvironments {
             return;
         }
         Map<String, DimensionDef> sets = new LinkedHashMap<>();
+        Map<String, JsonObject> raw = new LinkedHashMap<>();
+        Map<String, JsonObject> layers = new LinkedHashMap<>();
         for (Map.Entry<String, JsonElement> entry : json.getAsJsonObject(ENVIRONMENTS).entrySet()) {
             String name = Settings.lower(entry.getKey());
             String owner = "Dimension " + key + " environment '" + entry.getKey() + "'";
@@ -127,10 +126,18 @@ public final class ContentEnvironments {
             if (layered == null) { continue; }
             layered.remove(ENVIRONMENTS);
             JsonObject environment = entry.getValue().getAsJsonObject();
-            layer(owner, layered, environment);
+            EnvironmentLayers.layer(owner, layered, environment, false);
             DimensionDef set = ContentParserWorlds.dimension(key, layered);
             sets.put(name, set);
             BASES.put(set, base);
+            raw.put(name, environment);
+            layers.put(name, JsonTree.copy(layered));
+            boolean overlaid = environment.has(EnvironmentLayers.LAYERED_KEY) && Json.flag(owner, EnvironmentLayers.LAYERED_KEY, environment.get(EnvironmentLayers.LAYERED_KEY), false);
+            if (overlaid) { EnvironmentLayers.mark(set); }
+            if (environment.has(EnvironmentLayers.FADE_KEY)) {
+                Float ticks = Json.within(owner, EnvironmentLayers.FADE_KEY, environment.get(EnvironmentLayers.FADE_KEY), true, 0.0F, EnvironmentLayers.MAX_FADE);
+                if (ticks != null && ticks > 0.0F) { EnvironmentLayers.fade(set, ticks.intValue()); }
+            }
             List<String> biomes = Json.strings(environment, BIOMES);
             if (!biomes.isEmpty()) { PLACES.put(set, biomes); }
             List<String> structures = Json.strings(environment, STRUCTURES);
@@ -140,7 +147,7 @@ public final class ContentEnvironments {
             LATER.add(() -> {
                 GrowSwitchDef growth = ContentGrowSwitch.parse(owner, environment.get(GROWTH));
                 if (growth != null) { GROWS.put(set, growth); }
-                RuleSwitchDef rules = ContentRuleSwitch.parse(owner, environment.get(RULES), !biomes.isEmpty() || !structures.isEmpty(), set.traits.precipitation);
+                RuleSwitchDef rules = ContentRuleSwitch.parse(owner, environment.get(RULES), overlaid || !biomes.isEmpty() || !structures.isEmpty(), set.traits.precipitation);
                 if (rules != null) { RULESETS.put(set, rules); }
             });
             List<MobSwitchDef> mobs = ContentMobSwitch.parse(owner, name, environment.get(MOBS));
@@ -152,38 +159,32 @@ public final class ContentEnvironments {
             RaidSwitchDef raided = ContentRaidSwitch.parse(owner, environment.get(RAIDS));
             if (raided != null) { RAIDLINES.put(set, raided); }
         }
+        for (Map.Entry<String, DimensionDef> over : sets.entrySet()) {
+            if (!EnvironmentLayers.layered(over.getValue())) { continue; }
+            for (Map.Entry<String, DimensionDef> under : sets.entrySet()) {
+                if (!EnvironmentLayers.layered(under.getValue()) && !PLACES.containsKey(under.getValue()) && !STRUCTS.containsKey(under.getValue())) { combine(key, base, over.getValue(), over.getKey(), under.getKey(), raw, layers); }
+            }
+        }
         if (!sets.isEmpty()) { SETS.put(base, Collections.unmodifiableMap(sets)); }
         ContentSeasons.parse(key, json, base);
     }
 
-    private static void layer(String owner, JsonObject into, JsonObject environment) {
-        for (Map.Entry<String, JsonElement> block : environment.entrySet()) {
-            if (OWN_BLOCKS.contains(block.getKey())) { continue; }
-            if (SKY_EVENTS.equals(block.getKey()) && block.getValue().isJsonArray()) {
-                into.add(SKY_EVENTS, block.getValue());
-                continue;
-            }
-            if (!BLOCKS.contains(block.getKey()) || !block.getValue().isJsonObject()) {
-                ContentLog.LOGGER.error("{} gives '{}', which an environment cannot change, ignoring it", owner, block.getKey());
-                continue;
-            }
-            VanillaClients.clientDrawn(owner, block.getKey());
-            if (!into.has(block.getKey()) || !into.get(block.getKey()).isJsonObject()) { into.add(block.getKey(), new JsonObject()); }
-            JsonObject held = into.getAsJsonObject(block.getKey());
-            for (Map.Entry<String, JsonElement> entry : block.getValue().getAsJsonObject().entrySet()) {
-                if ("sky".equals(block.getKey()) && FIXED.contains(entry.getKey())) { ContentLog.LOGGER.error("{} gives sky.{}, which is set once when the world loads, ignoring it", owner, entry.getKey()); }
-                else { put(held, entry.getKey(), entry.getValue()); }
-            }
-        }
-    }
-
-    private static void put(JsonObject into, String key, JsonElement value) {
-        JsonElement held = into.get(key);
-        if (held == null || !held.isJsonObject() || !value.isJsonObject()) {
-            into.add(key, value);
-            return;
-        }
-        for (Map.Entry<String, JsonElement> entry : value.getAsJsonObject().entrySet()) { put(held.getAsJsonObject(), entry.getKey(), entry.getValue()); }
+    private static void combine(ResourceLocation key, DimensionDef base, DimensionDef set, String name, String whole, Map<String, JsonObject> environments, Map<String, JsonObject> layers) {
+        String owner = "Dimension " + key + " environment '" + name + "' over '" + whole + "'";
+        JsonObject merged = JsonTree.copy(layers.get(whole));
+        EnvironmentLayers.layer(owner, merged, environments.get(name), true);
+        DimensionDef combo = ContentParserWorlds.dimension(key, merged);
+        BASES.put(combo, base);
+        EnvironmentLayers.join(set, whole, combo);
+        JsonElement spawning = EnvironmentLayers.merged(environments.get(whole), environments.get(name), SPAWNING);
+        SpawnSwitchDef spawns = spawning == null ? null : ContentSpawnSwitch.parse(owner, spawning);
+        if (spawns != null) { SPAWNS.put(combo, spawns); }
+        JsonElement growing = EnvironmentLayers.merged(environments.get(whole), environments.get(name), GROWTH);
+        if (growing == null) { return; }
+        LATER.add(() -> {
+            GrowSwitchDef growth = ContentGrowSwitch.parse(owner, growing);
+            if (growth != null) { GROWS.put(combo, growth); }
+        });
     }
 
     static DimensionDef resolve(DimensionDef base) { return resolve(base, FMLCommonHandler.instance().getEffectiveSide().isClient() ? viewed : null); }
@@ -194,12 +195,13 @@ public final class ContentEnvironments {
         Map<String, DimensionDef> sets = SETS.get(base);
         List<String> active = sets == null ? null : ACTIVE.get(base.id);
         if (active == null) { return base; }
-        if (biome != null && active.size() > 1) {
-            for (int index = active.size() - 1; index > 0; index--) {
-                DimensionDef set = sets.get(active.get(index));
-                if (barred != null && barred.has(active.get(index))) { continue; }
-                if (set != null && !STRUCTS.containsKey(set) && PLACES.containsKey(set) && BiomeNames.matches(PLACES.get(set), biome)) { return set; }
+        for (int index = active.size() - 1; index > 0; index--) {
+            DimensionDef set = sets.get(active.get(index));
+            if (set == null || barred != null && barred.has(active.get(index)) || STRUCTS.containsKey(set)) { continue; }
+            if (EnvironmentLayers.layered(set)) {
+                if (!PLACES.containsKey(set) || biome != null && BiomeNames.matches(PLACES.get(set), biome)) { return EnvironmentLayers.over(set, active.get(0), barred != null && barred.has(active.get(0))); }
             }
+            else if (biome != null && PLACES.containsKey(set) && BiomeNames.matches(PLACES.get(set), biome)) { return set; }
         }
         if (barred != null && barred.has(active.get(0))) { return base; }
         DimensionDef set = sets.get(active.get(0));
@@ -234,20 +236,22 @@ public final class ContentEnvironments {
         Map<String, DimensionDef> sets = active == null ? null : setsOf(dimension);
         if (sets == null) { return none; }
         SeasonDef barred = barrable ? ContentSeasons.barring(dimension, world.getBiome(pos)) : null;
-        if (active.size() > 1) {
-            for (int index = active.size() - 1; index > 0; index--) {
-                DimensionDef set = sets.get(active.get(index));
-                if (barred != null && barred.has(active.get(index))) { continue; }
-                if (set != null && placed(world, pos, set)) { return blocks.getOrDefault(set, none); }
-            }
+        boolean wholeBarred = barred != null && barred.has(active.get(0));
+        for (int index = active.size() - 1; index > 0; index--) {
+            DimensionDef set = sets.get(active.get(index));
+            if (set == null || barred != null && barred.has(active.get(index)) || !placed(world, pos, set)) { continue; }
+            if (!EnvironmentLayers.layered(set)) { return blocks.getOrDefault(set, none); }
+            T found = blocks.get(EnvironmentLayers.over(set, active.get(0), wholeBarred));
+            if (found == null) { found = blocks.get(set); }
+            if (found != null) { return found; }
         }
-        return barred != null && barred.has(active.get(0)) ? none : pick(blocks, whole(dimension), none);
+        return wholeBarred ? none : pick(blocks, whole(dimension), none);
     }
 
     private static boolean placed(World world, BlockPos pos, DimensionDef set) {
         List<String> biomes = PLACES.get(set);
         List<String> structures = STRUCTS.get(set);
-        if (biomes == null && structures == null) { return false; }
+        if (biomes == null && structures == null) { return EnvironmentLayers.layered(set); }
         if (biomes != null && !BiomeNames.matches(biomes, world.getBiome(pos))) { return false; }
         return structures == null || EnvironmentStructures.inside(world, pos, set, structures);
     }
@@ -330,8 +334,12 @@ public final class ContentEnvironments {
     public static boolean local(@Nullable DimensionDef def, String name) {
         Map<String, DimensionDef> sets = def == null ? null : SETS.get(BASES.getOrDefault(def, def));
         DimensionDef set = sets == null ? null : sets.get(name);
-        return set != null && (PLACES.containsKey(set) || STRUCTS.containsKey(set));
+        return set != null && (PLACES.containsKey(set) || STRUCTS.containsKey(set) || EnvironmentLayers.layered(set));
     }
+
+    public static int fade(DimensionDef now, @Nullable DimensionDef was) { return EnvironmentLayers.fade(now, was); }
+
+    @Nullable public static DimensionDef looked(World world) { return world.provider instanceof ContentWorldProvider ? ContentDimensions.of(world) : ContentDimensions.overlay(world); }
 
     public static List<String> active(int dimension) { return ACTIVE.getOrDefault(dimension, Collections.singletonList(DEFAULT)); }
 
@@ -359,7 +367,9 @@ public final class ContentEnvironments {
             if (index == 0) { return true; }
             if (index < 0 || sets == null) { continue; }
             DimensionDef set = sets.get(name);
-            if (set != null && PLACES.containsKey(set) && BiomeNames.matches(PLACES.get(set), world.getBiome(pos))) { return true; }
+            if (set == null) { continue; }
+            if (EnvironmentLayers.layered(set) && !PLACES.containsKey(set) && !STRUCTS.containsKey(set)) { return true; }
+            if (PLACES.containsKey(set) && BiomeNames.matches(PLACES.get(set), world.getBiome(pos))) { return true; }
         }
         return false;
     }
@@ -505,7 +515,7 @@ public final class ContentEnvironments {
         viewed = biome;
         List<String> active = ACTIVE.get(world.provider.getDimension());
         if (active == null || active.size() < 2) { return; }
-        DimensionDef now = world.provider instanceof ContentWorldProvider ? ContentDimensions.of(world) : ContentDimensions.overlay(world);
+        DimensionDef now = looked(world);
         if (now == shown) { return; }
         shown = now;
         refresh(world);

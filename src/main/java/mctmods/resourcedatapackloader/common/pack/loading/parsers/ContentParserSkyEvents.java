@@ -2,6 +2,7 @@ package mctmods.resourcedatapackloader.common.pack.loading.parsers;
 
 import mctmods.resourcedatapackloader.common.pack.definitions.sky.MeteorDef;
 import mctmods.resourcedatapackloader.common.pack.definitions.sky.SkyEventDef;
+import mctmods.resourcedatapackloader.common.pack.definitions.sky.VisitedChanceDef;
 import mctmods.resourcedatapackloader.core.config.Settings;
 import mctmods.resourcedatapackloader.core.util.ContentLog;
 import mctmods.resourcedatapackloader.core.util.json.Json;
@@ -27,7 +28,8 @@ public final class ContentParserSkyEvents {
     private static final int MOST_SUMMONS = 64;
     private static final float MOST_POWER = 16.0F;
     private static final ResourceLocation BODY = new ResourceLocation("minecraft", "magma");
-    private static final List<String> STAR_KEYS = keys("item");
+    private static final List<String> STAR_KEYS = keys("item", "lightBlock");
+    private static final List<String> AFTER_KEYS = Collections.unmodifiableList(Arrays.asList("dimension", "chance"));
     private static final List<String> METEOR_KEYS = keys("graceDays", "radius", "block", "keepOff", "structures", "explosion", "summons", "message", "locateAs");
     private static final List<String> CHANCE_KEYS = Collections.unmodifiableList(Arrays.asList("day", "night"));
     private static final List<String> KEEP_KEYS = Collections.unmodifiableList(Arrays.asList("chunks", "ticks"));
@@ -73,16 +75,31 @@ public final class ContentParserSkyEvents {
         EnumParticleTypes trail = named.isEmpty() ? null : EnumParticleTypes.getByName(named);
         if (!named.isEmpty() && trail == null) { ContentLog.LOGGER.error("{} names the trail '{}', which is no particle Minecraft knows, so it shows none", owner, named); }
         int[] height = Json.pair(owner, entry, "height", HEIGHT, 1, 256);
-        float[] chance = chances(owner, entry);
-        return new SkyEventDef(chance[0], chance[1], item, height[0], height[1], Json.getString(entry, "sound", "").trim(), trail, meteor ? meteor(owner, entry) : null);
+        boolean nightOnly = Json.getBoolean(entry, "night", false);
+        float[] chance = chances(owner, entry, nightOnly);
+        return new SkyEventDef(chance[0], chance[1], item, height[0], height[1], Json.getString(entry, "sound", "").trim(), trail, meteor ? meteor(owner, entry) : null,
+                meteor ? null : Json.location(entry, "lightBlock"), afterVisit(owner, entry, nightOnly, chance));
     }
 
-    private static float[] chances(String owner, JsonObject entry) {
-        JsonObject split = Json.optionalObject(entry, "chance");
+    @Nullable private static VisitedChanceDef afterVisit(String owner, JsonObject entry, boolean nightOnly, float[] own) {
+        JsonObject after = Json.optionalObject(entry, "afterVisit");
+        if (after == null) { return null; }
+        Json.unknownKeys(after, owner + " afterVisit", AFTER_KEYS);
+        String dimension = Json.getString(after, "dimension", "").trim();
+        if (dimension.isEmpty()) {
+            ContentLog.LOGGER.error("{} has an afterVisit with no dimension, ignoring it", owner);
+            return null;
+        }
+        float[] chance = after.has("chance") ? chances(owner, after, nightOnly) : own;
+        return new VisitedChanceDef(dimension, chance[0], chance[1]);
+    }
+
+    private static float[] chances(String owner, JsonObject holder, boolean nightOnly) {
+        JsonObject split = Json.optionalObject(holder, "chance");
         if (split != null) { Json.unknownKeys(split, owner + " chance", CHANCE_KEYS); }
-        float day = split == null ? Json.chance(entry, "chance", CHANCE) : Json.chance(split, "day", CHANCE);
+        float day = split == null ? Json.chance(holder, "chance", CHANCE) : Json.chance(split, "day", CHANCE);
         float night = split == null ? day : Json.chance(split, "night", CHANCE);
-        return new float[] { Json.getBoolean(entry, "night", false) ? 0.0F : day, night };
+        return new float[] { nightOnly ? 0.0F : day, night };
     }
 
     private static MeteorDef meteor(String owner, JsonObject entry) {
@@ -129,7 +146,7 @@ public final class ContentParserSkyEvents {
     }
 
     private static List<String> keys(String... own) {
-        List<String> all = new ArrayList<>(Arrays.asList("type", "chance", "per", "night", "height", "sound", "trail"));
+        List<String> all = new ArrayList<>(Arrays.asList("type", "chance", "per", "night", "height", "sound", "trail", "afterVisit"));
         all.addAll(Arrays.asList(own));
         return Collections.unmodifiableList(all);
     }

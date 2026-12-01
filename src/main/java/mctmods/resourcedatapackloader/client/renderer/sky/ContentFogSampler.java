@@ -62,6 +62,7 @@ import net.minecraftforge.fml.relauncher.SideOnly;
     @SubscribeEvent public static void onTick(TickEvent.ClientTickEvent event) {
         if (event.phase != TickEvent.Phase.END) { return; }
         Minecraft mc = Minecraft.getMinecraft();
+        ContentEnvironmentFade.tick(mc.world);
         ContentWindowLook.tick(mc.world);
         DimensionDef def = ContentDimensions.of(mc.world);
         SkyLookDef look = def == null ? null : def.look;
@@ -104,7 +105,7 @@ import net.minecraftforge.fml.relauncher.SideOnly;
     @SubscribeEvent public static void onFog(EntityViewRenderEvent.RenderFogEvent event) {
         World world = Minecraft.getMinecraft().world;
         SkyLookDef look = look(world);
-        float density = ContentWindowLook.fogDensity(world, look == null ? 0.0F : look.fogDensity);
+        float density = ContentWindowLook.fogDensity(world, ContentEnvironmentFade.density(look == null ? 0.0F : look.fogDensity));
         if (density <= 0.0F || event.getState().getMaterial().isLiquid()) { return; }
         Entity entity = event.getEntity();
         if (entity instanceof EntityLivingBase && ((EntityLivingBase) entity).isPotionActive(MobEffects.BLINDNESS)) { return; }

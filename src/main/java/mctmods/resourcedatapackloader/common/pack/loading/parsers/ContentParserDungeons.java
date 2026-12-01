@@ -34,7 +34,7 @@ public final class ContentParserDungeons {
     private static final Set<String> SIZE_KEYS = keys("name", "weight", "footprint", "levels", "rooms", "maxRoomSize");
     private static final Set<String> KIND_KEYS = keys("kind", "weight", "minLevel", "maxLevel", "maxPerDungeon", "maxPerLevel", "minSize", "height", "shapes", "templates", "yOffset", "turns", "decor", "mobs", "loot", "spawners", "chests", "rolls", "decay", "node");
     private static final Set<String> ENTRANCE_KEYS = keys("types", "topRoomTemplates", "extra");
-    private static final Set<String> BOSS_KEYS = keys("templates", "size", "height", "mob", "loot", "count");
+    private static final Set<String> BOSS_KEYS = keys("templates", "size", "height", "mob", "loot", "count", "decor");
     private static final Set<String> RULE_KEYS = keys("fromDepth", "theme", "rolls", "difficulty", "decay", "lootBonus", "roomKinds");
     private static final Set<String> DIFFICULTY_KEYS = keys("preset", "spawners", "promote", "maxTier", "nodeTier", "bossTier", "blocksPerSpawner", "entranceMobs");
     private static final Set<String> DECAY_KEYS = keys("base", "perDepth");
@@ -273,7 +273,7 @@ public final class ContentParserDungeons {
         String where = owner + " boss";
         Json.unknown(where, held, BOSS_KEYS);
         return new DungeonDef.Boss(picks(where, held, "templates", null), optionalPair(where, held, "size", 3), optionalPair(where, held, "height", 3),
-                Json.getString(held, "mob", DungeonDef.Boss.DEFAULT_MOB), Json.getString(held, "loot", DungeonDef.Boss.DEFAULT_LOOT), number(where, held, "count", DungeonDef.Boss.DEFAULT_COUNT, 1, 16));
+                Json.getString(held, "mob", DungeonDef.Boss.DEFAULT_MOB), Json.getString(held, "loot", DungeonDef.Boss.DEFAULT_LOOT), number(where, held, "count", DungeonDef.Boss.DEFAULT_COUNT, 1, 16), Json.strings(held, "decor"));
     }
 
     private static List<DungeonDef.LevelRule> levelRules(String owner, JsonObject json) {

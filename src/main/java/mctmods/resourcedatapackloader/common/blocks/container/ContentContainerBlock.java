@@ -10,6 +10,7 @@ import mctmods.resourcedatapackloader.common.containers.ContentContainerUpgrades
 import mctmods.resourcedatapackloader.common.gui.PackGuiHandler;
 import mctmods.resourcedatapackloader.common.gui.PouchInventory;
 import mctmods.resourcedatapackloader.common.pack.definitions.blocks.BlockDef;
+import mctmods.resourcedatapackloader.common.pack.definitions.blocks.BlockVariant;
 import mctmods.resourcedatapackloader.common.pack.definitions.containers.ContainerDef;
 import mctmods.resourcedatapackloader.common.scripts.ScriptEventHandlers;
 import mctmods.resourcedatapackloader.core.util.text.Lang;
@@ -42,6 +43,7 @@ import net.minecraftforge.common.util.FakePlayer;
     public static final int MAX_VARIANTS = BlockDef.MAX_META;
     private static final ContainerDef PLAIN = ContainerDef.plain(3);
     private final ContainerDef container;
+    private final ContainerDef[] sized = new ContainerDef[BlockDef.MAX_META];
 
     public static ContentContainerBlock create(BlockDef def) { return BlockVariants.construct(def, ContentContainerBlock::new); }
 
@@ -62,6 +64,16 @@ import net.minecraftforge.common.util.FakePlayer;
 
     public ContainerDef container() { return held(); }
 
+    public ContainerDef container(IBlockState state) { return container(getMetaFromState(state)); }
+
+    public ContainerDef container(int meta) {
+        BlockVariant variant = getDef().at(meta);
+        if (variant.rows == 0 && variant.columns == 0) { return held(); }
+        int slot = variant.meta;
+        if (sized[slot] == null) { sized[slot] = held().sized(variant.rows == 0 ? held().rows : variant.rows, variant.columns == 0 ? held().columns : variant.columns); }
+        return sized[slot];
+    }
+
     public static boolean holdsKept(ItemStack stack) { Block block = Block.getBlockFromItem(stack.getItem()); return block instanceof ContentContainerBlock && ((ContentContainerBlock) block).held().keepContents && stack.getSubCompound(PouchInventory.HELD) != null; }
 
     private ContainerDef held() {
@@ -79,7 +91,7 @@ import net.minecraftforge.common.util.FakePlayer;
         return tile;
     }
 
-    public void reshape(TileEntityPackContainer tile, IBlockState state) { tile.shape(held(), Lang.nameKey(getTranslationKey() + "." + getDef().at(getMetaFromState(state)).name)); }
+    public void reshape(TileEntityPackContainer tile, IBlockState state) { tile.shape(container(state), Lang.nameKey(getTranslationKey() + "." + getDef().at(getMetaFromState(state)).name)); }
 
     public static void reshape(TileEntity into, IBlockState as, boolean unloot) {
         if (!(into instanceof TileEntityPackContainer) || !(as.getBlock() instanceof ContentContainerBlock)) { return; }
@@ -128,7 +140,7 @@ import net.minecraftforge.common.util.FakePlayer;
     @Override public void breakBlock(@Nonnull World world, @Nonnull BlockPos pos, @Nonnull IBlockState state) {
         TileEntity tile = world.getTileEntity(pos);
         if (tile instanceof TileEntityPackContainer && ContentContainerUpgrades.dropsAllowed()) {
-            if (held().keepContents && ((TileEntityPackContainer) tile).keeps()) { spawnAsEntity(world, pos, ((TileEntityPackContainer) tile).kept(ContainerLinks.dropFor(this, damageDropped(state)), held())); }
+            if (held().keepContents && ((TileEntityPackContainer) tile).keeps()) { spawnAsEntity(world, pos, ((TileEntityPackContainer) tile).kept(ContainerLinks.dropFor(this, damageDropped(state)), container(state))); }
             else { InventoryHelper.dropInventoryItems(world, pos, (TileEntityPackContainer) tile); }
         }
         super.breakBlock(world, pos, state);

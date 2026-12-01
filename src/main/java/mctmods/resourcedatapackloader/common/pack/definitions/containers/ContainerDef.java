@@ -61,6 +61,8 @@ public final class ContainerDef {
         this.carry = carry;
     }
 
+    public ContainerDef sized(int newRows, int newColumns) { return rows == newRows && columns == newColumns ? this : new ContainerDef(newRows, newColumns, lootTable, chestModel, shulkerModel, modelTexture, guiTexture, guiWidth, guiHeight, keepContents, ender, enderAutomation, contentsLine, uses, breaks, denied, owner, carry, facing); }
+
     public int size() { return rows * columns; }
 
     public boolean drawn() { return chestModel || shulkerModel; }

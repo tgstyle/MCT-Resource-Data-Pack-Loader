@@ -23,6 +23,7 @@ import net.minecraft.util.math.BlockPos;
 import net.minecraft.world.World;
 import net.minecraftforge.event.entity.EntityJoinWorldEvent;
 import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
+import net.minecraftforge.fml.common.gameevent.PlayerEvent;
 import net.minecraftforge.fml.common.gameevent.TickEvent;
 import net.minecraftforge.fml.relauncher.Side;
 import net.minecraftforge.fml.common.registry.ForgeRegistries;
@@ -45,22 +46,27 @@ public final class ContentSkyEvents {
         FALLING.clear();
         WARNED.clear();
         ContentMeteors.forget();
+        StarLights.forget();
     }
 
     @SubscribeEvent public static void onPlayerTick(TickEvent.PlayerTickEvent event) {
         if (event.phase != TickEvent.Phase.END || event.side != Side.SERVER) { return; }
         EntityPlayer player = event.player;
         if (player.ticksExisted == 0 || player.ticksExisted % MINUTE != 0) { return; }
+        VisitedDimensions.mark(player.world, player.dimension);
         DimensionDef def = ContentDimensions.of(player.world);
         if (def == null) { return; }
         for (SkyEventDef sky : def.traits.skyEvents) { roll(player, sky); }
     }
 
+    @SubscribeEvent public static void onDimension(PlayerEvent.PlayerChangedDimensionEvent event) { VisitedDimensions.mark(event.player.world, event.toDim); }
+
     @SubscribeEvent public static void onWorldTick(TickEvent.WorldTickEvent event) {
         if (event.phase != TickEvent.Phase.END || event.side != Side.SERVER) { return; }
         ContentMeteors.tick(event.world);
-        if (FALLING.isEmpty()) { return; }
         DimensionDef def = ContentDimensions.of(event.world);
+        if (def != null) { StarLights.tick(event.world, def.traits.skyEvents); }
+        if (FALLING.isEmpty()) { return; }
         Iterator<EntityItem> each = FALLING.iterator();
         while (each.hasNext()) {
             EntityItem star = each.next();
@@ -81,7 +87,8 @@ public final class ContentSkyEvents {
 
     private static void roll(EntityPlayer player, SkyEventDef sky) {
         World world = player.world;
-        if (world.rand.nextFloat() >= sky.chance(world.isDaytime())) { return; }
+        boolean visited = sky.afterVisit != null && VisitedDimensions.has(world, sky.afterVisit.dimension);
+        if (world.rand.nextFloat() >= sky.chance(world.isDaytime(), visited)) { return; }
         if (sky.meteor != null) { ContentMeteors.roll(player, sky, sky.meteor); }
         else if (sky.item != null) { fall(player, sky, sky.item); }
     }

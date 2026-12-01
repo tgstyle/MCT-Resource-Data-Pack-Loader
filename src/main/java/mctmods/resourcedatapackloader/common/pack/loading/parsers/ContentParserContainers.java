@@ -25,11 +25,12 @@ import net.minecraft.util.math.MathHelper;
 
 public final class ContentParserContainers {
     private static final List<String> CONTAINER_KEYS = Collections.unmodifiableList(Arrays.asList("rows", "columns", "guiTexture", "guiWidth", "guiHeight", "chestModel", "shulkerModel", "ender", "lootTable", "keepContents", "enderAutomation", "bauble", "contentsLine", "uses", "wornOut", "blacklist", "washesTo", "placesAs", "rename", "wornModel", "facing", "enderChest"));
+    private static final List<String> BLOCK_VARIANT_SIZE_KEYS = Collections.unmodifiableList(Arrays.asList("rows", "columns"));
     private static final List<String> UPGRADE_KEYS = Collections.unmodifiableList(Arrays.asList("paths", "unopenedLoot", "consume"));
     private static final List<String> PATH_KEYS = Collections.unmodifiableList(Arrays.asList("fromBlock", "toBlock", "fromItem", "toItem", "contents", "linked", "fewerSlots", "strict", "state", "advancement", "gate"));
     private static final List<String> ATTRIBUTE_KEYS = Collections.unmodifiableList(Arrays.asList("attribute", "operation", "amount"));
-    private static final List<String> BLOCK_KEYS = Collections.unmodifiableList(Arrays.asList("inherits", "variants", "type", "material", "mapColor", "soundType", "expDrop", "opaque", "maxAge", "creativeTab", "harvestTool", "harvestToolLevel", "silkHarvest", "explosionResistanceDivisor", "requires", "renderLayer", "fullCube", "lightOpacity", "slipperiness", "bounds", "flammability", "fireSpread", "modelBlock", "modelMeta", "itemModel", "particle", "smoke", "particleColor", "seed", "produce", "sapling", "portal", "growth", "plantTypes", "behavesAs", "tint", "leafSapling", "leafSaplingChance", "opensWith", "openSound", "container", "bell", "seasonSensor", "spreadsOnto", "needsOxygen", "portway", "weight", "tall", "blocksSpawns", "blocksWeather", "tagged", "enchantPower", "compressable", "contactDamage", "particles"));
-    private static final List<String> ITEM_KEYS = Collections.unmodifiableList(Arrays.asList("inherits", "variants", "type", "creativeTab", "alwaysEdible", "requires", "useDuration", "eat", "material", "toolClass", "slot", "crop", "soil", "potionTypes", "attackSpeed", "cooldown", "rocket", "rolls", "rollStore", "passesTurn", "wornEffects", "sleepingBag", "runs", "scriptFile", "script", "locates", "locatesEye", "locatesSound", "locatesRange", "containerItem", "container", "bauble", "opensWith", "wornAttributes", "upgrade", "attackReach", "fireSeconds", "fireSkips", "sweep", "combo", "finisher", "portway", "weight", "firework", "seasonClock", "jukebox", "needs", "splash", "lingering", "chargeLeap", "landingSlam", "onHit", "unbreakable", "noBlockBreak", "fallImmune", "explosionResistance", "attractItems", "durability", "repair", "damage", "velocity", "drawTime", "inaccuracy", "ammo"));
+    private static final List<String> BLOCK_KEYS = Collections.unmodifiableList(Arrays.asList("inherits", "variants", "type", "material", "mapColor", "soundType", "expDrop", "opaque", "maxAge", "creativeTab", "harvestTool", "harvestToolLevel", "silkHarvest", "explosionResistanceDivisor", "requires", "renderLayer", "fullCube", "lightOpacity", "slipperiness", "bounds", "flammability", "fireSpread", "modelBlock", "modelMeta", "itemModel", "particle", "smoke", "particleColor", "seed", "produce", "sapling", "portal", "growth", "plantTypes", "behavesAs", "tint", "leafSapling", "leafSaplingChance", "opensWith", "openSound", "container", "bell", "seasonSensor", "spreadsOnto", "needsOxygen", "portway", "weight", "tall", "blocksSpawns", "blocksWeather", "tagged", "enchantPower", "compressable", "contactDamage", "particles", "randomTick"));
+    private static final List<String> ITEM_KEYS = Collections.unmodifiableList(Arrays.asList("inherits", "variants", "type", "creativeTab", "alwaysEdible", "requires", "useDuration", "eat", "material", "toolClass", "slot", "crop", "soil", "potionTypes", "attackSpeed", "cooldown", "rocket", "rolls", "rollStore", "passesTurn", "wornEffects", "sleepingBag", "runs", "scriptFile", "script", "locates", "locatesEye", "locatesSound", "locatesRange", "containerItem", "container", "bauble", "opensWith", "wornAttributes", "upgrade", "attackReach", "fireSeconds", "fireSkips", "sweep", "combo", "finisher", "portway", "weight", "firework", "seasonClock", "jukebox", "needs", "splash", "lingering", "chargeLeap", "landingSlam", "onHit", "unbreakable", "noBlockBreak", "fallImmune", "explosionResistance", "attractItems", "heldSound", "durability", "repair", "damage", "velocity", "drawTime", "inaccuracy", "ammo"));
 
     private static final List<String> UNOPENED_LOOT = Collections.unmodifiableList(Arrays.asList("refuse", "carry"));
     private static final List<String> CONTENTS = Collections.unmodifiableList(Arrays.asList("container", "slots", "nbt"));
@@ -115,6 +116,22 @@ public final class ContentParserContainers {
         boolean facing = Json.getBoolean(held, "facing", false);
         if (facing && (chest || shulker)) { ContentLog.LOGGER.error("The container on {} sets facing with chestModel or shulkerModel, which turn by themselves, so it is ignored", key); }
         return new ContainerDef(rows, columns, ender ? "" : loot, chest, shulker, sheet, texture, wide, tall, keep && !ender, ender, ender && automation, Json.getBoolean(held, "contentsLine", false), uses, breaks, deny.isEmpty() ? null : deny, key, carry, facing && !chest && !shulker);
+    }
+
+    static int[] blockVariantSize(ResourceLocation key, String name, JsonObject variant, boolean blockHolds) {
+        if (!variant.has("container")) { return new int[2]; }
+        JsonObject own = Json.getJsonObject(variant, "container");
+        Json.unknownKeys(own, "the container of variant " + name + " on " + key, BLOCK_VARIANT_SIZE_KEYS);
+        if (!blockHolds) {
+            ContentLog.LOGGER.error("The block {} has no container, so the container of variant {} is ignored", key, name);
+            return new int[2];
+        }
+        int askedRows = Json.getInt(own, "rows", 0);
+        int askedColumns = Json.getInt(own, "columns", 0);
+        int rows = askedRows == 0 ? 0 : MathHelper.clamp(askedRows, 1, ContainerDef.MOST_ROWS);
+        int columns = askedColumns == 0 ? 0 : MathHelper.clamp(askedColumns, 1, ContainerDef.MOST_COLUMNS);
+        if (askedRows != rows || askedColumns != columns) { ContentLog.LOGGER.error("The container of variant {} on {} asks for {} by {}, which is outside 1 to {} rows and 1 to {} columns, so it is cut to {} by {}", name, key, askedColumns, askedRows, ContainerDef.MOST_ROWS, ContainerDef.MOST_COLUMNS, columns, rows); }
+        return new int[] {rows, columns};
     }
 
     @Nullable static ContainerDef variantHolds(ResourceLocation key, JsonObject json, String name, JsonObject variant) {

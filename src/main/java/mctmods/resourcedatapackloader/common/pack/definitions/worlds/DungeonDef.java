@@ -196,8 +196,10 @@ public final class DungeonDef {
         public final String mob;
         public final String loot;
         public final int count;
+        public final List<String> decor;
 
-        public Boss(List<PickDef> templates, @Nullable int[] size, @Nullable int[] height, String mob, String loot, int count) {
+        public Boss(List<PickDef> templates, @Nullable int[] size, @Nullable int[] height, String mob, String loot, int count, List<String> decor) {
+            this.decor = decor;
             this.templates = templates;
             this.size = size;
             this.height = height;

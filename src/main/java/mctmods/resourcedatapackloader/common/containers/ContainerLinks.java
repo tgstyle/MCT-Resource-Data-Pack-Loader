@@ -2,6 +2,7 @@ package mctmods.resourcedatapackloader.common.containers;
 
 import mctmods.resourcedatapackloader.common.blocks.container.ContentContainerBlock;
 import mctmods.resourcedatapackloader.common.items.ContentContainerItem;
+import mctmods.resourcedatapackloader.common.pack.definitions.blocks.BlockVariant;
 import mctmods.resourcedatapackloader.common.pack.definitions.containers.ContainerDef;
 import mctmods.resourcedatapackloader.core.util.ContentLog;
 
@@ -48,6 +49,11 @@ public final class ContainerLinks {
         catch (NumberFormatException wrong) { return 0; }
     }
 
+    private static boolean fitsAny(ContainerDef held, ContentContainerBlock block) {
+        for (BlockVariant variant : block.getDef().visible) { if (!otherShape(held, block.container(variant.meta))) { return true; } }
+        return false;
+    }
+
     private static boolean otherShape(ContainerDef a, ContainerDef b) { return a.rows != b.rows || a.columns != b.columns || a.ender != b.ender; }
 
     private static void told(String text, String problem) {
@@ -67,7 +73,7 @@ public final class ContainerLinks {
                 continue;
             }
             ContainerDef there = ((ContentContainerBlock) block).container();
-            if (otherShape(held, there) || !(there.keepContents || there.ender)) {
+            if (!fitsAny(held, (ContentContainerBlock) block) || !(there.keepContents || there.ender)) {
                 ContentLog.LOGGER.error("The container item {} names placesAs {}, which needs the same rows, columns and ender, and keepContents (or ender) on the block, so it cannot be placed", item.getRegistryName(), held.carry.placesAs);
                 continue;
             }
@@ -123,7 +129,7 @@ public final class ContainerLinks {
         ContentContainerBlock pack = (ContentContainerBlock) block;
         BlockPos at = world.getBlockState(pos).getBlock().isReplaceable(world, pos) ? pos : pos.offset(facing);
         int meta = held.getMetadata();
-        if (otherShape(def, pack.container()) || pack.getDef().at(meta).meta != meta || !player.canPlayerEdit(at, facing, held) || !world.mayPlace(block, at, false, facing, player)) { return EnumActionResult.FAIL; }
+        if (otherShape(def, pack.container(meta)) || pack.getDef().at(meta).meta != meta || !player.canPlayerEdit(at, facing, held) || !world.mayPlace(block, at, false, facing, player)) { return EnumActionResult.FAIL; }
         if (world.isRemote) { return EnumActionResult.SUCCESS; }
         IBlockState state = block.getStateForPlacement(world, at, facing, hitX, hitY, hitZ, meta, player, hand);
         if (!world.setBlockState(at, state, 11) || world.getBlockState(at).getBlock() != block) { return EnumActionResult.FAIL; }

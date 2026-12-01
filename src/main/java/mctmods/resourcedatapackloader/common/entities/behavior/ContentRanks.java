@@ -269,7 +269,7 @@ public final class ContentRanks {
         data.removeTag(GEAR_PENDING);
         List<RankDef> defs = applied(data);
         boolean digging = false;
-        for (RankDef def : defs) { digging |= def.digs; }
+        for (RankDef def : defs) { digging |= def.digs && !def.behavior.digOffhand; }
         for (RankDef def : defs) { gear(mob, def, stepsOf(data, def), digging); }
     }
 
@@ -277,10 +277,11 @@ public final class ContentRanks {
         RankScalingDef scaling = RankScaling.of(def);
         RankRandomDef random = def.random;
         MobGear.fixed(mob, def.equipment, def.dropChance, "Mob rank " + def.key);
+        if (def.digs && def.behavior.digOffhand) { MobAbilities.armPick(mob, def.digItem, def.dropChance, "Mob rank " + def.key, true); }
         RankBehavior.give(mob, def);
         MobGear.random(mob, RankScaling.chance(random.armor, scaling.armor, steps), RankScaling.chance(random.armorPiece, scaling.armor, steps), RankScaling.chance(random.weapon, scaling.weapon, steps), RankScaling.chance(random.offhand, scaling.weapon, steps), RankScaling.chance(random.enchant, scaling.enchant, steps), random, digging, def.dropChance);
         if (def.picksUpLoot != null) { mob.setCanPickUpLoot(def.picksUpLoot); }
-        if (def.digs) { MobAbilities.armPick(mob, def.digItem, def.dropChance, "Mob rank " + def.key); }
+        if (def.digs && !def.behavior.digOffhand) { MobAbilities.armPick(mob, def.digItem, def.dropChance, "Mob rank " + def.key, false); }
     }
 
     private static float lootOf(Entity entity) {

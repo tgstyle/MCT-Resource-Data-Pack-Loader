@@ -55,7 +55,7 @@ public final class ContentContainerUpgrades {
         if (path == null) { return refuse(player, "no path for that container", "wrong"); }
         IBlockState target = ContentStates.parse(path.to, kit.getRegistryName());
         if (target == null || !(target.getBlock() instanceof ContentContainerBlock) || target == state) { return unavailable(player); }
-        if (((ContentContainerBlock) target.getBlock()).container().size() < old.getSizeInventory()) { return smaller(player); }
+        if (((ContentContainerBlock) target.getBlock()).container(target).size() < old.getSizeInventory()) { return smaller(player); }
         if (old.watched()) { return open(player); }
         if (old.pendingLoot() && !upgrade.carryLoot) { return unrolled(player); }
         EnumActionResult barred = barred((EntityPlayerMP) player, hand, pos, side);
@@ -111,7 +111,7 @@ public final class ContentContainerUpgrades {
         else if ((!storage || path.contents == ContainerUpgradeDef.Contents.SLOTS && !path.fit) && shrinks(from, to)) { ContentLog.LOGGER.error("The container upgrade {} changes {} into {}, which holds fewer slots", def.registryName, path.from, path.to); }
     }
 
-    private static boolean shrinks(IBlockState from, IBlockState to) { return from.getBlock() instanceof ContentContainerBlock && to.getBlock() instanceof ContentContainerBlock && ((ContentContainerBlock) to.getBlock()).container().size() < ((ContentContainerBlock) from.getBlock()).container().size(); }
+    private static boolean shrinks(IBlockState from, IBlockState to) { return from.getBlock() instanceof ContentContainerBlock && to.getBlock() instanceof ContentContainerBlock && ((ContentContainerBlock) to.getBlock()).container(to).size() < ((ContentContainerBlock) from.getBlock()).container(from).size(); }
 
     @Nullable private static ContainerUpgradeDef.Path pathFor(ContainerUpgradeDef upgrade, IBlockState state) {
         for (ContainerUpgradeDef.Path path : upgrade.paths) {

@@ -81,7 +81,7 @@ public class TileEntityPackContainer extends TileEntityLockableLoot implements I
 
     @Nullable private ContainerDef def() {
         IBlockState state = world == null ? null : world.getBlockState(pos);
-        return state != null && state.getBlock() instanceof ContentContainerBlock ? ((ContentContainerBlock) state.getBlock()).container() : null;
+        return state != null && state.getBlock() instanceof ContentContainerBlock ? ((ContentContainerBlock) state.getBlock()).container(state) : null;
     }
 
     @Nullable public ContainerDef containerDef() { return def(); }

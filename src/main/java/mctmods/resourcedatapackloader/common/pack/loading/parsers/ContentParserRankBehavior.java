@@ -19,7 +19,7 @@ import net.minecraft.nbt.NBTException;
 import net.minecraft.nbt.NBTTagCompound;
 
 public final class ContentParserRankBehavior {
-    public static final List<String> KEYS = Collections.unmodifiableList(Arrays.asList("digBlocks", "digTileEntities", "digWhenBlocked", "digRepair", "uses", "tasks", "hostileChance"));
+    public static final List<String> KEYS = Collections.unmodifiableList(Arrays.asList("digBlocks", "digTileEntities", "digWhenBlocked", "digRepair", "uses", "tasks", "hostileChance", "hostileVillagers", "digOffhand"));
     private static final List<String> USE_KEYS = Arrays.asList("item", "nbt", "weight", "count", "cooldown", "lifetime");
 
     private ContentParserRankBehavior() {}
@@ -33,11 +33,13 @@ public final class ContentParserRankBehavior {
         Boolean blocked = ContentParserRanks.flag(owner, json, "digWhenBlocked");
         Float repair = ContentParserRanks.number(owner, json, "digRepair", 0.0F, 0.0F, Float.POSITIVE_INFINITY, true, "a whole number of 0 or more");
         Float hostile = ContentParserRanks.number(owner, json, "hostileChance", 0.0F, 0.0F, 1.0F, false, "a number from 0 to 1");
-        if (tiles == null || blocked == null || repair == null || hostile == null) { return null; }
+        Boolean villagers = ContentParserRanks.flag(owner, json, "hostileVillagers");
+        Boolean offhand = ContentParserRanks.flag(owner, json, "digOffhand");
+        if (tiles == null || blocked == null || repair == null || hostile == null || villagers == null || offhand == null) { return null; }
         List<RankUseDef> uses = uses(owner, json);
         if (uses == null) { return null; }
         List<TaskDef> tasks = ContentTasks.parse(owner, json);
-        return new RankBehaviorDef(blocks, tiles, blocked, repair.intValue(), uses, tasks, hostile);
+        return new RankBehaviorDef(blocks, tiles, blocked, repair.intValue(), uses, tasks, hostile, villagers, offhand);
     }
 
     private static boolean hasAny(JsonObject json) {

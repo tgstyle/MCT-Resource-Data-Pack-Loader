@@ -22,6 +22,7 @@ import mctmods.resourcedatapackloader.client.renderer.sky.ContentHeatShimmer;
 import mctmods.resourcedatapackloader.client.renderer.sky.ContentSkyRenderers;
 import mctmods.resourcedatapackloader.client.util.ClientCommands;
 import mctmods.resourcedatapackloader.client.util.ContentHardnessCheck;
+import mctmods.resourcedatapackloader.client.util.HeldSounds;
 import mctmods.resourcedatapackloader.client.util.PackListClient;
 import mctmods.resourcedatapackloader.client.util.PouchKey;
 import mctmods.resourcedatapackloader.common.items.ContentContainerItem;
@@ -50,6 +51,7 @@ public class ClientProxy {
         MinecraftForge.EVENT_BUS.register(ContentFogSampler.class);
         MinecraftForge.EVENT_BUS.register(ContentHeatShimmer.class);
         MinecraftForge.EVENT_BUS.register(ContentDimensionAmbience.class);
+        MinecraftForge.EVENT_BUS.register(HeldSounds.class);
         MinecraftForge.EVENT_BUS.register(ProspectTooltip.class);
         MinecraftForge.EVENT_BUS.register(PackTooltips.class);
         MinecraftForge.EVENT_BUS.register(PackListEntries.Handler.class);

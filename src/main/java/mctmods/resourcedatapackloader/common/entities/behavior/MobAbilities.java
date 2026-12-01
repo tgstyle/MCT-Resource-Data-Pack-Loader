@@ -32,7 +32,8 @@ public final class MobAbilities {
         return new EntityAIBreakDoor(mob);
     }
 
-    public static void armPick(EntityLiving mob, String digItem, float dropChance, String owner) {
-        if (mob.getHeldItemMainhand().isEmpty() && !digItem.isEmpty()) { MobGear.fixed(mob, Collections.singletonMap(EntityEquipmentSlot.MAINHAND.getName(), digItem), dropChance, owner); }
+    public static void armPick(EntityLiving mob, String digItem, float dropChance, String owner, boolean offhand) {
+        EntityEquipmentSlot slot = offhand ? EntityEquipmentSlot.OFFHAND : EntityEquipmentSlot.MAINHAND;
+        if (mob.getItemStackFromSlot(slot).isEmpty() && !digItem.isEmpty()) { MobGear.fixed(mob, Collections.singletonMap(slot.getName(), digItem), dropChance, owner); }
     }
 }

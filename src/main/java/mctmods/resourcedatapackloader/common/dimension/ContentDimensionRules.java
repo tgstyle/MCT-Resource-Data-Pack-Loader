@@ -1,6 +1,7 @@
 package mctmods.resourcedatapackloader.common.dimension;
 
 import mctmods.resourcedatapackloader.client.renderer.sky.ContentCloudRenderer;
+import mctmods.resourcedatapackloader.client.renderer.sky.ContentEnvironmentFade;
 import mctmods.resourcedatapackloader.client.renderer.sky.ContentFogSampler;
 import mctmods.resourcedatapackloader.client.renderer.sky.ContentSkyRenderers;
 import mctmods.resourcedatapackloader.client.renderer.sky.ContentWindowLook;
@@ -157,7 +158,10 @@ public final class ContentDimensionRules {
 
     @SideOnly(Side.CLIENT) static Vec3d fogColor(World world, @Nullable DimensionDef def, float celestialAngle, Vec3d own) {
         if (def != null && def.look != null && def.look.sampleFog) { return ContentWindowLook.fogColor(world, ContentFogSampler.color(own), celestialAngle); }
-        return ContentWindowLook.fogColor(world, def != null && def.fogColor >= 0 ? fogColor(def.fogColor, celestialAngle) : own, celestialAngle);
+        Vec3d base = def != null && def.fogColor >= 0 ? fogColor(def.fogColor, celestialAngle) : own;
+        DimensionDef before = ContentEnvironmentFade.before();
+        if (before != null) { base = ContentEnvironmentFade.mix(before.fogColor >= 0 ? fogColor(before.fogColor, celestialAngle) : own, base); }
+        return ContentWindowLook.fogColor(world, base, celestialAngle);
     }
 
     @SideOnly(Side.CLIENT) static void lightmap(@Nullable DimensionDef def, float partialTicks, float sunBrightness, float skyLight, float blockLight, float[] colors) {

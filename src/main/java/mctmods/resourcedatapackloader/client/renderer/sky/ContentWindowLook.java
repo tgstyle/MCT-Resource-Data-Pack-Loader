@@ -80,8 +80,12 @@ import net.minecraftforge.fml.relauncher.SideOnly;
     @Nullable static float[] sunTint(@Nullable World world) {
         SkyLookDef look = ContentFogSampler.look(world);
         TimeWindowDef first = first(world, TimeWindowDef.SUN_COLOR);
-        if ((look == null || look.sunColor == SkyLookDef.UNSET) && first == null) { return null; }
+        SkyLookDef was = ContentEnvironmentFade.look();
+        boolean fading = ContentEnvironmentFade.active();
+        boolean wasLit = was != null && was.sunColor != SkyLookDef.UNSET;
+        if ((look == null || look.sunColor == SkyLookDef.UNSET) && first == null && !wasLit) { return null; }
         float[] tint = look == null || look.sunColor == SkyLookDef.UNSET ? new float[] {1.0F, 1.0F, 1.0F, 1.0F} : Colors.unit(look.sunColor, 1.0F);
+        if (fading) { blend(tint, wasLit ? Colors.unit(was.sunColor, 1.0F) : new float[] {1.0F, 1.0F, 1.0F, 1.0F}, 1.0F - ContentEnvironmentFade.progress()); }
         DimensionDef def = current(world);
         if (def == null) { return tint; }
         each(def, TimeWindowDef.SUN_COLOR, (window, weight) -> blend(tint, Colors.unit(window.sunColor, 1.0F), weight));

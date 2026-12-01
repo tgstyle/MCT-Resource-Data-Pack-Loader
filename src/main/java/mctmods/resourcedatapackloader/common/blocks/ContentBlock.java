@@ -6,6 +6,7 @@ import mctmods.resourcedatapackloader.common.util.block.EnchantPower;
 import mctmods.resourcedatapackloader.common.pack.definitions.blocks.BlockVariant;
 import mctmods.resourcedatapackloader.common.types.PropertyVariant;
 import mctmods.resourcedatapackloader.common.util.dimension.GrassSpread;
+import mctmods.resourcedatapackloader.common.util.ticks.RandomBecomes;
 import mctmods.resourcedatapackloader.core.util.Registries;
 import mctmods.resourcedatapackloader.common.util.world.BlockEffects;
 import mctmods.resourcedatapackloader.common.util.world.WorldEvents;
@@ -52,10 +53,13 @@ import net.minecraftforge.fml.relauncher.SideOnly;
         ContentSetup.apply(this, def);
         setDefaultSlipperiness(def.slipperiness);
         setDefaultState(this.blockState.getBaseState().withProperty(this.variant, def.at(0).name));
-        setTickRandomly(!def.spreadsOnto.isEmpty());
+        setTickRandomly(!def.spreadsOnto.isEmpty() || def.randomTick != null);
     }
 
-    @Override public void updateTick(@Nonnull World world, @Nonnull BlockPos pos, @Nonnull IBlockState state, @Nonnull Random random) { GrassSpread.tick(world, pos, state, random, def.spreadsOnto, def.registryName); }
+    @Override public void updateTick(@Nonnull World world, @Nonnull BlockPos pos, @Nonnull IBlockState state, @Nonnull Random random) {
+        GrassSpread.tick(world, pos, state, random, def.spreadsOnto, def.registryName);
+        RandomBecomes.tick(world, pos, random, def.randomTick, def.registryName);
+    }
 
     @Override @Nonnull protected BlockStateContainer createBlockState() { return BlockVariants.container(this); }
 

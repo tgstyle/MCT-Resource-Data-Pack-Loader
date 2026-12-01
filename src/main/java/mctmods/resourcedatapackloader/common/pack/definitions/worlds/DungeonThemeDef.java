@@ -16,6 +16,7 @@ public final class DungeonThemeDef {
     public static final int DEFAULT_LOOT_LEVELS = 6;
     public static final int MAX_LOOT_LEVELS = 12;
     public static final int DEFAULT_LOOT_BONUS = 0;
+    public static final int DEFAULT_SWAMP_PERCENT = 100;
     public static final String REMOVE_PREFIX = "remove:";
     public final ResourceLocation key;
     public final String name;
@@ -41,8 +42,9 @@ public final class DungeonThemeDef {
     public final List<ResourceLocation> append;
     public final Map<String, List<String>> removals;
     @Nullable public final Boolean swampy;
+    @Nullable public final Integer swampPercent;
 
-    public DungeonThemeDef(ResourceLocation key, String name, @Nullable Integer weight, Set<Integer> dimensions, boolean dimensionsAreBlacklist, List<PickDef> biomes, List<PickDef> biomeTypes, List<PickDef> notBiomes, List<PickDef> notBiomeTypes, @Nullable Integer minY, @Nullable Integer maxY, Map<String, List<BlockWeightDef>> blocks, Map<String, List<Mob>> mobs, List<SpawnGroup> spawnGroups, Map<String, List<LootEntry>> loot, Map<String, Decorator> decorators, @Nullable Map<String, DungeonDef.Degree> rolls, @Nullable DungeonDef.Difficulty difficulty, @Nullable DungeonDef.Decay decay, @Nullable Integer lootLevels, @Nullable Integer lootBonus, List<ResourceLocation> append, Map<String, List<String>> removals, @Nullable Boolean swampy) {
+    public DungeonThemeDef(ResourceLocation key, String name, @Nullable Integer weight, Set<Integer> dimensions, boolean dimensionsAreBlacklist, List<PickDef> biomes, List<PickDef> biomeTypes, List<PickDef> notBiomes, List<PickDef> notBiomeTypes, @Nullable Integer minY, @Nullable Integer maxY, Map<String, List<BlockWeightDef>> blocks, Map<String, List<Mob>> mobs, List<SpawnGroup> spawnGroups, Map<String, List<LootEntry>> loot, Map<String, Decorator> decorators, @Nullable Map<String, DungeonDef.Degree> rolls, @Nullable DungeonDef.Difficulty difficulty, @Nullable DungeonDef.Decay decay, @Nullable Integer lootLevels, @Nullable Integer lootBonus, List<ResourceLocation> append, Map<String, List<String>> removals, @Nullable Boolean swampy, @Nullable Integer swampPercent) {
         this.key = key;
         this.name = name;
         this.weight = weight;
@@ -67,6 +69,7 @@ public final class DungeonThemeDef {
         this.append = append;
         this.removals = removals;
         this.swampy = swampy;
+        this.swampPercent = swampPercent;
     }
 
     public boolean appends() { return !append.isEmpty(); }
@@ -78,6 +81,8 @@ public final class DungeonThemeDef {
     public int lootBonusOrDefault() { return Fallbacks.orDefault(lootBonus, DEFAULT_LOOT_BONUS); }
 
     public boolean isSwampy() { return Boolean.TRUE.equals(swampy); }
+
+    public int swampPercentOrDefault() { return Fallbacks.orDefault(swampPercent, DEFAULT_SWAMP_PERCENT); }
 
     public boolean allowsDimension(int dimension) { return BiomeFilter.allowsDimension(dimensions, dimensionsAreBlacklist, dimension); }
 
@@ -137,8 +142,10 @@ public final class DungeonThemeDef {
         public final Map<String, Integer> numbers;
         @Nullable public final String on;
         @Nullable public final String loot;
+        public final boolean oneBlockPerRoom;
 
-        public Decorator(String type, List<String> blocks, Map<String, Integer> numbers, @Nullable String on, @Nullable String loot) {
+        public Decorator(String type, List<String> blocks, Map<String, Integer> numbers, @Nullable String on, @Nullable String loot, boolean oneBlockPerRoom) {
+            this.oneBlockPerRoom = oneBlockPerRoom;
             this.type = type;
             this.blocks = blocks;
             this.numbers = numbers;

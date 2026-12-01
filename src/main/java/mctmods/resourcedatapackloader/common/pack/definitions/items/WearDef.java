@@ -1,12 +1,17 @@
 package mctmods.resourcedatapackloader.common.pack.definitions.items;
 
+import javax.annotation.Nullable;
+import net.minecraft.util.ResourceLocation;
+
 public final class WearDef {
     public final boolean fallImmune;
     public final float explosionResistance;
     public final double attractRadius;
     public final double attractStrength;
+    @Nullable public final ResourceLocation heldSound;
 
-    public WearDef(boolean fallImmune, float explosionResistance, double attractRadius, double attractStrength) {
+    public WearDef(boolean fallImmune, float explosionResistance, double attractRadius, double attractStrength, @Nullable ResourceLocation heldSound) {
+        this.heldSound = heldSound;
         this.fallImmune = fallImmune;
         this.explosionResistance = explosionResistance;
         this.attractRadius = attractRadius;

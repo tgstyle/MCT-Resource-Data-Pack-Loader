@@ -2,6 +2,7 @@ package mctmods.resourcedatapackloader.common.pack.loading.parsers;
 
 import mctmods.resourcedatapackloader.common.pack.definitions.blocks.AmbientParticleDef;
 import mctmods.resourcedatapackloader.common.pack.definitions.blocks.ContactDamageDef;
+import mctmods.resourcedatapackloader.common.pack.definitions.blocks.RandomBecomesDef;
 import mctmods.resourcedatapackloader.core.util.ContentLog;
 import mctmods.resourcedatapackloader.core.util.Particles;
 import mctmods.resourcedatapackloader.core.util.json.Json;
@@ -18,6 +19,7 @@ import net.minecraft.util.EnumParticleTypes;
 final class ContentParserEffects {
     private static final List<String> CONTACT_KEYS = Collections.unmodifiableList(Arrays.asList("amount", "damageType", "every", "skipsFireImmune", "sneakSafe"));
     private static final List<String> PARTICLE_KEYS = Collections.unmodifiableList(Arrays.asList("type", "chance", "count", "spread"));
+    private static final List<String> RANDOM_TICK_KEYS = Collections.unmodifiableList(Arrays.asList("becomes", "chance", "sound"));
     private static final float MAX_DAMAGE = 1000.0F;
     private static final int MAX_COUNT = 16;
     private static final float MAX_SPREAD = 4.0F;
@@ -34,6 +36,22 @@ final class ContentParserEffects {
         Json.unknownKeys(held, "contactDamage", CONTACT_KEYS);
         return new ContactDamageDef(Json.clamped(held, "amount", 1.0F, 0.0F, MAX_DAMAGE), Json.getString(held, "damageType", "hot_floor").trim(),
                 Json.atLeast(held, "every", 20, 1), Json.getBoolean(held, "skipsFireImmune", true), Json.getBoolean(held, "sneakSafe", false));
+    }
+
+    @Nullable static RandomBecomesDef randomTick(JsonObject json, String owner) {
+        if (!json.has("randomTick")) { return null; }
+        JsonObject held = Json.objectOrNull(json, "randomTick");
+        if (held == null) {
+            ContentLog.LOGGER.error("{} gives randomTick as something other than an object, ignoring it", owner);
+            return null;
+        }
+        Json.unknownKeys(held, "randomTick", RANDOM_TICK_KEYS);
+        String becomes = Json.getString(held, "becomes", "").trim();
+        if (becomes.isEmpty()) {
+            ContentLog.LOGGER.error("{} gives randomTick with no becomes, ignoring it", owner);
+            return null;
+        }
+        return new RandomBecomesDef(becomes, Json.chance(held, "chance", 1.0F), Json.getString(held, "sound", "").trim());
     }
 
     @Nullable static List<AmbientParticleDef> particles(JsonObject json, String owner) {

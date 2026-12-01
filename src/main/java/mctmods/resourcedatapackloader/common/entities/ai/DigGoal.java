@@ -77,10 +77,12 @@ public final class DigGoal extends EntityAIBase {
         if (left > 0) { return; }
         if (rules.repair > 0) { quiet(pos); }
         else { ContentHardness.dig(mob, pos); }
-        mob.getHeldItemMainhand().damageItem(1, mob);
+        tool().damageItem(1, mob);
         digging = null;
         begin(pick());
     }
+
+    private ItemStack tool() { return rules.offhand ? mob.getHeldItemOffhand() : mob.getHeldItemMainhand(); }
 
     private void quiet(BlockPos pos) {
         if (!(mob.world instanceof WorldServer)) { return; }
@@ -106,14 +108,14 @@ public final class DigGoal extends EntityAIBase {
         digging = pos;
         if (pos == null) { return; }
         IBlockState state = mob.world.getBlockState(pos);
-        ItemStack tool = mob.getHeldItemMainhand();
+        ItemStack tool = tool();
         total = OrderItems.breakTicks(mob, pos, state, Math.max(1.0F, tool.getItem().getDestroySpeed(tool, state)), 1.0F);
         left = total;
         mob.getNavigator().clearPath();
     }
 
     private boolean unwanted(@Nullable EntityLivingBase aim) {
-        if (aim == null || !aim.isEntityAlive() || mob.getHeldItemMainhand().isEmpty()) { return true; }
+        if (aim == null || !aim.isEntityAlive() || tool().isEmpty()) { return true; }
         if (!MobGriefing.allowed(mob)) { return true; }
         double vanilla = (double) mob.width * 2.0F * mob.width * 2.0F + aim.width;
         return mob.getDistanceSq(aim) <= ContentEntities.attackReachSqr(mob, aim, vanilla);
@@ -141,7 +143,7 @@ public final class DigGoal extends EntityAIBase {
         if (state.getMaterial() == Material.AIR || state.getMaterial().isLiquid() || state.getBlockHardness(mob.world, pos) < 0.0F) { return false; }
         if (!rules.allows(state)) { return false; }
         if (rules.repair > 0 && (!(mob.world instanceof WorldServer) || BlockRestore.get((WorldServer) mob.world).full())) { return false; }
-        ItemStack tool = mob.getHeldItemMainhand();
+        ItemStack tool = tool();
         if (ContentHardness.digBarred(mob, state, tool) || !MobGriefing.mayBreak(mob, pos, state)) { return false; }
         String needed = state.getBlock().getHarvestTool(state);
         if (needed == null) { return state.getMaterial().isToolNotRequired() || tool.getItem().canHarvestBlock(state, tool); }

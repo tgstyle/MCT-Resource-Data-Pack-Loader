@@ -11,6 +11,7 @@ import mctmods.resourcedatapackloader.core.util.ContentLog;
 
 import net.minecraft.entity.EntityCreature;
 import net.minecraft.entity.EntityLiving;
+import net.minecraft.entity.passive.EntityVillager;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.inventory.EntityEquipmentSlot;
 import net.minecraft.item.ItemBow;
@@ -29,7 +30,7 @@ final class RankBehavior {
             ItemStack stack = ContentStacks.parse(def.key, use.item, 1);
             if (stack.isEmpty()) { bad = true; }
             else if (UseKind.of(stack) == null) {
-                ContentLog.LOGGER.error("Rank {} lists use item '{}', which is no splash or lingering potion, TNT, ender pearl, lava bucket, snowball or bow, ignoring the rank", def.key, use.item);
+                ContentLog.LOGGER.error("Rank {} lists use item '{}', which is no splash or lingering potion, TNT, ender pearl, lava bucket, snowball, bow, flint and steel or enchanted book, ignoring the rank", def.key, use.item);
                 bad = true;
             }
         }
@@ -43,7 +44,10 @@ final class RankBehavior {
 
     static void arm(EntityLiving mob, RankDef def) {
         if (def.behavior == RankBehaviorDef.NONE) { return; }
-        if (mob.getEntityData().getBoolean(HOSTILE) && mob instanceof EntityCreature) { MobAbilities.target((EntityCreature) mob, EntityPlayer.class, HOSTILE_PRIORITY, true); }
+        if (mob.getEntityData().getBoolean(HOSTILE) && mob instanceof EntityCreature) {
+            MobAbilities.target((EntityCreature) mob, EntityPlayer.class, HOSTILE_PRIORITY, true);
+            if (def.behavior.hostileVillagers) { MobAbilities.target((EntityCreature) mob, EntityVillager.class, HOSTILE_PRIORITY, true); }
+        }
         if (!def.behavior.uses.isEmpty()) { mob.tasks.addTask(USE_PRIORITY, new ItemUseGoal(mob, def.behavior.uses)); }
         ContentTasks.apply(mob, "Rank " + def.key, def.behavior.tasks);
     }

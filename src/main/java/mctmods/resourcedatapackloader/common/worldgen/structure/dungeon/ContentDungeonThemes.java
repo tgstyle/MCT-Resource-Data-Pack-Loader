@@ -41,11 +41,12 @@ public class ContentDungeonThemes {
     private static final List<String> TIERS = DungeonPopulation.TIERS;
     private static final List<String> DECORATOR_TYPES = Arrays.asList("wallLine", "floorPatch", "scatter", "pillarsRow", "bannerLine", "torchLine", "fill");
     private static final List<String> SURFACES = Arrays.asList("floor", "ceiling", "wall");
-    private static final List<String> THEME_KEYS = Collections.unmodifiableList(Arrays.asList("requires", "name", "weight", "dimensions", "dimensionsAreBlacklist", "biomes", "biomeTypes", "notBiomes", "notBiomeTypes", "minY", "maxY", "blocks", "mobs", "spawnGroups", "loot", "lootLevels", "lootBonus", "decorators", "rolls", "difficulty", "decay", "append", "swampy"));
+    private static final List<String> THEME_KEYS = Collections.unmodifiableList(Arrays.asList("requires", "name", "weight", "dimensions", "dimensionsAreBlacklist", "biomes", "biomeTypes", "notBiomes", "notBiomeTypes", "minY", "maxY", "blocks", "mobs", "spawnGroups", "loot", "lootLevels", "lootBonus", "decorators", "rolls", "difficulty", "decay", "append", "swampy", "swampPercent"));
     private static final List<String> SPAWN_GROUP_KEYS = Collections.unmodifiableList(Arrays.asList("name", "tier", "minDepth", "maxDepth", "kinds", "mobs", "weight", "chance"));
     private static final List<String> LOOT_KEYS = Collections.unmodifiableList(Arrays.asList("table", "weight", "minLevel", "maxLevel"));
     private static final List<String> DECORATOR_NUMBERS = Collections.unmodifiableList(Arrays.asList("height", "gap", "percent", "per100"));
-    private static final List<String> DECORATOR_KEYS = Collections.unmodifiableList(Arrays.asList("type", "block", "on", "loot", "height", "gap", "percent", "per100"));
+    private static final List<String> DECORATOR_KEYS = Collections.unmodifiableList(Arrays.asList("type", "block", "on", "loot", "height", "gap", "percent", "per100", "pick"));
+    private static final List<String> PICKS = Arrays.asList("cell", "room");
     private static final PackGeneration GENERATION = new PackGeneration();
 
     public static void load() {
@@ -130,7 +131,7 @@ public class ContentDungeonThemes {
             else { kept.put(held.getKey(), decorator); }
         }
         if (kept.size() == theme.decorators.size()) { return theme; }
-        return new DungeonThemeDef(theme.key, theme.name, theme.weight, theme.dimensions, theme.dimensionsAreBlacklist, theme.biomes, theme.biomeTypes, theme.notBiomes, theme.notBiomeTypes, theme.minY, theme.maxY, theme.blocks, theme.mobs, theme.spawnGroups, theme.loot, Collections.unmodifiableMap(kept), theme.rolls, theme.difficulty, theme.decay, theme.lootLevels, theme.lootBonus, theme.append, theme.removals, theme.swampy);
+        return new DungeonThemeDef(theme.key, theme.name, theme.weight, theme.dimensions, theme.dimensionsAreBlacklist, theme.biomes, theme.biomeTypes, theme.notBiomes, theme.notBiomeTypes, theme.minY, theme.maxY, theme.blocks, theme.mobs, theme.spawnGroups, theme.loot, Collections.unmodifiableMap(kept), theme.rolls, theme.difficulty, theme.decay, theme.lootLevels, theme.lootBonus, theme.append, theme.removals, theme.swampy, theme.swampPercent);
     }
 
     private static DungeonThemeDef merged(DungeonThemeDef base, DungeonThemeDef add) {
@@ -147,7 +148,7 @@ public class ContentDungeonThemes {
                 decorators(base.decorators, add),
                 Fallbacks.orDefault(add.rolls, base.rolls), Fallbacks.orDefault(add.difficulty, base.difficulty), Fallbacks.orDefault(add.decay, base.decay),
                 Fallbacks.orDefault(add.lootLevels, base.lootLevels), Fallbacks.orDefault(add.lootBonus, base.lootBonus),
-                Collections.emptyList(), Collections.emptyMap(), Fallbacks.orDefault(add.swampy, base.swampy));
+                Collections.emptyList(), Collections.emptyMap(), Fallbacks.orDefault(add.swampy, base.swampy), Fallbacks.orDefault(add.swampPercent, base.swampPercent));
     }
 
     private static Set<String> removed(DungeonThemeDef from, String... keys) {
@@ -220,7 +221,7 @@ public class ContentDungeonThemes {
                     picks("biomes"), picks("biomeTypes"), picks("notBiomes"), picks("notBiomeTypes"), integer("minY", Integer.MIN_VALUE, Integer.MAX_VALUE), integer("maxY", Integer.MIN_VALUE, Integer.MAX_VALUE),
                     blocks, mobs(), spawnGroups(), loot(), decorators(), json.has("rolls") ? ContentParserDungeons.rolls(owner, json) : null,
                     json.has("difficulty") ? ContentParserDungeons.difficulty(owner, json.get("difficulty")) : null, json.has("decay") ? ContentParserDungeons.decay(owner, json.get("decay")) : null,
-                    integer("lootLevels", 1, DungeonThemeDef.MAX_LOOT_LEVELS), integer("lootBonus", Integer.MIN_VALUE, Integer.MAX_VALUE), append, removals, json.has("swampy") ? Json.flag(json, "swampy") : null);
+                    integer("lootLevels", 1, DungeonThemeDef.MAX_LOOT_LEVELS), integer("lootBonus", Integer.MIN_VALUE, Integer.MAX_VALUE), append, removals, json.has("swampy") ? Json.flag(json, "swampy") : null, integer("swampPercent", 1, DungeonThemeDef.DEFAULT_SWAMP_PERCENT));
         }
 
         private List<ResourceLocation> targets() {
@@ -442,7 +443,12 @@ public class ContentDungeonThemes {
                 ContentLog.LOGGER.error("Dungeon theme {} decorator '{}' is a fill with no loot set, leaving it out", key, name);
                 return null;
             }
-            return new DungeonThemeDef.Decorator(type, blocks, Collections.unmodifiableMap(numbers), on.isEmpty() ? null : on, loot.isEmpty() ? null : loot);
+            String pick = Settings.lower(Json.text(object, "pick", PICKS.get(0)));
+            if (!PICKS.contains(pick)) {
+                ContentLog.LOGGER.error("Dungeon theme {} decorator '{}' has pick '{}', which is not one of {}, using cell", key, name, pick, PICKS);
+                pick = PICKS.get(0);
+            }
+            return new DungeonThemeDef.Decorator(type, blocks, Collections.unmodifiableMap(numbers), on.isEmpty() ? null : on, loot.isEmpty() ? null : loot, "room".equals(pick));
         }
 
         private Map<String, List<String>> removals() {
