@@ -9760,17 +9760,18 @@ python3 scripts/convert_rubic_world.py to-cubic "saves/My World"
 
 *形状*
 
-| 键                 | 适用类型         | 值           | 默认值              | 作用                                                                                                                                                                |
-| ------------------ | ---------------- | ------------ | ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `surface`          | decoration、tree | 方块名称列表 | 无                  | 它将生长于哪些方块之上                                                                                                                                              |
-| `seeSky`           | decoration       | 布尔值       | `true`              | `true`：只在能看到天空的地方放置。`false`：无论能否看到天空都放置                                                                                                   |
-| `checkStay`        | decoration       | 布尔值       | `true`              | `true`：只在该方块能存活的地方放置。`false`：放置时不做此检查                                                                                                       |
-| `stackHeight`      | decoration       | 整数或范围   | `1`                 | 向上堆叠多少个                                                                                                                                                      |
-| `scatterX`         | decoration、tree | 整数         | `8`                 | 向侧面游走多远                                                                                                                                                      |
-| `scatterY`         | decoration、tree | 整数         | `4`                 | 在垂直方向游走多远                                                                                                                                                  |
-| `scatterZ`         | decoration、tree | 整数         | `8`                 | 向侧面游走多远                                                                                                                                                      |
-| `rarity`           | 任意             | 整数         | 无（belt 为 `400`） | 每隔这么多个区块放置一次。对 belt 来说，它决定各个 belt 的间距；对其他任何形状来说，它控制整个条目，使得每这么多个区块中只有一个会尝试其 `attempts`。`field` 忽略它 |
-| `rarityIsPerChunk` | 任意             | 布尔值       | `false`             | `true`：把 `rarity` 变成每个区块得到多少次放置。`false`：`rarity` 保持其通常含义                                                                                    |
+| 键                 | 适用类型                | 值           | 默认值              | 作用                                                                                                                                                                |
+| ------------------ | ----------------------- | ------------ | ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `surface`          | decoration、tree、spire | 方块名称列表 | 无                  | 它将生长于哪些方块之上。spire：底部必须立于其上的方块；`hanging` 为 `true` 时为底部悬挂其下的方块                                                                   |
+| `whole`            | spire、vent             | 布尔值       | `false`             | `true`：仅在所有方块都放得下的位置放置。`false`：放置放得下的方块，跳过其余方块                                                                                     |
+| `seeSky`           | decoration              | 布尔值       | `true`              | `true`：只在能看到天空的地方放置。`false`：无论能否看到天空都放置                                                                                                   |
+| `checkStay`        | decoration              | 布尔值       | `true`              | `true`：只在该方块能存活的地方放置。`false`：放置时不做此检查                                                                                                       |
+| `stackHeight`      | decoration              | 整数或范围   | `1`                 | 向上堆叠多少个                                                                                                                                                      |
+| `scatterX`         | decoration、tree        | 整数         | `8`                 | 向侧面游走多远                                                                                                                                                      |
+| `scatterY`         | decoration、tree        | 整数         | `4`                 | 在垂直方向游走多远                                                                                                                                                  |
+| `scatterZ`         | decoration、tree        | 整数         | `8`                 | 向侧面游走多远                                                                                                                                                      |
+| `rarity`           | 任意                    | 整数         | 无（belt 为 `400`） | 每隔这么多个区块放置一次。对 belt 来说，它决定各个 belt 的间距；对其他任何形状来说，它控制整个条目，使得每这么多个区块中只有一个会尝试其 `attempts`。`field` 忽略它 |
+| `rarityIsPerChunk` | 任意                    | 布尔值       | `false`             | `true`：把 `rarity` 变成每个区块得到多少次放置。`false`：`rarity` 保持其通常含义                                                                                    |
 
 ### 树木
 

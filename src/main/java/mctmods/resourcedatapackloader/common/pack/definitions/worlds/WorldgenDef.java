@@ -164,7 +164,7 @@ public final class WorldgenDef {
         if (ShapeDef.TREE.equals(shape.type)) { return new ContentTree(size, shape, surface, registryName, new ContentImprint(placer, shape, registryName, replacesGiven)); }
         if (ShapeDef.VINES.equals(shape.type)) { return new ContentVines(placer, size, shape); }
         if (ShapeDef.BASIN.equals(shape.type)) { return new ContentBasin(placer, shape); }
-        if (ShapeDef.SPIRE.equals(shape.type)) { return new ContentSpire(placer, shape); }
+        if (ShapeDef.SPIRE.equals(shape.type)) { return new ContentSpire(placer, shape, surface); }
         if (ShapeDef.NODULE.equals(shape.type)) { return new ContentNodule(placer, shape); }
         if (ShapeDef.VENT.equals(shape.type)) { return new ContentVent(placer, shape); }
         if (ShapeDef.IMPRINT.equals(shape.type)) { return new ContentImprint(placer, shape, registryName, replacesGiven); }

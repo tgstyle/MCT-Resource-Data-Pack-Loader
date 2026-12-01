@@ -4,13 +4,21 @@ import mctmods.resourcedatapackloader.common.pack.definitions.blocks.ShapeDef;
 import mctmods.resourcedatapackloader.common.worldgen.placement.ContentPlacer;
 
 import java.util.Random;
+import java.util.Set;
+import net.minecraft.block.Block;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.world.World;
 
 public final class ContentSpire extends ContentShapeBase {
-    public ContentSpire(ContentPlacer placer, ShapeDef shape) { super(placer, shape); }
+    private final Set<Block> surface;
+
+    public ContentSpire(ContentPlacer placer, ShapeDef shape, Set<Block> surface) {
+        super(placer, shape);
+        this.surface = surface;
+    }
 
     @Override public boolean generate(World world, Random random, BlockPos origin) {
+        if (!surface.isEmpty() && !surface.contains(world.getBlockState(origin.down(step())).getBlock())) { return false; }
         return discColumn(world, random, origin, (radius, level, height) -> reach(radius, level / (double) height), false);
     }
 

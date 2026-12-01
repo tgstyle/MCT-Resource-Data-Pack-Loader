@@ -74,6 +74,7 @@ public final class ShapeDef {
     public float crystalChance = 0.35F;
     public float crack = 0.0F;
     public boolean vines = false;
+    public boolean whole = false;
     public final List<PickDef> structures;
     public final List<PickDef> turns;
     public final List<PickDef> mirrors;

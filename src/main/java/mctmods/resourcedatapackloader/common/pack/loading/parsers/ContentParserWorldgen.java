@@ -45,7 +45,7 @@ public final class ContentParserWorldgen {
     private static final List<String> SHAPE_ONLY_KEYS = Collections.unmodifiableList(Arrays.asList("rarity", "rarityIsPerChunk", "pattern", "threshold", "density", "taper", "rich", "poor"));
     private static final List<String> WORLDGEN_KEYS = Collections.unmodifiableList(Arrays.asList("block", "meta", "blocks", "size", "attempts", "minHeight", "maxHeight", "replace", "adjacent", "sparse", "dimensions", "dimensionsAreBlacklist", "biomes", "biomeTypes", "biomesAreBlacklist", "requires", "retrogen", "retrogenKey", "minDistanceFromSpawn", "spread", "shape", "minTemperature", "maxTemperature", "minRainfall", "maxRainfall", "caveRegions", "indicators", "indicatorCount", "indicatorSpread", "then", "thenCount", "thenSpread", "thenDepth", "prospectAs", "snap", "snapDepth"));
     private static final List<String> SPREAD_KEYS = Collections.unmodifiableList(Arrays.asList("type", "center", "range", "smoothness", "veinHeight", "veinDiameter", "verticalDensity", "horizontalDensity", "offsetMin", "offsetMax", "ceiling"));
-    private static final List<String> SHAPE_KEYS = Collections.unmodifiableList(Arrays.asList("type", "plane", "radius", "height", "width", "slim", "outline", "fill", "surface", "stackHeight", "seeSky", "checkStay", "scatterX", "scatterY", "scatterZ", "log", "leaves", "hanging", "structure", "structures", "turns", "mirrors", "taper", "integrity", "rarity", "rarityIsPerChunk", "field", "threshold", "lootTable", "respawn", "locateAs", "fade", "pattern", "density", "rich", "poor", "richAt", "poorAt", "middle", "budding", "buddingChance", "crystal", "crystalChance", "crack", "vines", "at"));
+    private static final List<String> SHAPE_KEYS = Collections.unmodifiableList(Arrays.asList("type", "plane", "radius", "height", "width", "slim", "outline", "fill", "surface", "stackHeight", "seeSky", "checkStay", "scatterX", "scatterY", "scatterZ", "log", "leaves", "hanging", "structure", "structures", "turns", "mirrors", "taper", "integrity", "rarity", "rarityIsPerChunk", "field", "threshold", "lootTable", "respawn", "locateAs", "fade", "pattern", "density", "rich", "poor", "richAt", "poorAt", "middle", "budding", "buddingChance", "crystal", "crystalChance", "crack", "vines", "whole", "at"));
     private static final List<String> FIELD_KEYS = Collections.unmodifiableList(Arrays.asList("type", "spread", "chances", "cell", "seeds", "reach", "arms", "armReach"));
     private static final List<String> THEN_KEYS = Collections.unmodifiableList(Arrays.asList("name", "weight", "spread", "depth"));
     private static final List<String> SNAPS = Collections.unmodifiableList(Arrays.asList("floor", "ceiling"));
@@ -304,6 +304,7 @@ public final class ContentParserWorldgen {
         made.crystalChance = Json.chance(entry, "crystalChance", 0.35F);
         made.crack = Json.chance(entry, "crack", 0.0F);
         made.vines = Json.getBoolean(entry, "vines", false);
+        made.whole = Json.getBoolean(entry, "whole", false);
         int limit = ShapeDef.radiusLimit(type);
         if (limit > 0 && made.radius.most > limit) { ContentLog.LOGGER.warn("{} sets a radius of {}, over the most a {} takes, {}, so it is cut to {}", owner, made.radius.most, type, limit, limit); }
         if (entry.has("at")) {

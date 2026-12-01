@@ -393,7 +393,7 @@ public final class ContentRegistry {
                 continue;
             }
             Set<Block> surface = new LinkedHashSet<>();
-            if (ShapeDef.DECORATION.equals(def.shape.type) || ShapeDef.TREE.equals(def.shape.type)) {
+            if (ShapeDef.DECORATION.equals(def.shape.type) || ShapeDef.TREE.equals(def.shape.type) || ShapeDef.SPIRE.equals(def.shape.type)) {
                 Set<String> unknown = new LinkedHashSet<>();
                 for (String name : def.shape.surface) {
                     ResourceLocation location = new ResourceLocation(name);

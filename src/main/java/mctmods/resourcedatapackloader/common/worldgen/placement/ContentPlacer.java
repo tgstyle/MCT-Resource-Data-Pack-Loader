@@ -100,6 +100,17 @@ public final class ContentPlacer {
         return placed;
     }
 
+    public boolean discBlocked(World world, BlockPos origin, int radius, boolean round, int y) {
+        int span = radius * radius;
+        for (int offX = -radius; offX <= radius; offX++) {
+            for (int offZ = -radius; offZ <= radius; offZ++) {
+                if (round && offX * offX + offZ * offZ > span) { continue; }
+                if (occupied(world, origin.getX() + offX, y, origin.getZ() + offZ)) { return true; }
+            }
+        }
+        return false;
+    }
+
     public boolean placeExactly(World world, IBlockState state, int x, int y, int z) {
         if (outsideBuild(world, y, 0) || keeps(x, z)) { return false; }
         return world.setBlockState(new BlockPos(x, y, z), state, BlockFlags.UPDATE_CLIENTS_KNOWN_SHAPE);
