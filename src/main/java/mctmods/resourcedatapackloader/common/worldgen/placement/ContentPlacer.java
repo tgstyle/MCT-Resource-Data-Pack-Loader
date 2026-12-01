@@ -114,6 +114,17 @@ public final class ContentPlacer {
         return placed;
     }
 
+    public boolean discBlocked(BlockPos origin, int radius, boolean round, int y) {
+        int span = radius * radius;
+        for (int offX = -radius; offX <= radius; offX++) {
+            for (int offZ = -radius; offZ <= radius; offZ++) {
+                if (round && offX * offX + offZ * offZ > span) { continue; }
+                if (occupied(origin.getX() + offX, y, origin.getZ() + offZ)) { return true; }
+            }
+        }
+        return false;
+    }
+
     public boolean placeExactly(BlockState state, int x, int y, int z) {
         if (outsideBuild(y, 0) || unwritable(x, z) || keeps(x, z)) { return false; }
         return level.setBlock(scratch.set(x, y, z), state, BlockFlags.UPDATE_CLIENTS_KNOWN_SHAPE);
