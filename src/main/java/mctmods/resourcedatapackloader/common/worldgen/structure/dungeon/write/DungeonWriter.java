@@ -100,6 +100,7 @@ public final class DungeonWriter {
                 DungeonSupport.write(world, plan, bucket, palette, columns, site.def.supportDepth, window.minY);
                 DungeonDecor.write(world, plan, site, bucket, columns);
                 DungeonDecay.write(world, plan, site.def, bucket, palette, columns, window);
+                DungeonDecor.hang(world, plan, site, bucket, columns);
                 for (Spawner spawner : bucket.spawners) {
                     if (inside(window, spawner.x, spawner.z) && spawner.y >= floor && spawner.y <= ceiling) { spawner(world, rules, spawner); }
                 }

@@ -19,9 +19,11 @@ import mctmods.resourcedatapackloader.core.util.ContentLog;
 import mctmods.resourcedatapackloader.core.util.math.MathUtil;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Collections;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Locale;
 import java.util.Set;
 import javax.annotation.Nullable;
 import net.minecraft.block.BlockChest;
@@ -29,9 +31,12 @@ import net.minecraft.block.properties.IProperty;
 import net.minecraft.block.properties.PropertyBool;
 import net.minecraft.block.properties.PropertyDirection;
 import net.minecraft.block.state.IBlockState;
+import net.minecraft.entity.EntityHanging;
+import net.minecraft.entity.item.EntityPainting;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.util.EnumFacing;
 import net.minecraft.util.ResourceLocation;
+import net.minecraft.util.math.AxisAlignedBB;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.world.World;
 import net.minecraft.world.gen.structure.StructureBoundingBox;
@@ -46,6 +51,9 @@ public final class DungeonDecor {
     private static final String BANNER_LINE = "bannerLine";
     private static final String TORCH_LINE = "torchLine";
     private static final String FILL = "fill";
+    private static final String PAINTING = "painting";
+    private static final String VANILLA = "minecraft:";
+    private static final int PIXELS = 16;
     private static final String HEIGHT = "height";
     private static final String GAP = "gap";
     private static final String ON_CEILING = "ceiling";
@@ -63,19 +71,24 @@ public final class DungeonDecor {
 
     private DungeonDecor() {}
 
-    public static void write(World world, DungeonPlan plan, DungeonSites.Site site, DungeonPlan.Bucket bucket, StructureBoundingBox box) {
+    public static void write(World world, DungeonPlan plan, DungeonSites.Site site, DungeonPlan.Bucket bucket, StructureBoundingBox box) { decorate(world, plan, site, bucket, box, false); }
+
+    public static void hang(World world, DungeonPlan plan, DungeonSites.Site site, DungeonPlan.Bucket bucket, StructureBoundingBox box) { decorate(world, plan, site, bucket, box, true); }
+
+    private static void decorate(World world, DungeonPlan plan, DungeonSites.Site site, DungeonPlan.Bucket bucket, StructureBoundingBox box, boolean paintings) {
         FillRules rules = new FillRules(site.def.key, Collections.emptyList(), null);
         for (Room room : bucket.rooms) {
             if (room.templateId != null || !box.intersectsWith(room.x0, room.z0, room.x1, room.z1) || room.y1 < box.minY || room.floorY > box.maxY) { continue; }
             Level level = levelOf(plan, room);
             DungeonThemeDef theme = level == null ? null : ContentDungeonThemes.byName(level.themeId);
+            if (theme != null && paintings && theme.decorators.values().stream().noneMatch(DungeonDecor::isPainting)) { continue; }
             DungeonPopulation.Draw draw = theme == null ? null : DungeonPopulation.draw(plan, site.def, level, room);
             if (draw == null || draw.decor().isEmpty()) { continue; }
             Scene scene = new Scene(world, plan, level, room, box, rules, draw, theme);
             for (String name : draw.decor()) {
                 DungeonThemeDef.Decorator decorator = theme.decorators.get(name);
                 if (decorator == null) { ContentLog.LOGGER.errorOnce(MISSING, theme.key + "/" + name, "Dungeon room kind '{}' lists decor '{}', which theme {} does not define, so it is left out", room.kind, name, theme.key); }
-                else { scene.apply(name, decorator); }
+                else if (isPainting(decorator) == paintings) { scene.apply(name, decorator); }
             }
         }
     }
@@ -88,6 +101,33 @@ public final class DungeonDecor {
     }
 
     private static long key(int x, int y, int z) { return new BlockPos(x, y, z).toLong(); }
+
+    private static boolean isPainting(DungeonThemeDef.Decorator decorator) { return PAINTING.equals(decorator.type); }
+
+    private static String plain(String name) {
+        String lower = name.toLowerCase(Locale.ROOT).replace("_", "");
+        return lower.startsWith(VANILLA) ? lower.substring(VANILLA.length()) : lower;
+    }
+
+    @Nullable private static EntityPainting.EnumArt artByName(String name) {
+        for (EntityPainting.EnumArt art : EntityPainting.EnumArt.values()) {
+            if (plain(art.title).equals(plain(name))) { return art; }
+        }
+        return null;
+    }
+
+    private static List<BlockPos> covered(BlockPos at, EnumFacing away, EntityPainting.EnumArt art) {
+        int width = art.sizeX / PIXELS;
+        int height = art.sizeY / PIXELS;
+        BlockPos corner = at.offset(away.rotateYCCW(), (width - 1) / -2).up((height - 1) / -2);
+        List<BlockPos> cells = new ArrayList<>();
+        for (int across = 0; across < width; across++) {
+            for (int up = 0; up < height; up++) {
+                cells.add(corner.offset(away.rotateYCCW(), across).up(up));
+            }
+        }
+        return cells;
+    }
 
     private static IBlockState oriented(IBlockState state, @Nullable EnumFacing away) {
         if (away == null) { return state; }
@@ -138,15 +178,19 @@ public final class DungeonDecor {
         }
 
         private void apply(String name, DungeonThemeDef.Decorator held) {
+            decorator = held;
+            seed = MathUtil.mix(room.seed, name.hashCode(), 0, 0);
+            if (isPainting(held)) {
+                paintings();
+                return;
+            }
             List<ContentStates.Spec> found = new ArrayList<>();
             for (String block : held.blocks) {
                 ContentStates.Spec spec = ContentStates.spec(block, theme.key);
                 if (spec != null) { found.add(spec); }
             }
             if (found.isEmpty()) { return; }
-            decorator = held;
             specs = found;
-            seed = MathUtil.mix(room.seed, name.hashCode(), 0, 0);
             switch (held.type) {
                 case WALL_LINE:
                     wallLine();
@@ -236,6 +280,54 @@ public final class DungeonDecor {
             walls((x, z, index, away) -> {
                 if (index % spacing == 0) { put(x, y, z, away); }
             });
+        }
+
+        private void paintings() {
+            List<EntityPainting.EnumArt> arts = arts();
+            if (arts.isEmpty()) { return; }
+            List<EntityPainting.EnumArt> chosen = decorator.oneBlockPerRoom ? Collections.singletonList(arts.get((int) Math.floorMod(seed, arts.size()))) : arts;
+            int spacing = Math.max(1, number(GAP, DEFAULT_SPACING));
+            int y = room.floorY + number(HEIGHT, EYE_ROW);
+            walls((x, z, index, away) -> {
+                if (index % spacing == 0) { painting(new BlockPos(x, y, z), away, chosen); }
+            });
+        }
+
+        private List<EntityPainting.EnumArt> arts() {
+            if (decorator.art.isEmpty()) { return Arrays.asList(EntityPainting.EnumArt.values()); }
+            List<EntityPainting.EnumArt> arts = new ArrayList<>();
+            for (String name : decorator.art) {
+                EntityPainting.EnumArt art = artByName(name);
+                if (art == null) { ContentLog.LOGGER.errorOnce(MISSING, theme.key + "/art/" + name, "Dungeon theme {} names painting '{}', which does not exist, so it is left out", theme.key, name); }
+                else { arts.add(art); }
+            }
+            return arts;
+        }
+
+        private void painting(BlockPos at, EnumFacing away, List<EntityPainting.EnumArt> arts) {
+            List<EntityPainting.EnumArt> fitting = new ArrayList<>();
+            for (EntityPainting.EnumArt art : arts) {
+                if (covered(at, away, art).stream().allMatch(cell -> hangable(cell, away))) { fitting.add(art); }
+            }
+            if (fitting.isEmpty()) { return; }
+            EntityPainting.EnumArt art = fitting.get((int) Math.floorMod(MathUtil.mix(seed, at.getX(), at.getY(), at.getZ()), fitting.size()));
+            NBTTagCompound tag = new NBTTagCompound();
+            tag.setString("Motive", art.title);
+            tag.setInteger("TileX", at.getX());
+            tag.setInteger("TileY", at.getY());
+            tag.setInteger("TileZ", at.getZ());
+            tag.setByte("Facing", (byte) away.getHorizontalIndex());
+            EntityPainting painting = new EntityPainting(world);
+            painting.readEntityFromNBT(tag);
+            world.spawnEntity(painting);
+            for (BlockPos cell : covered(at, away, art)) {
+                taken.add(cell.toLong());
+            }
+        }
+
+        private boolean hangable(BlockPos cell, EnumFacing away) {
+            BlockPos back = cell.offset(away.getOpposite());
+            return !shut(cell.getX(), cell.getY(), cell.getZ()) && box.isVecInside(back) && world.getBlockState(back).getMaterial().isSolid() && world.getEntitiesWithinAABB(EntityHanging.class, new AxisAlignedBB(cell)).isEmpty();
         }
 
         private void fill() {

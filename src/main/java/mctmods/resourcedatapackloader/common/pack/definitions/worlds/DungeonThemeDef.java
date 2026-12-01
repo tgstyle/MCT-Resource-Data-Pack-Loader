@@ -143,8 +143,10 @@ public final class DungeonThemeDef {
         @Nullable public final String on;
         @Nullable public final String loot;
         public final boolean oneBlockPerRoom;
+        public final List<String> art;
 
-        public Decorator(String type, List<String> blocks, Map<String, Integer> numbers, @Nullable String on, @Nullable String loot, boolean oneBlockPerRoom) {
+        public Decorator(String type, List<String> blocks, Map<String, Integer> numbers, @Nullable String on, @Nullable String loot, boolean oneBlockPerRoom, List<String> art) {
+            this.art = art;
             this.oneBlockPerRoom = oneBlockPerRoom;
             this.type = type;
             this.blocks = blocks;

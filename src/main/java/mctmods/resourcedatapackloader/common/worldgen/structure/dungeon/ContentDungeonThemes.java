@@ -39,13 +39,13 @@ public class ContentDungeonThemes {
     private static final Set<String> WARNED = new HashSet<>();
     private static final List<String> FAMILIES = Arrays.asList("walls", "floors", "ceilings", "pillars", "fencing", "liquid", "cave", "air", "support", "stairs", "slabs", "decay");
     private static final List<String> TIERS = DungeonPopulation.TIERS;
-    private static final List<String> DECORATOR_TYPES = Arrays.asList("wallLine", "floorPatch", "scatter", "pillarsRow", "bannerLine", "torchLine", "fill");
+    private static final List<String> DECORATOR_TYPES = Arrays.asList("wallLine", "floorPatch", "scatter", "pillarsRow", "bannerLine", "torchLine", "fill", "painting");
     private static final List<String> SURFACES = Arrays.asList("floor", "ceiling", "wall");
     private static final List<String> THEME_KEYS = Collections.unmodifiableList(Arrays.asList("requires", "name", "weight", "dimensions", "dimensionsAreBlacklist", "biomes", "biomeTypes", "notBiomes", "notBiomeTypes", "minY", "maxY", "blocks", "mobs", "spawnGroups", "loot", "lootLevels", "lootBonus", "decorators", "rolls", "difficulty", "decay", "append", "swampy", "swampPercent"));
     private static final List<String> SPAWN_GROUP_KEYS = Collections.unmodifiableList(Arrays.asList("name", "tier", "minDepth", "maxDepth", "kinds", "mobs", "weight", "chance"));
     private static final List<String> LOOT_KEYS = Collections.unmodifiableList(Arrays.asList("table", "weight", "minLevel", "maxLevel"));
     private static final List<String> DECORATOR_NUMBERS = Collections.unmodifiableList(Arrays.asList("height", "gap", "percent", "per100"));
-    private static final List<String> DECORATOR_KEYS = Collections.unmodifiableList(Arrays.asList("type", "block", "on", "loot", "height", "gap", "percent", "per100", "pick"));
+    private static final List<String> DECORATOR_KEYS = Collections.unmodifiableList(Arrays.asList("type", "block", "on", "loot", "height", "gap", "percent", "per100", "pick", "art"));
     private static final List<String> PICKS = Arrays.asList("cell", "room");
     private static final PackGeneration GENERATION = new PackGeneration();
 
@@ -430,7 +430,7 @@ public class ContentDungeonThemes {
                 ContentLog.LOGGER.error("Dungeon theme {} decorator '{}' has on '{}', which is not one of {}, using none", key, name, on, SURFACES);
                 on = "";
             }
-            List<String> blocks = object.has("block") && object.get("block").isJsonPrimitive() ? Collections.singletonList(object.get("block").getAsString()) : Json.strings(object, "block");
+            List<String> blocks = names(object, "block");
             Map<String, Integer> numbers = new LinkedHashMap<>();
             for (Map.Entry<String, JsonElement> held : object.entrySet()) {
                 String member = held.getKey();
@@ -448,8 +448,10 @@ public class ContentDungeonThemes {
                 ContentLog.LOGGER.error("Dungeon theme {} decorator '{}' has pick '{}', which is not one of {}, using cell", key, name, pick, PICKS);
                 pick = PICKS.get(0);
             }
-            return new DungeonThemeDef.Decorator(type, blocks, Collections.unmodifiableMap(numbers), on.isEmpty() ? null : on, loot.isEmpty() ? null : loot, "room".equals(pick));
+            return new DungeonThemeDef.Decorator(type, blocks, Collections.unmodifiableMap(numbers), on.isEmpty() ? null : on, loot.isEmpty() ? null : loot, "room".equals(pick), names(object, "art"));
         }
+
+        private static List<String> names(JsonObject object, String key) { return object.has(key) && object.get(key).isJsonPrimitive() ? Collections.singletonList(object.get(key).getAsString()) : Json.strings(object, key); }
 
         private Map<String, List<String>> removals() {
             Map<String, List<String>> removals = new LinkedHashMap<>();

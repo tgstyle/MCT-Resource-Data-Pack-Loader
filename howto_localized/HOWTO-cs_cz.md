@@ -10523,6 +10523,7 @@ Dekorátor je objekt s `type`, `block` (jedno id, nebo seznam id) a čísly, kte
   "shelves": { "type": "wallLine", "block": ["minecraft:bookshelf"], "height": 3, "gap": 4 },
   "lamps": { "type": "torchLine", "block": ["minecraft:torch"], "gap": 6, "height": 2 },
   "carpet": { "type": "floorPatch", "block": ["minecraft:carpet@14", "minecraft:carpet@11", "minecraft:carpet@5"], "percent": 100, "pick": "room" },
+  "gallery": { "type": "painting", "art": ["minecraft:pool", "minecraft:sea", "minecraft:sunset"], "gap": 5 },
   "loot": { "type": "fill", "loot": "treasure", "per100": 3 }
 } }
 ```
@@ -10531,15 +10532,16 @@ Dekorátor je objekt s `type`, `block` (jedno id, nebo seznam id) a čísly, kte
 | ------ | ------------------ | ------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `pick` | `cell` nebo `room` | `cell`  | Jak se použije seznam `block` s více položkami. `cell`: každý položený blok si vybere vlastní položku, takže se mísí. `room`: každá místnost vybere jednu položku a použije ji každý blok tohoto dekorátoru v místnosti, třeba jedna barva koberce na místnost |
 
-| Typ          | Čísla, která čte (výchozí)   | Co položí                                                                                       |
-| ------------ | ---------------------------- | ----------------------------------------------------------------------------------------------- |
-| `wallLine`   | `height` (1), `gap` (1)      | Řady čtyř bloků podél stěn, každá `height` vysoká, s `gap` bloky mezi řadami                    |
-| `floorPatch` | `percent` (10)               | Bloky na podlaze v tomto procentu políček podlahy                                               |
-| `scatter`    | `per100` (3), `on` (floor)   | Bloky náhodně na podlaze, stropě nebo stěnách, `per100` ze 100 šance na políčko                 |
-| `pillarsRow` | `height` (3), `gap` (2)      | Řada pilířů uprostřed místnosti, `height` vysoká, rozestupy `gap`                               |
-| `bannerLine` | `gap` (4), `height` (2)      | Bloky zavěšené na stěnách každých `gap` bloků, `height` nad podlahou                            |
-| `torchLine`  | `gap` (4), `height` (2)      | Pochodně zavěšené na stěnách stejně jako řada praporů                                           |
-| `fill`       | `per100` (3), `loot` povinné | Truhly na políčkách stěn, `per100` ze 100 šance na políčko, naplněné z pojmenované sady kořisti |
+| Typ          | Čísla, která čte (výchozí)     | Co položí                                                                                                                                                                                                                                                                                                                                    |
+| ------------ | ------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `wallLine`   | `height` (1), `gap` (1)        | Řady čtyř bloků podél stěn, každá `height` vysoká, s `gap` bloky mezi řadami                                                                                                                                                                                                                                                                 |
+| `floorPatch` | `percent` (10)                 | Bloky na podlaze v tomto procentu políček podlahy                                                                                                                                                                                                                                                                                            |
+| `scatter`    | `per100` (3), `on` (floor)     | Bloky náhodně na podlaze, stropě nebo stěnách, `per100` ze 100 šance na políčko                                                                                                                                                                                                                                                              |
+| `pillarsRow` | `height` (3), `gap` (2)        | Řada pilířů uprostřed místnosti, `height` vysoká, rozestupy `gap`                                                                                                                                                                                                                                                                            |
+| `bannerLine` | `gap` (4), `height` (2)        | Bloky zavěšené na stěnách každých `gap` bloků, `height` nad podlahou                                                                                                                                                                                                                                                                         |
+| `torchLine`  | `gap` (4), `height` (2)        | Pochodně zavěšené na stěnách stejně jako řada praporů                                                                                                                                                                                                                                                                                        |
+| `painting`   | `gap` (4), `height` (2), `art` | Obrazy zavěšené na stěnách každých `gap` bloků, `height` nad podlahou. `block` není potřeba. `art` je jedno id obrazu nebo jejich seznam a na každé místo se vybere obraz, který se tam na stěnu vejde. Bez `art` se použijí všechny obrazy, které může položit hráč. Když je `pick` nastaveno na `room`, každá místnost používá jeden obraz |
+| `fill`       | `per100` (3), `loot` povinné   | Truhly na políčkách stěn, `per100` ze 100 šance na políčko, naplněné z pojmenované sady kořisti                                                                                                                                                                                                                                              |
 
 `fill` bez nastavené `loot` se vynechá a `scatter` s `on`, které není `floor`, `ceiling` nebo `wall`, se zahodí, takže rozptyl dopadne na podlahu.
 
