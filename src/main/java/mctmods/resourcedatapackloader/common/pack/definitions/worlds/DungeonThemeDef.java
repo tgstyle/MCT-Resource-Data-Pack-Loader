@@ -41,5 +41,5 @@ public record DungeonThemeDef(ResourceLocation key, String name, @Nullable Integ
         public static final int ANY_LEVEL = Integer.MAX_VALUE;
     }
 
-    public record Decorator(String type, List<String> blocks, Map<String, Integer> numbers, @Nullable String on, @Nullable String loot, boolean oneBlockPerRoom) {}
+    public record Decorator(String type, List<String> blocks, Map<String, Integer> numbers, @Nullable String on, @Nullable String loot, boolean oneBlockPerRoom, List<String> art) {}
 }

@@ -9332,6 +9332,7 @@ belt 會忽略 `attempts` 和 `spread`，因為它是逐區塊放置而不是逐
   "shelves": { "type": "wallLine", "block": ["minecraft:bookshelf"], "height": 3, "gap": 4 },
   "lamps": { "type": "torchLine", "block": ["minecraft:torch"], "gap": 6, "height": 2 },
   "carpet": { "type": "floorPatch", "block": ["minecraft:red_carpet", "minecraft:blue_carpet", "minecraft:lime_carpet"], "percent": 100, "pick": "room" },
+  "gallery": { "type": "painting", "art": ["minecraft:pool", "minecraft:sea", "minecraft:sunset"], "gap": 5 },
   "loot": { "type": "fill", "loot": "treasure", "per100": 3 }
 } }
 ```
@@ -9340,15 +9341,16 @@ belt 會忽略 `attempts` 和 `spread`，因為它是逐區塊放置而不是逐
 | ------ | ---------------- | ------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `pick` | `cell` 或 `room` | `cell` | 有多個項目的 `block` 清單如何使用。`cell`：每個放置的方塊各自選擇項目，因此會混在一起。`room`：每個房間選一個項目，該裝飾器在這個房間的所有方塊都用它，例如每個房間一種地毯顏色 |
 
-| 類型         | 讀取的數字（預設）           | 放置的內容                                                             |
-| ------------ | ---------------------------- | ---------------------------------------------------------------------- |
-| `wallLine`   | `height`（1）、`gap`（1）    | 沿牆壁排列、每段四格的方塊長條，每段高 `height`，段與段之間隔 `gap` 格 |
-| `floorPatch` | `percent`（10）              | 地板格中按該百分比放置的方塊                                           |
-| `scatter`    | `per100`（3）、`on`（floor） | 隨機放在地板、天花板或牆上的方塊，每格有 `per100` 在 100 的機率        |
-| `pillarsRow` | `height`（3）、`gap`（2）    | 沿房間中線排列的一列柱子，高 `height`，間距為 `gap`                    |
-| `bannerLine` | `gap`（4）、`height`（2）    | 每隔 `gap` 格掛在牆上的方塊，離地 `height` 格                          |
-| `torchLine`  | `gap`（4）、`height`（2）    | 與旗幟列相同方式掛在牆上的火把                                         |
-| `fill`       | `per100`（3）、`loot` 必填   | 牆壁格上的箱子，每格有 `per100` 在 100 的機率，由指定的戰利品組填入    |
+| 類型         | 讀取的數字（預設）               | 放置的內容                                                                                                                                                                                                  |
+| ------------ | -------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `wallLine`   | `height`（1）、`gap`（1）        | 沿牆壁排列、每段四格的方塊長條，每段高 `height`，段與段之間隔 `gap` 格                                                                                                                                      |
+| `floorPatch` | `percent`（10）                  | 地板格中按該百分比放置的方塊                                                                                                                                                                                |
+| `scatter`    | `per100`（3）、`on`（floor）     | 隨機放在地板、天花板或牆上的方塊，每格有 `per100` 在 100 的機率                                                                                                                                             |
+| `pillarsRow` | `height`（3）、`gap`（2）        | 沿房間中線排列的一列柱子，高 `height`，間距為 `gap`                                                                                                                                                         |
+| `bannerLine` | `gap`（4）、`height`（2）        | 每隔 `gap` 格掛在牆上的方塊，離地 `height` 格                                                                                                                                                               |
+| `torchLine`  | `gap`（4）、`height`（2）        | 與旗幟列相同方式掛在牆上的火把                                                                                                                                                                              |
+| `painting`   | `gap`（4）、`height`（2）、`art` | 每隔 `gap` 格掛在牆上的畫，離地 `height` 格。不需要 `block`。`art` 是一個畫的 id 或 id 清單，每個位置會選一幅牆面放得下的畫。省略 `art` 時使用玩家能放置的所有畫。`pick` 設為 `room` 時，每個房間只用一種畫 |
+| `fill`       | `per100`（3）、`loot` 必填       | 牆壁格上的箱子，每格有 `per100` 在 100 的機率，由指定的戰利品組填入                                                                                                                                         |
 
 沒有 `loot` 的 `fill` 會被略過；`on` 不是 `floor`、`ceiling` 或 `wall` 的 `scatter` 會被捨去，因此散放會落在地板上。
 
