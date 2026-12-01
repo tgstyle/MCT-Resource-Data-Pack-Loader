@@ -275,7 +275,7 @@ public final class DungeonDecor {
 
         private int roll(int x, int y, int z) { return MathUtil.percent(Hashes.mix(seed ^ ROLL_SALT, x, y, z)); }
 
-        private ContentStates.Spec pick(int x, int y, int z) { return specs.get(Math.floorMod(Hashes.mix(seed, x, y, z), specs.size())); }
+        private ContentStates.Spec pick(int x, int y, int z) { return specs.get(Math.floorMod(decorator.oneBlockPerRoom() ? seed : Hashes.mix(seed, x, y, z), specs.size())); }
 
         private boolean shut(int x, int y, int z) {
             if (y < Math.max(box.minY(), room.floorY) || y > Math.min(box.maxY(), room.y1) || x < box.minX() || x > box.maxX() || z < box.minZ() || z > box.maxZ()) { return true; }

@@ -80,6 +80,7 @@ public final class ContentFogSampler {
         ClientLevel level = mc.level;
         Entity camera = mc.getCameraEntity();
         if (level != null && camera != null) { ContentEnvironments.view(level.getBiome(camera.blockPosition())); }
+        ContentEnvironmentFade.tick(level);
         ContentWindowLook.tick(level);
         DimensionDef def = ContentDimensions.def(level);
         SkyLookDef look = def == null ? null : def.look();
@@ -164,7 +165,7 @@ public final class ContentFogSampler {
     public static void onFog(ViewportEvent.RenderFog event) {
         ClientLevel level = Minecraft.getInstance().level;
         SkyLookDef look = look(level);
-        float density = ContentWindowLook.fogDensity(level, look == null ? 0.0F : look.fogDensity());
+        float density = ContentWindowLook.fogDensity(level, ContentEnvironmentFade.density(look == null ? 0.0F : look.fogDensity()));
         if (density <= 0.0F || event.getType() != FogType.ATMOSPHERIC) { return; }
         if (event.getCamera().entity() instanceof LivingEntity living && (living.hasEffect(MobEffects.BLINDNESS) || living.hasEffect(MobEffects.DARKNESS))) { return; }
         FogData fog = event.getFogData();

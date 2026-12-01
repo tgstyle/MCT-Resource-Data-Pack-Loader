@@ -289,6 +289,41 @@ public final class Json {
 
     public static boolean flag(JsonObject object, String key) { return GsonHelper.isValidPrimitive(object, key) && object.get(key).getAsBoolean(); }
 
+    public static void bad(String owner, String path, Object value, String expected) { ContentLog.LOGGER.error("{} gives {} as {}, which is not {}, ignoring it", owner, path, value, expected); }
+
+    public static boolean flag(String owner, String path, JsonElement value, boolean fallback) {
+        if (isBoolean(value)) { return value.getAsBoolean(); }
+        bad(owner, path, value, "true or false");
+        return fallback;
+    }
+
+    @Nullable public static String text(JsonElement value) { return isString(value) ? value.getAsString() : null; }
+
+    @Nullable public static Float number(String owner, String path, JsonElement value, boolean whole) {
+        if (value.isJsonPrimitive() && value.getAsJsonPrimitive().isNumber()) {
+            float number = value.getAsFloat();
+            if (number >= 0.0F && number < Float.POSITIVE_INFINITY && (!whole || number == Math.floor(number))) { return number; }
+        }
+        bad(owner, path, value, (whole ? "a whole number" : "a number") + " of 0 or more");
+        return null;
+    }
+
+    @Nullable public static Float within(String owner, String path, JsonElement value, boolean whole, float low, float high) {
+        Float number = number(owner, path, value, whole);
+        if (number == null) { return null; }
+        if (number < low || number > high) {
+            ContentLog.LOGGER.error("{} gives {} as {}, which is outside {} to {}, ignoring it", owner, path, number, low, high);
+            return null;
+        }
+        return number;
+    }
+
+    @Nullable public static JsonObject object(String owner, String path, JsonElement element, String expected) {
+        if (element.isJsonObject()) { return element.getAsJsonObject(); }
+        ContentLog.LOGGER.error("{} gives {} that is not {}, ignoring it", owner, path, expected);
+        return null;
+    }
+
     @Nullable public static Integer whole(JsonElement held, int least, int most) {
         if (!held.isJsonPrimitive() || !held.getAsJsonPrimitive().isNumber()) { return null; }
         double value = held.getAsDouble();

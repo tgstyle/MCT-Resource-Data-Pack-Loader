@@ -9,7 +9,7 @@ import net.minecraft.tags.TagKey;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 
-public record HurtRuleDef(Who attackers, Who victims, boolean cancel, boolean owner, String runs, SpawnGateDef gate) {
+public record HurtRuleDef(Who attackers, Who victims, boolean cancel, boolean owner, boolean unlessSneaking, String runs, SpawnGateDef gate) {
     public record Who(List<Identifier> ids, List<String> kinds, List<TagKey<EntityType<?>>> tags) {
         public boolean listsOnlyIds() { return kinds.isEmpty() && tags.isEmpty(); }
 

@@ -24,6 +24,7 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.neoforged.neoforge.event.entity.EntityJoinLevelEvent;
+import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 import net.neoforged.neoforge.event.tick.LevelTickEvent;
 import net.neoforged.neoforge.event.tick.PlayerTickEvent;
 
@@ -45,19 +46,26 @@ public final class ContentSkyEvents {
         FALLING.clear();
         WARNED.clear();
         ContentMeteors.forget();
+        StarLights.forget();
     }
 
     public static void onPlayerTick(PlayerTickEvent.Post event) {
         if (!(event.getEntity() instanceof ServerPlayer player)) { return; }
         if (player.tickCount == 0 || player.tickCount % MINUTE != 0) { return; }
+        VisitedDimensions.mark(player.level().getServer(), player.level().dimension().identifier());
         for (SkyEventDef sky : ContentWeather.traits(player.level()).skyEvents()) { roll(player, sky); }
+    }
+
+    public static void onDimension(PlayerEvent.PlayerChangedDimensionEvent event) {
+        if (event.getEntity() instanceof ServerPlayer player) { VisitedDimensions.mark(player.level().getServer(), event.getTo().identifier()); }
     }
 
     public static void onLevelTick(LevelTickEvent.Post event) {
         if (!(event.getLevel() instanceof ServerLevel level)) { return; }
         ContentMeteors.tick(level);
-        if (FALLING.isEmpty()) { return; }
         List<SkyEventDef> events = ContentWeather.traits(level).skyEvents();
+        StarLights.tick(level, events);
+        if (FALLING.isEmpty()) { return; }
         Iterator<ItemEntity> each = FALLING.iterator();
         while (each.hasNext()) {
             ItemEntity star = each.next();
@@ -79,7 +87,8 @@ public final class ContentSkyEvents {
 
     private static void roll(ServerPlayer player, SkyEventDef sky) {
         ServerLevel level = player.level();
-        if (level.getRandom().nextFloat() >= sky.chance(level.isBrightOutside())) { return; }
+        boolean visited = sky.afterVisit() != null && VisitedDimensions.has(level.getServer(), sky.afterVisit().dimension());
+        if (level.getRandom().nextFloat() >= sky.chance(level.isBrightOutside(), visited)) { return; }
         if (sky.meteor() != null) { ContentMeteors.roll(player, sky, sky.meteor()); }
         else if (sky.item() != null) { fall(player, sky, sky.item()); }
     }

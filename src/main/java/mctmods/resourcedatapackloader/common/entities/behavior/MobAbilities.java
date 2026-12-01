@@ -7,6 +7,7 @@ import mctmods.resourcedatapackloader.core.util.ContentLog;
 import java.util.Map;
 import javax.annotation.Nullable;
 import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.PathfinderMob;
 import net.minecraft.world.entity.ai.goal.Goal;
@@ -31,7 +32,8 @@ public final class MobAbilities {
         return new RankBreakDoorGoal(mob);
     }
 
-    public static void armPick(Mob mob, String digItem, float dropChance, String owner) {
-        if (mob.getMainHandItem().isEmpty() && !digItem.isEmpty()) { MobGear.fixed(mob, Map.of("mainhand", digItem), dropChance, owner); }
+    public static void armPick(Mob mob, String digItem, float dropChance, String owner, boolean offhand) {
+        EquipmentSlot slot = offhand ? EquipmentSlot.OFFHAND : EquipmentSlot.MAINHAND;
+        if (mob.getItemBySlot(slot).isEmpty() && !digItem.isEmpty()) { MobGear.fixed(mob, Map.of(slot.getName(), digItem), dropChance, owner); }
     }
 }

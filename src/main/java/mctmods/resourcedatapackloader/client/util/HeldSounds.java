@@ -1,0 +1,78 @@
+package mctmods.resourcedatapackloader.client.util;
+
+import mctmods.resourcedatapackloader.common.pack.definitions.items.ItemDef;
+import mctmods.resourcedatapackloader.common.pack.loading.ContentRegistry;
+import mctmods.resourcedatapackloader.common.sounds.ContentSounds;
+
+import java.util.Objects;
+import javax.annotation.Nullable;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.player.LocalPlayer;
+import net.minecraft.client.resources.sounds.AbstractTickableSoundInstance;
+import net.minecraft.client.resources.sounds.SoundInstance;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.resources.Identifier;
+import net.minecraft.sounds.SoundEvent;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.util.RandomSource;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.item.ItemStack;
+
+public final class HeldSounds {
+    @Nullable private static Loop loop;
+    @Nullable private static Identifier playing;
+
+    private HeldSounds() {}
+
+    public static void tick() {
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.isPaused()) { return; }
+        if (loop != null && loop.isStopped()) {
+            loop = null;
+            playing = null;
+        }
+        Identifier wanted = wanted(mc.player);
+        if (Objects.equals(wanted, playing)) { return; }
+        if (loop != null) { loop.finish(); }
+        loop = null;
+        playing = wanted;
+        if (wanted == null) { return; }
+        loop = new Loop(sound(wanted));
+        mc.getSoundManager().play(loop);
+    }
+
+    @Nullable private static Identifier wanted(@Nullable LocalPlayer player) {
+        if (player == null) { return null; }
+        for (InteractionHand hand : InteractionHand.values()) {
+            Identifier named = heldSound(player.getItemInHand(hand));
+            if (named != null) { return named; }
+        }
+        return null;
+    }
+
+    @Nullable private static Identifier heldSound(ItemStack stack) {
+        if (stack.isEmpty()) { return null; }
+        ItemDef def = ContentRegistry.itemDef(BuiltInRegistries.ITEM.getKey(stack.getItem()));
+        return def == null || def.wear() == null ? null : def.wear().heldSound();
+    }
+
+    private static SoundEvent sound(Identifier name) {
+        SoundEvent registered = ContentSounds.find(name);
+        return registered == null ? SoundEvent.createVariableRangeEvent(name) : registered;
+    }
+
+    private static final class Loop extends AbstractTickableSoundInstance {
+        private Loop(SoundEvent sound) {
+            super(sound, SoundSource.PLAYERS, RandomSource.create());
+            looping = true;
+            delay = 0;
+            attenuation = SoundInstance.Attenuation.NONE;
+        }
+
+        private void finish() { stop(); }
+
+        @Override public void tick() {
+            if (Minecraft.getInstance().player == null) { stop(); }
+        }
+    }
+}

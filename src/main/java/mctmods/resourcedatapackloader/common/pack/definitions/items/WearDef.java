@@ -1,5 +1,8 @@
 package mctmods.resourcedatapackloader.common.pack.definitions.items;
 
-public record WearDef(boolean fallImmune, float explosionResistance, double attractRadius, double attractStrength) {
+import javax.annotation.Nullable;
+import net.minecraft.resources.Identifier;
+
+public record WearDef(boolean fallImmune, float explosionResistance, double attractRadius, double attractStrength, @Nullable Identifier heldSound) {
     public boolean attracts() { return attractStrength > 0.0D; }
 }

@@ -84,7 +84,7 @@ public record DungeonDef(Identifier key, String name, List<PickDef> themes, List
         public static Entrance simple() { return new Entrance(List.of(new PickDef("simple", 1)), List.of(), null); }
     }
 
-    public record Boss(List<PickDef> templates, @Nullable int[] size, @Nullable int[] height, String mob, String loot, int count) {
+    public record Boss(List<PickDef> templates, @Nullable int[] size, @Nullable int[] height, String mob, String loot, int count, List<String> decor) {
         public static final String DEFAULT_MOB = "boss";
         public static final String DEFAULT_LOOT = "boss";
         public static final int DEFAULT_COUNT = 1;

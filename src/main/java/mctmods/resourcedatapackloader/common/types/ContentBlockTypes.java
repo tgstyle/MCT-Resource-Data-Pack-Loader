@@ -134,7 +134,7 @@ public final class ContentBlockTypes {
                 ContentWallTorchBlock wall = new ContentWallTorchBlock(def, ContentTypes.properties(def, variant, type).setId(ResourceKey.create(Registries.BLOCK, wallId)).noCollision());
                 yield List.of(new Created(id, torch, ContentRegistry.MAIN), new Created(wallId, wall, ContentRegistry.WALL));
             }
-            case CONTAINER -> List.of(new Created(id, new ContentContainerBlock(def, properties), ContentRegistry.MAIN));
+            case CONTAINER -> List.of(new Created(id, new ContentContainerBlock(def, variant, properties), ContentRegistry.MAIN));
             case BELL -> List.of(new Created(id, new ContentBellBlock(def, properties.noOcclusion()), ContentRegistry.MAIN));
             case SEASON_SENSOR -> List.of(new Created(id, new ContentSeasonSensorBlock(def, properties), ContentRegistry.MAIN));
             case PORTWAY -> List.of(new Created(id, ContentPortwayBlock.create(def, properties), ContentRegistry.MAIN));

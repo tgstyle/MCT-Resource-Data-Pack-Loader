@@ -138,7 +138,7 @@ public final class DungeonPopulation {
             return entry == null ? null : entry.table().toString();
         }
 
-        public List<String> decor() { return kind.decor(); }
+        public List<String> decor() { return room.boss && population.def.boss() != null ? population.def.boss().decor() : kind.decor(); }
     }
 
     private void room(Room room) {

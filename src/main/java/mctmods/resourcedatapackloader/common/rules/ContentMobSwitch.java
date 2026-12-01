@@ -11,6 +11,7 @@ import mctmods.resourcedatapackloader.common.util.entity.Goals;
 import mctmods.resourcedatapackloader.core.config.Settings;
 import mctmods.resourcedatapackloader.core.util.ContentLog;
 import mctmods.resourcedatapackloader.core.util.Enums;
+import mctmods.resourcedatapackloader.core.util.json.Json;
 
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
@@ -49,6 +50,8 @@ public final class ContentMobSwitch {
     private static final String EXCEPT_KEY = "except";
     private static final String FIRE_KEY = "fireImmune";
     private static final String EFFECTS_KEY = "effects";
+    private static final String POOL_KEY = "effectPool";
+    private static final String WEIGHT = "weight";
     private static final String VANISH_KEY = "vanish";
     private static final String TARGETS_KEY = "targets";
     private static final String POTION = "potion";
@@ -56,7 +59,7 @@ public final class ContentMobSwitch {
     private static final int TARGET_PRIORITY = 2;
     private static final int LASTING = Integer.MAX_VALUE / 2;
     private static final double MAX_AMPLIFIER = 255.0D;
-    private static final List<String> KEYS = List.of(ENTITIES_KEY, EXCEPT_KEY, HEALTH_KEY, DAMAGE_KEY, SPEED_KEY, EQUIPMENT_KEY, FIRE_KEY, EFFECTS_KEY, VANISH_KEY, TARGETS_KEY);
+    private static final List<String> KEYS = List.of(ENTITIES_KEY, EXCEPT_KEY, HEALTH_KEY, DAMAGE_KEY, SPEED_KEY, EQUIPMENT_KEY, FIRE_KEY, EFFECTS_KEY, POOL_KEY, VANISH_KEY, TARGETS_KEY);
     private static final List<String> SLOTS = List.of("mainhand", "offhand", "head", "chest", "legs", "feet");
     private static final String RECORD = "rdplMobSwitch";
     private static final String SET = "set";
@@ -110,6 +113,7 @@ public final class ContentMobSwitch {
                 case EQUIPMENT_KEY -> equipment(owner, def, value);
                 case FIRE_KEY -> def.fireImmune = flag(owner, "mobs.fireImmune", value);
                 case EFFECTS_KEY -> effects(owner, value, def.effects);
+                case POOL_KEY -> def.pool = pool(owner, value);
                 case VANISH_KEY -> def.vanish = flag(owner, "mobs.vanish", value);
                 case TARGETS_KEY -> targets(owner, value, def.targets);
                 case HEALTH_KEY -> {
@@ -167,6 +171,53 @@ public final class ContentMobSwitch {
                 continue;
             }
             into.put(Settings.lower(potion.trim()), amplifier);
+        }
+    }
+
+    private static MobSwitchDef.Pool pool(String owner, JsonElement value) {
+        JsonObject json = Json.object(owner, "mobs.effectPool", value, "an object of chance and effects keys");
+        if (json == null) { return MobSwitchDef.Pool.NONE; }
+        float chance = 1.0F;
+        List<MobSwitchDef.Pick> picks = new ArrayList<>();
+        for (Map.Entry<String, JsonElement> field : json.entrySet()) {
+            if (CHANCE.equals(field.getKey())) {
+                Float number = Json.within(owner, "mobs.effectPool.chance", field.getValue(), false, 0.0F, 1.0F);
+                if (number != null) { chance = number; }
+            }
+            else if (EFFECTS_KEY.equals(field.getKey())) { picks(owner, field.getValue(), picks); }
+            else { ContentLog.LOGGER.error("{} gives mobs.effectPool.{}, which is not an effectPool key, ignoring it", owner, field.getKey()); }
+        }
+        if (picks.isEmpty()) { ContentLog.LOGGER.error("{} gives mobs.effectPool without any effects, so it gives nothing", owner); }
+        return picks.isEmpty() ? MobSwitchDef.Pool.NONE : new MobSwitchDef.Pool(chance, picks);
+    }
+
+    private static void picks(String owner, JsonElement value, List<MobSwitchDef.Pick> into) {
+        if (!value.isJsonArray()) {
+            ContentLog.LOGGER.error("{} gives mobs.effectPool.effects that is not a list of objects of potion, amplifier and weight, ignoring it", owner);
+            return;
+        }
+        for (JsonElement element : value.getAsJsonArray()) {
+            JsonObject json = Json.object(owner, "mobs.effectPool.effects", element, "an object of potion, amplifier and weight keys");
+            if (json == null) { continue; }
+            String potion = null;
+            int amplifier = 0;
+            int weight = 1;
+            for (Map.Entry<String, JsonElement> field : json.entrySet()) {
+                switch (field.getKey()) {
+                    case POTION -> potion = Json.text(field.getValue());
+                    case AMPLIFIER -> {
+                        Float number = Json.within(owner, "mobs.effectPool.effects.amplifier", field.getValue(), true, 0.0F, 255.0F);
+                        if (number != null) { amplifier = number.intValue(); }
+                    }
+                    case WEIGHT -> {
+                        Float number = Json.within(owner, "mobs.effectPool.effects.weight", field.getValue(), true, 1.0F, 10000.0F);
+                        if (number != null) { weight = number.intValue(); }
+                    }
+                    default -> ContentLog.LOGGER.error("{} gives mobs.effectPool.effects.{}, which is not an effects key, ignoring it", owner, field.getKey());
+                }
+            }
+            if (potion == null || potion.isBlank()) { ContentLog.LOGGER.error("{} gives mobs.effectPool.effects an entry without a potion id, ignoring it", owner); }
+            else { into.add(new MobSwitchDef.Pick(Settings.lower(potion.trim()), amplifier, weight)); }
         }
     }
 
@@ -261,20 +312,34 @@ public final class ContentMobSwitch {
             mob.setDropChance(slot, entry.getValue().chance());
         }
         ListTag effects = new ListTag();
-        for (Map.Entry<String, Integer> entry : def.effects.entrySet()) {
-            Holder<MobEffect> effect = ContentEffects.find(entry.getKey());
-            if (effect == null || mob.hasEffect(effect)) { continue; }
-            mob.addEffect(new MobEffectInstance(effect, Integer.MAX_VALUE, entry.getValue(), false, false));
-            CompoundTag given = new CompoundTag();
-            given.putString(POTION, entry.getKey());
-            given.putByte(AMPLIFIER, entry.getValue().byteValue());
-            effects.add(given);
-        }
+        for (Map.Entry<String, Integer> entry : def.effects.entrySet()) { give(mob, effects, entry.getKey(), entry.getValue()); }
+        MobSwitchDef.Pick picked = roll(mob, def.pool);
+        if (picked != null) { give(mob, effects, picked.potion(), picked.amplifier()); }
         aim(mob, def);
         record.put(GEAR, gear);
         if (!effects.isEmpty()) { record.put(EFFECTS_KEY, effects); }
         if (def.vanish) { record.putBoolean(VANISH_KEY, true); }
         mob.getPersistentData().put(RECORD, record);
+    }
+
+    private static void give(Mob mob, ListTag record, String id, int amplifier) {
+        Holder<MobEffect> effect = ContentEffects.find(id);
+        if (effect == null || mob.hasEffect(effect)) { return; }
+        mob.addEffect(new MobEffectInstance(effect, Integer.MAX_VALUE, amplifier, false, false));
+        CompoundTag given = new CompoundTag();
+        given.putString(POTION, id);
+        given.putByte(AMPLIFIER, (byte) amplifier);
+        record.add(given);
+    }
+
+    @Nullable private static MobSwitchDef.Pick roll(Mob mob, MobSwitchDef.Pool pool) {
+        if (pool.picks().isEmpty() || mob.getRandom().nextFloat() >= pool.chance()) { return null; }
+        int at = mob.getRandom().nextInt(pool.total());
+        for (MobSwitchDef.Pick pick : pool.picks()) {
+            at -= pick.weight();
+            if (at < 0) { return pick; }
+        }
+        return null;
     }
 
     private static void strip(Mob mob, CompoundTag record) {
@@ -342,6 +407,9 @@ public final class ContentMobSwitch {
             if (def.fireImmune) { fireImmuneAny = true; }
             for (String potion : def.effects.keySet()) {
                 if (ContentEffects.find(potion) == null) { ContentLog.LOGGER.error("{} gives mobs.effects for '{}', which nothing registers, so it gives nothing", def.owner, potion); }
+            }
+            for (MobSwitchDef.Pick pick : def.pool.picks()) {
+                if (ContentEffects.find(pick.potion()) == null) { ContentLog.LOGGER.error("{} gives mobs.effectPool for '{}', which nothing registers, so it gives nothing", def.owner, pick.potion()); }
             }
             for (String id : def.targets) {
                 if (MobStats.livingClass(id) == null) { ContentLog.LOGGER.error("{} gives mobs.targets for '{}', which is not a living entity, so it targets nothing", def.owner, id); }

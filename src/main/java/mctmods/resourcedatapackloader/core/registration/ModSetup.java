@@ -260,6 +260,7 @@ public class ModSetup {
         NeoForge.EVENT_BUS.addListener(ContentSpawning::onJoin);
         if (ContentSkyEvents.enabled()) {
             NeoForge.EVENT_BUS.addListener(ContentSkyEvents::onPlayerTick);
+            NeoForge.EVENT_BUS.addListener(ContentSkyEvents::onDimension);
             NeoForge.EVENT_BUS.addListener(ContentSkyEvents::onLevelTick);
             NeoForge.EVENT_BUS.addListener(ContentSkyEvents::onJoin);
         }

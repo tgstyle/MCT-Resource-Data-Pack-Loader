@@ -70,7 +70,7 @@ public final class ContentParser {
     private static final List<String> GROWTH_KEYS = List.of("maxHeight", "stages", "soil", "needsWater", "waterRange", "needsSky", "damage", "damageAmount", "breaksNeighbors", "spread", "drop", "dropCount", "chance", "produceCount");
     private static final List<String> PORTAL_KEYS = List.of("dimension", "returnDimension", "gate", "cooldown", "platform", "platformBlock", "sound", "owned", "walkIn", "landing", "sameHeight", "avoidStructures", "torches", "useRange", "mounted", "returnTo", "allow", "entities");
     private static final List<String> SAPLING_KEYS = List.of("soil", "stages", "chance", "light", "structure", "structures", "log", "leaves", "height", "vines", "trees", "steps", "blocked", "growBy", "stepTicks", "catchUp", "catchUpLimit", "bonemeal", "bonemealTicks", "bonemealChecks", "biomes", "needsSky", "needsWater", "waterRange");
-    private static final List<String> BLOCK_VARIANT_KEYS = List.of("rarity", "maxSize", "tags", "oreDict", "hardness", "resistance", "harvestLevel", "light", "portal", "drops", "contactDamage", "particles");
+    private static final List<String> BLOCK_VARIANT_KEYS = List.of("rarity", "maxSize", "tags", "oreDict", "hardness", "resistance", "harvestLevel", "light", "portal", "drops", "contactDamage", "particles", "container");
     private static final List<String> ITEM_VARIANT_KEYS = List.of("rarity", "maxSize", "tags", "oreDict", "healAmount", "saturation", "potion", "potions", "container");
     private static final List<String> TAB_KEYS = List.of("label", "icon", "requires");
     private static final List<String> MATERIAL_KEYS = List.of("reduction", "harvestLevel", "durability", "efficiency", "damage", "enchantability", "toughness", "equipSound", "armorTexture", "repairItem", "requires");
@@ -94,7 +94,7 @@ public final class ContentParser {
                 if (id != null) { ContentLog.LOGGER.error("Block variant '{}' in {} is not an object, skipping it", entry.getKey(), key); }
                 continue;
             }
-            variants.add(blockVariant(key, id, entry.getValue().getAsJsonObject()));
+            variants.add(blockVariant(key, id, entry.getValue().getAsJsonObject(), json.has("container")));
         }
         if (variants.isEmpty()) {
             ContentLog.LOGGER.error("Block definition {} has no usable variants, so it registers nothing", key);
@@ -152,7 +152,8 @@ public final class ContentParser {
                 Json.getBoolean(json, "tagged", true),
                 Json.clamped(json, "enchantPower", 0.0F, 0.0F, BlockDef.MAX_ENCHANT_POWER),
                 ContentParserEffects.contact(json, key.toString()),
-                ContentParserEffects.particles(json, key.toString()));
+                ContentParserEffects.particles(json, key.toString()),
+                ContentParserEffects.randomTick(json, key.toString()));
     }
 
     private static String renderLayer(Identifier key, JsonObject json) {
@@ -202,8 +203,9 @@ public final class ContentParser {
         return id;
     }
 
-    private static BlockVariant blockVariant(Identifier key, Identifier id, JsonObject json) {
+    private static BlockVariant blockVariant(Identifier key, Identifier id, JsonObject json, boolean blockHolds) {
         Json.unknownKeys(json, VARIANTS, BLOCK_VARIANT_KEYS);
+        int[] size = ContentParserContainers.blockVariantSize(key, id.getPath(), json, blockHolds);
         List<DropDef> drops = new ArrayList<>();
         for (JsonElement element : Json.getJsonArray(json, "drops", new JsonArray())) {
             if (!element.isJsonObject()) { continue; }
@@ -221,7 +223,8 @@ public final class ContentParser {
                 Collections.unmodifiableList(drops),
                 portal(key, json, null, true, false, PORTAL_KEYS),
                 ContentParserEffects.contact(json, key + " " + id.getPath()),
-                ContentParserEffects.particles(json, key + " " + id.getPath()));
+                ContentParserEffects.particles(json, key + " " + id.getPath()),
+                size[0], size[1]);
     }
 
     private static void retiredPlantTypes(Identifier key, JsonObject json) { if (!Json.strings(json, PLANT_TYPES).isEmpty()) { ContentLog.LOGGER.warn("Block {} sets '{}', which this line does not read: NeoForge 1.21.1 has no plant types. Use 'bush' under 'behavesAs' for what 'plains' did, and let any other plant name this block in its own soil list", key, PLANT_TYPES); } }

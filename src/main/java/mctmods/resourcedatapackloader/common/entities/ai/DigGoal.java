@@ -12,6 +12,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.Mth;
+import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.PathfinderMob;
 import net.minecraft.world.entity.ai.goal.Goal;
@@ -84,7 +85,7 @@ public final class DigGoal extends Goal {
         if (left > 0) { return; }
         if (rules.repair() > 0) { quiet(pos); }
         else { ContentHardness.dig(mob, pos); }
-        OrderItems.wear(mob);
+        tool().hurtAndBreak(1, mob, rules.offhand() ? EquipmentSlot.OFFHAND : EquipmentSlot.MAINHAND);
         digging = null;
         begin(pick());
     }
@@ -113,14 +114,14 @@ public final class DigGoal extends Goal {
         digging = pos;
         if (pos == null) { return; }
         BlockState state = mob.level().getBlockState(pos);
-        ItemStack tool = mob.getMainHandItem();
+        ItemStack tool = tool();
         total = OrderItems.breakTicks(mob, pos, state, Math.max(1.0F, tool.getDestroySpeed(state)), 1.0F);
         left = total;
         mob.getNavigation().stop();
     }
 
     private boolean unwanted(@Nullable LivingEntity aim) {
-        if (aim == null || !aim.isAlive() || mob.getMainHandItem().isEmpty()) { return true; }
+        if (aim == null || !aim.isAlive() || tool().isEmpty()) { return true; }
         if (!(mob.level() instanceof ServerLevel level) || !level.getGameRules().get(GameRules.MOB_GRIEFING)) { return true; }
         double vanilla = mob.getBbWidth() * 2.0F * mob.getBbWidth() * 2.0F + aim.getBbWidth();
         return mob.distanceToSqr(aim) <= ContentEntities.attackReachSqr(mob, aim, vanilla);
@@ -148,6 +149,8 @@ public final class DigGoal extends Goal {
         if (state.isAir() || !state.getFluidState().isEmpty() || state.getDestroySpeed(mob.level(), pos) < 0.0F) { return false; }
         if (!rules.allows(state)) { return false; }
         if (rules.repair() > 0 && (!(mob.level() instanceof ServerLevel level) || BlockRestore.get(level).full())) { return false; }
-        return !OrderItems.unharvestable(mob, state) && MobGriefing.allowed(mob, pos);
+        return !OrderItems.unharvestable(mob, state, tool()) && MobGriefing.allowed(mob, pos);
     }
+
+    private ItemStack tool() { return rules.offhand() ? mob.getOffhandItem() : mob.getMainHandItem(); }
 }

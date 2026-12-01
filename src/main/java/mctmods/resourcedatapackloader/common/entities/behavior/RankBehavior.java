@@ -13,6 +13,7 @@ import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.PathfinderMob;
 import net.minecraft.world.entity.ai.goal.target.NearestAttackableTargetGoal;
+import net.minecraft.world.entity.npc.villager.Villager;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.BowItem;
 import net.minecraft.world.item.Item;
@@ -33,7 +34,7 @@ final class RankBehavior {
             Item item = ContentStacks.find(def.key(), brace < 0 ? value : value.substring(0, brace).trim());
             if (item == null) { bad = true; }
             else if (UseKind.of(item) == null) {
-                ContentLog.LOGGER.error("Rank {} lists use item '{}', which is no splash or lingering potion, TNT, ender pearl, lava bucket, snowball or bow, ignoring the rank", def.key(), use.item());
+                ContentLog.LOGGER.error("Rank {} lists use item '{}', which is no splash or lingering potion, TNT, ender pearl, lava bucket, snowball, bow, flint and steel or enchanted book, ignoring the rank", def.key(), use.item());
                 bad = true;
             }
         }
@@ -47,7 +48,10 @@ final class RankBehavior {
 
     static void arm(Mob mob, RankDef def) {
         if (def.behavior() == RankBehaviorDef.NONE) { return; }
-        if (mob.getPersistentData().getBooleanOr(HOSTILE, false) && mob instanceof PathfinderMob creature) { mob.targetSelector.addGoal(HOSTILE_PRIORITY, new NearestAttackableTargetGoal<>(creature, Player.class, true)); }
+        if (mob.getPersistentData().getBooleanOr(HOSTILE, false) && mob instanceof PathfinderMob creature) {
+            mob.targetSelector.addGoal(HOSTILE_PRIORITY, new NearestAttackableTargetGoal<>(creature, Player.class, true));
+            if (def.behavior().hostileVillagers()) { mob.targetSelector.addGoal(HOSTILE_PRIORITY, new NearestAttackableTargetGoal<>(creature, Villager.class, true)); }
+        }
         if (!def.behavior().uses().isEmpty()) { mob.goalSelector.addGoal(USE_PRIORITY, new ItemUseGoal(mob, def.behavior().uses())); }
         ContentTasks.apply(mob, "Rank " + def.key(), def.behavior().tasks());
     }

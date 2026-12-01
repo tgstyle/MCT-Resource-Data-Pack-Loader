@@ -1,5 +1,6 @@
 package mctmods.resourcedatapackloader.common.dimension;
 
+import mctmods.resourcedatapackloader.client.renderer.sky.ContentEnvironmentFade;
 import mctmods.resourcedatapackloader.common.pack.definitions.sky.DarknessDef;
 import mctmods.resourcedatapackloader.common.pack.definitions.worlds.DimensionDef;
 import mctmods.resourcedatapackloader.common.util.dimension.SkyTime;
@@ -24,6 +25,7 @@ import net.minecraft.world.attribute.EnvironmentAttributeSystem;
 import net.minecraft.world.attribute.EnvironmentAttributes;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
+import net.neoforged.fml.loading.FMLEnvironment;
 
 public final class ContentEnvironmentLayers {
     private static final JsonElement NO_SUNRISE = new JsonPrimitive("#00000000");
@@ -130,6 +132,14 @@ public final class ContentEnvironmentLayers {
             if (change.getValue().isJsonNull()) { values.put(change.getKey(), attribute.defaultValue()); }
             else { attribute.valueCodec().parse(JsonOps.INSTANCE, change.getValue()).resultOrPartial(error -> ContentLog.LOGGER.error("Dimension {} has a {} that could not be read: {}", key, attribute, error)).ifPresent(value -> values.put(change.getKey(), value)); }
         }
-        if (!values.isEmpty()) { builder.addTimeBasedLayer(attribute, (value, _) -> values.getOrDefault(ContentDimensions.def(key), value)); }
+        if (values.isEmpty()) { return; }
+        if (attribute == EnvironmentAttributes.FOG_COLOR && FMLEnvironment.getDist().isClient()) { builder.addTimeBasedLayer(attribute, (value, _) -> faded(attribute, values, value, values.getOrDefault(ContentDimensions.def(key), value), key)); }
+        else { builder.addTimeBasedLayer(attribute, (value, _) -> values.getOrDefault(ContentDimensions.def(key), value)); }
+    }
+
+    private static <V> V faded(EnvironmentAttribute<V> attribute, Map<DimensionDef, V> values, V own, V now, Identifier key) {
+        DimensionDef before = ContentEnvironmentFade.before();
+        if (before == null || !before.key().equals(key)) { return now; }
+        return attribute.type().stateChangeLerp().apply(ContentEnvironmentFade.progress(), values.getOrDefault(before, own), now);
     }
 }

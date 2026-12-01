@@ -82,8 +82,11 @@ public final class ContentWindowLook {
     @Nullable public static float[] sunTint(@Nullable Level level) {
         SkyLookDef look = ContentFogSampler.look(level);
         boolean based = look != null && look.sunColor() != SkyLookDef.UNSET;
-        if (!based && first(level, TimeWindowDef.SUN_COLOR) == null) { return null; }
+        SkyLookDef was = ContentEnvironmentFade.look();
+        boolean wasLit = was != null && was.sunColor() != SkyLookDef.UNSET;
+        if (!based && first(level, TimeWindowDef.SUN_COLOR) == null && !wasLit) { return null; }
         float[] tint = rgba(based ? look.sunColor() : WHITE, 1.0F);
+        if (ContentEnvironmentFade.active()) { blend(tint, rgba(wasLit ? was.sunColor() : WHITE, 1.0F), 1.0F - ContentEnvironmentFade.progress()); }
         blendWindows(level, tint, TimeWindowDef.SUN_COLOR, TimeWindowDef::sunColor);
         return tint;
     }

@@ -49,6 +49,7 @@ public final class ItemUseGoal extends Goal {
         readyAt = mob.level().getGameTime() + (entry == null ? FALLBACK_COOLDOWN : entry.cooldown());
         if (kind == UseKind.LAVA) { mob.setItemSlot(slot, new ItemStack(Items.BUCKET)); }
         else if (kind.consumes()) { stack.shrink(1); }
+        else if (kind.wears()) { stack.hurtAndBreak(1, mob, slot); }
     }
 
     @Nullable private EquipmentSlot slot() {
