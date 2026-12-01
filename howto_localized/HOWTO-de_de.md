@@ -2996,7 +2996,7 @@ Blöcke, Items und Eimer nennen ihren Tab in `creativeTab`. Eine vollständige I
 
 Der Dateiname ist deine Wahl, gelesen wird nur der Ordner, und mehrere Dateien addieren sich.
 
-Das Vanilla-Format von `sounds.json`, ein Pack kann also eigenes Audio mitbringen. Eine Datei hier registriert die Sound-Events; das Audio liest der Client nach wie vor über die packeigene `assets/<namespace>/sounds.json`, liefere also beides, den Index unter `assets` und die Events unter `data`.
+Eine Datei hier registriert ein Sound-Event mit dem Namen der Datei, ihr Inhalt wird nicht gelesen. Das Audio kommt aus der packeigenen `assets/<namespace>/sounds.json` im Vanilla-Format, liefere also beides, den Index unter `assets` und die Events unter `data`.
 
 ### Tags
 

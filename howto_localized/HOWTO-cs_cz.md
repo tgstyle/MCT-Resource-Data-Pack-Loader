@@ -2996,7 +2996,7 @@ Bloky, předměty a kbelíky jmenují svou kartu v `creativeTab`. Plné id, nap�
 
 Název souboru si volíš sám, čte se jen složka a více souborů se skládá.
 
-Formát vanilla `sounds.json`, takže balíček může dodat vlastní zvuk. Soubor v této složce registruje zvukové události; klient stále čte zvuk přes vlastní `assets/<namespace>/sounds.json` balíčku, takže dodej obojí, index pod `assets` a události pod `data`.
+Soubor v této složce registruje zvukovou událost pojmenovanou podle souboru a jeho obsah se nečte. Zvuk pochází z vlastního `assets/<namespace>/sounds.json` balíčku ve formátu vanilla, takže dodej obojí, index pod `assets` a události pod `data`.
 
 ### Tagy
 
