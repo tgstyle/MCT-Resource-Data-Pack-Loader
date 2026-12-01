@@ -2964,7 +2964,7 @@ Immersive Engineering 把每个钻头头部的数值保存在一个对象 `perms
 
 文件名由你自己选择，只读取文件夹，并且多个文件会叠加。
 
-原版的 `sounds.json` 格式，因此资源包可以附带自己的音频。这里的文件注册音效事件；客户端仍通过资源包自己的 `assets/<namespace>/sounds.json` 读取音频，所以两者都要附带，索引放在 `assets` 下，事件放在 `data` 下。
+这里的文件会注册一个以文件名命名的音效事件，文件内容不会被读取。音频来自资源包自己的原版格式 `assets/<namespace>/sounds.json`，所以两者都要附带，索引放在 `assets` 下，事件放在 `data` 下。
 
 ### 标签
 

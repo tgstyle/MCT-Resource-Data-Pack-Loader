@@ -2964,7 +2964,7 @@ Les blocs, objets et seaux nomment leur onglet dans `creativeTab`. Un id complet
 
 Le nom du fichier est libre, seul le dossier est lu, et plusieurs fichiers se cumulent.
 
-Le format `sounds.json` de vanilla, de sorte qu'un pack puisse livrer son propre audio. Un fichier ici enregistre les événements sonores ; le client lit toujours l'audio via le `assets/<namespace>/sounds.json` du pack, livrez donc les deux, l'index sous `assets` et les événements sous `data`.
+Un fichier ici enregistre un événement sonore portant le nom du fichier, et son contenu n'est pas lu. L'audio vient du `assets/<namespace>/sounds.json` du pack, au format vanilla, livrez donc les deux, l'index sous `assets` et les événements sous `data`.
 
 ### Tags
 

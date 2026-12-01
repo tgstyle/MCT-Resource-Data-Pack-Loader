@@ -2965,7 +2965,7 @@ Blocks, items and buckets name their tab in `creativeTab`. A full id, such as `m
 
 The file name is yours to choose, only the folder is read, and several files stack.
 
-The vanilla `sounds.json` format, so a pack can ship its own audio. A file here registers the sound events; the client still reads the audio through the pack's own `assets/<namespace>/sounds.json`, so ship both, the index under `assets` and the events under `data`.
+A file here registers a sound event named after the file, and its contents are not read. The audio comes from the pack's own `assets/<namespace>/sounds.json`, in the vanilla format, so ship both, the index under `assets` and the events under `data`.
 
 ### Tags
 

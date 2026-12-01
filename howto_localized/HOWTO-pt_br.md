@@ -2964,7 +2964,7 @@ Blocos, itens e baldes nomeiam sua aba em `creativeTab`. Um id completo, como `m
 
 O nome do arquivo é de sua escolha, só a pasta é lida, e vários arquivos se acumulam.
 
-O formato `sounds.json` do vanilla, para que um pacote possa distribuir seu próprio áudio. Um arquivo aqui registra os eventos de som; o cliente ainda lê o áudio pelo `assets/<namespace>/sounds.json` do próprio pacote, então distribua os dois, o índice em `assets` e os eventos em `data`.
+Um arquivo aqui registra um evento de som com o nome do arquivo, e seu conteúdo não é lido. O áudio vem do `assets/<namespace>/sounds.json` do próprio pacote, no formato do vanilla, então distribua os dois, o índice em `assets` e os eventos em `data`.
 
 ### Tags
 

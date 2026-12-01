@@ -2966,7 +2966,7 @@ Los bloques, ítems y cubos nombran su pestaña en `creativeTab`. Un id completo
 
 El nombre del archivo lo eliges tú, solo se lee la carpeta, y varios archivos se acumulan.
 
-El formato `sounds.json` de vanilla, de modo que un pack pueda distribuir su propio audio. Un archivo aquí registra los eventos de sonido; el cliente sigue leyendo el audio a través del `assets/<namespace>/sounds.json` del propio pack, así que distribuye ambos: el índice bajo `assets` y los eventos bajo `data`.
+Un archivo aquí registra un evento de sonido con el nombre del archivo, y su contenido no se lee. El audio sale del `assets/<namespace>/sounds.json` del propio pack, en el formato de vanilla, así que distribuye ambos: el índice bajo `assets` y los eventos bajo `data`.
 
 ### Etiquetas
 
