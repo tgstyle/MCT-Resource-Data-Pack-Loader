@@ -9368,6 +9368,7 @@ Un decoratore è un oggetto con un `type`, un `block` (un id, o un elenco di id)
   "shelves": { "type": "wallLine", "block": ["minecraft:bookshelf"], "height": 3, "gap": 4 },
   "lamps": { "type": "torchLine", "block": ["minecraft:torch"], "gap": 6, "height": 2 },
   "carpet": { "type": "floorPatch", "block": ["minecraft:red_carpet", "minecraft:blue_carpet", "minecraft:lime_carpet"], "percent": 100, "pick": "room" },
+  "gallery": { "type": "painting", "art": ["minecraft:pool", "minecraft:sea", "minecraft:sunset"], "gap": 5 },
   "loot": { "type": "fill", "loot": "treasure", "per100": 3 }
 } }
 ```
@@ -9376,15 +9377,16 @@ Un decoratore è un oggetto con un `type`, un `block` (un id, o un elenco di id)
 | ------ | --------------- | ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `pick` | `cell` o `room` | `cell`      | Come si usa un elenco `block` con più voci. `cell`: ogni blocco piazzato sceglie la propria voce, quindi si mescolano. `room`: ogni stanza sceglie una voce e tutti i blocchi di questo decoratore in quella stanza la usano, per esempio un colore di tappeto per stanza |
 
-| Tipo         | Numeri letti (predefinito)        | Cosa piazza                                                                                             |
-| ------------ | --------------------------------- | ------------------------------------------------------------------------------------------------------- |
-| `wallLine`   | `height` (1), `gap` (1)           | Serie di quattro blocchi lungo i muri, ognuna alta `height`, con `gap` blocchi tra una serie e l'altra  |
-| `floorPatch` | `percent` (10)                    | Blocchi sul pavimento alla percentuale indicata delle celle del pavimento                               |
-| `scatter`    | `per100` (3), `on` (floor)        | Blocchi a caso sul pavimento, sul soffitto o sui muri, `per100` su 100 di probabilità per cella         |
-| `pillarsRow` | `height` (3), `gap` (2)           | Una fila di pilastri al centro della stanza, alti `height`, distanziati di `gap`                        |
-| `bannerLine` | `gap` (4), `height` (2)           | Blocchi appesi ai muri ogni `gap` blocchi, a `height` sopra il pavimento                                |
-| `torchLine`  | `gap` (4), `height` (2)           | Torce appese ai muri nello stesso modo di una linea di stendardi                                        |
-| `fill`       | `per100` (3), `loot` obbligatorio | Bauli sulle celle dei muri, `per100` su 100 di probabilità per cella, riempiti dal set di loot indicato |
+| Tipo         | Numeri letti (predefinito)        | Cosa piazza                                                                                                                                                                                                                                                                                                         |
+| ------------ | --------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `wallLine`   | `height` (1), `gap` (1)           | Serie di quattro blocchi lungo i muri, ognuna alta `height`, con `gap` blocchi tra una serie e l'altra                                                                                                                                                                                                              |
+| `floorPatch` | `percent` (10)                    | Blocchi sul pavimento alla percentuale indicata delle celle del pavimento                                                                                                                                                                                                                                           |
+| `scatter`    | `per100` (3), `on` (floor)        | Blocchi a caso sul pavimento, sul soffitto o sui muri, `per100` su 100 di probabilità per cella                                                                                                                                                                                                                     |
+| `pillarsRow` | `height` (3), `gap` (2)           | Una fila di pilastri al centro della stanza, alti `height`, distanziati di `gap`                                                                                                                                                                                                                                    |
+| `bannerLine` | `gap` (4), `height` (2)           | Blocchi appesi ai muri ogni `gap` blocchi, a `height` sopra il pavimento                                                                                                                                                                                                                                            |
+| `torchLine`  | `gap` (4), `height` (2)           | Torce appese ai muri nello stesso modo di una linea di stendardi                                                                                                                                                                                                                                                    |
+| `painting`   | `gap` (4), `height` (2), `art`    | Quadri appesi ai muri ogni `gap` blocchi, a `height` sopra il pavimento. Non serve alcun `block`. `art` è l'id di un quadro o un elenco di id, e ogni punto ne prende uno che sta sul muro. Senza `art` si usano tutti i quadri che un giocatore può piazzare. Con `pick` su `room`, ogni stanza usa un solo quadro |
+| `fill`       | `per100` (3), `loot` obbligatorio | Bauli sulle celle dei muri, `per100` su 100 di probabilità per cella, riempiti dal set di loot indicato                                                                                                                                                                                                             |
 
 Un `fill` senza un set `loot` viene escluso, e uno `scatter` con `on` diverso da `floor`, `ceiling` o `wall` viene scartato, quindi lo scatter cade sul pavimento.
 
