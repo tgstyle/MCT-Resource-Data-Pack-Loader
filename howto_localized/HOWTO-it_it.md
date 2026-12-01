@@ -3283,7 +3283,7 @@ Le schede vengono lette una volta all'avvio del server, quindi una modifica rich
 
 Il nome del file lo scegli tu, viene letta solo la cartella, e più file si sommano.
 
-Il formato `sounds.json` vanilla, così un pack può includere i propri audio.
+Un file qui registra un evento sonoro con il nome del file, e il suo contenuto non viene letto. L'audio proviene dal `assets/<namespace>/sounds.json` del pack, nel formato vanilla, quindi includi entrambi.
 
 I suoni vengono letti una volta all'avvio del server, quindi una modifica richiede un riavvio. Né `/rdpl reload` né `/rdplserver reload` li rileggono.
 

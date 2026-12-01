@@ -3283,7 +3283,7 @@ Les onglets ne sont lus qu'une fois au démarrage du serveur : un changement exi
 
 Le nom du fichier est à vous de choisir, seul le dossier est lu, et plusieurs fichiers se cumulent.
 
-Le format `sounds.json` de vanilla, de sorte qu'un pack peut fournir son propre audio.
+Un fichier ici enregistre un événement sonore portant le nom du fichier, et son contenu n'est pas lu. L'audio vient du `assets/<namespace>/sounds.json` du pack, au format vanilla, fournissez donc les deux.
 
 Les sons ne sont lus qu'une fois au démarrage du serveur : un changement exige un redémarrage. Ni `/rdpl reload` ni `/rdplserver reload` ne les relisent.
 

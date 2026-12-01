@@ -3282,7 +3282,7 @@ Os separadores são lidos uma vez ao arrancar o servidor, por isso uma alteraç�
 
 O nome do ficheiro é à tua escolha, só a pasta é lida, e vários ficheiros acumulam-se.
 
-O formato `sounds.json` do vanilla, para que um pacote possa trazer o seu próprio áudio.
+Um ficheiro aqui regista um evento de som com o nome do ficheiro, e o seu conteúdo não é lido. O áudio vem do `assets/<namespace>/sounds.json` do próprio pacote, no formato do vanilla, por isso inclui os dois.
 
 Os sons são lidos uma vez ao arrancar o servidor, por isso uma alteração precisa de reinício. Nem `/rdpl reload` nem `/rdplserver reload` os voltam a ler.
 

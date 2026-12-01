@@ -3283,7 +3283,7 @@ Die Tabs werden einmal beim Serverstart gelesen, daher braucht eine Änderung ei
 
 Der Dateiname ist deine Wahl, gelesen wird nur der Ordner, und mehrere Dateien addieren sich.
 
-Das Vanilla-Format von `sounds.json`, ein Pack kann also eigenes Audio mitbringen.
+Eine Datei hier registriert ein Sound-Event mit dem Namen der Datei, ihr Inhalt wird nicht gelesen. Das Audio kommt aus der packeigenen `assets/<namespace>/sounds.json` im Vanilla-Format, liefere also beides.
 
 Die Sounds werden einmal beim Serverstart gelesen, daher braucht eine Änderung einen Neustart. Weder `/rdpl reload` noch `/rdplserver reload` lesen sie neu.
 

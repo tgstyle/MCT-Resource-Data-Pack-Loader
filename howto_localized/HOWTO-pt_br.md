@@ -3283,7 +3283,7 @@ As abas são lidas uma vez quando o servidor inicia, então uma mudança exige r
 
 Você escolhe o nome do arquivo, pois só a pasta é lida, e vários arquivos se acumulam.
 
-O formato `sounds.json` do vanilla, para que um pacote possa trazer seu próprio áudio.
+Um arquivo aqui registra um evento de som com o nome do arquivo, e seu conteúdo não é lido. O áudio vem do `assets/<namespace>/sounds.json` do próprio pacote, no formato do vanilla, então inclua os dois.
 
 Os sons são lidos uma vez quando o servidor inicia, então uma mudança exige reinício. Nem `/rdpl reload` nem `/rdplserver reload` os lê de novo.
 

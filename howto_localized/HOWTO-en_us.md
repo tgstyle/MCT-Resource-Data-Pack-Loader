@@ -3284,7 +3284,7 @@ The tabs are read once when the server starts, so a change needs a restart. Neit
 
 The file name is yours to choose, only the folder is read, and several files stack.
 
-The vanilla `sounds.json` format, so a pack can ship its own audio.
+A file here registers a sound event named after the file, and its contents are not read. The audio comes from the pack's own `assets/<namespace>/sounds.json`, in the vanilla format, so ship both.
 
 The sounds are read once when the server starts, so a change needs a restart. Neither `/rdpl reload` nor `/rdplserver reload` re-reads them.
 

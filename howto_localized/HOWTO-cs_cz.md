@@ -3283,7 +3283,7 @@ Karty se čtou jednou při startu serveru, takže změna vyžaduje restart. Ani 
 
 Název souboru je na tobě, čte se jen složka a více souborů se skládá dohromady.
 
-Formát vanilla `sounds.json`, takže balíček může dodat vlastní zvuk.
+Soubor v této složce registruje zvukovou událost pojmenovanou podle souboru a jeho obsah se nečte. Zvuk pochází z vlastního `assets/<namespace>/sounds.json` balíčku ve formátu vanilla, takže dodej obojí.
 
 Zvuky se čtou jednou při startu serveru, takže změna vyžaduje restart. Ani `/rdpl reload`, ani `/rdplserver reload` je znovu nečtou.
 
