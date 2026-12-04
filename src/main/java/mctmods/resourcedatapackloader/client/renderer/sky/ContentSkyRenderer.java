@@ -117,6 +117,8 @@ import org.lwjgl.opengl.GL11;
             for (DimensionTraitsDef.Body body : sky.bodies) {
                 if (ContentSkyGates.hides(body.gate)) { continue; }
                 GlStateManager.pushMatrix();
+                float shine = clear * (body.brightness == DimensionTraitsDef.Body.UNSET_BRIGHTNESS ? ContentSkyRenderers.moon(world) : body.brightness);
+                GlStateManager.color(1.0F, 1.0F, 1.0F, shine);
                 if (body.followsTime) { GlStateManager.rotate(turn, 1.0F, 0.0F, 0.0F); }
                 GlStateManager.rotate(body.angle, 1.0F, 0.0F, 0.0F);
                 GlStateManager.rotate(body.tilt, 0.0F, 0.0F, 1.0F);
@@ -128,6 +130,10 @@ import org.lwjgl.opengl.GL11;
                 mc.renderEngine.bindTexture(body.texture);
                 GlStateManager.pushMatrix();
                 GlStateManager.rotate(body.pose.degrees(ticks), 0.0F, 1.0F, 0.0F);
+                if (body.haze != null) {
+                    ContentSkyRenderers.bodyHaze(body.haze, shine, body.size);
+                    GlStateManager.color(1.0F, 1.0F, 1.0F, shine);
+                }
                 ContentSkyRenderers.quad(body.size, body.pose);
                 GlStateManager.popMatrix();
                 if (ring != null) {

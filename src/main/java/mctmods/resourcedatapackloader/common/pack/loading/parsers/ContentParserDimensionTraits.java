@@ -41,7 +41,7 @@ public final class ContentParserDimensionTraits {
     private static final List<String> DARK_DAMAGE_KEYS = Collections.unmodifiableList(Arrays.asList("damage", "interval", "brightness", "immunity", "immuneItems", "immuneTeams"));
     private static final List<String> MOON_KEYS = Collections.unmodifiableList(Arrays.asList("texture", "size", "tilt", "roll", "spin", "flip", "phases"));
     private static final List<String> STARS_KEYS = Collections.unmodifiableList(Arrays.asList("count", "size"));
-    private static final List<String> BODY_KEYS = Collections.unmodifiableList(Arrays.asList("texture", "size", "angle", "tilt", "followsTime", "roll", "spin", "flip", "body", "gate"));
+    private static final List<String> BODY_KEYS = Collections.unmodifiableList(Arrays.asList("texture", "size", "angle", "tilt", "followsTime", "roll", "spin", "flip", "body", "gate", "brightness", "auraColor", "auraSize", "auraHorizon", "lineCount", "lineStart", "lineLength", "lineWidth", "lineColor"));
     private static final String RAIN_PARTICLE = "droplet";
     private static final String RAIN_SOUND = "minecraft:weather.rain";
     private static final String WHITE = "#FFFFFF";
@@ -254,7 +254,9 @@ public final class ContentParserDimensionTraits {
                         Json.getBoolean(body, "followsTime", true),
                         ContentParserSkyLook.pose(key, body, "sky.bodies"),
                         ringBody.isEmpty() ? null : ringBody,
-                        gate));
+                        gate,
+                        body.has("brightness") ? ContentParserSkyLook.unit(key, body, "brightness", 1.0F) : DimensionTraitsDef.Body.UNSET_BRIGHTNESS,
+                        ContentParserSkyLook.haze(key, body)));
             }
             bodies = Collections.unmodifiableList(found);
         }

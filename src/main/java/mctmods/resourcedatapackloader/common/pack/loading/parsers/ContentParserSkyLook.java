@@ -1,5 +1,6 @@
 package mctmods.resourcedatapackloader.common.pack.loading.parsers;
 
+import mctmods.resourcedatapackloader.common.pack.definitions.sky.SkyHazeDef;
 import mctmods.resourcedatapackloader.common.pack.definitions.sky.SkyLookDef;
 import mctmods.resourcedatapackloader.common.pack.definitions.sky.SkyPoseDef;
 import mctmods.resourcedatapackloader.common.types.ContentTypes;
@@ -31,6 +32,7 @@ public final class ContentParserSkyLook {
     private static final int AURORA = 0x40FF90;
     private static final int AURORA_TOP = 0x8040FF;
     private static final List<String> HAZE = Arrays.asList("color", "auraColor", "auraSize", "auraHorizon", "lineCount", "lineStart", "lineLength", "lineWidth", "lineColor");
+    private static final List<String> BODY_HAZE = Arrays.asList("auraColor", "auraSize", "auraHorizon", "lineCount", "lineStart", "lineLength", "lineWidth", "lineColor");
     public static final float AURA_SIZE = 1.5F;
     private static final int LINE_COLOR = 0x40C0C0C0;
     public static final float GROUND_WEIGHT = 0.5F;
@@ -85,7 +87,7 @@ public final class ContentParserSkyLook {
                 Json.ranged(sun, "lineStart", 0.25F, 0.0F, 1000.0F, owner),
                 Json.ranged(sun, "lineLength", 3.0F, 0.0F, 1000.0F, owner),
                 Json.ranged(sun, "lineWidth", 0.02F, 0.0F, 10.0F, owner),
-                argb(key, sun),
+                argb(key, sun, "sky.sun"),
                 color(key, sky, "grassTint"),
                 color(key, sky, "foliageTint"),
                 color(key, sky, "birchTint"),
@@ -158,11 +160,24 @@ public final class ContentParserSkyLook {
         return value.isEmpty() ? SkyLookDef.UNSET : ContentTypes.rgb(value, key + " sky." + member);
     }
 
-    static int argb(ResourceLocation key, JsonObject json) {
+    static int argb(ResourceLocation key, JsonObject json, String path) {
         String value = Json.getString(json, "lineColor", "").trim();
         if (value.isEmpty()) { return LINE_COLOR; }
-        int parsed = ContentTypes.color(value, key + " sky.sun.lineColor");
+        int parsed = ContentTypes.color(value, key + " " + path + ".lineColor");
         return ContentTypes.hexDigits(value) <= 6 ? parsed | 0xFF000000 : parsed;
+    }
+
+    @Nullable static SkyHazeDef haze(ResourceLocation key, JsonObject json) {
+        if (BODY_HAZE.stream().noneMatch(json::has)) { return null; }
+        String owner = "Dimension " + key + " sky.bodies";
+        return new SkyHazeDef(color(key, json, "auraColor"),
+                Json.ranged(json, "auraSize", AURA_SIZE, 0.0F, 1000.0F, owner),
+                Json.ranged(json, "auraHorizon", 0.0F, 0.0F, 90.0F, owner),
+                (int) Json.ranged(json, "lineCount", 0.0F, 0.0F, 64.0F, owner),
+                Json.ranged(json, "lineStart", 0.25F, 0.0F, 1000.0F, owner),
+                Json.ranged(json, "lineLength", 3.0F, 0.0F, 1000.0F, owner),
+                Json.ranged(json, "lineWidth", 0.02F, 0.0F, 10.0F, owner),
+                argb(key, json, "sky.bodies"));
     }
 
     private static List<SkyLookDef.CloudLayer> layers(ResourceLocation key, JsonObject sky, int cloudHeight, float cloudSpeed, int cloudColor) {

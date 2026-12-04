@@ -3,6 +3,7 @@ package mctmods.resourcedatapackloader.common.pack.definitions.worlds;
 import mctmods.resourcedatapackloader.common.pack.definitions.sky.AmbienceDef;
 import mctmods.resourcedatapackloader.common.pack.definitions.sky.RainDef;
 import mctmods.resourcedatapackloader.common.pack.definitions.sky.SkyEventDef;
+import mctmods.resourcedatapackloader.common.pack.definitions.sky.SkyHazeDef;
 import mctmods.resourcedatapackloader.common.pack.definitions.sky.SkyPoseDef;
 import mctmods.resourcedatapackloader.common.util.entity.Immunity;
 
@@ -131,8 +132,13 @@ public final class DimensionTraitsDef {
         public final SkyPoseDef pose;
         @Nullable public final String ringBody;
         public final String gate;
+        public static final float UNSET_BRIGHTNESS = -1.0F;
+        public final float brightness;
+        @Nullable public final SkyHazeDef haze;
 
-        public Body(ResourceLocation texture, float size, float angle, float tilt, boolean followsTime, SkyPoseDef pose, @Nullable String ringBody, String gate) {
+        public Body(ResourceLocation texture, float size, float angle, float tilt, boolean followsTime, SkyPoseDef pose, @Nullable String ringBody, String gate, float brightness, @Nullable SkyHazeDef haze) {
+            this.brightness = brightness;
+            this.haze = haze;
             this.pose = pose;
             this.ringBody = ringBody;
             this.gate = gate;

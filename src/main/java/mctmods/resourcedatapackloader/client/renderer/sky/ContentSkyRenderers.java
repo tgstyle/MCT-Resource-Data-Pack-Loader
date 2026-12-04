@@ -2,6 +2,7 @@ package mctmods.resourcedatapackloader.client.renderer.sky;
 
 import mctmods.resourcedatapackloader.client.util.Draw;
 import mctmods.resourcedatapackloader.common.dimension.ContentDimensions;
+import mctmods.resourcedatapackloader.common.pack.definitions.sky.SkyHazeDef;
 import mctmods.resourcedatapackloader.common.pack.definitions.sky.SkyLookDef;
 import mctmods.resourcedatapackloader.common.pack.definitions.sky.SkyPoseDef;
 import mctmods.resourcedatapackloader.common.pack.definitions.worlds.DimensionDef;
@@ -95,7 +96,7 @@ import org.lwjgl.opengl.GL14;
             int destAlpha = GL11.glGetInteger(GL14.GL_BLEND_DST_ALPHA);
             if (hazed || lines) { GL14.glBlendFuncSeparate(GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA, GL11.GL_ONE, GL11.GL_ZERO); }
             if (hazed) { aura(aura, alpha * aura[3] * AURA_ALPHA, size * (look == null ? ContentParserSkyLook.AURA_SIZE : look.sunAuraSize)); }
-            if (lines) { lines(look, lineAlpha, size); }
+            if (lines) { lines(look.sunLineCount, look.sunLineStart, look.sunLineLength, look.sunLineWidth, look.sunLineColor, lineAlpha, size); }
             if (tint != null) {
                 GL11.glBlendFunc(GL11.GL_ZERO, GL11.GL_ONE_MINUS_SRC_COLOR);
                 color(alpha, alpha, alpha, 1.0F, rawColor);
@@ -106,6 +107,25 @@ import org.lwjgl.opengl.GL14;
         }
         if (tint == null) { color(1.0F, 1.0F, 1.0F, alpha, rawColor); }
         else { color(tint[0], tint[1], tint[2], alpha, rawColor); }
+    }
+
+    public static void bodyHaze(SkyHazeDef haze, float alpha, float size) {
+        float lineAlpha = alpha * (haze.lineColor >>> 24) / 255.0F;
+        boolean lines = haze.lineCount > 0 && haze.lineLength > 0.0F && haze.lineWidth > 0.0F && lineAlpha > 0.0F;
+        boolean hazed = haze.auraColor != SkyLookDef.UNSET && haze.auraSize > 0.0F;
+        if (!hazed && !lines) { return; }
+        int sourceRgb = GL11.glGetInteger(GL14.GL_BLEND_SRC_RGB);
+        int destRgb = GL11.glGetInteger(GL14.GL_BLEND_DST_RGB);
+        int sourceAlpha = GL11.glGetInteger(GL14.GL_BLEND_SRC_ALPHA);
+        int destAlpha = GL11.glGetInteger(GL14.GL_BLEND_DST_ALPHA);
+        GL14.glBlendFuncSeparate(GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA, GL11.GL_ONE, GL11.GL_ZERO);
+        if (hazed) {
+            float[] aura = Colors.unit(haze.auraColor, 1.0F);
+            if (haze.auraHorizon > 0.0F) { aura[3] *= 1.0F - MathHelper.clamp(Math.abs((float) Math.toDegrees(MathUtil.asinClamped(sunHeight()))) / haze.auraHorizon, 0.0F, 1.0F); }
+            if (aura[3] > 0.0F) { aura(aura, alpha * aura[3] * AURA_ALPHA, size * haze.auraSize); }
+        }
+        if (lines) { lines(haze.lineCount, haze.lineStart, haze.lineLength, haze.lineWidth, haze.lineColor, lineAlpha, size); }
+        GL14.glBlendFuncSeparate(sourceRgb, destRgb, sourceAlpha, destAlpha);
     }
 
     private static float sunHeight() {
@@ -165,19 +185,19 @@ import org.lwjgl.opengl.GL14;
         flatEnd(alphaTest);
     }
 
-    private static void lines(SkyLookDef look, float alpha, float size) {
+    private static void lines(int count, float start, float length, float width, int argb, float alpha, float size) {
         boolean alphaTest = flatBegin();
-        float red = Colors.redF(look.sunLineColor);
-        float green = Colors.greenF(look.sunLineColor);
-        float blue = Colors.blueF(look.sunLineColor);
-        float half = size * look.sunLineWidth / 2.0F;
+        float red = Colors.redF(argb);
+        float green = Colors.greenF(argb);
+        float blue = Colors.blueF(argb);
+        float half = size * width / 2.0F;
         BufferBuilder buffer = Draw.begin(GL11.GL_QUADS, DefaultVertexFormats.POSITION_COLOR);
-        for (int line = 0; line < look.sunLineCount; line++) {
-            float at = MathUtil.turn(line / (float) look.sunLineCount);
+        for (int line = 0; line < count; line++) {
+            float at = MathUtil.turn(line / (float) count);
             float dx = MathHelper.cos(at);
             float dz = MathHelper.sin(at);
-            float near = size * look.sunLineStart / Math.max(Math.abs(dx), Math.abs(dz));
-            float far = near + size * look.sunLineLength;
+            float near = size * start / Math.max(Math.abs(dx), Math.abs(dz));
+            float far = near + size * length;
             float sideX = -dz * half;
             float sideZ = dx * half;
             buffer.pos(dx * near + sideX, SkyOccluder.RADIUS, dz * near + sideZ).color(red, green, blue, alpha).endVertex();
