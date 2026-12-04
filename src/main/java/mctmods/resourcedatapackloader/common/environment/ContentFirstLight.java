@@ -126,7 +126,7 @@ public final class ContentFirstLight {
             for (int x = 0; x < 16; x++) {
                 for (int z = 0; z < 16; z++) {
                     IBlockState state = storage.get(x, y & 15, z);
-                    int light = GcRubicSunlight.lightValue(state, world, at.setPos(worldX + x, y, worldZ + z));
+                    int light = GcRubicSunlight.lightValue(state, world, at.setPos(worldX + x, y, worldZ + z)) & MAX;
                     storage.setBlockLight(x, y & 15, z, light);
                     if (light >= 2) { push(light, x + 16, y, z + 16); }
                 }
@@ -251,7 +251,7 @@ public final class ContentFirstLight {
     private int emissionAt(int lx, int y, int lz) {
         ExtendedBlockStorage storage = ringAt(lx, lz).getBlockStorageArray()[y >> 4];
         if (storage == null) { return 0; }
-        return GcRubicSunlight.lightValue(storage.get(lx & 15, y & 15, lz & 15), world, at.setPos(originX + lx, y, originZ + lz));
+        return GcRubicSunlight.lightValue(storage.get(lx & 15, y & 15, lz & 15), world, at.setPos(originX + lx, y, originZ + lz)) & MAX;
     }
 
     private int lightAt(int lx, int y, int lz) {
