@@ -247,7 +247,7 @@ public final class RecipeSwaps {
         List<Recipe<?>> made = new ArrayList<>();
         Map<NonNullList<Ingredient>, List<Recipe<?>>> holders = new IdentityHashMap<>();
         for (Recipe<?> recipe : recipes) {
-            NonNullList<Ingredient> list = recipe.getIngredients();
+            NonNullList<Ingredient> list = storedIngredients(recipe);
             if (!list.isEmpty()) { holders.computeIfAbsent(list, k -> new ArrayList<>()).add(recipe); }
             if (SEEN.contains(recipe.getId())) { continue; }
             made.add(recipe);
@@ -261,6 +261,20 @@ public final class RecipeSwaps {
         summarize();
     }
 
+    private static NonNullList<Ingredient> storedIngredients(Recipe<?> recipe) {
+        NonNullList<Ingredient> shown = recipe.getIngredients();
+        NonNullList<Ingredient> held = recipe instanceof ShapedRecipe shaped ? shaped.recipeItems : recipe instanceof ShapelessRecipe shapeless ? shapeless.ingredients : null;
+        return held != null && sameIngredients(held, shown) ? held : shown;
+    }
+
+    private static boolean sameIngredients(List<Ingredient> held, List<Ingredient> shown) {
+        if (held.size() != shown.size()) { return false; }
+        for (int i = 0; i < held.size(); i++) {
+            if (held.get(i) != shown.get(i)) { return false; }
+        }
+        return true;
+    }
+
     private static void swapMade(Swap swap, Recipe<?> recipe, Map<NonNullList<Ingredient>, List<Recipe<?>>> holders, Function<Recipe<?>, ItemStack> reader) {
         ItemStack shown = reader.apply(recipe);
         if (swap.entry().excludes(recipe.getId(), recipe, shown)) { return; }
@@ -271,7 +285,7 @@ public final class RecipeSwaps {
             if (made && unwritten(swap, recipe, shown, reader)) { markLeft(recipe.getId(), serializer(recipe)); }
             return;
         }
-        NonNullList<Ingredient> list = recipe.getIngredients();
+        NonNullList<Ingredient> list = storedIngredients(recipe);
         boolean named = names(swap, list);
         if (!named && !made) { return; }
         boolean stuck = recipe.getType() != RecipeType.CRAFTING || named && !slots(swap, recipe, list, holders);
