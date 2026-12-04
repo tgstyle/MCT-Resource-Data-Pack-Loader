@@ -25,6 +25,7 @@ public final class CelestialDef {
     public final float scaledDistance;
     public final float orbitTime;
     public final float phaseShift;
+    public final float spin;
     public final int ringColor;
     @Nullable public final ResourceLocation ring;
     public final float ringSize;
@@ -40,7 +41,7 @@ public final class CelestialDef {
     public final List<String> requires;
     @Nullable public final GalaxySpaceDef galaxySpace;
 
-    public CelestialDef(ResourceLocation key, String kind, String name, String parent, @Nullable ResourceLocation icon, float relativeSize, float distance, float scaledDistance, float orbitTime, float phaseShift, int ringColor, @Nullable ResourceLocation ring, float ringSize, BodyRings.Front ringFront, float beltWidth, int tier, String galaxy, @Nullable ResourceLocation galaxyImage, float mapX, float mapY, float mapZ, @Nullable CelestialDef star, List<String> requires, @Nullable GalaxySpaceDef galaxySpace) {
+    public CelestialDef(ResourceLocation key, String kind, String name, String parent, @Nullable ResourceLocation icon, float relativeSize, float distance, float scaledDistance, float orbitTime, float phaseShift, float spin, int ringColor, @Nullable ResourceLocation ring, float ringSize, BodyRings.Front ringFront, float beltWidth, int tier, String galaxy, @Nullable ResourceLocation galaxyImage, float mapX, float mapY, float mapZ, @Nullable CelestialDef star, List<String> requires, @Nullable GalaxySpaceDef galaxySpace) {
         this.key = key;
         this.kind = kind;
         this.name = name;
@@ -51,6 +52,7 @@ public final class CelestialDef {
         this.scaledDistance = scaledDistance;
         this.orbitTime = orbitTime;
         this.phaseShift = phaseShift;
+        this.spin = spin;
         this.ringColor = ringColor;
         this.ring = ring;
         this.ringSize = ringSize;

@@ -1,6 +1,7 @@
 package mctmods.resourcedatapackloader.client.util;
 
 import mctmods.resourcedatapackloader.client.renderer.RingQuads;
+import mctmods.resourcedatapackloader.common.pack.definitions.sky.SkyPoseDef;
 import mctmods.resourcedatapackloader.common.util.dimension.BodyRings;
 import mctmods.resourcedatapackloader.core.integration.galacticraftcore.GcCelestial;
 
@@ -38,6 +39,10 @@ import org.lwjgl.util.vector.Vector3f;
 
     @SubscribeEvent(priority = EventPriority.LOWEST) public void inFront(CelestialBodyRenderEvent.Post event) { draw(event.celestialBody, true); }
 
+    @SubscribeEvent(priority = EventPriority.LOWEST, receiveCanceled = true) public void spin(CelestialBodyRenderEvent.Pre event) { turn(event.celestialBody, 1.0F); }
+
+    @SubscribeEvent(priority = EventPriority.HIGHEST) public void unspin(CelestialBodyRenderEvent.Post event) { turn(event.celestialBody, -1.0F); }
+
     @SubscribeEvent(priority = EventPriority.HIGH) public void belt(CelestialBodyRenderEvent.CelestialRingRenderEvent.Pre event) {
         CelestialBody body = event.celestialBody;
         float width = GcCelestial.beltWidth(body);
@@ -70,6 +75,13 @@ import org.lwjgl.util.vector.Vector3f;
         GL11.glBegin(GL11.GL_LINE_LOOP);
         for (int i = 0; i < SEGMENTS; i++) { GL11.glVertex2f(radius * MathHelper.cos(i * STEP), radius * MathHelper.sin(i * STEP)); }
         GL11.glEnd();
+    }
+
+    private static void turn(CelestialBody body, float sign) {
+        float spin = GcCelestial.spin(body);
+        Minecraft mc = Minecraft.getMinecraft();
+        if (spin == 0.0F || mc.world == null || !(mc.currentScreen instanceof GuiCelestialSelection)) { return; }
+        GL11.glRotatef(sign * SkyPoseDef.spun(spin, mc.world.getTotalWorldTime() + (double) mc.getRenderPartialTicks()), 0.0F, 0.0F, 1.0F);
     }
 
     private static void draw(CelestialBody body, boolean front) {

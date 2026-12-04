@@ -46,6 +46,7 @@ public final class GcCelestial {
     static final ResourceLocation ROCKET_GUI = new ResourceLocation("galacticraftcore", "textures/gui/overworld_rocket_gui.png");
     private static final Map<Integer, CelestialBody> BODIES = new HashMap<>();
     private static final Map<CelestialBody, Float> BELTS = new HashMap<>();
+    private static final Map<CelestialBody, Float> SPINS = new HashMap<>();
     private static final List<Integer> ROCKET_DIMENSIONS = new ArrayList<>();
     private static final Map<String, Integer> RADIATION = new HashMap<>();
     private static final List<CelestialBody> SUBSYSTEMS = new ArrayList<>();
@@ -63,6 +64,8 @@ public final class GcCelestial {
     @Nullable public static CelestialBody body(int dimension) { return BODIES.get(dimension); }
 
     public static float beltWidth(CelestialBody body) { return BELTS.getOrDefault(body, 0.0F); }
+
+    public static float spin(CelestialBody body) { return SPINS.getOrDefault(body, 0.0F); }
 
     public static boolean holds(int dimension) { return GalaxyRegistry.getCelestialBodyFromDimensionID(dimension) != null || stationType(dimension); }
 
@@ -230,6 +233,7 @@ public final class GcCelestial {
         body.setRingColorRGB(Colors.redF(def.ringColor), Colors.greenF(def.ringColor), Colors.blueF(def.ringColor));
         body.setTierRequired(def.tier);
         body.setBodyIcon(def.icon);
+        if (def.spin != 0.0F) { SPINS.put(body, def.spin); }
         BodyRings.register(def);
     }
 

@@ -29,11 +29,11 @@ public final class ContentParserCelestial {
     private static final List<String> KINDS = Collections.unmodifiableList(Arrays.asList(CelestialDef.PLANET, CelestialDef.MOON, CelestialDef.ASTEROIDS, CelestialDef.STATION));
     private static final List<String> LANDINGS = Collections.unmodifiableList(Arrays.asList(GalacticraftDef.LANDER, GalacticraftDef.PARACHUTE, GalacticraftDef.BALLOONS));
     private static final List<String> ARRIVALS = Collections.unmodifiableList(Arrays.asList(GalacticraftDef.DEPARTURE, GalacticraftDef.SPAWN));
-    private static final List<String> BODY_KEYS = Collections.unmodifiableList(Arrays.asList("name", "parent", "distance", "ring", "beltWidth", "icon", "relativeSize", "scaledDistance", "orbitTime", "phaseShift", "ringColor", "ringSize", "ringFront", "tier", "galaxyspace"));
-    private static final List<String> CELESTIAL_KEYS = Collections.unmodifiableList(Arrays.asList("kind", "requires", "name", "parent", "distance", "ring", "beltWidth", "icon", "relativeSize", "scaledDistance", "orbitTime", "phaseShift", "ringColor", "ringSize", "ringFront", "tier", "galaxyspace"));
+    private static final List<String> BODY_KEYS = Collections.unmodifiableList(Arrays.asList("name", "parent", "distance", "ring", "beltWidth", "icon", "relativeSize", "scaledDistance", "orbitTime", "phaseShift", "spin", "ringColor", "ringSize", "ringFront", "tier", "galaxyspace"));
+    private static final List<String> CELESTIAL_KEYS = Collections.unmodifiableList(Arrays.asList("kind", "requires", "name", "parent", "distance", "ring", "beltWidth", "icon", "relativeSize", "scaledDistance", "orbitTime", "phaseShift", "spin", "ringColor", "ringSize", "ringFront", "tier", "galaxyspace"));
     private static final List<String> SYSTEM_KEYS = Collections.unmodifiableList(Arrays.asList("kind", "name", "mapPosition", "star", "galaxy", "galaxyImage", "requires"));
     private static final List<String> OVERRIDE_KEYS = Collections.unmodifiableList(Arrays.asList("kind", "body", "icon", "ring", "ringSize", "ringFront", "requires", "galaxyspace"));
-    private static final List<String> GALACTICRAFT_KEYS = Collections.unmodifiableList(Arrays.asList("kind", "landing", "arrival", "rocketGui", "atmosphere", "dungeon", "reachable", "minTier", "landingHeight", "exitHeight", "checklist", "meteorFrequency", "fuelMultiplier", "soundReduction", "solarEnergy", "netherPortals", "extraplanets", "recipe", "showName", "name", "parent", "distance", "ring", "beltWidth", "icon", "relativeSize", "scaledDistance", "orbitTime", "phaseShift", "ringColor", "ringSize", "ringFront", "tier", "galaxyspace"));
+    private static final List<String> GALACTICRAFT_KEYS = Collections.unmodifiableList(Arrays.asList("kind", "landing", "arrival", "rocketGui", "atmosphere", "dungeon", "reachable", "minTier", "landingHeight", "exitHeight", "checklist", "meteorFrequency", "fuelMultiplier", "soundReduction", "solarEnergy", "netherPortals", "extraplanets", "recipe", "showName", "name", "parent", "distance", "ring", "beltWidth", "icon", "relativeSize", "scaledDistance", "orbitTime", "phaseShift", "spin", "ringColor", "ringSize", "ringFront", "tier", "galaxyspace"));
     private static final List<String> ATMOSPHERE_KEYS = Collections.unmodifiableList(Arrays.asList("breathable", "gases", "corrosive", "temperature", "wind", "density"));
     private static final List<String> DUNGEON_KEYS = Collections.unmodifiableList(Arrays.asList("chest", "spacing"));
     private static final Pattern GALAXY = Pattern.compile("[a-z0-9_]+");
@@ -122,7 +122,7 @@ public final class ContentParserCelestial {
             ContentLog.LOGGER.error("Celestial override {} names no body, so it changes nothing", key);
             return null;
         }
-        return new CelestialDef(key, CelestialDef.OVERRIDE, body, "", Json.location(json, "icon"), 1.0F, 1.0F, 1.0F, 1.0F, 0.0F, 0,
+        return new CelestialDef(key, CelestialDef.OVERRIDE, body, "", Json.location(json, "icon"), 1.0F, 1.0F, 1.0F, 1.0F, 0.0F, 0.0F, 0,
                 Json.location(json, "ring"), Json.atLeast(json, "ringSize", BodyRings.DEFAULT_SIZE, 0.1F), ringFront(key, json), 0.0F, -1,
                 "", null, 0.0F, 0.0F, 0.0F, null, strings(json, "requires"), ContentParserModPlanets.galaxySpace(key, json));
     }
@@ -158,7 +158,7 @@ public final class ContentParserCelestial {
             ContentLog.LOGGER.error("Star system {} names galaxy '{}', which may hold only the letters a to z, digits and underscores, so it is left off the map", key, galaxy);
             return null;
         }
-        return new CelestialDef(key, CelestialDef.SYSTEM, name, "", star.icon, 1.0F, 1.0F, 1.0F, 1.0F, 0.0F, 0, null, 0.0F, BodyRings.Front.BOTTOM, 0.0F, -1,
+        return new CelestialDef(key, CelestialDef.SYSTEM, name, "", star.icon, 1.0F, 1.0F, 1.0F, 1.0F, 0.0F, 0.0F, 0, null, 0.0F, BodyRings.Front.BOTTOM, 0.0F, -1,
                 galaxy, Json.location(json, "galaxyImage"),
                 Json.asFloat(at.get(0), "at", 0.0F), Json.asFloat(at.get(1), "at", 0.0F), at.size() > 2 ? Json.asFloat(at.get(2), "at", 0.0F) : 0.0F,
                 star, strings(json, "requires"), null);
@@ -195,6 +195,7 @@ public final class ContentParserCelestial {
                 Json.getFloat(json, "scaledDistance", distance),
                 Json.getFloat(json, "orbitTime", station ? 20.0F : moon ? 100.0F : 1.0F),
                 Json.getFloat(json, "phaseShift", station ? Float.NaN : 0.0F),
+                Json.getFloat(json, "spin", 0.0F),
                 ContentTypes.color(Json.getString(json, "ringColor", RING), key + " ringColor"),
                 ring,
                 Json.atLeast(json, "ringSize", BodyRings.DEFAULT_SIZE, 0.1F),
