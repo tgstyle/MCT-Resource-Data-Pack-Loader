@@ -1,6 +1,7 @@
 package mctmods.resourcedatapackloader.client.renderer.sky;
 
 import mctmods.resourcedatapackloader.ResourceDataPackLoader;
+import mctmods.resourcedatapackloader.common.pack.definitions.sky.SkyHazeDef;
 import mctmods.resourcedatapackloader.common.pack.definitions.sky.SkyLookDef;
 
 import com.mojang.blaze3d.systems.RenderSystem;
@@ -17,6 +18,8 @@ import com.mojang.renderpearl.api.pipeline.BlendFunction;
 import com.mojang.renderpearl.api.pipeline.ColorTargetState;
 import com.mojang.renderpearl.api.pipeline.PrimitiveTopology;
 import com.mojang.renderpearl.api.pipeline.RenderPipeline;
+import java.util.HashMap;
+import java.util.Map;
 import javax.annotation.Nullable;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
@@ -32,6 +35,7 @@ public final class ContentSkyExtras {
     private static final RenderPipeline AURA = RenderPipelines.SUNRISE_SUNSET.toBuilder().withLocation(ResourceDataPackLoader.id("pipeline/sun_aura")).withColorTargetState(new ColorTargetState(new BlendFunction(BlendFactor.SRC_ALPHA, BlendFactor.ONE_MINUS_SRC_ALPHA, BlendFactor.ONE, BlendFactor.ZERO))).withPrimitiveTopology(PrimitiveTopology.QUADS).withCull(false).build();
     private static final RenderPipeline SHADE = RenderPipelines.CELESTIAL.toBuilder().withLocation(ResourceDataPackLoader.id("pipeline/sun_shade")).withColorTargetState(new ColorTargetState(new BlendFunction(BlendFactor.ZERO, BlendFactor.ONE_MINUS_SRC_COLOR))).build();
     private static final RenderSystem.AutoStorageIndexBuffer QUAD_INDICES = RenderSystem.getSequentialBuffer(PrimitiveTopology.QUADS);
+    private static final Map<SkyHazeDef, GpuBuffer> BODY_LINES = new HashMap<>();
     @Nullable private static GpuBuffer sunAura;
     @Nullable private static GpuBuffer sunLines;
     @Nullable private static SkyLookDef linesLook;
@@ -167,6 +171,42 @@ public final class ContentSkyExtras {
         }
         renderPass.popDebugGroup();
         return tint;
+    }
+
+    @SuppressWarnings("resource") public static void prepareBody(SkyHazeDef haze) {
+        if (haze.lineCount() > 0) { BODY_LINES.computeIfAbsent(haze, held -> colored(null, "RDPL body lines", ContentSkyShapes.lines(held.lineCount(), held.lineStart(), held.lineLength(), held.lineWidth()))); }
+    }
+
+    public static void underBody(RenderPass renderPass, PoseStack poseStack, float size, float alpha, SkyHazeDef haze, float sunHeight) {
+        float[] aura = ContentWindowLook.bodyAura(haze, alpha, sunHeight);
+        GpuBuffer stroked = BODY_LINES.get(haze);
+        boolean lines = stroked != null && ContentWindowLook.lined(haze.lineCount(), haze.lineLength(), haze.lineWidth(), haze.lineColor(), alpha);
+        if (aura == null && !lines) { return; }
+        Matrix4fStack modelView = RenderSystem.getModelViewStack();
+        modelView.pushMatrix();
+        modelView.mul(poseStack.last().pose());
+        modelView.translate(0.0F, ContentSkyShapes.SIZE, 0.0F);
+        modelView.scale(size, 1.0F, size);
+        Matrix4f placed = new Matrix4f(modelView);
+        GpuBufferSlice glow = aura == null ? null : RenderSystem.getDynamicUniforms().writeTransform(ContentWindowLook.auraScaled(placed, haze.auraSize()), new Vector4f(aura[0], aura[1], aura[2], aura[3]));
+        float[] line = lines ? ContentWindowLook.lineColor(haze.lineColor(), alpha) : null;
+        GpuBufferSlice stroke = line == null ? null : RenderSystem.getDynamicUniforms().writeTransform(placed, new Vector4f(line[0], line[1], line[2], line[3]));
+        modelView.popMatrix();
+        renderPass.pushDebugGroup(() -> "RDPL body haze");
+        RenderSystem.bindDefaultUniforms(renderPass);
+        renderPass.setIndexBuffer(QUAD_INDICES.getBuffer(Math.max(ContentSkyShapes.AURA_VERTICES / 4 * 6, lines ? haze.lineCount() * 6 : 0)), QUAD_INDICES.type());
+        renderPass.setPipeline(RenderSystem.getCompiledPipeline(AURA));
+        if (glow != null && sunAura != null) {
+            renderPass.setUniform("DynamicTransforms", glow);
+            renderPass.setVertexBuffer(0, sunAura.slice());
+            renderPass.drawIndexed(ContentSkyShapes.AURA_VERTICES / 4 * 6, 1, 0, 0, 0);
+        }
+        if (stroke != null) {
+            renderPass.setUniform("DynamicTransforms", stroke);
+            renderPass.setVertexBuffer(0, stroked.slice());
+            renderPass.drawIndexed(haze.lineCount() * 6, 1, 0, 0, 0);
+        }
+        renderPass.popDebugGroup();
     }
 
     private static void texture(RenderPass renderPass, AbstractTexture image) { renderPass.setUniform("Sampler0", image.getTextureView(), image.getSampler()); }

@@ -2,6 +2,7 @@ package mctmods.resourcedatapackloader.client.renderer.sky;
 
 import mctmods.resourcedatapackloader.common.dimension.ContentDimensions;
 import mctmods.resourcedatapackloader.common.environment.ContentTimeWindows;
+import mctmods.resourcedatapackloader.common.pack.definitions.sky.SkyHazeDef;
 import mctmods.resourcedatapackloader.common.pack.definitions.sky.SkyLookDef;
 import mctmods.resourcedatapackloader.common.pack.definitions.sky.TimeWindowDef;
 import mctmods.resourcedatapackloader.common.pack.definitions.worlds.DimensionDef;
@@ -102,20 +103,37 @@ public final class ContentWindowLook {
         return aura;
     }
 
-    static boolean lined(@Nullable SkyLookDef look, float fade) { return look != null && look.sunLineCount() > 0 && look.sunLineLength() > 0.0F && look.sunLineWidth() > 0.0F && ARGB.alphaFloat(look.sunLineColor()) * fade > 0.0F; }
+    @Nullable static float[] bodyAura(SkyHazeDef haze, float alpha, float sunHeight) {
+        if (haze.auraColor() == SkyLookDef.UNSET || haze.auraSize() <= 0.0F) { return null; }
+        float[] aura = rgba(haze.auraColor(), 1.0F);
+        aura[3] *= alpha * AURA_ALPHA * nearHorizon(haze.auraHorizon(), sunHeight);
+        return aura[3] > 0.0F ? aura : null;
+    }
 
-    static float[] lineColor(SkyLookDef look, float fade) { return new float[] {ARGB.redFloat(look.sunLineColor()), ARGB.greenFloat(look.sunLineColor()), ARGB.blueFloat(look.sunLineColor()), ARGB.alphaFloat(look.sunLineColor()) * fade}; }
+    static boolean lined(@Nullable SkyLookDef look, float fade) { return look != null && lined(look.sunLineCount(), look.sunLineLength(), look.sunLineWidth(), look.sunLineColor(), fade); }
+
+    static boolean lined(int count, float length, float width, int argb, float fade) { return count > 0 && length > 0.0F && width > 0.0F && ARGB.alphaFloat(argb) * fade > 0.0F; }
+
+    static float[] lineColor(SkyLookDef look, float fade) { return lineColor(look.sunLineColor(), fade); }
+
+    static float[] lineColor(int argb, float fade) { return new float[] {ARGB.redFloat(argb), ARGB.greenFloat(argb), ARGB.blueFloat(argb), ARGB.alphaFloat(argb) * fade}; }
 
     static Matrix4f auraPlaced(@Nullable Level level, Matrix4f placed) {
         SkyLookDef look = ContentFogSampler.look(level);
-        float scale = look == null ? 1.0F : look.sunAuraSize() / ContentSkyShapes.AURA_REACH;
+        return auraScaled(placed, look == null ? ContentSkyShapes.AURA_REACH : look.sunAuraSize());
+    }
+
+    static Matrix4f auraScaled(Matrix4f placed, float auraSize) {
+        float scale = auraSize / ContentSkyShapes.AURA_REACH;
         return new Matrix4f(placed).scale(scale, 1.0F, scale);
     }
 
-    private static float nearHorizon(@Nullable SkyLookDef look, float sunHeight) {
-        if (look == null || look.sunAuraHorizon() <= 0.0F) { return 1.0F; }
+    private static float nearHorizon(@Nullable SkyLookDef look, float sunHeight) { return nearHorizon(look == null ? 0.0F : look.sunAuraHorizon(), sunHeight); }
+
+    private static float nearHorizon(float horizon, float sunHeight) {
+        if (horizon <= 0.0F) { return 1.0F; }
         float elevation = (float) Math.toDegrees(Math.asin(Mth.clamp(sunHeight, -1.0F, 1.0F)));
-        return 1.0F - Mth.clamp(Math.abs(elevation) / look.sunAuraHorizon(), 0.0F, 1.0F);
+        return 1.0F - Mth.clamp(Math.abs(elevation) / horizon, 0.0F, 1.0F);
     }
 
     @Nullable private static TimeWindowDef first(@Nullable Level level, String key) {

@@ -133,7 +133,9 @@ public final class ContentSkyRenderer {
                 poseStack.mulPose(Axis.XP.rotationDegrees(body.angle()));
                 poseStack.mulPose(Axis.ZP.rotationDegrees(body.tilt()));
                 poseStack.mulPose(Axis.YP.rotationDegrees(body.pose().degrees(ticks)));
-                quad(poseStack, body.texture(), body.size(), rainBrightness * ContentFogSampler.moon(Minecraft.getInstance().level), quads(body.pose().flip()));
+                float shine = rainBrightness * (body.brightness() < 0.0F ? ContentFogSampler.moon(Minecraft.getInstance().level) : body.brightness());
+                if (body.haze() != null) { ContentSkyExtras.underBody(poseStack, body.size(), shine, body.haze(), sunHeight(poseStack, sunAngle)); }
+                quad(poseStack, body.texture(), body.size(), shine, quads(body.pose().flip()));
                 poseStack.popPose();
             }
         }
@@ -145,6 +147,15 @@ public final class ContentSkyRenderer {
             poseStack.popPose();
         }
         poseStack.popPose();
+    }
+
+    private float sunHeight(PoseStack poseStack, float sunAngle) {
+        poseStack.pushPose();
+        poseStack.mulPose(Axis.XP.rotation(sunAngle));
+        poseStack.mulPose(Axis.ZP.rotationDegrees(sky.sunTilt()));
+        float height = ContentSkyShapes.height(poseStack);
+        poseStack.popPose();
+        return height;
     }
 
     private void sun(PoseStack poseStack, float rainBrightness) {

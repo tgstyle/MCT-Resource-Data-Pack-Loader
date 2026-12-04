@@ -111,7 +111,10 @@ public final class ContentSkyRenderer {
             for (Identifier texture : MOONS) { textures.getTexture(texture); }
         }
         if (sky.bodies() == null) { return; }
-        for (DimensionTraitsDef.Body body : sky.bodies()) { textures.getTexture(body.texture()); }
+        for (DimensionTraitsDef.Body body : sky.bodies()) {
+            textures.getTexture(body.texture());
+            if (body.haze() != null) { ContentSkyExtras.prepareBody(body.haze()); }
+        }
     }
 
     public void render(RenderPass renderPass, PoseStack poseStack, float sunAngle, float moonAngle, float starAngle, int phase, float rainBrightness, float starBrightness, Consumer<PoseStack> moon) {
@@ -148,7 +151,9 @@ public final class ContentSkyRenderer {
                 poseStack.rotateDegrees(Axis.XP, body.angle());
                 poseStack.rotateDegrees(Axis.ZP, body.tilt());
                 poseStack.rotateDegrees(Axis.YP, body.pose().degrees(ticks));
-                quad(renderPass, poseStack, body.texture(), body.size(), rainBrightness * ContentFogSampler.moon(Minecraft.getInstance().level), QUADS[body.pose().flip().ordinal()]);
+                float shine = rainBrightness * (body.brightness() < 0.0F ? ContentFogSampler.moon(Minecraft.getInstance().level) : body.brightness());
+                if (body.haze() != null) { ContentSkyExtras.underBody(renderPass, poseStack, body.size(), shine, body.haze(), sunHeight(poseStack, sunAngle)); }
+                quad(renderPass, poseStack, body.texture(), body.size(), shine, QUADS[body.pose().flip().ordinal()]);
                 poseStack.popPose();
             }
         }
@@ -159,6 +164,15 @@ public final class ContentSkyRenderer {
             poseStack.popPose();
         }
         poseStack.popPose();
+    }
+
+    private float sunHeight(PoseStack poseStack, float sunAngle) {
+        poseStack.pushPose();
+        poseStack.rotate(Axis.XP, sunAngle);
+        poseStack.rotateDegrees(Axis.ZP, sky.sunTilt());
+        float height = ContentSkyShapes.height(poseStack);
+        poseStack.popPose();
+        return height;
     }
 
     private void sun(RenderPass renderPass, PoseStack poseStack, float rainBrightness) {

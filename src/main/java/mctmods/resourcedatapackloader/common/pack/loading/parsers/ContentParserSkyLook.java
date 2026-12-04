@@ -1,6 +1,7 @@
 package mctmods.resourcedatapackloader.common.pack.loading.parsers;
 
 import mctmods.resourcedatapackloader.common.pack.definitions.sky.SkyFlip;
+import mctmods.resourcedatapackloader.common.pack.definitions.sky.SkyHazeDef;
 import mctmods.resourcedatapackloader.common.pack.definitions.sky.SkyLookDef;
 import mctmods.resourcedatapackloader.common.pack.definitions.sky.SkyPoseDef;
 import mctmods.resourcedatapackloader.common.types.ContentTypes;
@@ -32,6 +33,7 @@ public final class ContentParserSkyLook {
     private static final List<String> HAZE = List.of("color", "auraColor", "auraSize", "auraHorizon", "lineCount", "lineStart", "lineLength", "lineWidth", "lineColor");
     private static final int LINE_COLOR = 0x40C0C0C0;
     public static final float GROUND_WEIGHT = 0.5F;
+    private static final List<String> BODY_HAZE = List.of("auraColor", "auraSize", "auraHorizon", "lineCount", "lineStart", "lineLength", "lineWidth", "lineColor");
     public static final float AURA_SIZE = 1.5F;
     private static final float HOT = 1.5F;
     private static final float HEAT_STRENGTH = 0.1F;
@@ -57,9 +59,9 @@ public final class ContentParserSkyLook {
                 sky.has("heat") ? heat(key, Json.getJsonObject(sky, "heat")) : null, color(key, sky, "snowColor"), color(key, sky, "waterFogColor"), color(key, sky, "lavaFogColor"),
                 color(key, sky, "starColor"), unit(key, sky, "starTwinkle", 0.0F), color(key, sky, "lightningColor"), skybox(key, sky),
                 sky.has("aurora") ? aurora(key, Json.getJsonObject(sky, "aurora")) : null, Json.getBoolean(sky, "rainbow", false),
-                color(key, sun, "color"), color(key, sun, "auraColor"), auraSize(key, sun), auraHorizon(key, sun),
+                color(key, sun, "color"), color(key, sun, "auraColor"), auraSize(key, sun, "sky.sun"), auraHorizon(key, sun),
                 (int) Json.ranged(sun, "lineCount", 0.0F, 0.0F, 64.0F, owner), Json.ranged(sun, "lineStart", 0.25F, 0.0F, 1000.0F, owner),
-                Json.ranged(sun, "lineLength", 3.0F, 0.0F, 1000.0F, owner), Json.ranged(sun, "lineWidth", 0.02F, 0.0F, 10.0F, owner), argb(key, sun),
+                Json.ranged(sun, "lineLength", 3.0F, 0.0F, 1000.0F, owner), Json.ranged(sun, "lineWidth", 0.02F, 0.0F, 10.0F, owner), argb(key, sun, "sky.sun"),
                 color(key, sky, "grassTint"), color(key, sky, "foliageTint"), color(key, sky, "birchTint"), color(key, sky, "nightVisionColor"),
                 tintMode(key, sky), Json.getBoolean(sky, "nightVisionFog", true));
     }
@@ -97,10 +99,10 @@ public final class ContentParserSkyLook {
 
     private static float spin(Identifier key, JsonObject box) { return finite(key, box, "sky.skybox", "spin"); }
 
-    private static float auraSize(Identifier key, JsonObject sun) {
-        float value = Json.getFloat(sun, "auraSize", AURA_SIZE);
+    private static float auraSize(Identifier key, JsonObject json, String path) {
+        float value = Json.getFloat(json, "auraSize", AURA_SIZE);
         if (Float.isFinite(value)) { return value; }
-        ContentLog.LOGGER.error("Dimension {} gives sky.sun.auraSize of {}, which is not a finite number, using {}", key, value, AURA_SIZE);
+        ContentLog.LOGGER.error("Dimension {} gives {}.auraSize of {}, which is not a finite number, using {}", key, path, value, AURA_SIZE);
         return AURA_SIZE;
     }
 
@@ -131,12 +133,20 @@ public final class ContentParserSkyLook {
         return value.isEmpty() ? SkyLookDef.UNSET : ContentParser.color(value, key + " sky." + member) & 0xFFFFFF;
     }
 
-    static int argb(Identifier key, JsonObject json) {
+    @Nullable static SkyHazeDef haze(Identifier key, JsonObject json) {
+        if (BODY_HAZE.stream().noneMatch(json::has)) { return null; }
+        String owner = "Dimension " + key + " sky.bodies";
+        return new SkyHazeDef(color(key, json, "auraColor"), auraSize(key, json, "sky.bodies"), Math.max(0.0F, finite(key, json, "sky.bodies", "auraHorizon")),
+                (int) Json.ranged(json, "lineCount", 0.0F, 0.0F, 64.0F, owner), Json.ranged(json, "lineStart", 0.25F, 0.0F, 1000.0F, owner),
+                Json.ranged(json, "lineLength", 3.0F, 0.0F, 1000.0F, owner), Json.ranged(json, "lineWidth", 0.02F, 0.0F, 10.0F, owner), argb(key, json, "sky.bodies"));
+    }
+
+    static int argb(Identifier key, JsonObject json, String path) {
         String value = Json.getString(json, "lineColor", "").trim();
         if (value.isEmpty()) { return LINE_COLOR; }
         Long hex = ContentTypes.hex(value);
         if (hex == null) {
-            ContentLog.LOGGER.error("Color '{}' in {} sky.sun.lineColor is not hexadecimal, using white", value, key);
+            ContentLog.LOGGER.error("Color '{}' in {} {}.lineColor is not hexadecimal, using white", value, key, path);
             return 0xFFFFFFFF;
         }
         int parsed = (int) (hex & 0xFFFFFFFFL);
