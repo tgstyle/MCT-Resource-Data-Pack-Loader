@@ -22,10 +22,10 @@ import net.minecraft.util.EnumActionResult;
 import net.minecraft.util.EnumFacing;
 import net.minecraft.util.EnumHand;
 import net.minecraft.util.math.BlockPos;
-import net.minecraft.util.text.translation.I18n;
+import net.minecraft.util.text.TextComponentTranslation;
 import net.minecraft.world.World;
 
-@SuppressWarnings("deprecation") public class ContentPortwayItem extends ContentItem {
+public class ContentPortwayItem extends ContentItem {
     private final PortwayItemDef portway;
 
     public ContentPortwayItem(ItemDef def) {
@@ -66,6 +66,6 @@ import net.minecraft.world.World;
 
     @Override public void addInformation(@Nonnull ItemStack stack, @Nullable World world, @Nonnull List<String> tooltip, @Nonnull ITooltipFlag flag) {
         PortwayStop bound = PortwayBinding.read(stack);
-        if (bound != null) { tooltip.add(I18n.translateToLocalFormatted("rdpl.portway.bound", Portways.label(bound))); }
+        if (bound != null) { tooltip.add(new TextComponentTranslation("rdpl.portway.bound", Portways.label(bound)).getUnformattedText()); }
     }
 }
