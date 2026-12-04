@@ -41,7 +41,7 @@ public final class RecipeSwaps {
         if (entries.isEmpty()) { return; }
         Map<NonNullList<Ingredient>, List<ResourceLocation>> holders = new IdentityHashMap<>();
         for (Map.Entry<ResourceLocation, IRecipe> each : ForgeRegistries.RECIPES.getEntries()) {
-            NonNullList<Ingredient> list = each.getValue().getIngredients();
+            NonNullList<Ingredient> list = stored(each.getValue());
             if (!list.isEmpty()) { holders.computeIfAbsent(list, k -> new ArrayList<>()).add(each.getKey()); }
         }
         for (SwapEntry entry : entries) {
@@ -57,7 +57,7 @@ public final class RecipeSwaps {
     }
 
     private static void swap(SwapEntry entry, ResourceLocation key, IRecipe recipe, Map<NonNullList<Ingredient>, List<ResourceLocation>> holders) {
-        NonNullList<Ingredient> list = recipe.getIngredients();
+        NonNullList<Ingredient> list = stored(recipe);
         boolean named = names(entry, list);
         boolean made = entry.output() && entry.matches(recipe.getRecipeOutput());
         if (!named && !made) { return; }
@@ -137,6 +137,23 @@ public final class RecipeSwaps {
 
     private static IRecipe bare(IRecipe recipe) { return recipe instanceof TransferRecipe ? ((TransferRecipe) recipe).bare() : recipe; }
 
+    private static NonNullList<Ingredient> stored(IRecipe each) {
+        NonNullList<Ingredient> shown = each.getIngredients();
+        IRecipe recipe = bare(each);
+        NonNullList<Ingredient> own = null;
+        if (recipe instanceof ShapedRecipes) { own = ((ShapedRecipes) recipe).recipeItems; }
+        else if (recipe instanceof ShapelessRecipes) { own = ((ShapelessRecipes) recipe).recipeItems; }
+        return own != null && copies(shown, own) ? own : shown;
+    }
+
+    private static boolean copies(List<Ingredient> shown, List<Ingredient> own) {
+        if (shown.size() != own.size()) { return false; }
+        for (int i = 0; i < own.size(); i++) {
+            if (shown.get(i) != own.get(i)) { return false; }
+        }
+        return true;
+    }
+
     private static void simple(IRecipe held, NonNullList<Ingredient> list) {
         IRecipe recipe = bare(held);
         boolean simple = true;
@@ -145,14 +162,30 @@ public final class RecipeSwaps {
         else if (recipe instanceof ShapelessOreRecipe) { ((ShapelessOreRecipe) recipe).isSimple = simple; }
     }
 
+    @Nullable private static ItemStack written(IRecipe recipe) {
+        if (recipe instanceof ShapedRecipes) { return ((ShapedRecipes) recipe).recipeOutput; }
+        if (recipe instanceof ShapelessRecipes) { return ((ShapelessRecipes) recipe).recipeOutput; }
+        if (recipe instanceof ShapedOreRecipe) { return ((ShapedOreRecipe) recipe).output; }
+        return recipe instanceof ShapelessOreRecipe ? ((ShapelessOreRecipe) recipe).output : null;
+    }
+
+    private static void write(IRecipe recipe, ItemStack stack) {
+        if (recipe instanceof ShapedRecipes) { ((ShapedRecipes) recipe).recipeOutput = stack; }
+        else if (recipe instanceof ShapelessRecipes) { ((ShapelessRecipes) recipe).recipeOutput = stack; }
+        else if (recipe instanceof ShapedOreRecipe) { ((ShapedOreRecipe) recipe).output = stack; }
+        else if (recipe instanceof ShapelessOreRecipe) { ((ShapelessOreRecipe) recipe).output = stack; }
+    }
+
     private static boolean result(SwapEntry entry, IRecipe held) {
         IRecipe recipe = bare(held);
+        ItemStack before = written(recipe);
+        if (before == null) { return false; }
         ItemStack made = entry.result(recipe.getRecipeOutput().getCount());
-        if (recipe instanceof ShapedRecipes) { ((ShapedRecipes) recipe).recipeOutput = made; }
-        else if (recipe instanceof ShapelessRecipes) { ((ShapelessRecipes) recipe).recipeOutput = made; }
-        else if (recipe instanceof ShapedOreRecipe) { ((ShapedOreRecipe) recipe).output = made; }
-        else if (recipe instanceof ShapelessOreRecipe) { ((ShapelessOreRecipe) recipe).output = made; }
-        else { return false; }
+        write(recipe, made);
+        if (!ItemStack.areItemStacksEqual(recipe.getRecipeOutput(), made)) {
+            write(recipe, before);
+            return false;
+        }
         results++;
         TOUCHED.add(held);
         return true;
