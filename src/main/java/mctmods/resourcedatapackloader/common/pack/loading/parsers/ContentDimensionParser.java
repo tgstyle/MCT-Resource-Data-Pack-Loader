@@ -78,7 +78,7 @@ public final class ContentDimensionParser {
     private static final List<String> DARK_DAMAGE_KEYS = List.of("damage", "interval", "brightness", "immunity", "immuneItems", "immuneTeams");
     private static final List<String> MOON_KEYS = List.of("texture", "size", "tilt", "roll", "spin", "flip", "phases");
     private static final List<String> STARS_KEYS = List.of("count", "size");
-    private static final List<String> BODY_KEYS = List.of("texture", "size", "angle", "tilt", "followsTime", "roll", "spin", "flip", "gate");
+    private static final List<String> BODY_KEYS = List.of("texture", "size", "angle", "tilt", "followsTime", "roll", "spin", "flip", "gate", "brightness", "auraColor", "auraSize", "auraHorizon", "lineCount", "lineStart", "lineLength", "lineWidth", "lineColor");
     private static final float DARK_DAMAGE = 2.0F;
     private static final int DARK_INTERVAL = 100;
     private static final float DARK_BRIGHTNESS = 0.05F;
@@ -271,7 +271,8 @@ public final class ContentDimensionParser {
                     VanillaClients.clientDrawn("Dimension " + key, "sky.bodies.gate");
                 }
                 found.add(new DimensionTraitsDef.Body(texture, Math.max(0.0F, Json.getFloat(body, "size", 20.0F)),
-                        Json.getFloat(body, "angle", 180.0F), Json.getFloat(body, "tilt", 0.0F), Json.getBoolean(body, "followsTime", true), ContentParserSkyLook.pose(key, body, "sky.bodies"), gate));
+                        Json.getFloat(body, "angle", 180.0F), Json.getFloat(body, "tilt", 0.0F), Json.getBoolean(body, "followsTime", true), ContentParserSkyLook.pose(key, body, "sky.bodies"), gate,
+                        body.has("brightness") ? ContentParserSkyLook.unit(key, body, "brightness", 1.0F) : DimensionTraitsDef.Body.UNSET_BRIGHTNESS, ContentParserSkyLook.haze(key, body)));
             }
             bodies = List.copyOf(found);
         }
