@@ -152,8 +152,6 @@ public final class GcCelestial {
 
     public static Planet stationHome(Satellite station) { return stations ? GcStations.home(station) : station.getParentPlanet(); }
 
-    static boolean notPackBody(CelestialBody body) { return !BODIES.containsValue(body); }
-
     public static void nameDimensions() {
         for (Integer id : ROCKET_DIMENSIONS) {
             CelestialBody body = BODIES.get(id);

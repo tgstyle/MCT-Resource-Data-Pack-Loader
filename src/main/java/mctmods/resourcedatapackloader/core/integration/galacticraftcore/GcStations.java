@@ -60,8 +60,12 @@ final class GcStations {
         Moon moon = planet == null ? GcCelestial.moon(def.parent) : null;
         CelestialBody home = planet == null ? moon : planet;
         Planet parent = moon == null ? planet : moon.getParentPlanet();
-        if (home == null || parent == null || GcCelestial.notPackBody(home) || !home.isReachable()) {
-            ContentLog.LOGGER.error("Station {} orbits '{}', which is no planet or moon a pack dimension makes that a rocket reaches", def.key, def.parent);
+        if (home == null || parent == null || !home.isReachable()) {
+            ContentLog.LOGGER.error("Station {} orbits '{}', which is no planet or moon a rocket reaches", def.key, def.parent);
+            return false;
+        }
+        if (WorldUtil.getSpaceStationRecipe(home.getDimensionID()) != null) {
+            ContentLog.LOGGER.error("Station {} orbits '{}', which already has a space station of its own", def.key, def.parent);
             return false;
         }
         int beside = 0;
