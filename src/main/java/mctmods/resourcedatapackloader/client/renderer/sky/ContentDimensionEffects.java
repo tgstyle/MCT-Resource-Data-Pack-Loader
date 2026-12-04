@@ -7,6 +7,7 @@ import mctmods.resourcedatapackloader.common.dimension.ContentEnvironments;
 import mctmods.resourcedatapackloader.common.pack.definitions.sky.DarknessDef;
 import mctmods.resourcedatapackloader.common.pack.definitions.sky.RainDef;
 import mctmods.resourcedatapackloader.common.pack.definitions.sky.SkyFlip;
+import mctmods.resourcedatapackloader.common.pack.definitions.sky.SkyHazeDef;
 import mctmods.resourcedatapackloader.common.pack.definitions.sky.SkyLookDef;
 import mctmods.resourcedatapackloader.common.pack.definitions.worlds.DimensionDef;
 import mctmods.resourcedatapackloader.common.pack.definitions.worlds.DimensionTraitsDef;
@@ -148,7 +149,7 @@ public final class ContentDimensionEffects extends DimensionSpecialEffects {
         }
         float lineAlpha = look == null ? 0.0F : alpha * (look.sunLineColor() >>> 24) / 255.0F;
         if (look != null && look.sunLineCount() > 0 && look.sunLineLength() > 0.0F && look.sunLineWidth() > 0.0F && lineAlpha > 0.0F) {
-            lines(pose, look, lineAlpha, size);
+            lines(pose, look.sunLineCount(), look.sunLineStart(), look.sunLineLength(), look.sunLineWidth(), look.sunLineColor(), lineAlpha, size);
             RenderSystem.blendFuncSeparate(blend[0], blend[1], blend[2], blend[3]);
         }
         float[] tint = ContentWindowLook.sunTint(level);
@@ -163,10 +164,25 @@ public final class ContentDimensionEffects extends DimensionSpecialEffects {
         RenderSystem.setShaderColor(tint[0], tint[1], tint[2], alpha);
     }
 
+    public static void bodyHaze(SkyHazeDef haze, float alpha, float size, Matrix4f pose) {
+        float lineAlpha = alpha * (haze.lineColor() >>> 24) / 255.0F;
+        boolean lines = haze.lineCount() > 0 && haze.lineLength() > 0.0F && haze.lineWidth() > 0.0F && lineAlpha > 0.0F;
+        boolean hazed = haze.auraColor() != SkyLookDef.UNSET && haze.auraSize() > 0.0F;
+        if (!hazed && !lines) { return; }
+        int[] blend = {GL11.glGetInteger(GL14.GL_BLEND_SRC_RGB), GL11.glGetInteger(GL14.GL_BLEND_DST_RGB), GL11.glGetInteger(GL14.GL_BLEND_SRC_ALPHA), GL11.glGetInteger(GL14.GL_BLEND_DST_ALPHA)};
+        if (hazed) {
+            float[] aura = {Rgb.red(haze.auraColor()), Rgb.green(haze.auraColor()), Rgb.blue(haze.auraColor()), horizon(pose, haze.auraHorizon())};
+            if (aura[3] > 0.0F) { aura(pose, aura, alpha * aura[3] * AURA_ALPHA, size * haze.auraSize()); }
+        }
+        if (lines) { lines(pose, haze.lineCount(), haze.lineStart(), haze.lineLength(), haze.lineWidth(), haze.lineColor(), lineAlpha, size); }
+        RenderSystem.blendFuncSeparate(blend[0], blend[1], blend[2], blend[3]);
+    }
+
     private static float horizon(Matrix4f pose, float degrees) {
         if (degrees <= 0.0F) { return 1.0F; }
         Vector3f up = pose.transformDirection(0.0F, 1.0F, 0.0F, new Vector3f()).normalize();
-        Minecraft.getInstance().gameRenderer.getMainCamera().rotation().transform(up);
+        Camera camera = Minecraft.getInstance().gameRenderer.getMainCamera();
+        new Matrix4f().rotateY((float) Math.toRadians(-camera.getYRot() - 180.0F)).rotateX((float) Math.toRadians(-camera.getXRot())).transformDirection(up);
         float elevation = (float) Math.toDegrees(Math.asin(Mth.clamp(up.y, -1.0F, 1.0F)));
         return 1.0F - Mth.clamp(Math.abs(elevation) / degrees, 0.0F, 1.0F);
     }
@@ -185,21 +201,21 @@ public final class ContentDimensionEffects extends DimensionSpecialEffects {
         RenderSystem.setShader(GameRenderer::getPositionTexShader);
     }
 
-    private static void lines(Matrix4f pose, SkyLookDef look, float alpha, float size) {
+    private static void lines(Matrix4f pose, int count, float start, float length, float width, int argb, float alpha, float size) {
         RenderSystem.setShader(GameRenderer::getPositionColorShader);
         RenderSystem.setShaderColor(1.0F, 1.0F, 1.0F, 1.0F);
         RenderSystem.defaultBlendFunc();
-        float red = Rgb.channel(look.sunLineColor(), 16);
-        float green = Rgb.channel(look.sunLineColor(), 8);
-        float blue = Rgb.channel(look.sunLineColor(), 0);
-        float half = size * look.sunLineWidth() / 2.0F;
+        float red = Rgb.channel(argb, 16);
+        float green = Rgb.channel(argb, 8);
+        float blue = Rgb.channel(argb, 0);
+        float half = size * width / 2.0F;
         BufferBuilder buffer = SkyMesh.begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_COLOR);
-        for (int line = 0; line < look.sunLineCount(); line++) {
-            float at = line * (float) Math.PI * 2.0F / look.sunLineCount();
+        for (int line = 0; line < count; line++) {
+            float at = line * (float) Math.PI * 2.0F / count;
             float dx = Mth.cos(at);
             float dz = Mth.sin(at);
-            float near = size * look.sunLineStart() / Math.max(Math.abs(dx), Math.abs(dz));
-            float far = near + size * look.sunLineLength();
+            float near = size * start / Math.max(Math.abs(dx), Math.abs(dz));
+            float far = near + size * length;
             float sideX = -dz * half;
             float sideZ = dx * half;
             buffer.vertex(pose, dx * near + sideX, SkyMesh.SIZE, dz * near + sideZ).color(red, green, blue, alpha).endVertex();

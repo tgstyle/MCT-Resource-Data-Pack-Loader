@@ -3,6 +3,7 @@ package mctmods.resourcedatapackloader.common.pack.definitions.worlds;
 import mctmods.resourcedatapackloader.common.pack.definitions.sky.AmbienceDef;
 import mctmods.resourcedatapackloader.common.pack.definitions.sky.RainDef;
 import mctmods.resourcedatapackloader.common.pack.definitions.sky.SkyEventDef;
+import mctmods.resourcedatapackloader.common.pack.definitions.sky.SkyHazeDef;
 import mctmods.resourcedatapackloader.common.pack.definitions.sky.SkyPoseDef;
 import mctmods.resourcedatapackloader.common.util.entity.Immunity;
 
@@ -38,7 +39,9 @@ public record DimensionTraitsDef(double gravity, double fallDamage, double arrow
 
     public record Moon(ResourceLocation texture, float size, float tilt, SkyPoseDef pose, boolean phases) {}
 
-    public record Body(ResourceLocation texture, float size, float angle, float tilt, boolean followsTime, SkyPoseDef pose, String gate) {}
+    public record Body(ResourceLocation texture, float size, float angle, float tilt, boolean followsTime, SkyPoseDef pose, String gate, float brightness, @Nullable SkyHazeDef haze) {
+        public static final float UNSET_BRIGHTNESS = -1.0F;
+    }
 
     public record DarkDamage(float damage, int interval, float brightness, Immunity immunity) {}
 }

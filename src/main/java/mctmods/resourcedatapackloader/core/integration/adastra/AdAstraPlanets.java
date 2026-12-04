@@ -212,7 +212,7 @@ public final class AdAstraPlanets {
         ResourceLocation icon = ResourceLocation.parse(homeIcon(home));
         DimensionTraitsDef.Sky sky = station.traits().sky();
         if (sky != null && sky.bodies() != null && sky.bodies().stream().anyMatch(held -> held.texture().equals(icon))) { return; }
-        ContentDimensions.addSkyBody(station.key(), new DimensionTraitsDef.Body(icon, HOME_SIZE, 180.0F, 0.0F, false, SkyPoseDef.NONE, ""));
+        ContentDimensions.addSkyBody(station.key(), new DimensionTraitsDef.Body(icon, HOME_SIZE, 180.0F, 0.0F, false, SkyPoseDef.NONE, "", DimensionTraitsDef.Body.UNSET_BRIGHTNESS, null));
     }
 
     private static JsonObject renderable(String texture, float scale, float tilt, String movement, int backLight, float backLightScale) {

@@ -114,10 +114,16 @@ final class ContentSkyRenderer {
             for (DimensionTraitsDef.Body body : sky.bodies()) {
                 if (ContentSkyGates.hides(body.gate())) { continue; }
                 poseStack.pushPose();
+                float shine = clear * (body.brightness() == DimensionTraitsDef.Body.UNSET_BRIGHTNESS ? ContentDimensionEffects.moon(level) : body.brightness());
+                RenderSystem.setShaderColor(1.0F, 1.0F, 1.0F, shine);
                 if (body.followsTime()) { poseStack.mulPose(Axis.XP.rotationDegrees(turn)); }
                 poseStack.mulPose(Axis.XP.rotationDegrees(body.angle()));
                 poseStack.mulPose(Axis.ZP.rotationDegrees(body.tilt()));
                 poseStack.mulPose(Axis.YP.rotationDegrees(body.pose().degrees(ticks)));
+                if (body.haze() != null) {
+                    ContentDimensionEffects.bodyHaze(body.haze(), shine, body.size(), poseStack.last().pose());
+                    RenderSystem.setShaderColor(1.0F, 1.0F, 1.0F, shine);
+                }
                 quad(poseStack.last().pose(), body.texture(), body.size(), body.pose().flip());
                 poseStack.popPose();
             }
