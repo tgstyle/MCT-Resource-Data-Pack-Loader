@@ -107,6 +107,7 @@ public class ClientSetup {
         NeoForge.EVENT_BUS.addListener(ContentHeatShimmer::onAfterLevel);
         NeoForge.EVENT_BUS.addListener(HoldView::onFog);
         NeoForge.EVENT_BUS.addListener(HoldView::onHud);
+        modBus.addListener((RegisterGuiLayersEvent held) -> held.registerBelow(VanillaGuiLayers.CHAT, ResourceDataPackLoader.id("pregen_bar"), HoldView::onBar));
         NeoForge.EVENT_BUS.addListener(ProspectTooltip::onTooltip);
         NeoForge.EVENT_BUS.addListener(PackTooltips::onTooltip);
         NeoForge.EVENT_BUS.addListener(ClientTickEvent.Post.class, _ -> HoldView.tick());

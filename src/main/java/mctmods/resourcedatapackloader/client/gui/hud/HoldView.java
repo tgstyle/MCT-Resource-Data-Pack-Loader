@@ -14,6 +14,7 @@ import mctmods.resourcedatapackloader.core.util.math.Colors;
 import mctmods.resourcedatapackloader.core.util.math.MathUtil;
 
 import net.minecraft.ChatFormatting;
+import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.renderer.RenderPipelines;
@@ -70,9 +71,10 @@ public final class HoldView {
         barTime = BAR_TICKS;
     }
 
-    private static void drawBar(GuiGraphicsExtractor graphics, Minecraft mc, float partialTick) {
+    public static void onBar(GuiGraphicsExtractor graphics, DeltaTracker delta) {
+        Minecraft mc = Minecraft.getInstance();
         if (barTime <= 0 || ClientCompat.hudHidden(mc)) { return; }
-        float t = barTime - partialTick;
+        float t = barTime - delta.getGameTimeDeltaPartialTick(false);
         int alpha = Math.min(255, (int) (t * 255.0F / BAR_FADE));
         if (alpha <= 0) { return; }
         int shift = Math.max(Math.max(ClientCompat.leftHeight(mc), ClientCompat.rightHeight(mc)) + BAR_SHIFT, BAR_BASE);
@@ -131,7 +133,6 @@ public final class HoldView {
     public static void onHud(RenderGuiEvent.Post event) {
         Minecraft mc = Minecraft.getInstance();
         GuiGraphicsExtractor graphics = event.getGuiGraphics();
-        drawBar(graphics, mc, event.getPartialTick().getGameTimeDeltaPartialTick(false));
         if (ClientCompat.screen(mc) != null) { return; }
         Crisp.raise(graphics);
         if (held) { warn(graphics); }
