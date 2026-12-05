@@ -12,12 +12,14 @@ import mctmods.resourcedatapackloader.core.util.math.Colors;
 import mctmods.resourcedatapackloader.core.util.math.MathUtil;
 
 import com.mojang.blaze3d.systems.RenderSystem;
+import javax.annotation.Nullable;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.Style;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.util.FastColor;
 import net.neoforged.neoforge.client.event.RenderGuiEvent;
 import net.neoforged.neoforge.client.event.ViewportEvent;
 
@@ -51,6 +53,9 @@ public final class HoldView {
     private static final int BACKDROP_PAD = 4;
     private static boolean held;
     private static int showing;
+    private static final int BAR_TICKS = 60;
+    @Nullable private static Component bar;
+    private static int barTime;
 
     private HoldView() {}
 
@@ -96,8 +101,26 @@ public final class HoldView {
         event.setCanceled(true);
     }
 
+    public static void bar(String said) {
+        bar = Component.literal(said).withStyle(ChatFormatting.YELLOW);
+        barTime = BAR_TICKS;
+    }
+
+    private static void drawBar(GuiGraphics graphics, float partialTick) {
+        if (bar == null || barTime <= 0) { return; }
+        int alpha = Math.min(255, (int) ((barTime - partialTick) * 255.0F / 20.0F));
+        if (alpha <= 8) { return; }
+        Minecraft mc = Minecraft.getInstance();
+        int lift = Math.max(Math.max(mc.gui.leftHeight, mc.gui.rightHeight) + 9, 68);
+        graphics.pose().pushPose();
+        graphics.pose().translate(graphics.guiWidth() >> 1, graphics.guiHeight() - lift, 0.0F);
+        graphics.drawStringWithBackdrop(mc.font, bar, -mc.font.width(bar) / 2, -4, mc.font.width(bar), FastColor.ARGB32.color(alpha, -1));
+        graphics.pose().popPose();
+    }
+
     public static void onHud(RenderGuiEvent.Post event) {
         Minecraft mc = Minecraft.getInstance();
+        drawBar(event.getGuiGraphics(), event.getPartialTick().getGameTimeDeltaPartialTick(false));
         if (mc.screen != null) { return; }
         GuiGraphics graphics = event.getGuiGraphics();
         Crisp.raise(graphics);
@@ -176,6 +199,7 @@ public final class HoldView {
     }
 
     public static void tick() {
+        if (barTime > 0 && !Minecraft.getInstance().isPaused()) { barTime--; }
         if (held || showing <= 0) { return; }
         showing--;
         if (showing <= 0) {
@@ -190,5 +214,7 @@ public final class HoldView {
         fogging = false;
         warning = "";
         note = "";
+        bar = null;
+        barTime = 0;
     }
 }
