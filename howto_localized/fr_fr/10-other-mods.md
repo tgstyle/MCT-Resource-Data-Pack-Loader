@@ -1,0 +1,87 @@
+[Sommaire](../../HOWTO.md#français) · [← Précédent](09-control-2.md) · [Suivant →](11-reference.md)
+
+# Autres mods
+
+## Intégration de Blast Plaster
+
+*autres mods*
+
+`<namespace>/blastplaster/*.json`
+
+Le nom du fichier est à votre choix, seul le dossier est lu, et plusieurs fichiers se cumulent.
+
+Blast Plaster gère le comportement après une explosion : réparation des cratères bloc par bloc, abattage tenant compte des arbres, contrôle des drops. Seul, il lit une unique configuration globale. Piloté depuis un pack, il répond **par dimension**, et le pack fournit la décision au lieu de demander aux joueurs de modifier une configuration. Sans fichiers de pack, ou sans Blast Plaster installé, rien ici ne fait quoi que ce soit, et le dossier est ignoré avec une ligne dans le journal.
+
+Les clés écrites en haut du fichier s'appliquent partout ; un bloc `dimensions` les remplace pour une dimension, par id. Tout ce qu'un pack ne nomme jamais garde ce que dit la configuration propre à Blast Plaster, de sorte qu'un pack définit les quelques clés qui l'intéressent et laisse le reste tranquille.
+
+Toutes les clés, montrées d'un coup. Un vrai fichier n'écrit que celles dont il a besoin.
+
+```json
+{
+  "explosionMode": "EJECT_DROPS",
+  "healCreepers": true,
+  "healNonPlayerTNT": true,
+  "healWither": true,
+  "healAll": false,
+  "processPlayerIgnitedTNT": false,
+  "customEntitiesToHeal": ["icbmclassic:missile"],
+  "healFullTrees": true,
+  "maxTreeSize": 400,
+  "minimumTicksBeforeHeal": 200,
+  "randomTickVar": 20,
+  "overrideBlocks": false,
+  "enableFakeTossedBlocks": true,
+  "enableExplosionFlash": true,
+  "explosionFlashDuration": 10,
+  "explosionFlashLightLevel": 15,
+  "explosionFlashParticleCount": 40,
+  "explosionFlashPulses": 2,
+  "enableExplosionSmoke": true,
+  "explosionSmokeDuration": 100,
+  "explosionSmokeParticleCount": 30,
+  "playerTNTAlwaysDrops": false,
+  "playerTNTDropFullBlocks": false,
+  "enableDropSuppression": true,
+  "dtSpecialDrops": true,
+  "preventMobDrops": false,
+  "blockConversions": ["minecraft:stone=minecraft:cobblestone@0.75", "#minecraft:logs=minecraft:stripped_oak_log@0.5"],
+  "dimensions": {
+    "minecraft:the_nether": { "explosionMode": "HEAL", "minimumTicksBeforeHeal": 200 },
+    "minecraft:the_end": { "enableExplosionSmoke": false }
+  }
+}
+```
+
+`explosionMode` est l'interrupteur principal : `HEAL` restaure le cratère avec le temps, `EJECT_DROPS` laisse le trou et fait tomber environ un tiers des blocs (comportement vanilla), `VISUAL_TOSS` laisse le trou et ne fait rien tomber. Piloté par un pack, la valeur par défaut est `EJECT_DROPS` (et non le `HEAL` de Blast Plaster), de sorte qu'une installation non configurée se comporte comme vanilla.
+
+| Clé                                                                                                         | Valeur                               | Rôle                                                                                                                                                                                                                                                                                                                                                                 |
+| ----------------------------------------------------------------------------------------------------------- | ------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `explosionMode`                                                                                             | `HEAL`, `EJECT_DROPS`, `VISUAL_TOSS` | Ce qui se passe après la détonation                                                                                                                                                                                                                                                                                                                                  |
+| `healCreepers`, `healNonPlayerTNT`, `healWither`, `healAll`                                                 | vrai ou faux                         | `true` : ces explosions sont prises en charge. `false` : elles sont laissées de côté                                                                                                                                                                                                                                                                                 |
+| `processPlayerIgnitedTNT`                                                                                   | vrai ou faux                         | `true` : le TNT allumé par un joueur est pris en charge avec le reste. `false` : il est laissé de côté                                                                                                                                                                                                                                                               |
+| `customEntitiesToHeal`                                                                                      | liste de noms d'entités              | Les explosions venant d'autres mods, nommées sous la forme `modid:entity`                                                                                                                                                                                                                                                                                            |
+| `healFullTrees`                                                                                             | vrai ou faux                         | `true` : un arbre entamé par une explosion est pris ou restauré en entier. `false` : il est cisaillé                                                                                                                                                                                                                                                                 |
+| `maxTreeSize`                                                                                               | nombre                               | Le plus grand nombre de blocs qu'un arbre peut revendiquer avant d'être laissé tranquille                                                                                                                                                                                                                                                                            |
+| `minimumTicksBeforeHeal`, `randomTickVar`                                                                   | nombres                              | Combien de temps avant que la réparation commence, et à quel point son rythme est irrégulier                                                                                                                                                                                                                                                                         |
+| `overrideBlocks`                                                                                            | vrai ou faux                         | `true` : la réparation écrase ce qui a été construit depuis dans le trou. `false` : la réparation laisse en place ce qui a été construit depuis                                                                                                                                                                                                                      |
+| `enableFakeTossedBlocks`                                                                                    | vrai ou faux                         | `true` : les débris qui jaillissent de l'explosion. `false` : aucun débris ne jaillit                                                                                                                                                                                                                                                                                |
+| `enableExplosionFlash`                                                                                      | vrai ou faux                         | `true` : l'éclair lumineux au moment de l'explosion. `false` : aucun éclair                                                                                                                                                                                                                                                                                          |
+| `explosionFlashDuration`, `explosionFlashLightLevel`, `explosionFlashParticleCount`, `explosionFlashPulses` | nombres                              | La durée de l'éclair, son intensité lumineuse, le nombre de particules qu'il projette et le nombre de fois qu'il pulse                                                                                                                                                                                                                                               |
+| `enableExplosionSmoke`                                                                                      | vrai ou faux                         | `true` : la colonne de fumée qui suit. `false` : aucune fumée                                                                                                                                                                                                                                                                                                        |
+| `explosionSmokeDuration`, `explosionSmokeParticleCount`                                                     | nombres                              | La durée pendant laquelle la fumée persiste et son épaisseur                                                                                                                                                                                                                                                                                                         |
+| `playerTNTAlwaysDrops`, `playerTNTDropFullBlocks`                                                           | vrai ou faux                         | `playerTNTAlwaysDrops` `true` : le TNT d'un joueur fait toujours tomber de vrais objets et retire les blocs, quel que soit le mode d'explosion ; `false` : il suit le mode. `playerTNTDropFullBlocks` `true` : ces drops sont les blocs entiers, comme avec le toucher de soie ; `false` : les drops normaux des blocs                                               |
+| `enableDropSuppression`, `dtSpecialDrops`                                                                   | vrai ou faux                         | `enableDropSuppression` `true` : dans les modes de réparation et de projection, aucun objet parasite (graines, bâtons, lianes) n'apparaît lors d'une explosion ; `false` : ils peuvent apparaître. `dtSpecialDrops` `true` : les blocs de Dynamic Trees ne font tomber que la bûche simple de l'arbre et des bâtons ; `false` : les objets complets de Dynamic Trees |
+| `preventMobDrops`                                                                                           | vrai ou faux                         | `true` : les mobs tués par une explosion ne font pas tomber leur butin. `false` : ils le font quand même                                                                                                                                                                                                                                                             |
+| `blockConversions`                                                                                          | liste de règles                      | En quoi un bloc soufflé se transforme au lieu de revenir tel qu'il était, de sorte qu'une construction s'use d'un cran à chaque explosion                                                                                                                                                                                                                            |
+
+`blockConversions` décide en quoi un bloc soufflé se transforme au lieu de revenir tel qu'il était. Une règle se lit `<source>=<résultat>[@chance]` : la source est un id de bloc, ou un tag de blocs précédé de `#` ; le résultat est un id de bloc, ou `nothing` pour laisser l'espace vide ; la chance va de 0.0 à 1.0 et vaut 1.0 par défaut. La première règle qui correspond l'emporte, donc les règles précises passent avant les règles larges, et un bloc qui est déjà le résultat d'une règle n'est jamais converti de nouveau — un mur perd un cran à chaque explosion au lieu de s'éroder jusqu'à disparaître.
+
+**Apparence entièrement vanilla :** `EJECT_DROPS` avec `healFullTrees`, `enableFakeTossedBlocks`, `enableExplosionFlash`, `enableExplosionSmoke`, `preventMobDrops` et `playerTNTAlwaysDrops` tous à `false`. Chaque clé peut être définie par dimension.
+
+**Les clients vanilla** ne voient rien d'inhabituel. L'éclair est la seule fonctionnalité qui place un bloc, donc avec `vanillaClients` à `true` il est forcément désactivé ; tout le reste n'est que particules et objets qu'un client ordinaire comprend.
+
+Ne sont pas des clés de pack : la journalisation de débogage de Blast Plaster et son appariement bûche-feuilles (l'identification des arbres doit avoir une seule réponse pour tout le jeu). Les deux restent dans la configuration propre à Blast Plaster.
+
+---
+
+[Sommaire](../../HOWTO.md#français) · [← Précédent](09-control-2.md) · [Suivant →](11-reference.md)

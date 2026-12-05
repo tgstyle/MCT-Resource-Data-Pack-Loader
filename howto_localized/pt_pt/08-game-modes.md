@@ -1,0 +1,1517 @@
+[Índice](../../HOWTO.md#português-portugal) · [← Anterior](07-generating-the-world.md) · [Seguinte →](09-control-1.md)
+
+# Modos de jogo
+
+## Introdução do mundo
+
+*modos de jogo*
+
+`<namespace>/worldintro/*.json`
+
+O nome do ficheiro é à tua escolha, só a pasta é lida. Todas as introduções que um pacote inclui são executadas, pela ordem do pacote.
+
+Mostra uma sequência de páginas quando um jogador entra no mundo, antes de assumir o controlo. Texto a deslizar sobre uma imagem, um cartão de título, uma apresentação de diapositivos, ou os três seguidos.
+
+```json
+{
+  "once": true,
+  "music": "minecraft:music.credits",
+  "requires": ["mypack"],
+  "pages": [
+    {
+      "background": "mypack:textures/gui/sunrise.png",
+      "text": "mypack:texts/opening.txt",
+      "mode": "scroll",
+      "time": 14.0,
+      "direction": "up",
+      "textScale": 3.0,
+      "settle": true
+    },
+    {
+      "backgrounds": [
+        "mypack:textures/gui/logo_a.png",
+        "mypack:textures/gui/logo_b.png"
+      ],
+      "interval": 4.0,
+      "text": "mypack:texts/title.txt",
+      "mode": "static",
+      "textScale": 2.0
+    }
+  ]
+}
+```
+
+| Chave      | Obrigatório | Valor                                         | Predefinição | O que faz                                                                                                    |
+| ---------- | ----------- | --------------------------------------------- | ------------ | ------------------------------------------------------------------------------------------------------------ |
+| `pages`    | sim         | lista de páginas                              | nenhum       | Mostradas por ordem. Um ficheiro sem páginas é recusado com um erro                                          |
+| `once`     | não         | booleano                                      | `false`      | `true`: executa uma vez por jogador e por mundo, em vez de em cada entrada. `false`: executa em cada entrada |
+| `music`    | não         | nome de evento de som                         | nenhum       | Uma faixa para toda a sequência, iniciada com a primeira página                                              |
+| `requires` | não         | lista de ids de mods ou namespaces de pacotes | nenhum       | A introdução é ignorada, a menos que todos estejam presentes                                                 |
+
+### Páginas
+
+*introdução do mundo*
+
+| Chave         | Obrigatório | Valor                           | Predefinição                | O que faz                                                                                                                                                                                                                     |
+| ------------- | ----------- | ------------------------------- | --------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `mode`        | não         | `scroll` ou `static`            | `scroll`                    | Texto que se move, ou texto que fica parado até o jogador avançar                                                                                                                                                             |
+| `text`        | não         | caminho para um ficheiro `.txt` | nenhum                      | As palavras. Deixa-o de fora numa página só de imagens                                                                                                                                                                        |
+| `background`  | não         | caminho de textura              | o fundo de terra em mosaico | Um fundo                                                                                                                                                                                                                      |
+| `backgrounds` | não         | lista de caminhos de textura    | nenhum                      | Vários, em ciclo. Acrescenta-se a `background` se indicares ambos                                                                                                                                                             |
+| `interval`    | não         | segundos                        | `5.0`                       | Durante quanto tempo cada fundo se mantém, quando há mais do que um                                                                                                                                                           |
+| `time`        | não         | segundos                        | calculado a partir do texto | Quanto dura uma página com texto a deslizar, do princípio ao fim. Numa página parada, ou na última página de qualquer tipo, é o tempo até a página avançar sozinha, e sem ele esperam pelo botão                              |
+| `direction`   | não         | `up` ou `down`                  | `up`                        | Em que sentido viaja o texto a deslizar                                                                                                                                                                                       |
+| `textScale`   | não         | número                          | `1.0`                       | Multiplica o tamanho da fonte. Uma página `static` quebra o texto à largura do ecrã, menos uma margem de cada lado, e quando ainda assim ficaria por baixo dos botões o texto é desenhado mais pequeno, até metade, até caber |
+| `settle`      | não         | booleano                        | `false`                     | `true`: termina com a última linha centrada em vez de sair totalmente do ecrã. `false`: a última linha sai totalmente do ecrã                                                                                                 |
+
+### Texto e temporização
+
+*introdução do mundo*
+
+Os ficheiros de texto ficam em `assets/<namespace>/texts/*.txt`. Texto simples, um parágrafo por linha, e as linhas em branco mantêm-se como linhas em branco. Um ficheiro `.md` é lido da mesma maneira, e ambos os tipos aceitam a formatação abaixo. `PLAYERNAME` é trocado pelo nome do jogador, a mesma substituição que o poema do End do vanilla usa.
+
+`time` define quanto dura a página, pelo que a mesma página demora o mesmo tempo quer tenha uma linha, quer vinte. Ajusta a velocidade de leitura pela quantidade de texto que pões na página. Se omitires `time`, a página corre à mesma velocidade que os créditos do jogo base, em que mais texto demora simplesmente mais tempo.
+
+### Formatação de texto
+
+*introdução do mundo*
+
+Os textos da introdução aceitam Markdown. Um ficheiro sem marcas aparece exatamente como texto simples.
+
+```
+# The Long Night
+## Chapter one
+Welcome, **PLAYERNAME**. The *old roads* are ~~open~~ closed; type `/spawn` to go back.
+- Find the **lighthouse**
+- Keep the fire lit; a long item wraps under its own text, not under the bullet
+  - A nested item
+1. Gather wood
+2. Build the gate
+> The keeper wrote this before the storm.
+---
+![The lighthouse](mypack:textures/gui/lighthouse.png)
+See [the map](https://example.com/map) for the way, and \*this\* stays plain.
+```
+
+| Marca           | Escreve-se como                                         | Aparece como                                                                                                                                                                                                                                                                                    |
+| --------------- | ------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Título          | `# `, `## `, `### ` no início de uma linha              | A negrito e maior: duas vezes, uma vez e meia e uma vez e um quarto o tamanho do texto, alinhado como o texto do corpo                                                                                                                                                                          |
+| Negrito         | `**text**`                                              | O corte a negrito da fonte                                                                                                                                                                                                                                                                      |
+| Itálico         | `*text*`                                                | O corte itálico da fonte                                                                                                                                                                                                                                                                        |
+| Negrito itálico | `***text***`                                            | O corte a negrito, inclinado                                                                                                                                                                                                                                                                    |
+| Rasurado        | `~~text~~`                                              | Riscado                                                                                                                                                                                                                                                                                         |
+| Código          | `` `text` ``                                            | Tingido de azul-água                                                                                                                                                                                                                                                                            |
+| Ligação         | `[text](url)`                                           | Só o texto, sublinhado; não é clicável                                                                                                                                                                                                                                                          |
+| Rúnico          | `{runic}text{/runic}`                                   | O texto na cifra rúnica, `resourcedatapackloader:rdpl_runic`, enquanto o resto da linha mantém a sua fonte; o negrito e o itálico lá dentro usam os cortes a negrito e itálico da cifra. Funciona em títulos, itens de lista e citações, e um `{runic}` por fechar aparece tal como foi escrito |
+| Marcador        | `- ` ou `* ` no início de uma linha                     | Um marcador, com as linhas quebradas recuadas sob o texto; dois espaços antes da marca aninham-no um nível                                                                                                                                                                                      |
+| Numerada        | `1. ` no início de uma linha                            | O número como foi escrito, recuado da mesma forma                                                                                                                                                                                                                                               |
+| Citação         | `> ` no início de uma linha                             | Recuada e esbatida                                                                                                                                                                                                                                                                              |
+| Linha           | `---` numa linha própria                                | Uma linha horizontal ao longo da largura do texto                                                                                                                                                                                                                                               |
+| Imagem          | `![alt](namespace:textures/....png)` numa linha própria | A imagem, reduzida à largura do texto e mantendo a forma; o texto alternativo aparece se não puder ser lida                                                                                                                                                                                     |
+| Escape          | `\` antes de uma marca, p. ex. `\*`                     | A marca como um carácter simples                                                                                                                                                                                                                                                                |
+
+As tabelas e os blocos de código delimitados (entre linhas ```) são desenhados como texto simples, com as marcas incluídas. O tempo calculado de uma página com texto a deslizar e o ajuste de uma página parada contam ambos a altura disposta, imagens incluídas. Os títulos e as linhas das cartas, as mensagens Says e as notas de boas-vindas e de retenção aceitam as marcas em linha, do negrito ao rúnico, uma linha de cada vez.
+
+### Como se joga
+
+*introdução do mundo*
+
+Uma página com texto a deslizar passa à seguinte quando o seu tempo termina. A última página nunca avança sozinha, espera. Em baixo estão **Página seguinte** e **Saltar tudo**, ou um único **Continuar para o mundo** na última página. Escape faz o mesmo que Saltar tudo. As páginas paradas centram todas as linhas. As páginas com texto a deslizar mantêm-se numa coluna fixa, como nos créditos.
+
+Num jogo de um jogador, o mundo fica em pausa por trás da introdução, para que nada se aproxime do jogador enquanto lê. A única exceção é o terreno que ainda está a ser criado quando a introdução abre: nesse caso a criação continua por trás das páginas, e o jogador fica retido como espetador até continuar para o mundo, mesmo que a execução termine primeiro. Num servidor o mundo continua a correr, e um cliente sem modificações nunca vê a introdução e entra normalmente. A saudação de boas-vindas espera até as páginas serem fechadas, para não se perder atrás delas.
+
+`once` fica guardado nos dados do jogador e sobrevive à morte. `/rdplserver intro` limpa-o para quem o executa, pelo que a introdução volta a ser mostrada na próxima vez que entrar. Não volta a ser mostrada no momento, o que impede que seja uma forma de regressar à sequência de entrada a meio de um jogo.
+
+Os fundos são esticados para preencher a janela, pelo que uma imagem 16:9 serve para uma janela 16:9 e uma imagem quadrada fica achatada. Recorta a imagem à forma certa em vez de contares com o ajuste. `music` aceita qualquer evento de som registado, do jogo base ou um que o teu pacote acrescente através de `sounds`. Não repete, pelo que uma faixa curta acaba e deixa silêncio atrás de si.
+
+Se mais do que um pacote incluir uma introdução, as suas páginas correm uma a seguir à outra pela ordem dos pacotes, em vez de uma ganhar às outras. Restringe-as com `requires` se quiseres apenas uma.
+
+## Equipas
+
+*modos de jogo*
+
+`<namespace>/teams/*.json`
+
+O nome do ficheiro é à tua escolha, só a pasta é lida, e vários ficheiros acumulam-se. Cada ficheiro é um lado.
+
+Um lado é uma equipa real no quadro de pontuação do próprio jogo, pelo que `/team list` o vê, mantém os seus membros através de um jogo guardado e de um recarregamento, e um cliente sem este mod mostra as cores e as placas de nome como em qualquer equipa vanilla. A pertença é por nome, pelo que tudo o que tenha um nome ou um UUID pode estar num lado: um jogador, um zombie, um aldeão, um suporte de armadura.
+
+```json
+{
+  "name": "red",
+  "displayName": "Red Team",
+  "color": "red",
+  "prefix": "[R] ",
+  "suffix": "!",
+  "scoreboard": true,
+  "friendlyFire": false,
+  "mobFriendlyFire": false,
+  "seeFriendlyInvisibles": true,
+  "nameTags": "always",
+  "deathMessages": "always",
+  "collision": "always",
+  "joinable": false,
+  "balance": false,
+  "entities": ["mypack:zombie_a", "mypack:sapper_a"],
+  "spawnBox": [0, 60, 0, 16, 80, 16],
+  "picks": 0,
+  "picksFrom": ["players"],
+  "gives": ["minecraft:iron_pickaxe", { "item": "minecraft:bread", "count": 8 }, { "item": "minecraft:iron_sword", "unbreakable": true }],
+  "standIn": { "entity": "mypack:herobrine", "at": "23,31,0" },
+  "spawn": "0,64,0",
+  "lead": "topScore",
+  "leadOn": "kaboom",
+  "leadIs": "Steve",
+  "leadSays": "You are the current round leader",
+  "leadRuns": "mypack:lead_chosen",
+  "down": { "seconds": 30, "reviveSeconds": 5 }
+}
+```
+
+### O lado
+
+*equipas*
+
+| Definição     | Tipo     | Predefinição       | O que faz                                                                                                                                                                                                                                                 |
+| ------------- | -------- | ------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `name`        | texto    | o nome do ficheiro | O nome da equipa no quadro de pontuação, 1 a 16 caracteres. É o que `/team` e os outros ficheiros usam                                                                                                                                                    |
+| `displayName` | texto    | o nome             | O que é mostrado aos jogadores em vez do nome                                                                                                                                                                                                             |
+| `color`       | texto    | `white`            | Uma das dezasseis cores de texto. Tinge a placa de nome e é por ela que se regem os espaços da barra lateral por equipa                                                                                                                                   |
+| `prefix`      | texto    | vazio              | Posto à frente do nome de um membro, depois da cor                                                                                                                                                                                                        |
+| `suffix`      | texto    | vazio              | Posto depois do nome de um membro                                                                                                                                                                                                                         |
+| `scoreboard`  | booleano | `true`             | `true`: o lado existe como equipa no quadro de pontuação do jogo. `false`: não põe nenhuma equipa em campo: os seus mobs usam antes a cor do lado no nome, nada os impede de lutar entre si, e não lhe caem pontos, já que a pontuação é feita por equipa |
+
+Um lado só é posto em campo onde um pacote pede um: sem nenhuma pasta `teams` em lado nenhum, o mod não acrescenta nenhuma equipa, não escuta nada e não oferece o comando. Um operador de servidor que edite um ficheiro pode executar `/rdplserver reload` para pôr a alteração no mundo em execução sem reiniciar.
+
+### Combate e visibilidade
+
+*equipas*
+
+| Definição               | Tipo     | Predefinição   | O que faz                                                                                                                                                                |
+| ----------------------- | -------- | -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `friendlyFire`          | booleano | `false`        | `true`: os membros podem magoar-se uns aos outros. `false`: não se podem magoar. É também a predefinição de `mobFriendlyFire`                                            |
+| `mobFriendlyFire`       | booleano | `friendlyFire` | `true`: fica como o jogo o tem. Os mobs de um lado podem magoar o seu próprio lado com explosões e TNT lançada, o que o jogo sozinho nunca impede. `false`: poupa o lado |
+| `seeFriendlyInvisibles` | booleano | `true`         | `true`: os membros veem-se uns aos outros quando invisíveis. `false`: não se veem                                                                                        |
+| `nameTags`              | texto    | `always`       | `always`, `never`, `hideForOtherTeams` ou `hideForOwnTeam`, com qualquer combinação de maiúsculas e minúsculas                                                           |
+| `deathMessages`         | texto    | `always`       | As mesmas quatro palavras, para quem é informado quando um membro morre                                                                                                  |
+| `collision`             | texto    | `always`       | `always`, `never`, `pushOtherTeams` ou `pushOwnTeam`, com qualquer combinação de maiúsculas e minúsculas                                                                 |
+
+### Quem entra
+
+*equipas*
+
+| Definição       | Tipo     | Predefinição | O que faz                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
+| --------------- | -------- | ------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `entities`      | lista    | vazio        | Ids de entidade cujas aparições entram todas neste lado, como `minecraft:zombie` ou uma tua                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
+| `players`       | lista    | vazio        | Nomes de jogadores que entram neste lado ao iniciarem sessão                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
+| `spawnBox`      | lista    | nenhum       | Seis números inteiros, x y z a x y z. Tudo o que aparecer lá dentro entra, e os cantos podem ser dados por qualquer ordem                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
+| `joinable`      | booleano | `true`       | `true`: um jogador pode entrar com `/rdplserver team join`. `false`: nenhum jogador pode entrar, para um lado que é só de mobs                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
+| `balance`       | booleano | `false`      | `true`: `/rdplserver team join` sem nome pode pôr aqui um jogador. Entre os lados que o permitem, é escolhido o que tem menos jogadores. `false`: nunca o faz                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
+| `picks`         | número   | `0`          | Quantos membros este lado sorteia ao acaso. Em cada ronda aberta, o lado deixa o seu último sorteado voltar para onde estava e sorteia de novo a partir de tudo o que `picksFrom` indica; entre sorteios, um início de sessão ou uma aparição desse conjunto preenche logo um lugar vazio. Um jogador entre todos, num lado só dele, é para isso que serve                                                                                                                                                                                                                                                                                                                                                                                               |
+| `picksFrom`     | lista    | vazio        | De onde se faz o sorteio: `players` para todos os que estão online, e ids de entidade para cada mob vivo desse tipo                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
+| `standIn`       | objeto   | nenhum       | Um mob que ocupa o lado enquanto nenhum jogador está nele: `{ "entity": "mypack:herobrine", "at": "23,31,0" }` mantém vivo um mob dessa entidade nesse local da Superfície, invocando-o quando falta, e removendo-o no momento em que um jogador entra no lado, pelo que um jogo decorre contra a IA até um jogador assumir o papel. Verificado a cada cinco segundos; o local tem de estar em terreno carregado. Num jogo com lobby (`opens.by: leader`), um substituto só é invocado enquanto o lobby espera e quando a ronda abre, pelo que um que caia fica ausente durante o resto da ronda e o seu fim até todos voltarem ao lobby; sem lobby, um substituto caído não é substituído enquanto decorre uma ronda que termina em `ends.lastStanding` |
+| `adoptsOutside` | boolean  | `false`      | `true`: um membro colocado deste lado fora do RDPL, por `/scoreboard teams join` ou por uma função, é detetado em menos de um segundo e tratado como se tivesse entrado pelo RDPL: recebe os `gives` do lado, ocupa o seu lugar para um `first` líder e é avisado se for líder. Os membros que já estão do lado quando o mundo carrega não recebem nada outra vez. `false`: só uma entrada pelo RDPL faz isto                                                                                                                                                                                                                                                                                                                                            |
+
+Há três maneiras de entrar, e um lado pode usar todas. `entities` indica ids de entidade, e tudo desse tipo entra ao aparecer, que é como um pacote dá lados aos mobs sem lhes tocar. `spawnBox` reclama um canto do mundo, e tudo o que aparecer lá dentro entra, o que serve uma arena onde os dois lados usam o mesmo mob. `players` indica jogadores diretamente. Para além destas, um jogador pode entrar com `/rdplserver team join <name>`, a menos que o lado ponha `joinable` a false, e sair com `/rdplserver team leave`.
+
+### Kit inicial e spawn
+
+*equipas*
+
+| Definição           | Tipo     | Predefinição | O que faz                                                                                                                                                                                                                                                                                                                                            |
+| ------------------- | -------- | ------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `gives`             | lista    | vazio        | Itens postos no inventário de um jogador quando ele entra no lado, um nome de item para um ou `{ "item", "count", "unbreakable" }` para mais, ou para um que nunca se gasta, em qualquer espaço livre e largados aos seus pés quando não há nenhum. Distribuídos outra vez depois de uma reposição que limpa os inventários (`resetClearsInventory`) |
+| `gives.unbreakable` | booleano | `false`      | `true`: na forma de objeto de uma entrada de `gives`, faz com que esse item nunca se gaste. `false`: gasta-se como de costume                                                                                                                                                                                                                        |
+| `spawn`             | texto    | nenhum       | `x,y,z` na Superfície onde os jogadores do lado são postos quando uma ronda abre, para que cada lado comece no seu próprio terreno; sem ele, ficam onde a reposição ou o lobby os deixou                                                                                                                                                             |
+
+### O líder
+
+*equipas*
+
+| Definição  | Tipo  | Predefinição                       | O que faz                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
+| ---------- | ----- | ---------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `lead`     | texto | `none`                             | Como é escolhido o líder do lado: `none`, `first` para quem entrou mais cedo no lado entre os que estão online, pelo que passa pela ordem de entrada enquanto um está ausente e volta com ele; são informados quando chegam, depois da introdução e de qualquer retenção, e outra vez quando passa para eles, `topScore` para quem tiver a pontuação mais alta no objetivo que `leadOn` indica, `appointed` para o jogador que `leadIs` indica, `vote` para quem os membros votarem, ou `claim` para quem o reclamar primeiro. Um líder é uma etiqueta e uma cor e nada mais: não concede nenhum poder, pelo que um líder que sai da sessão não estraga nada |
+| `leadOn`   | texto | vazio                              | Com `topScore`, o objetivo pelo qual os membros são classificados. É calculado de novo sempre que é lido, pelo que acompanha a pontuação                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
+| `leadIs`   | texto | vazio                              | Com `appointed`, o jogador que lidera                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
+| `leadSays` | texto | `You are the current round leader` | Dito a um jogador quando o cargo de líder passa para ele: quando chega a um lado que lidera, quando o reclama, ou quando um líder `first` passa para ele, caso em que indica quem saiu. `{side}` é o nome de apresentação do lado; vazio não diz nada                                                                                                                                                                                                                                                                                                                                                                                                        |
+| `leadRuns` | texto | vazio                              | Uma função, `namespace:path`, executada uma vez de cada vez que o cargo de líder passa para um jogador: o primeiro líder, e cada passagem seguinte. Corre como o líder, na sua posição, com a permissão que tem uma função recompensada por um progresso, pelo que `@s` é o líder. Verificada a cada segundo; para um líder offline, corre-se quando estiver online a seguir. Um reinício decide o líder de novo                                                                                                                                                                                                                                             |
+
+### Ficar caído
+
+*equipas*
+
+| Definição       | Tipo                    | Predefinição                                                                    | O que faz                                                                                                                                                                                                                                                                                                                                               |
+| --------------- | ----------------------- | ------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `seconds`       | número                  | `0`                                                                             | Quanto tempo, em segundos, um jogador deste lado fica caído antes de sangrar até à morte. `0`, ou a falta do objeto `down`, desativa o recurso: os jogadores do lado morrem como de costume e nada é escutado. Sangrar até à morte é uma morte a sério, pelo que a pontuação, a eliminação e o saque acontecem nesse momento e não quando o jogador cai |
+| `reviveSeconds` | número                  | `5`                                                                             | Durante quanto tempo um colega que não esteja caído tem de ficar a menos de 2 blocos do jogador caído, agachado, para o reanimar. O progresso recomeça se deixar de se agachar ou se afastar                                                                                                                                                            |
+| `says`          | texto                   | `You are down and bleed out in {seconds} seconds unless a teammate revives you` | Dito ao jogador quando cai. `{seconds}` é o tempo até sangrar até à morte. Vazio não diz nada                                                                                                                                                                                                                                                           |
+| `revivedSays`   | texto                   | `You were revived`                                                              | Dito ao jogador quando um colega o reanima. Vazio não diz nada                                                                                                                                                                                                                                                                                          |
+| `bleedOutAs`    | `outOfWorld` or `cause` | `outOfWorld`                                                                    | Como um jogador morre quando o tempo acaba. `outOfWorld` é o sangramento simples. `cause` mata com o dano que o derrubou, para que a mensagem de morte, os drops e qualquer script `player_death` vejam o agressor e o tipo de dano originais. A causa fica só em memória                                                                               |
+
+Um membro de um lado com `down` cai em vez de morrer: fica com 1 ponto de vida, não se consegue mexer nem saltar (é retirado de qualquer montada e devolvido ao sítio onde caiu se se mover, e a Lentidão no máximo mostra isso), brilha, não sofre dano algum além do vazio, de `/kill` e da hemorragia, e não consegue atacar, usar itens nem clicar em blocos ou entidades. O vazio e `/kill` matam de imediato um jogador que não está caído, e a hemorragia conta como uma morte causada pelo inimigo que o derrubou. Um jogador reanimado volta com metade da vida máxima. Os jogadores sem lado morrem como de costume e os mobs não são afetados. O estado fica apenas na memória: um jogador que sai do jogo caído morre, e um servidor que para enquanto alguém está caído traz essa pessoa de volta com 1 ponto de vida e sem os efeitos. As mensagens aparecem como os cartões `rdpl:downed` e `rdpl:revived`
+
+Quando uma ronda termina ou é reposta, todos os caídos são libertados de imediato: os efeitos desaparecem e voltam com a vida cheia.
+
+### Blocos próprios
+
+*equipas*
+
+Um bloco colocado por um jogador pode pertencer ao lado do jogador ou ao próprio jogador. Os blocos próprios são a base sobre a qual assentam as reivindicações e as invasões; por si só, não mudam nada que o jogador veja. As chaves vão na categoria `ownership` da configuração ou em `settings` de um modelo de mundo, e `control.ownership` decide qual prevalece ([A camada de controlo](09-control-1.md#a-camada-de-controlo)).
+
+```json
+{
+  "settings": {
+    "blocks": ["minecraft:chest", "mypack:*"],
+    "who": "teamOrPlayer",
+    "onDissolve": "release"
+  }
+}
+```
+
+| Definição          | Tipo   | Predefinição | O que faz                                                                                                                                                                                                                         |
+| ------------------ | ------ | ------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `blocks`           | lista  | vazio        | Blocos que pertencem a quem os coloca: `modid:name`, `modid:*` para todos os blocos de um mod, ou `*` para todos os blocos. Comparados pelo nome, nunca pelo meta. Vazio não possui nada e a função não faz trabalho nenhum       |
+| `who`              | texto  | `team`       | `team` só torna um bloco propriedade do lado quando quem o colocou está num lado, e entrega-o ao lado; `teamOrPlayer` dá o bloco a quem o colocou, se este não estiver em lado nenhum; `player` entrega-o sempre a quem o colocou |
+| `onJoinTeam`       | texto  | `keep`       | Os blocos próprios de um jogador quando este entra num lado: `keep` deixa-os com o jogador, `move` entrega-os ao lado                                                                                                             |
+| `onDissolve`       | texto  | `keep`       | Os blocos de um lado quando este é removido do marcador: `keep` deixa-os com o lado extinto, por isso não pertencem a ninguém; `release` retira a propriedade; `remove` tira os blocos do mundo                                   |
+| `removeAs`         | texto  | `drop`       | Com `remove`: `drop` parte os blocos com os seus drops, `vanish` transforma-os em ar                                                                                                                                              |
+| `dissolvePerTick`  | número | `64`         | Blocos próprios libertados ou removidos a cada tick, todos os chunks em conjunto, incluindo a varredura (1 a 100000)                                                                                                              |
+| `checkTicks`       | número | `20`         | Com que frequência, em ticks, o marcador é verificado à procura de lados removidos (1 a 1200)                                                                                                                                     |
+| `teamSource`       | texto  | `scoreboard` | De onde vem cada lado: `scoreboard` usa as equipas do marcador; `ftb` usa a equipa FTB Teams do jogador. `ftb` precisa do FTB Teams; sem ele, usa-se o marcador e regista-se uma linha no arranque do servidor                    |
+| `onFtbTeamDeleted` | texto  | `follow`     | Lido só com `teamSource` `ftb`: o que acontece aos blocos de uma party FTB eliminada. `follow` faz o que `onDissolve` faz; `keep`, `release` e `remove` aceitam os mesmos valores de `onDissolve`, apenas para as parties FTB     |
+
+Um bloco mantém-se próprio apenas enquanto o mesmo bloco continuar ali. Um bloco que seja partido, destruído por uma explosão, substituído, empurrado por um pistão ou alterado por um comando perde o dono. Quando um lado desaparece, os seus blocos são libertados ou removidos chunk a chunk, à medida que os chunks são carregados, por isso os blocos em chunks que ninguém visita esperam até serem carregados; `/rdplserver ownership sweep` percorre todos os chunks guardados e conclui o trabalho.
+
+### Chunks reclamados
+
+*equipas*
+
+Uma equipa ou um jogador pode reclamar chunks de terreno. Um chunk reclamado fica com o seu dono até ser libertado, e as proteções abaixo decidem o que os outros podem fazer dentro dele. Com `methods` vazio, nada pode ser reclamado e nada disto faz trabalho. As chaves vão na categoria `claims` do config ou nos `settings` de um template de mundo, e `control.claims` decide qual prevalece ([A camada de controlo](09-control-1.md#a-camada-de-controlo)). Um reclamo protege todos os blocos dentro dele, próprios ou não; os blocos próprios são seguidos à parte.
+
+```json
+{
+  "settings": {
+    "methods": ["command", "item"],
+    "claimWho": "team",
+    "limitMode": "perMember",
+    "limitPerMember": 4,
+    "protectBreak": true,
+    "protectPlace": true,
+    "protectPvp": true,
+    "message": true,
+    "claimOnDissolve": "release",
+    "ftbPolicy": "independent",
+    "ftbAllies": "ally",
+    "ftbClaimsOnRdpl": "deny",
+    "dissolveOnFtbLand": "skip",
+    "fakePlayerBlocks": "none"
+  }
+}
+```
+
+| Definição                | Tipo     | Predefinição  | O que faz                                                                                                                                                                                                                         |
+| ------------------------ | -------- | ------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `methods`                | lista    | vazio         | Como se pode fazer um reclamo: `command` para as formas de `/rdplserver claim`, `item` para o item de reclamo, `block` para o bloco de reclamo. Qualquer combinação. Vazio significa que nada pode ser reclamado                  |
+| `claimWho`               | texto    | `team`        | De quem é o reclamo. `team` o dá à equipa de quem reclama e exige uma equipa; `teamOrPlayer` dá o reclamo a quem reclama sem equipa, a si próprio; `player` dá-o sempre a quem reclama                                            |
+| `commandRadius`          | número   | `3`           | O máximo de chunks, em cada direção, que `/rdplserver claim <radius>` pode tomar (0 a 64)                                                                                                                                         |
+| `commandLevel`           | número   | `0`           | O nível de permissão que os comandos claim, unclaim e claims exigem. 0 é para todos (0 a 4)                                                                                                                                       |
+| `opLevel`                | número   | `2`           | O nível de permissão que pode agir sobre reclamos de outro dono, e salta os limites abaixo em `claim for` (0 a 4)                                                                                                                 |
+| `item`                   | texto    | vazio         | O item de reclamo, como `modid:name`. Vazio significa nenhum item de reclamo                                                                                                                                                      |
+| `itemConsume`            | booleano | `false`       | `true`: cada chunk reclamado gasta um item de reclamo, e libertar um chunk não devolve nenhum. `false`: reclamar não gasta item nenhum                                                                                            |
+| `block`                  | texto    | vazio         | O bloco de reclamo, como `modid:name`. Vazio significa nenhum bloco de reclamo                                                                                                                                                    |
+| `blockRadius`            | número   | `0`           | Quantos chunks, em cada direção, ocupa um bloco de reclamo colocado. 0 é só o seu próprio chunk (0 a 64)                                                                                                                          |
+| `blockOverlap`           | texto    | `refuse`      | O que um bloco de reclamo faz quando o seu quadrado encontra um chunk de outro dono. `refuse` cancela a colocação; `skip` toma só os chunks livres                                                                                |
+| `claimCheckTicks`        | número   | `100`         | Com que frequência, em ticks, os blocos de reclamo carregados são verificados quanto a terem sido partidos ou movidos (1 a 1200)                                                                                                  |
+| `limitMode`              | texto    | `flat`        | `flat` dá a todos `limit`; `perMember` dá `limitPerMember` por cada membro da equipa; `score` lê o objetivo do marcador `limitScore`                                                                                              |
+| `limit`                  | número   | `16`          | O máximo de chunks que cada reclamante pode ter no modo `flat`. 0 significa nenhum reclamo para esse dono                                                                                                                         |
+| `limitPerMember`         | número   | `4`           | Os chunks que cada membro da equipa soma no modo `perMember`. Um jogador é um membro                                                                                                                                              |
+| `limitScore`             | texto    | vazio         | O objetivo que guarda o limite de cada reclamante no modo `score`. O limite de uma equipa é a soma das pontuações dos seus membros                                                                                                |
+| `mustTouch`              | booleano | `false`       | `true`: um novo chunk tem de partilhar uma aresta com um chunk que o dono já tem, exceto o primeiro reclamo do dono. `false`: um novo chunk pode ficar isolado                                                                    |
+| `minDistance`            | número   | `0`           | O mínimo de chunks que um novo reclamo mantém entre si e o reclamo de outro dono. 0 permite tocar-se                                                                                                                              |
+| `spawnRadius`            | número   | `0`           | Nenhum reclamo a menos deste número de chunks do ponto de spawn da dimensão (0 a 64)                                                                                                                                              |
+| `dimensions`             | lista    | vazio         | Os ids das dimensões onde os reclamos funcionam. Vazio significa todas as dimensões                                                                                                                                               |
+| `dimensionsAreBlacklist` | booleano | `false`       | `true`: os reclamos não funcionam em `dimensions`. `false`: funcionam só nelas                                                                                                                                                    |
+| `orphanAccess`           | texto    | `locked`      | Terreno cujo dono já não existe. `locked` deixa todos de fora, exceto operadores; `open` deixa entrar todos e ignora as proteções ali, mantendo o chunk ocupado                                                                   |
+| `fakePlayers`            | texto    | `deny`        | Se jogadores falsos, como máquinas, podem agir em reclamos de outros. `deny` impede; `allow` permite; `owner` permite um jogador falso cujo UUID pertença a um membro do dono do reclamo. Um jogador sem ligação conta como falso |
+| `denyMessage`            | booleano | `true`        | `true`: um jogador travado por um reclamo é avisado, no máximo uma vez por segundo. `false`: não é avisado                                                                                                                        |
+| `protectBreak`           | booleano | `false`       | `true`: os outros não podem partir blocos, nem atingir molduras de item, quadros e suportes de armadura, num reclamo. `false`: podem                                                                                              |
+| `protectPlace`           | booleano | `false`       | `true`: os outros não podem colocar blocos, nem encher baldes, num reclamo. `false`: podem                                                                                                                                        |
+| `protectUse`             | booleano | `false`       | `true`: os outros não podem usar os blocos que `useBlocks` indica, a menos que `useExceptions` o permita, nem abrir o inventário de uma entidade num reclamo. `false`: podem                                                      |
+| `useBlocks`              | lista    | `*`           | Os blocos que `protectUse` impede os outros de usar, como `modid:name`, `modid:*`, ou `*` para todos os blocos                                                                                                                    |
+| `useExceptions`          | lista    | vazio         | Os blocos que `protectUse` deixa os outros usar na mesma, escritos como `useBlocks`                                                                                                                                               |
+| `protectExplosions`      | booleano | `false`       | `true`: as explosões não destroem blocos num reclamo. `false`: destroem                                                                                                                                                           |
+| `protectMobGriefing`     | booleano | `false`       | `true`: um mob parado num reclamo não pode alterar os seus blocos, como um enderman a levar um ou um zombie a partir uma porta. `false`: pode                                                                                     |
+| `protectFluids`          | booleano | `false`       | `true`: os fluidos não entram num reclamo a partir de terreno detido por outro. `false`: entram                                                                                                                                   |
+| `protectPistons`         | booleano | `false`       | `true`: os pistões não podem empurrar blocos para dentro ou para fora de um reclamo a partir de fora. `false`: podem                                                                                                              |
+| `protectFire`            | booleano | `false`       | `true`: o fogo não se propaga para dentro de um reclamo a partir de fora, nem queima os seus blocos. `false`: propaga-se e queima                                                                                                 |
+| `protectPvp`             | booleano | `false`       | `true`: os jogadores não se podem ferir uns aos outros num reclamo. Os membros do dono não são isentos entre si. `false`: podem                                                                                                   |
+| `message`                | booleano | `false`       | `true`: um jogador que atravessa a aresta de um reclamo é avisado de quem é o terreno. `false`: não é avisado                                                                                                                     |
+| `messageWilderness`      | booleano | `false`       | `true`: um jogador que passa de um reclamo para terreno não reclamado também é avisado disso. `false`: não é avisado                                                                                                              |
+| `claimOnDissolve`        | texto    | `keep`        | O que acontece aos reclamos de um dono dissolvido. `keep` os deixa com o dono extinto; `release` os torna livres; `remove` retoma o terreno e desfaz o que nele foi construído                                                    |
+| `restore`                | booleano | `false`       | `true`: com `remove`, um chunk é primeiro restaurado a partir da cópia original, onde a cópia cobre. `false`: a cópia não é usada                                                                                                 |
+| `regenerate`             | booleano | `false`       | `true`: com `remove`, um chunk que o restauro não cobre é regenerado a partir da semente do mundo. `false`: não é regenerado                                                                                                      |
+| `restorePerTick`         | número   | `1`           | Quantas secções são restauradas ou regeneradas a cada tick, todos os chunks em conjunto (1 ou mais)                                                                                                                               |
+| `movePlayers`            | booleano | `true`        | `true`: os jogadores dentro de um chunk prestes a ser restaurado ou regenerado são retirados de lá antes. `false`: ficam onde estão                                                                                               |
+| `entities`               | texto    | `keep`        | O que acontece às entidades num chunk restaurado ou regenerado. `keep` as deixa; `remove` retira todas as entidades que não sejam jogadores                                                                                       |
+| `ftbPolicy`              | texto    | `independent` | Como os reclamos ficam ao lado dos reclamos do FTB Chunks: `independent` os ignora; `yield` deixa os chunks do FTB ao FTB; `exclusive` recusa reclamos do RDPL enquanto houver reclamos do FTB ativos                             |
+| `ftbAllies`              | texto    | `none`        | Com `teamSource` `ftb`: `none` deixa entrar só os membros do grupo dono do reclamo; `ally` deixa entrar também os aliados do FTB do grupo, como membros                                                                           |
+| `ftbClaimsOnRdpl`        | texto    | `allow`       | `allow` deixa o FTB Chunks reclamar um chunk que um reclamo do RDPL ocupa; `deny` recusa com a mensagem “Este chunk está ocupado por um reclamo do RDPL”, também nas dimensões que `dimensions` bloqueia                          |
+| `dissolveOnFtbLand`      | texto    | `purge`       | Com `claimOnDissolve` `remove`: `purge` trabalha num chunk libertado mesmo depois de o FTB o ter reclamado; `skip` descarta o trabalho de um chunk que o FTB detém e não toca em nada                                             |
+| `fakePlayerBlocks`       | texto    | `source`      | Blocos que um jogador falso coloca sob `ownership`: `source` dá o dono que a fonte de equipa encontra para o UUID dele; `none` os deixa sem dono em qualquer fonte                                                                |
+
+**Reclamar.** `command` lista as formas de `/rdplserver claim`, e só quando está em `methods`. `item` reclama o chunk onde é usado, ou o chunk em que o jogador está quando usado no ar, e agachar-se com ele liberta. `block` reclama o chunk de um bloco de reclamo colocado, ou cada chunk de um quadrado de `blockRadius` à volta dele, e partir o bloco liberta exatamente os chunks que criou. Qualquer membro de uma equipa pode reclamar e libertar por ela, já que as equipas do marcador não têm líder.
+
+**Limites.** Um novo reclamo é verificado por esta ordem, e a primeira verificação que falha dá a sua única mensagem: dimensão, raio de spawn, ocupado por outro dono, um chunk ainda a ser limpo, o limite, `mustTouch`, `minDistance`. Os operadores que reclamam com `claim for` saltam o limite, `mustTouch`, `minDistance` e `spawnRadius`. Um limite de 0 significa nenhum reclamo para esse dono.
+
+**Proteção.** Um membro do dono do reclamo passa, e também um operador com `opLevel` ou superior. Cada chave `protect*` é um tratador próprio do evento do jogo, com prioridade normal, por isso uma recusa do FTB Chunks chega primeiro e só aparece uma mensagem. `protectPlace` cobre também as formas de colocar e encher balde com entidades; `protectUse` cobre também molduras de item e suportes de armadura. Funis, distribuidores e outras máquinas que movem itens sem jogador não são travados, nem um mod que altera blocos por uma chamada direta. Os mobs fora de um reclamo que nele entrem à força não são cobertos por `protectMobGriefing`.
+
+**Mensagens de entrada e saída.** Com `message`, um jogador que atravessa a aresta de um reclamo para outro dono vê na barra de ação `Entering <owner>'s land` ou `Leaving <owner>'s land`, a verde para um membro, a vermelho para os outros e a amarelo para terreno sem dono. `messageWilderness` acrescenta `Wilderness` quando um jogador passa de um reclamo para terreno não reclamado. Teletransportes e renascimentos contam como travessia na verificação seguinte.
+
+**Dissolução.** Quando uma equipa é retirada do marcador, ou um grupo FTB é eliminado com `onFtbTeamDeleted`, `claimOnDissolve` decide os seus reclamos. `keep` os mantém sob o dono extinto, por isso `orphanAccess` decide quem pode entrar. `release` os liberta de imediato, e os blocos próprios do terreno seguem `onDissolve`. `remove` os liberta de imediato e depois trabalha chunk a chunk, por ordem: restauro, se `restore` for `true` e a cópia original cobrir o chunk; regeneração, se `regenerate` for `true`; caso contrário, só os blocos próprios são retirados, como diz `removeAs`. A restauração lê a cópia original guardada em `rdpl-pristine/<world>` ao lado da gravação. A regeneração refaz a forma do terreno só a partir da semente, sem árvores, minérios ou estruturas, por isso um resultado fiel exige um restauro numa área pré-gerada. Restauro e regeneração substituem todos os blocos do chunk, seja quem for que os colocou. O trabalho é feito aos poucos: um chunk entra na fila quando carrega, as secções de `restorePerTick` são feitas a cada tick, e um chunk com um jogador lá dentro espera, a menos que `movePlayers` leve o jogador ao sítio seguro mais próximo fora de todos os chunks pendentes. `entities` decide se os mobs, itens e veículos de um chunk restaurado ficam.
+
+**FTB Chunks.** `ftbPolicy` é lida à parte, e os reclamos do RDPL e os do FTB Chunks são registos separados. `independent` (o predefinito) ignora os reclamos do FTB. `yield` recusa um reclamo sobre um chunk que o FTB detém e deixa a proteção ali ao FTB, por isso um reclamo feito antes de o FTB tomar o chunk deixa de proteger enquanto o FTB o tiver. `exclusive` recusa todo o reclamo do RDPL, indica ao jogador o comando de reclamo do FTB, e desliga a proteção do RDPL enquanto houver reclamos do FTB ativos. Sem reclamos do FTB ativos, `yield` e `exclusive` agem como `independent`, e uma linha é registada no arranque do servidor. O `no_wilderness=true` do FTB Chunks também bloqueia construir num chunk que só tem reclamos do RDPL, porque o FTB o vê como não reclamado; corra com ele desligado, ou use `yield` e deixe os jogadores reclamarem pelo FTB.
+
+### Regras de zona
+
+*equipas*
+
+`<namespace>/zones/*.json`
+
+O nome do ficheiro é à tua escolha, só a pasta é lida, há uma zona por ficheiro, e vários ficheiros somam-se. Uma zona é uma área fixa de uma dimensão onde os jogadores não podem partir, colocar, usar ou abrir certas coisas, nem voar. É uma regra estática e não precisa de reclamação.
+
+```json
+{
+  "id": "rift_rules",
+  "where": { "dimension": "ftb:rift", "box": [-256, -64, -207, 192, 320, 256], "claim": false },
+  "except": { "creative": true, "tag": "builder" },
+  "break": { "allow": ["#minecraft:logs"] },
+  "place": { "deny": "all", "on": ["#mypack:altar_base"] },
+  "use": { "deny": ["minecraft:ender_pearl"] },
+  "open": { "allow": ["minecraft:chest"] },
+  "fly": false,
+  "message": "mypack.rift.nope"
+}
+```
+
+Um segundo ficheiro de zona, que mantém ferramentas e dano fora de uma caixa para toda a gente, exceto para jogadores em modo criativo. Os jogadores em modo criativo podem continuar a usar enxadas e a ferir animais ali:
+
+```json
+{
+  "id": "farm_guard",
+  "where": { "dimension": "minecraft:overworld", "box": [100, 0, 100, 140, 255, 140] },
+  "except": { "creative": true },
+  "denyToolActions": ["hoe_till", "axe_strip", "shovel_flatten"],
+  "damage": { "entities": ["minecraft:cow", "minecraft:pig", "#creature"], "unlessAttackerInside": true },
+  "open": { "allow": ["minecraft:chest"], "close": true }
+}
+```
+
+| Chave             | Obrigatória | Valor          | Predefinição       | O que faz                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
+| ----------------- | ----------- | -------------- | ------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `id`              | não         | texto          | o nome do ficheiro | O nome que o log usa para a zona                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
+| `where`           | não         | objeto         | o mundo inteiro    | Onde fica a zona. Um jogador está na zona quando todos os âmbitos indicados correspondem. Ver abaixo                                                                                                                                                                                                                                                                                                                                                                                                                     |
+| `except`          | não         | objeto         | ninguém            | Os jogadores que a zona deixa em paz. Ver abaixo                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
+| `break`           | não         | objeto         | sem regra          | Que blocos um jogador pode partir. Ver abaixo                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
+| `place`           | não         | objeto         | sem regra          | Que blocos um jogador pode colocar, e em cima de que podem estar. Ver abaixo                                                                                                                                                                                                                                                                                                                                                                                                                                             |
+| `use`             | não         | objeto         | sem regra          | Que itens um jogador pode usar com clique direito                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
+| `open`            | não         | objeto         | sem regra          | Que contentores um jogador pode abrir                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
+| `denyToolActions` | não         | texto ou lista | nenhum             | Ações de ferramenta recusadas dentro da zona: `hoe_till` (uma enxada que transforma terra ou relva em terra cultivada), `axe_strip` (um machado que tira a casca de um tronco) e `shovel_flatten` (uma pá que transforma relva em caminho). Os nomes não distinguem maiúsculas. O bloco trabalhado tem de estar dentro da zona, e o jogador recusado vê a `message` da zona. Um valor que não é nem texto nem lista, uma entrada que não é texto, e um nome que não é nenhum dos três são cada um registados e ignorados |
+| `damage`          | não         | objeto         | nenhum             | Protege seres vivos de dano dentro da zona. Ver abaixo                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
+| `fly`             | não         | booleano       | `true`             | `false`: uma vez por segundo, um jogador dentro da zona que esteja a voar é trazido ao chão e perde a capacidade de voar, a menos que esteja em modo criativo ou espetador, caso em que só o voo para                                                                                                                                                                                                                                                                                                                    |
+| `message`         | não         | texto          | `rdpl.zone.denied` | Uma chave de lang mostrada acima da barra de atalhos ao jogador recusado, no máximo a cada dois segundos. A predefinição diz `Não podes fazer isso aqui`                                                                                                                                                                                                                                                                                                                                                                 |
+
+| Chave de `where` | Valor                  | O que faz                                                                                                                                       |
+| ---------------- | ---------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
+| `dimension`      | nome de dimensão       | Só esta dimensão, escrita como em todo o lado no RDPL, com ou sem o seu namespace. Omitido: todas as dimensões                                  |
+| `box`            | seis números de blocos | `[x1, y1, z1, x2, y2, z2]`, dois cantos opostos em qualquer ordem, ambos incluídos. O bloco trabalhado tem de estar dentro. Omitido: sem limite |
+| `claim`          | booleano               | `true`: só dentro dos chunks reclamados em [Chunks reclamados](#chunks-reclamados). `false` ou omitido: as reclamações não contam               |
+
+| Chave de `except` | Valor    | O que faz                                                                   |
+| ----------------- | -------- | --------------------------------------------------------------------------- |
+| `creative`        | booleano | `true`: os jogadores em modo criativo são ignorados                         |
+| `tag`             | texto    | Os jogadores com esta tag de scoreboard, definida com `/tag`, são ignorados |
+
+`break`, `place`, `use` e `open` aceitam cada uma destas chaves. Todas são opcionais, e uma regra sem nenhuma delas é ignorada e o log avisa.
+
+| Chave   | Valor                | O que faz                                                                                                                                                                                        |
+| ------- | -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `allow` | lista de ids ou tags | Só estes são permitidos, tudo o resto é recusado                                                                                                                                                 |
+| `deny`  | lista, ou `"all"`    | Estes são recusados. `"all"` recusa tudo                                                                                                                                                         |
+| `on`    | lista de ids ou tags | Só em `place`: um bloco só pode ser colocado quando o bloco por baixo é um destes. Aplica-se por cima de `allow` e `deny`, por isso uma colocação que as outras chaves recusam continua recusada |
+| `close` | booleano             | Só em `open`: também fecha um contentor que já está aberto. Predefinição `false`. Ver abaixo                                                                                                     |
+
+Uma entrada é um id de bloco ou item como `minecraft:chest`, um id que termina em `*` para um namespace inteiro como `minecraft:*`, ou `#nome` para uma tag. `break`, `place`, `open` e `on` correspondem a blocos e leem tags de blocos, e `use` corresponde ao item na mão do jogador e lê tags de itens. Um id ou tag que nada regista é registado no log e não corresponde a nada.
+
+**`open`** aplica-se só a um bloco que abre um menu quando usado: um bloco com um contentor ou máquina (um baú, uma fornalha, um funil), uma mesa de trabalho ou uma bigorna. Identifica o bloco que foi clicado. Qualquer outro bloco nunca é recusado por `open`, seja o que for que `allow` liste. Um clique recusado não faz nada, por isso o menu nunca abre.
+
+**`use`** recusa só o item. Um clique direito sobre um bloco com um item recusado continua a acionar o bloco, como carregar num botão. O bloco sob o clique não faz parte da regra.
+
+**`damage`** recusa dano aos seres vivos listados enquanto estão dentro da zona, seja onde for o atacante. O próprio bloco da entidade é o que se testa contra `where`. Uma entrada em `entities` é um id de entidade como `minecraft:pig`, com ou sem o namespace `minecraft:`, um tipo (`#monster`, `#creature`, `#ambient` ou `#water_creature`), ou uma tag de tipo de entidade com namespace, como `#c:bosses`. Dano que ignora a invulnerabilidade, como o vazio ou `/kill`, nunca é recusado. Um jogador que ataca e cumpre `except` nunca é recusado, por isso uma zona que exclui jogadores criativos deixa os seus ataques a funcionar. Um atacante recusado que é jogador vê a `message` da zona; os outros atacantes são parados sem mensagem. Um `damage` que não é um objeto, um `entities` que não é uma lista, uma entrada `#` que não é nem tipo nem tag de entidade, uma entrada que não é texto, ou uma lista `entities` sem nada utilizável é registado e o `damage` é ignorado.
+
+| Chave de `damage`      | Obrigatória | Valor                     | Padrão  | O que faz                                                                                                      |
+| ---------------------- | ----------- | ------------------------- | ------- | -------------------------------------------------------------------------------------------------------------- |
+| `entities`             | sim         | lista de ids, tipos, tags | nenhum  | Os seres vivos que a zona protege                                                                              |
+| `unlessAttackerInside` | não         | booleano                  | `false` | `true`: o dano de um atacante que também está dentro da zona é permitido, e só o dano vindo de fora é recusado |
+| `allowNoAttacker`      | não         | booleano                  | `false` | `true`: o dano sem atacante, como uma queda, fogo ou lava, é permitido. `false`: também é recusado             |
+
+Um valor de `unlessAttackerInside` ou `allowNoAttacker` que não seja `true` ou `false` é registado no log e conta como `false`.
+
+**`close`** faz com que `open` julgue mais do que o bloco que foi clicado. Com ele, um contentor que um jogador abriu clicando num bloco fora da zona é fechado logo a seguir, enquanto o jogador está dentro da zona, se a regra `open` recusar esse bloco. O jogador vê a `message` da zona. Sem ele, só conta o bloco clicado. `close` só é lido em `open` e conta como `false` a menos que seja `true` ou `false`, caso contrário é registado no log. Fecha contentores abertos por um clique num bloco, não os abertos de outra forma.
+
+Um ficheiro de zona sem nenhuma das chaves `break`, `place`, `use`, `open`, `damage`, `denyToolActions` ou `fly: false` é ignorado, e o log diz isso. Um `where.box` com um número de valores diferente de seis é registado no log como `gives a box of N numbers, it needs 6 (x1, y1, z1, x2, y2, z2), ignoring the zone`, e a zona não é carregada.
+
+**Quem está na zona.** `break`, `place` e `open` olham para o bloco que é partido, colocado ou clicado, por isso um jogador de fora não consegue trabalhar blocos dentro da zona, e um jogador de dentro pode trabalhar blocos de fora. `use` sobre um bloco funciona da mesma forma, enquanto `use` no ar e `fly` olham para o bloco em que o jogador está. Uma zona sem `where` abrange todos no mundo. Os jogadores que correspondem a `except` nunca são recusados nem trazidos ao chão.
+
+**Voo.** `fly: false` só desliga o voo. Um jogador que sai da zona mantém o voo desligado até que outra coisa o volte a dar, como o modo criativo ou um comando.
+
+Sem ficheiros, nada fica restrito. O log escreve `Loaded N zone(s)` quando os ficheiros carregam, e `/rdplserver reload` volta a carregá-los.
+
+## Pontuação
+
+*modos de jogo*
+
+`<namespace>/scoring/*.json`
+
+O nome do ficheiro é à tua escolha, só a pasta é lida, e vários ficheiros acumulam-se. Cada ficheiro é um objetivo.
+
+Um objetivo é um objetivo real no quadro de pontuação do próprio jogo, pelo que `/scoreboard players list` o lê e ele mantém as suas pontuações através de um jogo guardado. `criterion` é o que o jogo conta por si: `dummy` para uma pontuação que só este pacote move, ou `deathCount`, `playerKillCount`, `totalKillCount`, `health`, `air`, `armor`, `food`, `level`, `xp`, `trigger`, ou qualquer estatística escrita da maneira que `/scoreboard` aceita, como `minecraft.custom:minecraft.jump`. Uma estatística da 1.12.2 como `stat.jump` é lida como aquela em que se tornou.
+
+```json
+{
+  "name": "kaboom",
+  "displayName": "Kills",
+  "criterion": "dummy",
+  "display": "sidebar",
+  "render": "integer",
+  "teamTotals": true,
+  "individuals": false,
+  "carries": false,
+  "awardsTo": "totals",
+  "tiebreak": true,
+  "points": {
+    "kill": { "mypack:zombie_a": 1, "mypack:zombie_b": 1 },
+    "death": -1,
+    "revive": 2,
+    "raid": true,
+    "order": true,
+    "ownKill": -1
+  },
+  "opens": { "by": "leader", "lobby": "0,64,0", "says": "Waiting for {leader} to start the round", "leaderSays": "Type /rdpl round start", "lobbyJoins": true, "joinsSays": "Round is in progress, you can join after it ends" },
+  "ends": {
+    "afterMinutes": 10,
+    "atScore": 100,
+    "afterRounds": 3,
+    "lastStanding": false,
+    "outSays": "You are out until the round ends",
+    "locksTeams": true,
+    "resets": true,
+    "intermissionSeconds": 10,
+    "intermissionSays": "Round cooldown {seconds}",
+    "startsSays": "Round starting in {seconds}"
+  },
+  "results": {
+    "card": true,
+    "title": "Final standings",
+    "icon": "minecraft:tnt",
+    "image": "mypack:textures/gui/results.png",
+    "background": "1E2630",
+    "seconds": 15
+  }
+}
+```
+
+### O objetivo
+
+*pontuação*
+
+| Definição     | Tipo     | Predefinição          | O que faz                                                                                                                                                                                                                                                                                                                            |
+| ------------- | -------- | --------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `name`        | texto    | o nome do ficheiro    | O nome do objetivo no quadro de pontuação, 1 a 16 caracteres                                                                                                                                                                                                                                                                         |
+| `displayName` | texto    | o nome                | O que é mostrado aos jogadores em vez do nome                                                                                                                                                                                                                                                                                        |
+| `criterion`   | texto    | `dummy`               | O que o jogo conta por si. Um desconhecido é recusado com uma linha a dizê-lo                                                                                                                                                                                                                                                        |
+| `display`     | texto    | vazio                 | `sidebar`, `list`, `belowName` (`below_name` também é aceite) ou `sidebar.team.<color>`. Vazio não o mostra em lado nenhum; não há nenhum ecrã de quadro de pontuação para abrir                                                                                                                                                     |
+| `render`      | texto    | o do próprio critério | `integer` ou `hearts`                                                                                                                                                                                                                                                                                                                |
+| `teamTotals`  | booleano | `true`                | `true`: os pontos caem numa linha com o nome da equipa do membro. `false`: não caem                                                                                                                                                                                                                                                  |
+| `individuals` | booleano | `false`               | `true`: os pontos caem também numa linha para o próprio membro. `false`: não caem                                                                                                                                                                                                                                                    |
+| `carries`     | booleano | `false`               | `true`: o objetivo sobrevive a uma reposição do mapa em vez de ser apagado com ela. Uma contagem de vitórias por ronda numa partida é um exemplo. `false`: é apagado na reposição                                                                                                                                                    |
+| `awardsTo`    | texto    | vazio                 | Outro objetivo a que este entrega um ponto quando termina, ao lado que liderou. A classificação por nível não entrega nada                                                                                                                                                                                                           |
+| `tiebreak`    | booleano | `false`               | `true`: uma ronda que termina empatada no topo sorteia um dos lados empatados com o aleatório do mundo, regista o sorteio e atribui-lhe o prémio como de costume. Uma partida, um objetivo sem `awardsTo`, sorteia da mesma maneira e indica o lado sorteado no topo dos seus resultados. `false`: um topo empatado fica como empate |
+
+### Pontos
+
+*pontuação*
+
+| Definição        | Tipo           | Predefinição | O que faz                                                                                                                                                                                                                                                               |
+| ---------------- | -------------- | ------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `points.kill`    | objeto         | vazio        | Id de entidade para pontos, creditados ao lado do matador. `minecraft:player` pontua a morte de um jogador; `entity@rank`, como `minecraft:zombie@brute`, pontua só um mob desse nível                                                                                  |
+| `points.death`   | número inteiro | `0`          | Pontos sempre que um membro morre, seja como for que morreu. Pode ser negativo                                                                                                                                                                                          |
+| `points.revive`  | número inteiro | `0`          | Pontos para o membro que reanima um colega caído, creditados a quem reanima. Podem ser negativos                                                                                                                                                                        |
+| `points.raid`    | booleano       | `false`      | `true`: recebe os `points` de cada [invasão](#invasões) ganha: cada jogador ao alcance recebe essa quantia na linha do seu lado e, com `individuals`, também na sua própria. `false`: as invasões não dão pontos                                                        |
+| `points.order`   | booleano       | `false`      | `true`: recolhe os `points` de cada [ordem de trabalho](05-creatures-and-hazards.md#ordens-de-trabalho) cumprida: cada jogador recompensado recebe essa quantidade na linha do seu lado e, com `individuals`, na própria. `false`: as ordens de trabalho não dão pontos |
+| `points.ownKill` | número inteiro | `0`          | Pontos por uma morte provocada ao próprio lado do matador, no lugar do valor de `kill`. 0 não pontua nada por ela; um número negativo é uma penalização                                                                                                                 |
+
+`points` é o que este mod acrescenta ao que o jogo conta, alimentado no mesmo objetivo para que `/scoreboard` continue a lê-lo. `kill` vale tantos pontos por id de entidade morta, creditados ao lado do matador; `death` vale tantos sempre que um membro de um lado morre, e pode ser negativo. Com `teamTotals`, os pontos caem numa linha com o nome da equipa, o que permite à barra lateral mostrar quatro lados em vez de uma linha por cada mob. `individuals` acrescenta também uma linha por membro, e vem `false` por predefinição porque uma linha por UUID de mob parece ruído.
+
+### Como termina uma ronda
+
+*pontuação*
+
+| Definição           | Tipo           | Predefinição                       | O que faz                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
+| ------------------- | -------------- | ---------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `ends.atScore`      | número inteiro | `0`                                | A partida termina no momento em que um lado atinge este valor. 0 nunca termina por pontuação                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
+| `ends.afterMinutes` | número inteiro | `0`                                | A partida termina passados tantos minutos. 0 nunca termina por tempo                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
+| `ends.afterRounds`  | número inteiro | `0`                                | Para um objetivo a que outro `awardsTo`: a partida termina quando tiverem sido atribuídas tantas rondas ao todo, seja quem for que as tenha ganho. 0 nunca termina por rondas                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
+| `ends.lastStanding` | booleano       | `false`                            | `true`: a ronda termina quando só resta um lado de pé. Os lados em jogo são os que têm um jogador ou um mob vivo quando a ronda abre, dois no mínimo; um jogador que morre fica fora, de volta como espetador até a ronda acabar, e um lado cujos jogadores estão todos fora ou desaparecidos e cujos mobs estão todos mortos caiu. O lado que fica de pé ganha a ronda, e `awardsTo` regista-a para esse lado seja qual for a pontuação. Com `resets` e `opens.by: leader`, o jogo volta então ao lobby. O `standIn` de um lado não é invocado outra vez enquanto uma ronda assim decorre. `false`: a ronda não termina quando só um lado resta de pé |
+| `ends.outSays`      | texto          | `You are out until the round ends` | O que é dito a um jogador eliminado. Vazio não diz nada                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
+| `ends.watchesBoard` | boolean        | `false`                            | `true`: o objetivo do scoreboard é vigiado, e a ronda acaba assim que chega a `atScore`, seja qual for a forma como lá chegou. Precisa de `atScore` acima de 0                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
+| `ends.locksTeams`   | booleano       | `true`                             | `true`: entrar num lado enquanto decorre uma ronda fica à espera de que a ronda acabe, para que ninguém caia a meio numa ronda com pontuação. `false`: um jogador pode entrar a meio da ronda                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
+
+`ends` termina a partida, no momento em que um lado atinge `atScore` ou quando passaram `afterMinutes`. As classificações são então mostradas, ordenadas pelo próprio jogo: como chat, ou como carta se `results` pedir uma. Um jogador sem este mod recebe as mesmas classificações em linhas de chat, para que ninguém fique sem resultado. Com `resets`, esse fim é o de uma ronda: as classificações ficam durante `intermissionSeconds` enquanto uma contagem decrescente corre na barra de ação, o mapa repõe-se nas boas-vindas, e a ronda seguinte abre depois de uma contagem de cinco segundos. `awardsTo` entrega a ronda ao lado que liderou, num objetivo que `carries` através da reposição. Um objetivo transportado pode terminar por si (`atScore` para uma melhor de vários, `afterRounds` para um número fixo) e a sua classificação é limpa na reposição seguinte, pelo que abre uma partida nova.
+
+### Barra de chefe da ronda
+
+*pontuação*
+
+```json
+{
+  "name": "kaboom",
+  "criterion": "dummy",
+  "ends": { "afterMinutes": 10 },
+  "bossBar": {
+    "name": "Kaboom",
+    "color": "blue",
+    "style": "notched_10",
+    "background": { "texture": "mymod:textures/gui/boss_back.png", "width": 182, "height": 19, "x": 0, "y": 0 }
+  }
+}
+```
+
+| Definição            | Tipo   | Predefinição                | O que faz                                                                                                                                                                                                                                                               |
+| -------------------- | ------ | --------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `bossBar`            | objeto | nenhum                      | Mostra uma barra de chefe a todos os jogadores enquanto a ronda decorre                                                                                                                                                                                                 |
+| `bossBar.name`       | texto  | o `displayName` do objetivo | O título da barra                                                                                                                                                                                                                                                       |
+| `bossBar.color`      | texto  | `purple`                    | `pink`, `blue`, `red`, `green`, `yellow`, `purple` ou `white`                                                                                                                                                                                                           |
+| `bossBar.style`      | texto  | `progress`                  | `progress`, `notched_6`, `notched_10`, `notched_12` ou `notched_20`                                                                                                                                                                                                     |
+| `bossBar.background` | objeto | nenhum                      | Uma textura desenhada atrás da barra e do título: `texture` (`namespace:caminho.png`, obrigatória), `width` e `height` (predefinição 182 e a altura da linha da barra), `x` e `y` (deslocamento a partir do canto superior esquerdo da linha do título, predefinição 0) |
+
+A barra aparece quando a ronda começa e desaparece quando termina. Com `ends.afterMinutes`, esvazia à medida que o tempo passa. Caso contrário, com `ends.atScore`, enche à medida que o lado na frente se aproxima dessa pontuação. Sem nenhum dos dois, fica cheia. Um `color` ou `style` desconhecido é registado no log e usa-se a predefinição.
+
+### Entre rondas
+
+*pontuação*
+
+| Definição                  | Tipo           | Predefinição                  | O que faz                                                                                                                                                                                                                                                    |
+| -------------------------- | -------------- | ----------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `ends.resets`              | booleano       | `false`                       | `true`: terminar a ronda repõe o mapa, como descrevem `resetSays` e as outras definições de reposição em [Modelos de mundo](06-the-world-1.md#modelos-de-mundo), e depois abre-se uma nova ronda. `false`: o mapa mantém-se como está quando a ronda termina |
+| `ends.intermissionSeconds` | número inteiro | `10`                          | Quanto tempo as classificações ficam entre o fim e a reposição                                                                                                                                                                                               |
+| `ends.intermissionSays`    | texto          | `Round cooldown {seconds}`    | Mostrado na barra de ação a cada segundo do intervalo depois de uma ronda terminar, com `{seconds}` a contar decrescentemente até à reposição. Vazio não mostra nada                                                                                         |
+| `ends.startsSays`          | texto          | `Round starting in {seconds}` | Mostrado na barra de ação durante a contagem de cinco segundos que abre a ronda seguinte depois da reposição, com `{seconds}` a contar decrescentemente. Vazio não mostra nada                                                                               |
+
+### O lobby
+
+*pontuação*
+
+| Definição          | Tipo     | Predefinição                                       | O que faz                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
+| ------------------ | -------- | -------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `opens`            | objeto   | vazio                                              | Contém as definições de lobby abaixo, cada uma escrita lá dentro. Se for omitido, todas mantêm a sua predefinição                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
+| `opens.by`         | texto    | `auto`                                             | `auto` abre a ronda seguinte sozinho, cinco segundos depois da reposição. `leader` mantém antes o jogo num lobby: depois da reposição, e quando o mundo carrega pela primeira vez, nada é pontuado e nenhum relógio corre, os lados podem ser livremente escolhidos e deixados, e a ronda só abre quando o líder de um lado, ou um operador, executa `/rdplserver round start`, e não enquanto alguém ainda estiver a ler a introdução do mundo; depois corre a contagem de cinco segundos, fazem-se os sorteios e cada lado é posto no seu `spawn`. Enquanto o mundo espera, até a contagem de cinco segundos terminar, os jogadores ficam onde estão e não podem partir, colocar, usar, bater nem largar nada e não sofrem dano, sendo-lhes mostrada a linha de espera quando tentam, e todos os outros seres vivos ficam parados: sem IA, sem movimento. Os comandos continuam a funcionar, pelo que se pode entrar nos lados e iniciar a ronda |
+| `opens.says`       | texto    | `Waiting for {leader} to start the round`          | Mostrada a meio do ecrã, como as boas-vindas, a cada jogador que não lidera: quando chega ao lobby depois da introdução, assim que as boas-vindas foram mostradas; quando o lobby volta a abrir depois de uma ronda; sempre que muda, à medida que um líder chega ou sai; e quando tentam algo que o lobby recusa. `{leader}` são os líderes de todos os lados, ou `a leader` enquanto ninguém lidera. Vazio não mostra nada                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
+| `opens.leaderSays` | texto    | `Type /rdpl round start`                           | Mostrada da mesma maneira e nos mesmos momentos a um jogador que lidera um lado, no lugar de `opens.says`. Vazio não mostra nada                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
+| `opens.lobby`      | texto    | nenhum                                             | `x,y,z` na Superfície, ou `dimension:x,y,z` noutro mundo, como `minecraft:the_nether:0,64,0`, onde todos esperam enquanto o lobby se mantém: cada jogador, e cada mob vivo de um lado, é posto num anel à volta desse ponto, cada um virado para o meio, pelo que ficam a olhar uns para os outros. A cada um é dado um arco tão largo como ele mais dois blocos, para que nenhum se sobreponha a outro, e o anel cresce à medida que chegam mais; é traçado de novo sempre que alguém entra ou sai. A altura é o piso em que ficam, encontrado a três blocos para cima ou para baixo. Jogadores e mobs passam para esse mundo e voltam diretamente, sem portal construído. Quando a ronda abre, os jogadores vão para o `spawn` do seu lado, e um mob que ainda esteja de pé é posto de volta onde estava, no seu próprio mundo                                                                                                                   |
+| `opens.lobbyJoins` | booleano | `false`                                            | `true`: põe no lobby, como espetador, um jogador que inicia sessão a meio de uma ronda até ela terminar, em vez de onde terminou a sessão. Precisa de `opens.lobby`. `false`: o jogador volta a onde terminou a sessão                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
+| `opens.joinsSays`  | texto    | `Round is in progress, you can join after it ends` | O que lhes é dito. Vazio não diz nada                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
+
+### Repor uma ronda
+
+*pontuação*
+
+```json
+{
+  "name": "wall",
+  "opens": { "by": "leader" },
+  "ends": { "lastStanding": true, "resets": true },
+  "reset": {
+    "lead": "now",
+    "players": "vote",
+    "teams": ["miners", "raiders"],
+    "passPercent": 51,
+    "voteSeconds": 30,
+    "cooldownSeconds": 60,
+    "leadSays": "{player} reset the round",
+    "voteSays": "{player} calls a vote to reset the round",
+    "tallySays": "Reset the round? {yes} yes, {no} no, {seconds}",
+    "passSays": "The vote passed, so the round is reset",
+    "failSays": "The vote failed, so the round goes on"
+  }
+}
+```
+
+| Definição               | Tipo           | Predefinição                                                                              | O que faz                                                                                                                                                                                                                                                                                                                                                 |
+| ----------------------- | -------------- | ----------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `reset.lead`            | texto          | `none`                                                                                    | O que `/rdplserver round reset` faz pelo líder de um lado enquanto decorre uma ronda. `now` termina a ronda de imediato e repõe o mapa; `vote` convoca antes uma votação; `none` não dá ao líder nenhuma decisão própria, pelo que o líder convoca uma votação como qualquer outro jogador onde `players` o permita. Um operador repõe sempre de imediato |
+| `reset.players`         | texto          | `none`                                                                                    | `vote` deixa um jogador de qualquer lado convocar uma votação com `/rdplserver round reset`. `none` deixa a reposição ao líder                                                                                                                                                                                                                            |
+| `reset.teams`           | lista          | vazio                                                                                     | Os lados cujos jogadores podem convocar uma votação. Vazio é todos os lados                                                                                                                                                                                                                                                                               |
+| `reset.passPercent`     | número inteiro | `51`                                                                                      | A parte dos votantes, de 1 a 100, que tem de votar sim para a ronda ser reposta. `51` é mais de metade, `100` é todos                                                                                                                                                                                                                                     |
+| `reset.voteSeconds`     | número inteiro | `30`                                                                                      | Quanto tempo dura uma votação, cinco segundos no mínimo. Fecha mais cedo assim que o resultado é certo                                                                                                                                                                                                                                                    |
+| `reset.cooldownSeconds` | número inteiro | `60`                                                                                      | Quanto tempo depois de uma votação falhada até outra poder ser convocada. Um líder com `now` não é travado por isto                                                                                                                                                                                                                                       |
+| `reset.leadSays`        | texto          | `{player} reset the round`                                                                | Dito a todos quando a ronda é reposta de imediato, sendo `{player}` quem a repôs. Vazio não diz nada                                                                                                                                                                                                                                                      |
+| `reset.voteSays`        | texto          | `{player} calls a vote to reset the round: /rdpl round vote yes or no, {seconds} seconds` | Dito a todos quando uma votação é convocada, sendo `{player}` quem a convocou. Vazio não diz nada                                                                                                                                                                                                                                                         |
+| `reset.tallySays`       | texto          | `Reset the round? {yes} yes, {no} no, {seconds}`                                          | Mostrado na barra de ação a cada segundo de uma votação, com `{seconds}` a contar decrescentemente. Vazio não mostra nada                                                                                                                                                                                                                                 |
+| `reset.passSays`        | texto          | `The vote passed, so the round is reset`                                                  | Dito a todos quando uma votação passa. Vazio não diz nada                                                                                                                                                                                                                                                                                                 |
+| `reset.failSays`        | texto          | `The vote failed, so the round goes on`                                                   | Dito a todos quando uma votação falha. Vazio não diz nada                                                                                                                                                                                                                                                                                                 |
+
+Uma reposição interrompe a ronda onde ela está. As classificações são mostradas sob `The round was reset`, ninguém recebe a ronda, o intervalo conta decrescentemente e o mapa repõe-se como se a ronda tivesse terminado com `ends.resets`, de volta ao lobby onde `opens.by` é `leader`. Funciona quer a ronda terminasse ou não por si, mas não no lobby, durante a contagem que abre uma ronda, nem quando uma ronda já acabou e a sua reposição está a caminho; uma votação que ainda decorra nessa altura é descartada.
+
+Todos os jogadores online de um lado votam, seja qual for o lado, com `/rdplserver round vote yes` ou `no`, e podem mudar o voto enquanto a votação decorre. Quem convoca a votação já votou sim, e um jogador que não tenha votado quando o tempo acaba conta como não. Num pacote com lados, um jogador sem lado não convoca nem vota; num pacote sem lados, todos os jogadores online o fazem. Usa-se o primeiro ficheiro de pontuação cujo `reset` permite que alguém reponha.
+
+### Resultados
+
+*pontuação*
+
+| Definição            | Tipo           | Predefinição               | O que faz                                                                                    |
+| -------------------- | -------------- | -------------------------- | -------------------------------------------------------------------------------------------- |
+| `results.card`       | booleano       | `false`                    | `true`: mostra as classificações como carta em vez de chat. `false`: são mostradas como chat |
+| `results.title`      | texto          | o nome e `results`         | O título da carta                                                                            |
+| `results.icon`       | texto          | vazio                      | Um item desenhado na carta, p. ex. `minecraft:tnt`                                           |
+| `results.image`      | texto          | vazio                      | Uma imagem desenhada na carta em vez de um item                                              |
+| `results.background` | texto          | um cinzento-ardósia escuro | A cor de fundo da carta                                                                      |
+| `results.seconds`    | número inteiro | `8`                        | Durante quanto tempo a carta fica, pelo menos um segundo                                     |
+
+### Por turnos
+
+*pontuação*
+
+```json
+{
+  "name": "duel",
+  "displayName": "Duel",
+  "turns": {
+    "order": "lowestFirst",
+    "seconds": 45,
+    "gapSeconds": 3,
+    "held": "frozen",
+    "endsAtScore": 10,
+    "cycles": 5,
+    "mobTags": ["duelist"],
+    "mobTypes": ["minecraft:zombie"]
+  }
+}
+```
+
+| Definição           | Tipo           | Predefinição | O que faz                                                                                                                                                                                                                                                                                                  |
+| ------------------- | -------------- | ------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `turns.order`       | texto          | `fixed`      | Quem joga quando, definido no início de cada ciclo. `fixed` mantém a ordem em que os lados foram vistos pela primeira vez, `random` baralha em cada ciclo, `lowestFirst` começa pela pontuação mais baixa neste objetivo e `lastWinner` começa pelo lado que ganhou a última ronda, o resto por ordem fixa |
+| `turns.seconds`     | número inteiro | `60`         | Quanto dura um turno, pelo menos um segundo                                                                                                                                                                                                                                                                |
+| `turns.gapSeconds`  | número inteiro | `3`          | Uma pausa entre turnos, enquanto todos os lados esperam. 0 segue logo em frente                                                                                                                                                                                                                            |
+| `turns.held`        | texto          | `frozen`     | Como um jogador espera pelo seu turno: `frozen` deixa-o parado e impede-o de bater, escavar, construir, usar ou largar, como o lobby faz; `spectator` ou `adventure` põe-o nesse modo de jogo até ao seu turno e depois devolve-lhe o seu                                                                  |
+| `turns.endsAtScore` | número inteiro | `0`          | Os turnos terminam, e a ronda com eles, assim que um lado atinge isto no objetivo. 0 nunca termina por pontuação                                                                                                                                                                                           |
+| `turns.cycles`      | número inteiro | `0`          | Os turnos terminam, e a ronda com eles, depois deste número de ciclos, sendo um ciclo um turno para cada lado em jogo. 0 corre até outra coisa terminar a ronda                                                                                                                                            |
+| `turns.mobTags`     | lista          | vazio        | Tags do quadro de pontuação que trazem para os turnos um mob sem equipa, um grupo por tag                                                                                                                                                                                                                  |
+| `turns.mobTypes`    | lista          | vazio        | Ids de entidade que trazem para os turnos um mob sem equipa, um grupo por id                                                                                                                                                                                                                               |
+| `skipDead`          | true/false     | `false`      | `true`: um jogador morto é saltado quando a vez volta a ele                                                                                                                                                                                                                                                |
+
+`turns` faz os lados jogarem por turnos enquanto uma ronda decorre. Cada equipa é um lado; sem equipas, cada jogador é um lado próprio, e um mob numa equipa vai com ela. Enquanto um lado tem o seu turno, todos os outros lados esperam: os seus jogadores como `held` determina, os seus mobs congelados no lugar como o lobby os mantém. Um lado sem ninguém em jogo, ou com todos os jogadores eliminados, é saltado.
+
+Cada turno é anunciado no chat, e o seu relógio conta decrescentemente na barra de ação. O lado a quem pertence o turno recebe um aviso no chat, com um sinal sonoro, aos 10 segundos finais e outra vez aos 3. `/rdplserver game pass`, ou um clique direito com um item que tenha `passesTurn`, termina um turno mais cedo: um jogador só passa o turno do seu próprio lado, e um bloco de comandos ou a consola passa o de quem estiver a jogar.
+
+Terminar por `endsAtScore` ou `cycles` termina a ronda como qualquer outro fim: as classificações são mostradas, `awardsTo` e `tiebreak` aplicam-se, e `ends.resets` repõe o mapa. Apenas o primeiro ficheiro de pontuação com `turns` tem turnos. O texto são as chaves `turn`, `turnclock`, `turnwarn`, `turnout`, `turnpass`, `turngap`, `notturn` e `noturns`, que o `says` de um ficheiro de dados (dice) pode alterar.
+
+## Invasões
+
+*modos de jogo*
+
+`<namespace>/raids/*.json`
+
+O nome do ficheiro é à tua escolha, só a pasta é lida, e vários ficheiros acumulam-se. Cada ficheiro é uma invasão.
+
+Uma invasão é do tipo que o jogo tem desde a 1.14, travado numa das aldeias do próprio jogo. Começa quando um jogador com o efeito `omen` está dentro de uma aldeia: o efeito é retirado, e surge uma barra de chefe para todos os jogadores a até `reach` do centro da aldeia. Passados `waveDelay` ticks, a primeira vaga chega num anel à volta da aldeia e caminha em direção ao centro, atacando jogadores, aldeões e golens de ferro pelo caminho. Os invasores nunca se magoam nem se escolhem como alvo uns aos outros, pelo que uma flecha ou um golpe perdido entre dois deles não faz nada. A barra mostra a vida que resta à vaga, e conta os invasores quando restam dois ou menos. Quando uma vaga acaba, a seguinte espera `waveDelay` ticks. Quando a última vaga acaba e nada volta durante dois segundos, a invasão é ganha; quando todos os aldeões morrem ou a própria aldeia desaparece depois de uma vaga ter chegado, é perdida. De qualquer das formas, a barra di-lo durante trinta segundos, e a função correspondente é executada como cada jogador ao alcance.
+
+Uma invasão em curso é guardada com o mundo, e os seus invasores retomam a marcha depois de um recarregamento. Termina sem desfecho em modo pacífico, passados `timeout` ticks, ou quando nenhum sítio à volta da aldeia comporta uma vaga. Uma aldeia é onde o jogo guarda os seus pontos de aldeia, as camas, postos de trabalho e sinos que os aldeões reivindicam: o seu centro é o meio desses pontos, estende-se pelo menos 32 blocos à sua volta, e os seus aldeões são os que estão dentro desse alcance e a quatro blocos da altura do centro. O `minecraft:bad_omen` do próprio jogo inicia primeiro a invasão do próprio jogo, pelo que uma invasão indica um efeito do próprio pacote. Um [ambiente](06-the-world-1.md#ambientes) também pode iniciar invasões por um relógio e alterar as suas vagas e pontos.
+
+Enquanto uma vaga está sobre a aldeia, os seus aldeões correm para casa e ficam lá, como fazem quando o sino do jogo toca. Os invasores deitam abaixo as portas de madeira que lhes ficam no caminho para os apanhar, doze segundos por porta, em dificuldade normal e difícil enquanto `mobGriefing` for `true`; as portas de ferro aguentam. Um bloco do tipo `bell` é um sino de aldeia onde quer que esteja, e toca como descreve [Sinos](03-blocks-and-items-1.md#sinos); o `bell` da invasão indica qualquer outro bloco que toque como um. Todos os sinos da aldeia tocam quando uma vaga chega, e um bloco indicado toca também quando um jogador o usa: os aldeões a até 48 blocos escondem-se durante quinze segundos e os invasores a até 48 blocos brilham durante três. O `minecraft:bell` já existe nas aldeias do jogo e pode ser indicado, e continua também a tocar à maneira do jogo; o bloco de sino de um pacote é colocado na aldeia através de uma estrutura NBT, como parcela ou como peça central da praça.
+
+```json
+{
+  "omen": "mypack:bad_omen",
+  "bossBar": { "name": "Raid", "color": "red", "style": "notched_10" },
+  "waveDelay": 300,
+  "spawnDistance": 32,
+  "reach": 96,
+  "timeout": 48000,
+  "sound": "mypack:raid_horn",
+  "wins": "mypack:raid_won",
+  "loses": "mypack:raid_lost",
+  "points": 10,
+  "loot": "mypack:raid_reward",
+  "anywhere": true,
+  "bell": "minecraft:bell",
+  "waves": [
+    [ { "entity": "minecraft:vindicator", "count": 2 }, { "entity": "mypack:raider", "count": { "min": 1, "max": 3 } } ],
+    [ { "entity": "minecraft:evoker" }, { "entity": "minecraft:vindicator", "count": 4 } ]
+  ]
+}
+```
+
+### A invasão
+
+*invasões*
+
+| Definição       | Tipo                   | Predefinição        | O que faz                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
+| --------------- | ---------------------- | ------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `omen`          | nome de efeito         | nenhum, obrigatório | O efeito que inicia a invasão quando quem o tem está dentro de uma aldeia. Serve qualquer efeito registado, incluindo uma poção do próprio pacote                                                                                                                                                                                                                                                                                                           |
+| `name`          | texto                  | `Raid`              | O título da barra de chefe                                                                                                                                                                                                                                                                                                                                                                                                                                  |
+| `color`         | texto                  | `red`               | A cor da barra: `pink`, `blue`, `red`, `green`, `yellow`, `purple` ou `white`                                                                                                                                                                                                                                                                                                                                                                               |
+| `bossBar`       | objeto                 | nenhum              | A barra de chefe: `name`, `color`, `style` e `background`, como no `bossBar` de uma criatura. Um `name` ou `color` omitido recorre ao `name` e `color` acima, e um `style` omitido é `notched_10`                                                                                                                                                                                                                                                           |
+| `waves`         | lista de vagas         | nenhum, obrigatório | Cada vaga é uma lista de grupos, e as vagas vêm por ordem                                                                                                                                                                                                                                                                                                                                                                                                   |
+| `anywhere`      | booleano               | `false`             | `true`: o presságio também inicia esta invasão num jogador que não está perto de nenhuma aldeia, com o jogador ao centro. Essa invasão, e a iniciada com `/rdplserver raid`, não precisa de aldeia: não pode ser perdida, só termina em vitória ou após `timeout`, e toca todos os sinos a menos de 32 blocos do centro. Os pontos e o saque são pagos como em qualquer outra invasão. `false`: o presságio só inicia invasões onde há uma aldeia por perto |
+| `waveDelay`     | número inteiro         | `300`               | Ticks antes da primeira vaga, e entre o fim de uma vaga e a seguinte                                                                                                                                                                                                                                                                                                                                                                                        |
+| `spawnDistance` | número inteiro         | `32`                | A que distância do centro da aldeia chega uma vaga. As primeiras tentativas são ao dobro disto, depois a esta distância, depois dentro da aldeia                                                                                                                                                                                                                                                                                                            |
+| `reach`         | número inteiro         | `96`                | Os jogadores a até este número de blocos do centro veem a barra, e a função final é executada como eles. Um invasor que se afaste dezasseis blocos para lá disto abandona a invasão                                                                                                                                                                                                                                                                         |
+| `timeout`       | número inteiro         | `48000`             | Ticks passados os quais uma invasão inacabada termina sem desfecho. `0` nunca o termina                                                                                                                                                                                                                                                                                                                                                                     |
+| `sound`         | nome de som            | nenhum              | Tocado a cada jogador ao alcance, do lado de onde vem a vaga, quando cada vaga chega                                                                                                                                                                                                                                                                                                                                                                        |
+| `wins`          | função                 | nenhum              | Executada como cada jogador ao alcance quando a invasão é ganha                                                                                                                                                                                                                                                                                                                                                                                             |
+| `loses`         | função                 | nenhum              | Executada como cada jogador ao alcance quando a invasão é perdida                                                                                                                                                                                                                                                                                                                                                                                           |
+| `points`        | número inteiro         | `0`                 | Pontos creditados a cada jogador ao alcance quando a invasão é ganha, em cada objetivo que tenha `points.raid` `true`. Uma derrota não paga nada                                                                                                                                                                                                                                                                                                            |
+| `loot`          | tabela de saque        | nenhum              | Uma tabela de saque sorteada uma vez para cada jogador ao alcance quando a invasão é ganha. Os itens vão para o inventário dele, ou caem-lhe aos pés se estiver cheio                                                                                                                                                                                                                                                                                       |
+| `bell`          | nome de bloco ou lista | nenhum              | Outros blocos que tocam como um sino, quando um jogador os usa e sempre que uma vaga chega. Um bloco do tipo `bell` toca sem ser indicado                                                                                                                                                                                                                                                                                                                   |
+| `onWave`        | function               | none                | Executa-se como cada jogador ao alcance sempre que chega uma onda                                                                                                                                                                                                                                                                                                                                                                                           |
+| `waveLoot`      | loot table             | none                | Uma tabela de saque sorteada uma vez para cada jogador ao alcance sempre que chega uma onda. Os itens vão para o inventário, ou caem aos pés quando estiver cheio                                                                                                                                                                                                                                                                                           |
+
+### Um grupo
+
+*invasões*
+
+| Definição | Tipo                                 | Predefinição        | O que faz                                                                                    |
+| --------- | ------------------------------------ | ------------------- | -------------------------------------------------------------------------------------------- |
+| `entity`  | nome de entidade                     | nenhum, obrigatório | O que vem. Uma variante de entidade mantém todo o seu próprio comportamento e ganha a marcha |
+| `count`   | número inteiro ou `{ "min", "max" }` | `1`                 | Quantos vêm                                                                                  |
+
+---
+
+### Invasões a bases e jogadores
+
+*invasões*
+
+Uma invasão pode atingir o que um jogador construiu, ou o próprio jogador, e não apenas uma aldeia. A lista `target` indica os tipos por ordem de prioridade: o primeiro tipo que encontra um alvo inicia a invasão, e `anywhere` continua a ser tentada por último. Um ficheiro de invasão que não lista `base` ou `player` ignora o objeto `base` e comporta-se como antes.
+
+Uma base é encontrada pelo que o jogador fez, e não apenas pelas claims. O jogo guarda, por mundo, um registo de camas e pontos de spawn definidos, baús e outros contentores com nove slots ou mais abertos, blocos colocados por jogadores e tempo passado, por coluna de chunks. Colunas de chunks vizinhas que pontuam em conjunto formam um cluster, e o cluster com a cama ou o maior tempo do dono é a base dele. A pontuação é a soma dos pesos abaixo, somados em todo o cluster, pelo que uma cama da primeira noite sozinha (20) fica abaixo do `minScore` predefinido de 40. Os blocos colocados só contam num chunk onde o jogador dormiu, abriu um baú ou esteve um minuto. Onde uma claim cobre a base, seja de claims RDPL ou FTB, a base conta como reclamada: uma claim RDPL indica também o dono e acrescenta pontos `claim` por cada chunk reclamado, até 100 chunks, enquanto uma claim FTB apenas marca a base como reclamada e quem a construiu continua a ser o dono. Uma base com claims RDPL é encontrada mesmo quando não foi registado mais nada. Só a base de um dono, ou de um membro da equipa ou da claim dele, pode ser alvo de invasão, a menos que `share` seja `true`.
+
+Uma invasão a base usa o centro e o raio da base em vez da aldeia: os invasores chegam em anéis no raio da base mais duas vezes `spawnDistance` e mais `spawnDistance`, os sinos dentro do anel do raio, e `reach` continua a decidir quem vê a barra. Uma invasão `player` centra-se no jogador no início e, com `follow`, move-se atrás dele. Uma segunda invasão nunca começa sobre um dono cuja invasão já está em curso, nem dentro do raio da base mais 32 blocos de outra invasão.
+
+A invasão é ganha como qualquer outra, quando a última vaga desaparece. É perdida quando nenhum defensor está dentro de `reach` durante `loseGrace` ticks depois de a primeira vaga ter chegado. Defensores são o dono online e os membros online da equipa ou da claim do dono, na dimensão da base, e o jogador alvo de uma invasão `player`. Os aldeões não contam. Uma invasão perdida executa `loses` e mostra o cartão de invasão perdida a cada defensor online nessa dimensão, mesmo quando nenhum está dentro de `reach`. Só uma invasão ganha paga `points` e `loot` e executa `wins`, e paga os defensores dentro de `reach`, ou cada jogador dentro de `reach` com `rewardAll`. Quando o dono sai, `onLogoff` decide: a invasão fica, com os invasores parados, e para sem desfecho após `logoffGrace` ticks, ou continua, ou para de imediato. Um defensor que regresse dentro da tolerância retoma-a. Sair da dimensão conta como estar ausente.
+
+Os invasores atacam primeiro os defensores e, com `hostileToAll`, qualquer outro jogador que vejam. Derrubam as portas de madeira não reclamadas como numa invasão a aldeia, doze segundos cada, enquanto `mobGriefing` for `true`; as portas de ferro resistem. Uma porta em terreno reclamado fica protegida, a menos que `breakClaimed` seja `allow` e a claim pertença ao dono da invasão; as portas FTB ficam protegidas em qualquer caso. Os outros blocos, alçapões incluídos, só partem se estiverem listados em `breakable`, e um alçapão aberto é atravessado.
+
+```json
+{
+  "omen": "mypack:bad_omen",
+  "target": ["base", "player", "village"],
+  "waves": [ [ { "entity": "minecraft:vindicator", "count": 3 } ] ],
+  "base": {
+    "claims": "any",
+    "minScore": 60,
+    "fullScore": 200,
+    "radius": 48,
+    "weights": { "bed": 20, "chest": 3, "placed": 0.05, "minutes": 0.5 },
+    "chance": 0.5,
+    "rollEvery": 6000,
+    "cooldown": 72000,
+    "loss": "defenders",
+    "loseGrace": 600,
+    "onLogoff": "pause",
+    "logoffGrace": 1200,
+    "breakClaimed": "protect",
+    "breakable": ["minecraft:trapdoor"]
+  }
+}
+```
+
+As formas de comando são `/rdplserver raid <raid>` e `/rdplserver raid <raid> <player>`, que seguem a lista `target` para esse jogador, `/rdplserver raid <raid> base [player]` e `/rdplserver raid <raid> player <player>`, que forçam o tipo, e `/rdplserver raid <raid> <x> <y> <z>`, uma invasão em torno desse ponto. As mensagens são `rdpl.command.raidstarted` (começa no centro), `raidnotarget` (a lista `target` não encontrou nada para o jogador), `raidnobase` (nenhuma base ou jogador invadível para o tipo forçado), `raidownerbusy` (já está uma invasão em curso na base desse dono) e `raidbusy` (outra invasão está em curso perto do ponto).
+
+### Chaves do alvo da invasão
+
+*invasões*
+
+| Definição | Tipo           | Predefinição           | O que faz                                                                                                                                           |
+| --------- | -------------- | ---------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `target`  | lista de texto | `["village"]`          | Os tipos a tentar por ordem: `village`, `base` ou `player`. Um nome que não seja nenhum destes é descartado, e uma lista vazia equivale a `village` |
+| `base`    | objeto         | todas as predefinições | As regras das invasões `base` e `player`, abaixo. Lido apenas quando `target` nomeia uma delas                                                      |
+
+### Chaves da base
+
+*invasões*
+
+| Definição         | Tipo                     | Predefinição | O que faz                                                                                                                                                                    |
+| ----------------- | ------------------------ | ------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `claims`          | texto                    | `any`        | Quais as bases que podem ser alvo: `any`, `unclaimed` ou `claimed`                                                                                                           |
+| `minScore`        | número, 0 ou mais        | `40`         | Uma base com pontuação inferior não pode ser alvo, e um alvo `base` não produz nada                                                                                          |
+| `fullScore`       | número, 0 ou mais        | `0`          | A pontuação a partir da qual se usa a lista inteira de vagas. Uma pontuação inferior reduz o número de invasores na mesma proporção, até pelo menos um. `0` desliga a escala |
+| `radius`          | int, 16 a 128            | `48`         | O alcance da base em blocos. Um cluster grande pode torná-lo maior                                                                                                           |
+| `weights`         | objeto                   | abaixo       | Os pontos que cada sinal dá à pontuação                                                                                                                                      |
+| `weights.bed`     | número, 0 ou mais        | `20`         | Uma cama no cluster                                                                                                                                                          |
+| `weights.spawn`   | número, 0 ou mais        | `10`         | Um ponto de spawn no cluster. Uma cama definida como spawn dá as duas                                                                                                        |
+| `weights.chest`   | número, 0 ou mais        | `3`          | Cada contentor aberto com nove slots ou mais, até 8 por coluna de chunks                                                                                                     |
+| `weights.placed`  | número, 0 ou mais        | `0.05`       | Cada bloco colocado por um jogador, até 4000 por coluna de chunks                                                                                                            |
+| `weights.minutes` | número, 0 ou mais        | `0.5`        | Cada minuto que um jogador passou ali, até 60 por coluna de chunks. Os jogadores em modo criativo ou espetador não contam, veja `creative`                                   |
+| `weights.claim`   | número, 0 ou mais        | `10`         | Cada chunk que o dono reclamou com claims RDPL, até 100. Um peso `0` desliga este sinal                                                                                      |
+| `decayDays`       | número, 0 ou mais        | `0`          | Dias em que o que uma coluna de chunks registou se desfaz até zero. `0` nunca se desfaz                                                                                      |
+| `cellFloor`       | número                   | `1`          | Uma coluna de chunks com esta pontuação ou inferior nunca entra num cluster                                                                                                  |
+| `cellCap`         | int, 100 ou mais         | `20000`      | Quantas colunas de chunks o registo guarda. No limite, as mais antigas e de menor pontuação são descartadas                                                                  |
+| `creative`        | booleano                 | `false`      | `true`: o tempo passado por jogadores em modo criativo conta. `false`: não conta                                                                                             |
+| `chance`          | número, 0 a 1            | `1`          | A probabilidade de que um relógio de invasão do [ambiente](06-the-world-1.md#ambientes) inicie a invasão quando ela é devida. Um presságio ou um comando inicia-a sempre     |
+| `rollEvery`       | int, 20 ou mais          | `6000`       | Ticks até que um jogador cuja rolagem falhou seja rolado de novo                                                                                                             |
+| `cooldown`        | int, 0 ou mais           | `0`          | Ticks depois de uma invasão terminar num dono antes de outra poder começar nele. `0` é nenhum                                                                                |
+| `onlineOnly`      | booleano                 | `true`       | `true`: uma invasão só começa enquanto o dono ou um membro estiver online. `false`: pode começar enquanto estão offline                                                      |
+| `share`           | booleano                 | `false`      | `true`: a base encontrada perto dele é invadida, seja quem for o dono. `false`: um jogador só pode invadir uma base que possui ou de que é membro                            |
+| `loss`            | texto                    | `defenders`  | `defenders` perde a invasão quando nenhum defensor está ao alcance durante `loseGrace`. `none` nunca a perde, pelo que só termina com vitória ou com `timeout`               |
+| `loseGrace`       | int, 20 ou mais          | `600`        | Ticks sem defensor ao alcance, depois da primeira vaga, antes de a invasão ser perdida                                                                                       |
+| `rewardAll`       | booleano                 | `false`      | `true`: `points` e `loot` vão para todo o jogador ao alcance, e não só para os defensores. `false`: só os defensores os recebem                                              |
+| `onLogoff`        | texto                    | `pause`      | Quando nenhum defensor está online: `pause` mantém a invasão por `logoffGrace`, `continue` deixa-a correr, `end` para-a de imediato. Uma paragem paga e não executa nada     |
+| `logoffGrace`     | int, 20 ou mais          | `1200`       | Ticks que uma invasão em pausa espera por um defensor antes de parar                                                                                                         |
+| `follow`          | booleano                 | `true`       | `true`: para uma invasão `player`, o centro da invasão move-se atrás do jogador. `false`: o centro fica onde foi definido                                                    |
+| `hostileToAll`    | booleano                 | `true`       | `true`: os invasores atacam também os jogadores que não são defensores, quando os veem. `false`: atacam só os defensores                                                     |
+| `insideSpawn`     | booleano                 | `false`      | `true`: acrescenta uma última tentativa de gerar uma vaga no centro quando os dois anéis não encontram lugar. `false`: não se faz essa última tentativa                      |
+| `breakClaimed`    | texto                    | `protect`    | `protect` deixa as portas em terreno reclamado de pé. `allow` deixa os invasores partê-las onde a claim é do dono da invasão, sempre sujeito a `mobGriefing`                 |
+| `breakable`       | lista de nomes de blocos | nenhum       | Blocos que os invasores partem além das portas de madeira. Um alçapão aberto não é partido. Um nome que nada regista é descartado                                            |
+
+---
+
+## Cartas
+
+*modos de jogo*
+
+`<namespace>/cards/*.json`
+
+O nome do ficheiro é à tua escolha, só a pasta é lida, e vários ficheiros acumulam-se. Cada ficheiro é uma regra, e o seu id é `<namespace>:<file name>`. Uma regra espera por um acionador, verifica o seu `when` e mostra uma carta ao seu público; também pode executar uma função. Nada precisa de estar no cliente: um jogador sem o mod recebe uma carta de canto como linhas de chat e uma carta central como título.
+
+Cada mensagem que este mod diz por si é uma regra integrada, listada abaixo. Um pacote altera uma escrevendo um ficheiro com esse id, `rdpl/cards/<name>.json`, que não precisa de acionador: o que deixar de fora fica como está hoje, e `{text}` representa a mensagem que o mod teria dito. Um pacote que não escreva nenhuma vê cada mensagem como antes.
+
+```json
+{
+  "trigger": "biome_enter",
+  "biomes": ["minecraft:desert", "#minecraft:is_badlands"],
+  "title": "The Dry Lands",
+  "lines": ["Day {day}, {player}.", "Water is scarce from here on."],
+  "style": "center",
+  "image": "mypack:textures/gui/desert_card.png",
+  "color": "3A2A10",
+  "ticks": 120,
+  "when": { "timeFrom": 0, "timeTo": 12000, "biomes": ["minecraft:desert"], "dayAtLeast": 3, "advancement": "minecraft:story/mine_stone", "gameMode": "survival", "team": "red", "objective": "kills", "scoreAtLeast": 5 },
+  "repeat": "once_per_player"
+}
+```
+
+```json
+{
+  "lines": ["{text}", "Speak to the gatekeeper for more."],
+  "icon": "minecraft:ender_eye",
+  "cooldown": 30,
+  "audience": "player",
+  "runs": "mypack:card_shown"
+}
+```
+
+O segundo ficheiro, guardado como `rdpl/cards/gate_blocked.json`, transforma a linha vermelha da barra de ação que uma passagem fechada mostra numa carta com um ícone e uma segunda linha, e mostra-a no máximo uma vez a cada trinta segundos.
+
+```json
+{
+  "trigger": "first_join",
+  "title": "Ruby World",
+  "lines": ["Welcome, {player}."],
+  "style": "center",
+  "background": false,
+  "font": "mypack:runes"
+}
+```
+
+O terceiro saúda um jogador na primeira entrada com uma carta central sem painel por trás, só com o seu texto e a sombra do texto, desenhados na fonte própria do pacote.
+
+### Acionadores
+
+*cartas*
+
+`<namespace>/cards/*.json`
+
+```json
+{
+  "trigger": "login",
+  "title": "Welcome back, {player}",
+  "sound": "minecraft:entity.player.levelup",
+  "runs": "mypack:login_news"
+}
+```
+
+```json
+{
+  "trigger": "command",
+  "title": "{player} found {item}",
+  "lines": ["Worth {value} coins."]
+}
+```
+
+`login` dispara a cada entrada, `first_join` só na primeira. O comando `/rdplserver card mypack:found Steve item=Ruby value=50` mostra a segunda carta com `{item}` e `{value}` preenchidos a partir dos pares `key=value`.
+
+| Acionador            | Requer                 | Dispara quando                                                                                                                                                                                                                                                        |
+| -------------------- | ---------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `command`            | nada                   | `/rdplserver card <rule> [players]` é executado. O comando ignora `when`, `repeat` e `cooldown`, e continua a executar `runs`. Qualquer regra pode ser mostrada assim, seja qual for o seu acionador                                                                  |
+| `first_join`         | nada                   | Um jogador entra no mundo pela primeira vez                                                                                                                                                                                                                           |
+| `login`              | nada                   | Um jogador entra no mundo, sempre e não só na primeira vez. `runs` executa-se como para qualquer outro acionador                                                                                                                                                      |
+| `dimension_enter`    | `dimension`            | Um jogador chega a essa dimensão                                                                                                                                                                                                                                      |
+| `biome_enter`        | `biomes`               | Um jogador entra num desses biomas vindo de outro sítio                                                                                                                                                                                                               |
+| `structure_enter`    | `structures`           | Um jogador entra numa dessas estruturas vindo de fora                                                                                                                                                                                                                 |
+| `advancement`        | `advancement`          | Um jogador obtém esse progresso                                                                                                                                                                                                                                       |
+| `time_of_day`        | `time`                 | O relógio do dia passa esse tick, `0` a `23999` na mesma escala de `time.windows`, ajustada ao `dayLength` da dimensão, enquanto há jogadores na dimensão. Uma dimensão com `fixedTime` nunca o dispara. Um relógio alterado por um comando ou por uma cama não conta |
+| `day`                | nada, ou `day`         | Começa um novo dia na dimensão; com `day`, só esse dia                                                                                                                                                                                                                |
+| `craft`              | `item`                 | Um jogador fabrica esse item                                                                                                                                                                                                                                          |
+| `pickup`             | `item`                 | Um jogador apanha esse item                                                                                                                                                                                                                                           |
+| `kill`               | `entity`               | Um jogador mata essa entidade, ou a `count`-ésima dela                                                                                                                                                                                                                |
+| `raid_won`           | nada, ou `raid`        | Uma invasão é vencida, uma vez por cada jogador ao alcance. Com `raid`, só essa invasão o dispara                                                                                                                                                                     |
+| `raid_lost`          | nada, ou `raid`        | Uma invasão é perdida, uma vez por cada jogador ao alcance. Com `raid`, só essa invasão o dispara                                                                                                                                                                     |
+| `respawn`            | nada                   | Um jogador renasce depois de morrer                                                                                                                                                                                                                                   |
+| `death`              | nada                   | Um jogador morre                                                                                                                                                                                                                                                      |
+| `y_level`            | `below` ou `above`     | Um jogador desce abaixo dessa altura ou sobe acima dela                                                                                                                                                                                                               |
+| `play_time`          | `minutes`              | O tempo de um jogador no mundo atinge esse número de minutos, contado a partir do fecho da introdução do mundo, ou da entrada quando não lhe é mostrada nenhuma introdução                                                                                            |
+| `roll`               | nada, ou `roll`        | Um jogador lança com `/rdplserver game` ou com um item com `rolls`. Com `roll`, só esse lançamento a dispara, e `atLeast` e `atMost` limitam o total                                                                                                                  |
+| `order_done`         | nada, ou `order`       | Uma ordem de trabalho é cumprida, uma vez para cada jogador que recompensa. Com `order`, só uma ordem com essa palavra de `sign` a dispara                                                                                                                            |
+| `downed`             | nada                   | Um membro de um lado com `down` fica caído em vez de morrer                                                                                                                                                                                                           |
+| `revived`            | nada                   | Um colega reanima um jogador caído. O cartão vai para o jogador reanimado                                                                                                                                                                                             |
+| `portway_activate`   | nada                   | Um jogador ativa uma rota clicando nela com o botão direito. `portway` ou `network` limita-o a uma                                                                                                                                                                    |
+| `portway_travel`     | nada                   | Uma viagem passou todas as verificações e está prestes a acontecer, antes de o jogador se mover                                                                                                                                                                       |
+| `portway_arrive`     | nada                   | Um jogador chegou por uma rota                                                                                                                                                                                                                                        |
+| `portway_refused`    | nada                   | Uma rota ou um item de viagem manda um jogador de volta. `reason` diz o motivo                                                                                                                                                                                        |
+| `portway_paid`       | nada                   | Uma viagem cobrou um custo que não era zero                                                                                                                                                                                                                           |
+| `portway_forget`     | nada                   | Uma paragem sai da lista de um jogador, porque ele a esqueceu, um comando a removeu ou a rota desapareceu                                                                                                                                                             |
+| `portway_bind`       | nada                   | Um jogador liga um item de viagem a uma rota                                                                                                                                                                                                                          |
+| `score`              | `objective`            | A pontuação de um jogador nesse objetivo atinge `score`                                                                                                                                                                                                               |
+| `exposure_level`     | nada, ou `exposure`    | O nível de um jogador num perigo muda, para cima ou para baixo. Com `exposure`, só esse perigo; com `level`, só uma mudança que chegue a esse nível. A primeira verificação depois da entrada nunca a dispara                                                         |
+| `round_start`        | nada                   | Uma ronda começa, depois da contagem: uma vez para cada jogador, ou uma vez para a `audience`. Vale tanto depois de uma reposição como de `/rdplserver round start`                                                                                                   |
+| `worn`               | `when.worn`            | Não um momento mas um medidor: enquanto um jogador veste o item de `when.worn`, a carta volta a ser mostrada a esse jogador a cada `every` ticks. Ver abaixo. Uma regra sem `when.worn` é ignorada e o log diz isso                                                   |
+| `environment_change` | nada, ou `environment` | Um ambiente é ativado numa dimensão, por um comando ou uma estação, ou `default` volta: uma vez por cada jogador lá, ou uma vez para a `audience`. Com `environment`, só esse ambiente. Carregar um mundo guardado nunca a dispara                                    |
+
+Os níveis de perigo são lidos a cada análise, por isso uma carta dispara dentro do `scanInterval` do perigo depois da mudança.
+
+O bioma, a estrutura, a altura, o tempo de jogo e a pontuação são verificados uma vez por segundo para cada jogador, e disparam na passagem de fora para dentro, nunca na primeira verificação depois de uma entrada. Uma regra `time_of_day` ou `day` cujo público não seja `player` dispara uma vez para a dimensão em vez de uma vez para cada jogador nela.
+
+Uma carta que dispara enquanto um jogador ainda tem a introdução do mundo aberta espera e é mostrada quando a introdução fecha, seja qual for o seu acionador, incluindo o de `command`. É descartada se o jogador sair antes disso.
+
+Uma regra `worn` é um medidor ao vivo, para uma barra de durabilidade ou uma linha de estado. A cada `every` ticks olha para cada jogador e, para quem veste o item de `when.worn`, mostra a carta só a esse jogador, seja qual for o `audience`. Não se mostra enquanto o jogador tem aberta a introdução do mundo. O resto de `when` e `dimension` continua a ter de se cumprir. `repeat` e `cooldown` não têm sentido para um medidor e o log avisa quando estão definidos; `sets` e `runs` correm a cada atualização. Vestido quer dizer num espaço de armadura, ou num espaço do Curios quando o Curios está instalado. O texto da carta pode usar `{worn}`, o nome do item, `{percent}`, a durabilidade que resta de 0 a 100, `{left}`, os usos que restam, `{max}`, a durabilidade total, e `{bar}`, um medidor de dez caracteres `|` para o que resta e `.` para o que foi usado. Um item sem durabilidade mostra 100 por cento, 0 para `{left}` e `{max}`, e uma barra cheia. Com `style` `bar` a linha substitui-se a si própria na barra de ação.
+
+```json
+{
+  "trigger": "worn",
+  "when": { "worn": "minecraft:iron_helmet" },
+  "every": 40,
+  "style": "bar",
+  "lines": ["{worn} {bar} {percent}%"]
+}
+```
+
+### Definições dos acionadores
+
+*cartas*
+
+```json
+{
+  "trigger": "kill",
+  "dimension": "minecraft:the_nether",
+  "biomes": ["minecraft:desert"],
+  "structures": ["minecraft:village_plains"],
+  "radius": 32,
+  "advancement": "minecraft:story/mine_stone",
+  "item": "minecraft:diamond_sword",
+  "entity": "minecraft:zombie",
+  "count": 3,
+  "rank": "brute",
+  "raid": "mypack:siege",
+  "below": 0,
+  "above": 64,
+  "time": 13000,
+  "day": 5,
+  "minutes": 30,
+  "roll": "2d6",
+  "order": "Mine",
+  "exposure": "heat",
+  "level": 2,
+  "atLeast": 10,
+  "atMost": 12,
+  "objective": "kills",
+  "score": 5,
+  "requires": ["mypack"]
+}
+```
+
+| Definição            | Tipo                                          | Predefinição        | O que faz                                                                                                                                                                                                                                                                                                             |
+| -------------------- | --------------------------------------------- | ------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `trigger`            | texto                                         | nenhum, obrigatório | Um dos acionadores acima. Uma regra integrada não leva nenhum                                                                                                                                                                                                                                                         |
+| `dimension`          | texto                                         | nenhum              | Um id de dimensão como `minecraft:the_nether`; um id sem namespace é lido como `minecraft:`. Para `dimension_enter` é a dimensão em que se entra; para todos os outros acionadores limita a regra aos jogadores nessa dimensão                                                                                        |
+| `biomes`             | lista                                         | nenhum              | Ids de bioma como `minecraft:desert`, ou `#tag` para uma tag de bioma como `#minecraft:is_ocean`                                                                                                                                                                                                                      |
+| `structures`         | lista                                         | nenhum              | Ids de estrutura como `minecraft:village_plains`, ou `#tag` para uma tag de estrutura como `#minecraft:village`, que contam enquanto o jogador está dentro de uma peça de uma delas; ou o nome de uma estrutura que um pacote coloca através de `structures`, que conta dentro de `radius` do sítio onde foi colocada |
+| `radius`             | número inteiro                                | `32`                | A que distância conta como estar dentro de uma estrutura do próprio pacote                                                                                                                                                                                                                                            |
+| `advancement`        | texto                                         | nenhum              | O id do progresso                                                                                                                                                                                                                                                                                                     |
+| `item`               | texto                                         | nenhum              | O item, escrito como noutros sítios de um pacote, como `minecraft:diamond_sword`                                                                                                                                                                                                                                      |
+| `entity`             | texto                                         | nenhum              | O id da entidade, como `minecraft:zombie`                                                                                                                                                                                                                                                                             |
+| `count`              | número inteiro                                | `1`                 | Para `kill`: quantas mortes são precisas. A contagem recomeça depois de a regra disparar                                                                                                                                                                                                                              |
+| `killedBy`           | texto ou lista                                | nenhum              | Para `death`: o agressor tem de ser um destes, escrito como `entities`. Uma regra que o nomeie mas não dê nada utilizável é ignorada, e o registo diz isso                                                                                                                                                            |
+| `rank`               | texto                                         | nenhum              | Para `kill`: só conta um mob que tenha sorteado este nível de mob. Um nome simples recebe o namespace da carta                                                                                                                                                                                                        |
+| `raid`               | texto                                         | nenhum              | Para `raid_won` e `raid_lost`: a chave de registo da invasão. Vazio significa qualquer invasão                                                                                                                                                                                                                        |
+| `below`, `above`     | número inteiro                                | nenhum              | Para `y_level`: a altura abaixo ou acima da qual se vai                                                                                                                                                                                                                                                               |
+| `change`             | texto                                         | `enter`             | Para `environment_change`: `enter` dispara quando um ambiente se liga, `leave` quando se desliga, `both` em qualquer dos casos                                                                                                                                                                                        |
+| `time`               | número inteiro                                | `0`                 | Para `time_of_day`: o tick do dia                                                                                                                                                                                                                                                                                     |
+| `day`                | número inteiro                                | nenhum              | Para `day`: o único dia em que disparar. Sem ele, todos os dias                                                                                                                                                                                                                                                       |
+| `minutes`            | número inteiro                                | nenhum              | Para `play_time`                                                                                                                                                                                                                                                                                                      |
+| `roll`               | texto                                         | nenhum              | Para `roll`: `coin`, uma notação como `2d6` (`d6` e `1d6` são iguais) ou o nome de um dado ou baralho de um pacote. Sem ele, todo o lançamento dispara a regra                                                                                                                                                        |
+| `order`              | texto                                         | nenhum              | Para `order_done`: a palavra de `sign` da ordem. Sem ela, toda a ordem cumprida dispara a regra                                                                                                                                                                                                                       |
+| `drew`               | texto                                         | nenhum              | Para `roll`: o texto da carta que uma compra do baralho tem de ter tirado, exatamente como o baralho a lista. Sem ele, qualquer carta, e qualquer lançamento que não seja uma compra do baralho, dispara a regra. Com ele, só a compra dessa carta o faz                                                              |
+| `exposure`           | texto                                         | nenhum              | Para `exposure_level`: o nome do ficheiro do perigo em `exposures`. Sem ele, todo o perigo dispara a regra                                                                                                                                                                                                            |
+| `reward`             | texto                                         | nenhum              | Para `hearts_change`: o `id` da recompensa ou perda de corações. Sem ele, cada concessão dispara a regra                                                                                                                                                                                                              |
+| `level`              | número inteiro                                | nenhum              | Para `exposure_level`: dispara só quando o nível do jogador passa a ser este; `0` significa que já não está exposto. Sem ele, toda a mudança dispara                                                                                                                                                                  |
+| `environment`        | texto                                         | nenhum              | Para `environment_change`: o nome do ambiente que foi ativado, como `night`, ou `default`. Sem ele, todo o ambiente que é ativado dispara a regra                                                                                                                                                                     |
+| `atLeast`, `atMost`  | número inteiro                                | nenhum              | Para `roll`: o menor e o maior total que dispara a regra. Uma moeda conta 1 para cara e 0 para coroa; um dado ou baralho de um pacote, a posição do resultado no seu ficheiro, a partir de 1                                                                                                                          |
+| `objective`, `score` | texto, inteiro                                | nenhum, `1`         | Para `score`: o objetivo e o valor a atingir                                                                                                                                                                                                                                                                          |
+| `scoreOf`            | texto                                         | `player`            | Para `score`: `team` lê a linha da equipa do jogador em vez da linha do próprio jogador                                                                                                                                                                                                                               |
+| `every`              | número inteiro, ticks                         | `40`                | Para `worn`: ticks entre atualizações do medidor. Um valor que não seja múltiplo de 20 é arredondado para o seguinte, e o log diz isso. O mínimo é `20`                                                                                                                                                               |
+| `portway`            | texto                                         | nenhum              | Nos gatilhos `portway_*`: o id de bloco da rota, como `mypack:northgate`. Sem ele, qualquer rota                                                                                                                                                                                                                      |
+| `network`            | texto                                         | nenhum              | Nos gatilhos `portway_*`: a rede da rota. Sem ela, qualquer rede                                                                                                                                                                                                                                                      |
+| `reason`             | texto                                         | nenhum              | Em `portway_refused`: `gate`, `dimension`, `cost`, `cooldown`, `nowhere`, `network`, `travel` ou `item`. Em `portway_forget`: `gone`, `player` ou `command`. Sem ele, qualquer motivo                                                                                                                                 |
+| `requires`           | lista de ids de mods ou namespaces de pacotes | nenhum              | O ficheiro é ignorado, a menos que todos estejam presentes                                                                                                                                                                                                                                                            |
+
+### Quando
+
+*cartas*
+
+`when` contém condições que têm de ser todas verdadeiras no momento em que o acionador dispara.
+
+```json
+{ "when": { "season": ["winter", "spring"], "dimension": "minecraft:overworld" } }
+```
+
+| Definição                   | Tipo            | O que verifica                                                                                                                                                                                                         |
+| --------------------------- | --------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `biomes`                    | lista           | O jogador está num destes biomas, escritos como para o acionador                                                                                                                                                       |
+| `environments`              | lista           | Um destes ambientes está ativo na dimensão do jogador, `default` incluído                                                                                                                                              |
+| `season`                    | lista           | A dimensão está numa destas estações pelo relógio das estações, mesmo que um ambiente tenha sido trocado à mão. O nome de uma estação é o primeiro nome de ambiente de uma entrada de `order` das estações             |
+| `dimension`                 | texto           | A dimensão cuja estação `season` lê, um id de dimensão como `minecraft:overworld`. Sem ele, vale a dimensão do jogador                                                                                                 |
+| `timeFrom`, `timeTo`        | número inteiro  | O relógio do dia está dentro desta janela, que pode passar da meia-noite, como `13000` a `1000`                                                                                                                        |
+| `dayAtLeast`                | número inteiro  | O número do dia é pelo menos este                                                                                                                                                                                      |
+| `advancement`               | texto           | O jogador tem este progresso                                                                                                                                                                                           |
+| `dimensionIs`               | lista           | O jogador está numa destas dimensões, cada uma um id de dimensão como `-1` ou um nome como `the_nether`. `dimension` escolhe só o relógio das estações, por isso isto é o teste de onde o jogador está                 |
+| `noTag`                     | lista           | O jogador não tem nenhuma destas tags do quadro de pontuação                                                                                                                                                           |
+| `holds`                     | objeto          | O jogador tem o item em qualquer das mãos: `{ "item": "minecraft:diamond", "count": 2 }`. `item` escreve-se como noutro sítio de um pacote, `count` tem por defeito `1` e é quantos o monte precisa                    |
+| `portway`, `network`        | texto           | O jogador tem uma rota com esse id de bloco, ou dessa rede, na lista ou entre as globais. Qualquer um dos dois pode ser omitido                                                                                        |
+| `via`                       | texto           | Só para uma regra `dimension_enter`: como o jogador lá chegou, `portal`, `portway` ou `command`. Uma mudança de dimensão que nenhuma outra reivindica, como `/tp`, conta como `command`. Sem ele, qualquer forma conta |
+| `gameMode`                  | texto           | O jogador está neste modo de jogo: `survival`, `creative`, `adventure` ou `spectator`                                                                                                                                  |
+| `notTeam`                   | texto ou lista  | O jogador não está em nenhuma destas equipas do quadro de pontuação                                                                                                                                                    |
+| `anyTeam`                   | booleano        | `true`: o jogador está em alguma equipa do quadro de pontuação                                                                                                                                                         |
+| `team`                      | texto           | O jogador está nesta equipa do quadro de pontuação                                                                                                                                                                     |
+| `dietAtLeast`               | inteiro         | As refeições memorizadas do jogador têm pelo menos este número de alimentos diferentes, ou, com `dietCount` `lifetime`, todos os alimentos que o jogador já comeu (precisa de um ficheiro de variedade alimentar)      |
+| `dietCount`                 | texto           | `memory` (valor por defeito) ou `lifetime`: o que `dietAtLeast` conta                                                                                                                                                  |
+| `scoreOf`                   | texto           | `player` (por defeito) ou `team`: de quem é a linha do objetivo que `scoreAtLeast` lê                                                                                                                                  |
+| `objective`, `scoreAtLeast` | texto, inteiro  | A pontuação do jogador no objetivo é pelo menos esta                                                                                                                                                                   |
+| `worn`                      | texto           | O jogador veste este item num espaço de armadura, ou num espaço do Curios quando o Curios está instalado. Escrito como item noutro sítio do pacote, como `minecraft:iron_helmet`. O gatilho `worn` precisa dele        |
+| `data`                      | objeto ou lista | Cada uma destas verificações de valores sincronizados tem de passar. Ver [Dados sincronizados](05-creatures-and-hazards.md#dados-sincronizados)                                                                        |
+
+### A carta
+
+*cartas*
+
+`<namespace>/cards/*.json`
+
+```json
+{
+  "lines": ["{text}", "Speak to the gatekeeper for more."],
+  "sound": "minecraft:block.note_block.chime"
+}
+```
+
+| Definição    | Tipo           | Predefinição     | O que faz                                                                                                                                                                                                                        |
+| ------------ | -------------- | ---------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `title`      | texto          | nenhum           | A primeira linha, desenhada maior numa carta central                                                                                                                                                                             |
+| `lines`      | lista          | nenhum           | Até dezasseis linhas. Uma regra precisa de um título ou de linhas, exceto uma integrada. `{player}`, `{dim}`, `{biome}` e `{day}` são preenchidos; `{text}` é a mensagem integrada, e numa linha própria dá todas as linhas dela |
+| `style`      | texto          | `corner`         | `corner` é a carta no canto inferior direito que `saysCard` mostra; `center` é uma carta no meio do ecrã; `chat` são linhas de chat; `bar` é a barra de ação                                                                     |
+| `icon`       | texto          | `saysIcon`       | Um item desenhado numa carta de canto. Vazio não desenha nenhum                                                                                                                                                                  |
+| `color`      | texto          | `saysColor`      | A cor de fundo da carta em hexadecimal                                                                                                                                                                                           |
+| `image`      | texto          | `saysImage`      | Um PNG dos assets de cliente do pacote, esticado sobre a carta como fundo                                                                                                                                                        |
+| `background` | booleano       | `saysBackground` | `true`: o painel, a borda e a faixa de cor são desenhados, como `saysBackground` define. `false`: são retirados; o texto mantém a sombra, e uma `image` continua a desenhar-se                                                   |
+| `font`       | texto          | `saysFont`       | A fonte em que o texto da carta é desenhado, como `namespace:name`. Vazio usa a fonte do RDPL                                                                                                                                    |
+| `sound`      | texto          | nenhum           | Um ID de evento sonoro, como `minecraft:entity.player.levelup`, reproduzido a cada jogador a quem a carta é mostrada. Vazio não toca nenhum                                                                                      |
+| `ticks`      | número inteiro | `0`              | Quanto tempo a carta fica, incluindo o desvanecimento. `0` mantém os 160 habituais                                                                                                                                               |
+| `audience`   | texto          | `player`         | Quem a vê: `player`, `everyone`, `dimension` (todos na dimensão do jogador) ou `team` (a equipa do quadro de pontuação do jogador)                                                                                               |
+| `repeat`     | texto          | `always`         | `always`, `once_per_player`, `once_per_world` ou `once_per_session` (outra vez depois de o jogador voltar a iniciar sessão)                                                                                                      |
+| `cooldown`   | número inteiro | `0`              | Segundos antes de a regra voltar a disparar para o mesmo jogador                                                                                                                                                                 |
+| `runs`       | texto          | nenhum           | Uma função executada como o jogador quando a regra dispara                                                                                                                                                                       |
+| `sets`       | objeto         | nenhum           | Valores sincronizados a definir para o jogador a quem a regra dispara, como `name: value`. Ver [Dados sincronizados](05-creatures-and-hazards.md#dados-sincronizados)                                                            |
+| `worldSets`  | objeto         | nenhum           | Valores sincronizados a definir para o mundo inteiro, na mesma forma                                                                                                                                                             |
+
+Uma carta de canto vai para o chat quando `saysCard` está `false`. O que foi mostrado a um jogador fica guardado com o jogador, pelo que sobrevive à morte e à passagem entre dimensões; `once_per_world` fica guardado com o mundo.
+
+`sets` e `worldSets` são aplicados quando a regra dispara, depois de as suas condições passarem e antes de a carta ser construída, por isso o próprio texto da carta já mostra os valores novos. `title` e `lines` podem mostrar um valor sincronizado com `{data:name|fallback}`, ver [Dados sincronizados](05-creatures-and-hazards.md#dados-sincronizados).
+
+A fonte do RDPL, `resourcedatapackloader:rdpl`, é a predefinição para todo o texto: cartas, mensagens Says, notas de boas-vindas e de retenção, a introdução do mundo, e os próprios menus, chat, HUD e dicas do jogo. Os seus cortes a negrito e itálico são `resourcedatapackloader:rdpl_bold` e `resourcedatapackloader:rdpl_italic`. As letras da mesa de feitiços mantêm-se as do jogo.
+
+O RDPL inclui estas fontes e caracteres. O `font` de uma carta, nota ou introdução pode indicar uma fonte do RDPL pelo seu nome curto, ou pelo seu id completo:
+
+| Nome                                                  | O que desenha                                                                                                                                                                                                                |
+| ----------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `rdpl` (ou `resourcedatapackloader:rdpl`)             | A fonte do RDPL, com cirílico (U+0400 a U+04FF) e o alfabeto rúnico (U+16A0 a U+16F8)                                                                                                                                        |
+| `rdpl_runic` (ou `resourcedatapackloader:rdpl_runic`) | Uma cifra de runas: as letras A a Z e a a z desenham-se como runas, e todos os outros caracteres desenham-se na fonte do RDPL. Uma passagem a negrito desenha-se em `rdpl_runic_bold` e uma a itálico em `rdpl_runic_italic` |
+| Runas, U+16A0 a U+16F8                                | Escritas como os próprios caracteres rúnicos (ᚠ ᚢ ᚦ ᚨ ᚱ ᚲ), em qualquer texto que a fonte do RDPL desenhe, incluindo o chat; as passagens a negrito e itálico mantêm o seu corte                                             |
+
+A fonte de uma carta é uma definição de fonte em `assets/<namespace>/font/<name>.json`, no mesmo formato das fontes do próprio jogo, e a carta é dimensionada pelas larguras dessa fonte. Um fornecedor `bitmap` cujo `file` é `<namespace>:font/<name>.png` e cujos `chars` são as dezasseis filas do `ascii.png` do jogo lê o mesmo PNG que a versão 1.12.2 usa em `assets/<namespace>/textures/font/<name>.png`, pelo que um pacote desenha as mesmas letras nas três versões. `minecraft:default` indica a fonte do jogo. Uma fonte que nenhum pacote tenha recorre à fonte do jogo, com um aviso em `rdpl.log`.
+
+Um pacote altera a fonte do RDPL fornecendo o seu próprio `assets/resourcedatapackloader/font/rdpl.json`, ou os PNG em `assets/resourcedatapackloader/textures/font/` a partir dos quais ela se desenha; qualquer um dos dois a substitui em todo o lado, incluindo o texto do jogo. O texto do jogo usa a fonte do RDPL porque o mod inclui `assets/minecraft/font/default.json` com a fonte do RDPL primeiro e as fontes do próprio jogo a seguir para todos os outros caracteres. O `assets/minecraft/font/default.json` de um pacote é lido antes do do mod, pelo que uma cópia do do vanilla devolve ao texto do jogo a sua própria fonte; o texto do próprio RDPL mantém a fonte do RDPL, a menos que `saysFont` seja `minecraft:default`.
+
+Os títulos e as linhas das cartas, as mensagens Says e as notas de boas-vindas e de retenção aceitam as marcas em linha da tabela em Introdução do mundo, Formatação de texto: negrito, itálico, negrito itálico, rasurado, código, ligações e passagens rúnicas. Uma passagem a negrito desenha-se no corte `_bold` da fonte e uma a itálico no seu corte `_italic`; para uma fonte sem esse corte, a passagem usa o estilo negrito ou itálico do jogo, e a carta é dimensionada pelas passagens tal como são desenhadas. Os jogadores sem o mod recebem as mesmas marcas como formatação de chat, e uma passagem rúnica como as suas letras simples.
+
+### Regras integradas
+
+*cartas*
+
+| Id                       | A mensagem                                                                                   | O texto vem de                                                                                                                         |
+| ------------------------ | -------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
+| `rdpl:gate_unlocked`     | Uma passagem abre                                                                            | `unlockedMessage` em [Passagens](06-the-world-1.md#passagens)                                                                          |
+| `rdpl:gate_blocked`      | Uma passagem fechada faz um jogador recuar, na barra de ação                                 | `blockedMessage` em [Passagens](06-the-world-1.md#passagens)                                                                           |
+| `rdpl:gate_stay`         | O tempo que resta na dimensão de uma passagem, na barra de ação                              | `stayMessage` em [Passagens](06-the-world-1.md#passagens)                                                                              |
+| `rdpl:gate_expired`      | O orçamento de tempo de uma passagem acabou, ou um jogador é mandado de volta por causa dele | `onExpire.message` em [Passagens](06-the-world-1.md#passagens)                                                                         |
+| `rdpl:gate_loot_left`    | Itens marcados ficam para trás quando um jogador sai da dimensão de uma passagem             | `dropOnLeave.message` em [Passagens](06-the-world-1.md#passagens)                                                                      |
+| `rdpl:portway_activated` | Um jogador adiciona uma rota à lista, na barra de ação                                       | o ficheiro de idioma                                                                                                                   |
+| `rdpl:portway_refused`   | Uma rota manda um jogador de volta, na barra de ação                                         | o ficheiro de idioma                                                                                                                   |
+| `rdpl:portway_forgot`    | Uma paragem sai da lista de um jogador, na barra de ação                                     | o ficheiro de idioma                                                                                                                   |
+| `rdpl:team_joined`       | Um jogador entra num lado                                                                    | o `displayName` do lado                                                                                                                |
+| `rdpl:team_lead`         | O cargo de líder de um lado passa para um jogador                                            | `leadSays` em [Equipas](#equipas)                                                                                                      |
+| `rdpl:team_picked`       | Um jogador é sorteado para um lado                                                           | o `displayName` do lado                                                                                                                |
+| `rdpl:team_round_ended`  | A ronda terminou, pelo que um jogador é movido para um lado                                  | o `displayName` do lado                                                                                                                |
+| `rdpl:downed`            | Um jogador cai em vez de morrer                                                              | `down.says` em [Equipas](#equipas)                                                                                                     |
+| `rdpl:revived`           | Um colega reanima um jogador caído                                                           | `down.revivedSays` em [Equipas](#equipas)                                                                                              |
+| `rdpl:lobby_joins`       | Um jogador que inicia sessão a meio de uma ronda é enviado para o lobby                      | `opens.joinsSays` em [O lobby](#o-lobby)                                                                                               |
+| `rdpl:lobby_note`        | A linha do lobby a meio do ecrã                                                              | `opens.says`, `opens.leaderSays` em [O lobby](#o-lobby)                                                                                |
+| `rdpl:scoring_results`   | As classificações no fim de uma ronda, para cada jogador                                     | `results.card`, `results.title`, `results.icon`, `results.image`, `results.background`, `results.seconds` em [Resultados](#resultados) |
+| `rdpl:scoring_out`       | Um jogador eliminado                                                                         | `ends.outSays` em [Como termina uma ronda](#como-termina-uma-ronda)                                                                    |
+| `rdpl:reset_lead`        | O líder repõe a ronda                                                                        | `reset.leadSays` em [Repor uma ronda](#repor-uma-ronda)                                                                                |
+| `rdpl:reset_vote`        | Convoca-se uma votação de reposição                                                          | `reset.voteSays`                                                                                                                       |
+| `rdpl:reset_pass`        | A votação passa                                                                              | `reset.passSays`                                                                                                                       |
+| `rdpl:reset_fail`        | A votação falha                                                                              | `reset.failSays`                                                                                                                       |
+| `rdpl:anvil_waits`       | O trabalho de uma bigorna espera por um progresso                                            | [Trabalho na bigorna](04-crafting-loot-and-trade.md#trabalho-na-bigorna)                                                               |
+| `rdpl:threat`            | A faixa de ameaça de um jogador muda                                                         | `threatSays`                                                                                                                           |
+| `rdpl:prospect`          | Cada linha que uma descoberta de prospeção comunica                                          | a descoberta                                                                                                                           |
+| `rdpl:prospect_none`     | A prospeção não encontrou nada                                                               | o ficheiro de idioma                                                                                                                   |
+| `rdpl:board_result`      | Um jogo de tabuleiro termina                                                                 | o ficheiro de idioma                                                                                                                   |
+| `rdpl:pregen_ended`      | A pré-geração termina ou para                                                                | `pregenFinishedSays`, `pregenStoppedSays` em [Pré-geração](07-generating-the-world.md#pré-geração)                                     |
+| `rdpl:pregen_running`    | A linha de progresso que um jogador vê ao entrar durante a pré-geração                       | `pregenRunningSays`                                                                                                                    |
+
+`welcomeSays` não é uma regra e mantém o seu logótipo; uma regra `first_join` ou `dimension_enter` acrescenta-se a ela. As contagens decrescentes e as contagens de votos na barra de ação de uma ronda ficam como as suas definições as fazem.
+
+## Diálogos
+
+*modos de jogo*
+
+`<namespace>/dialogs/*.json`
+
+O nome do ficheiro é à tua escolha, só a pasta é lida, e vários ficheiros acumulam-se. Cada ficheiro é um diálogo, e o seu id é `<namespace>:<file name>`. Uma variante de entidade abre um diálogo através da chave `dialog`: um clique direito nessa entidade passa a mostrar o nó `start` do diálogo, em vez do que a entidade faz normalmente com um clique direito, como o ecrã de troca de um aldeão.
+
+```json
+{
+  "start": "hello",
+  "title": "{npc}",
+  "icon": "minecraft:emerald",
+  "color": "3A2A10",
+  "font": "mypack:runes",
+  "nodes": {
+    "hello": {
+      "lines": ["Welcome, {player}.", "What brings you to {biome}?"],
+      "replies": [
+        { "text": "Who are you?", "goto": "who" },
+        { "text": "I want work.", "runs": "mypack:give_work", "card": "mypack:work_card" },
+        { "text": "Adventure only.", "when": { "gameMode": "adventure" } },
+        { "text": "Goodbye." }
+      ]
+    },
+    "who": { "title": "The Guide", "lines": ["I keep the road."], "replies": [{ "text": "Back.", "goto": "hello" }] }
+  }
+}
+```
+
+A primeira resposta vai para o nó `who`, que tem um `title` próprio e uma resposta para voltar. A segunda executa uma função e mostra uma carta. A terceira fica oculta, a menos que o jogador esteja no modo aventura, e a última não tem `goto`, por isso termina a conversa. Um painel alto desloca-se com a roda do rato ou com a barra de deslocação na margem direita.
+
+### Chaves do diálogo
+
+*diálogos*
+
+| Definição         | Tipo                                          | Predefinição        | O que faz                                                                                                                                                                                                                                                                            |
+| ----------------- | --------------------------------------------- | ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `start`           | texto                                         | nenhum, obrigatório | O nome do nó em que uma conversa começa. Um diálogo cujo `start` não é um dos seus nós é descartado                                                                                                                                                                                  |
+| `nodes`           | objeto                                        | nenhum, obrigatório | Os nós, cada um com o seu nome. No máximo 64                                                                                                                                                                                                                                         |
+| `title`           | texto                                         | o nome da variante  | A primeira linha do painel. `{npc}` é o nome da entidade                                                                                                                                                                                                                             |
+| `icon`            | texto                                         | `saysIcon`          | Como numa carta, vê [A carta](#a-carta)                                                                                                                                                                                                                                              |
+| `color`           | texto                                         | `saysColor`         | Como numa carta, vê [A carta](#a-carta)                                                                                                                                                                                                                                              |
+| `image`           | texto                                         | `saysImage`         | Como numa carta, vê [A carta](#a-carta)                                                                                                                                                                                                                                              |
+| `background`      | booleano                                      | `saysBackground`    | `true`: o painel, a borda e a faixa de cor são desenhados, como numa carta. `false`: são retirados; vê [A carta](#a-carta)                                                                                                                                                           |
+| `font`            | texto                                         | `saysFont`          | Como numa carta, vê [A carta](#a-carta)                                                                                                                                                                                                                                              |
+| `titleColor`      | texto                                         | `FFFFFF`            | A cor do título, como código hexadecimal                                                                                                                                                                                                                                             |
+| `textColor`       | texto                                         | `E8E8E8`            | A cor das linhas do texto, como código hexadecimal                                                                                                                                                                                                                                   |
+| `replyColor`      | texto                                         | `FFFFFF`            | A cor das respostas, como código hexadecimal                                                                                                                                                                                                                                         |
+| `hoverColor`      | texto                                         | `FFFF55`            | A cor da resposta sob o rato, como código hexadecimal                                                                                                                                                                                                                                |
+| `hoverBackground` | texto                                         | `FFFFFF`            | A cor da faixa atrás da resposta sob o rato, como código hexadecimal. A faixa tem 25% de opacidade                                                                                                                                                                                   |
+| `history`         | booleano                                      | `true`              | `true`: mostra os botões `<` e `>` para voltar pelas linhas já apresentadas nesta conversa. `false`: remove-os                                                                                                                                                                       |
+| `requires`        | lista de ids de mods ou namespaces de pacotes | nenhum              | O ficheiro é ignorado, a menos que todos estejam presentes                                                                                                                                                                                                                           |
+| `starts`          | lista de objetos                              | nenhum              | Cada entrada é `{ "node", "when" }`, sendo o `when` como em [Quando](#quando). A primeira entrada cujo `when` se verifique, ou que não tenha nenhum, escolhe o nó onde a conversa abre. `node` tem de nomear um dos nós. Se nenhuma entrada se verificar, a conversa abre em `start` |
+| `closes`          | id de função                                  | nenhum              | Executa-se como o jogador quando a conversa acaba, seja qual for a forma como acaba                                                                                                                                                                                                  |
+
+### Chaves do nó
+
+*diálogos*
+
+| Definição | Tipo  | Predefinição        | O que faz                                                                                                              |
+| --------- | ----- | ------------------- | ---------------------------------------------------------------------------------------------------------------------- |
+| `title`   | texto | o título do diálogo | Substitui o `title` do diálogo enquanto este nó é mostrado                                                             |
+| `lines`   | lista | nenhum              | Até dezasseis linhas. `{player}`, `{npc}`, `{dim}`, `{biome}` e `{day}` são preenchidos                                |
+| `replies` | lista | nenhum              | Até oito respostas, mostradas numa lista numerada. Um nó sem respostas só mostra as suas linhas, e a conversa acaba aí |
+
+### Chaves da resposta
+
+*diálogos*
+
+| Definição   | Tipo     | Predefinição        | O que faz                                                                                                                                                                                                                                                                                                                                            |
+| ----------- | -------- | ------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `text`      | texto    | nenhum, obrigatório | A resposta como o jogador a lê. Uma resposta sem `text` é descartada                                                                                                                                                                                                                                                                                 |
+| `goto`      | texto    | nenhum              | O nó para onde seguir, pelo nome. Uma resposta cujo `goto` não nomeia nenhum nó é descartada                                                                                                                                                                                                                                                         |
+| `card`      | texto    | nenhum              | O id de uma regra de [Cartas](#cartas), mostrada quando a resposta é escolhida. O seu `when`, `repeat` e `cooldown` são ignorados, e o seu `runs` continua a ser executado                                                                                                                                                                           |
+| `runs`      | texto    | nenhum              | Uma função executada como o jogador quando a resposta é escolhida. É assim que uma resposta executa comandos                                                                                                                                                                                                                                         |
+| `when`      | objeto   | nenhum              | As condições de [Quando](#quando). Uma resposta que não as cumpre fica oculta                                                                                                                                                                                                                                                                        |
+| `takes`     | objeto   | nenhum              | Um item que a resposta retira, como `{ "item", "count" }`, sendo `count` por defeito 1. A resposta fica oculta a um jogador que não o tenha. Numa escolha, o jogador é verificado outra vez, e o nó é desenhado de novo se não o tiver; caso contrário, o item é retirado. Um item que não nomeie nada utilizável salta a resposta e regista um erro |
+| `close`     | booleano | `true` sem `goto`   | `true`: termina a conversa depois da escolha. Não faz nada quando `goto` está definido. `false`: a conversa não termina depois da escolha                                                                                                                                                                                                            |
+| `trade`     | booleano | `false`             | `true`: abre as trocas do próprio interlocutor depois da escolha e termina a conversa, por isso `goto` é ignorado. Um interlocutor que não é comerciante ou já está a negociar não abre nada, e a conversa termina na mesma. `false`: não se abre troca nenhuma                                                                                      |
+| `sets`      | objeto   | nenhum              | Valores sincronizados a definir para o jogador que escolheu, como `name: value`. Ver [Dados sincronizados](05-creatures-and-hazards.md#dados-sincronizados)                                                                                                                                                                                          |
+| `worldSets` | objeto   | nenhum              | Valores sincronizados a definir para o mundo inteiro, na mesma forma                                                                                                                                                                                                                                                                                 |
+
+Uma escolha executa primeiro `runs`, depois mostra `card` e a seguir vai para `goto` ou termina a conversa. Um diálogo não guarda estado próprio: não é guardado, e uma conversa que foi fechada, ou cortada quando o jogador saiu do jogo, não pode ser retomada. Um ramo que precise de se lembrar de algo define uma pontuação ou uma etiqueta na sua função.
+
+Uma escolha define primeiro `sets` e `worldSets`, depois executa `runs`. O `title` de um diálogo, o `title` e as `lines` de um nó, e o `text` de uma resposta podem mostrar um valor sincronizado com `{data:name|fallback}`, e o `when` de uma resposta pode testar um deles com `data`, ver [Dados sincronizados](05-creatures-and-hazards.md#dados-sincronizados). Um nó mostra os valores tal como estão quando é desenhado, por isso uma resposta que define um valor e vai para outro nó mostra lá o valor novo.
+
+Um cliente com o mod mostra um diálogo como um painel perto da borda inferior do ecrã, com uma linha para cada resposta. Clica numa linha ou prime o número dela, de 1 a 8; Esc ou a tecla do inventário fecha a conversa. Um cliente vanilla recebe o mesmo texto como linhas de chat, em que cada resposta é um `[n]` clicável que executa `/rdplserver talk n`. O servidor só aceita uma escolha enquanto a entidade estiver viva e a, no máximo, 8 blocos do jogador, e ignora um número que o nó atual não tem; o ecrã fecha-se sozinho quando o jogador se afasta mais de 8 blocos. Um `start` em falta, uma resposta sem `text` e um `goto` desconhecido são registados no log e descartam o diálogo ou a resposta; uma variante de entidade cujo `dialog` nenhum pacote fornece é registada e fica sem diálogo.
+
+## Dados e baralhos
+
+*modos de jogo*
+
+`<namespace>/dice/*.json`
+
+O nome do ficheiro é à tua escolha, e vários ficheiros somam-se. Um ficheiro indica dados cujas faces têm pesos, baralhos de cartas que se tiram sem reposição, quem ouve um lançamento por predefinição e o texto dos resultados. Os lançamentos fazem-se com [`/rdplserver game`](11-reference.md#jogos) e com qualquer item que tenha [`rolls`](03-blocks-and-items-1.md#chaves-de-ficheiro-de-itens).
+
+```json
+{
+  "audience": "all",
+  "dice": {
+    "fate": { "plus": 1, "blank": 2, "minus": 1 }
+  },
+  "decks": {
+    "mobs": ["Creeper", "Zombie", "Skeleton", "Enderman"]
+  },
+  "says": {
+    "coin": "{player} tosses the old coin: {result}",
+    "pickplayer": "{player} picks a player: {result}",
+    "pickteam": "{player} picks a team: {result}",
+    "heads": "heads",
+    "tails": "tails",
+    "lastnone": "No rolls yet",
+    "nobody": "There is nobody to pick from",
+    "notallowed": "You are not allowed to run that part of /rdplserver game",
+    "usage": "/rdplserver game <coin|die|dice|deck|teamroll|tiebreak>",
+    "die": "{player} rolls {dice}: {result}",
+    "packdie": "{player} rolls {die}: {result}",
+    "dice": "{player} rolls {dice}: {rolls} = {result}",
+    "advantage": "{player} rolls {dice} with advantage: {first} and {second}, keeps {result}",
+    "disadvantage": "{player} rolls {dice} with disadvantage: {first} and {second}, keeps {result}",
+    "pickmember": "{player} picks from {team}: {result}",
+    "draw": "{player} draws from {deck}: {result} ({left} left)",
+    "reshuffled": "{deck} was empty, so it is reshuffled: {player} draws {result} ({left} left)",
+    "shuffle": "{player} shuffles {deck}: {left} cards",
+    "left": "{deck} has {left} card(s) left",
+    "empty": "{deck} is empty, so shuffle it first",
+    "nodeck": "There is no deck called {deck}",
+    "teamroll": "{member} rolls {dice}: {result}",
+    "teamrollwin": "{result} wins the team roll with {score}",
+    "tiebreak": "The tie in {objective} between {sides} goes to {result}",
+    "notie": "{objective} has no tie at the top",
+    "noobjective": "There is no objective called {objective}",
+    "turn": "{group}'s turn: {seconds} seconds",
+    "turnclock": "{group}'s turn: {seconds}",
+    "turnwarn": "{group}: {seconds} seconds left",
+    "turnout": "{group} ran out of time",
+    "turnpass": "{group} passes the turn",
+    "turngap": "Next turn in {seconds}",
+    "notturn": "It is not your turn",
+    "noturns": "No turns are running",
+    "badsides": "A die has 2 to 1000 sides, not {sides}",
+    "badroll": "'{roll}' is not a roll such as 2d6+1, with 1 to 100 dice of 2 to 1000 sides",
+    "badaudience": "'{audience}' is not self, team, all, radius <blocks> or silent",
+    "nodie": "There is no die called {name}",
+    "noteam": "There is no team called {team}"
+  }
+}
+```
+
+| Chave      | Tipo   | Predefinição | O que faz                                                                                                                                                                                                                                                                    |
+| ---------- | ------ | ------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `audience` | texto  | `all`        | Quem ouve um lançamento que não indica o seu: `self`, `team`, `all`, `radius <blocks>` ou `silent`. Vale o primeiro pacote que a define; um posterior fica registado                                                                                                         |
+| `dice`     | objeto | vazio        | Nome do dado para um objeto de face para peso. Uma face de peso 2 sai duas vezes mais do que uma de peso 1. Os pesos são números inteiros de 1 ou mais                                                                                                                       |
+| `decks`    | objeto | vazio        | Nome do baralho para a sua lista de cartas, ou para um objeto `{ "cards": [...], "reshuffle": false }`. `reshuffle` é `true`, a menos que seja definido: tirar de um baralho vazio baralha todas as cartas e tira. Com `false`, o baralho fica vazio até `game deck shuffle` |
+| `says`     | objeto | vazio        | Chave de texto para texto, usada no lugar do texto do próprio mod em todos os idiomas. As chaves e os seus marcadores estão abaixo                                                                                                                                           |
+
+Um nome de dado ou de baralho pertence ao primeiro pacote que o carrega. Outro pacote que use o mesmo nome, ou o nome `coin`, fica de fora, com um erro no registo. Um dado de pacote lança-se com `game die <name>` e mostra a sua face; guardado como pontuação, conta como a posição da face no ficheiro, a começar em 1.
+
+Um baralho é uma pilha que vai diminuindo. `game deck draw <name>` tira uma carta ao acaso do que resta, e nada volta até que o baralho vazio se volte a baralhar sozinho na tirada seguinte, ou até `game deck shuffle <name>` devolver todas as cartas. A pilha é guardada com o mundo, por isso reiniciar não a volta a baralhar.
+
+Cada lançamento usa o aleatório do próprio mundo e fica escrito no registo, com quem o fez, o que fez e o que saiu. `game last` mostra os mais recentes. Os resultados saem como linhas de chat normais, montadas no servidor, pelo que um jogador sem o mod também as lê. A notação de dados lê-se como a quantidade, `d`, os lados e um modificador opcional: `3d8-2` são três dados de oito lados somados, menos 2, e `d20` é um dado de vinte lados. O chat e o registo escrevem o lançamento por extenso, como em "Boss lança 3 dados de oito lados, menos 2: [2, 6, 7] = 13", e `{dice}` guarda esse texto.
+
+Um item pode guardar o que lança, e uma carta pode responder a um lançamento. O item abaixo lança `2d6` quando é usado, avisa o público e grava o total como pontuação de quem o segura no objetivo `dice_total`. A carta aparece quando alguém lança `2d6` e obtém 10 ou mais, e executa uma função que pode ler essa pontuação.
+
+```json
+{
+  "type": "basic",
+  "rolls": "2d6",
+  "rollStore": "dice_total",
+  "cooldown": 20,
+  "variants": { "dice_pair": { "maxSize": 16 } }
+}
+```
+
+```json
+{
+  "trigger": "roll",
+  "roll": "2d6",
+  "atLeast": 10,
+  "title": "Um lance de sorte",
+  "lines": ["{player} obteve um número alto."],
+  "runs": "mypack:lucky_throw"
+}
+```
+
+Tanto `/rdplserver game` como o lançamento de um item disparam a carta, depois de a pontuação ser gravada. Um lançamento feito pela consola ou por um bloco de comandos não tem jogador, por isso não dispara nenhuma carta. Sem `rollStore` e `roll`, o item e a carta comportam-se como antes.
+
+| Chave de texto                                                | Marcadores                                                           |
+| ------------------------------------------------------------- | -------------------------------------------------------------------- |
+| `coin`, `pickplayer`, `pickteam`                              | `{player}`, `{result}`                                               |
+| `heads`, `tails`, `lastnone`, `nobody`, `notallowed`, `usage` | nenhum                                                               |
+| `die`                                                         | `{player}`, `{dice}`, `{sides}`, `{result}`                          |
+| `packdie`                                                     | `{player}`, `{die}`, `{result}`                                      |
+| `dice`                                                        | `{player}`, `{dice}`, `{rolls}`, `{result}`                          |
+| `advantage`, `disadvantage`                                   | `{player}`, `{dice}`, `{first}`, `{second}`, `{result}`              |
+| `pickmember`                                                  | `{player}`, `{team}`, `{result}`                                     |
+| `draw`, `reshuffled`                                          | `{player}`, `{deck}`, `{result}`, `{left}`                           |
+| `shuffle`                                                     | `{player}`, `{deck}`, `{left}`                                       |
+| `left`, `empty`, `nodeck`                                     | `{deck}`, e `{left}` para `left`                                     |
+| `teamroll`                                                    | `{member}`, `{dice}`, `{result}`                                     |
+| `teamrollwin`                                                 | `{result}`, `{score}`                                                |
+| `tiebreak`                                                    | `{objective}`, `{sides}`, `{result}`                                 |
+| `notie`, `noobjective`                                        | `{objective}`                                                        |
+| `turn`, `turnclock`, `turnwarn`                               | `{group}`, `{seconds}`                                               |
+| `turnout`, `turnpass`                                         | `{group}`                                                            |
+| `turngap`                                                     | `{seconds}`                                                          |
+| `notturn`, `noturns`                                          | nenhum                                                               |
+| `badsides`, `badroll`, `badaudience`, `nodie`, `noteam`       | `{sides}`, `{roll}`, `{audience}`, `{name}`, `{team}` por esta ordem |
+
+O texto do próprio mod está nos seus ficheiros de idioma como `rdpl.game.<key>`, pelo que um pacote de recursos também o pode alterar idioma a idioma.
+
+## Jogos de tabuleiro
+
+*modos de jogo*
+
+`<namespace>/games/*.json`
+
+Um ficheiro é um jogo de tabuleiro, identificado pelo nome do ficheiro. Define o tabuleiro, os dois lados, as peças e a forma como se movem, a posição inicial e o que paga um resultado. `game board start <game> <board>` monta um tabuleiro onde está quem o envia, ou na posição indicada: as casas ficam um bloco abaixo, as colunas seguem para este e as filas para sul, e cada peça é um mob escolhido pelo pacote, imóvel, silencioso e invulnerável, com o nome do seu lado. Uma peça capturada fica ao lado do tabuleiro.
+
+```json
+{
+  "name": "Chess",
+  "board": { "files": 8, "ranks": 8, "light": "minecraft:quartz_block", "dark": "minecraft:coal_block" },
+  "sides": [
+    { "name": "White", "color": "white" },
+    { "name": "Black", "color": "dark_gray" }
+  ],
+  "pieces": {
+    "pawn": {
+      "letter": "p", "value": 1, "mobs": ["minecraft:snow_golem", "minecraft:zombie"],
+      "moves": [
+        { "steps": [[0, 1]], "captures": "never", "firstRange": 2 },
+        { "steps": [[-1, 1], [1, 1]], "captures": "only" }
+      ],
+      "enPassant": true, "promotes": ["queen", "rook", "bishop", "knight"]
+    },
+    "knight": {
+      "letter": "n", "value": 3, "mobs": ["minecraft:horse", "minecraft:skeleton_horse"],
+      "moves": [{ "steps": [[1, 2], [2, 1], [2, -1], [1, -2], [-1, -2], [-2, -1], [-2, 1], [-1, 2]] }]
+    },
+    "bishop": {
+      "letter": "b", "value": 3, "mobs": ["minecraft:villager", "minecraft:witch"],
+      "moves": [{ "steps": [[1, 1], [1, -1], [-1, -1], [-1, 1]], "slides": true }]
+    },
+    "rook": {
+      "letter": "r", "value": 5, "mobs": ["minecraft:iron_golem", "minecraft:wither_skeleton"],
+      "moves": [{ "steps": [[1, 0], [0, 1], [-1, 0], [0, -1]], "slides": true }]
+    },
+    "queen": {
+      "letter": "q", "value": 9, "mobs": ["minecraft:polar_bear", "minecraft:blaze"],
+      "moves": [{ "steps": [[1, 0], [0, 1], [-1, 0], [0, -1], [1, 1], [1, -1], [-1, -1], [-1, 1]], "slides": true }]
+    },
+    "king": {
+      "letter": "k", "value": 0, "royal": true, "castles": "rook", "mobs": ["minecraft:evoker", "minecraft:vindicator"],
+      "moves": [{ "steps": [[1, 0], [0, 1], [-1, 0], [0, -1], [1, 1], [1, -1], [-1, -1], [-1, 1]] }]
+    }
+  },
+  "setup": ["RNBQKBNR", "PPPPPPPP", "........", "........", "........", "........", "pppppppp", "rnbqkbnr"],
+  "rules": { "quietDraw": 100, "repeatDraw": 3 },
+  "clock": { "minutes": 10, "addSeconds": 2 },
+  "ai": 2,
+  "quiet": false,
+  "result": { "objective": "boardwins", "win": 3, "draw": 1, "loss": -1 }
+}
+```
+
+| Chave                | Tipo                | Predefinição       | O que faz                                                                                                                                                                                                                        |
+| -------------------- | ------------------- | ------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `name`               | texto               | o nome do ficheiro | O nome mostrado no chat e no resultado                                                                                                                                                                                           |
+| `board`              | objeto              | 8 por 8            | `files` e `ranks`, de 2 a 16 cada, e os estados de bloco `light` e `dark` postos sob as casas. Se forem omitidos, o chão fica como está                                                                                          |
+| `sides`              | lista               | `White`, `Black`   | Dois objetos com `name` e `color`, uma cor de chat. O primeiro lado joga primeiro e arma-se com as letras maiúsculas                                                                                                             |
+| `pieces`             | objeto              | nenhum             | Nome da peça para um objeto com as chaves de peça abaixo                                                                                                                                                                         |
+| `setup`              | lista               | nenhum             | Um texto por fila, a fila 1 primeiro. A letra de uma peça coloca-a, maiúscula para o primeiro lado e minúscula para o segundo, e `.` deixa a casa vazia                                                                          |
+| `rules`              | objeto              | nenhum             | `mustCapture`, `chainCaptures`, `quietDraw` e `repeatDraw`, abaixo                                                                                                                                                               |
+| `clock`              | objeto              | nenhum             | `minutes` para cada lado e `addSeconds` acrescentados depois de cada jogada. Um lado cujo tempo acaba perde                                                                                                                      |
+| `ai`                 | número              | `2`                | O nível do computador, de 1 a 4, para um lado que ninguém ocupa                                                                                                                                                                  |
+| `result`             | objeto              | nenhum             | O `objective` pago quando o jogo termina, com os pontos `win`, `draw` e `loss`, 1, 0 e 0 se forem omitidos                                                                                                                       |
+| `result.paysSelf`    | verdadeiro ou falso | `true`             | `true`: um jogador que tenha os dois lados é pago pelos dois. `false`: nada é pago quando um jogador tem os dois lados                                                                                                           |
+| `result.paysClosed`  | verdadeiro ou falso | `true`             | `true`: os pontos são pagos enquanto a pontuação está fechada, como numa espera no lobby. `false`: nada é pago enquanto a pontuação está fechada. Os pontos nunca são pagos numa ronda que já acabou                             |
+| `result.paysMembers` | verdadeiro ou falso | `false`            | `true`: os pontos vão para cada membro online da equipa do titular, como dizem `individuals` e `teamTotals` do objetivo. `false`: é paga a linha do próprio titular                                                              |
+| `result.draws`       | texto               | nenhum             | Uma função executada como cada jogador online que tenha um dos lados, quando um jogo acaba empatado. A mesma regra vale para um jogador que tenha os dois lados                                                                  |
+| `seat`               | objeto              | nenhum             | Uma condição `when`, como numa carta, que um jogador tem de cumprir para ocupar um lugar livre. Um jogador que não a cumpra é recusado com uma linha de chat e não ocupa o lugar. Um lugar já ocupado não volta a ser verificado |
+| `quiet`              | verdadeiro ou falso | `false`            | `true`: deixa de fora do chat as linhas de jogada, de peça escolhida e de xeque. `false`: essas linhas são enviadas. As recusas e o resultado continuam a ser enviados, e cada jogada continua escrita em `logs/rdpl.log`        |
+
+| Chave da peça | Tipo                | O que faz                                                                                                                                                                                                                                                                                                                                                            |
+| ------------- | ------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `letter`      | texto               | A letra usada em `setup` e em `game board show`                                                                                                                                                                                                                                                                                                                      |
+| `value`       | número              | O seu valor para o computador                                                                                                                                                                                                                                                                                                                                        |
+| `mobs`        | lista               | O mob de cada lado, primeiro lado primeiro. `mob` dá um para ambos                                                                                                                                                                                                                                                                                                   |
+| `moves`       | lista               | Passos como objetos: `steps`, uma lista de deslocamentos `[file, rank]` vistos a partir do extremo do próprio lado; `slides`, para continuar até ser bloqueado; `captures`, `both` (a predefinição), `never`, `only` ou `hop`, que salta uma peça do outro lado para a casa vazia atrás dela e captura-a; e `firstRange`, quantos passos pode dar na primeira jogada |
+| `royal`       | verdadeiro ou falso | `true`: o lado perde quando esta peça leva xeque-mate, e nenhuma jogada a pode deixar atacada. `false`: o xeque-mate desta peça não termina o jogo. Sem peça real, perde um lado que fique sem jogadas                                                                                                                                                               |
+| `enPassant`   | verdadeiro ou falso | `true`: pode capturar uma peça que acabou de avançar duas casas para lá dela. `false`: essa captura não existe                                                                                                                                                                                                                                                       |
+| `castles`     | texto               | Uma peça parceira: esta peça move-se duas casas na direção de uma parceira que não se tenha movido, a qual salta por cima dela                                                                                                                                                                                                                                       |
+| `promotes`    | lista               | Em que se pode tornar na última fila. A primeira é usada, a menos que a jogada indique outra                                                                                                                                                                                                                                                                         |
+
+| Regra            | O que faz                                                                                                                                                                                                                                                                                                                    |
+| ---------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `mustCapture`    | Um lado que pode capturar tem de capturar                                                                                                                                                                                                                                                                                    |
+| `chainCaptures`  | Depois de um salto que captura, a mesma peça continua a capturar enquanto puder                                                                                                                                                                                                                                              |
+| `quietDraw`      | Quantas jogadas seguidas, contando os dois lados, podem passar sem uma captura nem uma jogada de uma peça que possa promover antes de o jogo empatar. 0 nunca empata                                                                                                                                                         |
+| `repeatDraw`     | O jogo empata quando a mesma posição, com o mesmo lado a jogar, surge este número de vezes; 3 é a tripla repetição do xadrez. Só contam as posições desde a última captura ou jogada de uma peça que possa promover. 0 nunca empata                                                                                          |
+| `respectsClaims` | `true`: um jogador precisa da permissão da reivindicação na casa (o bloco da casa para um clique na casa ou numa peça, a casa de partida para `game board move`) para escolher, mover ou ocupar um lugar; um jogador recusado recebe uma linha de chat. `false` (o valor por defeito): as reivindicações não são verificadas |
+
+Um lado pertence ao primeiro jogador que clicar com o botão direito numa das suas peças, ou à equipa do scoreboard desse jogador, se estiver numa, de modo que qualquer membro a possa depois jogar. Um lado que ninguém ocupa é jogado pelo computador assim que o outro lado é ocupado, ou de imediato quando `game board ai` define um nível para ele; o computador pensa fora da thread do servidor, e a sua jogada é feita nela. Clica com o botão direito numa peça para ver para onde pode ir e, depois, clica com o botão direito numa casa ou numa peça do outro lado para a mover para lá. `game board move` faz o mesmo por nomes de casas, como `e2 e4`, com um nome de peça no fim para uma promoção. Quando uma jogada promove e `promotes` indica mais do que uma peça, o jogador escolhe uma entre opções clicáveis no chat; joga-se a primeira se não houver escolha em 10 segundos ou se o jogador clicar no tabuleiro. O computador escolhe a que considera melhor. Uma peça que captura golpeia primeiro a capturada, com um movimento de braço, um clarão de dano e um som de pancada, mas sem dano, e a peça capturada vai depois para a sua fila ao lado do tabuleiro.
+
+`game board resign` desiste do jogo. `game board draw` propõe um empate, que o outro lado aceita com o mesmo comando; o computador recusa quando está melhor. `game board takeback` pede para anular a última jogada de quem pede, e o outro lado concorda com o mesmo comando; contra o computador, anula-se de imediato.
+
+Um tabuleiro é guardado nos dados guardados do mundo como a sua lista de jogadas. Quando o mundo carrega ou o pacote é recarregado, a posição é refeita a partir dessa lista, as peças são repostas de acordo com ela e qualquer peça mais antiga do tabuleiro é removida.
+
+No fim, `result` paga ao detentor de cada lado no seu objetivo, como linha de jogador ou de equipa. O resultado vai para os jogadores perto do tabuleiro e para os que ocupam um lado, como a carta `rdpl:board_result` quando um ficheiro de cartas define esse id, e como linha de chat caso contrário. O texto está nos ficheiros de idioma do mod como `rdpl.game.board.<key>`.
+
+---
+
+[Índice](../../HOWTO.md#português-portugal) · [← Anterior](07-generating-the-world.md) · [Seguinte →](09-control-1.md)

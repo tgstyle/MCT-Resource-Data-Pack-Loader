@@ -1,0 +1,1584 @@
+[Indice](../../HOWTO.md#italiano) · [← Precedente](08-game-modes.md) · [Successivo →](09-control-2.md)
+
+# Controllo
+
+## Scripting
+
+Uno script viene eseguito solo quando un JSON del pack lo indica. Il JSON contiene `scriptFile` (un file `.js` nel pack) oppure `script` (JavaScript scritto direttamente nel JSON). Un file `.js` che nessun JSON indica non viene mai eseguito.
+
+Gli script sono JavaScript ES6, eseguiti dal motore Rhino integrato nella mod in modalità interpretata.
+
+Questa sezione parte da un esempio di uno script funzionante. Segue il riferimento: gli eventi, l'oggetto `rdpl`, i valori che riceve uno script, quale JavaScript funziona e dove finiscono gli errori.
+
+### Attivare gli script
+
+Non c'è nessun interruttore. Un pack con un file `scripts/events/*.json` che contiene una voce valida esegue i suoi script appena il pack viene caricato, e `/rdplserver reload` li carica di nuovo. Nessuna opzione del file di configurazione disattiva gli script di evento, gli script degli oggetti o `rdpl`, e il log non dice mai che uno script è stato saltato perché gli script sono disattivati.
+
+Gli script di registro fanno eccezione. Girano durante il caricamento del gioco, quindi la categoria `content` deve avere `load` attivo e `vanillaClients` disattivo (entrambi sono i valori predefiniti). Se se ne cambia uno, gli script di registro non girano mai e il log non lo dice. Con i valori predefiniti, una voce il cui registro non è fornito da nessuna mod viene registrata nel log come `no mod provides the registry '<name>', ignoring it`.
+
+Uno script installato ma che non fa nulla non viene quindi mai spento: controlla invece il JSON del pack e il log (vedi [Dove finiscono gli errori](#dove-finiscono-gli-errori)).
+
+### Il primo script
+
+Questo pack segnala cosa conteneva una cassa quando un giocatore la rompe. La barra delle azioni mostra quanti lingotti d'oro c'erano dentro. Il pack è uno zip in `rdploader/`, con questa struttura:
+
+```
+ShrineScripts.zip
+  pack.mcmeta
+  data/shrine/scripts/events/break_chest.json
+  data/shrine/scripts/chest_broken.js
+```
+
+`pack.mcmeta` è quello usuale:
+
+```json
+{
+  "pack": {
+    "pack_format": 48,
+    "description": "My first script"
+  }
+}
+```
+
+`data/shrine/scripts/events/break_chest.json` indica l'evento, lo filtra alle casse e punta al file dello script:
+
+```json
+{
+  "event": "block_break",
+  "filter": { "block": "minecraft:chest" },
+  "scriptFile": "scripts/chest_broken.js"
+}
+```
+
+`data/shrine/scripts/chest_broken.js`:
+
+```js
+var x = pos.getX();
+var y = pos.getY();
+var z = pos.getZ();
+var gold = rdpl.world.scanAt(x, y, z, "minecraft:gold_ingot");
+var handler = rdpl.world.capability(x, y, z, "items");
+rdpl.actionbar("Chest held " + gold + " gold ingots, item handler: " + (handler !== null));
+```
+
+Lo script riceve `pos` (la posizione del blocco rotto) e `rdpl` perché `block_break` li passa, come elenca la tabella dei tipi di evento. `rdpl.world.scanAt` conta i lingotti d'oro nel contenitore in quella posizione, e `rdpl.actionbar` mostra il testo al giocatore che ha rotto il blocco.
+
+Per provarlo:
+
+1. Metti lo zip in `rdploader/` e avvia un mondo, oppure esegui `/rdplserver reload` in un mondo già avviato.
+2. Piazza una cassa, mettici qualche lingotto d'oro e rompila.
+3. La barra delle azioni mostra `Chest held 3 gold ingots, item handler: true`, con il tuo conteggio.
+
+Se non succede nulla, apri `logs/rdpl.log` nella cartella del gioco. Vengono saltate queste voci, e il log ne riporta il nome del file:
+
+- un errore di battitura in una chiave
+- un evento sconosciuto
+- un `scriptFile` che non inizia con `scripts/` e non finisce con `.js`
+
+Uno script che genera un errore viene registrato come `Script shrine:scripts/chest_broken.js failed: ...` con il numero di riga.
+
+### Altri esempi
+
+Tutti questi sono nel pack RDPLExampleScripts, sotto `data/shrine/`, tranne gli ultimi due.
+
+Uno `script` in linea tiene uno script breve nel JSON, senza file `.js`. Conta l'ultimo valore dello script: se termina con il testo `'cancel'`, annulla l'evento. Questa voce rifiuta un colpo a una pecora quando il giocatore tiene un bastone, e mette il bastone in cooldown di due secondi:
+
+```json
+{
+  "event": "entity_hurt",
+  "filter": { "entity": "minecraft:sheep", "item": "minecraft:stick" },
+  "script": "rdpl.cooldown('minecraft:stick', 40); rdpl.actionbar('Sheep are sacred at the shrine'); 'cancel';"
+}
+```
+
+I dati salvati con `rdpl.data()` permettono a uno script di ricordare tra un'esecuzione e l'altra, perché ogni esecuzione parte con variabili nuove. `scripts/login.js`, eseguito da una voce `player_login`, conta le visite di un giocatore:
+
+```json
+{
+  "event": "player_login",
+  "scriptFile": "scripts/login.js"
+}
+```
+
+```js
+rdpl.runCommand("scoreboard objectives add shrine dummy");
+var seen = rdpl.data(rdpl.player);
+var visits = (seen.has("visits") ? seen.get("visits") : 0) + 1;
+seen.set("visits", visits);
+rdpl.actionbar("Shrine pack: visit " + visits + (rdpl.hasStage("shrine_blessed") ? ", blessed" : ", not blessed"));
+```
+
+`rdpl.schedule` esegue una funzione più tardi. `scripts/altar_placed.js` gira quando un giocatore piazza un blocco d'oro nell'overworld, usa i dati del mondo, quelli del giocatore e quelli di una squadra, fa comparire una pecora, e mostra un secondo messaggio sulla barra delle azioni cinque secondi dopo:
+
+```json
+{
+  "event": "block_place",
+  "filter": { "dimension": "minecraft:overworld", "block": "minecraft:gold_block" },
+  "scriptFile": "scripts/altar_placed.js"
+}
+```
+
+```js
+if (rdpl.player) {
+  var store = rdpl.data();
+  var altars = (store.has("altars") ? store.get("altars") : 0) + 1;
+  store.set("altars", altars);
+  rdpl.data(rdpl.player).set("last_altar", pos.getX() + "," + pos.getY() + "," + pos.getZ());
+  rdpl.teamData("shrine").set("founded", true);
+  rdpl.addStage("shrine_builder");
+  rdpl.world.summon("minecraft:sheep", pos.getX() + 0.5, pos.getY() + 1, pos.getZ() + 0.5, "{Color:11b}");
+  rdpl.world.placeStructure("minecraft:igloo/top", pos.getX() + 3, pos.getY(), pos.getZ());
+  rdpl.runCommand("playsound minecraft:entity.player.levelup master @s");
+  rdpl.card("shrine:altar", "count=" + altars);
+  rdpl.schedule(100, function () { rdpl.actionbar("The altar glows"); });
+}
+```
+
+Uno script `loot_drop` cambia i drop di un mob tramite `drops`. Questo toglie la carne marcia dai drop di uno zombie e aggiunge uno smeraldo:
+
+```json
+{
+  "event": "loot_drop",
+  "filter": { "entity": "minecraft:zombie" },
+  "scriptFile": "scripts/zombie_drops.js"
+}
+```
+
+```js
+for (var i = drops.size() - 1; i >= 0; i--) {
+  var id = String(drops.stack(i).getItem().builtInRegistryHolder().key().location());
+  if (id === "minecraft:rotten_flesh") {
+    drops.remove(i);
+  }
+}
+drops.add("minecraft:emerald", 1);
+```
+
+Il ciclo conta alla rovescia, così che togliere una pila non sposti quelle ancora da controllare.
+
+Uno script di registro aggiunge un oggetto mentre il gioco si carica. La sua voce sta in `scripts/registries/`, non in `scripts/events/`:
+
+```json
+{
+  "registry": "minecraft:item",
+  "scriptFile": "scripts/my_items.js"
+}
+```
+
+```js
+var Item = java("net.minecraft.world.item.Item");
+var Props = java("net.minecraft.world.item.Item$Properties");
+var Food = java("net.minecraft.world.food.FoodProperties$Builder");
+var food = new Food().nutrition(4).saturationModifier(0.3).build();
+registry.register("shrine:script_food", new Item(new Props().food(food)));
+```
+
+Il nome deve stare nel namespace del pack, qui `shrine`. L'oggetto ha ancora bisogno di un modello, di una texture e di una voce di lingua per apparire bene in gioco.
+
+### Quale JavaScript funziona
+
+Il motore è Rhino, impostato al livello di linguaggio ES6, in esecuzione interpretata. Funzionano:
+
+- `var`, `let` e `const`, con `let` e `const` limitati al loro blocco
+- funzioni freccia, parametri predefiniti, e lo spread e il rest `...`
+- template literal, come `` `Visit ${visits}` ``
+- destrutturazione di array e oggetti, nelle dichiarazioni e nei parametri
+- `for...of`, generatori con `function*`, e `Symbol`
+- `Map`, `Set`, `WeakMap` e `WeakSet`
+- `JSON.parse` e `JSON.stringify`, e `Math`, incluso l'operatore `**`
+- `??`, `??=` e `?.`
+- metodi di stringa come `includes`, `startsWith`, `repeat` e `at`, metodi di array come `includes`, `at` e `flatMap`, e `Object.assign` e `Object.fromEntries`
+
+Non funzionano:
+
+- `class`. È una parola riservata che il parser rifiuta, quindi uno script che la usa non compila. Usa invece una funzione e un oggetto.
+- `async` e `await`, e `import` ed `export`.
+- `java` e `Packages` in uno script di evento o di oggetto, e `Packages` in ogni script (vedi [Cosa raggiunge uno script](#cosa-raggiunge-uno-script)).
+- Nomi di browser e Node come `console`, `setTimeout` e `require`. Uno script non li riceve. Usa `rdpl.schedule` per aspettare, e il log per segnalare.
+
+Ogni esecuzione parte con un insieme nuovo di variabili: un `var` impostato in un'esecuzione è sparito in quella successiva. Tieni ciò che deve durare in `rdpl.data()`.
+
+Due limiti valgono per ogni esecuzione (vedi [Limiti](#limiti)):
+
+- Un'esecuzione si ferma dopo circa 50 ms.
+- Una pila di chiamate più profonda di 200 fallisce.
+
+### I valori che riceve uno script
+
+Ogni evento passa allo script i propri valori (vedi la tabella dei tipi di evento). Sono oggetti del gioco stesso, quindi lo script li chiama con i nomi dei metodi Mojang, come `pos.getX()` e `player.getScoreboardName()`. Il gioco usa già questi nomi, quindi non serve alcuna mappatura. Anche un metodo pubblico che le tabelle qui sotto non elencano funziona con il suo nome Mojang.
+
+Due cose da sapere:
+
+- Uno script di evento non può chiamare un metodo che riceve come argomento un tipo di gioco, come un `DamageSource`, perché lo script non può costruirlo.
+- Un nome, un nome visualizzato o un nome di oggetto è un componente di testo. Chiama `getString()` su di esso per avere il testo semplice.
+
+```js
+var below = pos.below();
+var id = String(state.getBlock().builtInRegistryHolder().key().location());
+if (id === "minecraft:gold_block" && player.isCreative()) { rdpl.actionbar("Creative break at " + below.getY()); }
+```
+
+`pos` (una posizione di blocco):
+
+| Membro                                   | Cosa fa                                              |
+| ---------------------------------------- | ---------------------------------------------------- |
+| `getX()`, `getY()`, `getZ()`             | Le coordinate, come numeri                           |
+| `above()`, `below()`                     | La posizione un blocco sopra o sotto                 |
+| `north()`, `south()`, `east()`, `west()` | La posizione un blocco più in là in quella direzione |
+| `offset(x, y, z)`                        | La posizione spostata di quella quantità             |
+
+`state` (uno stato di blocco):
+
+| Membro                                                | Cosa fa                                      |
+| ----------------------------------------------------- | -------------------------------------------- |
+| `getBlock()`                                          | Il blocco                                    |
+| `getBlock().builtInRegistryHolder().key().location()` | L'id del blocco, come `minecraft:gold_block` |
+| `isAir()`                                             | Vero per l'aria                              |
+
+`entity` e `player` (un giocatore è un'entità con in più):
+
+| Membro                                       | Cosa fa                                                             |
+| -------------------------------------------- | ------------------------------------------------------------------- |
+| `getName()`                                  | Il nome come componente di testo; chiama `getString()` per il testo |
+| `getScoreboardName()`                        | Il nome che usano punteggi, tag e comandi, come testo               |
+| `getId()`, `getUUID()`                       | L'id numerico, e l'UUID (chiama `toString()` su di esso)            |
+| `blockPosition()`                            | La posizione del blocco in cui si trova                             |
+| `getX()`, `getY()`, `getZ()`                 | La sua posizione esatta, come numeri                                |
+| `isRemoved()`                                | Vero quando è stata rimossa                                         |
+| `isOnFire()`, `isCrouching()`, `isInWater()` | Vero mentre l'entità è in fiamme, accovacciata o in acqua           |
+| `getHealth()`, `getMaxHealth()`              | Salute di un'entità viva, di un mob o di un giocatore               |
+| `setHealth(value)`                           | Imposta la salute di un'entità viva                                 |
+| `getMainHandItem()`                          | La pila nella mano principale                                       |
+| `level()`                                    | Il mondo in cui si trova                                            |
+| `getDisplayName()`                           | Il nome come mostrato in chat, come componente di testo             |
+| `getFoodData().getFoodLevel()` (giocatore)   | Il valore di fame del giocatore                                     |
+| `isCreative()` (giocatore)                   | Vero in modalità creativa                                           |
+| `giveExperienceLevels(n)` (giocatore)        | Dà livelli                                                          |
+| `getTags()`                                  | I tag dell'entità, inclusi quelli che imposta `addStage`            |
+
+Una pila di oggetti, come `player.getMainHandItem()` o `drops.stack(0)`, ha questi membri:
+
+- `getCount()` restituisce quanti oggetti ci sono nella pila.
+- `isEmpty()` restituisce `true` per una pila vuota.
+- `getItem().builtInRegistryHolder().key().location()` restituisce l'id dell'oggetto.
+- `getDisplayName()` restituisce il nome dell'oggetto come componente di testo.
+
+Valori semplici:
+
+| Nome         | Negli eventi                        | Cos'è                                                                                             |
+| ------------ | ----------------------------------- | ------------------------------------------------------------------------------------------------- |
+| `attacker`   | `entity_hurt`, `loot_drop`          | L'entità che ha causato il danno, o niente per caduta, fuoco e simili. Controllala prima dell'uso |
+| `damageType` | `entity_hurt`, `loot_drop`          | Testo, l'id del messaggio del tipo di danno, come `player`, `mob`, `fall`, `lava` o `drown`       |
+| `amount`     | `entity_hurt`                       | Il danno, come numero                                                                             |
+| `from`, `to` | `dimension_change`, `entity_travel` | Nomi di dimensione come testo, come `minecraft:overworld` o `minecraft:the_nether`                |
+| `tick`       | `server_tick`                       | Il tempo di gioco dell'overworld                                                                  |
+| `event`      | `mod_event`                         | L'oggetto evento della classe indicata in `class`; i suoi metodi pubblici funzionano              |
+| `drops`      | `loot_drop`                         | La lista dei drop, vedi sotto la tabella dei tipi di evento                                       |
+
+`rdpl.level` è il mondo del server. `rdpl.level.getBlockState(pos)` dà uno stato di blocco, e `rdpl.level.getGameTime()` dà il tempo di gioco.
+
+### Dove finiscono gli errori
+
+Ogni messaggio di uno script va in `logs/rdpl.log` nella cartella del gioco. Uno script che fallisce non fa mai crashare il gioco e non ferma gli altri script. I nomi nelle righe sono `<namespace>:<path>` per un file, come `shrine:scripts/chest_broken.js`, e `<entry file id>#<number>` per uno script in linea.
+
+| Caso                                                     | Riga                                                                                                                                                                                                                                  |
+| -------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| File indicato ma mancante                                | `Script <name> not found`                                                                                                                                                                                                             |
+| Errore di compilazione (un errore di battitura, `class`) | `Script <name> did not compile: <message>`, e lo script viene saltato fino al prossimo ricaricamento                                                                                                                                  |
+| Errore in esecuzione                                     | `Script <name> failed: <message>`, poi lo stack dello script con i numeri di riga                                                                                                                                                     |
+| Oltre 50 ms                                              | `Script <name> took longer than 50 ms, stopped`                                                                                                                                                                                       |
+| Troppe funzioni pianificate                              | `Script scheduler: too many scheduled script functions, dropped`, una volta sola; dopo, `rdpl.schedule` scarta le funzioni successive senza una riga, fino al ricaricamento                                                           |
+| Spento                                                   | `Script <name> is turned off until the next reload`, scritto dopo un fallimento o un timeout di uno script `player_tick`, `server_tick`, `dimension_change`, `loot_drop`, `entity_travel` o `mod_event`, e di ogni script di registro |
+| Accesso a Java rifiutato                                 | `Script <name> failed: Scripts may not use <class>`, per un `Class`, `ClassLoader`, `Thread`, `Runtime` o un oggetto di riflessione che uno script raggiunge                                                                          |
+| Una funzione pianificata fallisce                        | `Script scheduled function took longer than 50 ms, stopped`, oppure `Script scheduled function failed: <message>`                                                                                                                     |
+| La voce non si carica                                    | `<file id>: <reason>, ignoring it`, con le ragioni elencate sotto le tabelle degli eventi e dei registri                                                                                                                              |
+
+Uno script che non è stato compilato resta in errore fino a `/rdplserver reload`; correggi il file e ricarica.
+
+`java` e `Packages` in uno script di evento non sono rifiuti: il nome semplicemente non esiste, e il log dice `Script <name> failed:` con un errore di riferimento su di esso.
+
+### Eventi di script
+
+`data/<namespace>/scripts/events/*.json`
+
+Il nome del file lo scegli tu, viene letta solo la cartella, e più file si sommano. Ogni file è una voce: l'evento da ascoltare, un filtro facoltativo, e lo script da eseguire quando scatta l'evento.
+
+```json
+{
+  "event": "block_place",
+  "filter": { "block": "#ftb:trophies" },
+  "scriptFile": "scripts/trophy_altar.js"
+}
+```
+
+| Chiave       | Obbligatorio     | Valore            | Predefinito                                 | Cosa fa                                                                                                                                                                    |
+| ------------ | ---------------- | ----------------- | ------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `event`      | sì               | un tipo di evento | nessuno                                     | L'evento da ascoltare, dalla tabella sotto                                                                                                                                 |
+| `every`      | no               | intero, tick      | `1`; `20` per `player_tick` e `server_tick` | Esegue solo sui tick in cui il tempo del mondo è un multiplo di questo. Controllato prima che lo script venga eseguito. Sotto 1 viene registrato nel log e la voce saltata |
+| `filter`     | no               | oggetto           | tutti                                       | Restringe l'evento a quelli che corrispondono. Controllato prima che lo script venga eseguito, vedi le chiavi del filtro sotto                                             |
+| `script`     | una delle due    | testo             | nessuno                                     | JavaScript in linea da eseguire                                                                                                                                            |
+| `scriptFile` | una delle due    | percorso          | nessuno                                     | Un percorso sotto `scripts/` nello stesso namespace, che termina in `.js`                                                                                                  |
+| `class`      | solo `mod_event` | testo             | nessuno                                     | Il nome completo della classe di evento che una voce `mod_event` ascolta. Vedi sotto                                                                                       |
+
+Una voce con sia `script` sia `scriptFile`, oppure con nessuno dei due, viene saltata e il log riceve una riga di errore per essa.
+
+Chiavi del filtro:
+
+| Chiave      | Valore                                  | Corrisponde a                                                           |
+| ----------- | --------------------------------------- | ----------------------------------------------------------------------- |
+| `dimension` | id di dimensione, o un elenco di questi | La dimensione in cui avviene l'evento                                   |
+| `block`     | id di blocco, o una forma `#`           | Il blocco piazzato o rotto                                              |
+| `entity`    | id di entità                            | L'entità a cui si riferisce l'evento                                    |
+| `item`      | id di oggetto, o una forma `#`          | L'oggetto nella mano principale di chi partecipa all'evento, vedi sotto |
+
+Un evento senza blocco non corrisponde mai a un filtro `block`. Una voce `entity_hurt`, `entity_spawn`, `entity_despawn` o `player_login` con una chiave `block` non gira mai.
+
+Il filtro `item` controlla la mano principale di:
+
+- l'attaccante in `entity_hurt` (anche un mob conta)
+- il giocatore in `block_break` e `player_login`
+- chi piazza in `block_place`, tranne che un giocatore che piazza un blocco corrisponde con entrambe le mani
+
+Tipi di evento:
+
+| Evento             | Quando scatta                                                                                                                                           | Valori che lo script riceve                                                                | `"cancel"` funziona                      |
+| ------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------ | ---------------------------------------- |
+| `block_place`      | Un blocco viene piazzato                                                                                                                                | `rdpl`, `pos`, `state`, `entity` (chi piazza)                                              | Sì                                       |
+| `block_break`      | Un giocatore rompe un blocco                                                                                                                            | `rdpl`, `pos`, `state`, `player`                                                           | Sì                                       |
+| `entity_hurt`      | Un'entità viva, giocatori compresi, sta per subire danni; non una invulnerabile, già morta o protetta dalla resistenza al fuoco contro i danni da fuoco | `rdpl`, `entity`, `attacker`, `damageType`, `amount`                                       | Sì                                       |
+| `entity_spawn`     | Un mob entra nel mondo per la prima volta (non i giocatori)                                                                                             | `rdpl`, `entity`                                                                           | Sì, e l'entità non compare mai           |
+| `entity_despawn`   | Un mob scompare, o la rimozione a tempo di una variante di entità la fa sparire                                                                         | `rdpl`, `entity`                                                                           | No                                       |
+| `player_login`     | Un giocatore entra                                                                                                                                      | `rdpl`, `player`                                                                           | No                                       |
+| `player_tick`      | Ogni `every` tick, per ogni giocatore, dopo il tick                                                                                                     | `rdpl`, `player`, `pos`                                                                    | No                                       |
+| `server_tick`      | Ogni `every` tick, una volta, dopo il tick                                                                                                              | `rdpl` (l'overworld), `tick` (il tempo del mondo)                                          | No                                       |
+| `dimension_change` | Un giocatore è arrivato in un'altra dimensione                                                                                                          | `rdpl`, `player`, `from`, `to` (nomi di dimensione come `minecraft:the_nether`)            | No                                       |
+| `loot_drop`        | Un mob è morto e il suo bottino sta per apparire                                                                                                        | `rdpl`, `entity`, `attacker`, `damageType` (l'id del messaggio del tipo di danno), `drops` | No                                       |
+| `entity_travel`    | Un'entità sta per andare in un'altra dimensione                                                                                                         | `rdpl`, `entity`, `from`, `to` (nomi di dimensione come `minecraft:the_nether`)            | Sì, e l'entità resta dov'è               |
+| `mod_event`        | L'evento indicato da `class` scatta sul server                                                                                                          | `rdpl`, `event`, `player`                                                                  | Sì, quando quell'evento si può annullare |
+
+Uno script il cui valore finale è il testo `"cancel"` annulla l'evento dove la tabella dice che funziona.
+
+Tre altre regole per gli eventi:
+
+- Un evento che una regola di zona o un'altra mod ha già annullato non arriva mai a uno script.
+- `entity_despawn` non scatta per le uccisioni, lo scaricamento dei chunk o `/kill`.
+- `player_tick` e `server_tick` girano ogni 20 tick, salvo diversa indicazione di `every`.
+
+I tipi più nuovi leggono solo alcune chiavi di filtro:
+
+- `player_tick` e `dimension_change` leggono `dimension` e `item`.
+- `loot_drop` e `entity_travel` leggono `dimension`, `entity` e `item`.
+- `server_tick` e `mod_event` non leggono nessuna chiave di filtro.
+
+Se una voce usa una chiave di filtro che il suo evento non legge, la voce viene saltata e il log dice `the <event> event does not read the filter key '<key>', skipping the entry`.
+
+Il filtro `entity` accetta id, i tipi `#monster`, `#creature`, `#ambient` e `#water_creature`, e un tag di tipo di entità con uno spazio dei nomi, come `#minecraft:skeletons`. In `loot_drop`, `entity` è il mob morto e `item` è ciò che tiene il suo uccisore; in `entity_travel`, `entity` è il viaggiatore.
+
+`server_tick` gira una volta per il server, sull'orologio dell'overworld, e non ha giocatore.
+
+Uno script di un tipo nuovo (`player_tick`, `server_tick`, `dimension_change`, `loot_drop`, `entity_travel`, `mod_event`) che fallisce o supera il limite di tempo viene spento fino al prossimo ricaricamento, e il log dice `Script <name> is turned off until the next reload`. Gli script dei tipi più vecchi continuano a girare.
+
+`drops`, in `loot_drop`, è la lista di ciò che il mob fa cadere:
+
+- `drops.size()` restituisce quante pile ci sono.
+- `drops.stack(index)` restituisce la pila di oggetti a quell'indice.
+- `drops.remove(index)` rimuove quella pila.
+- `drops.clear()` rimuove tutte le pile.
+- `drops.add(item, count)` aggiunge una pila che compare dove il mob è morto.
+
+Uno script può aggiungere al massimo 32 pile per morte. Aggiungerne di più ferma lo script con l'errore `A loot_drop script can add at most 32 stacks`. Un oggetto sconosciuto o un conteggio sotto 1 lo fermano con `Unknown item`.
+
+`mod_event` permette a uno script di ascoltare un evento di un'altra mod, o uno del gioco stesso, tramite il nome della sua classe. Metti la classe in `class`, per nome completo. Conta solo quella classe esatta: un evento che la estende non fa scattare lo script. Lo script riceve `rdpl`, `event` (l'oggetto evento) e `player` (il giocatore a cui si riferisce l'evento, o `null`). `every` e le altre chiavi funzionano come per ogni evento. Un risultato `"cancel"` annulla l'evento quando l'evento si può annullare.
+
+Una voce viene ignorata, e il log dice perché, nei casi seguenti:
+
+- `class` manca (`a mod_event needs a class`).
+- Non esiste nessuna classe così (`the class <name> was not found`).
+- La classe non è una classe di evento che si può ascoltare (`the class <name> is not a Forge event`).
+
+Uno script `mod_event` gira solo sul thread del server, nel mondo dell'entità o del mondo dell'evento, o nell'overworld quando l'evento non ha nessuno dei due. Un evento della stessa classe che lo script stesso causa non lo fa girare di nuovo.
+
+### Script dei registri
+
+`data/<namespace>/scripts/registries/*.json`
+
+Il nome del file lo scegli tu, viene letta solo la cartella, e più file si sommano. Uno script di registro aggiunge oggetti a uno dei registri integrati del gioco mentre il gioco si carica, cosa che un pacchetto altrimenti non può fare. Richiede che la categoria `content` abbia `load` attivo e `vanillaClients` disattivo, come per blocchi e oggetti.
+
+```json
+{
+  "registry": "minecraft:item",
+  "scriptFile": "scripts/my_items.js"
+}
+```
+
+```js
+var I = java("net.minecraft.world.item.Item");
+var P = java("net.minecraft.world.item.Item$Properties");
+registry.register("mypack:script_item", new I(new P()));
+```
+
+| Chiave       | Obbligatorio  | Valore           | Predefinito | Cosa fa                                                                                                                         |
+| ------------ | ------------- | ---------------- | ----------- | ------------------------------------------------------------------------------------------------------------------------------- |
+| `registry`   | sì            | nome di registro | nessuno     | Il registro a cui aggiungere, come `minecraft:item` o `minecraft:block`. Si può aggiungere solo ai registri integrati del gioco |
+| `script`     | una delle due | testo            | nessuno     | JavaScript inline da eseguire                                                                                                   |
+| `scriptFile` | una delle due | percorso         | nessuno     | Un percorso sotto `scripts/` nello stesso namespace, che termina in `.js`                                                       |
+
+Lo script gira una volta, quando quel registro si apre per la registrazione, dopo che ogni mod ha registrato i propri. Riceve due cose:
+
+- `registry` ha un solo metodo, `register(name, object)`, che aggiunge `object` sotto `name`.
+- `java(className)` restituisce una classe Java, così lo script può costruire l'oggetto. Una classe che non esiste fallisce con `The class <name> was not found`.
+
+Lo script non riceve `rdpl`, perché nessun mondo esiste ancora.
+
+`register` rifiuta l'oggetto, e lo script prosegue, nei casi seguenti:
+
+- l'oggetto non è del tipo che il registro contiene (`is not a <type>, not registering it`)
+- il nome non è un id valido (`could not be registered: not a valid name`)
+- il nome non sta nel namespace del pack (`is not in the pack namespace <namespace>, not registering it`)
+- il nome è già preso (`is already registered in <registry>, skipping it`)
+- il registro stesso rifiuta l'oggetto (`could not be registered`)
+
+Un successo scrive nel log `Script <name> registered <id> in <registry>`.
+
+La voce stessa viene scritta nel log e ignorata nei casi seguenti:
+
+- `registry` manca (`needs a registry`)
+- la voce non ha uno script (`needs script or scriptFile`)
+- il registro non è uno a cui gli script possono aggiungere elementi (`the registry '<name>' is not a registry that scripts can add to, ignoring it`)
+- nessuna mod fornisce il registro (`no mod provides the registry '<name>', ignoring it`)
+
+Uno script di registro che genera un errore o supera il limite viene spento fino al prossimo ricaricamento.
+
+Un oggetto registrato così ha solo ciò che gli ha dato lo script: un blocco o un oggetto ha ancora bisogno del proprio modello, della propria texture e delle voci di lingua.
+
+### Dove vanno i file degli script
+
+Tutto ciò che riguarda gli script sta sotto la cartella `scripts/` del pack. Le voci di evento vanno in `scripts/events/` e le voci di registro in `scripts/registries/`. Un file `.js` può stare ovunque sotto `scripts/`, e si indica con il suo percorso nel pack, quindi `"scriptFile": "scripts/trophy_altar.js"` legge `data/<namespace>/scripts/trophy_altar.js`.
+
+Oggetti, file di riscrittura delle ricette e comandi del pack indicano i loro script allo stesso modo, con `script` o `scriptFile`:
+
+- oggetti (vedi [Oggetti](03-blocks-and-items-1.md#oggetti))
+- file di riscrittura delle ricette (vedi [Scambi di ricette](04-crafting-loot-and-trade.md#scambi-di-ricette))
+- comandi del pack (vedi [Comandi del pack](09-control-2.md#comandi))
+
+Uno script di oggetto gira sul server quando un giocatore fa clic destro sull'oggetto. Riceve `rdpl`, `item` (la pila in quella mano) e `hand` (il testo `MAIN_HAND` o `OFF_HAND`). Un risultato `"cancel"` salta solo il `cooldown` dell'oggetto. Il clic destro in sé non viene annullato.
+
+Uno script di comando riceve `rdpl`, `sender` (vedi [Comandi del pack](09-control-2.md#comandi) per i suoi metodi) e una variabile per ogni argomento.
+
+### L'oggetto rdpl
+
+Uno script raggiunge il gioco tramite `rdpl`. I suoi membri:
+
+```js
+if (rdpl.score("altar") < 3) { rdpl.setScore("altar", rdpl.score("altar") + 1); rdpl.actionbar("The altar hums"); } else { "cancel"; }
+```
+
+| Membro                                               | Cosa fa                                                                                                                                                                                                                                                                                                                                                                                                       |
+| ---------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `player`                                             | Il giocatore, o `null` quando l'evento non ne ha uno                                                                                                                                                                                                                                                                                                                                                          |
+| `level`                                              | Il mondo                                                                                                                                                                                                                                                                                                                                                                                                      |
+| `runCommand(command)`                                | Esegue un comando come il giocatore, o alla spawn del mondo quando non c'è un giocatore, al livello di permesso 2. Restituisce `true` in caso di successo                                                                                                                                                                                                                                                     |
+| `give(item, count)`                                  | Dà al giocatore `count` dell'oggetto                                                                                                                                                                                                                                                                                                                                                                          |
+| `actionbar(text)`                                    | Mostra un testo sulla barra delle azioni del giocatore. Non fa nulla quando non c'è un giocatore                                                                                                                                                                                                                                                                                                              |
+| `cooldown(item, ticks)`                              | Mette l'oggetto in cooldown per il giocatore, per questo numero di tick. Non fa nulla senza un giocatore. Un oggetto sconosciuto genera un errore di script, con o senza giocatore                                                                                                                                                                                                                            |
+| `card(id, "key=value", ...)`                         | Mostra una carta, con i suoi argomenti. Restituisce `false` per un id di carta sconosciuto o quando non c'è un giocatore, altrimenti `true`. Un argomento che non è `key=value` viene scartato                                                                                                                                                                                                                |
+| `schedule(ticks, function)`                          | Esegue la funzione dopo quel numero di tick, e almeno 1 tick dopo. Al massimo 1000 funzioni possono aspettare alla volta, e quelle in più vengono scartate. La coda si svuota al ricaricamento e alla chiusura del server. Una funzione pianificata da un evento con un giocatore viene scartata se quel giocatore è offline quando scade                                                                     |
+| `data()`, `data(player)`, `teamData(name)`           | Un archivio salvato con `get`, `set`, `has` e `remove`. Contiene testi, numeri e `true`/`false`, ed è conservato nel salvataggio del mondo. `data()` è quello del mondo, `data(player)` del giocatore e `teamData(name)` di una squadra. `data()` e `teamData` restituiscono `null` quando il mondo non ha uno spazio di archiviazione. `data(player)` genera un errore di script quando non c'è un giocatore |
+| `sync(name, value)`                                  | Imposta un valore sincronizzato per il giocatore, o per il mondo quando l'evento non ha un giocatore. Il valore è un testo, un numero o `true`/`false`; qualsiasi altro valore genera un errore di script. Restituisce `true` quando il valore è impostato e `false` quando le regole lo rifiutano, e il log dice perché                                                                                      |
+| `syncTo(player, name, value)`                        | Lo stesso di `sync`, per un altro giocatore                                                                                                                                                                                                                                                                                                                                                                   |
+| `syncAll(name, value)`                               | Lo stesso di `sync`, per il mondo                                                                                                                                                                                                                                                                                                                                                                             |
+| `unsync(name)`                                       | Rimuove il valore del giocatore, o quello del mondo quando l'evento non ha un giocatore. Restituisce `true` quando c'era un valore da rimuovere                                                                                                                                                                                                                                                               |
+| `synced(name)`                                       | Il valore che restituisce una lettura: quello del giocatore, altrimenti quello del mondo, altrimenti il predefinito. Quando l'evento non ha un giocatore, quello del mondo, altrimenti il predefinito. Restituisce `null` quando non ne è impostato nessuno                                                                                                                                                   |
+| `hasStage(tag)`, `addStage(tag)`, `removeStage(tag)` | Controlla, aggiunge o rimuove un tag sul giocatore. Senza un giocatore, `hasStage` restituisce `false` e gli altri due non fanno nulla                                                                                                                                                                                                                                                                        |
+| `score(objective)`, `setScore(objective, value)`     | Legge o imposta il punteggio del giocatore su un obiettivo dello scoreboard. Senza un giocatore, `score` restituisce 0 e `setScore` non fa nulla. `setScore` genera un errore di script per un obiettivo sconosciuto                                                                                                                                                                                          |
+| `hasAdvancement(id)`                                 | `true` quando il giocatore ha il progresso                                                                                                                                                                                                                                                                                                                                                                    |
+| `world.scan(player, match)`                          | Conta gli oggetti corrispondenti nell'inventario del giocatore e nelle shulker box che contiene. `match` è un id di oggetto, una forma `#`, o una funzione che riceve ogni pila                                                                                                                                                                                                                               |
+| `world.scanAt(x, y, z, match)`                       | Lo stesso di `world.scan`, per un blocco contenitore in quella posizione                                                                                                                                                                                                                                                                                                                                      |
+| `world.capability(x, y, z, type)`                    | Il gestore del blocco in quella posizione per `"items"`, `"fluids"` o `"energy"`, interrogato senza lato (le capacità di blocco NeoForge `ItemHandler`, `FluidHandler` e `EnergyStorage`). Restituisce `null` quando il blocco non è caricato, non ha una entità di blocco o il tipo è un altro                                                                                                               |
+| `world.placeStructure(template, x, y, z)`            | Piazza un modello di struttura nella posizione. Restituisce `false` quando il modello non esiste                                                                                                                                                                                                                                                                                                              |
+| `world.summon(id, x, y, z, nbt)`                     | Fa comparire un'entità nella posizione, con NBT facoltativo. Un NBT non valido genera un errore di script (`Bad entity NBT`). Restituisce `false` quando l'entità non può essere creata. Con NBT vuoto, un mob riceve anche la configurazione di spawn che gli dà il comando `/summon`                                                                                                                        |
+
+### Cosa raggiunge uno script
+
+Uno script di evento, uno script di oggetto e una funzione pianificata possono usare solo questi:
+
+- l'oggetto `rdpl`
+- i valori che l'evento passa loro (vedi la tabella dei tipi di evento)
+- ciò che restituiscono i metodi di quegli oggetti
+
+`java` e `Packages` non esistono in essi, quindi non possono nominare una classe Java né costruire un oggetto con `new`. Uno script di comando e uno di riscrittura delle ricette non hanno neppure `java`. `Packages` non esiste in nessuno script.
+
+Uno script di registro riceve anche `java(className)`, che restituisce la classe con quel nome completo, come `net.minecraft.world.item.Item`. Funziona con qualsiasi classe che il gioco riesce a caricare, senza lista di permessi. La chiamata carica e inizializza una classe che non è ancora caricata. Un nome che non è una classe fallisce con `The class <name> was not found`.
+
+In ogni script, un oggetto di questi tipi viene rifiutato quando una chiamata lo restituisce o lo passa: un `Class`, un `ClassLoader`, un `Thread`, un `Runtime`, un `System`, e gli oggetti di riflessione (`Method`, `Field`, `Constructor`). Lo script si ferma con `Scripts may not use <class>`, e il log riceve una riga `Script <name> failed:`.
+
+### Limiti
+
+- Un'esecuzione si ferma dopo 50 ms, e l'errore nel log indica lo script. Il tempo viene controllato ogni 10000 istruzioni, quindi lo stop è approssimativo e un'esecuzione può superare il limite di poco.
+- Un `try`/`catch` non può tenere in vita un'esecuzione oltre questo limite.
+- Gli errori vengono registrati con il percorso nel pack dello script. Non fanno mai crashare il gioco.
+- `every` e i filtri vengono controllati prima che uno script venga eseguito, il che tiene basso il costo.
+- Gli script vengono compilati una volta e tenuti in cache fino a `/rdplserver reload`.
+
+Questi limiti si impostano nella categoria `scripts` della configurazione:
+
+```json
+{
+  "scripts": {
+    "disableOnError": ["player_tick", "item_use"],
+    "errorLogLimit": 20,
+    "timeLimitMs": 50,
+    "tickBudgetMs": 10,
+    "maxScheduledPerScript": 200,
+    "respectClaims": true
+  }
+}
+```
+
+| Impostazione            | Tipo                                 | Predefinito | Cosa fa                                                                                                                                                                                                                                                                                                                          |
+| ----------------------- | ------------------------------------ | ----------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `disableOnError`        | elenco di tipi di evento, o `none`   | vuoto       | I tipi che disattivano uno script fino al prossimo ricaricamento quando fallisce o dura troppo. Vuoto mantiene il predefinito: ogni tipo tranne `block_place`, `block_break`, `entity_hurt`, `entity_spawn`, `entity_despawn` e `player_login`. `none` non disattiva nessuno script. Un elenco sostituisce l'insieme predefinito |
+| `errorLogLimit`         | numero intero, `0` per nessun limite | `0`         | Quanti errori il log riporta per uno script. Al limite una riga dice che lo script ha registrato quel numero, e i suoi errori successivi non vengono registrati fino al prossimo ricaricamento                                                                                                                                   |
+| `timeLimitMs`           | millisecondi, almeno 1               | `50`        | Quanto può durare una singola esecuzione di uno script prima che venga fermata                                                                                                                                                                                                                                                   |
+| `tickBudgetMs`          | millisecondi, `0` per nessun limite  | `0`         | Il massimo che tutti gli script insieme possono usare in un tick del server. Un'esecuzione che partirebbe oltre quel punto attende il tick successivo, e le funzioni pianificate in scadenza aspettano in coda                                                                                                                   |
+| `maxScheduledPerScript` | numero intero, `0` per nessun limite | `0`         | Quante funzioni pianificate uno script può avere in attesa alla volta. Quelle in più vengono scartate                                                                                                                                                                                                                            |
+| `respectClaims`         | `true` o `false`                     | `false`     | `true`: `placeStructure`, `summon`, la forma con posizione di `capability` e di `scanAt` rifiutano un punto dentro un claim in cui il giocatore dello script non può costruire. Senza giocatore, qualsiasi claim rifiuta. `false` ignora i claim                                                                                 |
+
+## Il livello di controllo
+
+*controllo*
+
+Tutto ciò che ferma o modifica la generazione è raggruppato, e ogni gruppo ha una chiave nella categoria `control` della configurazione, con tre valori:
+
+| Valore    | Cosa significa                                                 |
+| --------- | -------------------------------------------------------------- |
+| `default` | Decide il pack. I valori della configurazione fanno da riserva |
+| `global`  | Vince la configurazione. Le sezioni dei pack vengono ignorate  |
+| `off`     | Il gruppo è disattivato del tutto e nessun pack può attivarlo  |
+
+I gruppi sono `ores`, `generators`, `biomes`, `structures`, `spawning`, `bedrock`, `voidWorld`, `recipes`, `terrain`, `replacements`, `villages`, `entities`, `chunks`, `blastPlaster`, `commands` e `server`.
+
+Le impostazioni si risolvono **sezione del bioma → modello di mondo → configurazione**. Il blocco `settings` di un modello di mondo usa gli stessi nomi di chiave della configurazione, quindi un pack le imposta nello stesso modo in cui le imposteresti tu:
+
+`<namespace>/worldtemplates/*.json`
+
+```json
+{
+  "settings": {
+    "monsterCap": 40,
+    "flatBedrock": true,
+    "worldGameMode": "creative",
+    "oreWhitelist": ["minecraft", "mypack"],
+    "pregenOnNewWorld": 63
+  }
+}
+```
+
+Con il `control` di un gruppo su `default` questi prevalgono, su `global` vengono ignorati, e su `off` l'intero gruppo non fa nulla qualunque cosa dica un pack. Una chiave che un modello indica e che nulla legge viene segnalata una volta nel log, e lo stesso vale per una chiave in una sezione `biomes` che non è un'impostazione dei villaggi.
+
+Il file di configurazione è `config/resourcedatapackloader-common.toml`. Ogni chiave qui sotto ha lo stesso nome lì, sotto la sua categoria, e un elenco si scrive come l'elenco TOML che usa il formato di configurazione del gioco.
+
+## Cosa fa ogni gruppo
+
+*controllo*
+
+Ogni impostazione qui sotto viene letta tramite il suo gruppo, quindi la chiave `control` del gruppo decide se l'ultima parola spetta a un pack o alla configurazione. Un'impostazione che un pack può impostare compare nel blocco `settings` di un modello di mondo con lo stesso nome; una contrassegnata **solo configurazione** viene letta solo dalla configurazione, e un pack che la scrive riceve un avviso e viene ignorato. I valori predefiniti sono quelli della configurazione.
+
+### Minerali
+
+*cosa fa ogni gruppo*
+
+`<namespace>/worldtemplates/*.json`
+
+```json
+{
+  "settings": {
+    "blockOres": true,
+    "logBlockedOres": true,
+    "oreWhitelist": ["minecraft", "mypack"],
+    "prospectItems": ["minecraft:compass=iron_vein|coal_seam", "mypack:dowsing_rod=*,12"],
+    "prospectItemsAreBlacklist": false,
+    "prospectDrops": false,
+    "prospectSlow": 2,
+    "prospectWear": 2,
+    "oreTypes": ["COAL", "IRON"],
+    "oreTypesAreBlacklist": true,
+    "blockOreDimensions": ["minecraft:overworld", "minecraft:the_nether"],
+    "blockOreDimensionsAreBlacklist": false
+  }
+}
+```
+
+`control.ores` decide questo gruppo. Blocca la generazione dei minerali per mod e per tipo di minerale.
+
+| Impostazione                     | Tipo                | Predefinito     | Cosa fa                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
+| -------------------------------- | ------------------- | --------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `blockOres`                      | booleano            | `false`         | Impedisce a ogni mod, e a Minecraft stesso, di generare minerali. Generano ancora solo le mod in oreWhitelist. Un minerale è una feature piazzata costruita sulla feature di minerale del gioco o su quella di minerale sparso, quelle per cui 1.12.2 sollevava il proprio evento dei minerali, il che copre i minerali di Minecraft e della maggior parte delle mod, terra, ghiaia e i tipi di pietra. Le voci di worldgen di un pack non vengono mai bloccate, né da questa né da oreTypes. `false`: i minerali generano come di consueto |
+| `logBlockedOres`                 | booleano            | `true`          | `true`: registra nel log la prima volta che ogni mod e tipo di minerale viene respinto. `false`: non registra nulla                                                                                                                                                                                                                                                                                                                                                                                                                         |
+| `oreWhitelist`                   | elenco di id di mod | `["minecraft"]` | Le mod a cui è ancora consentito generare minerali mentre `blockOres` è `true`                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
+| `prospectItems`                  | elenco              | vuoto           | Oggetti con cui si sondano le voci di worldgen a forma di filone quando un giocatore accovacciato rompe un blocco con uno di essi, come item=entry\|entry[,radius in chunks] o item=*[,radius], ad es. minecraft:compass=iron_vein\|coal_seam o mypack:rod=*,12. La lettura indica il minerale e una direzione della bussola                                                                                                                                                                                                                |
+| `prospectItemsAreBlacklist`      | booleano            | `false`         | `true`: l'elenco di ogni oggetto contiene le voci che non legge. `false`: contiene le voci che legge                                                                                                                                                                                                                                                                                                                                                                                                                                        |
+| `prospectDrops`                  | booleano            | `false`         | `true`: un blocco rotto in modalità prospezione fa comunque cadere i drop e dà esperienza. `false`: il campione viene consumato                                                                                                                                                                                                                                                                                                                                                                                                             |
+| `prospectSlow`                   | intero, da 1 a 100  | `2`             | Quante volte più a lungo un giocatore accovacciato con un oggetto contrassegnato impiega a rompere un blocco. `1` è la velocità normale                                                                                                                                                                                                                                                                                                                                                                                                     |
+| `prospectWear`                   | intero, da 2 a 1000 | `2`             | Quante volte l'usura normale costa allo strumento ogni blocco rotto in prospezione. `2`, il doppio, è il minimo consentito, e un oggetto senza durabilità non paga nulla                                                                                                                                                                                                                                                                                                                                                                    |
+| `oreTypes`                       | elenco              | vuoto           | Tipi di minerale a cui si applica, chiunque li generi e qualunque cosa dica la whitelist. Tipi noti: COAL, IRON, COPPER, GOLD, REDSTONE, DIAMOND, LAPIS, EMERALD, QUARTZ, DIRT, GRAVEL, DIORITE, GRANITE, ANDESITE, TUFF, CLAY, SILVERFISH, CUSTOM per qualsiasi altro minerale                                                                                                                                                                                                                                                             |
+| `oreTypesAreBlacklist`           | booleano            | `true`          | `true`: i tipi in `oreTypes` sono quelli bloccati. `false`: generano solo quei tipi                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
+| `blockOreDimensions`             | elenco              | vuoto           | Le dimensioni a cui si applica il blocco dei minerali, vuoto significa tutte. Una dimensione fuori dall'ambito non viene toccata affatto, quindi i minerali di un'altra mod vi si generano mentre l'Overworld resta bloccato                                                                                                                                                                                                                                                                                                                |
+| `blockOreDimensionsAreBlacklist` | booleano            | `false`         | `true`: le dimensioni elencate sono quelle lasciate in pace. `false`: il blocco si applica solo alle dimensioni elencate                                                                                                                                                                                                                                                                                                                                                                                                                    |
+
+### Biomi
+
+*cosa fa ogni gruppo*
+
+`<namespace>/worldtemplates/*.json`
+
+```json
+{
+  "settings": {
+    "logBlockedBiomes": true,
+    "blockBiomes": true,
+    "biomeWhitelist": ["minecraft", "mypack"],
+    "biomeNames": ["minecraft:badlands", "minecraft:wooded_badlands"],
+    "biomeNamesAreBlacklist": true,
+    "blockBiomeDimensions": ["minecraft:overworld"],
+    "blockBiomeDimensionsAreBlacklist": false
+  }
+}
+```
+
+`control.biomes` decide questo gruppo. Blocca i biomi per mod e per nome, e stabilisce cosa li sostituisce.
+
+| Impostazione                       | Tipo                | Predefinito               | Cosa fa                                                                                                                                                                                                                                                                                                                                                                                       |
+| ---------------------------------- | ------------------- | ------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `logBlockedBiomes`                 | booleano            | `true`                    | `true`: registra nel log un conteggio per mod di quali biomi sono stati bloccati. `false`: non viene registrato alcun conteggio                                                                                                                                                                                                                                                               |
+| `blockBiomes`                      | booleano            | `false`                   | `true`: impedisce la generazione di ogni bioma tranne quelli delle mod in biomeWhitelist. I biomi bloccati diventano il bioma vuoto, oppure ciò che indicano i ruoli e il ripiego del modello di mondo. Bloccare ogni bioma mentre il modello di mondo è vuoto, senza ruoli e con un predefinito vuoto, rende le voidWorldDimensions un mondo vuoto. `false`: i biomi si generano normalmente |
+| `biomeWhitelist`                   | elenco di id di mod | `["minecraft"]`           | Le mod i cui biomi si generano ancora mentre `blockBiomes` è `true`. Un bioma di un pack usa il namespace del pack                                                                                                                                                                                                                                                                            |
+| `biomeNames`                       | elenco              | vuoto                     | Biomi a cui si applica, per id come minecraft:birch_forest o per il nome che mostra il gioco, come Foresta di betulle. Come blacklist vengono bloccati chiunque li possieda. Come whitelist, un bioma elencato ha comunque bisogno della sua mod in biomeWhitelist mentre blockBiomes è `true`                                                                                                |
+| `biomeNamesAreBlacklist`           | booleano            | `true`                    | `true`: i nomi in `biomeNames` vengono bloccati. `false`: si generano solo quei nomi                                                                                                                                                                                                                                                                                                          |
+| `blockBiomeDimensions`             | elenco              | `["minecraft:overworld"]` | Le dimensioni a cui si applica il blocco dei biomi. Vuoto significa tutte                                                                                                                                                                                                                                                                                                                     |
+| `blockBiomeDimensionsAreBlacklist` | booleano            | `false`                   | `true`: il blocco salta le dimensioni elencate. `false`: si applica solo ad esse                                                                                                                                                                                                                                                                                                              |
+
+### Generatori
+
+*cosa fa ogni gruppo*
+
+`<namespace>/worldtemplates/*.json`
+
+```json
+{
+  "settings": {
+    "blockWorldGenerators": true,
+    "generatorWhitelist": ["minecraft", "mypack"],
+    "blockedGenerators": ["tconstruct"],
+    "blockGeneratorDimensions": ["minecraft:overworld"],
+    "blockGeneratorDimensionsAreBlacklist": false,
+    "generatorTypes": ["ores", "lakes"],
+    "generatorTypesAreBlacklist": true,
+    "generatorTypeMap": ["mymod=ores", "sky_island=structures"],
+    "logBlockedGenerators": true
+  }
+}
+```
+
+`control.generators` decide questo gruppo. Blocca la generazione del mondo di altre mod per mod e per ciò che crea. Un generatore è una feature piazzata, appartenente al namespace del suo id; le feature di Minecraft stesso, quelle di questa mod e le voci di worldgen di un pack non vengono mai bloccate.
+
+| Impostazione                           | Tipo                              | Predefinito               | Cosa fa                                                                                                                                                                                                                                                                                                               |
+| -------------------------------------- | --------------------------------- | ------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `blockWorldGenerators`                 | booleano                          | `false`                   | `true`: impedisce a ogni mod di generare tramite le proprie feature piazzate, ed è così che le mod aggiungono isole di slime, cristalli delle grotte e simili. Generano ancora solo le mod in generatorWhitelist. `false`: i generatori funzionano normalmente                                                        |
+| `generatorWhitelist`                   | elenco di id di mod               | `["minecraft"]`           | Le mod a cui è ancora consentito generare mentre `blockWorldGenerators` è `true`                                                                                                                                                                                                                                      |
+| `blockedGenerators`                    | elenco di id di mod o parti di id | vuoto                     | Singoli generatori bloccati senza appello, qualunque cosa dica la whitelist, per id di mod o per parte dell'id di una feature piazzata                                                                                                                                                                                |
+| `blockGeneratorDimensions`             | elenco                            | `["minecraft:overworld"]` | Le dimensioni a cui si applica il blocco dei generatori. Vuoto significa tutte                                                                                                                                                                                                                                        |
+| `blockGeneratorDimensionsAreBlacklist` | booleano                          | `false`                   | `true`: il blocco salta le dimensioni elencate. `false`: si applica solo ad esse                                                                                                                                                                                                                                      |
+| `generatorTypes`                       | elenco                            | vuoto                     | Tipi a cui si applica, chiunque possieda il generatore e qualunque cosa dica la whitelist: `ores`, `structures`, `flora`, `lakes`, `terrain`, oppure `unknown` per quelli che non corrispondono a nulla. Il tipo deriva dalle parole nell'id della feature, quindi `crystal_ore` è ores e `slime_island` è structures |
+| `generatorTypesAreBlacklist`           | booleano                          | `true`                    | `true`: i tipi in `generatorTypes` sono quelli bloccati. `false`: generano solo quei tipi                                                                                                                                                                                                                             |
+| `generatorTypeMap`                     | elenco di `pattern=type`          | vuoto                     | Tipi per i generatori che l'id non descrive, dove il pattern è un id di mod o parte dell'id di una feature, ad es. mymod=ores. Le voci mappate vengono controllate prima delle parole integrate, quindi correggono anche un tipo che le parole leggono nel modo sbagliato                                             |
+| `logBlockedGenerators`                 | booleano                          | `true`                    | `true`: registra nel log ogni generatore con il tipo che gli è stato assegnato la prima volta che viene bloccato. `/rdplserver generators` mostra i totali correnti per mod e tipo. `false`: non viene registrato nulla                                                                                               |
+
+### Sostituzioni
+
+*cosa fa ogni gruppo*
+
+`<namespace>/worldtemplates/*.json`
+
+```json
+{
+  "settings": {
+    "blockReplacements": ["minecraft:andesite=minecraft:stone", "minecraft:oak_log[axis=y]=minecraft:spruce_log[axis=y]"],
+    "blockReplacementDimensions": ["minecraft:overworld"],
+    "blockReplacementDimensionsAreBlacklist": false,
+    "blockReplacementMinHeight": -64,
+    "blockReplacementMaxHeight": 128,
+    "blockReplacementKey": "cleanup_v1",
+    "logBlockReplacements": true
+  }
+}
+```
+
+`control.replacements` decide questo gruppo. Sostituzione dei blocchi nei chunk che esistono già.
+
+| Impostazione                             | Tipo                    | Predefinito | Cosa fa                                                                                                                                                                                                                                                                           |
+| ---------------------------------------- | ----------------------- | ----------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `blockReplacements`                      | elenco                  | vuoto       | Blocchi scambiati nei chunk mentre si caricano, scritti come block=block con uno stato facoltativo su ciascun lato, come minecraft:andesite=minecraft:stone o minecraft:oak_log[axis=y]=minecraft:spruce_log[axis=y]. Ogni chunk viene elaborato una volta, compresi quelli nuovi |
+| `blockReplacementDimensions`             | elenco                  | vuoto       | Le dimensioni a cui si applica. Vuoto significa tutte                                                                                                                                                                                                                             |
+| `blockReplacementDimensionsAreBlacklist` | booleano                | `false`     | `true`: la sostituzione salta le dimensioni elencate. `false`: si applica solo ad esse                                                                                                                                                                                            |
+| `blockReplacementMinHeight`              | intero, da -2032 a 2031 | `-64`       | La y più bassa che prende in esame                                                                                                                                                                                                                                                |
+| `blockReplacementMaxHeight`              | intero, da -2032 a 2031 | `319`       | La y più alta che prende in esame                                                                                                                                                                                                                                                 |
+| `blockReplacementKey`                    | stringa                 | `0000`      | Cambiala e ogni chunk passa di nuovo per la sostituzione                                                                                                                                                                                                                          |
+| `logBlockReplacements`                   | booleano                | `true`      | `true`: registra nel log la prima volta che viene fatta ogni sostituzione, e un totale quando un mondo si mette in pari. `false`: non viene registrato nulla                                                                                                                      |
+
+### Villaggi e città
+
+*cosa fa ogni gruppo*
+
+`control.villages` decide questo gruppo. Le strade di città e villaggi che un pack dispone: forma, rifinitura, ponti, tunnel, binari, lotti e piazza.
+
+#### Strade dei villaggi
+
+*villaggi e città*
+
+`<namespace>/worldtemplates/*.json`
+
+```json
+{
+  "settings": {
+    "villagePathBlock": "minecraft:stone_bricks",
+    "villagePathExtraWidth": 1,
+    "villageBlockSizes": ["32=3", "64=1"],
+    "villageCitySpacing": 4,
+    "villagePathAlleyBlock": "minecraft:gravel",
+    "villagePathAlleyChance": 25,
+    "villagePathMinimumWidth": 0,
+    "villagePathFlatRun": 6,
+    "villagePlotsLeast": 12,
+    "villagePlotsMost": 30,
+    "villagePlotsBackRow": true,
+    "villageTieStreets": true,
+    "villageLayout": "mypack:downtown",
+    "villagePathCenterBlock": "minecraft:quartz_block",
+    "villagePathCenterDash": 2,
+    "villagePathLineBlock": "minecraft:smooth_stone_slab",
+    "villagePathSidewalkBlock": "minecraft:stone_bricks",
+    "villagePathSidewalkWidth": 2,
+    "villagePathLampBlock": "minecraft:iron_bars",
+    "villagePathLampHeight": 3,
+    "villagePathLampTopBlock": "minecraft:player_head",
+    "villagePathLampSideBlock": "",
+    "villagePathLampStructure": "",
+    "villageWellStructure": ["mypack:plaza_spire=3", "mypack:fountain=1", "empty=1"],
+    "villagePathDeadEnds": ["barrier", "sidewalk"],
+    "villagePathIntersects": ["mypack:crosswalk"]
+  }
+}
+```
+
+**Mescolare i blocchi.** Alcune impostazioni di blocchi accettano un mix invece di un solo blocco: blocchi separati da virgole, ciascuno seguito da uno spazio e da un peso, come in `"minecraft:stone_bricks 3, minecraft:cobblestone 1"`. Un blocco senza peso conta una volta. Ogni blocco piazzato sorteggia dal mix a partire dal seed del mondo e dal proprio punto, quindi lo stesso mondo costruisce sempre lo stesso schema. Le impostazioni che accettano un mix sono `villagePathVergeBlock`, `villagePathVergeWaterBlock`, `villagePathTunnelBlock`, `villagePathBridgeFrameBlock`, `villagePathBridgeFrameTopBlock`, `villageRailTunnelBlock`, `villageRailDeckBlock`, `villageRailSupportBlock`, `villageRailBarrierBlock`, `villageRailBridgeFrameBlock`, `villageRailBridgeFrameTopBlock`, `villageSubwayTunnelBlock`, `villageSubwayPlatformBlock`, `villageSubwayRailingBlock`, `villageSubwayBenchEndBlock` e `villageSewerMossBlock`. Ogni altra impostazione di blocco usa ovunque il primo blocco di un mix.
+
+| Impostazione               | Tipo                    | Predefinito            | Cosa fa                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
+| -------------------------- | ----------------------- | ---------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `villagePathBlock`         | testo                   | vuoto                  | La superficie stradale quando terrainAdaptation dispone le strade di città. Vuoto mantiene il blocco che userebbe il bioma, arenaria sulla sabbia, terracotta nei calanchi, sentiero sterrato sulla terra                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
+| `villagePathExtraWidth`    | intero, da 0 in su      | `0`                    | Blocchi di larghezza stradale in più per lato oltre i 3 consueti, quando terrainAdaptation dispone le strade. Allarga le strade stesse, così gli isolati tra di esse si tengono indietro dalle strade larghe                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
+| `villageBlockSizes`        | elenco di `size=weight` | vuoto                  | Quanto sono profondi gli isolati tra le strade parallele di una città, sorteggiato una volta per quartiere dalla posizione della sua piazza. Vuoto dimensiona ogni isolato sul lotto più grande distribuito dal pack                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
+| `villageCitySpacing`       | intero, da 0 a 256      | `16`                   | A che distanza l'uno dall'altro vengono seminati i quartieri di città, in quartieri dimensionati sui lotti (il doppio del lotto più grande, più una piazza e una strada per lato, arrotondato a 16 blocchi, almeno 96): un quartiere in ogni quadrato di questa dimensione porta una città, e con 1 lo è ogni quartiere, una piazza con il pozzo al centro e strade che ne partono e si uniscono a quelle del quartiere successivo. 0 non ne semina nessuno. Quando il pack non lo imposta, lo imposta `structureSpacing` villages=chunk, almeno 9 chunk. Un quadrato fonda la propria città sul suo quartiere più piatto, con non più di 10 blocchi di dislivello, in un bioma da villaggio (lo scelgono `structureBiomes` villages=), e non dove potrebbe iniziare una villa del bosco; `structureSeparation`, `structureMinDistanceFromSpawn` e `structureMost` villages= tengono distanti le città come tenevano distanti i villaggi, e `structureAt` villages=x,z fonda città solo dove le fissa. Una città cresce solo sui quartieri a portata del suo primo pozzo il cui terreno sale di non più di 6 blocchi e resta sopra il livello dell'acqua, e una città di due o meno lotti e pozzi non viene costruita |
+| `villagePathAlleyBlock`    | blocco                  | vuoto                  | La superficie di un vicolo, una strada troppo stretta per portare linee e marciapiedi. Un vicolo corre tra i marciapiedi delle strade che incontra e non ne porta di propri, e nessun attraversamento viene dipinto dove incontra una strada. Vuoto dispone i vicoli con il blocco stradale                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
+| `villagePathAlleyChance`   | intero, da 0 in su      | `0`                    | La percentuale di probabilità che una strada venga disposta come vicolo invece che a larghezza piena. 0 non dispone vicoli                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
+| `villagePathMinimumWidth`  | intero, da 0 in su      | `0`                    | La strada più stretta consentita. Una strada che verrebbe disposta più stretta di così non viene disposta affatto, e il quartiere si organizza attorno al vuoto. 0 non rifiuta mai                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
+| `villagePathFlatRun`       | intero, da 0 in su      | `6`                    | Le strade mantengono ogni pendenza per almeno questo numero di blocchi prima di scalare, ancorate alle coordinate del mondo così i segmenti concordano tra un pezzo e l'altro. 0 o 1 lascia scalare una strada a ogni blocco                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
+| `villagePlotsLeast`        | intero, da 0 in su      | `0`                    | A quanti lotti cresce una città: i quartieri vengono aggiunti anello dopo anello attorno al suo centro finché ne contengono almeno questo numero, mai più di villagePlotsMost. 0 dispone solo il quartiere centrale                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
+| `villagePlotsMost`         | intero, da 0 in su      | `0`                    | Il massimo di lotti che una città può contenere: la crescita si ferma prima del quartiere che lo supererebbe e nessun quartiere ne dispone di più, e un quartiere che lo raggiunge omette i vicoli su cui non si affaccia alcun lotto. 0 non fissa alcun tetto                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
+| `villagePlotsBackRow`      | booleano                | `true`                 | `true`: una volta cresciuto il villaggio, un secondo passaggio dispone un lotto direttamente dietro ogni lotto che si affaccia su una strada, rivolto verso di essa, con lo stesso sorteggio e lo stesso controllo dello spazio, così l'interno di un isolato tra due strade viene edificato e non lasciato spoglio. `false`: nessun secondo passaggio viene eseguito, e l'interno resta spoglio                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
+| `villageTieStreets`        | booleano                | `true`                 | `true`: un quartiere che non riesce a far crescere le sue strade fino al villaggio esistente riceve una strada di raccordo diritta fino alla strada più vicina con cui si allinea. `false`: un quartiere simile viene smantellato                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
+| `villageLayout`            | testo                   | vuoto                  | Una mappa della città disposta invece di pianificare il quartiere, indicata come mypack:downtown e letta dalla cartella citymaps di quel pack. Vuoto pianifica il quartiere come al solito                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
+| `villagePathCenterBlock`   | blocco                  | vuoto                  | Una linea centrale lungo la mezzeria della strada. Vuoto non ne disegna                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
+| `villagePathCenterDash`    | intero, da 0 in su      | `0`                    | Tratteggia quella linea: N blocchi di linea, poi uno di strada. Ancorato alle coordinate del mondo, così i tratti di un pezzo di strada proseguono nel successivo. `0` la mantiene continua                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
+| `villagePathLineBlock`     | blocco                  | vuoto                  | Linee di margine tra strada e marciapiede. Vuoto non ne disegna                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
+| `villagePathSidewalkBlock` | blocco                  | vuoto                  | Marciapiedi, posati a filo con la strada fuori dalle linee di margine. Vuoto non ne posa                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
+| `villagePathSidewalkWidth` | intero, da 0 in su      | `2`                    | Quanto è largo ogni marciapiede, una volta impostato `villagePathSidewalkBlock`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
+| `villagePathLampBlock`     | testo                   | `minecraft:oak_fence`  | Il blocco con cui è costruito il lampione lungo una strada, impilato per villagePathLampHeight di altezza sul cordolo. Una strada o un vicolo ne ha uno a ciascuna estremità, uno dove un'altra strada lo incontra e uno ogni 7-12 blocchi nel mezzo, sul lato più basso e sull'altro solo dove lì c'è spazio, e un vicolo cieco ne fa una corona lungo il bordo. Nessuno sorge su un ponte, in un tunnel o entro due blocchi da una porta. Vuoto non erige lampioni                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
+| `villagePathLampHeight`    | intero, da 1 in su      | `3`                    | Quanto è alto, in blocchi, il palo prima della testa                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
+| `villagePathLampTopBlock`  | blocco                  | `minecraft:black_wool` | La testa in cima al palo. Vuoto la lascia nuda                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
+| `villagePathLampSideBlock` | blocco                  | `minecraft:torch`      | La luce appesa su ciascun lato della testa, rivolta verso l'esterno. Vuoto non ne appende                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
+| `villagePathLampStructure` | testo                   | vuoto                  | Un file di struttura piazzato come intero lampione invece di impilare i tre blocchi del lampione, indicato come `mypack:street_lamp` e letto dalla cartella `structures` di quel pack. È centrato sul punto del lampione con lo strato più basso sul cordolo, e i blocchi che posa vengono protetti così nulla altro li sovrascrive. Vuoto impila i blocchi                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
+| `villageWellStructure`     | elenco                  | vuoto                  | File di struttura piazzati come fulcro di ogni piazza, una voce con peso per riga scritta name=weight come mypack:plaza_spire=3, sorteggiata una volta per piazza. È centrato su un quadrato di sei blocchi sgombrato e pavimentato con villagePathBlock, con lo strato più basso su quel pavimento. Vuoto, la quota vuota, o una struttura che non si può caricare costruiscono lì il pozzo del gioco. Una voce non scritta name=weight viene scartata                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
+| `villagePathDeadEnds`      | elenco                  | vuoto                  | Come viene chiusa una strada senza uscita, una voce per riga, sorteggiata per ogni estremità: sidewalk pavimenta la fila terminale con il blocco del marciapiede e barrier erige villagePathBridgeBarrierBlock lungo di essa per villagePathBridgeBarrierHeight di altezza; qualsiasi altra voce viene ignorata. Chiudono solo un'estremità che non ha sviluppato un vicolo cieco, uno stile il cui blocco non è impostato esce dal sorteggio, e l'estremità di un vicolo accetta solo barrier. Vuoto lascia aperte tali estremità                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
+| `villagePathIntersects`    | elenco                  | vuoto                  | Disegni dipinti agli incroci, indicati per chiave di registro da `<namespace>/pathintersects/` di un pack. Una voce dipinge ogni incrocio allo stesso modo; più voci vengono scelte per incrocio in base al peso                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
+
+**Disegni degli incroci.** `villagePathIntersects` indica file distribuiti da un pack, ciascuno un piccolo disegno di cosa dipingere dove le strade si incontrano, tracciato come righe di singoli caratteri, un carattere per blocco.
+
+`<namespace>/pathintersects/*.json`
+
+Il percorso del file è la chiave di registro del disegno, che `villagePathIntersects` poi indica.
+
+```json
+{
+  "name": "Crosswalk",
+  "weight": 3,
+  "legend": { "w": "minecraft:quartz_block", "y": "minecraft:yellow_wool" },
+  "mouth": ["wwww", "....", "wwww"],
+  "corner": ["yy.", "y..", "..."]
+}
+```
+
+| Chiave   | Valore                              | Predefinito      | Cosa fa                                                                                                                                                                                                                                                                                              |
+| -------- | ----------------------------------- | ---------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `name`   | stringa                             | il nome del file | Un'etichetta per il disegno. Non cambia il modo in cui il disegno viene dipinto                                                                                                                                                                                                                      |
+| `weight` | intero, da 1 in su                  | `1`              | Quota di incroci che questo disegno si aggiudica quando ne sono elencati più d'uno                                                                                                                                                                                                                   |
+| `legend` | oggetto da un carattere a un blocco | nessuno          | I caratteri che le righe possono usare oltre ai ruoli qui sotto. Un carattere che è già un ruolo viene rifiutato con una riga nel log                                                                                                                                                                |
+| `mouth`  | elenco di stringhe                  | nessuno          | Righe dipinte su ogni accesso, fuori dalla strada che incrocia. La prima riga è la più vicina all'incrocio e le altre procedono verso l'esterno. I caratteri corrono lungo la larghezza della strada e si ripetono dove una riga è più corta della larghezza della strada                            |
+| `corner` | elenco di stringhe                  | nessuno          | Righe dipinte all'interno dell'incrocio stesso. La prima riga è la più vicina al bordo della strada che incrocia, e all'interno di una riga il primo carattere è il più vicino al bordo della strada stessa, procedendo verso l'interno. Una cella che il disegno non raggiunge viene lasciata com'è |
+
+Cinque caratteri sono ruoli e non blocchi, quindi seguono ciò di cui la strada è già rivestita: `r` è la superficie stradale, `l` la linea di margine, `s` il marciapiede, `.` lascia il blocco esattamente com'era, e `c` è riservato e dipinge la superficie stradale. Un ruolo il cui blocco il pack non ha mai impostato ripiega sulla superficie stradale, e qualsiasi altro carattere viene cercato nella `legend`, ripiegando anch'esso sulla superficie stradale. Un disegno senza né `mouth` né `corner` viene scartato con una riga nel log.
+
+Quale disegno riceve un incrocio si calcola dal seed del mondo e dalla posizione dell'incrocio stesso, quindi lo stesso mondo dipinge sempre gli stessi incroci. Un disegno viene dipinto solo dove si incontrano tre o più vie, a un incrocio o alla piazza di un pozzo; due vie che si incontrano risultano un semplice gomito.
+
+#### Ponti e moli dei villaggi
+
+*villaggi e città*
+
+`<namespace>/worldtemplates/*.json`
+
+```json
+{
+  "settings": {
+    "villagePathSupportBlock": "minecraft:gravel",
+    "villagePathBridgeBlock": "minecraft:oak_planks",
+    "villagePathBridgeSidewalkBlock": "minecraft:oak_planks",
+    "villagePathBridgeBarrierBlock": "minecraft:oak_fence",
+    "villagePathBridgeBarrierHeight": 1,
+    "villagePathBridgeDrop": 3,
+    "villagePathVergeBlock": "",
+    "villagePathVergeWaterBlock": "minecraft:oak_planks",
+    "villagePathBridgeFrameBlock": "minecraft:stone_bricks",
+    "villagePathBridgeFrameTopBlock": "minecraft:smooth_stone_slab",
+    "villagePathBridgeFrameHeight": 4,
+    "villagePathBridgeFrameRun": 24,
+    "villagePathBridgeFrameLeast": 24,
+    "villagePathPiers": ["railed", "pilings", "boardwalk"],
+    "villagePathPierCargo": ["minecraft:chest=3", "mypack:crate=2,3", "empty=4"],
+    "villagePathPierLoot": "resourcedatapackloader:chests/pier_cargo"
+  }
+}
+```
+
+| Impostazione                     | Tipo               | Predefinito                                | Cosa fa                                                                                                                                                                                                                                                                                                                                                                                                                            |
+| -------------------------------- | ------------------ | ------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `villagePathSupportBlock`        | testo              | vuoto                                      | La superficie stessa dove il terreno è roccia nuda, e i moli e i sostegni sotto una strada sull'acqua. Vuoto mantiene la ghiaia vanilla, arenaria nelle città del deserto                                                                                                                                                                                                                                                          |
+| `villagePathBridgeBlock`         | testo              | vuoto                                      | Il blocco con cui una strada o un molo attraversa l'acqua. Vuoto la riveste con assi del legno del villaggio: acacia in un villaggio della savana, abete in un villaggio della taiga, quercia altrove                                                                                                                                                                                                                              |
+| `villagePathBridgeSidewalkBlock` | blocco             | vuoto                                      | Riveste il marciapiede dove una strada attraversa l'acqua. Vuoto porta sopra il normale blocco del marciapiede                                                                                                                                                                                                                                                                                                                     |
+| `villagePathBridgeBarrierBlock`  | blocco             | vuoto                                      | Barriere impilate lungo entrambi i bordi dell'impalcato di un ponte. Nessuna sorge dove l'impalcato poggia sul terreno. Vuoto non ne costruisce                                                                                                                                                                                                                                                                                    |
+| `villagePathBridgeBarrierHeight` | intero, da 1 in su | `1`                                        | Quanto sono alte, in blocchi, quelle barriere                                                                                                                                                                                                                                                                                                                                                                                      |
+| `villagePathBridgeDrop`          | intero, da 0 in su | `0`                                        | Quanto la pendenza di una strada deve stare sopra il terreno prima che il dislivello sotto di essa venga coperto da un ponte invece di essere riempito di materiale pieno. `0` tiene le strade a terra: scavalcano l'acqua e nient'altro. `3` è la regola che segue un viadotto ferroviario. Questo sposta la pendenza, non solo la rifinitura                                                                                     |
+| `villagePathVergeBlock`          | testo              | vuoto                                      | Il blocco con cui viene riempito il terreno accanto a una strada e sotto un lotto dove la città deve creare terra: i solchi tra i lotti e il riempimento fino a una strada oltre un vuoto, che invece è rivestito con villagePathBridgeBlock dove lì la strada è un ponte. Vuoto segue il terreno su cui sorge, sabbia, terracotta, ghiaia o terra con erba in cima dove sarebbe terra                                             |
+| `villagePathVergeWaterBlock`     | blocco             | `minecraft:oak_planks`                     | In cosa si trasforma quel riempimento dove sorge sopra l'acqua, così una banchina portata su un lago non è una colonna di terra. Riveste anche un gradino di pietra lasciato sull'acqua                                                                                                                                                                                                                                            |
+| `villagePathBridgeFrameBlock`    | blocco             | vuoto                                      | Un telaio sopraelevato su un ponte lungo: un montante su ciascun lato dell'impalcato e una trave in cima. Ogni telaio porta un molo fino al terreno sotto l'impalcato, e nessun lampione viene eretto sulla fila in cui sorge. Vuoto non ne costruisce                                                                                                                                                                             |
+| `villagePathBridgeFrameTopBlock` | blocco             | vuoto                                      | La trave in cima a quel telaio. Vuoto usa `villagePathBridgeFrameBlock`                                                                                                                                                                                                                                                                                                                                                            |
+| `villagePathBridgeFrameHeight`   | intero, da 1 in su | `4`                                        | Quanti blocchi di altezza libera il telaio lascia sopra l'impalcato, con la trave un blocco più in alto                                                                                                                                                                                                                                                                                                                            |
+| `villagePathBridgeFrameRun`      | intero, da 1 in su | `24`                                       | A quante file di distanza stanno i telai quando un ponte è abbastanza lungo per averne diversi. Sono distribuiti in modo simmetrico attorno alla metà del tratto a ponte                                                                                                                                                                                                                                                           |
+| `villagePathBridgeFrameLeast`    | intero, da 1 in su | `24`                                       | Il tratto a ponte più corto che riceve un telaio. Un ponte più corto resta semplice                                                                                                                                                                                                                                                                                                                                                |
+| `villagePathPiers`               | elenco             | vuoto                                      | Stili di molo per una strada senza uscita sull'acqua: la coda sul ponte diventa un molo invece di un ponte verso il nulla. Gli stili sono railed, pilings e boardwalk; più voci ne sorteggiano una per molo. Vuoto lascia tale coda un semplice ponte                                                                                                                                                                              |
+| `villagePathPierCargo`           | elenco             | vuoto                                      | Carico posto lungo l'interno delle ringhiere di un molo, come voci block=weight, block=weight,height per impilarlo, oppure empty=weight per la quota lasciata libera. Un blocco può portare il proprio stato tra parentesi quadre, e uno con un orientamento si volge verso il centro del molo. Un'altezza che non è da 1 a 8 mette un blocco solo. Ogni altra fila sorteggia l'elenco su ciascun lato. Vuoto lascia i moli spogli |
+| `villagePathPierLoot`            | testo              | `resourcedatapackloader:chests/pier_cargo` | La loot table da cui vengono riempiti i blocchi di carico con un inventario, sorteggiata la prima volta che uno viene aperto. Un pack può sostituire la tabella integrata distribuendo la propria loot table con quel nome. Vuoto li lascia vuoti                                                                                                                                                                                  |
+
+#### Tunnel dei villaggi
+
+*villaggi e città*
+
+`<namespace>/worldtemplates/*.json`
+
+```json
+{
+  "settings": {
+    "villagePathTunnelBlock": "minecraft:stone_bricks",
+    "villagePathTunnelDepth": 10,
+    "villagePathTunnelLightBlock": "minecraft:sea_lantern",
+    "villagePathTunnelLightRun": 8
+  }
+}
+```
+
+| Impostazione                  | Tipo               | Predefinito | Cosa fa                                                                                                                                                                                                                                                                                                                                                                                 |
+| ----------------------------- | ------------------ | ----------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `villagePathTunnelBlock`      | testo              | vuoto       | Il blocco di cui è rivestita una strada dove perfora una collina invece di tagliarla a cielo aperto: le pareti ai lati del traforo e il tetto sopra di esso. Vuoto non scava tunnel e lascia che la strada salga sulla collina                                                                                                                                                          |
+| `villagePathTunnelDepth`      | intero, da 1 in su | `10`        | Quanto terreno deve stare sopra la superficie stradale prima che un tratto venga perforato invece che tagliato. Un rilievo sepolto a quella profondità per dodici file o più viene tenuto in piano e perforato, con gli accessi meno profondi tagliati a cielo aperto; un dosso più corto viene tagliato come prima. Conta solo una volta che `villagePathTunnelBlock` indica un blocco |
+| `villagePathTunnelLightBlock` | blocco             | vuoto       | Una luce incassata nel tetto del tunnel lungo la sua linea centrale. Vuoto non ne illumina                                                                                                                                                                                                                                                                                              |
+| `villagePathTunnelLightRun`   | intero, da 1 in su | `8`         | A quanti blocchi di distanza stanno quelle luci. Ancorato alle coordinate del mondo, così le luci di un pezzo di strada proseguono nel successivo; un tunnel troppo corto per raggiungere uno di quei punti viene illuminato una sola volta, a metà                                                                                                                                     |
+
+#### Fogne dei villaggi
+
+*villaggi e città*
+
+`<namespace>/worldtemplates/*.json`
+
+```json
+{
+  "settings": {
+    "villageSewerBlock": "minecraft:stone_bricks",
+    "villageSewerDepth": 8,
+    "villageSewerHeight": 3,
+    "villageSewerWidth": 5,
+    "villageSewerWaterBlock": "minecraft:water",
+    "villageSewerWalkBlock": "minecraft:chiseled_stone_bricks",
+    "villageSewerLightBlock": "minecraft:glowstone",
+    "villageSewerLightRun": 8,
+    "villageSewerLadderBlock": "minecraft:ladder",
+    "villageSewerCoverBlock": "minecraft:iron_trapdoor",
+    "villageSewerMossBlock": "minecraft:mossy_cobblestone",
+    "villageSewerMossChance": 30,
+    "villageSewerVineBlock": "minecraft:vine",
+    "villageSewerVineChance": 20,
+    "villageSewerWellEntrance": true
+  }
+}
+```
+
+| Impostazione               | Tipo               | Predefinito       | Cosa fa                                                                                                                                                                                                                                                                                                                                                                                                                  |
+| -------------------------- | ------------------ | ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `villageSewerBlock`        | nome del blocco    | vuoto             | Il blocco di cui è rivestita una fogna sotto le strade e i vicoli di un villaggio: pavimento, due pareti e tetto. Vuoto non scava fogne                                                                                                                                                                                                                                                                                  |
+| `villageSewerDepth`        | intero, da 4 in su | `8`               | A che profondità sotto la superficie della strada stessa si trova il pavimento della fogna. La fogna segue la strada sotto cui corre, quindi una strada in salita porta una fogna in salita. Richiede `villageSewerBlock`                                                                                                                                                                                                |
+| `villageSewerHeight`       | intero, da 2 in su | `3`               | Quanti blocchi di altezza libera stanno sopra il camminamento                                                                                                                                                                                                                                                                                                                                                            |
+| `villageSewerWidth`        | intero, da 3 in su | `5`               | Quanto è larga la fogna, contando in trasversale le sue due pareti. Un numero pari viene arrotondato per eccesso così il canale mantiene il centro                                                                                                                                                                                                                                                                       |
+| `villageSewerWaterBlock`   | nome del blocco    | `minecraft:water` | Cosa riempie il canale nel mezzo. Vuoto lascia il canale asciutto                                                                                                                                                                                                                                                                                                                                                        |
+| `villageSewerWalkBlock`    | nome del blocco    | vuoto             | Con cosa sono rivestiti i camminamenti ai lati del canale. Vuoto si cammina sul rivestimento                                                                                                                                                                                                                                                                                                                             |
+| `villageSewerLightBlock`   | nome del blocco    | vuoto             | Il blocco incassato nel tetto sopra il canale come luce. Vuoto non ne illumina                                                                                                                                                                                                                                                                                                                                           |
+| `villageSewerLightRun`     | intero, da 1 in su | `8`               | A quanti blocchi di distanza stanno quelle luci. Ancorato alle coordinate del mondo, così le luci di un pezzo di strada proseguono nel successivo                                                                                                                                                                                                                                                                        |
+| `villageSewerLadderBlock`  | testo              | vuoto             | Il blocco con cui si sale lungo un pozzo di tombino, posato lungo il pozzo dalla strada al tetto della fogna. Vuoto lascia il pozzo aperto                                                                                                                                                                                                                                                                               |
+| `villageSewerCoverBlock`   | nome del blocco    | vuoto             | Il blocco che copre un tombino, posato a filo in una strada est-ovest dove una strada o un vicolo la incontra, e sulla piazza dove quella strada attraversa l'anello della fogna. Una botola di legno è la scelta abituale: una di ferro prende un segnale di redstone e nessun giocatore può aprirla a mano, il che gli chiude la fogna. Vuoto lascia aperta la bocca del pozzo                                         |
+| `villageSewerMossBlock`    | nome del blocco    | vuoto             | Un secondo blocco mescolato qua e là nel rivestimento, ad esempio pietra muschiosa tra la pietra liscia. Vuoto riveste la fogna con un solo blocco                                                                                                                                                                                                                                                                       |
+| `villageSewerMossChance`   | da 0 a 100         | `25`              | Quale percentuale di blocchi del rivestimento esce come quel secondo blocco. Sorteggiata per posizione di blocco dal seed del mondo, quindi la stessa fogna esce sempre uguale                                                                                                                                                                                                                                           |
+| `villageSewerVineBlock`    | nome del blocco    | vuoto             | Un blocco appeso all'interno delle pareti della fogna qua e là, ad esempio rampicanti. Si aggrappa a qualunque parete abbia accanto. Vuoto non appende nulla                                                                                                                                                                                                                                                             |
+| `villageSewerVineChance`   | da 0 a 100         | `20`              | Quale percentuale delle celle accanto a una parete lo porta. Sorteggiata per posizione di blocco dal seed del mondo, quindi la stessa fogna appende sempre allo stesso modo                                                                                                                                                                                                                                              |
+| `villageSewerWellEntrance` | booleano           | `true`            | `true`: un anello di fogna sotto l'anello della piazza attorno al pozzo, con la fogna di ogni strada che lo attraversa, e un tombino sulla piazza che scende sull'anello da ogni lato in cui lo attraversa una strada est-ovest, così le fogne sono un unico sistema collegato con un accesso al centro della città. `false`: la fogna di ogni strada termina al pozzo e la piazza non ha alcun passaggio verso il basso |
+
+**Fogne.** Indicare `villageSewerBlock` scava una fogna sotto ogni strada e vicolo, `villageSewerDepth` blocchi sotto la superficie di quella strada. Non è una rete a sé: segue le strade, quindi ovunque vadano loro va la fogna, sale dove loro salgono, e due fogne si incontrano sotto un incrocio perché le strade sopra di esse si incontrano; dove una strada o un vicolo termina contro un'altra, la sua fogna prosegue sotto quella per unirsi. Un vicolo cieco e un tratto portato su un ponte non ne hanno. La sezione è un pavimento rivestito, un canale nel mezzo riempito con `villageSewerWaterBlock`, un camminamento per lato rivestito con `villageSewerWalkBlock`, `villageSewerHeight` blocchi di altezza libera e un tetto rivestito, largo `villageSewerWidth` in trasversale comprese le due pareti, e `villageSewerLightBlock` incassa una luce nel tetto sopra il canale ogni `villageSewerLightRun` blocchi. Dove un traforo di metropolitana attraversa la profondità della fogna, sotto la strada o accanto ad essa, la fogna è murata a pieno lungo l'attraversamento e ogni binario lì viene lasciato com'è. La fogna di una strada si ferma all'anello attorno al pozzo quando `villageSewerWellEntrance` è `true`, e al pozzo stesso quando è `false`. Una fogna non sale mai abbastanza da disturbare la strada sopra di essa, e un tratto senza spazio tra la strada e il fondo del mondo viene saltato invece di essere compresso.
+
+#### Ferrovie dei villaggi
+
+*villaggi e città*
+
+`<namespace>/worldtemplates/*.json`
+
+```json
+{
+  "settings": {
+    "villageRailLines": 1,
+    "villageRailSpacing": 48,
+    "villageRailDirection": "ew",
+    "villageRailWidth": 3,
+    "villageRailBlock": "minecraft:rail",
+    "villageRailTrackSeat": "auto",
+    "villageRailBedBlock": "minecraft:gravel",
+    "villageRailTieBlock": "minecraft:spruce_planks",
+    "villageRailTieRun": 2,
+    "villageRailTracks": 2,
+    "villageRailTrackGap": 2,
+    "villageRailShoulderBlock": "minecraft:gravel",
+    "villageRailShoulderWidth": 1,
+    "villageRailPowerBlock": "minecraft:powered_rail",
+    "villageRailPowerBase": "minecraft:redstone_block",
+    "villageRailPowerRun": 16,
+    "villageRailClimb": 8,
+    "villageRailTail": 48,
+    "villageRailSupportBlock": "minecraft:oak_log",
+    "villageRailDeckBlock": "minecraft:oak_planks",
+    "villageRailBarrierBlock": "minecraft:oak_fence",
+    "villageRailBridgeFrameBlock": "minecraft:stone_bricks",
+    "villageRailBridgeFrameTopBlock": "minecraft:smooth_stone_slab",
+    "villageRailBridgeFrameHeight": 4,
+    "villageRailBridgeFrameRun": 24,
+    "villageRailBridgeFrameLeast": 24,
+    "villageRailTunnelBlock": "minecraft:stone_bricks",
+    "villageRailTunnelDepth": 6,
+    "villageRailTunnelLightBlock": "minecraft:glowstone",
+    "villageRailTunnelLightRun": 8
+  }
+}
+```
+
+| Impostazione                     | Tipo                | Predefinito | Cosa fa                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
+| -------------------------------- | ------------------- | ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `villageRailLines`               | intero, da 0 in su  | `0`         | Quante linee ferroviarie attraversano una città, disposte prima di qualsiasi strada così la città cresce attorno ad esse, ciascuna lungo l'intera lunghezza della città. Con villageCitySpacing 1 ogni quartiere è una città e porta la propria. 0 non ne dispone                                                                                                                                                                                                  |
+| `villageRailSpacing`             | intero, da 1 in su  | `48`        | Il minimo di blocchi di terreno libero tra la massicciata di una linea ferroviaria e la successiva della stessa città. 1 le dispone a un blocco di distanza, ed è così che un pack costruisce uno scalo di linee parallele                                                                                                                                                                                                                                         |
+| `villageRailDirection`           | testo               | `any`       | In che direzione corrono le linee: `ew` da est a ovest, `ns` da nord a sud, `any` la sorteggia per città. Anche `e`, `w`, `n` e `s` vengono lette allo stesso modo                                                                                                                                                                                                                                                                                                 |
+| `villageRailWidth`               | intero, da 3 in su  | `3`         | Il minimo della massicciata. `3` porta un binario nel mezzo e `5` ne porta due; una massicciata che richiede più binari di quanti ne stiano si allarga per contenerli                                                                                                                                                                                                                                                                                              |
+| `villageRailBlock`               | blocco              | vuoto       | Il binario. Vuoto posa le rotaie vanilla, su cui corrono i vagonetti; qualsiasi altro blocco viene posato così com'è                                                                                                                                                                                                                                                                                                                                               |
+| `villageRailTrackSeat`           | `auto`, `on` o `in` | `auto`      | Dove poggia il binario. `auto` posa un blocco rotaia sulla massicciata e incassa a filo nella superficie della massicciata qualsiasi altro blocco; `on` lo posa sempre sulla massicciata; `in` lo incassa sempre nella massicciata. Un binario incassato nella massicciata è il modo in cui un pack posa un aspetto da rotaia con blocchi di ferro o lastre invece che con rotaie da vagonetto, e un passaggio a livello scorre allora a filo nella pavimentazione |
+| `villageRailBedBlock`            | blocco              | vuoto       | La massicciata sotto il binario. Vuoto posa ghiaia                                                                                                                                                                                                                                                                                                                                                                                                                 |
+| `villageRailTieBlock`            | testo               | vuoto       | La traversina posata attraverso la massicciata ogni villageRailTieRun file. Vuoto posa assi di quercia                                                                                                                                                                                                                                                                                                                                                             |
+| `villageRailTieRun`              | intero, da 1 in su  | `2`         | A quante file di distanza stanno le traversine                                                                                                                                                                                                                                                                                                                                                                                                                     |
+| `villageRailTracks`              | intero, da 0 in su  | `0`         | Quanti binari porta la stessa massicciata, affiancati e a distanza di `villageRailTrackGap`. **La massicciata si allarga per contenerli tutti**, quindi tre binari condividono un'unica massicciata invece di diventare tre linee. `0` posa un binario su una massicciata larga meno di cinque e due su una più larga                                                                                                                                              |
+| `villageRailTrackGap`            | intero, da 2 in su  | `2`         | A quanti blocchi di distanza stanno i binari su una massicciata, da centro a centro. `2`, il minimo consentito, lascia un blocco di massicciata tra di loro, ed è ciò che impedisce loro di curvare l'uno nell'altro come fanno le rotaie che si toccano                                                                                                                                                                                                           |
+| `villageRailShoulderBlock`       | blocco              | vuoto       | Riveste le colonne più esterne della massicciata, un sentiero di manutenzione accanto al binario e la risposta della ferrovia al marciapiede stradale. Vuoto non ne posa                                                                                                                                                                                                                                                                                           |
+| `villageRailShoulderWidth`       | intero, da 0 in su  | `1`         | Quante colonne è larga quella banchina per lato, aggiunte all'esterno di `villageRailWidth`. Richiede `villageRailShoulderBlock`                                                                                                                                                                                                                                                                                                                                   |
+| `villageRailPowerBlock`          | blocco              | vuoto       | Il binario alimentato inserito nella linea ogni `villageRailPowerRun` file. Vuoto usa una rotaia alimentata vanilla; un blocco che non è una rotaia viene semplicemente posato lì                                                                                                                                                                                                                                                                                  |
+| `villageRailPowerBase`           | blocco              | vuoto       | Ciò che sta sotto un binario alimentato per alimentarlo. Vuoto usa un blocco di redstone                                                                                                                                                                                                                                                                                                                                                                           |
+| `villageRailPowerRun`            | intero, da 0 in su  | `0`         | Ogni tot file una rotaia alimentata su un blocco di redstone viene inserita in un binario di rotaie vanilla, così un vagonetto continua a rotolare. `0` non ne alimenta nessuna, e qualsiasi binario che non sia di rotaie vanilla la ignora                                                                                                                                                                                                                       |
+| `villageRailClimb`               | intero, da 1 in su  | `8`         | Per quante file la linea corre in piano per ogni blocco in cui sale o scende. `1` la pendenza come una strada                                                                                                                                                                                                                                                                                                                                                      |
+| `villageRailTail`                | intero, da 0 in su  | `48`        | Quanto prosegue una linea ferroviaria oltre l'ultimo quartiere della città a ciascuna estremità                                                                                                                                                                                                                                                                                                                                                                    |
+| `villageRailSupportBlock`        | testo               | vuoto       | Il blocco dei montanti sotto un viadotto, dove la linea corre sull'acqua o su un dislivello. Vuoto usa tronchi di quercia                                                                                                                                                                                                                                                                                                                                          |
+| `villageRailDeckBlock`           | testo               | vuoto       | L'impalcato su cui un viadotto porta la massicciata. Vuoto usa assi di quercia                                                                                                                                                                                                                                                                                                                                                                                     |
+| `villageRailBarrierBlock`        | blocco              | vuoto       | Barriere lungo entrambi i bordi dell'impalcato di un viadotto. Vuoto non ne posa                                                                                                                                                                                                                                                                                                                                                                                   |
+| `villageRailBridgeFrameBlock`    | blocco              | vuoto       | Un telaio sopraelevato su un viadotto lungo: un montante su ciascun lato dell'impalcato e una trave in cima. Ogni fila che ne porta uno porta anche i suoi montanti di sostegno fino alla massicciata. Vuoto non ne costruisce                                                                                                                                                                                                                                     |
+| `villageRailBridgeFrameTopBlock` | blocco              | vuoto       | La trave in cima a quel telaio. Vuoto usa `villageRailBridgeFrameBlock`                                                                                                                                                                                                                                                                                                                                                                                            |
+| `villageRailBridgeFrameHeight`   | intero, da 2 in su  | `4`         | Quanti blocchi di altezza libera il telaio lascia sopra l'impalcato, con la trave un blocco più in alto                                                                                                                                                                                                                                                                                                                                                            |
+| `villageRailBridgeFrameRun`      | intero, da 2 in su  | `24`        | A quante file di distanza stanno i telai quando un viadotto è abbastanza lungo per averne diversi                                                                                                                                                                                                                                                                                                                                                                  |
+| `villageRailBridgeFrameLeast`    | intero, da 2 in su  | `24`        | Il viadotto più corto che riceve un telaio. Un viadotto più corto resta semplice                                                                                                                                                                                                                                                                                                                                                                                   |
+| `villageRailTunnelBlock`         | testo               | vuoto       | Il blocco di cui è rivestita una linea ferroviaria dove perfora una collina invece di salirvi. Vuoto non scava tunnel                                                                                                                                                                                                                                                                                                                                              |
+| `villageRailTunnelDepth`         | intero, da 1 in su  | `6`         | Quanto terreno deve stare sopra la massicciata prima che un tratto venga perforato invece che tagliato. Richiede `villageRailTunnelBlock`                                                                                                                                                                                                                                                                                                                          |
+| `villageRailTunnelLightBlock`    | blocco              | vuoto       | Una luce incassata nel tetto di un tunnel ferroviario lungo la sua linea centrale. Vuoto non illumina                                                                                                                                                                                                                                                                                                                                                              |
+| `villageRailTunnelLightRun`      | intero, da 1 in su  | `8`         | A quanti blocchi di distanza stanno quelle luci del tunnel, ancorate alle coordinate del mondo così i pezzi concordano                                                                                                                                                                                                                                                                                                                                             |
+
+**Dove passa una linea.** Le linee corrono parallele, sull'asse indicato da `villageRailDirection`, e si distanziano a turno dal primo pozzo della città, prima da un lato poi dall'altro, ciascuna mantenendo almeno `villageRailSpacing` blocchi di terreno tra la propria massicciata e quella della linea successiva. Una ferrovia parte libera dalla piazza e dai lotti attorno e si sposta di lato ovunque starebbe lungo una strada; una metropolitana parte sulla fila del pozzo e si sposta sulla strada più vicina entro `villageSubwaySpacing`, così corre sotto una strada. Una linea viene disposta prima dei lotti, quindi nessun lotto sorge sul binario aperto, e corre per tutta la lunghezza della città e prosegue per `villageRailTail` oltre il suo ultimo quartiere a ciascuna estremità, fermandosi sette blocchi prima di qualsiasi altra città sul suo cammino. Ogni quartiere che attraversa dispone il proprio tratto, che la città sia cresciuta lì o no.
+
+**Pendenza.** Una ferrovia non sale come una strada. La sua massicciata segue il terreno livellato su un lungo tratto e cambia livello di un blocco al massimo ogni `villageRailClimb` file; una metropolitana segue il terreno `villageSubwayDepth` più in basso, e una linea che non riesce a mantenere quella profondità in nessun punto, con i sei blocchi di spazio che il suo rivestimento richiede sopra il fondo del mondo, non viene disposta affatto. Dove il terreno cala di più di tre blocchi, o è coperto dall'acqua, la linea corre su un viadotto: un impalcato di `villageRailDeckBlock` con il binario sopra o dentro e senza traversine né banchina, su montanti `villageRailSupportBlock` sotto entrambi i bordi ogni quattro file, ciascun montante scende fino al terreno solido per al massimo 24 blocchi. Dove il terreno sale la linea viene tagliata a cielo aperto, oppure perforata con `villageRailTunnelBlock` una volta che il terreno sopra la massicciata raggiunge `villageRailTunnelDepth` di spessore per dodici file o più; il traforo prosegue finché un blocco di terreno lo copre ancora. Un taglio aperto con acqua a meno di tre blocchi viene murato con il rivestimento del tunnel fino all'acqua, e il terreno accanto alla massicciata viene rialzato dove cala. Quattro blocchi vengono tenuti liberi sopra la massicciata lungo tutta la linea. Un viadotto sta a un'unica altezza da un capo all'altro, e la massicciata ai due lati sale in rampa per raggiungere quell'altezza; dove tenere un viadotto in piano e la velocità di salita sono in disaccordo, vince il piano e la rampa accanto può scalare prima di quanto dica `villageRailClimb`. Un viadotto di `villageRailBridgeFrameLeast` file o più porta telai sopraelevati una volta che `villageRailBridgeFrameBlock` indica un blocco, a `villageRailBridgeFrameRun` file di distanza e distribuiti in modo simmetrico attorno alla metà del viadotto, e ogni fila che ne porta uno porta anche i suoi montanti di sostegno. Una fila in cui una strada attraversa la linea resta senza telaio.
+
+**Attraversamenti.** Una strada attraversa una linea in linea retta. A un attraversamento la linea viene tenuta in piano attraverso la strada e per una fila oltre su entrambi i lati, e la strada viene livellata sulla linea, mai il contrario, salendo in rampa fino a quel livello con la propria pendenza. La pavimentazione mantiene la superficie e il binario le corre sopra un blocco più in alto, o a filo quando `villageRailTrackSeat` incassa il binario nella massicciata, così un vagonetto attraversa la strada e un villico attraversa il binario. Una linea perforata sotto una strada che sta sei blocchi o più sopra di essa non viene attraversata affatto: la strada mantiene la propria pendenza e passa sopra il tunnel. Quell'altezza si legge dal terreno della strada livellato in modo da salire al massimo di un blocco per fila, prima che un attraversamento, un pozzo o una ferrovia lo tengano fermo.
+
+**Gradini d'ingresso.** Il gradino davanti a ogni porta di un lotto viene rialzato con del terreno dove il terreno cala, e un gradino di pietra lasciato sull'acqua viene rivestito con `villagePathVergeWaterBlock`.
+
+**Binario.** Con `villageRailBlock` vuoto il binario è una rotaia vanilla orientata lungo la linea, e `villageRailPowerRun` imposta una rotaia alimentata, accesa, sopra un blocco di redstone ogni tot file così un vagonetto percorre l'intera linea; un binario incassato nella massicciata non porta rotaie alimentate. Un pack che vuole blocchi di ferro, sbarre o qualsiasi altra cosa li indica invece: un blocco con un asse, un tronco ad esempio, viene orientato lungo la linea, e ogni altro viene posato com'è. Ogni blocco di ferrovia, metropolitana, stazione e fogna può portare il proprio stato tra parentesi quadre, e Mescolare i blocchi sopra indica le impostazioni da cui si estrae un mix con peso blocco per blocco.
+
+#### Metropolitane dei villaggi
+
+*villaggi e città*
+
+`<namespace>/worldtemplates/*.json`
+
+```json
+{
+  "settings": {
+    "villageSubwayLines": 0,
+    "villageSubwayDepth": 24,
+    "villageSubwaySpacing": 64,
+    "villageSubwayDirection": "any",
+    "villageSubwayWidth": 5,
+    "villageSubwayBlock": "",
+    "villageSubwayTrackSeat": "auto",
+    "villageSubwayBedBlock": "minecraft:gravel",
+    "villageSubwayTieBlock": "minecraft:spruce_planks",
+    "villageSubwayTieRun": 2,
+    "villageSubwayTracks": 2,
+    "villageSubwayTrackGap": 2,
+    "villageSubwayShoulderBlock": "",
+    "villageSubwayShoulderWidth": 1,
+    "villageSubwayPowerBlock": "",
+    "villageSubwayPowerBase": "minecraft:redstone_block",
+    "villageSubwayPowerRun": 16,
+    "villageSubwayTunnelBlock": "minecraft:stone_bricks",
+    "villageSubwayTunnelLightBlock": "minecraft:glowstone",
+    "villageSubwayTunnelLightRun": 8,
+    "villageSubwayClimb": 8,
+    "villageSubwayTail": 48,
+    "villageSubwaySurfaces": 25
+  }
+}
+```
+
+| Impostazione                    | Tipo               | Predefinito | Cosa fa                                                                                                                                                                                                                                                                                                                                                                 |
+| ------------------------------- | ------------------ | ----------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `villageSubwayLines`            | intero, da 0 in su | `0`         | Quante linee ferroviarie sotterranee scava una città. 0 non ne scava e non sorteggia nulla, quindi la città è disposta esattamente come lo sarebbe senza di esse                                                                                                                                                                                                        |
+| `villageSubwayDepth`            | intero, da 6 in su | `24`        | A che profondità sotto la superficie sta la massicciata. La linea è livellata a partire dal terreno sopra di essa, quindi segue il terreno a quella profondità invece di correre in piano                                                                                                                                                                               |
+| `villageSubwaySpacing`          | intero, da 1 in su | `64`        | A che distanza l'una dall'altra vengono tenute le linee metropolitane di una città                                                                                                                                                                                                                                                                                      |
+| `villageSubwayDirection`        | testo              | `any`       | In che direzione corrono le linee metropolitane: ew da est a ovest, ns da nord a sud, oppure any per sorteggiare per città                                                                                                                                                                                                                                              |
+| `villageSubwayWidth`            | intero, da 3 in su | `3`         | Quanto è larga la massicciata, prima delle banchine                                                                                                                                                                                                                                                                                                                     |
+| `villageSubwayBlock`            | blocco             | vuoto       | Il blocco del binario. Vuoto posa rotaie vanilla                                                                                                                                                                                                                                                                                                                        |
+| `villageSubwayTrackSeat`        | stringa            | `auto`      | Se il binario poggia sulla massicciata, vi è incassato, oppure `auto` per lasciar decidere il blocco                                                                                                                                                                                                                                                                    |
+| `villageSubwayBedBlock`         | blocco             | vuoto       | Il blocco di cui è fatta la massicciata. Vuoto usa ghiaia                                                                                                                                                                                                                                                                                                               |
+| `villageSubwayTieBlock`         | blocco             | vuoto       | Il blocco posato attraverso la massicciata come traversine. Vuoto usa assi                                                                                                                                                                                                                                                                                              |
+| `villageSubwayTieRun`           | intero, da 1 in su | `2`         | A quanti blocchi di distanza stanno le traversine                                                                                                                                                                                                                                                                                                                       |
+| `villageSubwayTracks`           | intero, da 0 in su | `0`         | Quanti binari paralleli porta la massicciata. 0 ne prende quanti ne consente la larghezza                                                                                                                                                                                                                                                                               |
+| `villageSubwayTrackGap`         | intero, da 2 in su | `2`         | A che distanza stanno i binari paralleli                                                                                                                                                                                                                                                                                                                                |
+| `villageSubwayShoulderBlock`    | blocco             | vuoto       | Il blocco ai lati della massicciata. Vuoto non lascia banchina                                                                                                                                                                                                                                                                                                          |
+| `villageSubwayShoulderWidth`    | intero, da 0 in su | `1`         | Quanto è larga quella banchina                                                                                                                                                                                                                                                                                                                                          |
+| `villageSubwayPowerBlock`       | blocco             | vuoto       | Il blocco del binario alimentato. Vuoto usa la rotaia alimentata vanilla                                                                                                                                                                                                                                                                                                |
+| `villageSubwayPowerBase`        | blocco             | vuoto       | Il blocco posto sotto un binario alimentato per azionarlo. Vuoto usa un blocco di redstone                                                                                                                                                                                                                                                                              |
+| `villageSubwayPowerRun`         | intero, da 0 in su | `0`         | A quanti blocchi di distanza stanno i binari alimentati. 0 non ne posa                                                                                                                                                                                                                                                                                                  |
+| `villageSubwayTunnelBlock`      | testo              | vuoto       | Il blocco di cui è rivestito il traforo: le pareti ai lati e il tetto sopra di esso. Vuoto scava il traforo e le sue stazioni senza rivestimento                                                                                                                                                                                                                        |
+| `villageSubwayTunnelLightBlock` | blocco             | vuoto       | Il blocco incassato nel tetto del tunnel come luce. Vuoto non ne illumina                                                                                                                                                                                                                                                                                               |
+| `villageSubwayTunnelLightRun`   | intero, da 1 in su | `8`         | A quanti blocchi di distanza stanno quelle luci, ancorate alle coordinate del mondo così i pezzi concordano                                                                                                                                                                                                                                                             |
+| `villageSubwayClimb`            | intero, da 1 in su | `8`         | Quanti blocchi corre una linea prima di poter salire o scendere di un blocco                                                                                                                                                                                                                                                                                            |
+| `villageSubwayTail`             | intero, da 0 in su | `48`        | Quanto oltre i pezzi della città stessa corre una linea prima di fermarsi                                                                                                                                                                                                                                                                                               |
+| `villageSubwaySurfaces`         | intero, da 0 a 100 | `25`        | La probabilità su cento che una linea metropolitana salga in superficie a un'estremità e prosegua da lì come una normale ferrovia, tunnel alle spalle e binario aperto davanti. La salita richiede villageSubwayClimb file per blocco, quindi una linea profonda impiega un lungo tratto per risalire. 0 mantiene ogni metropolitana sepolta per tutta la sua lunghezza |
+
+**Risalita in superficie.** `villageSubwaySurfaces` è la probabilità su cento che una linea, invece di restare sepolta da un capo all'altro, salga in superficie a un'estremità e prosegua da lì come una normale ferrovia: tunnel alle spalle, binario aperto davanti. La salita rispetta `villageSubwayClimb`, un blocco ogni tot file, quindi una linea profonda `villageSubwayDepth` impiega profondità per salita file solo per la rampa e ha bisogno di un bel tratto oltre di essa per meritare il nome; una linea senza spazio per entrambe resta semplicemente sotterranea. La salita non parte più vicino della fine delle strade sotto cui corre la linea, quindi emerge oltre le strade della città e non attraverso di esse, e un lotto che sorge sul tratto che risale gli fa spazio. Le stazioni vengono assegnate una volta decisa la salita e restano lontane dalla rampa. Con `villageSubwayTunnelBlock` vuoto il traforo, le sue stazioni e le sue scale vengono scavati senza rivestimento.
+
+#### Stazioni della metropolitana
+
+*villaggi e città*
+
+`<namespace>/worldtemplates/*.json`
+
+```json
+{
+  "settings": {
+    "villageSubwayStationLength": 16,
+    "villageSubwayStationRun": 0,
+    "villageSubwayPlatformWidth": 3,
+    "villageSubwayPlatformBlock": "minecraft:mossy_stone_bricks",
+    "villageSubwayRailingBlock": "minecraft:iron_bars",
+    "villageSubwayBenchBlock": "minecraft:oak_stairs",
+    "villageSubwayBenchEndBlock": "minecraft:oak_log",
+    "villageSubwayBenchLength": 5,
+    "villageSubwayStation": "mypack:subway_station",
+    "villageSubwayStationFoot": 4,
+    "villageSubwayStationRepeat": 12
+  }
+}
+```
+
+| Impostazione                 | Tipo              | Predefinito            | Cosa fa                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
+| ---------------------------- | ----------------- | ---------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `villageSubwayStationLength` | intero, 0 o più   | `0`                    | Quanti blocchi è lunga la camera di una stazione, centrata sulla fila in cui la linea passa più vicina al pozzo. 0 non costruisce alcuna stazione                                                                                                                                                                                                                                                                                                                                   |
+| `villageSubwayStationRun`    | intero, 0 o più   | `0`                    | A quanti blocchi di distanza stanno le stazioni successive lungo una linea, oltre quella più vicina al primo pozzo della città. 0 costruisce solo quella al pozzo                                                                                                                                                                                                                                                                                                                   |
+| `villageSubwayPlatformWidth` | intero, 0 o più   | `3`                    | Di quanto si allarga la camera su ciascun lato del fondo per ricavarne una banchina                                                                                                                                                                                                                                                                                                                                                                                                 |
+| `villageSubwayPlatformBlock` | blocco            | vuoto                  | Il blocco con cui è pavimentata la banchina. Se vuoto, la pavimenta con il rivestimento del tunnel                                                                                                                                                                                                                                                                                                                                                                                  |
+| `villageSubwayRailingBlock`  | blocco            | `minecraft:iron_bars`  | Il blocco con cui si recinta la testa delle scale di una stazione dove sbucano in strada, perché nessuno finisca nel pozzo. Se vuoto, la testa resta senza recinzione                                                                                                                                                                                                                                                                                                               |
+| `villageSubwayBenchBlock`    | blocco            | `minecraft:oak_stairs` | Il sedile delle panchine posate sulla banchina di una stazione e accanto alla testa delle sue scale. Un blocco di scale viene girato in modo da dare le spalle alla linea e si legge come panchina; va bene qualsiasi blocco. Se vuoto, le panchine non vengono posate                                                                                                                                                                                                              |
+| `villageSubwayBenchEndBlock` | blocco            | `minecraft:oak_log`    | I braccioli a ciascuna estremità di una panchina di stazione. Se vuoto, il sedile resta nudo a entrambe le estremità                                                                                                                                                                                                                                                                                                                                                                |
+| `villageSubwayBenchLength`   | intero, da 0 a 32 | `5`                    | Quanto è lunga una panchina di stazione, braccioli compresi. `0` omette le panchine                                                                                                                                                                                                                                                                                                                                                                                                 |
+| `villageSubwayStation`       | testo             | vuoto                  | Una struttura dalla cartella delle strutture di un pack usata come stazione: il pozzo, le scale e l'accesso dalla strada. Costruiscine una a mano in un mondo, salvala con un blocco strutture e copia il file nel pack: le sue celle piene vengono posate e le sue celle d'aria scavate, così la forma è la costruzione e non una sua descrizione. Se vuoto, non costruisce alcuna stazione, e un nome che non si riesce a caricare registra un errore e non ne costruisce nessuna |
+| `villageSubwayStationFoot`   | intero, da 0 a 64 | `4`                    | Quanti strati ai piedi di una stazione vengono posati una sola volta, prima della parte che si ripete. Qui stanno il pavimento e la porta che dà sulla banchina                                                                                                                                                                                                                                                                                                                     |
+| `villageSubwayStationRepeat` | intero, da 0 a 64 | `12`                   | Quanti strati di una stazione si ripetono, così una sola costruzione serve a qualsiasi profondità: il pozzo cresce per copie intere di questa fascia e il corridoio assorbe ciò che avanza. Deve essere un giro intero delle scale, altrimenti le rampe non si uniscono. `0` non allunga mai la costruzione                                                                                                                                                                         |
+
+**Stazioni.** Una linea della metropolitana ha stazioni solo quando `villageSubwayStation` indica una costruzione che si carica: se è vuoto non ci sono camera, scale né accesso, e un nome che non si riesce a caricare registra un errore e non ne costruisce nessuna. Con una costruzione indicata, una linea ottiene una stazione alla fila del primo pozzo della città una volta impostati `villageSubwayStationLength` e `villageSubwayPlatformWidth`, e altre ogni `villageSubwayStationRun` blocchi lungo di essa. Ognuna scorre fino a 48 blocchi in entrambe le direzioni per trovare un posto alla propria costruzione accanto a una via che corra lungo la linea per l'intera lunghezza di quel posto, fuori da ogni via, pozzo e piazza, e a una distanza di almeno la lunghezza della stazione più sette da una stazione già assegnata; un lotto che sorge su quel posto cede il passo, e una stazione senza un posto simile viene omessa. Una linea che non tiene alcuna stazione non apre alcuna camera, così non ne porta mai una senza accesso. La camera è mantenuta in piano per tutta la sua lunghezza: il fondo allargato di `villageSubwayPlatformWidth` su ciascun lato, pavimentato con `villageSubwayPlatformBlock`, con pareti e soffitto nel rivestimento del tunnel, illuminato da `villageSubwayTunnelLightBlock` e `villageSubwayTunnelLightRun` del tunnel stesso, e chiuso da una parete attraverso la galleria a entrambe le estremità. Dalla banchina un corridoio porta alla costruzione della stazione, che sale in strada accanto alla via, mai sotto di essa; la costruzione emerge alla quota della via più vicina entro otto blocchi, cioè la quota che quella via mantiene a terra e non quella di un impalcato o di una rampa sopraelevati su di essa, oppure all'altezza del terreno dove non c'è alcuna via, e viene omessa quando la città è costruita dove questa quota sta meno di tre blocchi sopra la banchina, dove la costruzione non riesce a compiere la salita nemmeno allungata, o dove il suo corridoio verso la banchina supererebbe i 32 blocchi; il log dice quale caso. Il terreno tra quella via e la costruzione viene portato alla stessa altezza, riempito dove cala e liberato in alto, così nella stazione si entra dalla strada. Sulla banchina si trova una panchina di `villageSubwayBenchBlock` con braccioli di `villageSubwayBenchEndBlock`, lunga `villageSubwayBenchLength`.
+
+**Costruire la stazione a mano.** `villageSubwayStation` indica un file di struttura usato come stazione, ed è così che un pack distribuisce una forma costruita da qualcuno anziché descritta nelle impostazioni. Costruiscila in un mondo, salvala con un blocco strutture (di una dimensione che copra l'intera stazione, aria compresa, con l'opzione «Entità» attiva), copia il file dalla cartella `generated/<namespace>/structures/` del mondo nella cartella `<namespace>/structures/` del pack e distribuiscila con il pack. Usa aria, non vuoto strutturale, dove la stazione è aperta: i suoi blocchi vengono posati come costruiti, le celle di spugna diventano il rivestimento del tunnel, le sue celle d'aria vengono scavate e tutto ciò che vi sta dentro, un vagonetto o un supporto per armature, la accompagna. Viene posizionata a partire dall'angolo del posto della stazione. Una sola costruzione serve a qualsiasi profondità perché la sua parte centrale si ripete: `villageSubwayStationFoot` strati vengono posati una sola volta in basso, con il pavimento e la porta verso la banchina, poi copie intere dei successivi `villageSubwayStationRepeat` strati si impilano finché la costruzione raggiunge la strada. Quella fascia deve essere un giro intero delle scale, altrimenti le rampe non si incontrano dove si uniscono due copie. Un corridoio alto due blocchi scende dalla porta alla banchina, tornando indietro lungo la camera dove il dislivello è troppo lungo per andare dritti; il terreno sopra la costruzione viene liberato per otto blocchi in alto, una recinzione di `villageSubwayRailingBlock` circonda l'apertura a livello della strada e accanto c'è una panchina. Una costruzione che non si riesce a caricare non produce alcuna stazione da nessuna parte e registra un errore; una stazione che la sua costruzione non riesce a portare fino alla strada viene omessa quando la città viene pianificata, senza camera, e registra il motivo. La costruzione porta con sé la propria apertura sulla strada.
+
+#### Collegamenti ferroviari
+
+*villaggi e città*
+
+`<namespace>/worldtemplates/*.json`
+
+```json
+{
+  "settings": {
+    "villageRailLines": 1,
+    "villageRailLinks": true,
+    "villageRailLinkLeast": 128,
+    "villageRailLinkMost": 1024,
+    "villageRailLinkBridgeMost": 96,
+    "villageRailLinkTunnelMost": 192,
+    "villageRailLinkStation": "both",
+    "villageRailLinkStationLength": 16,
+    "villageRailLinkPlatformWidth": 3,
+    "villageRailLinkPlatformBlock": "minecraft:stone_bricks"
+  }
+}
+```
+
+| Impostazione                   | Tipo            | Predefinito | Cosa fa                                                                                                                                                                                                                                 |
+| ------------------------------ | --------------- | ----------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `villageRailLinks`             | true/false      | `false`     | `true`: collega le città vicine le cui prime linee si fronteggiano attraverso una giunzione. `false`: nessun collegamento del genere. Richiede `villageRailLines`, oppure `villageSubwayLines` in un pack senza linee in superficie     |
+| `villageRailLinkLeast`         | intero, 0 o più | `128`       | Il collegamento più corto che viene posato, diramazione più tratta principale più diramazione, in blocchi                                                                                                                               |
+| `villageRailLinkMost`          | intero, 0 o più | `1024`      | Il collegamento più lungo che viene posato, diramazione più tratta principale più diramazione, in blocchi                                                                                                                               |
+| `villageRailLinkBridgeMost`    | intero, 0 o più | `96`        | Il ponte più lungo che un collegamento può richiedere. Un collegamento su acqua più larga o su un dislivello più profondo non viene posato                                                                                              |
+| `villageRailLinkTunnelMost`    | intero, 0 o più | `192`       | Il tunnel più lungo che un collegamento può richiedere dove `villageRailTunnelBlock` scava tunnel. Un collegamento che dovrebbe scavare più a fondo non viene posato                                                                    |
+| `villageRailLinkStation`       | testo           | `both`      | La stazione su ogni diramazione appena prima della tratta principale: `both` posa una banchina su ciascun lato della linea, `one` una sola banchina a sinistra di un treno che arriva sulla tratta principale, `none` non ne costruisce |
+| `villageRailLinkStationLength` | intero, 0 o più | `16`        | Quante file sono lunghe le banchine delle stazioni. `0` non costruisce stazioni                                                                                                                                                         |
+| `villageRailLinkPlatformWidth` | intero, 0 o più | `3`         | Quanti blocchi è larga ogni banchina                                                                                                                                                                                                    |
+| `villageRailLinkPlatformBlock` | blocco          | vuoto       | Il blocco di cui sono fatte le banchine. Se vuoto, usa i mattoni di pietra                                                                                                                                                              |
+
+**Cos'è un collegamento.** I collegamenti ferroviari uniscono le città vicine in un'unica rete. Le città sorgono una per cella della griglia delle città (`villageCitySpacing`), e un collegamento corre lungo la giunzione tra due celle: la prima linea di ogni città prosegue oltre la sua coda come diramazione, dritta fino alla giunzione, e incontra ad angolo retto una tratta principale posata lungo la giunzione. La tratta principale va da una diramazione all'altra e mai oltre. Richiede `villageRailLines`, oppure `villageSubwayLines` in un pack senza linee in superficie, ed è `false` per impostazione predefinita.
+
+**Quali città si collegano.** Due città si collegano solo quando stanno in celle vicine, le loro prime linee corrono sull'asse che attraversa la giunzione tra loro, e l'intero collegamento, misurato da pozzo a pozzo lungo il binario, è compreso tra `villageRailLinkLeast` e `villageRailLinkMost` blocchi. Ogni parte della decisione si ricava dal seed e dai due siti delle città, quindi il risultato è lo stesso qualunque città o chunk venga creato per primo. Un collegamento che non si può costruire per intero non viene posato affatto, mai a metà: uno che richiederebbe un ponte o un tunnel più lungo di quanto consentano le impostazioni, uscirebbe dal bordo del mondo, urterebbe una villa nel bosco, metterebbe due città più vicine di quanto consenta `structureSeparation`, o porterebbe un'unione troppo vicina all'angolo delle celle. Una tratta principale viene posata solo verso una città che è stata effettivamente fondata: quando un limite come `structureMost` ferma la vicina, o questa diventa troppo piccola per restare, non viene costruita né nessuna delle due metà della tratta principale né la diramazione oltre la coda della città stessa. Le città fissate si collegano allo stesso modo, una per cella; una cella con due punti fissati non collega nessuna delle due. Le altre città stanno lontane dalla diramazione e dalla tratta principale di un collegamento man mano che crescono, come stanno lontane l'una dall'altra.
+
+**Pendenza.** Le diramazioni e le tratte principali sono linee ferroviarie e vengono livellate, portate su ponti, in tunnel e incrociate esattamente come una linea della città, con `villageRailClimb` e le impostazioni di cavalletti e tunnel qui sopra. Dove una diramazione incontra la tratta principale entrambe sono in piano, e lo è anche la stazione accanto.
+
+**L'incrocio.** Una diramazione si unisce solo al binario più vicino della tratta principale. Quel binario è interrotto dove lo incontra il centro della diramazione, il binario sinistro della diramazione curva a sinistra al suo interno e il suo binario destro curva a destra, mentre il binario lontano prosegue dritto. Con due binari, la tratta principale in alto e la diramazione che sale dal basso:
+
+```
+xxxxxxx
+ooooooo
+xxxxxxx
+oooxooo
+xxoxoxx
+ xoxox
+```
+
+`x` è il sottofondo e `o` il binario. Dove due diramazioni arriverebbero a pochi blocchi l'una dall'altra, la prima linea della seconda città si sposta per allinearsi con la prima, e le due si incontrano invece in un incrocio a croce: ogni diramazione si unisce solo al proprio binario più vicino esattamente come sopra, entrambi i binari della tratta principale sono interrotti al centro della diramazione e nessuna rotaia ne attraversa un'altra:
+
+```
+ xoxox
+xxoxoxx
+oooxooo
+xxxxxxx
+oooxooo
+xxoxoxx
+ xoxox
+```
+
+Una tratta principale a binario singolo non ha un secondo binario da dare all'altra diramazione, quindi un collegamento le cui diramazioni si incontrerebbero di fronte su un binario singolo non viene posato. Con un binario singolo, il binario della diramazione curva verso sinistra nel binario della tratta principale, e il binario della tratta principale oltre quella curva termina contro di essa. Le curve sono posate con la forma fissata, così le rotaie vanilla girano dove è disegnato l'incrocio e in nessun altro punto.
+
+**Stazioni.** Le ultime file di una diramazione prima dell'incrocio sono una stazione: banchine di `villageRailLinkPlatformBlock` a livello della rotaia, recintate lungo il bordo esterno con `villageSubwayRailingBlock`, con una panchina di `villageSubwayBenchBlock` a metà di ogni banchina.
+
+**Metropolitane.** In un pack con sole linee della metropolitana, il collegamento porta la prima linea della metropolitana di una città. La linea esce dal terreno verso la tratta principale, con una rampa lunga `villageSubwayDepth` volte `villageSubwayClimb` file, e raggiunge in superficie la stazione e l'incrocio; una città di questo tipo si collega da un lato solo, quello con il collegamento più breve, e la tratta principale è una ferrovia di superficie costruita con le impostazioni `villageRail`. Dove una diramazione non ha spazio per quella rampa e la sua stazione, la tratta principale scende invece alla metropolitana: l'intero collegamento, diramazioni e tratta principale, resta sottoterra a `villageSubwayDepth`, è costruito con le impostazioni `villageSubway` e si incontra nello stesso incrocio senza stazione.
+
+#### Decorazioni dei villaggi
+
+*villaggi e città*
+
+`<namespace>/worldtemplates/*.json`
+
+```json
+{
+  "settings": {
+    "villageDecor": ["mypack:street_flowers=2", "mypack:street_tree=1", "empty=3"],
+    "villageDecorSpacing": 3
+  }
+}
+```
+
+| Impostazione          | Tipo              | Predefinito | Cosa fa                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
+| --------------------- | ----------------- | ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `villageDecor`        | elenco            | vuoto       | Decorazioni sparse lungo le vie della città, come coppie nome=peso che indicano worldgen di un pack, mypack:street_flowers=2. Il nome empty è la quota di punti lasciati nudi, e una voce non scritta come nome=peso viene omessa. Ogni villageDecorSpacing blocchi di margine su ciascun lato di una via, tre per impostazione predefinita, estrae dall'elenco, sul terreno che c'è lì per quanto in alto si trovi, ma non in un tunnel, sotto un lotto, su una piazza o entro due blocchi da una porta. Se vuoto, non sparge nulla |
+| `villageDecorSpacing` | intero, da 1 a 16 | `3`         | Il passo tra i punti di decorazione lungo ciascun lato di una via, in blocchi. Limitato da 1 a 16. Un template più largo del passo può affollare il vicino                                                                                                                                                                                                                                                                                                                                                                           |
+
+### Strutture
+
+*cosa fa ogni gruppo*
+
+`<namespace>/worldtemplates/*.json`
+
+```json
+{
+  "settings": {
+    "structureSpacing": ["temples=24", "monuments=40", "mineshafts=200"],
+    "structureSeparation": ["monuments=12"],
+    "structureMost": ["villages=100"],
+    "structureSpawners": ["dungeons=minecraft:zombie,minecraft:husk"],
+    "structureMinDistanceFromSpawn": ["strongholds=1000"],
+    "structureBiomes": ["temples=minecraft:desert,SANDY"],
+    "structureBiomesAreBlacklist": ["temples=false"],
+    "structureSpawns": ["temples=minecraft:witch:1:1:1", "monuments="],
+    "structureAt": ["villages=1000,-500"],
+    "structureAdaptation": ["villages=beard_thin", "mansions=bury", "monuments=none"],
+    "terrainAdaptation": true,
+    "villagePieces": ["mypack:smithy", "minecraft:village/plains/houses/plains_small_house_1"],
+    "villagePiecesAreBlacklist": true,
+    "villageBlocks": ["minecraft:cobblestone=mypack:ruby_brick", "minecraft:cobblestone=minecraft:mossy_cobblestone,20", "minecraft:oak_planks=minecraft:sandstone,100,under=minecraft:sand"]
+  }
+}
+```
+
+`control.structures` decide questo gruppo. Strutture vanilla disattivate, la loro spaziatura, separazione, distanza dallo spawn, biomi, spawn, punti fissati e adattamento del terreno.
+
+| Impostazione                    | Tipo                                           | Predefinito                                                                         | Cosa fa                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
+| ------------------------------- | ---------------------------------------------- | ----------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `structureSpacing`              | elenco                                         | vuoto                                                                               | A che distanza vengono seminate le strutture vanilla, in chunk, come voci struttura=chunk: i nomi 1.12.2 temples, monuments, mansions, mineshafts, strongholds, netherbridges, endcities e villages, oppure qualsiasi id di insieme di strutture come pillager_outposts. Per mineshafts il numero indica un chunk ogni tanti; per strongholds è la distanza tra gli anelli. Le fortezze del Nether mantengono la propria griglia, che la spaziatura di netherbridges non raggiunge                                                                                                                                                                                                                                                                                                                                                                             |
+| `structureSeparation`           | elenco                                         | vuoto                                                                               | La distanza minima tra due strutture dello stesso tipo, in chunk, come voci struttura=chunk; per strongholds è la dispersione degli anelli. Temples, mineshafts e netherbridges mantengono la propria separazione, che questa non raggiunge. Per monuments, una separazione grande quanto la spaziatura viene ridotta a uno in meno della spaziatura, e il log lo segnala                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
+| `structureMost`                 | elenco                                         | vuoto                                                                               | Il massimo di villaggi che una dimensione può contenere, come villages=numero (ad esempio villages=100); le altre strutture non hanno limite: una volta fondati tanti villaggi, nessun chunk ne fonda un altro, tranne i chunk fissati con structureAt. 0 o una voce assente non imposta alcun tetto                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
+| `structureSpawners`             | elenco di `structure=entity`                   | vuoto                                                                               | Cosa genera il generatore di mostri dentro una struttura vanilla, separato da virgole per una scelta casuale per ogni generatore di mostri. I quattro che ne posano uno sono dungeons, mineshafts, nether fortresses e strongholds                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
+| `structureMinDistanceFromSpawn` | elenco                                         | vuoto                                                                               | A che distanza dallo spawn del mondo inizia una struttura, in blocchi, come voci struttura=blocchi. Misurata dal punto di spawn del mondo; mentre un nuovo mondo ne sta ancora scegliendo uno, da worldSpawn del pack se impostato, altrimenti dall'origine del mondo                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
+| `structureBiomes`               | elenco                                         | vuoto                                                                               | Dove può generarsi una struttura, come voci struttura=bioma,bioma con id di bioma, i nomi che mostra il gioco come Foresta di betulle, nomi vanilla semplici come desert, o tipi di bioma come SANDY                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
+| `structureBiomesAreBlacklist`   | elenco di `structure=true` o `structure=false` | vuoto                                                                               | Il verso dell'elenco dei biomi di ciascuna struttura                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
+| `structureSpawns`               | elenco                                         | vuoto                                                                               | I mob che una struttura genera qualunque sia il bioma, come voci struttura=namespace:entità:peso:minimo:massimo, separate da virgole. L'elenco sostituisce per intero l'elenco di mob della struttura, di qualsiasi tipo sia ciascun mob; un elenco vuoto dopo il = non genera nulla                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
+| `structureAt`                   | elenco di `structure=x,z`                      | vuoto                                                                               | Fissa una struttura in un punto preciso. Vedi [Strutture in punti precisi](07-generating-the-world.md#strutture-in-punti-precisi)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
+| `structureAdaptation`           | elenco                                         | le ville `beard_thin`; ogni altra struttura mantiene il proprio adattamento vanilla | Come il terreno si adatta a una struttura, come voci struttura=modalità con le modalità none, bury, beard_thin, beard_box ed encapsulate                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
+| `terrainAdaptation`             | booleano                                       | `false`                                                                             | `true`: posa le vie cittadine proprie di RDPL, incassate nel terreno anziché su palafitte sopra ogni avvallamento, e con esse legge le opzioni villagePath e villageRail. Cambia il terreno, quindi un mondo creato con `true` differisce da uno creato senza. Le città vengono seminate come stabilisce villageCitySpacing, e con 0 non ce n'è nessuna. `false`: le vie poggiano su palafitte sopra ogni avvallamento, e il terreno resta com'è                                                                                                                                                                                                                                                                                                                                                                                                               |
+| `villagePieces`                 | elenco                                         | vuoto                                                                               | I lotti del villaggio indicati qui, uno per riga, con l'id completo di un file villages come mypack:smithy, con il nome semplice, o con il nome della struttura che costruisce un lotto template. Finché villagePiecesAreBlacklist è `true`, una struttura indicata qui viene lasciata vuota ovunque il gioco la carichi, comprese le case del villaggio del gioco, come minecraft:village/plains/houses/plains_small_house_1                                                                                                                                                                                                                                                                                                                                                                                                                                  |
+| `villagePiecesAreBlacklist`     | booleano                                       | `true`                                                                              | `true`: i lotti in villagePieces sono bloccati. `false`: vengono costruiti solo quei lotti                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
+| `villageBlocks`                 | elenco                                         | vuoto                                                                               | I blocchi con cui sono costruiti i lotti del villaggio, come coppie originale=sostituto, minecraft:cobblestone=mypack:ruby_brick. Ciascun lato può portare uno stato tra parentesi quadre, che l'originale deve allora corrispondere esattamente. Una coppia può aggiungere una probabilità su 100, minecraft:cobblestone=minecraft:mossy_cobblestone,20, valutata dal seed del mondo dove il blocco viene posato, at=blocco per agire solo dove sta quel blocco, e under=blocco solo sopra di esso. Le coppie senza probabilità né condizione si applicano per prime, così una coppia condizionata può far invecchiare il loro risultato. Agisce sulle fattorie e sulle case del villaggio del gioco che una città costruisce; vie, pozzi, lampioni e le strutture dei tuoi lotti template non vengono mai toccati. Se vuoto, lascia ogni blocco com'è posato |
+
+### Spawn
+
+*cosa fa ogni gruppo*
+
+`<namespace>/worldtemplates/*.json`
+
+```json
+{
+  "settings": {
+    "surfaceDayMonsterRate": 0.0,
+    "surfaceNightMonsterRate": 1.0,
+    "undergroundDayMonsterRate": 1.0,
+    "undergroundNightMonsterRate": 1.0,
+    "monsterCap": 40,
+    "creatureCap": 10,
+    "ambientCap": 15,
+    "waterCreatureCap": 5,
+    "monsterSpawnLight": 0,
+    "skyAnimals": true,
+    "threatItems": ["minecraft:diamond_sword=5,1", "minecraft:diamond=1,16,batch"],
+    "threatLevels": [10, 25, 50],
+    "threatMost": -1,
+    "threatSpawnRate": 2.0,
+    "threatNotice": 16.0,
+    "threatSays": ["1=Something out there has taken notice of you.", "0=The world loses interest in you."]
+  }
+}
+```
+
+`control.spawning` decide questo gruppo. I limiti di spawn dei mob, le frequenze di spawn ostile e il limite di luce.
+
+| Impostazione                  | Tipo                     | Predefinito | Cosa fa                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
+| ----------------------------- | ------------------------ | ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `surfaceDayMonsterRate`       | numero, da 0.0 a 4.0     | `1.0`       | Moltiplicatore dello spawn ostile in superficie di giorno, dove `1.0` è vanilla, così lo spawn diurno in superficie si può disattivare senza toccare le grotte                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
+| `surfaceNightMonsterRate`     | numero, da 0.0 a 4.0     | `1.0`       | Lo stesso per la superficie di notte                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
+| `undergroundDayMonsterRate`   | numero, da 0.0 a 4.0     | `1.0`       | Lo stesso sottoterra di giorno                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
+| `undergroundNightMonsterRate` | numero, da 0.0 a 4.0     | `1.0`       | Lo stesso sottoterra di notte                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
+| `monsterCap`                  | intero, da -1 a 1000     | `-1`        | Quanti ostili possono essere caricati contemporaneamente. In vanilla è 70, e `-1` lo lascia com'è                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
+| `creatureCap`                 | intero, da -1 a 1000     | `-1`        | Lo stesso per gli animali passivi. In vanilla è 10                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
+| `ambientCap`                  | intero, da -1 a 1000     | `-1`        | Lo stesso per i pipistrelli e simili. In vanilla è 15                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
+| `waterCreatureCap`            | intero, da -1 a 1000     | `-1`        | Lo stesso per i calamari. In vanilla è 5                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
+| `monsterSpawnLight`           | intero, da -1 a 15       | `-1`        | La luce di blocco più intensa in cui un mob ostile può ancora generarsi, in aggiunta ai controlli vanilla. -1 mantiene la sola regola vanilla. I generatori di mostri non sono interessati                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
+| `skyAnimals`                  | booleano                 | `true`      | `true`: i mob diversi dai mostri si generano naturalmente sulla terra del cielo sopra il terreno vanilla, le isole nel cielo soprattutto. `false` tiene animali, pipistrelli e ogni altro mob che non sia un mostro sul terreno sottostante. I generatori di mostri non sono interessati                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
+| `threatItems`                 | elenco                   | vuoto       | Oggetti che alzano il livello di minaccia di un giocatore, come voci oggetto=livello,quantità con un ,each o ,batch facoltativo in fondo, ad es. minecraft:diamond_sword=5,1 o minecraft:diamond=1,16,batch. Each, il valore predefinito, aggiunge il livello per ogni oggetto posseduto, contandone non più della quantità; batch aggiunge il livello una volta ogni quantità posseduta. Una quantità superiore alla dimensione della pila dell'oggetto viene ridotta a quella dimensione. Ogni entità caricata che porta oggetti è un portatore: l'inventario principale, l'armatura e la mano secondaria di un giocatore, una pila lasciata cadere, qualsiasi cosa con un inventario di oggetti come un mulo con baule o un vagonetto con baule, e gli oggetti in mano e l'armatura degli altri mob. Se vuoto, il livello di minaccia è disattivato. Con `control.spawning` su `off` le impostazioni di minaccia della configurazione restano comunque in vigore |
+| `threatLevels`                | elenco                   | vuoto       | I punteggi che fanno entrare in ciascuna fascia, in ordine crescente, quindi `10, 25, 50` crea tre fasce. Se vuoto, il livello di minaccia è disattivato                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
+| `threatMost`                  | intero, da -1 a 100000   | `-1`        | Limita il punteggio. `-1` lo lascia senza limite                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
+| `threatSpawnRate`             | numero, da 0.0 a 8.0     | `1.0`       | Moltiplica lo spawn ostile entro 128 blocchi da un portatore nella fascia più alta, in aggiunta alle altre frequenze, con le fasce più basse che ricevono una quota proporzionale                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
+| `threatNotice`                | numero, da 0.0 a 64.0    | `0.0`       | Di quanti blocchi più lontano i mob ostili, compresi quelli vanilla, vedono un portatore nella fascia più alta, anche qui ripartiti sulle fasce più basse                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
+| `threatSays`                  | elenco di `band=message` | vuoto       | Le righe mostrate in giallo quando cambia la fascia di un giocatore, dove la fascia `0` è la riga per il ritorno sotto la prima fascia                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
+
+### Roccia di fondo
+
+*cosa fa ogni gruppo*
+
+`<namespace>/worldtemplates/*.json`
+
+```json
+{
+  "settings": {
+    "flatBedrock": true,
+    "flatBedrockDimensions": ["minecraft:overworld", "minecraft:the_nether"],
+    "flatBedrockDimensionsAreBlacklist": false,
+    "bedrockLayers": 1,
+    "flatBedrockBiomes": ["minecraft:plains"],
+    "flatBedrockBiomesAreBlacklist": true,
+    "flatBedrockRoof": true,
+    "flatBedrockFiller": "minecraft:cobblestone",
+    "flatBedrockFillers": ["minecraft:the_nether=minecraft:netherrack", "minecraft:the_end=minecraft:end_stone"],
+    "flatBedrockBiomeTypes": ["minecraft:is_ocean"],
+    "flatBedrockRetrogen": true,
+    "flatBedrockRetrogenKey": "0001"
+  }
+}
+```
+
+`control.bedrock` decide questo gruppo. Roccia di fondo piatta e i suoi elenchi di dimensioni e biomi.
+
+| Impostazione                        | Tipo                        | Predefinito                                                                              | Cosa fa                                                                                                                                                                                                                                                                       |
+| ----------------------------------- | --------------------------- | ---------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `flatBedrock`                       | booleano                    | `false`                                                                                  | `true`: sostituisce la roccia di fondo irregolare in fondo al mondo con strati piatti. Solo nei chunk nuovi, a meno che `flatBedrockRetrogen` sia `true`. `false`: la roccia di fondo resta irregolare                                                                        |
+| `flatBedrockDimensions`             | elenco                      | `["minecraft:overworld"]`                                                                | Le dimensioni in cui appiattire, per id. Se vuoto, tutte. Una dimensione che un'altra mod definisce in un file di dimensione funziona anch'essa per id; una creata nel codice registra un avviso e viene lasciata stare                                                       |
+| `flatBedrockDimensionsAreBlacklist` | booleano                    | `false`                                                                                  | `true`: l'appiattimento salta le dimensioni elencate. `false`: si applica solo a quelle                                                                                                                                                                                       |
+| `bedrockLayers`                     | intero, da 1 a 5            | `1`                                                                                      | Quanti strati di roccia di fondo restano                                                                                                                                                                                                                                      |
+| `flatBedrockBiomes`                 | elenco di nomi di bioma     | vuoto                                                                                    | I biomi in cui appiattire, per nome comune o di registro. Se vuoto, tutti i biomi                                                                                                                                                                                             |
+| `flatBedrockBiomesAreBlacklist`     | booleano                    | `false`                                                                                  | `true`: l'appiattimento salta i biomi elencati. `false`: si applica solo a quelli                                                                                                                                                                                             |
+| `flatBedrockRoof`                   | booleano                    | `false`                                                                                  | `true`: appiattisce anche il soffitto di roccia di fondo, dove una dimensione ne ha uno, come il tetto del Nether. `false`: il soffitto resta com'è                                                                                                                           |
+| `flatBedrockFiller`                 | blocco                      | vuoto                                                                                    | Cosa sostituisce la roccia di fondo asportata. Se vuoto, sceglie per dimensione: pietra, netherrack, pietra dell'End                                                                                                                                                          |
+| `flatBedrockFillers`                | elenco di `dimension=block` | `["minecraft:the_nether=minecraft:netherrack", "minecraft:the_end=minecraft:end_stone"]` | Un riempitivo per dimensione, che prevale su `flatBedrockFiller` per le dimensioni indicate                                                                                                                                                                                   |
+| `flatBedrockBiomeTypes`             | elenco                      | vuoto                                                                                    | Tipi di bioma in cui appiattire la roccia di fondo, insieme a flatBedrockBiomes, per tag di bioma come minecraft:is_ocean o per nome di tipo 1.12.2 come OCEAN. flatBedrockBiomesAreBlacklist li riguarda anch'esso                                                           |
+| `flatBedrockRetrogen`               | booleano                    | `false`                                                                                  | `true`: appiattisce la roccia di fondo anche nei chunk già esistenti. Ogni chunk viene trattato una sola volta e lo ricorda, e non si può annullare: lo schema originale non viene registrato da nessuna parte. `false`: i chunk esistenti mantengono la loro roccia di fondo |
+| `flatBedrockRetrogenKey`            | testo                       | `0000`                                                                                   | Cambialo per rendere di nuovo ogni chunk idoneo all'appiattimento della roccia di fondo                                                                                                                                                                                       |
+
+### Tick rallentati a distanza
+
+*cosa fa ogni gruppo*
+
+`<namespace>/worldtemplates/*.json`
+
+```json
+{
+  "settings": {
+    "slowDistantEntities": true,
+    "slowedKinds": ["items", "experience", "projectiles"],
+    "slowDistance": 192,
+    "slowRate": 4,
+    "neverSlowed": ["minecraft:armor_stand"],
+    "slowRecheck": 20
+  }
+}
+```
+
+`control.entities` decide questo gruppo. Il ritmo più lento delle entità lontane da ogni giocatore.
+
+| Impostazione          | Tipo                 | Predefinito               | Cosa fa                                                                                                                                                                                                                                                                                                                                                                                                    |
+| --------------------- | -------------------- | ------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `slowDistantEntities` | booleano             | `true`                    | `true`: fa avanzare di tick meno spesso le entità lontane da ogni giocatore. Nulla resta mai senza tick, viene solo fatto avanzare più lentamente. `false`: ogni entità avanza di tick alla velocità normale                                                                                                                                                                                               |
+| `slowedKinds`         | elenco               | `["items", "experience"]` | Quali tipi ricevono meno tick: items, experience, projectiles, l'ultimo comprendente frecce, tridenti, palle di neve, uova, pozioni, ampolle di esperienza e perle di Ender lanciate, e lo sputo di lama. Tutto ciò che pensa da solo viene sempre rallentato, senza bisogno di nominarlo qui: sceglie cosa fare dopo meno spesso, e si muove comunque a ogni tick. Le macchine non vengono mai rallentate |
+| `slowDistance`        | intero, da 64 a 4096 | `192`                     | A che distanza dal giocatore più vicino, in blocchi, un chunk viene rallentato. Il gioco smette di informare un giocatore della maggior parte delle entità oltre 64, quindi nulla al di sotto                                                                                                                                                                                                              |
+| `slowRate`            | intero, da 1 a 20    | `4`                       | Un tick ogni tanti viene dato a un chunk rallentato. 1 è nessun rallentamento, 20 è una volta al secondo                                                                                                                                                                                                                                                                                                   |
+| `neverSlowed`         | elenco               | vuoto                     | Entità lasciate stare per quanto siano lontane, come namespace:nome                                                                                                                                                                                                                                                                                                                                        |
+| `slowRecheck`         | intero, da 1 a 100   | `20`                      | Ogni quanti tick viene ricalcolata la distanza dal giocatore più vicino. Ogni giocatore conta per sé, quindi chi è solo e lontano ha comunque il proprio spazio tranquillo intorno                                                                                                                                                                                                                         |
+
+### Terra, attese e ciò che dice la mod
+
+*cosa fa ogni gruppo*
+
+`control.chunks` decide questo gruppo. Il raggio dei chunk dello spawn, la pregenerazione, il retrogen e il ripristino, le righe di benvenuto, la scheda dei messaggi e i toast del gioco.
+
+`<namespace>/worldtemplates/*.json`
+
+```json
+{
+  "settings": {
+    "retrogen": false,
+    "adoptExistingChunks": false,
+    "saysCard": true,
+    "saysIcon": "minecraft:compass",
+    "saysColor": "1E2630",
+    "saysImage": "rubyworld:textures/gui/card.png",
+    "saysBackground": true,
+    "saysFont": "rubyworld:runes",
+    "toasts": true,
+    "hiddenToasts": ["periodic_notification"],
+    "pregenOnNewWorld": 63,
+    "pregenToBorder": false,
+    "pregenAllDimensions": false,
+    "pregenResume": true,
+    "pregenChunksInFlight": 32,
+    "pregenBackup": false,
+    "resetClearsEntities": true,
+    "resetClearsScores": true,
+    "resetClearsInventory": false,
+    "resetClearsExperience": false,
+    "spawnChunkRadius": 128,
+    "spawnChunkRadii": ["minecraft:overworld=64"],
+    "welcomeSays": ["Welcome to Ruby World!", "minecraft:the_nether=Welcome to the Nether!"],
+    "pregenDimensions": ["minecraft:overworld", "minecraft:the_nether"],
+    "pregenDimensionsWhenEntered": ["minecraft:the_end"],
+    "pregenRunningSays": "Building your world, %d%% done",
+    "pregenFinishedSays": "Your world is ready",
+    "pregenStoppedSays": "World building stopped",
+    "pregenSpectatingSays": "Spectating until the world is ready",
+    "pregenLogo": "center",
+    "pregenBackupSays": "Pack requested world backup",
+    "resetSays": "Pack requested map reset",
+    "resetSendsTo": "spawn",
+    "resetRuns": "rubyworld:rebuild_arena"
+  }
+}
+```
+
+`config/resourcedatapackloader-common.toml`
+
+```toml
+[worldgen]
+retrogen = false
+adoptExistingChunks = false
+
+[chunks]
+saysCard = true
+saysIcon = "minecraft:compass"
+saysColor = "1E2630"
+saysImage = "rubyworld:textures/gui/card.png"
+saysBackground = true
+saysFont = "rubyworld:runes"
+toasts = true
+hiddenToasts = ["periodic_notification"]
+pregenOnNewWorld = 63
+pregenToBorder = false
+pregenAllDimensions = false
+pregenResume = true
+pregenChunksInFlight = 32
+pregenBackup = false
+resetClearsEntities = true
+resetClearsScores = true
+resetClearsInventory = false
+resetClearsExperience = false
+spawnChunkRadius = 128
+spawnChunkRadii = ["minecraft:overworld=64"]
+welcomeSays = ["Welcome to Ruby World!", "minecraft:the_nether=Welcome to the Nether!"]
+pregenBorderLimit = 8192
+pregenDimensions = ["minecraft:overworld", "minecraft:the_nether"]
+pregenDimensionsWhenEntered = ["minecraft:the_end"]
+pregenRunningSays = "Building your world, %d%% done"
+pregenFinishedSays = "Your world is ready"
+pregenStoppedSays = "World building stopped"
+pregenSpectatingSays = "Spectating until the world is ready"
+pregenLogo = "center"
+pregenBackupSays = "Pack requested world backup"
+resetSays = "Pack requested map reset"
+resetSendsTo = "spawn"
+resetRuns = "rubyworld:rebuild_arena"
+```
+
+| Impostazione                  | Tipo                   | Predefinito                              | Cosa fa                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
+| ----------------------------- | ---------------------- | ---------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `retrogen`                    | booleano               | `false`                                  | `true`: aggiorna i chunk esistenti alle voci worldgen con \"retrogen\": true. `false`: i chunk già esistenti vengono lasciati stare. I chunk vengono comunque segnati mentre si generano, quindi impostarlo a `true` in seguito tocca solo i chunk più vecchi del pack                                                                                                                                                                                                                                                                                                          |
+| `adoptExistingChunks`         | booleano               | `false`                                  | `true`: tratta i chunk già esistenti come se li avesse generati questo pack, segnandoli invece di lasciarli al retrogen. `false`: vengono lasciati al retrogen. Impostalo a `true` quando sostituisci una mod che ha già generato lo stesso minerale, così il retrogen non lo raddoppia. Le voci worldgen aggiunte in seguito fanno comunque retrogen al loro interno                                                                                                                                                                                                           |
+| `saysCard`                    | booleano               | `false`                                  | `true`: mostra le righe che dice questa mod, il benvenuto, la nota sulla creazione della terra che riceve un giocatore che entra a esecuzione avviata e la fine dell'esecuzione (l'avanzamento in corso resta sulla barra delle azioni), e le righe di minaccia, come una scheda nell'angolo in basso a destra anziché in chat. La scheda scorre dentro, resta otto secondi e svanisce, e compare anche sopra una schermata aperta. `false`: restano in chat                                                                                                                    |
+| `saysIcon`                    | testo                  | vuoto                                    | Un oggetto disegnato sulla scheda, ad es. minecraft:compass. Se vuoto, non ne disegna                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
+| `saysColor`                   | testo                  | vuoto                                    | Il colore di sfondo della scheda in esadecimale, ad es. 1E2630. Se vuoto, usa un grigio ardesia scuro                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
+| `saysImage`                   | testo                  | vuoto                                    | Un PNG dalle risorse client del pack, steso sulla scheda come sfondo, ad es. rubyworld:textures/gui/card.png, disegnato sopra il colore. Se vuoto, non ne disegna                                                                                                                                                                                                                                                                                                                                                                                                               |
+| `saysBackground`              | booleano               | `true`                                   | `true`: disegna il pannello, il bordo e la striscia di colore della scheda, e lo sfondo scuro dietro il benvenuto e le note di attesa. `false`: resta solo il testo, che mantiene la sua ombra, e saysImage se ne è impostata una                                                                                                                                                                                                                                                                                                                                               |
+| `saysFont`                    | testo                  | vuoto                                    | Un font per il testo della scheda, indicato come namespace:nome, ad es. rubyworld:runes per assets/rubyworld/font/runes.json del pack. Se vuoto, usa il font di RDPL                                                                                                                                                                                                                                                                                                                                                                                                            |
+| `toasts`                      | booleano               | `false`                                  | `true`: mostra i toast del gioco, i riquadri nell'angolo in alto a destra per progressi, ricette sbloccate, suggerimenti del tutorial e avvisi di sistema, compresi i toast delle altre mod. `false`: non ne mostra nessuno. Ha effetto al prossimo mondo o server a cui ti unisci. Un template del mondo può invece elencare i tipi da mostrare                                                                                                                                                                                                                                |
+| `hiddenToasts`                | elenco                 | `["unsecure_server_warning"]`            | Toast che non compaiono mai, anche quando `toasts` mostra il loro tipo. Un toast di sistema si indica con il suo id in minuscolo e ogni altro toast con il suo nome di classe completo, anche quelli delle altre mod. L'elenco del server arriva a ogni giocatore quando entra, e `unsecure_server_warning` compare prima che arrivi, quindi per quello decide l'elenco di ciascun giocatore. Ha effetto al prossimo mondo o server a cui ti unisci. Un template del mondo imposta lo stesso elenco come `hiddenToasts`                                                         |
+| `pregenOnNewWorld`            | intero, da 0 a 8192    | `0`                                      | Fin dove attorno allo spawn, in chunk, un mondo ha la sua terra creata prima che qualcuno ci giochi. Il gioco ne crea 12 chunk attorno allo spawn da solo, quindi 12 è il minimo e 0 indica quel minimo anziché niente: il terreno che il gioco avrebbe comunque creato viene adottato e illuminato in un unico passaggio ordinato anziché arrivare a rilento. Alzalo per arrivare più lontano di quanto faccia il gioco                                                                                                                                                        |
+| `pregenToBorder`              | booleano               | `false`                                  | `true`: un nuovo mondo ha la sua terra creata fino al bordo del mondo anziché per un numero stabilito di chunk, centrata sul bordo anziché sullo spawn. Un mondo il cui bordo non è mai stato stretto non ha un bordo da raggiungere e viene saltato. `false`: viene creato un numero stabilito di chunk, centrato sullo spawn                                                                                                                                                                                                                                                  |
+| `pregenAllDimensions`         | booleano               | `false`                                  | `true`: crea la terra di ogni dimensione che il server contiene, comprese quelle delle mod, prima l'overworld e le altre in ordine di id, anziché solo quelle in pregenDimensions. Quelle indicate in pregenDimensionsWhenEntered restano comunque per il loro primo visitatore. `false`: si creano solo le dimensioni in pregenDimensions                                                                                                                                                                                                                                      |
+| `pregenResume`                | booleano               | `false`                                  | `true`: un'esecuzione fermata o interrotta riprende da dove era arrivata alla prossima apertura del mondo, anziché ricominciare. `false`: l'esecuzione ricomincia da capo                                                                                                                                                                                                                                                                                                                                                                                                       |
+| `pregenChunksInFlight`        | intero, da 1 a 512     | `32`                                     | Quanti chunk chiede al gioco in una volta un'esecuzione di creazione della terra. Di più tiene più occupati i thread di generazione e rende il server meno reattivo per chi viene trattenuto a guardare                                                                                                                                                                                                                                                                                                                                                                         |
+| `pregenBackup`                | booleano               | `false`                                  | `true`: copia il mondo in un backup intatto quando la pregenerazione termina, mentre i giocatori sono ancora trattenuti. La copia è ciò che un ripristino rimetterebbe, e una copia i cui pack non corrispondono più viene buttata e rifatta. `false`: nessun backup viene copiato                                                                                                                                                                                                                                                                                              |
+| `resetClearsEntities`         | booleano               | `true`                                   | `true`: rimuove ogni entità che non sia un giocatore quando la mappa viene ripristinata. `false`: le entità restano dove sono                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
+| `resetClearsScores`           | booleano               | `true`                                   | `true`: riporta a zero ogni obiettivo che il pack tiene quando la mappa viene ripristinata, così una nuova partita parte da zero. Le squadre stesse restano. `false`: i punteggi passano alla partita successiva                                                                                                                                                                                                                                                                                                                                                                |
+| `resetClearsInventory`        | booleano               | `false`                                  | `true`: svuota l'inventario di ogni giocatore, armatura e mano secondaria comprese, quando la mappa viene ripristinata. `false`: gli inventari restano invariati                                                                                                                                                                                                                                                                                                                                                                                                                |
+| `resetClearsExperience`       | booleano               | `false`                                  | `true`: riporta l'esperienza di ogni giocatore al livello zero quando la mappa viene ripristinata. `false`: l'esperienza resta invariata                                                                                                                                                                                                                                                                                                                                                                                                                                        |
+| `spawnChunkRadius`            | intero, da 0 a 1024    | `128`                                    | A che distanza dal punto di spawn, in blocchi, i chunk restano caricati con o senza un giocatore, arrotondata a chunk interi come (blocchi + 8) / 16 per lato, quindi 128 tiene 8 chunk per lato. All'avvio di un mondo l'overworld prepara un quadrato più largo di 4 chunk per lato prima che il server sia pronto, 25 per 25 chunk con 128. 0 non ne prepara né tiene nessuno, quindi l'area di spawn si scarica come ogni altra. RDPL tiene i chunk con i propri ticket, quindi in 1.21.1 la regola di gioco spawnChunkRadius non fa nulla finché questa chiave è in vigore |
+| `spawnChunkRadii`             | elenco                 | vuoto                                    | Un raggio per l'overworld scritto come dimensione=blocchi, come in minecraft:overworld=64, che prevale su spawnChunkRadius. Solo l'overworld ha chunk di spawn, quindi una voce per qualsiasi altra dimensione non cambia nulla                                                                                                                                                                                                                                                                                                                                                 |
+| `welcomeSays`                 | elenco                 | `[WELCOME]`                              | Righe di benvenuto, mostrate in verde a ogni accesso e dopo la pregenerazione. Una voce semplice è la riga valida ovunque; una voce dimensione=messaggio la sostituisce per quella dimensione e accoglie anche ogni arrivo lì, ad es. minecraft:the_nether=Benvenuto nel Nether!. Un messaggio vuoto dopo il = silenzia quella dimensione; un elenco vuoto non mostra nulla. Lasciato a questo valore predefinito, parla la lingua di ciascun giocatore                                                                                                                         |
+| `pregenBorderLimit`           | intero, da 1 a 1875000 | `8192`                                   | Il massimo a cui un bordo può arrivare, in chunk per lato, prima che la creazione della terra fino ad esso venga rifiutata. Serve a fermare un errore che andrebbe avanti per settimane, non ad essere alzato, e un pack non può impostarlo. Un quadrato di 8192 contiene 268 milioni di chunk **Solo configurazione.**                                                                                                                                                                                                                                                         |
+| `pregenDimensions`            | elenco                 | `["minecraft:overworld"]`                | In quali dimensioni un nuovo mondo ha la sua terra creata, per id, nell'ordine indicato, una dopo l'altra                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
+| `pregenDimensionsWhenEntered` | elenco                 | vuoto                                    | Dimensioni la cui terra viene creata non in anticipo ma la prima volta che qualcuno ci mette piede, con la stessa portata, trattenendo tutti allo stesso modo finché non è finita. Una indicata qui e in pregenDimensions viene semplicemente creata in anticipo                                                                                                                                                                                                                                                                                                                |
+| `pregenRunningSays`           | testo                  | `World pregeneration running, %d%% done` | Il messaggio di avanzamento che i giocatori vedono mentre il mondo si genera, dove %d è la percentuale e un secondo %s la dimensione. Se vuoto, non dice nulla. Lasciato a questo valore predefinito, parla la lingua di ciascun giocatore                                                                                                                                                                                                                                                                                                                                      |
+| `pregenFinishedSays`          | testo                  | `World pregeneration finished`           | Il messaggio che i giocatori vedono quando la generazione finisce. Se vuoto, non dice nulla. Lasciato a questo valore predefinito, parla la lingua di ciascun giocatore                                                                                                                                                                                                                                                                                                                                                                                                         |
+| `pregenStoppedSays`           | testo                  | `World pregeneration stopped`            | Il messaggio che i giocatori vedono quando la generazione viene fermata in anticipo. Se vuoto, non dice nulla. Lasciato a questo valore predefinito, parla la lingua di ciascun giocatore                                                                                                                                                                                                                                                                                                                                                                                       |
+| `pregenSpectatingSays`        | testo                  | `Spectating until the world is ready`    | Il messaggio a metà schermo che i giocatori vedono mentre sono trattenuti in spettatore durante la generazione del mondo. Se vuoto, non mostra nulla. Lasciato a questo valore predefinito, parla la lingua di ciascun giocatore                                                                                                                                                                                                                                                                                                                                                |
+| `pregenLogo`                  | testo                  | `center`                                 | Dove sta il logo quando la pregenerazione termina: left, center o right, sopra il testo a metà schermo. È sempre mostrato; una parola sconosciuta viene letta come center                                                                                                                                                                                                                                                                                                                                                                                                       |
+| `pregenBackupSays`            | testo                  | `Pack requested world backup`            | Il messaggio a metà schermo che i giocatori vedono mentre quel backup viene copiato. Se vuoto, non mostra nulla                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
+| `resetSays`                   | testo                  | `Pack requested map reset`               | La riga a metà schermo mostrata ai giocatori mentre /rdpl reset rimette a posto la mappa. Se vuoto, il ripristino è silenzioso                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
+| `resetSendsTo`                | testo                  | `spawn`                                  | Dove vengono messi i giocatori da un ripristino: spawn, una posizione come x,y,z, o dimensione:x,y,z per mandarli in un altro mondo                                                                                                                                                                                                                                                                                                                                                                                                                                             |
+| `resetRuns`                   | testo                  | vuoto                                    | Una funzione eseguita dopo che un ripristino ha svuotato la mappa, indicata come namespace:percorso. Se vuoto, non esegue nulla                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
+
+### Mondo vuoto
+
+*cosa fa ogni gruppo*
+
+`<namespace>/worldtemplates/*.json`
+
+```json
+{
+  "settings": {
+    "voidWorld": true,
+    "voidWorldDimensions": ["minecraft:overworld"],
+    "voidWorldDimensionsAreBlacklist": false,
+    "voidPlatformBlock": "minecraft:stone",
+    "voidPlatformHeight": 64,
+    "voidPlatformSize": 5
+  }
+}
+```
+
+`control.voidWorld` decide questo gruppo. La generazione del mondo vuoto e la sua piattaforma.
+
+| Impostazione                      | Tipo                    | Predefinito               | Cosa fa                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
+| --------------------------------- | ----------------------- | ------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `voidWorld`                       | booleano                | `false`                   | `true`: genera le dimensioni elencate come spazio vuoto con una piattaforma nel punto di spawn e nulla di vivo, tramite il preset generato per le tre dimensioni vanilla e tramite i file di dimensione di un pack; ogni altra dimensione elencata viene svuotata mentre la sua terra viene creata. La scelta viene conservata con il mondo quando viene creato, quindi impostarla su `true` o `false` in seguito lascia un mondo esistente com'era. `false`: le dimensioni vengono generate come di consueto |
+| `voidWorldDimensions`             | elenco                  | `["minecraft:overworld"]` | Quali dimensioni diventano vuote, per id. Se vuoto, nessuna, oppure ogni dimensione quando voidWorldDimensionsAreBlacklist è `true`. Una dimensione che un'altra mod definisce in un file di dimensione funziona anch'essa per id, tramite un override generato di quel file; una creata nel codice registra un avviso e viene lasciata stare                                                                                                                                                                 |
+| `voidWorldDimensionsAreBlacklist` | booleano                | `false`                   | `true`: le dimensioni elencate sono quelle lasciate stare. `false`: solo le dimensioni elencate vengono rese vuote                                                                                                                                                                                                                                                                                                                                                                                            |
+| `voidPlatformBlock`               | blocco                  | `minecraft:stone`         | Di cosa è fatta la piattaforma                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
+| `voidPlatformHeight`              | intero, da -2032 a 2031 | `64`                      | La y a cui sta la piattaforma del mondo vuoto                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
+| `voidPlatformSize`                | intero, 1 o più         | `9`                       | Quanto è larga la piattaforma, arrotondata per difetto a un numero dispari così sta centrata sullo spawn                                                                                                                                                                                                                                                                                                                                                                                                      |
+| `voidWorld`                       | testo                   | `default`                 | La generazione del mondo vuoto e la sua piattaforma [default\|global\|off]                                                                                                                                                                                                                                                                                                                                                                                                                                    |
+
+### Il drago
+
+*cosa fa ogni gruppo*
+
+`<namespace>/worldtemplates/*.json`
+
+```json
+{
+  "settings": {
+    "dragonFight": true
+  }
+}
+```
+
+| Impostazione  | Tipo     | Predefinito | Cosa fa                                                                                                                                                                                                                                                           |
+| ------------- | -------- | ----------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `dragonFight` | booleano | `true`      | `true`: l'intera faccenda avviene in assoluto: il drago, la sua barra, i cristalli, la fontana su cui si trova e la rinascita che un giocatore avvierebbe con i cristalli dell'End. Appartiene al gruppo `structures`. `false`: non succede nulla di tutto questo |
+
+`dragonFight` appartiene al gruppo `structures` e stabilisce se l'intera faccenda avviene in assoluto: il drago, la sua barra, i cristalli, la fontana su cui si trova e la rinascita che un giocatore avvierebbe con i cristalli dell'End. Un End svuotato lo esclude a meno che lo chieda un pack, e un End normale lo ha a meno che un pack dica il contrario, quindi vale la pena impostare `dragonFight` in entrambi i casi.
+
+[Indice](../../HOWTO.md#italiano) · [← Precedente](08-game-modes.md) · [Successivo →](09-control-2.md)

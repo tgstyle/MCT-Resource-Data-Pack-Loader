@@ -1,0 +1,1594 @@
+[Índice](../../HOWTO.md#português-portugal) · [← Anterior](03-blocks-and-items-2.md) · [Seguinte →](05-creatures-and-hazards.md)
+
+# Fabrico, saque e comércio
+
+## Blocos e itens desativados
+
+*fabrico, saque e comércio*
+
+`<namespace>/disabled/*.json`
+
+O nome do ficheiro é à tua escolha, só a pasta é lida, e vários ficheiros acumulam-se.
+
+Retira blocos e itens do jogo sem os desregistar, pelo que os mundos mantêm os seus ids e apagar o ficheiro traz tudo de volta. O conteúdo vanilla, de mods e de pacotes é tratado de igual forma, incluindo os blocos e itens do próprio pacote, e um bloco desativado desativa o seu item tal como um item desativado desativa o seu bloco.
+
+```json
+{
+  "requires": ["thermal"],
+  "names": ["thermal:tin_ore", "thermal:deepslate_tin_ore", "mekanism:salt*"],
+  "namespaces": ["bigreactors"],
+  "tags": ["forge:ores/tin"],
+  "hideOnly": false,
+  "untag": ["minecraft:stick"],
+  "fluids": ["minecraft:water"]
+}
+```
+
+| Chave            | Obrigatório | Valor                                | Predefinição | O que faz                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
+| ---------------- | ----------- | ------------------------------------ | ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `names`          | não         | lista de nomes de blocos e itens     | nenhum       | O que é desativado. Um nome terminado em `*` corresponde a todos os nomes que começam pelo resto                                                                                                                                                                                                                                                                                                                                                                                                        |
+| `namespaces`     | não         | lista de ids de mods                 | nenhum       | Todos os blocos e itens do mod                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
+| `tags`           | não         | lista de nomes de tags               | nenhum       | Todos os itens da tag de itens e todos os blocos da tag de blocos com esse nome, e ambas as tags ficam vazias. Um `#` inicial é permitido                                                                                                                                                                                                                                                                                                                                                               |
+| `hideOnly`       | não         | `true` ou `false`                    | `false`      | `true` faz este ficheiro esconder o que lista só no JEI. Esses blocos e itens continuam a poder ser fabricados, colocados e usados                                                                                                                                                                                                                                                                                                                                                                      |
+| `untag`          | não         | lista de nomes de blocos e itens     | nenhum       | Tira os itens listados de todas as tags de item ao carregar. Continuam em jogo, ao contrário dos desativados. Os nomes escrevem-se como em `names`                                                                                                                                                                                                                                                                                                                                                      |
+| `hideCategories` | não         | lista de ids de tipos de receita JEI | nenhum       | Categorias de receitas JEI a ocultar, pelo id que o JEI dá à categoria, como `minecraft:smelting` para receitas de fornalha. Cada categoria listada desaparece do JEI e do HEI, com as suas receitas. Lida de todos os ficheiros, independentemente de `hideOnly`, e não muda nada para o próprio jogo. Um id que não é válido ou que nenhum plugin carregado regista é registado como erro ("Disabled file hides JEI category") e a categoria continua visível como antes. Não faz nada sem JEI ou HEI |
+| `fluids`         | não         | lista de nomes de fluidos            | nenhum       | Tira os fluidos listados de todas as tags de fluido ao carregar. Continuam em jogo                                                                                                                                                                                                                                                                                                                                                                                                                      |
+| `requires`       | não         | lista de ids de mods                 | nenhum       | O ficheiro é ignorado a menos que todos estejam carregados. As entradas `config:` e `file:` funcionam como em qualquer outro lado                                                                                                                                                                                                                                                                                                                                                                       |
+
+Um bloco ou item desativado:
+
+- desaparece de todos os separadores do criativo e do separador de pesquisa, e fica oculto no JEI
+- não tem nenhuma receita que o faça ou o use: desaparecem todas as receitas de todos os tipos que o têm como resultado, de fabrico, cozedura, corte de pedra e forja por igual, e também toda a receita com uma ranhura que só ele pode preencher. Uma ranhura que aceite também outra coisa mantém a sua receita, e uma ranhura de tag perde-o simplesmente com a tag
+- é retirado de todas as tags de itens e de blocos, e fica listado em `resourcedatapackloader:disabled`
+- é retirado de todos os sorteios de saque, baús, mobs e pesca por igual, dos itens largados por blocos e das trocas de aldeões e de mercadores ambulantes, e uma pilha dele largada desaparece
+- não pode ser colocado, usado, brandido nem apanhado, e a pilha na mão é apagada quando um jogador tenta
+- é apagado onde quer que apareça uma pilha dele: do inventário e do baú do Ender de um jogador ao iniciar sessão e a cada segundo a partir daí, de qualquer contentor quando um jogador o abre, e de baús e outros inventários quando o seu chunk carrega
+- é removido do mundo onde está colocado: cada bloco seu transforma-se em ar, juntamente com a sua entidade de bloco, quando o seu chunk carrega
+
+Para trocar os blocos colocados por outra coisa em vez de os remover, dá-lhes uma linha `blockReplacements` como `thermal:tin_ore=minecraft:stone` no modelo de mundo, vê [Substituições](09-control-1.md#substituições). Um bloco que o processo de substituição troca fica a cargo dele. As receitas que outro mod guarda dentro das suas próprias máquinas pertencem a esse mod e não são alcançadas. Ocultar dos separadores do criativo e do JEI acontece no cliente, por isso um cliente vanilla continua a listar o item. `content.disabled` na config desliga a pasta.
+
+Para esvaziar uma tag mantendo os seus itens em jogo, usa antes um ficheiro de tag com `"replace": true` e um `"values": []` vazio, vê [Tags](03-blocks-and-items-2.md#tags).
+
+## Bloqueios de itens
+
+*fabrico, saque e comércio*
+
+`<namespace>/item_locks/*.json`
+
+O nome do ficheiro é à tua escolha, só a pasta é lida, e vários ficheiros acumulam-se. Oculta itens dos separadores do modo criativo, da pesquisa criativa e do JEI de um jogador até ele obter um progresso.
+
+```json
+{
+  "advancement": "mypack:deep_miner",
+  "requires": ["thermalfoundation"],
+  "names": ["minecraft:diamond_pickaxe", "mekanism:salt*"],
+  "namespaces": ["tconstruct"],
+  "tags": ["c:ingots/tin"]
+}
+```
+
+| Chave         | Obrigatório | Valor                   | Predefinição | O que faz                                                                                                                                                                                                                                       |
+| ------------- | ----------- | ----------------------- | ------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `advancement` | sim         | `namespace:path`        | nenhum       | O progresso que o jogador precisa de ter obtido para que estes itens lhe apareçam. Um ficheiro sem progresso continua bloqueado para todos, tal como um que indica um progresso que nenhum pack define; o registo avisa no arranque do servidor |
+| `names`       | não         | lista de nomes de itens | nenhum       | O que é bloqueado. Um nome terminado em `*` corresponde a todos os nomes que começam pelo resto                                                                                                                                                 |
+| `namespaces`  | não         | lista de ids de mods    | nenhum       | Todos os itens do mod                                                                                                                                                                                                                           |
+| `tags`        | não         | lista de tags de itens  | nenhum       | Todos os itens na tag                                                                                                                                                                                                                           |
+| `requires`    | não         | lista de ids de mods    | nenhum       | O ficheiro é ignorado, a menos que todos estejam carregados. As entradas `config:` e `file:` funcionam como em todos os outros sítios                                                                                                           |
+
+Um item bloqueado fica oculto nos separadores do modo criativo, na pesquisa criativa e no JEI de um jogador até ele obter o progresso. Isto vale para cada jogador, e o servidor indica a cada cliente quais os bloqueios abertos para esse jogador. Um bloqueio altera apenas o que as listas mostram: a utilização é retida pelos [Bloqueios de receitas](#bloqueios-de-receitas) e por `anvils`, e os [Blocos e itens desativados](#blocos-e-itens-desativados) retiram um item de jogo para todos. Vários ficheiros acumulam-se, e um item que corresponde a dois ficheiros exige os dois progressos. Um ficheiro que não seleciona nenhum item é ignorado e o registo avisa. `content.itemLocks` na config desativa a pasta.
+
+## Pesos de itens
+
+*fabrico, saque e comércio*
+
+`<namespace>/weights/*.json`
+
+O nome do ficheiro é à tua escolha, só a pasta é lida, e vários ficheiros se acumulam. Dá aos itens um peso transportado e um limite de carga, e torna o jogador mais lento por escalões à medida que a carga ultrapassa esse limite. Nada é pesado enquanto não houver pesos carregados. `content.weights` na configuração: `true` pesa o que os pacotes carregam; `false` não pesa nada, seja o que for que os pacotes carreguem.
+
+```json
+{
+  "requires": ["thermalfoundation"],
+  "unit": "kg",
+  "default": 0.5,
+  "limit": 120,
+  "hardLimit": 1.25,
+  "stackBudget": 64,
+  "bonuses": [
+    { "advancement": "mypack:pack_mule", "add": 40 },
+    { "worn": ["mypack:strap_belt"], "add": 25 }
+  ],
+  "tiers": [
+    { "above": 0.75, "speed": -0.10, "color": "FFFF00" },
+    { "above": 1.0, "speed": -0.25, "sprint": false, "exhaustion": 0.01, "message": "mypack.weight.heavy",
+      "effects": [ { "potion": "minecraft:mining_fatigue", "amplifier": 0 } ] },
+    { "above": 1.25, "speed": -0.60, "sprint": false, "jump": false }
+  ],
+  "containerFactor": 1.0,
+  "countContents": "rdpl",
+  "wornFactor": 1.0,
+  "creative": false,
+  "tooltip": true,
+  "hud": { "show": "tiers", "inventory": true, "anchor": "hotbar", "x": 0, "y": 0 },
+  "items": [
+    { "names": ["minecraft:iron_ingot", "minecraft:gold_ingot"], "weight": 0.9 },
+    { "names": ["minecraft:cobblestone", "minecraft:stone*"], "weight": 1.5 },
+    { "tags": ["c:storage_blocks/iron"], "weight": 8 },
+    { "namespaces": ["mypack"], "weight": 1 },
+    { "names": ["minecraft:feather"], "weight": 0 }
+  ]
+}
+```
+
+| Chave             | Obrigatório | Valor                        | Predefinição | O que faz                                                                                                                            |
+| ----------------- | ----------- | ---------------------------- | ------------ | ------------------------------------------------------------------------------------------------------------------------------------ |
+| `requires`        | não         | lista de ids de mods         | nenhum       | O ficheiro é ignorado a menos que todos estejam carregados. As entradas `config:` e `file:` funcionam como em todos os outros sítios |
+| `unit`            | não         | texto                        | `""`         | Rótulo dos números, como `kg`. Ganha o último ficheiro a defini-lo                                                                   |
+| `default`         | não         | número a partir de 0         | `0`          | Peso de qualquer item que nenhuma entrada nomeie. `0` deixa livres os itens sem nome                                                 |
+| `limit`           | não         | número acima de 0            | nenhum       | O limite de carga. Sem ele, os pesos são contados, mas nada é aplicado                                                               |
+| `hardLimit`       | não         | número acima de 0            | nenhum       | Um teto rígido como múltiplo de `limit` (`1.1` quer dizer 110 por cento). Acima dele, é recusado o que `hardLimitMode` indicar       |
+| `hardLimitMode`   | não         | `pickup`, `take` ou `both`   | `both`       | Que forma de obter itens o teto rígido recusa, ver abaixo                                                                            |
+| `stackBudget`     | não         | número acima de 0            | nenhum       | Reduz o tamanho máximo da pilha de cada item com peso para este valor dividido pelo peso do item, ver abaixo                         |
+| `stackBudgetMin`  | não         | número inteiro de 1 a 64     | `1`          | O menor tamanho máximo da pilha que `stackBudget` define                                                                             |
+| `bonuses`         | não         | lista de entradas de bónus   | nenhum       | Cada uma soma ao limite enquanto a condição se verifica, ver abaixo                                                                  |
+| `tiers`           | não         | lista de entradas de escalão | nenhum       | Escalões de sobrecarga, ver abaixo                                                                                                   |
+| `containerFactor` | não         | número a partir de 0         | `1.0`        | Parte do conteúdo de um contentor transportado que conta. O peso do próprio contentor conta sempre por inteiro                       |
+| `countContents`   | não         | `none`, `rdpl` ou `all`      | `rdpl`       | Que contentores transportados contam o seu conteúdo, ver abaixo                                                                      |
+| `wornFactor`      | não         | número a partir de 0         | `1.0`        | Parte dos slots de armadura e Curios que conta                                                                                       |
+| `creative`        | não         | booleano                     | `false`      | `true`: os jogadores em modo criativo ficam sobrecarregados. `false`: não ficam. Os espectadores nunca                               |
+| `tooltip`         | não         | booleano                     | `true`       | `true`: as descrições dos itens mostram os pesos, ver abaixo. `false`: não mostram                                                   |
+| `hud`             | não         | objeto                       | ver abaixo   | A barra de peso e a linha do inventário, ver abaixo                                                                                  |
+| `items`           | não         | lista de entradas de item    | nenhum       | O peso de cada item ou grupo, ver abaixo                                                                                             |
+
+`items` é uma lista de entradas. Cada uma recebe `weight` (um número a partir de 0, obrigatório; uma entrada sem ele é ignorada e fica uma linha no registo) e pelo menos uma forma de escolher os itens: `names` (as mesmas formas que no resto: `namespace:name` e um `*` final para todo o nome que começa pelo restante; um nome de bloco pesa o seu item), `namespaces` (todos os itens do mod) ou `tags` (todos os itens da tag de item, escrita como `namespace:path`, sem `#`). Quando mais de uma regra corresponde a um item, ganha a mais específica, por esta ordem: a chave `weight` no ficheiro do item, do bloco ou de um override; uma entrada `names`; `tags`; `namespaces` ou um prefixo `*` final; e `default`. A chave `oreDict` não é lida nesta linha e regista um aviso.
+
+`bonuses` é uma lista de entradas que cada uma soma `add` ao limite enquanto uma condição se verifica. `add` é um número, obrigatório, e pode ser negativo. `advancement` (`namespace:path`) vale depois de o jogador o ter obtido, e `worn` (uma lista de nomes de itens) vale enquanto um deles estiver vestido num slot de armadura, na mão secundária ou em Curios. Uma entrada sem nenhuma das duas condições é ignorada, e o registo diz isso.
+
+`tiers` é uma lista de escalões, ordenada por `above`, que é um múltiplo de `limit` (`0.75` quer dizer 75 por cento). Vale o escalão mais alto atingido, e os escalões não se acumulam. Cada escalão recebe `above` (um número acima de 0, obrigatório), `speed` (de -1 a 0, predefinição `0`, a alteração da velocidade de movimento, por isso `-0.25` é 25 por cento mais lento), `sprint` (booleano, predefinição `true`, `false` impede de correr), `jump` (booleano, predefinição `true`, `false` impede de saltar), `exhaustion` (um número a partir de 0, predefinição `0`, exaustão extra de fome por segundo), `effects` (uma lista dos mesmos objetos que os efeitos de comida aceitam, mantida enquanto o jogador está no escalão e renovada a cada 2 segundos, com partículas ocultas) `color` (uma cor hexadecimal, como `FF8800`, predefinição `FFFFFF`, a cor da barra de peso enquanto o jogador está no escalão), e `message` (texto ou uma chave de idioma, mostrado na barra de ação quando o jogador entra no escalão).
+
+O que o jogador vê: com `tooltip` `true`, a descrição de um item termina com uma linha cinzenta com o peso, mais o peso da pilha inteira quando há mais do que um, e um contentor transportado acrescenta uma linha com o peso do seu conteúdo. `hud` aceita `show` (`never`, `tiers` ou `always`, predefinição `tiers`, que só mostra a barra quando o primeiro escalão é atingido) e `inventory` (booleano, predefinição `true`, uma linha com o total e o limite por baixo da janela do inventário). Também aceita `anchor` (`hotbar`, `top_left`, `top`, `top_right`, `left`, `center`, `right`, `bottom_left`, `bottom` ou `bottom_right`, predefinição `hotbar`, que coloca a barra à direita da barra de atalhos; os outros colocam-na nesse bordo ou canto do ecrã), além de `x` e `y` (números inteiros, predefinição `0`, que deslocam a barra para a direita e para baixo em píxeis da interface; os valores negativos deslocam-na para a esquerda e para cima, e nada é limitado ao ecrã). A barra fica cheia em `limit` vezes `hardLimit` (em `limit` sem `hardLimit`) e toma a `color` do escalão atual. Nada disto é desenhado enquanto a opção de configuração `vanillaClients` estiver `true`.
+
+| Chave           | Tipo     | Predefinição | O que faz                                                                                                                              |
+| --------------- | -------- | ------------ | -------------------------------------------------------------------------------------------------------------------------------------- |
+| `hud.actionBar` | booleano | `false`      | `true`: sempre que um jogador passa para um novo escalão, a barra de ação mostra o seu peso, limite, escalão e velocidade de movimento |
+
+`hardLimit` recusa itens que levariam o jogador para além de `limit` vezes `hardLimit`. Com `pickup` ou `both`, o jogador apanha de uma pilha largada apenas o que cabe, o resto fica no chão, e a barra de ação indica que está pesado de mais. Com `take` ou `both`, um clique que levasse o jogador além do teto é recusado e nada se move: tirar de um baú ou de outro contentor, a saída de uma mesa de criação ou de uma fornalha, ou um contentor transportado aberto (na proporção de `containerFactor`, por isso nunca com `1`). Um clique esquerdo ou shift-clique pesa a pilha inteira, um clique direito metade dela arredondada por excesso, e a barra de ação indica que está demasiado pesado. Não verificado: um shift-clique na saída de uma mesa de criação pesa só a primeira criação, e um slot de outro mod que substitui `mayPickup` sem chamar o original, como o `SlotItemHandler` do NeoForge usado por muitos blocos de armazenamento modificados. `stackBudget` define o tamanho máximo da pilha de cada item como `stackBudget` dividido pelo peso dele, arredondado para baixo, nunca abaixo de `stackBudgetMin` e nunca acima do tamanho máximo próprio do item. Um item com vários pesos de metadados usa o mais pesado; itens com durabilidade, itens que já empilham de 1 em 1 e itens de peso 0 mantêm o tamanho máximo da pilha. Os comandos `/give` e outros recusam então uma quantidade acima do novo tamanho máximo da pilha.
+
+O que conta como transportado: o inventário principal e a barra de atalhos, a mão secundária, a pilha no cursor, os slots de armadura e Curios (vezes `wornFactor`), um bloco transportado com a funcionalidade de transporte do RDPL, e os contentores transportados conforme `countContents` permite. Um baú aberto, o baú do End e os itens no chão não contam. `countContents` aceita `none` (só o próprio item contentor), `rdpl` (bolsas e itens contentores do RDPL) ou `all` (também qualquer outro item transportado que tenha itens dentro, como uma shulker box ou a mochila de outro mod, através de um item handler, de um contentor ou componente de pacote, ou dos dados da entidade de bloco com uma lista `Items`, aninhado até 3 níveis). `containerFactor` define a parte do conteúdo de um contentor que conta.
+
+Os valores são guardados em milésimos. O total é atualizado ao apanhar, deitar fora, criar, fundir, usar, colocar, abrir e fechar um contentor, ao entrar, ao renascer, ao mudar de dimensão e nos progressos, e é verificado também a cada meio segundo. Um valor inválido regista um erro que nomeia o ficheiro e é ignorado. Os operadores podem ler o total de um jogador com `/rdplserver weight [player]`. A velocidade é um modificador de atributo e não precisa de mod no cliente, por isso os pesos funcionam com clientes vanilla.
+
+## Receitas de fornalha e combustíveis
+
+*fabrico, saque e comércio*
+
+`<namespace>/furnace/*.json`
+
+O nome do ficheiro é à tua escolha, só a pasta é lida, e vários ficheiros acumulam-se.
+
+Adiciona e remove receitas de fornalha. Uma remoção retira também as receitas correspondentes do alto-forno, do fumeiro e da fogueira, já que o 1.12.2 guardava todas as receitas de cozedura na única lista da fornalha; uma adição é apenas uma receita de fornalha.
+
+```json
+{
+  "remove": [
+    "minecraft:iron_ingot",
+    { "input": "minecraft:gold_ore" },
+    { "input": "minecraft:iron_ore", "result": "minecraft:iron_ingot" }
+  ],
+  "add": [
+    { "input": "mypack:ruby_ore", "output": "mypack:ruby", "count": 2, "experience": 1.0 }
+  ]
+}
+```
+
+Entradas em `add`:
+
+| Chave        | Obrigatório | Valor          | Predefinição | O que faz                                                                                                                                                     |
+| ------------ | ----------- | -------------- | ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `input`      | sim         | nome de item   | nenhum       | O que entra                                                                                                                                                   |
+| `output`     | sim         | nome de item   | nenhum       | O que sai                                                                                                                                                     |
+| `count`      | não         | número inteiro | `1`          | Quantos saem                                                                                                                                                  |
+| `experience` | não         | número         | `0.0`        | Experiência por item fundido, no máximo um ponto: 1.0 ou mais dá um ponto por cada item retirado, pelo que um `count` de 2 dá dois. O minério de ferro dá 0.7 |
+
+Uma adição cuja entrada algo já funde é ignorada e o registo indica a receita que está no caminho, como o 1.12.2 faz; remove essa receita no mesmo ficheiro ou num anterior para a substituir.
+
+As entradas em `remove` são ou um nome de item simples, que remove todas as receitas que o produzem, ou um objeto com `input`, `result` ou ambos para restringir. Uma remoção que não indique nenhum dos dois é ignorada e o registo avisa.
+
+Os ficheiros aplicam-se pela ordem de carregamento, com as remoções de cada ficheiro antes das suas adições. Uma remoção num ficheiro posterior retira, por isso, também uma adição que um ficheiro anterior fez, mas nunca alcança uma adição que vem depois dela. Uma adição conta como receita de fornalha do mod a que o seu resultado pertence, pelo que `blockFurnaceRecipes` e `blockedFurnaceMods` a bloqueiam como a qualquer outra.
+
+`<namespace>/fuels/*.json`
+
+O nome do ficheiro é à tua escolha, só a pasta é lida, e vários ficheiros acumulam-se.
+
+```json
+{
+  "fuels": [
+    { "item": "mypack:ruby_coal", "burnTime": 2400 },
+    { "tag": "forge:gems/ruby", "burnTime": 800 }
+  ]
+}
+```
+
+| Chave      | Obrigatório | Valor                 | Predefinição | O que faz                      |
+| ---------- | ----------- | --------------------- | ------------ | ------------------------------ |
+| `item`     | um dos dois | nome de item          | nenhum       | O item que arde                |
+| `tag`      | um dos dois | id de tag             | nenhum       | Tudo o que está nessa tag arde |
+| `burnTime` | sim         | número inteiro, ticks | `0`          | O carvão é 1600, uma tábua 300 |
+
+## Remoções de receitas
+
+*fabrico, saque e comércio*
+
+`<namespace>/recipe_removals/*.json`
+
+O nome do ficheiro é à tua escolha, só a pasta é lida, e vários ficheiros acumulam-se. Apaga receitas. Uma receita sai quando qualquer um dos seletores lhe corresponde.
+
+```json
+{
+  "names": ["minecraft:bow", "thermal:*"],
+  "namespaces": ["tconstruct"],
+  "outputs": ["minecraft:diamond_sword", "#c:ingots/copper"],
+  "inputs": ["minecraft:string", "#minecraft:planks"],
+  "regex": ["^minecraft:.*_slab$"],
+  "types": ["minecraft:smelting", "create:milling"]
+}
+```
+
+| Chave        | Obrigatório | Valor                  | Predefinição | O que faz                                                                                                                                                                                                       |
+| ------------ | ----------- | ---------------------- | ------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `names`      | não         | lista                  | nenhum       | Nomes de receitas a remover. Um `*` no fim corresponde a todos os nomes que começam por esse texto                                                                                                              |
+| `namespaces` | não         | lista                  | nenhum       | Todas as receitas destes namespaces                                                                                                                                                                             |
+| `outputs`    | não         | lista de nomes de item | nenhum       | Todas as receitas que fabricam um destes itens. Um nome que começa por `#` é uma tag de item e corresponde a toda a receita cujo resultado está nela                                                            |
+| `inputs`     | não         | lista de nomes de item | nenhum       | Todas as receitas com um ingrediente em que encaixa um destes itens. Um nome que começa por `#` é uma tag de item                                                                                               |
+| `regex`      | não         | lista de texto         | nenhum       | Uma expressão regular Java que corresponde a qualquer parte do nome da receita (encontrada, não uma correspondência inteira; ancore-a com `^` e `$`), como `minecraft:oak_.*`                                   |
+| `types`      | não         | lista                  | nenhum       | Nomes de tipos de receita, como `minecraft:smelting`. Todas as receitas destes tipos saem, qualquer que seja o mod que registou o tipo. Ao contrário dos outros seletores, alcança tipos que não são de fabrico |
+
+`names`, `namespaces`, `outputs`, `inputs` e `regex` julgam apenas receitas de fabrico. Um seletor que nomeia uma tag de item passa a valer quando as tags forem carregadas, um pouco depois das receitas. As receitas que um script como o KubeJS cria não são afetadas.
+
+## Trocas de receitas
+
+*fabrico, saque e comércio*
+
+`<namespace>/recipe_swaps/*.json`
+
+O nome do ficheiro é à tua escolha, só a pasta é lida, e vários ficheiros acumulam-se. Troca um item por outro nas receitas de fabrico e de cozedura, sem reescrever cada receita à mão.
+
+```json
+{
+  "requires": ["thermal"],
+  "swaps": [
+    {
+      "from": { "names": ["minecraft:cobblestone", "thermal:tin_ingot"], "tags": ["c:ingots/tin"] },
+      "to": "minecraft:iron_ingot"
+    },
+    {
+      "from": { "names": ["minecraft:string"] },
+      "to": "thermal:cured_rubber",
+      "output": true,
+      "recipes": { "names": ["minecraft:bow", "thermal:*"], "namespaces": ["tconstruct"] }
+    }
+  ]
+}
+```
+
+Um ficheiro que define restos em vez de trocas:
+
+```json
+{
+  "recipes": { "names": ["minecraft:mushroom_stew"] },
+  "remainder": [
+    { "ingredient": "minecraft:potion", "returns": "minecraft:glass_bottle" }
+  ]
+}
+```
+
+| Chave       | Obrigatório                                                                                             | Valor                | Predefinição | O que faz                                                                                                                                                                                                                                                                                                                                                                        |
+| ----------- | ------------------------------------------------------------------------------------------------------- | -------------------- | ------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `requires`  | não                                                                                                     | lista de ids de mods | nenhum       | O ficheiro só é lido quando todos estes mods estão carregados                                                                                                                                                                                                                                                                                                                    |
+| `swaps`     | sim, a menos que o ficheiro tenha `remainder`, `transfer`, `template`, `edit`, `script` ou `scriptFile` | lista                | nenhum       | As trocas, aplicadas por ordem                                                                                                                                                                                                                                                                                                                                                   |
+| `remainder` | não                                                                                                     | lista                | nenhum       | Um ficheiro com `remainder` e um objeto `recipes`, e sem `swaps`, define o que as receitas de fabrico indicadas deixam na grelha: cada entrada tem um `ingredient` (nome de item ou tag com `#`) e um item `returns`. Cada `ingredient` consumido deixa `returns`, no lugar do que deixava antes. `recipes` aceita os seletores de [Remoções de receitas](#remoções-de-receitas) |
+| `transfer`  | não                                                                                                     | objeto               | nenhum       | Um ficheiro com `transfer` e um objeto `recipes`, e sem `swaps`, faz com que as receitas de fabrico indicadas mantenham os dados da grelha no resultado, como descrito em Transferência abaixo                                                                                                                                                                                   |
+
+Entradas em `swaps`:
+
+| Chave      | Obrigatório | Valor                     | Predefinição | O que faz                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
+| ---------- | ----------- | ------------------------- | ------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `from`     | sim         | objeto                    | nenhum       | O que é substituído: `names` (um `*` no fim apanha todo o nome que começa por esse texto), `namespaces` e `tags`, as chaves de [Blocos e itens desativados](#blocos-e-itens-desativados)                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
+| `to`       | sim         | nome de item ou `#tag`    | nenhum       | O que ocupa o lugar, como `minecraft:iron_ingot`, ou uma tag de itens escrita com `#`, como `#c:ingots/iron`. Com uma tag, cada posição de uma receita que tem um item substituído passa a ser essa tag, por isso qualquer membro é aceite. Uma tag não pode ser o que uma receita produz: quando `output` ou um caminho de resultado substituiria um resultado pela tag, o resultado fica como está e o log diz isso. Um `to` que não é um nome válido de item ou tag salta a entrada, e também a salta uma tag que não existe                                                                                                                            |
+| `output`   | não         | booleano                  | `false`      | `true` também substitui `from` quando é o que uma receita produz. `false`: substitui `from` só onde é ingrediente. A quantidade mantém-se e os componentes do resultado antigo são descartados                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
+| `recipes`  | não         | objeto                    | cada receita | Limita a troca a estas receitas de fabrico: `names`, com um `*` no fim a apanhar todo o nome que começa por esse texto, e `namespaces`. Uma entrada com `recipes` deixa as receitas de cozedura em paz, como no 1.12.2, onde as receitas de fornalha não têm nome; `outputs` não é lido aqui e o registo indica-o                                                                                                                                                                                                                                                                                                                                          |
+| `types`    | não         | lista de tipos de receita | nenhum       | Tipos de receita que a troca também alcança, pelo id do tipo, como `minecraft:smoking` ou o tipo próprio de um mod. Um `*` no fim apanha todo o tipo que começa pelo texto antes dele, por isso `create:*` são todos os tipos do Create e `*` sozinho são todos os tipos. Um `*` em qualquer outro sítio, ou um nome que não é válido, é registado e saltado. Uma receita de um tipo listado é pesquisada pelo seu JSON, não interpretada pelo tipo                                                                                                                                                                                                        |
+| `except`   | não         | objeto                    | nenhum       | Deixa de fora as receitas que seleciona: as chaves de `recipes` e ainda `outputs`, os nomes de itens ou nomes com `#` do que uma receita faz                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
+| `to` + NBT | não         | texto                     | nenhum       | `to` pode levar NBT a seguir ao nome, como `mod:sword{Tier:2}`. Um espaço trocado aceita então apenas itens com esse NBT, e um resultado trocado leva-o. O 1.12.2 não mexe nas entradas de fornalha com ele. No 1.21.1 e no 26.x cada componente tem de ser exatamente igual                                                                                                                                                                                                                                                                                                                                                                               |
+| `paths`    | não         | lista de caminhos         | nenhum       | Precisa de `types`. Limita a pesquisa nas receitas desses tipos a estes sítios, cada um um caminho com pontos desde o topo do JSON da receita, como `ingredients.0.item` ou `results.0.id`. Um caminho que falta numa receita é saltado em silêncio. Um caminho com uma parte vazia é registado e saltado. Caminhos sem `types` são registados como `has paths but no types, ignoring its paths`. Um caminho que tem `result` ou `output` em alguma das suas partes é tratado como resultado e é substituído mesmo quando `output` é `false`. Omitido, cada parte da receita é pesquisada, e as partes cuja chave tem `result` ou `output` seguem `output` |
+
+Uma receita cuja forma trocada já não é interpretada fica como estava, e o log diz `Left <recipe> alone, its swapped form does not parse`. O limite `recipes` de uma troca lê só `names` e `namespaces`, em todas as linhas; `regex` pertence aos ficheiros de reescrita.
+
+Um slot que aceita só itens `from` passa a `to`. Um slot que aceita também outros itens mantém-nos e aceita `to` também, mas perde a sua tag, por isso um item acrescentado a essa tag mais tarde não é apanhado ali. Um item `from` chega a um slot escrito como tag que o contém, e uma tag `from` chega a um slot que nomeia um dos seus itens.
+
+Um `to` escrito como `#tag` é uma troca de tag, não uma troca de item. Cada posição que tinha um item substituído passa a ter a tag em vez dele, e uma posição que tinha também outros itens mantém-nos e recebe a tag acrescentada. Uma posição que já está escrita como tag fica como está, e o log diz isso.
+
+Um `to` que o próprio `from` também inclui é mantido: os outros itens de `from` são trocados, e um slot que só contém `to` fica como está. Um ingrediente de cozedura não é trocado quando `to` já é o ingrediente de outra receita do mesmo tipo (fundição, alto-forno, fumador ou fogueira), e o registo nomeia essa receita.
+
+As trocas reescrevem os ficheiros de receitas ao carregar, por isso correm de novo a cada `/reload`. A remoção e o bloqueio de receitas julgam uma receita pelo que fazia antes da troca, como no 1.12.2; [Blocos e itens desativados](#blocos-e-itens-desativados), os [ficheiros da fornalha](#receitas-de-fornalha-e-combustíveis) e os [bloqueios de receitas](#bloqueios-de-receitas) veem a receita já trocada.
+
+São reescritas as receitas de fabrico e de cozedura, e toda a receita de um tipo nomeado em `types`. Uma receita de outro tipo que nomeie um item trocado fica como está, e o registo indica o seu tipo uma vez, com um exemplo de receita. O registo resume depois: `Replaced N ingredient(s) and N result(s) in N recipe(s)`, e `Left N recipe(s) alone` quando sobrou alguma. As receitas feitas por um mod de scripts não são reescritas, e o registo di-lo.
+
+Transferência: um ficheiro que faz o resultado manter os dados de um ingrediente e tirar partes de outro:
+
+```json
+{
+  "recipes": { "names": ["mypack:enchant_armor"] },
+  "transfer": { "from": "armor", "take": ["enchantments"], "source": "book" }
+}
+```
+
+| Chave    | Obrigatório | Valor                                     | Predefinição | O que faz                                                                                                                                                                                                                                                                                                                                     |
+| -------- | ----------- | ----------------------------------------- | ------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `from`   | sim         | `armor`, `tool`, `weapon`, item ou `#tag` | nenhum       | O ingrediente cujos dados o resultado mantém inteiros, incluindo o dano. `armor`, `tool` e `weapon` correspondem pelo tipo de item; um nome de item ou uma tag `#` corresponde a esse                                                                                                                                                         |
+| `source` | sim         | `book`, item ou `#tag`                    | nenhum       | O ingrediente de onde vêm as partes de `take`. `book` é um livro encantado, cujos encantamentos guardados contam como os seus encantamentos                                                                                                                                                                                                   |
+| `take`   | sim         | lista                                     | nenhum       | As partes tiradas de `source`: `enchantments` juntam-se ao resultado, ganhando o nível mais alto, e um encantamento que o resultado não aceita ou que colide com um que ele já tem fica de fora, como numa bigorna; `name` define o nome personalizado; `damage` define o dano; `nbt` junta os dados personalizados (`minecraft:custom_data`) |
+
+A primeira correspondência na grelha é usada para cada uma, e os dois têm de ser ranhuras diferentes. Só uma receita de fabrico simples, com forma ou sem forma, aceita uma transferência; qualquer outro tipo de receita é saltado e o registo diz isso. A pré-visualização da ranhura de resultado, um clique normal e um shift-clique dão todos o mesmo resultado, e um cliente vanilla vê-o através da atualização da ranhura. O registo resume: `Gave N crafting recipe(s) a transfer`.
+
+Reescritas de receitas: um ficheiro em `recipe_swaps` que tem `template`, `edit`, `script` ou qualquer um deles juntos, e não precisa de `swaps`, muda as receitas pelo seu JSON. Abrange as receitas que o seu limite `recipes` e a sua lista `types` nomeiam, e quando se dão os dois uma receita tem de casar com ambos.
+
+```json
+{
+  "types": ["minecraft:smelting", "minecraft:blasting"],
+  "recipes": { "namespaces": ["minecraft"], "regex": ["_ore$"] },
+  "edit": [
+    { "op": "multiply", "path": "cookingtime", "by": 0.5, "round": "down" },
+    { "op": "set", "path": "experience", "value": 1.0 }
+  ]
+}
+```
+
+```json
+{
+  "recipes": { "names": ["mypack:iron_rod"] },
+  "template": {
+    "type": "minecraft:crafting_shapeless",
+    "ingredients": [{ "item": "{result.id}" }],
+    "result": { "id": "mypack:rod_bundle", "count": "{result.count}" }
+  }
+}
+```
+
+```json
+{
+  "recipes": { "names": ["minecraft:stick"] },
+  "script": "(function (text) { var recipe = JSON.parse(text); recipe.result.count = 8; return recipe; })"
+}
+```
+
+| Chave          | Obrigatório          | Valor         | Predefinição | O que faz                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
+| -------------- | -------------------- | ------------- | ------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `requires`     | não                  | lista de mods | nenhum       | O ficheiro só é lido quando todos estes mods estão carregados                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
+| `recipes`      | um deste e `types`   | objeto        | nenhum       | Quais receitas pelo nome: `names` (um `*` no fim apanha todo o nome que começa por esse texto), `namespaces`, e `regex`, uma lista de expressões testadas contra o id completo da receita, como `minecraft:iron_ingot`, em que conta uma correspondência em qualquer ponto dele. `outputs`, `inputs` e `types` aqui são registados e o ficheiro é saltado. Um `regex` que não é válido é registado e o ficheiro é saltado                                                                                                                                                                                 |
+| `types`        | um deste e `recipes` | lista         | nenhum       | Ids de tipos de receita, com um `*` no fim para um prefixo, como em `types` de uma troca                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
+| `template`     | não                  | objeto        | nenhum       | A receita passa a ser este objeto. Em cada texto, `{path}` é substituído pelo que a receita antiga tem nesse caminho com pontos, como `{result.id}` ou `{ingredients.0.item}`. Um texto que é só um marcador toma o valor tal como está, seja um número, texto, objeto ou lista. Um marcador dentro de um texto mais longo precisa de um único valor, senão a receita fica como está e o log diz porquê. Um caminho que a receita antiga não tem deixa a receita como está. Um `template` que não é um objeto é registado e ignorado. As condições da receita mantêm-se quando o template não tem nenhuma |
+| `edit`         | não                  | lista         | nenhum       | Alterações feitas à receita, por ordem. Ver abaixo                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
+| `script`       | não                  | texto         | nenhum       | JavaScript que altera cada receita correspondente, ver abaixo. Não junto com `scriptFile`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
+| `scriptFile`   | não                  | caminho       | nenhum       | O mesmo, como caminho sob `scripts/` no mesmo namespace, terminado em `.js`, ver [Scripts](09-control-1.md#scripts)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
+| `before_swaps` | não                  | booleano      | `false`      | `true`: a reescrita corre antes das trocas de itens. `false`: depois delas                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
+
+| Chave de `edit` | Obrigatório            | Valor              | Predefinição | O que faz                                                                                                                                                                                                                      |
+| --------------- | ---------------------- | ------------------ | ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `op`            | sim                    | texto              | nenhum       | `set` põe `value` em `path`, acrescentando-o quando falta, desde que a parte acima dele exista. `replace` põe `value` em `path` e precisa de o caminho existir. `multiply` multiplica o número em `path` por `by`              |
+| `path`          | sim                    | caminho com pontos | nenhum       | Onde no JSON da receita, como `cookingtime`, `result.count` ou `ingredients.0.item`. Um caminho com uma parte vazia é registado e a alteração é saltada                                                                        |
+| `value`         | para `set` e `replace` | qualquer JSON      | nenhum       | O que pôr ali. Um `value` em falta é registado e a alteração é saltada                                                                                                                                                         |
+| `by`            | para `multiply`        | número             | nenhum       | O fator. Um `by` em falta ou que não é numérico é registado e a alteração é saltada                                                                                                                                            |
+| `round`         | não                    | texto              | `nearest`    | Para `multiply` num número inteiro: `nearest`, `down` ou `up`. Um número positivo nunca arredonda para 0, passa a 1. Um número escrito com ponto decimal continua decimal. Qualquer outro valor é registado e usa-se `nearest` |
+
+Um script de reescrita corre uma vez por cada receita correspondente, depois da lista `edit` e do `template` do ficheiro. O script tem de avaliar para uma função, por isso envolve-o em parênteses como no exemplo. A função recebe o JSON da receita como texto, mais nada, e devolve texto JSON ou um objeto, que passa a ser a receita. Uma receita mantém-se como estava antes do script quando a função devolve null ou nada, devolve algo que não é um objeto JSON, devolve uma receita que não é interpretada, ou falha. Um script que falha ou demora mais de 50 ms não é chamado outra vez até ao próximo reload, por isso as outras receitas desse ficheiro ficam como estavam. O log regista cada caso uma vez por ficheiro e por reload: `The script of recipe rewrite file <file> <why> (first seen on <recipe>), keeping each such recipe as it was before the script`, com `<why>` a ser `failed: <message>`, `returned null`, `returned text that is not JSON`, `returned JSON that is not an object` ou `returned a recipe that does not parse`. Um ficheiro com `script` e `scriptFile` juntos é registado como `Recipe rewrite file <file> has more than one of script and scriptFile, ignoring both`; a sua lista `edit` e o `template` continuam a aplicar-se.
+
+Uma alteração que não pode aplicar-se, porque o caminho falta para `replace` ou `multiply` ou o número não é um número, deixa essa receita como está, e o log diz qual. Uma receita cuja forma reescrita não é interpretada fica como estava, e o log diz `Left <recipe> alone, its rewritten form from <file> does not parse`. Uma alteração com um `op` diferente destes três, ou sem `path`, é registada e saltada. O log resume com `Edited N recipe(s) and rewrote N recipe(s) from a template`. Um ficheiro em `recipe_swaps` que não tem `swaps`, `template`, `edit`, `remainder` nem `transfer` é registado como sem lista de trocas. Pôr `swaps` a `false` na configuração `recipes` desliga as reescritas junto com as trocas. As receitas feitas por um mod de scripts não são reescritas, e o log diz isso.
+
+## Bloqueios de receitas
+
+*fabrico, saque e comércio*
+
+`<namespace>/recipe_locks/*.json`
+
+O nome do ficheiro é à tua escolha, só a pasta é lida, e vários ficheiros acumulam-se. Mantém as receitas de fabrico fechadas para um jogador até ele obter um progresso.
+
+```json
+{
+  "advancement": "mypack:deep_miner",
+  "team": "miners",
+  "objective": "kills",
+  "scoreAtLeast": 5,
+  "names": ["minecraft:diamond_pickaxe", "thermalfoundation:*"],
+  "namespaces": ["tconstruct"],
+  "outputs": ["minecraft:diamond_sword", "#c:ingots/copper"],
+  "regex": ["^tconstruct:.*_pickaxe$"]
+}
+```
+
+| Chave                       | Obrigatório | Valor                  | Predefinição | O que faz                                                                                                                                                                                                                                                                                          |
+| --------------------------- | ----------- | ---------------------- | ------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `advancement`               | não         | `namespace:path`       | nenhum       | O progresso de que o jogador precisa para que estas receitas funcionem. Um bloqueio precisa dele ou de uma condição de equipa ou pontuação (`team`, ou `objective` com `scoreAtLeast`); com ambos definidos, o jogador precisa de ambos. Um ficheiro com nenhum deles é ignorado e o registo avisa |
+| `team`                      | não         | texto                  | nenhum       | A equipa do quadro de pontuação em que o jogador tem de estar                                                                                                                                                                                                                                      |
+| `objective`, `scoreAtLeast` | não         | texto, número inteiro  | nenhum       | A pontuação do jogador no objetivo tem de ser pelo menos esta. São precisos os dois                                                                                                                                                                                                                |
+| `names`                     | não         | lista                  | nenhum       | Nomes de receitas a reter. Um `*` no fim corresponde a todos os nomes que começam por esse texto, como `thermalfoundation:*`                                                                                                                                                                       |
+| `namespaces`                | não         | lista                  | nenhum       | Todas as receitas destes namespaces                                                                                                                                                                                                                                                                |
+| `outputs`                   | não         | lista de nomes de item | nenhum       | Todas as receitas que fabricam um destes itens. Um nome que começa por `#` é uma tag de item e corresponde a toda a receita cujo resultado está nela                                                                                                                                               |
+| `regex`                     | não         | lista de texto         | nenhum       | Uma expressão regular Java que corresponde a qualquer parte do nome da receita (encontrada, não uma correspondência inteira; ancore-a com `^` e `$`). Os bloqueios não aceitam `inputs`                                                                                                            |
+
+Um jogador sem o progresso vê vazia a casa de resultado de uma receita correspondente, na mesa de trabalho, na grelha 2x2 do inventário e quando o livro de receitas preenche a grelha; quem o tem fabrica como de costume. Os fornos, as bigornas e os fabricadores automáticos não são retidos. Vários ficheiros acumulam-se, e uma receita que corresponde a dois ficheiros exige os dois progressos. Um ficheiro que não seleciona nenhuma receita é ignorado e o registo avisa.
+
+## Dicas de ferramenta
+
+*itens, blocos e encantamentos*
+
+`<namespace>/tooltips/*.json`
+
+O nome do ficheiro é à tua escolha, só a pasta é lida, e vários ficheiros acumulam-se. Cada linha é uma chave de idioma quando os ficheiros de idioma carregados a têm, e texto simples caso contrário. As linhas de um item entram no fim, a cinzento; as de um encantamento ficam logo abaixo do nome, tanto num livro encantado como num item encantado. `content.tooltips` na configuração desliga a pasta.
+
+```json
+{
+  "items": [
+    { "item": "mypack:ruby", "lines": ["tooltip.mypack.ruby", "Found deep underground."] }
+  ],
+  "enchantments": [
+    { "enchantment": "minecraft:sharpness", "lines": ["Extra damage to every mob."] }
+  ]
+}
+```
+
+| Chave          | Obrigatório | Valor            | Predefinição | O que faz                                            |
+| -------------- | ----------- | ---------------- | ------------ | ---------------------------------------------------- |
+| `items`        | não         | lista de objetos | nenhum       | Linhas adicionadas a itens e blocos                  |
+| `enchantments` | não         | lista de objetos | nenhum       | Linhas adicionadas abaixo do nome de um encantamento |
+
+Uma entrada de `items` ou `enchantments` aceita estas chaves.
+
+| Chave         | Obrigatório | Valor                | Predefinição | O que faz                                                                                                                                                                                                                                                                                                                                                                        |
+| ------------- | ----------- | -------------------- | ------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `item`        | sim         | nome de item         | nenhum       | O item, ou o item de um bloco                                                                                                                                                                                                                                                                                                                                                    |
+| `enchantment` | sim         | nome de encantamento | nenhum       | O encantamento que recebe as linhas                                                                                                                                                                                                                                                                                                                                              |
+| `lines`       | sim         | lista de textos      | nenhum       | Chaves de idioma ou texto simples, por ordem                                                                                                                                                                                                                                                                                                                                     |
+| `shift`       | não         | booleano             | `false`      | `true`: as linhas só aparecem enquanto o jogador segura Shift, para que um item possa levar uma dica curta e o resto a pedido. `false`: aparecem sempre                                                                                                                                                                                                                          |
+| `position`    | não         | inteiro, 0 ou mais   | nenhum       | Onde vão as linhas. `0` põe-nas logo abaixo do nome do item, ou logo abaixo do nome do encantamento numa entrada de encantamento; `1` põe-nas uma linha mais abaixo. Um número para além do fim da dica acrescenta-as no fim. Sem ele, as linhas de item vão por último e as de encantamento logo a seguir ao nome. Um número negativo é registado no log e a entrada é ignorada |
+| `replace`     | não         | booleano             | `false`      | `true`: a primeira das linhas da entrada ocupa o lugar da linha que já está em `position`, e as seguintes são acrescentadas depois dela. `false`: as linhas são acrescentadas sem remover nada. Precisa de `position`: sem ele o log diz isso e as linhas são acrescentadas no fim. Nada é substituído quando `position` está para além do fim da dica                           |
+| `when`        | não         | objeto               | nenhum       | Mostra as linhas só enquanto as verificações se cumprirem. Só `data` é lido, uma verificação ou uma lista, como em [Dados sincronizados](05-creatures-and-hazards.md#dados-sincronizados); qualquer outra chave é registada no log e a entrada é ignorada                                                                                                                        |
+
+Uma linha pode mostrar um valor sincronizado com `{data:name|fallback}`. O cliente lê os valores sincronizados que o servidor lhe enviou, por isso um cliente sem o mod, ou um servidor com `vanillaClients` ligado, nunca mostra uma entrada com `when`, e mostra a alternativa numa linha.
+
+**Valores do item.** Uma linha pode mostrar um valor guardado no item que está a ser visto. `{nbt:path}` é substituído pelo valor encontrado nesse caminho no `minecraft:custom_data` do item, e `{item:component.path}` começa com um id de componente de dados, como `minecraft:damage` ou `minecraft:enchantments`, depois um ponto e o caminho dentro desse componente tal como é guardado. Um componente desconhecido, ou um caminho que não existe nele, não mostra nada. O caminho escreve-se como nomes separados por pontos, e uma parte que é um número inteiro escolhe esse lugar de uma lista, contando a partir de 0. Funciona nas chaves de idioma e no texto simples da mesma forma.
+
+```json
+{
+  "items": [
+    { "item": "mypack:ruby_ring", "lines": ["Charge {nbt:mypack.charge} of {nbt:mypack.max}", "First gem: {nbt:gems.0.id}"] }
+  ]
+}
+```
+
+Um número aparece como inteiro quando não tem fração, e um valor de texto aparece sem os seus códigos de cor. Algo que não está lá, um lugar para além do fim de uma lista, ou uma parte que contém mais valores em vez de um número ou texto, não mostra nada. Um `{nbt:}` sem caminho, e um `{nbt:` aberto que nunca é fechado com `}`, ficam na linha como estão escritos, e o vazio é registado no log.
+
+## Portas de idioma
+
+*entradas de idioma que dependem de uma opção do pacote*
+
+`<namespace>/langgates/<name>/gate.json`
+
+Uma porta é uma pasta de entradas de idioma que só são carregadas enquanto o seu `requires` se cumpre. Contém um `gate.json` e um ficheiro por código de idioma, como `en_us.json`, escrito como um ficheiro de `<namespace>/lang/` e com apenas as entradas que a porta altera. Enquanto a porta se cumpre, as suas entradas são somadas a esse idioma e prevalecem sobre a mesma chave vinda dos pacotes; caso contrário, o idioma é servido exatamente como estava.
+
+`assets/mypack/langgates/stupid/gate.json`
+
+```json
+{ "requires": ["config:stupidNames"] }
+```
+
+`assets/mypack/langgates/stupid/en_us.json`
+
+```json
+{ "block.mypack.block_a": "Stupid Block!" }
+```
+
+| Chave      | Obrigatório | Valor           | Predefinição     | O que faz                                                                                                                                       |
+| ---------- | ----------- | --------------- | ---------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
+| `requires` | não         | lista de textos | aplica-se sempre | Todas as entradas têm de se cumprir. Opções `config:`, caminhos `file:`, ids de mod e namespaces de pacote funcionam como em qualquer definição |
+
+As portas aplicam-se pela ordem dos pacotes, depois pelo nome da pasta sem distinguir maiúsculas de minúsculas, e a mais tardia prevalece. Duas portas para a mesma chave dão um «ou», já que cada uma se cumpre por si. Uma porta acrescenta ao idioma do seu próprio [nível](01-getting-started.md#pacotes-de-recursos-quem-ganha), seja qual for o pacote que guarda o ficheiro `lang` ou a porta; assim, um ficheiro `lang` num pacote marcado com `O` continua a vencer uma porta num pacote marcado com `N`. Uma porta para uma chave do jogo ou de outro mod fica nesse namespace, `assets/minecraft/langgates/<name>/`, e sobrepõe-se ao ficheiro do próprio mod. Sem nenhum ficheiro `lang` desse código, uma porta que se cumpre fornece o idioma sozinha, e uma que não se cumpre não acrescenta nada.
+
+Uma pasta sem `gate.json` é ignorada e o registo avisa, tal como um ficheiro que não é um objeto JSON, uma única vez. Um id de mod em `requires` faz o jogo exigir esse mod, como em todo o lado; para entradas desejadas só quando um mod está instalado, use um caminho `file:` ou um namespace de pacote.
+
+Carregar em Concluído no ecrã de opções do pacote recarrega os idiomas de imediato quando uma opção alterada é uma das que uma porta lê, pelo que não é preciso reiniciar. Qualquer outra alteração, como uma entrada `file:`, vê-se depois de F3+T.
+
+## Poções, tipos de poção e preparação
+
+*fabrico, saque e comércio*
+
+`<namespace>/potions/*.json`
+
+O caminho do ficheiro é o nome de registo do efeito, pelo que `mypack/potions/ruby_sight.json` regista `mypack:ruby_sight`, que um tipo de poção passa então a indicar.
+
+```json
+{
+  "name": "effect.mypack.ruby_sight",
+  "color": "C0304A",
+  "badEffect": false,
+  "beneficial": true,
+  "instant": false,
+  "effectiveness": 0.5,
+  "iconTexture": "mypack:textures/effect/ruby_sight.png",
+  "attributes": [
+    { "attribute": "minecraft:generic.movement_speed", "uuid": "91AEAA56-376B-4498-935B-2F7F68070635", "amount": 0.2, "operation": 2 }
+  ]
+}
+```
+
+`<namespace>/potions/*.json`
+
+```json
+{
+  "color": "C0304A",
+  "icon": { "x": 2, "y": 1 }
+}
+```
+
+| Chave           | Obrigatório | Valor              | Predefinição                                           | O que faz                                                                                                                                              |
+| --------------- | ----------- | ------------------ | ------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `name`          | não         | chave de tradução  | `effect.<namespace>.<name>`                            | O que o jogador vê                                                                                                                                     |
+| `color`         | não         | cor hexadecimal    | `FFFFFF`                                               | Cor das partículas                                                                                                                                     |
+| `badEffect`     | não         | booleano           | `false`                                                | `true`: conta como prejudicial, pelo que um olho de aranha fermentado o inverte. `false`: não conta                                                    |
+| `beneficial`    | não         | booleano           | `false`                                                | `true`: mostrado como um efeito bom. `false`: não é                                                                                                    |
+| `instant`       | não         | booleano           | `false`                                                | `true`: aplica-se uma vez em vez de ao longo do tempo. `false`: aplica-se ao longo do tempo                                                            |
+| `effectiveness` | não         | número decimal     | `0.5`                                                  | Aceite para que um ficheiro 1.12.2 carregue, e não faz nada em nenhuma versão; o vanilla 1.12.2 também nunca lê Potion.effectiveness                   |
+| `attributes`    | não         | lista de objetos   | nenhum                                                 | `attribute` (o id do jogo, como `minecraft:generic.movement_speed`), `uuid` (a 1.12.2 lê-o, esta versão ignora-o), `amount` (`0.0`), `operation` (`0`) |
+| `icon`          | não         | objeto             | nenhum                                                 | `x` e `y`, a coluna e a linha do ícone na folha de estados do 1.12.2, cada um `0` se omitido. Lido apenas sem `iconTexture`                            |
+| `iconTexture`   | não         | caminho de textura | o ícone do RDPL, ou nenhum quando `icon` está definido | Uma imagem que um pacote inclui, como `mypack:textures/effect/rage.png`, desenhada inteira como o ícone                                                |
+
+O ícone do efeito é a textura `assets/<namespace>/textures/mob_effect/<name>.png`, de 18 por 18 como as do próprio jogo, e um pacote que a inclua aí ganha sempre. Caso contrário, `iconTexture` nomeia uma imagem que um pacote inclui, que é copiada para lá inteira; `icon` sozinho escolhe o ícone de um efeito vanilla pelo seu lugar na folha de estados do 1.12.2, `x` na horizontal e `y` na vertical a partir de 0, como `{ "x": 2, "y": 1 }` para o salto melhorado; e um efeito que não indique nenhum dos dois mostra o ícone do RDPL.
+
+### Comportamento das poções
+
+*poções*
+
+| Opção                             | Tipo                     | Predefinição | O que faz                                                                                                                                            |
+| --------------------------------- | ------------------------ | ------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `breakSpeed`                      | número decimal, 0 a 16   | `1.0`        | Multiplicador da velocidade de mineração por nível; `0` impede de minerar                                                                            |
+| `blocksSprint`                    | booleano                 | `false`      | `true`: um jogador com o efeito não pode correr                                                                                                      |
+| `tickDamage`                      | objeto                   | nenhum       | Fere a entidade a um ritmo fixo enquanto o efeito durar, com `amount` (`1.0`), `every` (`20` ticks) e `damageType` (`magic`), além das chaves abaixo |
+| `tickDamage.perAmplifier`         | número decimal, 0 a 1000 | `0.0`        | Dano somado por cada nível acima de I                                                                                                                |
+| `tickDamage.halvesPerAmplifier`   | booleano                 | `false`      | `true`: cada nível acima de I divide `every` ao meio; a 0 bate em todos os ticks                                                                     |
+| `tickDamage.fireImmuneMultiplier` | número decimal, 0 a 100  | `1.0`        | Multiplicador de dano nas entidades que o fogo não consegue ferir                                                                                    |
+| `tickDamage.ignoresHurtTime`      | booleano                 | `false`      | `true`: cada golpe acerta por inteiro, mesmo logo após outro                                                                                         |
+
+### Tipos de poção
+
+*poções, tipos de poção e preparação*
+
+`<namespace>/potion_types/*.json`
+
+O caminho do ficheiro é o nome de registo do tipo de poção, que um item `potion_bottle` passa então a indicar em `potionTypes`.
+
+```json
+{
+  "baseName": "ruby_sight",
+  "effects": [
+    { "potion": "mypack:ruby_sight", "duration": 3600, "amplifier": 0, "ambient": false, "showParticles": true }
+  ]
+}
+```
+
+| Chave      | Obrigatório | Valor            | Predefinição         | O que faz                                                                                                                                                                                                                                                                                                             |
+| ---------- | ----------- | ---------------- | -------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `baseName` | não         | texto            | o namespace e o nome | Dá nome à poção: a chave de idioma `item.minecraft.potion.effect.<baseName>`, com `splash_potion`, `lingering_potion` ou `tipped_arrow` no lugar de `potion` para as outras formas. Um `potion_bottle` que a contenha mostra o mesmo nome, e as chaves `potion.effect.<baseName>` de um pacote 1.12.2 são convertidas |
+| `effects`  | sim         | lista de objetos |                      | Ver abaixo                                                                                                                                                                                                                                                                                                            |
+
+Cada efeito aceita `potion` (obrigatório), `duration` (`3600`), `amplifier` (`0`), `ambient` (`false`) e `showParticles` (`true`).
+
+### Preparação de poções
+
+*poções, tipos de poção e preparação*
+
+`<namespace>/brewing/*.json`
+
+O nome do ficheiro é à tua escolha, só a pasta é lida, e vários ficheiros acumulam-se.
+
+```json
+{
+  "brewing": [
+    { "input": "minecraft:potion", "ingredient": "mypack:ruby", "output": "mypack:ruby_potion", "requires": ["mypack"] },
+    { "from": "minecraft:awkward", "ingredient": "mypack:ruby", "to": "mypack:ruby_tonic" }
+  ]
+}
+```
+
+Cada entrada é ou `input`, `ingredient` e `output`, que prepara um item a partir de outro, ou `from`, `ingredient` e `to`, que transforma um tipo de poção noutro. `ingredient` é obrigatório nos dois casos, e uma entrada também aceita `requires`, pelo que uma receita pode ser ignorada sem que o ficheiro o seja.
+
+## Encantamentos
+
+*fabrico, saque e comércio*
+
+`<namespace>/enchantments/*.json`
+
+O caminho do ficheiro é o nome de registo do encantamento, pelo que `mypack/enchantments/venom_edge.json` regista `mypack:venom_edge`. Aplica-se aos itens da sua `category` e a cada item indicado em `items`; a mesa de encantamentos oferece-o, o saque transporta-o e os aldeões negoceiam-no como qualquer outro. Um ficheiro [vinculado à alma](#itens-vinculados-à-alma) também pode marcar qualquer pilha que o tenha.
+
+```json
+{
+  "name": "enchantment.mypack.venom_edge",
+  "maxLevel": 3,
+  "rarity": "uncommon",
+  "slots": ["mainhand"],
+  "category": "weapon",
+  "items": ["mypack:ruby_blade"],
+  "treasure": false,
+  "minCost": { "base": 10, "perLevel": 10 },
+  "maxCost": { "base": 60, "perLevel": 10 },
+  "effects": [
+    { "type": "apply_effect", "on": "attack", "potion": "minecraft:wither", "duration": { "base": 100, "perLevel": 60 }, "amplifier": 0 },
+    { "type": "damage", "mob": "undead", "amount": { "base": 1.0, "perLevel": 0.5 } }
+  ],
+  "requires": ["mypack"]
+}
+```
+
+| Chave          | Obrigatório | Valor                                                                                                                               | Predefinição                                     | O que faz                                                                                                                                    |
+| -------------- | ----------- | ----------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------- |
+| `name`         | não         | chave de tradução                                                                                                                   | `enchantment.<namespace>.<name>`                 | O que o jogador vê                                                                                                                           |
+| `maxLevel`     | não         | número inteiro de 1 a 255                                                                                                           | `1`                                              | O nível mais alto. Um valor fora do intervalo é limitado, com uma linha de erro                                                              |
+| `rarity`       | não         | `common`, `uncommon`, `rare`, `very_rare`                                                                                           | `common`                                         | Com que frequência a mesa de encantamentos e o saque o escolhem (peso 10, 5, 2 ou 1) e quanto ele soma ao custo da bigorna (1, 2, 4 ou 8)    |
+| `slots`        | não         | lista de `mainhand`, `offhand`, `head`, `chest`, `legs`, `feet`                                                                     | `["mainhand"]`                                   | Onde o item tem de estar na mão ou vestido para o encantamento valer                                                                         |
+| `category`     | não         | `armor`, `armor_head`, `armor_chest`, `armor_legs`, `armor_feet`, `weapon`, `digger`, `fishing_rod`, `breakable`, `bow`, `wearable` | nenhuma                                          | Os tipos de item que o aceitam. `weapon` são as espadas e `digger` são machados, picaretas e pás                                             |
+| `items`        | não         | lista de ids de itens                                                                                                               | nenhum                                           | Outros itens que o aceitam, ou os únicos quando não há `category`                                                                            |
+| `treasure`     | não         | booleano                                                                                                                            | `false`                                          | `true`: só se encontra no saque ou em trocas, a mesa de encantamentos nunca o oferece. `false`: a mesa de encantamentos pode oferecê-lo      |
+| `minCost`      | não         | objeto com `base` e `perLevel`                                                                                                      | `11` e `10`                                      | O poder de encantamento que o nível exige                                                                                                    |
+| `maxCost`      | não         | objeto com `base` e `perLevel`                                                                                                      | o `base` de `minCost` mais 5, e o seu `perLevel` | O maior poder de encantamento em que o nível ainda aparece                                                                                   |
+| `incompatible` | não         | lista de ids de encantamento                                                                                                        | nenhum                                           | Encantamentos que não podem partilhar um item com este, na mesa de encantamentos, na bigorna e no `/enchant`. Basta listá-lo de um dos lados |
+| `effects`      | não         | lista de objetos                                                                                                                    | nenhum                                           | O que o encantamento faz, ver abaixo                                                                                                         |
+| `requires`     | não         | lista de ids de mods                                                                                                                | nenhum                                           | Ignora o ficheiro quando falta um desses mods                                                                                                |
+
+Um ficheiro sem `category` e sem `items` é ignorado com uma linha de erro no registo, tal como um sem ranhura utilizável. Um id em `items` que nenhum mod instalado fornece não causa problema. Os custos seguem `base + perLevel * (level - 1)`.
+
+Cada entrada de `effects` tem um `type`:
+
+| Tipo           | Chaves                                  | O que faz                                                                                                                                                                                                                             |
+| -------------- | --------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `protection`   | `from`, `amount`                        | Conta como pontos de proteção na armadura vestida, como os encantamentos de proteção do vanilla. `from` lista `all`, `fire`, `fall`, `explosion` e `projectile` (sem ele vale `all`, que não cobre o dano que ignora a proteção)      |
+| `damage`       | `mob`, `amount`                         | Dano extra com a arma, contra mobs `any` (predefinição), `undead`, `arthropod` ou `illager`                                                                                                                                           |
+| `apply_effect` | `on`, `potion`, `duration`, `amplifier` | Dá um efeito de poção. `on` é `attack` (o mob atingido recebe-o, predefinição) ou `hurt` (o atacante recebe-o quando quem o usa é atingido). `potion` é obrigatório, `duration` é em ticks (`100`) e `amplifier` vai de 0 a 255 (`0`) |
+
+`amount` e `duration` usam o mesmo par `base` e `perLevel` dos custos, e `protection` arredonda os dois para baixo, para pontos inteiros. Um efeito `protection` numa ranhura que não é de armadura, e um `apply_effect` que indica uma poção desconhecida, são ignorados com uma linha de erro.
+
+Cada ficheiro é convertido no servidor numa entrada de encantamento do vanilla, pelo que um cliente vanilla não precisa de nada do pack. O vanilla lê os encantamentos de um item através do registo de encantamentos: se um pack é removido e o mundo carrega um item que indica um dos seus encantamentos, o registo escreve «Tried to load invalid item» e o vanilla descarta essa entrada ou a pilha inteira. É assim que os data packs do vanilla se comportam, e nada volta quando o pack volta.
+
+## Trabalho na bigorna
+
+*fabrico, saque e comércio*
+
+`<namespace>/anvils/*.json`
+
+O nome do ficheiro é à tua escolha, só a pasta é lida, e vários ficheiros acumulam-se. Cada ficheiro é um trabalho.
+
+Coloca o item indicado na ranhura esquerda de uma bigorna e o seu item `with` na direita, e a bigorna devolve o da esquerda com os encantamentos listados, ou o seu `result`, pelos níveis indicados; gasta-se um de cada, a menos que uma quantidade peça mais, e o resto de cada pilha fica na bigorna. Retirar o resultado também pode render um progresso, e o item pode ficar impedido de ser usado até esse progresso ser obtido: uma espada que só golpeia depois de trabalhada.
+
+```json
+{
+  "item": "minecraft:iron_sword",
+  "with": "minecraft:wooden_sword",
+  "result": "minecraft:golden_sword",
+  "levels": 3,
+  "enchantments": { "minecraft:sharpness": 2 },
+  "grants": "mypack:sword_rite",
+  "locks": true
+}
+```
+
+| Chave          | Obrigatório | Valor                                                   | Predefinição       | O que faz                                                                                                                                                                                                                                                                            |
+| -------------- | ----------- | ------------------------------------------------------- | ------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `item`         | sim         | nome de item, uma lista deles, ou `{ "item", "count" }` |                    | O que entra na ranhura esquerda, qualquer item de uma lista, e quantos dele um trabalho leva, um por predefinição; o resto da pilha fica para o seguinte. `{ "item": "minecraft:coal", "count": 8 }` com um `result` de diamante são oito carvões por um diamante                    |
+| `with`         | sim         | nome de item, uma lista deles, ou `{ "item", "count" }` |                    | O que entra na ranhura direita, qualquer item de uma lista, e quantos dele são gastos, um por predefinição: `{ "item": "minecraft:coal", "count": 10 }` pede uma pilha de pelo menos dez e leva dez. Uma bigorna nunca responde a um item isolado, pelo que todo o trabalho é um par |
+| `result`       | não         | nome de item, ou `{ "item", "count" }`                  | o item da esquerda | O que sai em vez do item da esquerda, e quantos, um por predefinição, mantendo as tags do item da esquerda, pelo que uma picareta de ferro inquebrável e dez carvões podem voltar como uma de diamante inquebrável. Os encantamentos vão para o que sair                             |
+| `levels`       | não         | número inteiro                                          | `1`                | Os níveis de experiência que o trabalho custa, no mínimo 1                                                                                                                                                                                                                           |
+| `enchantments` | não         | objeto de nome de encantamento para nível               | nenhum             | Com o que o item volta. Um nível que já tenha nessa altura ou acima é deixado como está, e sem nada a subir a bigorna não oferece nada, a menos que `grants` esteja definido                                                                                                         |
+| `grants`       | não         | `namespace:path`                                        | nenhum             | Um progresso obtido quando o trabalho é retirado. Inclui-a em `advancements/` com um critério `impossible`, para que mais nada a obtenha                                                                                                                                             |
+| `locks`        | não         | booleano                                                | `false`            | `true`: enquanto o jogador não tiver `grants`, o item não pode ser brandido, usado nem servir para escavar; é-lhe dito o que ele aguarda quando lhe chega à mão. Colocá-lo na bigorna continua a ser permitido, que é como se desbloqueia. `false`: o item nunca fica bloqueado      |
+
+As reparações e combinações próprias da bigorna ficam intactas: isto só responde quando a esquerda contém um item indicado e a direita contém o seu `with`.
+
+Um mob com `collectsExperience` gasta aqui também os seus níveis. Enquanto tiver `item` na mão principal e `with` na mão secundária e tiver `levels` para pagar, anda até uma bigorna, uma bigorna lascada ou uma bigorna danificada a 16 blocos na horizontal e 4 na vertical, e trabalha-a quando estiver a 3 blocos dela: os níveis saem dos seus tal como saem dos de um jogador, `with` é gasto, a bigorna desgasta-se como sob um jogador, e o trabalho acaba na sua mão principal. Ao passar por um item largado que algum trabalho de bigorna nomeie em `with`, apanha-o para a mão secundária. `grants` e `locks` dizem respeito apenas a jogadores, pelo que um mob não obtém nada de `grants` e nenhum bloqueio o detém.
+
+### Demasiado caro
+
+Um ficheiro com `tooExpensive` muda o ponto em que a bigorna desiste. Um trabalho que custe esse número de níveis ou mais mostra «Demasiado caro!» e não pode ser retirado, exceto no modo criativo, e uma simples mudança de nome continua a custar no máximo menos um nível. A chave pode estar num ficheiro próprio ou ao lado de um trabalho, e vale o ficheiro carregado em último lugar.
+
+```json
+{
+  "tooExpensive": 60
+}
+```
+
+| Chave          | Obrigatório | Valor                        | Predefinição | O que faz                                                                     |
+| -------------- | ----------- | ---------------------------- | ------------ | ----------------------------------------------------------------------------- |
+| `tooExpensive` | sim         | número inteiro, de 1 a 32767 | `40`         | O custo em níveis a partir do qual um trabalho na bigorna fica demasiado caro |
+
+### Regras da bigorna
+
+Um ficheiro com `match` muda a forma como a bigorna repara e combina o item que nomeia. Uma chave omitida mantém a forma vanilla, por isso um ficheiro só com `match` funciona exatamente como o vanilla. A mudança de nome nunca é tocada: o seu nível e o custo de trabalho anterior que os itens trazem continuam a somar-se a qualquer custo definido aqui.
+
+```json
+{
+  "match": "minecraft:iron_sword",
+  "repairWith": "minecraft:iron_ingot",
+  "repairPerUnit": 0.5,
+  "repairCost": 2,
+  "combineCost": { "multiplier": 0.5 },
+  "penalty": "none"
+}
+```
+
+| Chave           | Obrigatório | Valor                                                 | Predefinição                            | O que faz                                                                                                                                                                 |
+| --------------- | ----------- | ----------------------------------------------------- | --------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `match`         | sim         | nome de item, `#tag` ou `*`                           |                                         | O item da ranhura esquerda a que a regra se aplica. Um nome de item vence uma tag e uma tag vence `*`; entre dois do mesmo tipo vale o ficheiro carregado em último lugar |
+| `repairWith`    | não         | nome de item, `#tag` ou `*`                           | o material de reparação do próprio item | O que o repara a partir da ranhura direita                                                                                                                                |
+| `repairPerUnit` | não         | número acima de 0 até 1                               | `0.25`                                  | A parte da durabilidade total que cada item de reparação devolve                                                                                                          |
+| `repairCost`    | não         | número inteiro de 1 a 32767, ou `{ "multiplier": n }` | vanilla                                 | Os níveis que custa uma reparação. Um número substitui o preço vanilla, e um multiplicador acima de 0 até 100 ajusta-o, arredondado e no mínimo 1                         |
+| `combineCost`   | não         | como `repairCost`                                     | vanilla                                 | O mesmo para juntar dois desse item                                                                                                                                       |
+| `bookCost`      | não         | como `repairCost`                                     | vanilla                                 | O mesmo para um livro encantado na ranhura direita                                                                                                                        |
+| `penalty`       | não         | `"vanilla"`, `"none"` ou `{ "factor": n }`            | `"vanilla"`                             | Como o custo de trabalho anterior cresce a cada uso. O vanilla duplica-o e soma um, `none` deixa-o onde está, e um fator de 0 a 16 multiplica-o e soma um                 |
+| `repair`        | não         | booleano                                              | `true`                                  | `true`: a bigorna repara-o. `false`: a bigorna não o repara                                                                                                               |
+| `combine`       | não         | booleano                                              | `true`                                  | `true`: a bigorna junta dois deles. `false`: a bigorna não junta dois deles; os livros encantados continuam a aplicar-se                                                  |
+
+## Afixos e engastes
+
+*fabrico, saque e comércio*
+
+`<namespace>/affixes/*.json`, `<namespace>/gems/*.json`
+
+Os nomes dos ficheiros são à tua escolha, só as pastas são lidas, e vários ficheiros acumulam-se. Um ficheiro de afixos nomeia um item e os bónus que ele pode sortear, e um ficheiro de gema nomeia um item que encaixa num engaste.
+
+Um item correspondente é sorteado uma vez, na primeira vez que um jogador o segura, e mantém o que sorteou. As gemas entram nos engastes numa bigorna pelos níveis da gema. O item não pode empilhar. Um pacote removido deixa os valores sorteados na pilha.
+
+Com um item já sorteado que tem um engaste vazio na ranhura esquerda de uma bigorna e uma gema na direita, a bigorna devolve o item com a gema no primeiro engaste vazio e o bónus da gema somado, e gasta uma gema. Um item sem engaste vazio não recebe oferta nenhuma, e uma gema nunca é retirada. A dica do item mostra cada afixo pelo seu `name`, depois cada engaste, vazio ou com a sua gema.
+
+```json
+{
+  "item": "minecraft:diamond_sword",
+  "rolls": { "min": 1, "max": 2 },
+  "sockets": { "min": 0, "max": 3 },
+  "affixes": [
+    { "name": "Keen", "attribute": "generic.attackDamage", "min": 1.0, "max": 3.0, "operation": 0, "slot": "mainhand", "weight": 3 }
+  ]
+}
+```
+
+| Chave     | Obrigatório | Valor              | Predefinição | O que faz                                                                                          |
+| --------- | ----------- | ------------------ | ------------ | -------------------------------------------------------------------------------------------------- |
+| `item`    | sim         | nome do item       |              | O item que sorteia. Não pode empilhar: um item empilhável é um erro e o ficheiro é ignorado        |
+| `rolls`   | não         | `{ "min", "max" }` | `1`          | Quantos afixos diferentes ele sorteia                                                              |
+| `sockets` | não         | `{ "min", "max" }` | `0`          | Quantos engastes de gema ele sorteia                                                               |
+| `affixes` | sim         | lista de objetos   |              | O que ele pode sortear, cada entrada como abaixo. Uma entrada com atributo desconhecido é ignorada |
+
+Cada entrada de `affixes` aceita:
+
+| Chave       | Obrigatório | Valor                                                           | Predefinição | O que faz                                                                                                  |
+| ----------- | ----------- | --------------------------------------------------------------- | ------------ | ---------------------------------------------------------------------------------------------------------- |
+| `name`      | não         | texto, ou uma chave de idioma                                   | nenhum       | A linha que a dica do item mostra para ele                                                                 |
+| `attribute` | sim         | nome do atributo                                                |              | O que ele muda, como `generic.attackDamage` ou `generic.maxHealth`                                         |
+| `min`       | não         | número                                                          | `0`          | O mínimo que ele soma                                                                                      |
+| `max`       | não         | número                                                          | `min`        | O máximo que ele soma. Valores iguais dão um bónus exato, senão sorteia-se entre os dois                   |
+| `operation` | não         | `0`, `1` ou `2`                                                 | `0`          | `0` soma ao atributo, `1` multiplica a base, `2` multiplica o total                                        |
+| `slot`      | não         | `mainhand`, `offhand`, `head`, `chest`, `legs`, `feet` ou `any` | `any`        | A ranhura em que o item tem de estar para o bónus valer                                                    |
+| `weight`    | não         | número inteiro                                                  | `1`          | Quão provável ele é ao lado dos outros. Os afixos de um item são diferentes entre si, escolhidos pelo peso |
+
+```json
+{
+  "item": "minecraft:emerald",
+  "name": "Emerald",
+  "attribute": "generic.maxHealth",
+  "amount": 2.0,
+  "operation": 0,
+  "slot": "any",
+  "levels": 1
+}
+```
+
+| Chave       | Obrigatório | Valor                                                           | Predefinição | O que faz                                                                                                          |
+| ----------- | ----------- | --------------------------------------------------------------- | ------------ | ------------------------------------------------------------------------------------------------------------------ |
+| `item`      | sim         | nome do item                                                    |              | A gema, que vai na ranhura direita da bigorna                                                                      |
+| `name`      | não         | texto, ou uma chave de idioma                                   | o item       | O que a dica mostra quando a gema está num engaste                                                                 |
+| `attribute` | sim         | nome do atributo                                                |              | O que a gema muda                                                                                                  |
+| `amount`    | não         | número                                                          | `0`          | O que ela soma                                                                                                     |
+| `operation` | não         | `0`, `1` ou `2`                                                 | `0`          | Como num afixo                                                                                                     |
+| `slot`      | não         | `mainhand`, `offhand`, `head`, `chest`, `legs`, `feet` ou `any` | `any`        | Como num afixo                                                                                                     |
+| `levels`    | não         | número inteiro                                                  | `1`          | Os níveis de experiência que encaixar a gema custa, no mínimo 1 e sempre abaixo do ponto de caro demais da bigorna |
+
+## Mesa de encantamentos
+
+*fabrico, saque e comércio*
+
+`<namespace>/enchanting/*.json`
+
+O nome do ficheiro é à tua escolha, só a pasta é lida, e vários ficheiros somam-se. Um ficheiro com `enchantment` molda um encantamento, um com `match` molda um item, e qualquer outro ajusta a mesa no seu todo. Uma chave omitida mantém a forma vanilla, por isso um ficheiro só com `enchantment` ou `match` não muda nada. A opção `enchanting` na categoria `data` da configuração desliga a pasta inteira.
+
+### Cada encantamento
+
+```json
+{
+  "enchantment": "minecraft:sharpness",
+  "weight": 30,
+  "minLevel": 2,
+  "maxLevel": 4
+}
+```
+
+| Chave         | Obrigatório | Valor                     | Predefinição | O que faz                                                                                                      |
+| ------------- | ----------- | ------------------------- | ------------ | -------------------------------------------------------------------------------------------------------------- |
+| `enchantment` | sim         | nome de encantamento      |              | O encantamento a que o ficheiro se refere                                                                      |
+| `off`         | não         | booleano                  | `false`      | `true`: a mesa nunca o oferece; o saque, o comércio e as bigornas ainda podem. `false`: a mesa pode oferecê-lo |
+| `weight`      | não         | número inteiro, 1 ou mais | o seu        | Com que frequência sai face aos outros; no vanilla vai de 1 para os mais raros a 10                            |
+| `minLevel`    | não         | número inteiro, 1 ou mais | o seu        | O nível mais baixo que a mesa oferece                                                                          |
+| `maxLevel`    | não         | número inteiro, 1 ou mais | o seu        | O nível mais alto que a mesa oferece, que pode passar do máximo do próprio encantamento                        |
+
+A mesa só oferece encantamentos da tag `#minecraft:in_enchanting_table`, por isso um que um pacote acrescente tem de estar também nessa tag; `off` deixa um de fora sem mexer na tag.
+
+### Cada item
+
+```json
+{
+  "match": "minecraft:shears",
+  "enchantable": true,
+  "enchantability": 10,
+  "enchantments": ["minecraft:efficiency", "minecraft:unbreaking"]
+}
+```
+
+| Chave            | Obrigatório | Valor                          | Predefinição        | O que faz                                                                                                                                                         |
+| ---------------- | ----------- | ------------------------------ | ------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `match`          | sim         | nome de item, `#tag` ou `*`    |                     | O item na mesa. Um nome de item vence uma tag e uma tag vence `*`; entre dois do mesmo tipo vale o ficheiro carregado em último lugar                             |
+| `enchantable`    | não         | booleano                       | vanilla             | `true` deixa a mesa aceitar um item que o vanilla recusa, e `false` recusa um que ela aceitaria                                                                   |
+| `enchantability` | não         | número inteiro, 1 ou mais      | o do próprio item   | Quão bem aceita encantamentos: quanto mais alto, mais fortes e numerosos os sorteios. No vanilla vai de 1 a 25; as ferramentas de diamante têm 10 e as de ouro 22 |
+| `enchantments`   | não         | lista de nomes de encantamento | o que serve ao item | Os únicos encantamentos que a mesa pode sortear para ele, sirvam-lhe ou não de outra forma                                                                        |
+
+Um item tornado encantável sem encantabilidade própria precisa também de `enchantability`, senão nunca sai nada para ele.
+
+### A mesa inteira
+
+```json
+{
+  "enchantLevels": [5, 15, 30],
+  "enchantCosts": [1, 2, 3],
+  "lapisCosts": [1, 2, 3],
+  "shelfCap": 20,
+  "shelfPower": 1.5,
+  "keepLapis": true
+}
+```
+
+| Chave           | Obrigatório | Valor                                          | Predefinição | O que faz                                                                                                                                                                                                                                                                  |
+| --------------- | ----------- | ---------------------------------------------- | ------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `enchantLevels` | não         | lista de 3 números inteiros, cada um 1 ou mais | sorteado     | O nível que cada ranhura, de cima para baixo, pede em vez do sorteado; os seus encantamentos são também sorteados a esse nível                                                                                                                                             |
+| `enchantCosts`  | não         | lista de 3 números inteiros, cada um 0 ou mais | `[1, 2, 3]`  | Os níveis que cada ranhura tira quando é escolhida                                                                                                                                                                                                                         |
+| `lapisCosts`    | não         | lista de 3 números inteiros, cada um 1 ou mais | `[1, 2, 3]`  | O lápis-lazúli que cada ranhura tira quando é escolhida, que tem de estar na mesa                                                                                                                                                                                          |
+| `shelfCap`      | não         | número inteiro, 0 ou mais                      | `15`         | Quantas estantes contam no máximo                                                                                                                                                                                                                                          |
+| `shelfPower`    | não         | número de 0 a 16                               | `1`          | Quanto conta cada estante, arredondado sobre o total                                                                                                                                                                                                                       |
+| `keepLapis`     | não         | booleano                                       | `false`      | `true`: o lápis-lazúli colocado na mesa fica lá quando o ecrã fecha, aparecer ao jogador seguinte que a abrir e cair quando a mesa é partida. Um segundo jogador que abra a mesa enquanto outro a tem aberta encontra a ranhura vazia. `false`: não fica, como no vanilla. |
+
+O ecrã continua a mostrar o um, dois e três do vanilla ao lado das ranhuras e nas suas descrições; o que a mesa verifica e tira segue o ficheiro.
+
+## Dormir
+
+`<namespace>/sleeping/*.json` define como funcionam as camas e o salto da noite em todo o servidor. O nome do ficheiro é escolhido pelo pack; vários ficheiros acumulam-se, uma chave definida por um ficheiro posterior prevalece, e uma chave omitida mantém o vanilla.
+
+```json
+{
+  "bedSetsSpawn": false,
+  "bedSpawnByDay": true,
+  "sleepShare": 50,
+  "sleepLeavesOutBelow": 54,
+  "sleepSays": "rdpl.sleep.asleep",
+  "wakeSays": "rdpl.sleep.awake",
+  "morningSays": "rdpl.sleep.morning",
+  "sleepSaysIn": "chat"
+}
+```
+
+| Chave                 | Obrigatória | Valor                    | Predefinição | O que faz                                                                                                                                                                                                                                   |
+| --------------------- | ----------- | ------------------------ | ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `bedSetsSpawn`        | não         | booleano                 | `true`       | `true`: dormir numa cama move um ponto de spawn que o jogador já tem. `false`: dormir numa cama deixa de o mover; o ecrã da cama recebe em vez disso um botão Definir spawn. Um jogador sem ponto de spawn válido continua a receber a cama |
+| `bedSpawnByDay`       | não         | booleano                 | `false`      | `true`: usar uma cama de dia define aí o ponto de spawn, a menos que o jogador se agache. `false`: não define. Lido só quando `bedSetsSpawn` é `false`                                                                                      |
+| `sleepShare`          | não         | inteiro de 0 a 100       | `100`        | Percentagem dos jogadores contados que têm de estar a dormir para saltar a noite; `0` significa que basta um a dormir                                                                                                                       |
+| `sleepLeavesOutBelow` | não         | inteiro (Y)              | nenhum       | Os jogadores acordados que estejam abaixo deste Y ficam fora da contagem                                                                                                                                                                    |
+| `sleepSays`           | não         | chave de idioma ou texto | nenhum       | Linha para os jogadores dessa dimensão quando alguém adormece                                                                                                                                                                               |
+| `wakeSays`            | não         | chave de idioma ou texto | nenhum       | Linha quando alguém sai da cama enquanto ainda é noite                                                                                                                                                                                      |
+| `morningSays`         | não         | chave de idioma ou texto | nenhum       | Linha quando dormir salta a noite                                                                                                                                                                                                           |
+| `sleepSaysIn`         | não         | `chat` ou `bar`          | `chat`       | Onde aparecem as três linhas: no chat ou na barra de ação                                                                                                                                                                                   |
+
+As linhas recebem `%1$s` o nome do jogador, `%2$s` os jogadores a dormir, `%3$s` os jogadores contados e `%4$s` os jogadores deixados de fora; a linha da manhã nomeia um dos últimos jogadores a dormir. Um valor é uma das chaves prontas do RDPL (`rdpl.sleep.asleep`, `rdpl.sleep.awake`, `rdpl.sleep.morning`), uma chave do ficheiro de idioma do pack ou texto simples, mostrado tal como está escrito.
+
+Com `bedSetsSpawn` em `false`, o ecrã da cama mostra o botão Definir spawn quando a cama não é o ponto de spawn do jogador, uma linha azul quando é, uma linha vermelha quando o jogador ainda não tem ponto de spawn e esta cama passa a ser, e uma linha verde depois de o botão a ter movido. Um ponto de spawn definido com `/spawnpoint` conta como um que o jogador tem. Com `bedSpawnByDay`, a linha própria do vanilla diz que o ponto de spawn foi definido. Um jogador sem RDPL no cliente não recebe o botão, e o ponto de spawn fica onde estava.
+
+`sleepShare` define a regra de jogo `playersSleepingPercentage` em todas as dimensões quando o servidor arranca; uma dimensão cujo ficheiro `gamerules` próprio cita essa regra mantém o seu valor, e o `/gamerule` de um operador volta ao valor anterior no arranque seguinte enquanto a chave estiver definida. `sleepLeavesOutBelow` é a contagem própria do RDPL, por isso a contagem de jogadores a dormir na barra de ação do vanilla continua a mostrar os números do vanilla.
+
+Um `rules.sleep` definido como `false` num ambiente impede a dimensão de dormir por completo ([Ambientes](06-the-world-1.md#ambientes)).
+
+## Itens largados por blocos
+
+*fabrico, saque e comércio*
+
+`<namespace>/block_drops/*.json`
+
+O nome do ficheiro é à tua escolha, só a pasta é lida, e vários ficheiros acumulam-se.
+
+A tabela de saque de um bloco decide o que ele larga, mas incluir uma assume toda a tabela, e uma tabela de saque não pode dar experiência. Uma regra aqui nomeia um bloco e o que partir esse bloco larga além dos itens habituais, ou em vez deles, experiência incluída, e deixa em paz a tabela do próprio bloco.
+
+```json
+{
+  "block": "minecraft:stone",
+  "replace": false,
+  "advancement": "mypack:deep_miner",
+  "drops": [
+    { "item": "minecraft:diamond", "count": "1-2", "chance": 0.05, "fortune": 1, "silkTouch": "never" },
+    { "item": "minecraft:emerald", "silkTouch": "only" },
+    { "experience": "2-4", "chance": 0.5 }
+  ]
+}
+```
+
+`<namespace>/block_drops/*.json`
+
+```json
+{
+  "block": "minecraft:wheat",
+  "properties": { "age": "7" },
+  "drops": [
+    { "item": "minecraft:gold_nugget", "chance": 0.1 }
+  ]
+}
+```
+
+| Chave         | Obrigatório | Valor                            | Predefinição | O que faz                                                                                                                                                                                                                              |
+| ------------- | ----------- | -------------------------------- | ------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `block`       | sim         | id de bloco                      |              | O bloco que a regra vigia                                                                                                                                                                                                              |
+| `properties`  | não         | objeto de propriedade para valor | nenhum       | Apenas os estados com estes valores, como `{ "axis": "x" }` num tronco; sem isto, todos os estados. Um `meta` do 1.12.2 não é lido                                                                                                     |
+| `replace`     | não         | booleano                         | `false`      | `true`: os itens habituais são descartados antes de estes serem sorteados. `false`: os itens habituais são mantidos                                                                                                                    |
+| `advancement` | não         | `namespace:path`                 | nenhum       | A regra conta apenas para um jogador que tenha esse progresso, pelo que o mesmo bloco pode largar uma coisa antes e outra depois                                                                                                       |
+| `once`        | não         | objeto                           | nenhum       | Faz a regra disparar uma vez por cada jogador. `per` tem de ser `player` e `grant` o id de um progresso. A regra aplica-se a um jogador que ainda não tem esse progresso, e o progresso é-lhe dado logo que a regra correu. Ver abaixo |
+| `runs`        | não         | id de função                     | nenhum       | Uma função executada cada vez que a regra se aplica, como o jogador que partiu o bloco, ou no bloco quando nenhum jogador o fez. Uma função que nenhum pacote fornece é registada no log                                               |
+| `drops`       | sim         | lista de itens largados          |              | Cada um sorteado por si quando o bloco é partido                                                                                                                                                                                       |
+
+Cada item largado:
+
+| Chave        | Obrigatório                        | Valor                       | Predefinição | O que faz                                                                                                                                                                                                                                                                                                                                     |
+| ------------ | ---------------------------------- | --------------------------- | ------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `item`       | sim, a menos que haja `experience` | id de item                  |              | O que é largado                                                                                                                                                                                                                                                                                                                               |
+| `experience` | não                                | número ou `low-high`        |              | Em vez de um item, essa quantidade de experiência em orbes, sorteada uniformemente dentro do intervalo. `chance` e `silkTouch` aplicam-se como num item                                                                                                                                                                                       |
+| `count`      | não                                | número ou `low-high`        | `1`          | Quantos, sorteados uniformemente dentro do intervalo                                                                                                                                                                                                                                                                                          |
+| `chance`     | não                                | número decimal              | `1.0`        | A probabilidade de o item ser largado, sendo `0.05` uma quebra em vinte                                                                                                                                                                                                                                                                       |
+| `fortune`    | não                                | número inteiro              | `0`          | Até este número de extras por nível de fortuna na ferramenta                                                                                                                                                                                                                                                                                  |
+| `silkTouch`  | não                                | `either`, `only` ou `never` | `either`     | Se o item exige uma colheita com toque de seda, a recusa, ou lhe é indiferente. É o caso quando um jogador parte, com uma ferramenta de toque de seda, um bloco que possa ser colhido com toque de seda como o 1.12.2 decidia: um bloco completo sem entidade de bloco, ou painéis de vidro, barras de ferro, teias de aranha e baús do Ender |
+
+As regras veem todas as quebras que largam o saque do bloco, como o 1.12.2 fazia: a de um jogador, e as explosões, pistões, água a fluir, mobs e um mob de pacote a escavar através do bloco, que sorteiam todas as regras sem `advancement`. Quando uma explosão reduz os itens largados do próprio bloco, cada item sorteado sobrevive com as mesmas probabilidades; a experiência não é reduzida. Várias regras para o mesmo bloco aplicam-se todas, e um `replace` em qualquer uma delas limpa primeiro os itens habituais.
+
+**Uma tag em `block`.** `block` pode também ser uma tag de blocos escrita com `#`, como `"#minecraft:logs"`, e uma regra sobre uma tag aceita um objeto `properties` opcional que a limita a blocos com esses valores de estado, como uma regra sobre um só bloco. Um id de tag que não é válido é registado e o ficheiro ignorado. Os membros são calculados na primeira vez que a regra é precisa, e outra vez depois de um reload.
+
+**Uma vez por jogador.** `once` dá uma recompensa uma só vez a cada jogador, usando um progresso para lembrar quem já a recebeu. `per` (que tem de ser `player`) e `grant` são obrigatórios, e o ficheiro é ignorado com uma linha no log quando algum falta ou quando `once` não é um objeto. A regra só conta para um jogador real num servidor, nunca para uma explosão, uma máquina ou um jogador falso, e só enquanto esse jogador não tiver o progresso `grant`. Depois de a regra largar os seus itens e executar a sua função, o jogador recebe o progresso, por isso a quebra seguinte não faz nada. Se nenhum pacote fornecer o progresso, o log diz que a regra é ignorada, e ela nunca se aplica. `once` pode ser combinado com `advancement`, que também tem de se cumprir.
+
+```json
+{
+  "block": "minecraft:dirt",
+  "replace": true,
+  "once": { "per": "player", "grant": "mypack:first_dirt" },
+  "runs": "mypack:first_dirt",
+  "drops": [ { "item": "minecraft:diamond" } ]
+}
+```
+
+## Colheita com o botão direito
+
+*fabrico, saque e comércio*
+
+`<namespace>/harvests/*.json`
+
+O nome do ficheiro é à tua escolha, só a pasta é lida, e vários ficheiros acumulam-se.
+
+Clicar com o botão direito numa cultura madura normalmente não faz nada. Um ficheiro aqui faz com que as culturas indicadas sejam colhidas quando um jogador clica nelas com o botão direito já maduras: a cultura larga os seus drops habituais e é replantada no local com idade 0, de modo que um clique faz o trabalho de a partir e de plantar uma semente. Sem ficheiro nada muda, e um pack que queira deixar a escolha ao jogador põe uma entrada `config:` em `requires`, como descrito em Opções de pack.
+
+```json
+{
+  "requires": ["config:enableRightClickHarvest"],
+  "crops": ["minecraft:wheat", "minecraft:carrots", "minecraft:potatoes", "minecraft:beetroots", "minecraft:nether_wart"],
+  "replant": true
+}
+```
+
+`<namespace>/harvests/*.json`
+
+```json
+{
+  "crops": ["minecraft:beetroots", "minecraft:nether_wart"],
+  "age": 3,
+  "replant": true
+}
+```
+
+| Chave      | Obrigatório | Valor                 | Predefinição                     | O que faz                                                                                                                                  |
+| ---------- | ----------- | --------------------- | -------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
+| `crops`    | sim         | lista de ids de bloco |                                  | Os blocos de cultura colhidos com o botão direito, do vanilla ou de um pack. Um bloco que nada regista é ignorado com uma linha no registo |
+| `age`      | não         | int                   | o maior `age` que o bloco admite | A idade a partir da qual uma cultura conta como madura, para todas as culturas do ficheiro                                                 |
+| `replant`  | não         | boolean               | `true`                           | `true`: a cultura volta à idade 0 onde está. `false`: é removida depois de largar os drops                                                 |
+| `requires` | não         | lista de strings      | nenhum                           | Ids de mod, espaços de nomes de pack ou opções `config:` que têm de estar presentes, como em qualquer definição                            |
+
+Qualquer bloco com uma propriedade inteira `age` pode ser indicado. Uma cultura que não está madura, um jogador agachado e um espectador ficam com o clique direito habitual. Os drops são os que partir a cultura daria, com a Fortuna da ferramenta na mão e todas as regras de Itens largados por blocos, e o replantio tira-lhes uma semente da cultura, se a houver. A tarefa `harvestFarmland` do aldeão é separada e não muda.
+
+## Mineração de filões
+
+*fabrico, saque e comércio*
+
+`<namespace>/veins/*.json`
+
+O nome do ficheiro é à tua escolha, só a pasta é lida, e vários ficheiros acumulam-se.
+
+Partir um minério com uma picareta normalmente parte só esse bloco. Um ficheiro aqui indica um grupo de blocos e as ferramentas que o mineram de uma vez: quando um jogador em sobrevivência parte um bloco do grupo com uma dessas ferramentas na mão principal, os blocos do mesmo tipo que lhe tocam também são partidos, os mais próximos primeiro, até um limite. Sem ficheiro nada muda, e um pack que queira deixar a escolha ao jogador põe uma entrada `config:` em `requires`, como descrito em Opções de pack.
+
+```json
+{
+  "requires": [],
+  "blocks": ["minecraft:coal_ore", { "block": "minecraft:oak_log", "properties": { "axis": "y" } }],
+  "tools": ["minecraft:iron_pickaxe", "minecraft:diamond_pickaxe"],
+  "limit": 16,
+  "hunger": 0.5,
+  "advancement": "mypack:found_ore"
+}
+```
+
+| Chave         | Obrigatório | Valor                                                                                                      | Predefinição | O que faz                                                                                                            |
+| ------------- | ----------- | ---------------------------------------------------------------------------------------------------------- | ------------ | -------------------------------------------------------------------------------------------------------------------- |
+| `blocks`      | sim         | lista de ids de bloco, com `meta` (1.12.2) ou `properties` (1.20.1 e posteriores) como num grupo de dureza |              | O grupo. Só blocos do mesmo tipo formam um filão, nunca dois blocos diferentes do grupo                              |
+| `tools`       | sim         | lista de ids de item, `modid:item:meta` na 1.12.2                                                          |              | Seguro na mão principal quando o primeiro bloco parte. Um item que não existe é ignorado com uma linha no registo    |
+| `limit`       | não         | int, de 1 a 256                                                                                            | `16`         | Máximo de blocos partidos além do primeiro                                                                           |
+| `hunger`      | não         | float, 0 ou mais                                                                                           | `0.1`        | Pontos de fome por bloco extra. 1 ponto equivale a 4 de exaustão. O primeiro bloco custa o valor habitual do vanilla |
+| `advancement` | não         | texto                                                                                                      | nenhum       | Uma conquista que o jogador tem de ter para o grupo valer para ele. Sem ela, vale para todos                         |
+| `requires`    | não         | lista de strings                                                                                           | nenhum       | Ids de mod, espaços de nomes de pack ou opções `config:` que têm de estar presentes, como em qualquer definição      |
+
+Tocar significa partilhar uma face, uma aresta ou um canto, por isso cada bloco tem 26 vizinhos. Só em sobrevivência: jogadores em criativo e espectadores partem um bloco só, como sempre. Para quando a ferramenta parte ou a barra de comida do jogador chega a 0. Cada bloco extra larga os seus drops habituais, com a Fortuna da ferramenta na mão e todas as regras de Itens largados por blocos, e gasta um uso da ferramenta. Não atua sobre um bloco que um grupo de dureza mantém. São dados de pack só de servidor e não precisam de nada no cliente. Um ficheiro sem blocos ou ferramentas válidos é ignorado com uma linha de erro.
+
+## Colunas que caem
+
+*fabrico, saque e comércio*
+
+`<namespace>/columns/*.json`
+
+O nome do ficheiro é à tua escolha, só a pasta é lida, e vários ficheiros acumulam-se.
+
+Quando um jogador parte um bloco, a sequência de blocos que caem listados mesmo acima dele parte também, até um limite. Cada bloco dispara o seu próprio evento de quebra, pelo que as proteções podem impedi-lo, e a coluna não gasta a ferramenta nem usa Fortuna, Toque de Seda, fundição ou fome, seja o que for que esteja na mão.
+
+```json
+{
+  "blocks": ["minecraft:gravel", {"block": "minecraft:sand"}, "minecraft:red_sand"],
+  "limit": 256,
+  "includeSelf": false,
+  "unlessSneaking": false,
+  "alternate": {"item": "minecraft:flint", "chance": 0.1}
+}
+```
+
+| Chave            | Obrigatório | Valor                                                                                                      | Predefinição | O que faz                                                                                                                                                                                                        |
+| ---------------- | ----------- | ---------------------------------------------------------------------------------------------------------- | ------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `requires`       | não         | lista de strings                                                                                           | nenhum       | Ids de mod que têm de estar carregados, como em toda a parte.                                                                                                                                                    |
+| `blocks`         | sim         | lista de ids de bloco, com `meta` (1.12.2) ou `properties` (1.20.1 e posteriores) como num grupo de dureza |              | Correspondências de bloco, na mesma forma de `blocks` na mineração de filões.                                                                                                                                    |
+| `limit`          | não         | int, de 1 a 256                                                                                            | `256`        | Máximo de blocos removidos acima do partido.                                                                                                                                                                     |
+| `includeSelf`    | não         | bool                                                                                                       | `false`      | `true`: partir um bloco da lista também remove os blocos da lista acima dele. `false`: não remove.                                                                                                               |
+| `unlessSneaking` | não         | bool                                                                                                       | `false`      | `true`: um jogador agachado parte apenas esse bloco. `false`: agachar-se não muda o que é partido.                                                                                                               |
+| `dropRules`      | não         | bool                                                                                                       | `false`      | Quando `true`, os itens largados por cada bloco de coluna passam por todas as regras de Itens largados por blocos, como uma colheita de plantação. `false`: essas regras não veem os itens largados por colunas. |
+| `alternate`      | não         | objeto com `item` e `chance` (0 a 1)                                                                       | nenhum       | Cada bloco da coluna deixa cair `item` numa jogada bem-sucedida, ou o item do próprio bloco numa falha. Sem ele, cada bloco deixa cair os seus itens normais com Fortuna 0.                                      |
+
+Jogadores falsos nunca a ativam, e os jogadores em criativo não recebem itens largados. Os ficheiros acumulam-se; usa-se o primeiro cujos blocos contêm o bloco acima do partido. Ao carregar, o registo mostra `Loaded N falling column group(s)`, e um ficheiro que nomeie um bloco não registado ou um `alternate` inválido regista um erro.
+
+## Decomposição das folhas
+
+*fabrico, saque e comércio*
+
+`<namespace>/leaf_decay/*.json`
+
+O nome do ficheiro é à tua escolha, só a pasta é lida, cada ficheiro traz uma regra e vários ficheiros acumulam-se.
+
+Quando um bloco ao lado de uma folha muda, como um tronco que é removido, essa folha fica agendada para se decompor após um atraso aleatório entre `minTicks` e `maxTicks`, em vez de esperar pelos ticks aleatórios do vanilla. Depois, é a própria decomposição do vanilla que decide se a folha cai mesmo: as folhas ainda ligadas a um tronco ficam, e as folhas marcadas como persistentes, como as que um jogador colocou, nunca são tocadas.
+
+```json
+{
+  "blocks": ["minecraft:oak_leaves", "minecraft:birch_leaves"],
+  "tag": ["minecraft:leaves"],
+  "except": {"blocks": ["minecraft:azalea_leaves"]},
+  "dimensions": ["minecraft:overworld"],
+  "minTicks": 10,
+  "maxTicks": 60
+}
+```
+
+| Chave        | Obrigatório | Valor                                                                               | Predefinição       | O que faz                                                                                                              |
+| ------------ | ----------- | ----------------------------------------------------------------------------------- | ------------------ | ---------------------------------------------------------------------------------------------------------------------- |
+| `requires`   | não         | lista de strings                                                                    | nenhum             | Ids de mod que têm de estar carregados, como em toda a parte.                                                          |
+| `blocks`     | um dos três | lista de ids de bloco, ou objetos com `block` e `properties` para indicar um estado |                    | Blocos de folhas que a regra abrange, na mesma forma de `blocks` das colunas que caem. Um `meta` do 1.12.2 não é lido. |
+| `tag`        | um dos três | lista de ids de etiqueta de bloco, como `minecraft:leaves`, sem o `#`               |                    | Etiquetas de bloco cujos blocos a regra abrange. Os ids são lidos ao carregar a regra.                                 |
+| `all`        | um dos três | bool                                                                                | `false`            | `true`: todo o bloco de folhas que se pode decompor fica abrangido. `false`: não abrange todo o bloco de folhas.       |
+| `except`     | não         | objeto com `blocks` e `tag`                                                         | nenhum             | Folhas que a regra não abrange mesmo que as chaves acima as nomeiem, nas mesmas formas.                                |
+| `dimensions` | não         | lista de ids de dimensão, como `minecraft:overworld` ou `minecraft:the_nether`      | todas as dimensões | As dimensões em que a regra vale.                                                                                      |
+| `minTicks`   | não         | int, de 1 a 1200                                                                    | `10`               | Menor atraso antes do tick de decomposição de uma folha.                                                               |
+| `maxTicks`   | não         | int, de 1 a 1200                                                                    | `60`               | Maior atraso. Não pode ser menor que `minTicks`.                                                                       |
+
+Uma regra precisa de pelo menos uma entre `blocks`, `tag` e `all`; um ficheiro sem nenhuma é ignorado com uma linha de erro, tal como um cujo `maxTicks` seja menor que `minTicks`. A primeira regra, pela ordem dos ficheiros, que abrange a folha e a dimensão e não a exclui define o atraso. Só são abrangidas as folhas que o vanilla deixa decompor, e apenas nas posições em que o nível faz tick. As folhas do Dynamic Trees nunca são tocadas, mesmo que um ficheiro as liste. São dados de pacote do servidor e não exigem nada no cliente; sem ficheiro não há trabalho extra e as folhas comportam-se como até agora. As regras são carregadas ao arrancar o servidor, por isso um primeiro ficheiro `leaf_decay` exige um reinício. Ao carregar, o registo mostra `Loaded N leaf decay rule(s)`, e um ficheiro cujos `blocks` não nomeiem nenhum bloco registado e cuja `tag` não dê um id válido regista `Leaf decay <key> names no registered blocks, ignoring it`, e uma `tag` que não seja um id válido regista que é ignorada.
+
+## Regras de crescimento das árvores
+
+*fabrico, saque e comércio*
+
+`<namespace>/tree_growth/*.json`
+
+Uma regra dá árvores em crescimento a rebentos que não são teus: os rebentos vanilla ou os de outro mod. Tem as mesmas chaves de crescimento do bloco `sapling` em [Rebentos](03-blocks-and-items-1.md#rebentos), e não regista nada. O nome do ficheiro é à tua escolha, só a pasta é lida, e vários ficheiros acumulam-se.
+
+```json
+{
+  "saplings": ["minecraft:oak_sapling", {"block": "minecraft:birch_sapling"}, "#minecraft:saplings"],
+  "chance": 0.2,
+  "light": 9,
+  "trees": [
+    { "vanilla": "minecraft:birch_sapling", "weight": 2 },
+    { "own": true }
+  ],
+  "growBy": "chance",
+  "bonemeal": "step"
+}
+```
+
+| Chave                               | Obrigatório | Valor                 | Predefinição                                      | O que faz                                                                                                                                                                                                                                                                      |
+| ----------------------------------- | ----------- | --------------------- | ------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `saplings`                          | sim         | um alvo ou uma lista  |                                                   | Os estados de rebento que a regra toma. Um alvo é `"minecraft:oak_sapling"`, `{"block": "minecraft:birch_sapling"}`, ou uma etiqueta de blocos `"#minecraft:saplings"`. Quando duas regras correspondem ao mesmo estado, ganha a primeira carregada e a outra regista um aviso |
+| `chance`                            | não         | número de `0` a `1`   | nenhuma: o tick aleatório do próprio bloco decide | Probabilidade de um tick aleatório ou de crescimento contar, `0.2` para um em cada cinco. Quando indicada, o RDPL decide o tick aleatório do rebento em vez do bloco                                                                                                           |
+| `light`                             | não         | int, como em Rebentos | nenhuma: o tick aleatório do próprio bloco decide | Quando indicada, o RDPL decide o tick aleatório do rebento em vez do bloco                                                                                                                                                                                                     |
+| qualquer outra chave de crescimento | não         | como em Rebentos      | como em Rebentos                                  | `trees`, `steps`, `blocked`, `growBy`, `stepTicks`, `catchUp`, `catchUpLimit`, `bonemeal`, `bonemealTicks`, `bonemealChecks`, `biomes`, `needsSky`, `needsWater` e `waterRange` funcionam aqui do mesmo modo                                                                   |
+
+Sem `trees`, uma regra só muda o que as suas outras chaves mudam. Uma regra sem nenhuma chave além de `saplings` regista um aviso e não faz nada.
+
+Uma regra nunca lê `stages`, `soil`, `log`, `leaves`, `height`, `structure` ou `structures`: a fase do próprio bloco, o seu teste de sobrevivência e a sua própria árvore decidem isso. Uma regra que nomeia um dos teus blocos `sapling` do RDPL é ignorada com um aviso, porque o JSON desse bloco é a sua regra. Um bloco correspondente que não pode receber farinha de ossos e não recebe ticks aleatórios é ignorado com um aviso, já que o RDPL não tem maneira de o pôr a crescer.
+
+Os rebentos do Dynamic Trees ficam sempre entregues ao Dynamic Trees. Uma regra que nomeie um é ignorada e o registo diz isso.
+
+O crescimento por probabilidade e por tick aleatório precisa de randomTickSpeed acima de 0; com 0 nenhum desses cresce. Um rebento que o worldgen ou uma estrutura colocou sob uma regra `time` só começa a partir de um tick aleatório, pelo que com randomTickSpeed 0 espera, enquanto um rebento que um jogador plantou cresce.
+
+## Propagação de flores
+
+*fabrico, saque e comércio*
+
+`<namespace>/flower_spreads/*.json`
+
+O nome do ficheiro é à tua escolha, só a pasta é lida, e vários ficheiros acumulam-se.
+
+Pó de osso na relva faz crescer relva alta e as flores próprias do bioma. Um ficheiro aqui acrescenta flores à tua escolha à volta do bloco, de qualquer mod, quer um jogador ou um distribuidor use o pó de osso. O crescimento vanilla continua a correr, pelo que estas flores vêm por cima dele. Sem ficheiro nada muda; um pacote que quer que a escolha seja do jogador põe uma entrada `config:` em `requires`, como descrito em Opções de pacotes.
+
+```json
+{
+  "on": ["minecraft:grass_block"],
+  "flowers": ["minecraft:blue_orchid", {"block": "minecraft:dandelion"}],
+  "tag": ["minecraft:small_flowers"],
+  "everyMod": false,
+  "radius": 3,
+  "count": 4
+}
+```
+
+| Chave      | Obrigatório | Valor                                                                                                      | Predefinição                                                               | O que faz                                                                                                                                                                                                  |
+| ---------- | ----------- | ---------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `requires` | não         | lista de strings                                                                                           | nenhum                                                                     | Ids de mod que têm de estar carregados, ou opções `config:`, como em toda a parte.                                                                                                                         |
+| `on`       | não         | lista de ids de bloco, com `meta` (1.12.2) ou `properties` (1.20.1 e posteriores) como num grupo de dureza | `minecraft:grass` (1.12.2), `minecraft:grass_block` (1.20.1 e posteriores) | Blocos sobre os quais se usa o pó de osso. Serve qualquer bloco que o pó de osso consiga fazer crescer, como uma cultura.                                                                                  |
+| `flowers`  | não         | lista de ids de bloco, com `meta` ou `properties`                                                          | nenhum                                                                     | Flores a colocar. Um bloco sem `meta` ou `properties` coloca qualquer um dos seus estados.                                                                                                                 |
+| `oreDict`  | não         | lista de nomes de minério (apenas 1.12.2)                                                                  | nenhum                                                                     | Cada bloco registado com estes nomes de minério é acrescentado às flores.                                                                                                                                  |
+| `tag`      | não         | lista de tags de bloco (1.20.1 e posteriores)                                                              | nenhum                                                                     | Cada bloco nestas tags é acrescentado às flores.                                                                                                                                                           |
+| `everyMod` | não         | bool                                                                                                       | `false`                                                                    | `true`: acrescenta-se cada flor de cada mod: no 1.12.2 cada bloco de flor, no 1.20.1 e posteriores a tag `minecraft:small_flowers` sem a rosa murcha. `false`: não se acrescenta nenhuma flor desta forma. |
+| `radius`   | não         | int, de 1 a 8                                                                                              | `3`                                                                        | Até onde do bloco, em círculo, podem ir as flores.                                                                                                                                                         |
+| `count`    | não         | int, de 1 a 64                                                                                             | `4`                                                                        | Máximo de flores colocadas por cada uso do pó de osso.                                                                                                                                                     |
+
+Uma flor só vai para o ar, um bloco acima do nível do chão do bloco usado ou um bloco para cima ou para baixo, e só onde essa flor poderia ficar, nunca no bloco diretamente acima do usado. A lista de flores é lida a cada uso, por isso as tags e os nomes de minério que outros mods preenchem tarde também contam. Os ficheiros acumulam-se; usa-se o primeiro cujo `on` contém o bloco. Um ficheiro precisa de pelo menos um de `flowers`, `oreDict`, `tag` ou `everyMod`. Ao carregar, o registo mostra `Loaded N flower spread rule(s)`, e um ficheiro sem bloco `on` registado ou sem fonte de flores regista um erro e é ignorado. No 1.20.1 e posteriores, um ficheiro que usa `oreDict` regista um aviso para usar `tag`. São dados do servidor e não precisam de nada no cliente.
+
+## Transportar
+
+*fabrico, saque e comércio*
+
+`<namespace>/carries/*.json`
+
+O nome do ficheiro é à tua escolha, só a pasta é lida, e vários ficheiros acumulam-se.
+
+Um jogador que se agacha e clica com o botão direito com a mão principal vazia apanha um bloco ou mob da lista, e agachado com o botão direito num bloco volta a pousá-lo na face clicada. Um bloco transportado mantém os dados da sua entidade de bloco e um mob transportado todos os dados da sua entidade. Quem transporta move-se a metade da velocidade, uma linha da barra de ação diz o que leva, e a carga fica nos dados do jogador depois da morte e ao voltar a ligar.
+
+```json
+{
+  "requires": ["config:enableCarrying"],
+  "blocks": ["minecraft:chest", "minecraft:furnace", { "block": "mypack:crate", "properties": { "facing": "north" } }],
+  "mobs": ["minecraft:cow", "minecraft:sheep"]
+}
+```
+
+| Chave             | Obrigatório | Valor                                               | Predefinição | O que faz                                                                                                                                                                                                                                                                                 |
+| ----------------- | ----------- | --------------------------------------------------- | ------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `blocks`          | não         | lista de ids de bloco ou objetos de correspondência | nenhum       | Os blocos que podem ser transportados, do vanilla ou de um pack. Cada entrada escreve-se como uma entrada `blocks` da Mineração de filões: um id ou um objeto com `block` e `properties`. Um bloco que nada regista é ignorado com uma linha de registo                                   |
+| `mobs`            | não         | lista de ids de entidade                            | nenhum       | Os mobs que podem ser transportados, por id de entidade, do vanilla ou de um pack. Um id que nada regista é ignorado com uma linha de registo                                                                                                                                             |
+| `onDeath`         | não         | `keep`, `drop`, `release`                           | `keep`       | O que acontece ao que é transportado quando o transportador morre. `keep`: continua nos dados do jogador. `drop`: um bloco cai como item, e um mob é libertado. `release`: um bloco é pousado onde o jogador morreu, ou cai como item se esse sítio estiver ocupado, e um mob é libertado |
+| `includeVariants` | não         | booleano                                            | `false`      | `true`: os mobs listados neste ficheiro também cobrem as variantes de entidade baseadas neles. `false`: só são transportados os ids exatos                                                                                                                                                |
+| `requires`        | não         | lista de strings                                    | nenhum       | Ids de mod, espaços de nomes de pack ou opções `config:` que têm de estar presentes, como em qualquer definição                                                                                                                                                                           |
+
+Só ids, sem etiquetas. As estruturas de dois blocos, como portas, plantas altas e camas, não podem ser transportadas, nem os blocos protegidos ou com dureza abaixo de 0. Os passageiros de um mob são largados quando ele é apanhado, a trela não tem tratamento especial e nada é desenhado em quem transporta. Os dados transportados não passam pelo data fixer ao atualizar o jogo, e uma carga cujo bloco ou mob já não se resolve é apagada com uma linha de erro no registo. Um mob de pack agachado com interface de armazenamento é apanhado em vez de a abrir.
+
+## Saque de jogadores
+
+*fabrico, saque e comércio*
+
+`<namespace>/player_loot/*.json`
+
+O nome do ficheiro é à tua escolha, só a pasta é lida, e vários ficheiros acumulam-se.
+
+O jogo não dá aos jogadores nenhuma tabela de saque própria: a morte larga apenas o inventário, e não há nome de tabela que um pacote possa substituir. O RDPL acrescenta uma, sorteada quando um jogador morre:
+
+```json
+{
+  "table": "mypack:entities/player",
+  "mode": "add",
+  "rollOnKeepInventory": false,
+  "dropLoose": false
+}
+```
+
+| Chave                 | Obrigatório | Valor              | Predefinição | O que faz                                                                                                                                         |
+| --------------------- | ----------- | ------------------ | ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `table`               | sim         | nome de tabela     |              | A tabela de saque sorteada quando um jogador morre                                                                                                |
+| `mode`                | não         | `add` ou `replace` | `add`        | Se os itens da tabela se juntam ao inventário ou tomam o lugar dele                                                                               |
+| `rollOnKeepInventory` | não         | booleano           | `false`      | `true`: a tabela chega a ser sorteada numa morte que manteve o inventário. `false`: não é sorteada numa morte dessas                              |
+| `dropLoose`           | não         | booleano           | `false`      | `true`: os itens são postos diretamente no chão em vez de se juntarem aos itens largados na morte. `false`: juntam-se aos itens largados na morte |
+
+`add` larga os itens da tabela juntamente com o inventário, o que serve para recompensas por abates. `replace` descarta o inventário e larga apenas o que a tabela sortear. Ela nunca descarta um item [vinculado à alma](#itens-vinculados-à-alma).
+
+Com `rollOnKeepInventory` em `false`, as mortes sob `keepInventory` (e as mortes em modo espectador, que mantêm sempre o inventário) não sorteiam nada. Pôr `rollOnKeepInventory` em `true` mantém as mortes dispendiosas em mundos com keep-inventory.
+
+Vários ficheiros acumulam-se, cada um avaliado à sua maneira. Se alguma entrada aplicável for `replace`, o inventário é limpo uma única vez antes do sorteio, pelo que uma entrada `add` a seu lado continua a ser entregue.
+
+A tabela é uma tabela de saque normal procurada pelo nome: pode estar no pacote em `loot_tables/entities/player.json`, ser qualquer tabela vanilla ou de mods, e ser alcançada por `loot_injections`. Contexto de saque: o jogador que morre é a entidade saqueada, o assassino (se existir) é o jogador que matou, e a fonte de dano está definida, pelo que `killed_by_player`, `entity_properties`, `random_chance_with_looting` e o resto se comportam todos normalmente.
+
+Uma função de saque é própria do RDPL, utilizável em qualquer tabela com uma entidade saqueada: `rdpl:killed_name` dá ao item largado o nome da vítima. `format` molda o nome apresentado (`%s` é a vítima, por predefinição apenas o nome), e `tag` escreve antes o nome simples numa chave de texto NBT, para itens que o leem por si próprios.
+
+```json
+{ "item": "mypack:human_skull", "weight": 1,
+  "functions": [ { "function": "rdpl:killed_name", "format": "%s's Skull" } ] }
+```
+
+**Mods de sepulturas.** Os itens sorteados juntam-se aos itens largados normais na morte antes de qualquer mod de sepulturas os ler, pelo que acabam na sepultura com tudo o resto (`replace` põe o conteúdo da tabela na sepultura em vez do inventário). Não é preciso configurar nada.
+
+`dropLoose` contorna por completo a lista de itens largados: os itens são colocados diretamente no mundo, pelo que os mods de sepulturas nunca os veem; o inventário vai para a sepultura, os itens da tabela ficam no chão para o assassino. Usa-o para espólios que pertencem ao assassino e não à sepultura da vítima. Sem um mod de sepulturas muda pouco. Ressalva: os itens existem antes de algo a jusante poder cancelar os itens largados, pelo que as entradas que não devem sobreviver a uma morte cancelada devem deixá-lo em `false`.
+
+Define `playerLoot` na categoria `data` da config como `false` para desativar a pasta por completo.
+
+## Itens vinculados à alma
+
+*fabrico, saque e comércio*
+
+`<namespace>/soulbound/*.json`
+
+O nome do ficheiro é escolhido por si; apenas a pasta é lida, e vários ficheiros acumulam-se, uma marca por ficheiro. Um ficheiro traz exatamente um de `enchantment`, `items` ou `nbt`; sem nenhum deles, ou com mais de um, é registado no registo e ignorado.
+
+```json
+{
+  "enchantment": "mypack:binding_soul",
+  "loseChance": 0.25,
+  "rollOnKeepInventory": false,
+  "graves": "player",
+  "loseFirst": false,
+  "keepVanishing": false,
+  "tooltip": "Soulbound"
+}
+```
+
+```json
+{ "items": ["minecraft:elytra", "mypack:ruby_blade"], "tooltip": "mypack.tooltip.bound" }
+```
+
+```json
+{ "nbt": "mypack_soulbound", "loseChance": 0.1 }
+```
+
+| Chave                 | Obrigatório | Valor                            | Predefinição                                     | O que faz                                                                                                                                                                                                                                                                                                |
+| --------------------- | ----------- | -------------------------------- | ------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `enchantment`         | um de três  | id de encantamento               |                                                  | Qualquer encantamento registado: um do pacote, do vanilla ou de outro mod. Uma pilha com o encantamento em nível 1 ou superior fica marcada. Um id desconhecido é registado uma vez e o ficheiro ignorado no momento da utilização                                                                       |
+| `items`               | um de três  | lista de ids de itens            |                                                  | Marca esses itens sejam quais forem as tags. Na 1.12.2, também aceita `:meta` e `:*` depois do id; na moderna, apenas o id simples                                                                                                                                                                       |
+| `nbt`                 | um de três  | nome de tag                      |                                                  | Marca uma pilha cuja tag raiz tem esse booleano como verdadeiro. Na 1.21 e superiores, a tag raiz é o dado personalizado da pilha (`minecraft:custom_data`)                                                                                                                                              |
+| `loseChance`          | não         | 0 a 1                            | `0`                                              | Probabilidade por morte de a marca desaparecer: um nível para `enchantment` (o último nível remove o encantamento), a flag para `nbt`. As marcas de `items` não podem ser perdidas, por isso a chave é ignorada aí com uma linha no registo. 0 nunca, 1 sempre, valores intermédios não são arredondados |
+| `rollOnKeepInventory` | não         | booleano                         | `false`                                          | `true`: a probabilidade é sorteada numa morte que manteve o inventário (regra keepInventory ou espectador). `false`: não é sorteada numa morte dessas. Mesmo nome e predefinição de `player_loot`                                                                                                        |
+| `graves`              | não         | `player` ou `grave`              | `player`                                         | `player`: o item nunca chega à lista de itens largados, por isso nenhum mod de túmulos o vê. `grave`: ele segue com os itens largados; um mod de túmulos que o tome ou remova mantém-no, senão regressa ao jogador                                                                                       |
+| `loseFirst`           | não         | booleano                         | `false`                                          | `false`: o item regressa nesta morte e volta sem a marca perdida. `true`: o sorteio vem primeiro, e um item que perdeu toda a marca cai como qualquer outro item                                                                                                                                         |
+| `keepVanishing`       | não         | booleano                         | `false`                                          | `false`: um item com a Maldição do Desaparecimento continua a desaparecer, como no vanilla. `true`: a marca prevalece                                                                                                                                                                                    |
+| `baubles`             | não         | booleano                         | `false`                                          | `true`: um item marcado usado num espaço do Curios também é mantido, e volta ao mesmo espaço ao renascer se estiver livre. Nesta linha os espaços são os do Curios, que a 1.12.2 chama Baubles. Precisa do Curios; sem ele a chave não faz nada                                                          |
+| `tooltip`             | não         | chave de idioma ou texto simples | `rdpl.tooltip.soulbound` (lê "Vinculado à alma") | A linha mostrada. Uma cadeia vazia não mostra nenhuma. Uma chave de idioma quando um ficheiro de idioma carregado a tem, texto simples caso contrário, como faz `tooltips`                                                                                                                               |
+
+**Várias marcas.** Um item é marcado quando qualquer entrada corresponde a ele. `graves` é `player` se alguma entrada correspondente o disser. Cada entrada `enchantment` ou `nbt` correspondente sorteia a sua própria probabilidade. A dica mostra uma linha por cada `tooltip` distinto e não vazio das entradas correspondentes.
+
+**Na morte.** Um item no modo `player` sai do inventário no início da morte, antes que a lista de itens largados ou qualquer mod de túmulos o leia. Se outro mod cancelar a morte, como faz um efeito tipo totem, o item volta ao inventário.
+
+**Túmulos.** No modo `grave` o item segue com os itens largados. Um mod de túmulos que o tome mantém-no; senão ele regressa ao jogador no renascimento.
+
+**keepInventory.** Numa morte que mantém o inventário (a regra keepInventory ou um espectador), o vanilla mantém tudo, por isso nenhuma marca é sorteada a menos que `rollOnKeepInventory` seja verdadeiro.
+
+**Substituir.** Uma entrada `replace` de [Saque de jogadores](#saque-de-jogadores) nunca descarta um item marcado.
+
+**Maldição do Desaparecimento.** O vanilla destrói um item com a Maldição do Desaparecimento antes que os itens largados existam, por isso um item com essa maldição e `keepVanishing` verdadeiro segue sempre o modo `player`.
+
+**Não alcançado.** Itens fora do inventário do vanilla, como os slots do Curios, não são alcançados.
+
+**Config.** Defina `soulbound` na categoria `data` da config como `false`: nenhum ficheiro é lido, nenhuma marca é mantida e nenhuma dica aparece. A dica também não aparece quando `vanillaClients` está `true`. A marcação funciona apenas com o servidor e clientes vanilla, já que nada é registado; a dica precisa do mod no cliente.
+
+## Variedade alimentar
+
+*fabrico, saque e comércio*
+
+`<namespace>/diets/*.json`
+
+O nome do ficheiro é livre, só a pasta é lida e só um ficheiro vale. Se houver vários, o primeiro carregado é usado e os restantes são registados no log e ignorados.
+
+Normalmente um alimento sacia o mesmo, por muitas vezes que seja comido. Com um ficheiro aqui, um alimento que já está entre as refeições recentes do jogador sacia menos, e uma dieta variada sacia mais. Sem o ficheiro nada muda e nada é registado.
+
+```json
+{
+  "memory": 8,
+  "tooltip": true,
+  "repeat": [1.0, 0.5, 0.25],
+  "exempt": ["minecraft:rotten_flesh", "minecraft:spider_eye", "#c:foods/raw_meat"],
+  "variety": [ { "distinct": 4, "multiplier": 1.25, "effects": [ { "potion": "minecraft:regeneration", "duration": 200 } ] },
+               { "distinct": 7, "multiplier": 1.5, "effects": [ { "potion": "minecraft:resistance" } ], "runs": "mypack:diet/well_fed" } ],
+  "keepOnDeath": { "hunger": [4, 20], "saturation": [0, 20] }
+}
+```
+
+| Chave         | Obrigatório | Valor              | Predefinição | O que faz                                                                                                                                                                                                                                                                                                                                                                                                                                          |
+| ------------- | ----------- | ------------------ | ------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `memory`      | não         | int ≥ 1            | `10`         | Quantas refeições cada jogador recorda; a mais antiga é esquecida primeiro                                                                                                                                                                                                                                                                                                                                                                         |
+| `repeat`      | não         | lista de float ≥ 0 | `[1.0]`      | O multiplicador para a 1.ª, 2.ª, 3.ª vez que o mesmo alimento aparece entre as refeições recordadas; a última entrada repete-se                                                                                                                                                                                                                                                                                                                    |
+| `variety`     | não         | lista de objetos   | nenhum       | Cada objeto tem `distinct` (int ≥ 1) e `multiplier` (float ≥ 0): quando as refeições recordadas reúnem essa quantidade de alimentos diferentes, o ganho é multiplicado por `multiplier`                                                                                                                                                                                                                                                            |
+| `groups`      | não         | lista de textos    | nenhum       | IDs de itens ou tags `#tag`; um alimento que corresponde conta como essa entrada, por isso uma tag é um só alimento; vale a primeira correspondência                                                                                                                                                                                                                                                                                               |
+| `keepOnDeath` | não         | objeto             | nenhum       | Ao reaparecer depois de morrer, o novo jogador recebe a fome e a saturação do anterior, cada uma limitada ao intervalo `hunger` ou `saturation`, um par `[min, max]` entre 0 e 20 que por predefinição é `[0, 20]`. Sem a chave, a reposição do vanilla mantém-se. Um ficheiro que contém apenas esta chave não é um ficheiro de dieta: não define a dieta e não conta como o único ficheiro de dieta. Vale o primeiro ficheiro que define a chave |
+| `tooltip`     | não         | true ou false      | `false`      | `true`: cada item alimentar ganha mais uma linha na descrição, mostrando se o jogador já comeu esse alimento, se nunca o comeu ou se não conta. Precisa do pack também no cliente                                                                                                                                                                                                                                                                  |
+| `messages`    | não         | objeto             | —            | Linha na barra de ação depois de comer: `repeat` se o multiplicador de repetição for inferior a 1, `variety` se superior; texto, chave de idioma ou `""`; predefinição `rdpl.diet.*`                                                                                                                                                                                                                                                               |
+| `exempt`      | não         | lista de textos    | nenhum       | IDs de itens ou entradas `#tag`; um alimento que corresponde a uma entrada é deixado em paz: não é memorizado, não é contado e o seu ganho nunca é alterado. Tem prioridade sobre `groups`                                                                                                                                                                                                                                                         |
+| `effects`     | não         | lista de objetos   | nenhum       | Dentro de um objeto de `variety`: efeitos de poção dados após cada refeição enquanto aquele nível for o mais alto que o jogador atingiu. Cada um tem `potion`, `duration` em ticks (predefinição `1200`), `amplifier`, `ambient` e `showParticles` (predefinição `false`)                                                                                                                                                                          |
+| `runs`        | não         | ID de função       | nenhum       | Dentro de um objeto de `variety`: uma função executada como o jogador na refeição que o leva para esse nível vindo de baixo, uma vez por passagem                                                                                                                                                                                                                                                                                                  |
+
+Um valor inválido regista um erro no log com o nome do ficheiro e esse ficheiro é ignorado. Uma poção que não existe é ignorada quando o efeito é dado. `runs` dispara outra vez se refeições saírem da memória, o jogador cair abaixo do nível e voltar a subir até ele. Uma entrada de `exempt` que não corresponde a nada regista um aviso com o nome do ficheiro e a entrada, e é ignorada sozinha; o resto do ficheiro carrega.
+
+Sempre que uma condição de equipa ou de pontuação é lida, como o `when` de uma carta, uma passagem ou uma recompensa de corações, `dietAtLeast` (int ≥ 1) funciona a seu lado: vale enquanto as refeições memorizadas do jogador tiverem pelo menos esse número de alimentos diferentes, com `groups` aplicado. Com `"dietCount": "lifetime"` ao lado, conta todos os alimentos diferentes que o jogador já comeu, em vez de só as refeições recordadas; `"dietCount": "memory"` é o valor por defeito e o comportamento antigo. Sem um ficheiro de variedade alimentar, nunca é cumprida e o log dá um erro.
+
+Quando um jogador acaba de comer, o que o alimento realmente restaurou de fome e saturação (depois dos limites do próprio jogo) é multiplicado por um único fator. O fator é a entrada de `repeat` correspondente ao número de vezes que esse alimento já está entre as refeições recordadas (a 1.ª entrada se não está nenhuma vez), vezes o escalão de `variety` com o maior `distinct` atingido, qualquer que seja a posição dele no ficheiro. `distinct` é o número de alimentos diferentes entre as refeições recordadas, contando a atual, depois de cortar a lista em `memory`. O ganho de fome é arredondado a um ponto inteiro de fome e a nova fome fica entre 0 e 20. A saturação muda pelo mesmo fator, sem passar da nova fome. No exemplo acima, a segunda maçã seguida restaura metade, e o quarto alimento diferente recordado restaura 1,25 vez.
+
+Vale para todos os alimentos do jogo base, de mods e de packs, incluindo os definidos em `overrides`. Um alimento que dá 1 ou mais pontos de fome é sempre recordado, mesmo quando o jogador já está com a fome cheia e nada é restaurado, por isso uma maçã dourada comida com a fome cheia também conta. Um alimento que não dá pontos de fome só conta quando a refeição aumenta a fome ou a saturação; poções e leite nunca contam. O que não se come com um item, como um bolo, fica de fora. O histórico é guardado por jogador e mantém-se depois da morte e de reiniciar.
+
+Além das refeições recordadas, cada jogador tem uma lista vitalícia: cada alimento diferente que já comeu, com `groups` e `exempt` aplicados, nunca cortada por `memory`. Mantém-se depois da morte e de reiniciar. Um jogador cujo save é anterior à lista recebe o preenchimento uma vez, a partir das refeições recordadas. A lista só é lida onde um pack pede `dietCount` `lifetime`, numa recompensa ou perda de corações e em qualquer `dietAtLeast`; `repeat` e `variety` usam sempre as refeições recordadas.
+
+## Aldeões e trocas
+
+*fabrico, saque e comércio*
+
+`<namespace>/villagers/*.json`
+
+O caminho do ficheiro é o nome de registo da profissão, pelo que `mypack/villagers/jeweller.json` regista `mypack:jeweller`, que uma troca passa então a indicar em `profession`.
+
+```json
+{
+  "jobSite": "mypack:gem_bench",
+  "workSound": "minecraft:entity.villager.work_toolsmith"
+}
+```
+
+| Chave       | Obrigatório | Valor         | Predefinição | O que faz                                                                                                                                                                                                                                                                        |
+| ----------- | ----------- | ------------- | ------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `jobSite`   | não         | nome de bloco | nenhum       | O bloco que um aldeão reclama para assumir esta profissão, como a mesa de ferraria faz de um ferramenteiro. Sem um, nenhum bloco atribui a profissão: como no 1.12.2, um aldeão que nasce ou é criado recebe-a ao acaso, mantém-na e, sem bloco onde trabalhar, nunca reabastece |
+| `workSound` | não         | nome de som   | nenhum       | O que toca enquanto trabalha nesse bloco                                                                                                                                                                                                                                         |
+
+As carreiras são uma ideia do 1.12.2 que o jogo já não tem: uma profissão é um único conjunto de trocas, pelo que um pacote que tinha duas carreiras inclui dois ficheiros de aldeão. O aspeto do aldeão é uma textura normal, incluída em `assets/<namespace>/textures/entity/villager/profession/<name>.png` e `textures/entity/zombie_villager/profession/<name>.png`, exatamente onde o jogo guarda as suas. Uma troca que nomeie uma profissão vanilla do 1.12.2 juntamente com a sua `career`, como `minecraft:smith` com `armor`, vai para a profissão em que essa carreira se tornou, aqui `minecraft:armorer`. O `texture` e o `zombieTexture` de um ficheiro 1.12.2, uma pele inteira que um pacote inclui, são copiados para esses dois caminhos quando o pacote não tem nada lá, e a pele é desenhada por cima da do próprio aldeão.
+
+### Trocas
+
+*aldeões e trocas*
+
+`<namespace>/trades/*.json`
+
+O nome do ficheiro é à tua escolha, só a pasta é lida, e vários ficheiros acumulam-se.
+
+```json
+{
+  "trades": [
+    {
+      "profession": "mypack:jeweller",
+      "level": 1,
+      "maxUses": 12,
+      "xp": 2,
+      "buy": { "item": "minecraft:emerald", "min": 2, "max": 4 },
+      "buySecondary": { "item": "minecraft:paper", "min": 1 },
+      "sell": { "item": "mypack:ruby", "min": 1 }
+    }
+  ]
+}
+```
+
+| Chave          | Obrigatório | Valor             | Predefinição | O que faz                                                                                                          |
+| -------------- | ----------- | ----------------- | ------------ | ------------------------------------------------------------------------------------------------------------------ |
+| `profession`   | sim         | nome de profissão |              | De quem é esta troca. Um nome vanilla do 1.12.2 com a sua `career` também é lido, ver acima                        |
+| `level`        | não         | número inteiro    | `1`          | Em que nível de trocas aparece, de 1 a 5. Um nível superior junta-se ao nível 5, o mais alto que um aldeão alcança |
+| `buy`          | sim         | pilha             | nenhum       | O que o aldeão aceita, escrito como uma pilha (ver abaixo). Uma troca sem item de compra ou de venda é ignorada    |
+| `buySecondary` | não         | pilha             | nenhum       | Um segundo item que o aldeão aceita juntamente com `buy`, escrito da mesma forma                                   |
+| `sell`         | sim         | pilha             | nenhum       | O que o aldeão entrega, escrito como uma pilha (ver abaixo)                                                        |
+| `maxUses`      | não         | número inteiro    | `12`         | Vezes que pode ser usada antes de bloquear                                                                         |
+| `xp`           | não         | número inteiro    | `2`          | Experiência que o aldeão ganha por troca para o seu nível seguinte                                                 |
+
+Um ficheiro também pode remover trocas antes de adicionar as suas.
+
+```json
+{
+  "clear": [
+    { "profession": "minecraft:farmer", "career": "fisherman", "level": 1 },
+    { "profession": "minecraft:librarian", "requires": ["mypack"] }
+  ]
+}
+```
+
+| Chave                | Obrigatório | Valor                                              | Predefinição | O que faz                                                                                  |
+| -------------------- | ----------- | -------------------------------------------------- | ------------ | ------------------------------------------------------------------------------------------ |
+| `clear`              | não         | lista                                              | nenhum       | Entradas que removem trocas, juntamente com `trades` ou em vez dele                        |
+| `clear[].profession` | sim         | nome de profissão                                  |              | De que profissão remover trocas. Também se lê um nome vanilla do 1.12.2                    |
+| `clear[].career`     | não         | nome de carreira                                   | todas        | Limita uma profissão do 1.12.2 a uma só carreira                                           |
+| `clear[].level`      | não         | número inteiro                                     | todos        | Que nível esvaziar, de `1` a `5`. Qualquer outro número regista um erro e ignora a entrada |
+| `clear[].requires`   | não         | lista de IDs de mods ou espaços de nomes do pacote | nenhum       | A entrada é ignorada a menos que todos estejam presentes                                   |
+
+Esvaziar remove as trocas dadas pelo vanilla e por outros mods, depois de cada mod adicionar as suas e antes das do seu pacote. Uma profissão do 1.12.2 sem carreira abrange todas as profissões em que as suas carreiras se tornaram, pelo que `minecraft:farmer` esvazia o agricultor, o pescador, o pastor e o fabricante de setas. Os aldeões que já têm trocas mantêm-nas. Esvaziar o nível 1 sem adicionar nada deixa um aldeão que não pode negociar. As trocas do pacote passam agora a vir depois das dos outros mods no mesmo nível.
+
+Uma pilha é `item` com `min` (`1`) e `max` (`min`), pelo que um preço fixo é apenas `min`.
+
+Uma troca também pode depender do jogador que abre a janela. Quem não cumpre uma condição não vê a troca, e os outros jogadores não são afetados. Todas as condições têm de se verificar ao mesmo tempo, e são avaliadas sempre que a janela é aberta.
+
+```json
+{
+  "trades": [
+    {
+      "profession": "minecraft:farmer",
+      "level": 1,
+      "advancement": "mypack:ready",
+      "team": "red",
+      "objective": "rep",
+      "scoreAtLeast": 5,
+      "priceScale": { "objective": "rep", "perPoint": -0.1, "min": 0.5, "max": 2.0 },
+      "buy": { "item": "minecraft:clay_ball", "min": 10 },
+      "sell": { "item": "minecraft:emerald" }
+    }
+  ]
+}
+```
+
+| Chave                       | Obrigatório | Valor              | Predefinição | O que faz                                                                                                                                                                                                                                                                |
+| --------------------------- | ----------- | ------------------ | ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `advancement`               | não         | `namespace:path`   | nenhuma      | Só um jogador com este progresso vê a troca                                                                                                                                                                                                                              |
+| `notTeam`                   | não         | texto ou lista     | nenhuma      | A troca fica escondida de um membro destas equipas do marcador                                                                                                                                                                                                           |
+| `anyTeam`                   | não         | booleano           | `false`      | `true`: só um jogador numa equipa do marcador vê a troca                                                                                                                                                                                                                 |
+| `team`                      | não         | nome da equipa     | nenhuma      | Só um membro desta equipa do marcador vê a troca                                                                                                                                                                                                                         |
+| `scoreOf`                   | não         | `player` ou `team` | `player`     | De quem é a linha que o `objective` lê: a do próprio jogador, ou a linha da equipa do jogador                                                                                                                                                                            |
+| `objective`, `scoreAtLeast` | não         | texto, inteiro     | nenhuma      | Só um jogador cuja pontuação no objetivo seja pelo menos este valor vê a troca. São precisos os dois, e um jogador sem pontuação não passa                                                                                                                               |
+| `priceScale`                | não         | objeto             | nenhuma      | Multiplica a quantidade de `buy` por `clamp(1 + score * perPoint, min, max)`, arredondada, no mínimo 1 e no máximo o tamanho da pilha. `objective` e `perPoint` são obrigatórios, `min` é `0.0` por predefinição e `max` `10.0`, e um jogador sem pontuação conta como 0 |
+
+`priceScale` altera só `buy`, nunca `buySecondary`, e o custo escalado continua a receber por cima a procura e a reputação do próprio jogo. O jogo distingue uma troca condicional das outras trocas do aldeão pela profissão e pelos itens (`buy`, `buySecondary` e `sell`), por isso dê-lhe itens que nenhuma outra troca dessa profissão use. Duas trocas do pack com os mesmos itens: a segunda é ignorada e registada no log. Os aldeões cujas trocas já foram geradas mantêm-nas.
+
+---
+
+## Portas emparelhadas
+
+*fabrico, saque e comércio*
+
+`<namespace>/paired_doors/*.json`
+
+O nome do ficheiro é à tua escolha, só a pasta é lida, e vários ficheiros acumulam-se.
+
+Uma porta que fica ao lado de outra, com as dobradiças espelhadas, move-se com ela. Quando um jogador usa uma, um sinal de redstone a muda, ou um mob a abre ou fecha, a outra abre ou fecha da mesma forma, por isso uma porta dupla comporta-se como uma só. Sem ficheiro nada muda; um pack que queira que o emparelhamento seja escolha do jogador põe uma entrada `config:` em `requires`, como descrito em Opções de pacotes.
+
+```json
+{
+  "requires": [],
+  "blocks": ["minecraft:oak_door", {"block": "mypack:gate_door"}],
+  "tag": ["minecraft:wooden_doors"],
+  "all": false,
+  "unlessSneaking": true,
+  "mobs": false
+}
+```
+
+| Chave            | Obrigatório | Valor                                        | Predefinição | O que faz                                                                                                                                                                                                                                                                                |
+| ---------------- | ----------- | -------------------------------------------- | ------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `requires`       | não         | lista de strings                             | nenhuma      | Ids de mod, espaços de nomes de pack ou opções `config:` que têm de estar presentes, como nos restantes.                                                                                                                                                                                 |
+| `blocks`         | não         | lista de ids de bloco ou objetos com `block` | nenhuma      | As portas que esta regra abrange. Escreva apenas ids: o estado do bloco de uma porta guarda a orientação, a dobradiça e o estado aberto, não o tipo, por isso não isola uma porta. Uma regra precisa de `blocks`, `tag` ou `all`, caso contrário regista uma linha de erro e é ignorada. |
+| `tag`            | não         | lista de ids de tag de bloco                 | nenhuma      | As tags de bloco cujas portas esta regra abrange. Uma tag que não é um id de tag válido regista uma linha de erro e fica de fora.                                                                                                                                                        |
+| `all`            | não         | booleano                                     | `false`      | `true`: conta cada porta de qualquer mod, sem lista. `false`: só contam as portas listadas.                                                                                                                                                                                              |
+| `unlessSneaking` | não         | booleano                                     | `true`       | `true`: um jogador agachado move apenas a porta que usou. `false`: agachar-se não faz diferença.                                                                                                                                                                                         |
+| `mobs`           | não         | booleano                                     | `false`      | `true`: uma porta alterada por um mob, um comando ou código de outro mod move também o seu par. `false` mantém o comportamento atual, e o par não se move.                                                                                                                               |
+
+Duas portas emparelham quando o par fica mesmo ao lado da porta, tem a dobradiça espelhada e a mesma orientação, é abrangido pela mesma regra, estava no mesmo estado aberto da porta antes da alteração e pode ser aberto à mão da mesma maneira. Uma porta que não pode ser aberta à mão, como a porta de ferro, só emparelha com outra desse tipo e segue o redstone e os mobs, mas um clique com a mão nunca move uma delas. Um sinal de redstone em qualquer das duas move ambas, e um par que o redstone mantém alimentado nunca é fechado pelo par. Tudo o que não é clique de jogador nem redstone conta como alteração de mob, e o par só a segue se `mobs` for verdadeiro. Um clique move o par apenas se o jogador puder usar as duas portas segundo as regras de claim, e uma alteração de redstone ou de mob apenas se as duas portas tiverem o mesmo dono de claim. Jogadores falsos nunca movem um par, e alçapões e portões de vedação não estão incluídos. Um carregamento regista `Loaded N paired door rule(s)`, e um ficheiro que não nomeia nenhum bloco registado nem uma tag válida regista uma linha de erro e é ignorado.
+
+## Remoções de saque
+
+*fabrico, saque e comércio*
+
+`<namespace>/loot_removals/*.json`
+
+Um ficheiro aqui retira entradas de uma tabela de saque que já existe, seja do vanilla ou de um mod, ou esvazia-a. Ao contrário de um ficheiro em `loot_tables/`, não substitui a tabela. Cada ficheiro edita uma tabela, e vários ficheiros para a mesma tabela aplicam-se todos.
+
+```json
+{
+  "target": "minecraft:chests/simple_dungeon",
+  "entries": [
+    { "pool": "main", "entry": "minecraft:saddle" }
+  ],
+  "items": ["minecraft:golden_apple"]
+}
+```
+
+```json
+{ "target": "nyx:entities/example", "clear": true }
+```
+
+| Chave     | Tipo                           | Significado                                                                                                       |
+| --------- | ------------------------------ | ----------------------------------------------------------------------------------------------------------------- |
+| `target`  | texto, obrigatório             | A tabela de saque que o ficheiro edita. Um nome sem espaço de nomes recebe `minecraft:`.                          |
+| `clear`   | booleano, predefinição `false` | `true` remove todos os pools. A tabela fica vazia, e `entries` e `items` são ignorados. `false`: nada é removido. |
+| `entries` | array de `{pool, entry}`       | Remove as entradas do pool `pool` que dão `entry`.                                                                |
+| `items`   | array de IDs de item           | Remove cada entrada desse item, em todos os pools, incluindo dentro de `alternatives`, `group` e `sequence`.      |
+
+- `pool` corresponde primeiro ao nome de um pool. Quando nenhum pool tem esse nome, `main` é o primeiro pool e `pool<N>` o pool no índice N, contando a partir de 0.
+- As entradas não têm nomes, por isso `entry` corresponde ao que a entrada dá: um ID de item, um ID de tag ou um ID de tabela de saque. Um pacote de 1.12.2 que nomeia uma entrada com um `entryName` próprio tem de usar o ID do item.
+- `items` ignora as funções de uma entrada, por isso remove a entrada seja qual for a quantidade, o dano ou os componentes que daria. Uma entrada `tag` que daria o item mantém-se, por isso nomeie a tag em `entry`.
+- Uma entrada `alternatives`, `group` ou `sequence` que fique sem filhos também é removida.
+- As remoções correm antes de `loot_injections`, por isso um pool injetado nunca é removido. Um mod que acrescenta à tabela depois do RDPL mantém o que acrescentou.
+- Um pool, entrada ou item que não corresponde a nada produz um aviso no `rdpl.log`, para o pacote continuar a funcionar quando um mod é retirado.
+- `lootRemovals` definido como `false` na configuração desliga-as. As tabelas de saque são dados do servidor, por isso o servidor basta.
+- O equipamento que um mob larga (o arco de um esqueleto, a espada de ferro de um zumbi) não está em nenhuma tabela de saque, por isso `loot_removals` não o alcança. [Itens largados por mobs](#itens-largados-por-mobs) tira-o por item.
+
+## Itens largados por mobs
+
+*fabrico, saque e comércio*
+
+`<namespace>/mob_drops/*.json`
+
+Um ficheiro aqui muda o que os mobs indicados largam quando morrem: tira itens dos drops, venham de onde vierem (a tabela de saque ou o equipamento vestido e na mão), e acrescenta pilhas, opcionalmente conforme o que o assassino segura ou o dano que matou o mob. Funciona em qualquer mob, do vanilla ou de outro mod, o que a `dropChance` de uma variante de entidade não consegue. Vários ficheiros acumulam-se. Primeiro correm todas as remoções, depois cada acréscimo pela ordem dos ficheiros, por isso uma verificação `unlessDropped` vê os acréscimos anteriores.
+
+```json
+{
+  "entities": ["minecraft:wither_skeleton"],
+  "strip": ["minecraft:stone_sword", "minecraft:bow"],
+  "stripTagged": false,
+  "adds": [
+    { "item": "minecraft:wither_skeleton_skull", "killerHolds": ["mypack:blade"], "damageTypes": ["fireworks"], "unlessDropped": ["minecraft:wither_skeleton_skull"] },
+    { "item": "mypack:fragment", "count": { "min": 1, "max": 2 }, "chance": 0.5, "unlessDropped": ["minecraft:wither_skeleton_skull"] }
+  ]
+}
+```
+
+| Chave                                                                                                          | Obrigatório | Valor                                               | Predefinição | O que faz                                                                                                                                                                                     |
+| -------------------------------------------------------------------------------------------------------------- | ----------- | --------------------------------------------------- | ------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `entities`                                                                                                     | sim         | lista de ids de entidade ou tipos                   |              | Os mobs a que o ficheiro se aplica, pelo id de registo ou pelo tipo (`#monster`, `#creature`, `#ambient`, `#water_creature`)                                                                  |
+| `strip`                                                                                                        | não         | lista de ids de item ou `#tag`                      | nenhum       | Retirados dos drops desses mobs                                                                                                                                                               |
+| `stripTagged`                                                                                                  | não         | booleano                                            | `false`      | `true`: uma pilha que tem componentes além do dano (encantada, com nome) é tirada dos drops desses mobs. `false`: essa pilha fica                                                             |
+| `except`                                                                                                       | não         | lista de nomes, tipos, equipas ou tags de entidades | nenhum       | Mobs que o ficheiro deixa de fora mesmo que `entities` os indique, nas mesmas formas                                                                                                          |
+| `requires`                                                                                                     | não         | lista de textos                                     | nenhum       | Ids de mods, namespaces de pacotes ou opções `config:` que têm de estar presentes, como em qualquer definição                                                                                 |
+| `includeVariants`                                                                                              | não         | booleano                                            | `false`      | `true`: uma variante de entidade também conta como a entidade em que se baseia, por isso uma variante de `minecraft:zombie` segue a regra listada para o zombie. `false`: só conta o id exato |
+| `ranks`                                                                                                        | não         | lista de nomes de patentes                          | qualquer     | O ficheiro aplica-se só a um mob de uma destas [patentes](05-creatures-and-hazards.md#níveis-de-mobs). Ausente significa todos os mobs, com ou sem patente                                    |
+| `where`                                                                                                        | não         | objeto                                              | nenhum       | `dimensions`, `environments`, `seasons`, `biomes` e `structures`, verificados no mob. Ausente significa em todo o lado. Também permitido num acréscimo                                        |
+| `adds`                                                                                                         | não         | lista de objetos                                    | nenhum       | Pilhas acrescentadas aos drops                                                                                                                                                                |
+| `adds[].item`                                                                                                  | sim         | id de item                                          |              | O que é acrescentado                                                                                                                                                                          |
+| `adds[].count`                                                                                                 | não         | número inteiro, ou `{min, max}`                     | `1`          | Tamanho da pilha                                                                                                                                                                              |
+| `adds[].chance`                                                                                                | não         | número de 0 a 1                                     | `1.0`        | Sorteado uma vez por abate                                                                                                                                                                    |
+| `adds[].killerHolds`                                                                                           | não         | lista de ids de item ou `#tag`                      | nenhum       | A mão principal do assassino segura um destes                                                                                                                                                 |
+| `adds[].damageTypes`                                                                                           | não         | lista de ids de tipo de dano                        | nenhum       | O dano que mata é um destes. Um nome sem namespace quer dizer `minecraft:`, por isso `fireworks` é dano de fogo de artifício, e os tipos de dano de mods também funcionam                     |
+| `adds[].requireAll`                                                                                            | não         | booleano                                            | `false`      | `true`: todos os indicados têm de se cumprir. `false`: basta `killerHolds` ou `damageTypes`. Sem nenhum dos dois, o acréscimo aplica-se sempre                                                |
+| `adds[].unlessDropped`                                                                                         | não         | lista de ids de item ou `#tag`                      | nenhum       | Salta o acréscimo quando os drops, incluindo os acréscimos anteriores, já têm um destes                                                                                                       |
+| `adds[].killerWears`                                                                                           | não         | lista de ids de item ou `#tag`                      | nenhum       | O assassino, um jogador, usa um destes numa ranhura de armadura ou numa ranhura do Curios. Somado a `killerHolds`: ambos têm de se verificar                                                  |
+| `adds[].advancement`                                                                                           | não         | `namespace:path`                                    | nenhum       | O acréscimo só se aplica quando um jogador matou o mob e tem este avanço                                                                                                                      |
+| `adds[].team`, `notTeam`, `anyTeam`, `tag`, `objective`, `scoreAtLeast`, `scoreOf`, `dietAtLeast`, `dietCount` | não         | como num bloqueio de receita                        | nenhum       | O estatuto que o jogador assassino precisa, verificado como num bloqueio de receita. Um abate feito por algo que não seja um jogador nunca cumpre nenhum                                      |
+| `adds[].runs`                                                                                                  | não         | id de função                                        | nenhum       | Uma função executada sempre que o acréscimo se aplica, como o jogador assassino, ou no mob quando nenhum jogador o matou                                                                      |
+| `adds[].looting`                                                                                               | não         | int                                                 | `0`          | Itens extra acrescentados por cada nível de Pilhagem na arma do assassino                                                                                                                     |
+| `adds[].playerOnly`                                                                                            | não         | booleano                                            | `false`      | `true`: o acréscimo só se aplica quando um jogador matou o mob, por isso um abate por `/kill`, fogo ou outro mob não acrescenta nada                                                          |
+
+Os mobs só largam o equipamento vestido e na mão quando um jogador os matou ou quando a chance de drop do item passa de 1, por isso uma remoção de equipamento só aparece nesse tipo de abate. `mobDrops` na configuração, na categoria `data`, desliga a pasta. Os drops são dados do servidor, por isso o servidor basta.
+
+[Índice](../../HOWTO.md#português-portugal) · [← Anterior](03-blocks-and-items-2.md) · [Seguinte →](05-creatures-and-hazards.md)

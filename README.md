@@ -23,6 +23,30 @@ else's game anymore: you are designing your own.
 
 Anything below that applies to only some versions starts with those versions.
 
+# One mod instead of several
+
+This mod can also do the work of several separate mods and brings them together in one. A pack sets up each of these in JSON, so a modpack can drop the mod listed and re-create what it did. A few examples, listed by the Minecraft version the replaced mod was made for:
+
+Mods for 1.12.2:
+
+- Iron Chests: [containers](https://github.com/tgstyle/MCT-Resource-Data-Pack-Loader/blob/26.x-Release/howto_localized/en_us/03-blocks-and-items-1.md#containers)
+- Additional Compression: [compressed layers](https://github.com/tgstyle/MCT-Resource-Data-Pack-Loader/blob/26.x-Release/howto_localized/en_us/03-blocks-and-items-1.md#compressed-layers)
+- LootTweaker: [loot removals](https://github.com/tgstyle/MCT-Resource-Data-Pack-Loader/blob/26.x-Release/howto_localized/en_us/04-crafting-loot-and-trade.md#loot-removals)
+- Upsizer: [property overrides](https://github.com/tgstyle/MCT-Resource-Data-Pack-Loader/blob/26.x-Release/howto_localized/en_us/03-blocks-and-items-2.md#property-overrides)
+- Lapis Stays in the Enchanting Table: [the enchanting table](https://github.com/tgstyle/MCT-Resource-Data-Pack-Loader/blob/26.x-Release/howto_localized/en_us/04-crafting-loot-and-trade.md#enchanting-table)
+
+Mods for 1.20.1 and 1.21.1:
+
+- Waystones: [portways](https://github.com/tgstyle/MCT-Resource-Data-Pack-Loader/blob/26.x-Release/howto_localized/en_us/03-blocks-and-items-1.md#portways)
+- Carry On: [carrying](https://github.com/tgstyle/MCT-Resource-Data-Pack-Loader/blob/26.x-Release/howto_localized/en_us/04-crafting-loot-and-trade.md#carrying)
+- FTB Ultimine: [vein mining](https://github.com/tgstyle/MCT-Resource-Data-Pack-Loader/blob/26.x-Release/howto_localized/en_us/04-crafting-loot-and-trade.md#vein-mining)
+- Serene Seasons: [seasons](https://github.com/tgstyle/MCT-Resource-Data-Pack-Loader/blob/26.x-Release/howto_localized/en_us/06-the-world.md#seasons)
+- Apotheosis: [affixes and sockets](https://github.com/tgstyle/MCT-Resource-Data-Pack-Loader/blob/26.x-Release/howto_localized/en_us/04-crafting-loot-and-trade.md#affixes-and-sockets)
+- Iron Chests: [containers](https://github.com/tgstyle/MCT-Resource-Data-Pack-Loader/blob/26.x-Release/howto_localized/en_us/03-blocks-and-items-1.md#containers)
+- Spice of Life: Carrot Edition: [food variety](https://github.com/tgstyle/MCT-Resource-Data-Pack-Loader/blob/26.x-Release/howto_localized/en_us/04-crafting-loot-and-trade.md#food-variety)
+
+Plus several more.
+
 # A new ore, no Java
 
 `rdploader/data/mypack/blocks/ore.json` (1.20.1 / 1.21.1 / 26.x)
@@ -73,22 +97,22 @@ ever touched.
 - **1.12.2:** crafting and furnace recipes only; a mod's machine recipes live in
   its own code, where CraftTweaker or GroovyScript are the better fit
 - Replace any texture, model, language file or sound (**RDPL client**)
-- [Property overrides](https://github.com/tgstyle/MCT-Resource-Data-Pack-Loader/blob/26.x-Release/howto_localized/HOWTO-en_us.md#property-overrides): hardness, light, harvest tool and tier, stack
+- [Property overrides](https://github.com/tgstyle/MCT-Resource-Data-Pack-Loader/blob/26.x-Release/howto_localized/en_us/03-blocks-and-items-2.md#property-overrides): hardness, light, harvest tool and tier, stack
   size, durability, food values and more on any existing block, item or potion,
   live with `/rdpl reload` (**RDPL client**)
-- [Block drops](https://github.com/tgstyle/MCT-Resource-Data-Pack-Loader/blob/26.x-Release/howto_localized/HOWTO-en_us.md#block-drops): add drops and experience to any block without replacing
+- [Block drops](https://github.com/tgstyle/MCT-Resource-Data-Pack-Loader/blob/26.x-Release/howto_localized/en_us/04-crafting-loot-and-trade.md#block-drops): add drops and experience to any block without replacing
   its loot table
-- [Loot removals](https://github.com/tgstyle/MCT-Resource-Data-Pack-Loader/blob/26.x-Release/howto_localized/HOWTO-en_us.md#loot-removals): take single entries out of any loot table, or empty
+- [Loot removals](https://github.com/tgstyle/MCT-Resource-Data-Pack-Loader/blob/26.x-Release/howto_localized/en_us/04-crafting-loot-and-trade.md#loot-removals): take single entries out of any loot table, or empty
   it, without replacing the table
-- [Disabled blocks and items](https://github.com/tgstyle/MCT-Resource-Data-Pack-Loader/blob/26.x-Release/howto_localized/HOWTO-en_us.md#disabled-blocks-and-items): take any block or item out of the game,
+- [Disabled blocks and items](https://github.com/tgstyle/MCT-Resource-Data-Pack-Loader/blob/26.x-Release/howto_localized/en_us/04-crafting-loot-and-trade.md#disabled-blocks-and-items): take any block or item out of the game,
   gone from tabs, JEI, loot, trades and every inventory
-- [Entity variants](https://github.com/tgstyle/MCT-Resource-Data-Pack-Loader/blob/26.x-Release/howto_localized/HOWTO-en_us.md#entity-variants): new creatures built on any mod's mob, with its AI
+- [Entity variants](https://github.com/tgstyle/MCT-Resource-Data-Pack-Loader/blob/26.x-Release/howto_localized/en_us/05-creatures-and-hazards.md#entity-variants): new creatures built on any mod's mob, with its AI
   and your own skin, stats, drops and name (**RDPL client**)
-- [Mob ranks](https://github.com/tgstyle/MCT-Resource-Data-Pack-Loader/blob/26.x-Release/howto_localized/HOWTO-en_us.md#mob-ranks): a random rank for any mob when it spawns, with its own
+- [Mob ranks](https://github.com/tgstyle/MCT-Resource-Data-Pack-Loader/blob/26.x-Release/howto_localized/en_us/05-creatures-and-hazards.md#mob-ranks): a random rank for any mob when it spawns, with its own
   health, damage, effects and loot
-- [Language gates](https://github.com/tgstyle/MCT-Resource-Data-Pack-Loader/blob/26.x-Release/howto_localized/HOWTO-en_us.md#language-gates): alternative names players can choose between
+- [Language gates](https://github.com/tgstyle/MCT-Resource-Data-Pack-Loader/blob/26.x-Release/howto_localized/en_us/04-crafting-loot-and-trade.md#language-gates): alternative names players can choose between
   (**RDPL client**)
-- [Registry renames](https://github.com/tgstyle/MCT-Resource-Data-Pack-Loader/blob/26.x-Release/howto_localized/HOWTO-en_us.md#registry-renames): old worlds keep loading when a mod renames its
+- [Registry renames](https://github.com/tgstyle/MCT-Resource-Data-Pack-Loader/blob/26.x-Release/howto_localized/en_us/02-how-packs-work.md#registry-renames): old worlds keep loading when a mod renames its
   blocks
 - Choose which ores, biomes, structures, spawns and recipes other mods add, and
   reshape the rest
@@ -96,108 +120,108 @@ ever touched.
 ## Remake existing dimensions
 
 The overworld, the Nether, the End and any dimension another mod adds are yours
-to rework, not just the ones you create. See [Existing dimensions](https://github.com/tgstyle/MCT-Resource-Data-Pack-Loader/blob/26.x-Release/howto_localized/HOWTO-en_us.md#existing-dimensions).
+to rework, not just the ones you create. See [Existing dimensions](https://github.com/tgstyle/MCT-Resource-Data-Pack-Loader/blob/26.x-Release/howto_localized/en_us/06-the-world.md#existing-dimensions).
 
 - A new sky with your own sun, moon, planets and stars, or endless rain
   (**RDPL client**)
-- [Seasons](https://github.com/tgstyle/MCT-Resource-Data-Pack-Loader/blob/26.x-Release/howto_localized/HOWTO-en_us.md#seasons) that cycle a dimension's weather, tint and crops through the
-  year, and [true darkness](https://github.com/tgstyle/MCT-Resource-Data-Pack-Loader/blob/26.x-Release/howto_localized/HOWTO-en_us.md#true-darkness) for nights and caves that are really dark
+- [Seasons](https://github.com/tgstyle/MCT-Resource-Data-Pack-Loader/blob/26.x-Release/howto_localized/en_us/06-the-world.md#seasons) that cycle a dimension's weather, tint and crops through the
+  year, and [true darkness](https://github.com/tgstyle/MCT-Resource-Data-Pack-Loader/blob/26.x-Release/howto_localized/en_us/06-the-world.md#true-darkness) for nights and caves that are really dark
   (**RDPL client**)
 - New terrain and structures in every chunk not yet explored
-- [Gates](https://github.com/tgstyle/MCT-Resource-Data-Pack-Loader/blob/26.x-Release/howto_localized/HOWTO-en_us.md#gates): lock any dimension, the Nether and the End included, until a
+- [Gates](https://github.com/tgstyle/MCT-Resource-Data-Pack-Loader/blob/26.x-Release/howto_localized/en_us/06-the-world.md#gates): lock any dimension, the Nether and the End included, until a
   player earns an advancement, crafts or holds the right item, pays an item
   price, slays a boss or reaches a team score, per player, per team or for the
   whole server
-- [Game rules](https://github.com/tgstyle/MCT-Resource-Data-Pack-Loader/blob/26.x-Release/howto_localized/HOWTO-en_us.md#game-rules) per dimension, vanilla or modded
-- Structures pinned to exact coordinates, and [retrogen](https://github.com/tgstyle/MCT-Resource-Data-Pack-Loader/blob/26.x-Release/howto_localized/HOWTO-en_us.md#retrogen): new worldgen
+- [Game rules](https://github.com/tgstyle/MCT-Resource-Data-Pack-Loader/blob/26.x-Release/howto_localized/en_us/06-the-world.md#game-rules) per dimension, vanilla or modded
+- Structures pinned to exact coordinates, and [retrogen](https://github.com/tgstyle/MCT-Resource-Data-Pack-Loader/blob/26.x-Release/howto_localized/en_us/07-generating-the-world.md#retrogen): new worldgen
   added to chunks already explored
-- [Blast Plaster integration](https://github.com/tgstyle/MCT-Resource-Data-Pack-Loader/blob/26.x-Release/howto_localized/HOWTO-en_us.md#blast-plaster-integration): explosions that heal themselves, drop
+- [Blast Plaster integration](https://github.com/tgstyle/MCT-Resource-Data-Pack-Loader/blob/26.x-Release/howto_localized/en_us/10-other-mods.md#blast-plaster-integration): explosions that heal themselves, drop
   their blocks or leave a clean crater, in any dimension and from any mod
 
 ## Add content
 
-- [Blocks](https://github.com/tgstyle/MCT-Resource-Data-Pack-Loader/blob/26.x-Release/howto_localized/HOWTO-en_us.md#blocks) in every common shape, ores, crates and [containers](https://github.com/tgstyle/MCT-Resource-Data-Pack-Loader/blob/26.x-Release/howto_localized/HOWTO-en_us.md#containers)
-  up to nine rows by twelve, [bells](https://github.com/tgstyle/MCT-Resource-Data-Pack-Loader/blob/26.x-Release/howto_localized/HOWTO-en_us.md#bells), and portal blocks (**RDPL client**)
-- [Items](https://github.com/tgstyle/MCT-Resource-Data-Pack-Loader/blob/26.x-Release/howto_localized/HOWTO-en_us.md#items), tools, armor, food, [fluids](https://github.com/tgstyle/MCT-Resource-Data-Pack-Loader/blob/26.x-Release/howto_localized/HOWTO-en_us.md#fluids), creative tabs and
+- [Blocks](https://github.com/tgstyle/MCT-Resource-Data-Pack-Loader/blob/26.x-Release/howto_localized/en_us/03-blocks-and-items-1.md#blocks) in every common shape, ores, crates and [containers](https://github.com/tgstyle/MCT-Resource-Data-Pack-Loader/blob/26.x-Release/howto_localized/en_us/03-blocks-and-items-1.md#containers)
+  up to nine rows by twelve, [bells](https://github.com/tgstyle/MCT-Resource-Data-Pack-Loader/blob/26.x-Release/howto_localized/en_us/03-blocks-and-items-1.md#bells), and portal blocks (**RDPL client**)
+- [Items](https://github.com/tgstyle/MCT-Resource-Data-Pack-Loader/blob/26.x-Release/howto_localized/en_us/03-blocks-and-items-1.md#items), tools, armor, food, [fluids](https://github.com/tgstyle/MCT-Resource-Data-Pack-Loader/blob/26.x-Release/howto_localized/en_us/03-blocks-and-items-2.md#fluids), creative tabs and
   wearable items (Baubles or Curios) (**RDPL client**)
-- [Potions](https://github.com/tgstyle/MCT-Resource-Data-Pack-Loader/blob/26.x-Release/howto_localized/HOWTO-en_us.md#potions-potion-types-and-brewing) and [villager professions](https://github.com/tgstyle/MCT-Resource-Data-Pack-Loader/blob/26.x-Release/howto_localized/HOWTO-en_us.md#villagers-and-trades) (**RDPL client**)
-- [Enchantments](https://github.com/tgstyle/MCT-Resource-Data-Pack-Loader/blob/26.x-Release/howto_localized/HOWTO-en_us.md#enchantments) (**RDPL client** on 1.12.2 and 1.20.1)
-- [Derived items](https://github.com/tgstyle/MCT-Resource-Data-Pack-Loader/blob/26.x-Release/howto_localized/HOWTO-en_us.md#derived-items): new items that run on any existing item's
+- [Potions](https://github.com/tgstyle/MCT-Resource-Data-Pack-Loader/blob/26.x-Release/howto_localized/en_us/04-crafting-loot-and-trade.md#potions-potion-types-and-brewing) and [villager professions](https://github.com/tgstyle/MCT-Resource-Data-Pack-Loader/blob/26.x-Release/howto_localized/en_us/04-crafting-loot-and-trade.md#villagers-and-trades) (**RDPL client**)
+- [Enchantments](https://github.com/tgstyle/MCT-Resource-Data-Pack-Loader/blob/26.x-Release/howto_localized/en_us/04-crafting-loot-and-trade.md#enchantments) (**RDPL client** on 1.12.2 and 1.20.1)
+- [Derived items](https://github.com/tgstyle/MCT-Resource-Data-Pack-Loader/blob/26.x-Release/howto_localized/en_us/03-blocks-and-items-1.md#derived-items): new items that run on any existing item's
   behavior, a mod's included, under their own name (**RDPL client**)
 - Brewing recipes and villager trades
-- [Biomes](https://github.com/tgstyle/MCT-Resource-Data-Pack-Loader/blob/26.x-Release/howto_localized/HOWTO-en_us.md#biomes), [cave regions](https://github.com/tgstyle/MCT-Resource-Data-Pack-Loader/blob/26.x-Release/howto_localized/HOWTO-en_us.md#cave-regions) and whole [dimensions](https://github.com/tgstyle/MCT-Resource-Data-Pack-Loader/blob/26.x-Release/howto_localized/HOWTO-en_us.md#dimensions)
+- [Biomes](https://github.com/tgstyle/MCT-Resource-Data-Pack-Loader/blob/26.x-Release/howto_localized/en_us/06-the-world.md#biomes), [cave regions](https://github.com/tgstyle/MCT-Resource-Data-Pack-Loader/blob/26.x-Release/howto_localized/en_us/06-the-world.md#cave-regions) and whole [dimensions](https://github.com/tgstyle/MCT-Resource-Data-Pack-Loader/blob/26.x-Release/howto_localized/en_us/06-the-world.md#dimensions)
   (**RDPL client** on 1.12.2)
 
 ## Generate the world
 
-- [Ores, veins, geodes, trees and your own structure templates](https://github.com/tgstyle/MCT-Resource-Data-Pack-Loader/blob/26.x-Release/howto_localized/HOWTO-en_us.md#worldgen-entries),
+- [Ores, veins, geodes, trees and your own structure templates](https://github.com/tgstyle/MCT-Resource-Data-Pack-Loader/blob/26.x-Release/howto_localized/en_us/07-generating-the-world.md#worldgen-entries),
   filtered by height, biome, dimension and distance from spawn
-- [Deep worlds](https://github.com/tgstyle/MCT-Resource-Data-Pack-Loader/blob/26.x-Release/howto_localized/HOWTO-en_us.md#the-deep-world) that reach hundreds of blocks below the vanilla floor,
+- [Deep worlds](https://github.com/tgstyle/MCT-Resource-Data-Pack-Loader/blob/26.x-Release/howto_localized/en_us/06-the-world.md#the-deep-world) that reach hundreds of blocks below the vanilla floor,
   raised ceilings and floating sky islands
 - Void worlds, your own sea level and terrain shape, gravity, and stacked
   dimensions
-- [Structure maps](https://github.com/tgstyle/MCT-Resource-Data-Pack-Loader/blob/26.x-Release/howto_localized/HOWTO-en_us.md#structure-maps) that build far past vanilla's 48 block
+- [Structure maps](https://github.com/tgstyle/MCT-Resource-Data-Pack-Loader/blob/26.x-Release/howto_localized/en_us/07-generating-the-world.md#structure-maps) that build far past vanilla's 48 block
   template limit
 - Villages and cities: streets, plazas, bridges, railways, subways, sewers and
-  lamp posts, rolled at random, drawn by hand from a [city map](https://github.com/tgstyle/MCT-Resource-Data-Pack-Loader/blob/26.x-Release/howto_localized/HOWTO-en_us.md#city-layout-maps), or
-  [one endless city](https://github.com/tgstyle/MCT-Resource-Data-Pack-Loader/blob/26.x-Release/howto_localized/HOWTO-en_us.md#continuous-city) that never stops
-- [Procedural dungeons](https://github.com/tgstyle/MCT-Resource-Data-Pack-Loader/blob/26.x-Release/howto_localized/HOWTO-en_us.md#procedural-dungeons): buried buildings of rooms, corridors and
+  lamp posts, rolled at random, drawn by hand from a [city map](https://github.com/tgstyle/MCT-Resource-Data-Pack-Loader/blob/26.x-Release/howto_localized/en_us/07-generating-the-world.md#city-layout-maps), or
+  [one endless city](https://github.com/tgstyle/MCT-Resource-Data-Pack-Loader/blob/26.x-Release/howto_localized/en_us/07-generating-the-world.md#continuous-city) that never stops
+- [Procedural dungeons](https://github.com/tgstyle/MCT-Resource-Data-Pack-Loader/blob/26.x-Release/howto_localized/en_us/07-generating-the-world.md#procedural-dungeons): buried buildings of rooms, corridors and
   shafts over many levels, planned from the seed
-- [Respawning structures](https://github.com/tgstyle/MCT-Resource-Data-Pack-Loader/blob/26.x-Release/howto_localized/HOWTO-en_us.md#respawning-structures): cleared structures and dungeons that
+- [Respawning structures](https://github.com/tgstyle/MCT-Resource-Data-Pack-Loader/blob/26.x-Release/howto_localized/en_us/07-generating-the-world.md#respawning-structures): cleared structures and dungeons that
   refill their chests, reset their spawners and rebuild their walls
-- [Pregeneration](https://github.com/tgstyle/MCT-Resource-Data-Pack-Loader/blob/26.x-Release/howto_localized/HOWTO-en_us.md#pregeneration) as a world is created, so nobody waits on chunks while
+- [Pregeneration](https://github.com/tgstyle/MCT-Resource-Data-Pack-Loader/blob/26.x-Release/howto_localized/en_us/07-generating-the-world.md#pregeneration) as a world is created, so nobody waits on chunks while
   playing
 - **1.12.2:** rubic worlds that reach far above and below the 256 block limit
   (**RDPL client**)
 
 ## Control the sandbox
 
-- One [control layer](https://github.com/tgstyle/MCT-Resource-Data-Pack-Loader/blob/26.x-Release/howto_localized/HOWTO-en_us.md#the-control-layer) over ores, biomes, structures, spawning, recipes,
+- One [control layer](https://github.com/tgstyle/MCT-Resource-Data-Pack-Loader/blob/26.x-Release/howto_localized/en_us/09-control-1.md#the-control-layer) over ores, biomes, structures, spawning, recipes,
   terrain, villages, entities, commands and server settings: for each group, let
   the pack decide, let the config decide, or switch it off
 - Game rules, server properties, game mode and difficulty shipped with the pack
-- A [world template](https://github.com/tgstyle/MCT-Resource-Data-Pack-Loader/blob/26.x-Release/howto_localized/HOWTO-en_us.md#world-templates) that carries an entire world design as one file
+- A [world template](https://github.com/tgstyle/MCT-Resource-Data-Pack-Loader/blob/26.x-Release/howto_localized/en_us/06-the-world.md#world-templates) that carries an entire world design as one file
 
 ## Shape how it plays
 
-- [Recipe locks](https://github.com/tgstyle/MCT-Resource-Data-Pack-Loader/blob/26.x-Release/howto_localized/HOWTO-en_us.md#recipe-locks) that open crafting as players earn advancements
-- [Anvil recipes](https://github.com/tgstyle/MCT-Resource-Data-Pack-Loader/blob/26.x-Release/howto_localized/HOWTO-en_us.md#anvil-work), [affixes and socketed gems](https://github.com/tgstyle/MCT-Resource-Data-Pack-Loader/blob/26.x-Release/howto_localized/HOWTO-en_us.md#affixes-and-sockets), and a reshaped
-  [enchanting table](https://github.com/tgstyle/MCT-Resource-Data-Pack-Loader/blob/26.x-Release/howto_localized/HOWTO-en_us.md#enchanting-table)
-- [Vein mining](https://github.com/tgstyle/MCT-Resource-Data-Pack-Loader/blob/26.x-Release/howto_localized/HOWTO-en_us.md#vein-mining), [right-click harvest](https://github.com/tgstyle/MCT-Resource-Data-Pack-Loader/blob/26.x-Release/howto_localized/HOWTO-en_us.md#right-click-harvest),
-  [picking up and carrying blocks and mobs](https://github.com/tgstyle/MCT-Resource-Data-Pack-Loader/blob/26.x-Release/howto_localized/HOWTO-en_us.md#carrying-1), and
-  [loot dropped by players on death](https://github.com/tgstyle/MCT-Resource-Data-Pack-Loader/blob/26.x-Release/howto_localized/HOWTO-en_us.md#player-loot)
-- Rewards for a [varied diet](https://github.com/tgstyle/MCT-Resource-Data-Pack-Loader/blob/26.x-Release/howto_localized/HOWTO-en_us.md#food-variety), [extra hearts](https://github.com/tgstyle/MCT-Resource-Data-Pack-Loader/blob/26.x-Release/howto_localized/HOWTO-en_us.md#max-health-rewards) earned through play,
-  and [work orders](https://github.com/tgstyle/MCT-Resource-Data-Pack-Loader/blob/26.x-Release/howto_localized/HOWTO-en_us.md#work-orders)
-- [Item weights](https://github.com/tgstyle/MCT-Resource-Data-Pack-Loader/blob/26.x-Release/howto_localized/HOWTO-en_us.md#item-weights): a carrying limit that slows players as their load grows,
-  [soulbound items](https://github.com/tgstyle/MCT-Resource-Data-Pack-Loader/blob/26.x-Release/howto_localized/HOWTO-en_us.md#soulbound-items) kept through death, and [falling columns](https://github.com/tgstyle/MCT-Resource-Data-Pack-Loader/blob/26.x-Release/howto_localized/HOWTO-en_us.md#falling-columns) of
+- [Recipe locks](https://github.com/tgstyle/MCT-Resource-Data-Pack-Loader/blob/26.x-Release/howto_localized/en_us/04-crafting-loot-and-trade.md#recipe-locks) that open crafting as players earn advancements
+- [Anvil recipes](https://github.com/tgstyle/MCT-Resource-Data-Pack-Loader/blob/26.x-Release/howto_localized/en_us/04-crafting-loot-and-trade.md#anvil-work), [affixes and socketed gems](https://github.com/tgstyle/MCT-Resource-Data-Pack-Loader/blob/26.x-Release/howto_localized/en_us/04-crafting-loot-and-trade.md#affixes-and-sockets), and a reshaped
+  [enchanting table](https://github.com/tgstyle/MCT-Resource-Data-Pack-Loader/blob/26.x-Release/howto_localized/en_us/04-crafting-loot-and-trade.md#enchanting-table)
+- [Vein mining](https://github.com/tgstyle/MCT-Resource-Data-Pack-Loader/blob/26.x-Release/howto_localized/en_us/04-crafting-loot-and-trade.md#vein-mining), [right-click harvest](https://github.com/tgstyle/MCT-Resource-Data-Pack-Loader/blob/26.x-Release/howto_localized/en_us/04-crafting-loot-and-trade.md#right-click-harvest),
+  [picking up and carrying blocks and mobs](https://github.com/tgstyle/MCT-Resource-Data-Pack-Loader/blob/26.x-Release/howto_localized/en_us/04-crafting-loot-and-trade.md#carrying), and
+  [loot dropped by players on death](https://github.com/tgstyle/MCT-Resource-Data-Pack-Loader/blob/26.x-Release/howto_localized/en_us/04-crafting-loot-and-trade.md#player-loot)
+- Rewards for a [varied diet](https://github.com/tgstyle/MCT-Resource-Data-Pack-Loader/blob/26.x-Release/howto_localized/en_us/04-crafting-loot-and-trade.md#food-variety), [extra hearts](https://github.com/tgstyle/MCT-Resource-Data-Pack-Loader/blob/26.x-Release/howto_localized/en_us/05-creatures-and-hazards.md#max-health-rewards) earned through play,
+  and [work orders](https://github.com/tgstyle/MCT-Resource-Data-Pack-Loader/blob/26.x-Release/howto_localized/en_us/05-creatures-and-hazards.md#work-orders)
+- [Item weights](https://github.com/tgstyle/MCT-Resource-Data-Pack-Loader/blob/26.x-Release/howto_localized/en_us/04-crafting-loot-and-trade.md#item-weights): a carrying limit that slows players as their load grows,
+  [soulbound items](https://github.com/tgstyle/MCT-Resource-Data-Pack-Loader/blob/26.x-Release/howto_localized/en_us/04-crafting-loot-and-trade.md#soulbound-items) kept through death, and [falling columns](https://github.com/tgstyle/MCT-Resource-Data-Pack-Loader/blob/26.x-Release/howto_localized/en_us/04-crafting-loot-and-trade.md#falling-columns) of
   gravel and sand that come down in one break
-- [Item locks](https://github.com/tgstyle/MCT-Resource-Data-Pack-Loader/blob/26.x-Release/howto_localized/HOWTO-en_us.md#item-locks): items hidden from creative tabs and JEI until a player
+- [Item locks](https://github.com/tgstyle/MCT-Resource-Data-Pack-Loader/blob/26.x-Release/howto_localized/en_us/04-crafting-loot-and-trade.md#item-locks): items hidden from creative tabs and JEI until a player
   earns an advancement (**RDPL client**)
-- [Exposures](https://github.com/tgstyle/MCT-Resource-Data-Pack-Loader/blob/26.x-Release/howto_localized/HOWTO-en_us.md#exposures): environmental hazards with their own death messages
+- [Exposures](https://github.com/tgstyle/MCT-Resource-Data-Pack-Loader/blob/26.x-Release/howto_localized/en_us/05-creatures-and-hazards.md#exposures): environmental hazards with their own death messages
   (**RDPL client** on 1.20.1, 1.21.1 and 26.x)
-- [Portways](https://github.com/tgstyle/MCT-Resource-Data-Pack-Loader/blob/26.x-Release/howto_localized/HOWTO-en_us.md#portways): a whole teleport system of named waypoints on their own
+- [Portways](https://github.com/tgstyle/MCT-Resource-Data-Pack-Loader/blob/26.x-Release/howto_localized/en_us/03-blocks-and-items-1.md#portways): a whole teleport system of named waypoints on their own
   networks, across dimensions if you allow it, with a price per trip in
   experience, items, health or hunger, and locked behind the same gates as a
   dimension (**RDPL client**)
-- [Tooltips](https://github.com/tgstyle/MCT-Resource-Data-Pack-Loader/blob/26.x-Release/howto_localized/HOWTO-en_us.md#tooltips) on any item or enchantment (**RDPL client**)
+- [Tooltips](https://github.com/tgstyle/MCT-Resource-Data-Pack-Loader/blob/26.x-Release/howto_localized/en_us/04-crafting-loot-and-trade.md#tooltips) on any item or enchantment (**RDPL client**)
 
 ## Build game modes
 
-- A [world intro](https://github.com/tgstyle/MCT-Resource-Data-Pack-Loader/blob/26.x-Release/howto_localized/HOWTO-en_us.md#world-intro) and story pages shown on entry (**RDPL client**)
-- [Teams](https://github.com/tgstyle/MCT-Resource-Data-Pack-Loader/blob/26.x-Release/howto_localized/HOWTO-en_us.md#teams), [scoring rounds](https://github.com/tgstyle/MCT-Resource-Data-Pack-Loader/blob/26.x-Release/howto_localized/HOWTO-en_us.md#scoring) and standings
-- [Raids](https://github.com/tgstyle/MCT-Resource-Data-Pack-Loader/blob/26.x-Release/howto_localized/HOWTO-en_us.md#raids) of your own design, with your own waves, omens and rewards, that
-  can [go for a player's base or the player](https://github.com/tgstyle/MCT-Resource-Data-Pack-Loader/blob/26.x-Release/howto_localized/HOWTO-en_us.md#raids-on-bases-and-players) instead of a village
-- [Claimed chunks](https://github.com/tgstyle/MCT-Resource-Data-Pack-Loader/blob/26.x-Release/howto_localized/HOWTO-en_us.md#claimed-chunks) and owned blocks, per team or per player, with
+- A [world intro](https://github.com/tgstyle/MCT-Resource-Data-Pack-Loader/blob/26.x-Release/howto_localized/en_us/08-game-modes.md#world-intro) and story pages shown on entry (**RDPL client**)
+- [Teams](https://github.com/tgstyle/MCT-Resource-Data-Pack-Loader/blob/26.x-Release/howto_localized/en_us/08-game-modes.md#teams), [scoring rounds](https://github.com/tgstyle/MCT-Resource-Data-Pack-Loader/blob/26.x-Release/howto_localized/en_us/08-game-modes.md#scoring) and standings
+- [Raids](https://github.com/tgstyle/MCT-Resource-Data-Pack-Loader/blob/26.x-Release/howto_localized/en_us/08-game-modes.md#raids) of your own design, with your own waves, omens and rewards, that
+  can [go for a player's base or the player](https://github.com/tgstyle/MCT-Resource-Data-Pack-Loader/blob/26.x-Release/howto_localized/en_us/08-game-modes.md#raids-on-bases-and-players) instead of a village
+- [Claimed chunks](https://github.com/tgstyle/MCT-Resource-Data-Pack-Loader/blob/26.x-Release/howto_localized/en_us/08-game-modes.md#claimed-chunks) and owned blocks, per team or per player, with
   the protections you choose
-- [Event cards](https://github.com/tgstyle/MCT-Resource-Data-Pack-Loader/blob/26.x-Release/howto_localized/HOWTO-en_us.md#cards) triggered by commands, joins, dimensions, biomes,
+- [Event cards](https://github.com/tgstyle/MCT-Resource-Data-Pack-Loader/blob/26.x-Release/howto_localized/en_us/08-game-modes.md#cards) triggered by commands, joins, dimensions, biomes,
   structures, advancements, kills, crafts, time and score
-- Branching [dialogs](https://github.com/tgstyle/MCT-Resource-Data-Pack-Loader/blob/26.x-Release/howto_localized/HOWTO-en_us.md#dialogs) for your creatures, driven by choices and
+- Branching [dialogs](https://github.com/tgstyle/MCT-Resource-Data-Pack-Loader/blob/26.x-Release/howto_localized/en_us/08-game-modes.md#dialogs) for your creatures, driven by choices and
   conditions
-- [Dice and card decks](https://github.com/tgstyle/MCT-Resource-Data-Pack-Loader/blob/26.x-Release/howto_localized/HOWTO-en_us.md#dice-and-decks) and [board games](https://github.com/tgstyle/MCT-Resource-Data-Pack-Loader/blob/26.x-Release/howto_localized/HOWTO-en_us.md#board-games) played in the world
+- [Dice and card decks](https://github.com/tgstyle/MCT-Resource-Data-Pack-Loader/blob/26.x-Release/howto_localized/en_us/08-game-modes.md#dice-and-decks) and [board games](https://github.com/tgstyle/MCT-Resource-Data-Pack-Loader/blob/26.x-Release/howto_localized/en_us/08-game-modes.md#board-games) played in the world
 
 ## Script it
 
-When JSON is not enough, a pack can carry [scripts](https://github.com/tgstyle/MCT-Resource-Data-Pack-Loader/blob/26.x-Release/howto_localized/HOWTO-en_us.md#scripting): ES6
+When JSON is not enough, a pack can carry [scripts](https://github.com/tgstyle/MCT-Resource-Data-Pack-Loader/blob/26.x-Release/howto_localized/en_us/09-control-1.md#scripting): ES6
 JavaScript run by an engine built into the mod, with nothing else to install.
 A script runs only when a pack file names it, and reacts to events such as
 blocks placed and broken, entities hurt and players joining.
@@ -214,7 +238,7 @@ fluid, a crate, a raid or a whole game mode is not.
 
 Much of this runs on the server alone. Install the mod on a dedicated server,
 switch on `vanillaClients`, and players join with an untouched vanilla client:
-no modpack, nothing to download. [Server-side packs](https://github.com/tgstyle/MCT-Resource-Data-Pack-Loader/blob/26.x-Release/howto_localized/HOWTO-en_us.md#server-side-packs) has the
+no modpack, nothing to download. [Server-side packs](https://github.com/tgstyle/MCT-Resource-Data-Pack-Loader/blob/26.x-Release/howto_localized/en_us/02-how-packs-work.md#server-side-packs) has the
 details.
 
 What that looks like:
@@ -274,7 +298,7 @@ worldgen shape, pack priority, resource pack precedence and the commands.
 
 A mod can ship RDPL content inside its own jar: a `rdploader` folder at the jar's
 root is read like any pack, so the mod needs no separate download. See the
-[Mod API](https://github.com/tgstyle/MCT-Resource-Data-Pack-Loader/blob/26.x-Release/howto_localized/HOWTO-en_us.md#mod-api).
+[Mod API](https://github.com/tgstyle/MCT-Resource-Data-Pack-Loader/blob/26.x-Release/howto_localized/en_us/02-how-packs-work.md#mod-api).
 
 **1.12.2:** mods that require CoFH World load without it.
 
