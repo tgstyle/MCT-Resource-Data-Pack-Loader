@@ -21,6 +21,7 @@ import net.minecraft.util.FastColor;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraftforge.client.event.RenderGuiEvent;
 import net.minecraftforge.client.event.ViewportEvent;
+import net.minecraftforge.client.gui.overlay.ForgeGui;
 
 public final class HoldView {
     private static final float FOG_REACH = 2.0F;
@@ -111,7 +112,6 @@ public final class HoldView {
     public static void onHud(RenderGuiEvent.Post event) {
         Minecraft mc = Minecraft.getInstance();
         GuiGraphics graphics = event.getGuiGraphics();
-        if (!mc.options.hideGui) { drawBar(graphics, event.getPartialTick()); }
         if (mc.screen != null) { return; }
         Crisp.raise(graphics);
         if (held) { warn(graphics); }
@@ -119,8 +119,8 @@ public final class HoldView {
         Crisp.lower(graphics);
     }
 
-    private static void drawBar(GuiGraphics graphics, float partialTicks) {
-        if (barText.isEmpty() || barTime <= 0) { return; }
+    public static void drawBar(ForgeGui gui, GuiGraphics graphics, float partialTicks, int screenWidth, int screenHeight) {
+        if (barText.isEmpty() || barTime <= 0 || gui.getMinecraft().options.hideGui) { return; }
         int alpha = Math.min(255, (int) ((barTime - partialTicks) * 255.0F / BAR_FADE));
         if (alpha <= BAR_SKIP) { return; }
         Minecraft mc = Minecraft.getInstance();
@@ -129,7 +129,7 @@ public final class HoldView {
         int back = mc.options.getBackgroundColor(0.0F);
         int fade = alpha << 24 & 0xFF000000;
         graphics.pose().pushPose();
-        graphics.pose().translate(Math.floorDiv(graphics.guiWidth(), 2), graphics.guiHeight() - BAR_ABOVE_BOTTOM, 0.0F);
+        graphics.pose().translate(Math.floorDiv(screenWidth, 2), screenHeight - BAR_ABOVE_BOTTOM, 0.0F);
         if (back != 0) { graphics.fill(-width / 2 - 2, -4 - 2, -width / 2 + width + 2, -4 + 9 + 2, FastColor.ARGB32.multiply(back, 0xFFFFFF | fade)); }
         graphics.drawString(mc.font, text, -width / 2, -4, 0xFFFFFF | fade);
         graphics.pose().popPose();

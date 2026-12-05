@@ -48,6 +48,8 @@ import java.util.Map;
 import net.minecraft.client.Minecraft;
 import net.minecraftforge.client.event.ClientPlayerNetworkEvent;
 import net.minecraftforge.client.event.RegisterClientReloadListenersEvent;
+import net.minecraftforge.client.event.RegisterGuiOverlaysEvent;
+import net.minecraftforge.client.gui.overlay.VanillaGuiOverlay;
 import net.minecraftforge.common.MinecraftForge;
 import net.minecraftforge.event.TagsUpdatedEvent;
 import net.minecraftforge.event.TickEvent;
@@ -63,6 +65,7 @@ public class ClientSetup {
     public static void clientHooks(IEventBus modBus) {
         modBus.addListener((RegisterClientReloadListenersEvent held) -> held.registerReloadListener(FaceCacheReset.INSTANCE));
         modBus.addListener(WornContainers::onLayers);
+        modBus.addListener((RegisterGuiOverlaysEvent event) -> event.registerBelow(VanillaGuiOverlay.CHAT_PANEL.id(), "pregen_bar", HoldView::drawBar));
         MinecraftForge.EVENT_BUS.addListener(ShadowHandOverlay::onClientTick);
         MinecraftForge.EVENT_BUS.addListener(ShadowHandOverlay::onHud);
         MinecraftForge.EVENT_BUS.addListener(ClientPotionSprint::onInput);
