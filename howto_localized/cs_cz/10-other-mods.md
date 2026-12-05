@@ -1,0 +1,157 @@
+[Obsah](../../HOWTO.md#čeština) · [← Předchozí](09-control-2.md) · [Další →](11-reference.md)
+
+# Další módy
+
+## Universal Tweaks
+
+*další módy*
+
+Universal Tweaks se překrývá s několika vanilkovými úpravami tohoto módu. Kde se překrývají, tento mód ustoupí (pokaždé se to zaloguje s uvedením toho, co bylo přeskočeno), aby dva módy neupravovaly stejnou metodu.
+
+| Co se překrývá              | Kdy tento mód ustoupí                         |
+| --------------------------- | --------------------------------------------- |
+| `promptLeafDecay`           | Universal Tweaks má zapnuté `Fast Leaf Decay` |
+| `lenientPaths`              | Universal Tweaks má zapnuté `Lenient Paths`   |
+| `cactusMaxHeight`           | Universal Tweaks je nainstalován              |
+| `caneMaxHeight`             | Universal Tweaks je nainstalován              |
+| Návrat z portálu do Netheru | Universal Tweaks je nainstalován              |
+
+První dva čtou vlastní přepínače Universal Tweaks ze souboru `config/Universal Tweaks - Tweaks.cfg`, takže když ho tam vypneš, předáš tuto práci zpět sem. Dvojice výšek žádný takový přepínač ke čtení nemá, jen `Cactus Size` a `Sugar Cane Size`, takže tento mód ustoupí vždy, když je Universal Tweaks vůbec přítomen, a výšku nastavíš tam.
+
+**Návrat z portálu do Netheru**: tento mód si zaznamená, kde jsi vstoupil do Netheru, a vrátí tě tam, místo vanilkového hledání nejbližšího portálu. Universal Tweaks má vlastní zpracování, takže se při jeho instalaci přeskočí úplně.
+
+**Nic z toho se balíčku nedotýká.** Vše výše se týká vlastního kaktusu, třtiny, listí, cest a portálů Minecraftu. Bloky, které definuje tvůj balíček, nesou své vlastní chování, a portály balíčku v `portals/*.json` jsou samostatný systém, který Universal Tweaks nikdy nevidí.
+
+## Mo' Villages
+
+*další módy*
+
+Mo' Villages přidává biomy vesnic a vyměňuje materiály vesnic, obojí lze nastavit i v balíčcích. Na rozdíl od překryvů s Universal Tweaks si zde poslední slovo ponechává balíček.
+
+| Co se překrývá                 | Co se stane                                                                                                                                                                       |
+| ------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `structureSpacing` pro vesnice | Mo' Villages nastaví vlastní rozestup z `villageDistance` poté, co o něj tento mód požádal. Pokud balíček uvedl rozestup, tento mód vrátí své číslo zpět a jednou to řekne v logu |
+| `villageBlocks`                | Mo' Villages vyměňuje materiály vesnic podle biomu a výměnu označí za konečnou. Mapa balíčku se použije až po ní, takže vyhraje balíček                                           |
+| `structureBiomes` pro vesnice  | Mo' Villages přidá své biomy do seznamu hry. Whitelist balíčku stále rozhoduje, co přežije                                                                                        |
+
+Nic z toho není třeba zapínat. Pokud balíček neuvádí rozestup ani mapu bloků, Mo' Villages se nechá dělat, co chce.
+
+Dvě věci, které je dobré znát, když jsou nainstalovány oba. Mo' Villages nastavuje i `minTownSeparation`, což v 1.12 nedělá vůbec nic: pole se jednou zapíše a nikdy nečte, ani hrou, ani tímto módem. A bloky vesnice se rozhodují podle biomu v Mo' Villages dřív, než se spustí `villageBlocks`, takže namapování původního bloku i bloku, na který ho Mo' Villages vyměnil, zachytí vesnici v obou případech, například `minecraft:cobblestone=...` a `minecraft:brick_block=...` společně.
+
+## CoFH World
+
+*další módy*
+
+Módy, které vyžadují CoFH World, se načtou i bez něj, požadavek se odstraní automaticky, kromě módů, které skutečně volají jeho API a spadly by.
+
+Jejich vlastní generování se pak neděje, protože právě CoFH World čte jejich `assets/<modid>/world/*.json`. Očekává se, že to pokryje balíček.
+
+Jinak `readCofhWorldFiles` čte tyto soubory přímo z jar souborů módů a generuje je prostřednictvím tohoto módu. Je ve výchozím stavu `false` a ustoupí, když je nainstalován skutečný CoFH World, který pak generuje jako obvykle. Převede se každý generátor a distribuce CoFH, který cokoli vytváří, a namapuje se na výše uvedené tvary a rozptyly. Tvary jsou vlastní geometrie tohoto módu, takže jezero nebo špice nebudou vypadat stejně. Seznamy vážených struktur, tabulky rotace a zrcadlení, seznamy ignorovaných bloků i zužování stalagmitů se přenesou. Zužování se shoduje tvarem, ne vzorcem, takže obrys špice je podobný, ale ne totožný.
+
+Převod souborů do balíčku je podporovaná cesta a jediný způsob, jak změnit, co generují.
+
+## Lost Cities
+
+*další módy*
+
+Lost Cities nahrazuje generátor Overworldu vlastním, takže cokoli napojené na běžný generátor by v jeho světech přestalo fungovat. Kompatibilita, která se načítá jen při instalaci Lost Cities, přenáší tři věci:
+
+- `generatorOptions` tvaruje zemi mezi městy a pod nimi. Lost Cities čte jen nastavení šumu, takže úroveň terénu, hladina vody, jeskyně, jezera a přepínače struktur vycházejí z jeho vlastních profilů a `seaLevel` v jeho světech nic nedělá; shrnutí v logu to říká. `terrainWorldTypes` ho řídí jako kterýkoli jiný typ, přiřazený jako `lostcities`.
+- Prázdný svět funguje, včetně toho, který způsobí zcela zablokovaný seznam biomů. Města i země zmizí a plošina i spawn se chovají stejně jako kdekoli jinde.
+- `stoneBlock` biomu balíčku nahradí kámen pod ním, na každém typu krajiny, který Lost Cities má: normální, plovoucí, vesmírné i jeskynní.
+
+Samotná města nejsou věcí tohoto módu. Jak jsou velká a jak častá, z čeho jsou budovy, úroveň terénu a vody, to vše žije ve vlastních souborech profilů Lost Cities v `config/lostcities` a jeho JSON budov prochází vlastním nastavením `assets` na stejném místě. Balíček, který dodává svět Lost Cities, dodává tyto soubory spolu s ním, stejně jako dodává konfiguraci kteréhokoli jiného módu.
+
+`worldType` nastavený na `lostcities` udělá z každého nového světa svět Lost Cities, stejně jako z něj udělá `biomesop` nebo `realistic`. Vynucení typu zahodí nastavení, která by svět nesl, takže svět skončí na výchozím profilu Lost Cities a `defaultProfile` v `config/lostcities/general.cfg` říká, který to je. Obráceně, balíček, který vynutí jiný typ, vezme Lost Cities hráči, který si ho vybral, takže balíček, který chce tuto volbu nechat otevřenou, přidá `lostcities` do `worldTypeExceptions`.
+
+Vše ostatní nikdy generátorem neprocházelo a funguje stejně jako kdekoli jinde: worldgen balíčku, blokování rud a biomů, rozestupy struktur a líhně, plochá podloží, retrogen, předgenerování a jeho dvě tabulky kořisti z truhel se přepisují a doplňují jako jakékoli jiné.
+
+## Integrace Blast Plaster
+
+*další módy*
+
+`<namespace>/blastplaster/*.json`
+
+Název souboru si zvolíš sám, čte se jen složka a více souborů se skládá na sebe.
+
+Blast Plaster (závislost tohoto módu) řeší chování po výbuchu: hojení kráterů blok po bloku, kácení stromů s ohledem na strom a řízení dropů. Sám o sobě čte jednu globální konfiguraci. Řízen z balíčku odpovídá **podle dimenze** a balíček dodává rozhodnutí, místo aby hráči museli upravovat konfiguraci. Kácení stromů ve vesnicích také znovu používá jeho geometrii stromů, a proto strom nad novou cestou padne celý. Bez souborů balíčku se Blast Plaster chová přesně tak, jako by byl nainstalován sám.
+
+Klíče zapsané na nejvyšší úrovni souboru platí všude; blok `dimensions` je pro jednu dimenzi podle id přepíše. Cokoli balíček nikdy neuvede, si ponechá, co říká konfigurace samotného Blast Plasteru, takže balíček nastaví hrstku toho, na čem mu záleží, a zbytek nechá být.
+
+Každý klíč najednou. Skutečný soubor obsahuje jen ty, které potřebuje.
+
+```json
+{
+  "explosionMode": "EJECT_DROPS",
+  "healCreepers": true,
+  "healNonPlayerTNT": true,
+  "healWither": true,
+  "healAll": false,
+  "processPlayerIgnitedTNT": false,
+  "customEntitiesToHeal": ["icbmclassic:missile"],
+  "healFullTrees": true,
+  "maxTreeSize": 400,
+  "minimumTicksBeforeHeal": 200,
+  "randomTickVar": 20,
+  "overrideBlocks": false,
+  "enableFakeTossedBlocks": true,
+  "enableExplosionFlash": true,
+  "explosionFlashDuration": 10,
+  "explosionFlashLightLevel": 15,
+  "explosionFlashParticleCount": 40,
+  "explosionFlashPulses": 2,
+  "enableExplosionSmoke": true,
+  "explosionSmokeDuration": 100,
+  "explosionSmokeParticleCount": 30,
+  "playerTNTAlwaysDrops": false,
+  "playerTNTDropFullBlocks": false,
+  "enableDropSuppression": true,
+  "dtSpecialDrops": true,
+  "preventMobDrops": false,
+  "blockConversions": ["minecraft:stone=minecraft:cobblestone@0.75", "#logWood=minecraft:log:0@0.5"],
+  "dimensions": {
+    "-1": { "explosionMode": "HEAL", "minimumTicksBeforeHeal": 200 },
+    "1": { "enableExplosionSmoke": false }
+  }
+}
+```
+
+`explosionMode` je hlavní přepínač: `HEAL` obnoví kráter v čase, `EJECT_DROPS` nechá díru a vyhodí zhruba třetinu bloků (vanilkové chování), `VISUAL_TOSS` nechá díru a nevyhodí nic. Při řízení z balíčku je výchozí `EJECT_DROPS` (ne `HEAL` z Blast Plasteru), takže nenastavená instalace se chová jako vanilla.
+
+| Klíč                                                                                                        | Hodnota                              | Co dělá                                                                                                                                                                                                                                                                      |
+| ----------------------------------------------------------------------------------------------------------- | ------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `explosionMode`                                                                                             | `HEAL`, `EJECT_DROPS`, `VISUAL_TOSS` | Co se stane po výbuchu                                                                                                                                                                                                                                                       |
+| `healCreepers`, `healNonPlayerTNT`, `healWither`, `healAll`                                                 | true nebo false                      | `true`: ty výbuchy se řeší. `false`: nechají se být                                                                                                                                                                                                                          |
+| `processPlayerIgnitedTNT`                                                                                   | true nebo false                      | `true`: TNT zapálené hráčem se řeší spolu s ostatními. `false`: nechá se být                                                                                                                                                                                                 |
+| `customEntitiesToHeal`                                                                                      | seznam názvů entit                   | Výbuchy z jiných módů, zapsané jako `modid:entity`                                                                                                                                                                                                                           |
+| `healFullTrees`                                                                                             | true nebo false                      | `true`: strom zasažený výbuchem se odebere nebo obnoví celý. `false`: prostřihne se                                                                                                                                                                                          |
+| `maxTreeSize`                                                                                               | číslo                                | Nejvíc bloků, které si jeden strom smí nárokovat, než se nechá na pokoji                                                                                                                                                                                                     |
+| `minimumTicksBeforeHeal`, `randomTickVar`                                                                   | čísla                                | Jak dlouho před začátkem hojení a jak nerovnoměrné je jeho tempo                                                                                                                                                                                                             |
+| `overrideBlocks`                                                                                            | true nebo false                      | `true`: hojení přepíše to, co bylo mezitím v díře postaveno. `false`: hojení ponechá na místě to, co tam bylo postaveno                                                                                                                                                      |
+| `enableFakeTossedBlocks`                                                                                    | true nebo false                      | `true`: trosky, které z výbuchu létají. `false`: z výbuchu neletí žádné trosky                                                                                                                                                                                               |
+| `enableExplosionFlash`                                                                                      | true nebo false                      | `true`: jasný záblesk v okamžiku výbuchu. `false`: žádný záblesk                                                                                                                                                                                                             |
+| `explosionFlashDuration`, `explosionFlashLightLevel`, `explosionFlashParticleCount`, `explosionFlashPulses` | čísla                                | Jak dlouho záblesk trvá, jak jasně hoří, kolik částic vyšle a kolikrát pulzuje                                                                                                                                                                                               |
+| `enableExplosionSmoke`                                                                                      | true nebo false                      | `true`: sloup kouře potom. `false`: žádný kouř                                                                                                                                                                                                                               |
+| `explosionSmokeDuration`, `explosionSmokeParticleCount`                                                     | čísla                                | Jak dlouho kouř setrvává a jak hustý je                                                                                                                                                                                                                                      |
+| `playerTNTAlwaysDrops`, `playerTNTDropFullBlocks`                                                           | true nebo false                      | `playerTNTAlwaysDrops` `true`: hráčovo vlastní TNT vždy odhodí skutečné předměty a odstraní bloky, bez ohledu na režim výbuchu; `false`: řídí se režimem. `playerTNTDropFullBlocks` `true`: ty dropy jsou celé bloky, jako s hedvábným dotekem; `false`: obvyklé dropy bloků |
+| `enableDropSuppression`, `dtSpecialDrops`                                                                   | true nebo false                      | `enableDropSuppression` `true`: v režimech hojení a odhazování nevzniká z výbuchu žádný náhodný předmět (semínka, klacky, liány); `false`: mohou vznikat. `dtSpecialDrops` `true`: bloky Dynamic Trees odhodí prostý kmen a klacky; `false`: plné předměty Dynamic Trees     |
+| `preventMobDrops`                                                                                           | true nebo false                      | `true`: moby zabité výbuchem nedropují. `false`: stále dropují                                                                                                                                                                                                               |
+| `blockConversions`                                                                                          | seznam pravidel                      | Na co se vybuchlý blok změní, místo aby se vrátil, jaký byl, takže stavba se s každým výbuchem opotřebuje o jeden krok                                                                                                                                                       |
+
+`blockConversions` rozhoduje, na co se vybuchlý blok změní, místo aby se vrátil, jaký byl. Pravidlo se čte `<source>=<result>[@chance]`: zdrojem je id bloku, id bloku s meta (`minecraft:log:1`) nebo název ze slovníku rud s úvodním `#`; výsledkem je id bloku, id bloku s meta nebo `nothing`, aby místo zůstalo prázdné; šance se pohybuje od 0.0 do 1.0 a výchozí je 1.0. Vyhrává první odpovídající pravidlo, takže konkrétní pravidla patří nad obecná, a blok, který už je výsledkem některého pravidla, se znovu nepřevádí, takže zeď ztratí s každým výbuchem jeden krok a neopotřebuje se na nic.
+
+**Zcela vanilkový vzhled:** `EJECT_DROPS` plus `healFullTrees`, `enableFakeTossedBlocks`, `enableExplosionFlash`, `enableExplosionSmoke`, `preventMobDrops` a `playerTNTAlwaysDrops`, vše vypnuté. Každý klíč lze nastavit pro jednotlivou dimenzi.
+
+**Vanilkoví klienti** neuvidí nic neobvyklého. Záblesk je jediná funkce, která umisťuje blok, takže s `vanillaClients` nastaveným na `true` se vynutí na `false`; vše ostatní jsou částice a předměty, kterým obyčejný klient rozumí.
+
+Nejsou to klíče balíčku: ladicí logování Blast Plasteru a jeho párování kmenů s listím (určení stromu musí být jedna odpověď pro celou hru). Obojí zůstává ve vlastní konfiguraci Blast Plasteru.
+
+## Módy s hroby
+
+*další módy*
+
+Není třeba žádné nastavení. Předměty z `player_loot` se připojí k běžným dropům po smrti dřív, než je přečte jakýkoli mód s hroby, takže skončí v hrobě spolu s inventářem. Funguje s Gravestone, GraveStone Mod, Corail Tombstone a čímkoli jiným, co čte seznam dropů po smrti. U jednotlivé položky `dropLoose` obejde seznam dropů, takže předměty leží na zemi pro zabijáka, místo aby šly do hrobu. Klíče a upozornění k `dropLoose`: [Kořist hráčů](04-crafting-loot-and-trade.md#kořist-hráčů).
+
+---
+
+[Obsah](../../HOWTO.md#čeština) · [← Předchozí](09-control-2.md) · [Další →](11-reference.md)

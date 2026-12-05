@@ -1,0 +1,684 @@
+[目錄](../../HOWTO.md#繁體中文) · [← 上一頁](10-other-mods.md)
+
+# 參考資料
+
+## 值清單
+
+*值清單*
+
+下方表格中凡是寫著「其中一種材料」之類的地方，解析器都接受以下這些名稱。無法辨識的名稱會記入日誌，並以預設值取代。
+
+### 接受的名稱
+
+*值清單*
+
+**方塊材料。** `air`、`grass`、`ground`、`wood`、`rock`、`iron`、`anvil`、`water`、`lava`、`leaves`、`plants`、`vine`、`sponge`、`cloth`、`fire`、`sand`、`circuits`、`carpet`、`glass`、`redstone_light`、`tnt`、`coral`、`ice`、`packed_ice`、`snow`、`crafted_snow`、`cactus`、`clay`、`gourd`、`dragon_egg`、`portal`、`cake`、`web`、`piston`、`barrier`、`structure_void`。
+
+**音效類型。** `wood`、`ground`、`plant`、`stone`、`metal`、`glass`、`cloth`、`sand`、`snow`、`ladder`、`anvil`、`slime`。
+
+**地圖顏色。** `air`、`grass`、`sand`、`cloth`、`tnt`、`ice`、`iron`、`foliage`、`snow`、`clay`、`dirt`、`stone`、`water`、`wood`、`quartz`、`adobe`、`magenta`、`light_blue`、`yellow`、`lime`、`pink`、`gray`、`silver`、`cyan`、`purple`、`blue`、`brown`、`green`、`red`、`black`、`gold`、`diamond`、`lapis`、`emerald`、`obsidian`、`netherrack`。
+
+**彩現層。** `solid`、`cutout`、`cutout_mipped`、`translucent`。留空時，方塊會依其類型挑選合適的一個。
+
+**稀有度。** `common`、`uncommon`、`rare`、`epic`。
+
+**火把粒子。** `none`、`flame`、`colored`。`colored` 使用 `particleColor`。
+
+**工具類別。** `pickaxe`、`axe`、`shovel`、`sword`。
+
+**盔甲欄位。** `head` 或 `helmet`、`chest` 或 `chestplate`、`legs` 或 `leggings`、`feet` 或 `boots`。
+
+**色調。** `biome`、`none`，或六位數的十六進位顏色。定義中任何地方的顏色都是十六進位，前面可以有或沒有 `#`。
+
+**行為**，用於 `behavesAs`。`till`、`path`、`bush`、`animals`。
+
+**植物類型**，用於 `plantTypes`。`plains`、`desert`、`beach`、`cave`、`water`、`nether`、`crop`。
+
+**結構**，用於世界範本，以及 `structures` 分組自己的清單。`villages`、`mineshafts`、`strongholds`、`temples`、`monuments`、`mansions`、`netherbridges`、`endcities`、`caves`、`ravines`，還有 `reccomplex`，它會關閉 Recurrent Complex 自行生成的一切，包括它的天然結構和裝飾替身，而世界中已經存在的東西則不受影響。另有八個名稱指的是填充步驟所放置的東西，而不是結構生成器：`dungeons`、`waterlakes`、`lavalakes`、`netherlava`、`fire`、`glowstone`、`ice` 和 `animals`。
+
+**生物類型**，用於生態域的生成與生成率。`creature`、`monster`、`ambient`、`water_creature`。
+
+**角色**，用於世界範本的 `roles`。`ocean`、`river`、`beach`、`mushroom`、`swamp`、`hills`、`mountain`、`jungle`、`forest`、`savanna`、`sandy`、`mesa`、`snowy`、`wasteland`、`plains`、`water`。每一個都指名一個擔任該角色的生態域，在封鎖移除了原本會擔任該角色的生態域之後才補上。
+
+**礦石類型**，用於 `oreTypes`。`COAL`、`IRON`、`GOLD`、`REDSTONE`、`DIAMOND`、`LAPIS`、`EMERALD`、`QUARTZ`、`DIRT`、`GRAVEL`、`DIORITE`、`GRANITE`、`ANDESITE`、`SILVERFISH`、`CUSTOM`。
+
+### 世界設定
+
+*值清單*
+
+下列 `terrain` 鍵，一起寫在世界範本的 `settings` 區段中：
+
+`<namespace>/worldtemplates/*.json`
+
+```json
+{
+  "settings": {
+    "worldName": "Ruby World",
+    "worldSpawn": "0,72,0",
+    "worldBorder": 4096,
+    "worldTime": 6000,
+    "weatherCeiling": ["0=128"],
+    "cloudHeight": ["0=384"]
+  }
+}
+```
+
+| 設定             | 類型               | 預設 | 作用                                                                                                                                        |
+| ---------------- | ------------------ | ---- | ------------------------------------------------------------------------------------------------------------------------------------------- |
+| `worldName`      | 字串               | 空   | 預先填入建立世界畫面的名稱欄，存檔資料夾隨之而定。只有在欄位仍是遊戲預設值時才會填入，而且不像種子碼和遊戲模式，之後不會再重新套用          |
+| `worldSpawn`     | `x,z` 或 `x,y,z`   | 空   | 每個新世界的出生位置，只在建立時套用。沒有寫 y 時，採用該世界類型地面高度處的地表                                                           |
+| `worldBorder`    | 整數，單位為格     | `0`  | 每個新世界所獲得的邊界直徑，也就是 `/worldborder set` 所接受的數值。`0` 表示不動邊界                                                        |
+| `worldTime`      | 整數，單位為刻     | `-1` | 主世界被鎖定的時間，單位為刻，即 /time set 接受的數值，所以 18000 是午夜。時鐘會停住、永不走動，新世界和既有世界都一樣。`-1` 讓時間照常流動 |
+| `weatherCeiling` | `dimension=y` 清單 | 無   | 雨和雪所能到達的最高 y。單獨寫一個數字會涵蓋每個維度                                                                                        |
+| `cloudHeight`    | `dimension=y` 清單 | 無   | 雲繪製所在的 y。單獨寫一個數字會涵蓋每個維度，留空則保留遊戲本身的高度                                                                      |
+
+**`worldName`**（`terrain` 分組）預先填入建立世界畫面的名稱欄；存檔資料夾照常隨之而定。只有在欄位仍是遊戲預設值時才會填入，所以玩家輸入的名稱絕不會被覆蓋，而且不像種子碼和遊戲模式，之後不會再重新套用：建立時欄位裡是什麼，名稱就是什麼。
+
+**`worldSpawn`**（`terrain` 分組）：`x,z` 或 `x,y,z`。只在建立時套用。沒有寫 y 時，採用該世界類型地面高度處的地表。非整數的項目會被回報並忽略。對超平坦尤其重要：原版的出生點搜尋會在海平面找草方塊，在圖層堆疊上永遠找不到，可能會漫遊到幾百格之外，`worldSpawn` 可以把它固定住。
+
+**`worldBorder`**（`terrain` 分組）：邊界直徑，單位為格，也就是 `/worldborder set` 所接受的數值。在建立時套用；`0`（預設）表示不動邊界；之後仍然可以用指令移動它。設定檔中的 `worldBorderLimit` 限制資源包可以要求的上限，要求超過的資源包會被拒絕並記入日誌，而不是被截斷，所以資源包無法交給伺服器一個管理員沒有同意的邊界。
+
+**`worldTime`**（`terrain` 分組）：與 `/time set` 所接受的相同的刻數值（`18000` 是午夜，`6000` 是正午）。鎖定主世界的時鐘；所有讀取一天中時間的東西（生物生成、睡覺）看到的都是被鎖定的值。`-1`（預設）讓時間照常流動。它是自訂維度 `fixedTime` 在主世界的對應項，並且獨立於 `doDaylightCycle`。
+
+**`cloudHeight`**（`terrain` 分組）：雲繪製所在的 y。單獨寫一個數字會涵蓋每個維度；`dimension=y` 這幾行（`0=384`）則依維度個別覆寫。擁有高樓的資源包會設定它，讓天際線站在雲下，而不是穿過雲層；在 rubic 世界中它是絕對的 y，所以提高的天花板是把雲放在其上的位置。留空（預設）則保留遊戲本身的高度，在主世界是 128，在 rubic 世界中隨 `terrainOffset` 上移。
+
+**`weatherCeiling`**（`terrain` 分組）：雨和雪所能到達的最高 y。單獨寫一個數字會涵蓋每個維度；`dimension=y` 這幾行（`0=128`）則依維度個別覆寫。在它之上不會下雨，雪不會堆積，鍋爐不會裝水，閃電不會落下，也不會繪製任何降水；在它之下，天氣不變。留空（預設）表示沒有上限。冰取決於溫度而不是降水，所以在這條線之上仍然會結冰。
+
+### 世界物理
+
+*值清單*
+
+**世界物理**，四個 `terrain` 鍵，每個都是原版的倍率（`1.0` 表示不變），每個都可以單獨寫一個值套用於所有維度，或用 `dimension=value` 個別覆寫：
+
+`<namespace>/worldtemplates/*.json`
+
+```json
+{
+  "settings": {
+    "worldGravity": ["0.17", "0=1.0"],
+    "worldFallDamage": ["0.17"],
+    "worldJumpStrength": ["1.0"],
+    "worldTerminalVelocity": ["1.0"]
+  }
+}
+```
+
+| 設定                    | 縮放的對象                                                                   | 備註                                                                                             |
+| ----------------------- | ---------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------ |
+| `worldGravity`          | 玩家、生物、掉落物、掉落中的方塊、箭、投擲出的實體、TNT 和經驗球的下墜加速度 | `0.17` 近似月球；跳躍的弧線和拋射物的射程會自動跟著變                                            |
+| `worldFallDamage`       | 摔落傷害                                                                     | 低重力維度通常會想讓它跟著調整                                                                   |
+| `worldJumpStrength`     | 跳躍速度                                                                     | 以同樣的方式縮放跳躍力度。它乘以的是跳躍的速度，所以高度的增長比數值更快：1.5 大約讓跳躍高度加倍 |
+| `worldTerminalVelocity` | 最大下墜速度，以原版上限的比例表示                                           | 鞘翅飛行不受影響                                                                                 |
+
+四個都留空（預設）則保留原版的物理。在 Galacticraft 維度上，重力鍵會縮放 Galacticraft 自己的重力。
+
+### 世界接縫
+
+*值清單*
+
+**世界接縫**，把維度垂直堆疊起來：從世界的底部或頂部離開時，實體會在相同的 x 和 z 被送入下方或上方的維度。
+
+`<namespace>/worldtemplates/*.json`
+
+```json
+{
+  "settings": {
+    "worldBelow": ["0=-1"],
+    "worldAbove": ["-1=0"],
+    "worldSeamEntities": true,
+    "worldSeamBedrock": false
+  }
+}
+```
+
+| 設定                | 值                                                       | 預設    | 作用                                                                      |
+| ------------------- | -------------------------------------------------------- | ------- | ------------------------------------------------------------------------- |
+| `worldBelow`        | `dimension=target` 這幾行，或是涵蓋每個維度的單獨一個 id | 無      | 掉出世界底部時進入的維度                                                  |
+| `worldAbove`        | 同上                                                     | 無      | 升出生成的頂部時進入的維度，指的是地獄的頂部，而不是它的建造上限          |
+| `worldSeamEntities` | 布林值                                                   | `true`  | `true`：物品、生物和其他實體會穿越。`false`：只有玩家會穿越               |
+| `worldSeamBedrock`  | 布林值                                                   | `false` | `true`：在接縫邊界保留基岩。`false`：邊界不會生成基岩，所以通路可以被挖開 |
+
+兩份清單都留空（預設）則讓每個世界都保持封閉。世界最外側的方塊層就是它的門口：進入底層會把你帶往下方，進入頂層則會把你帶回上方。抵達時會落在門口之外，向下移動時落在內側三層，向上移動時落在內側一層，所以不會直接彈回去。往下來時，還會把抵達處上方的各層一路切開到門口，讓入口從下方依然看得見，也能當作回去的路。
+
+打破門口層中的一個方塊，另一側的世界就會透過它顯現出來：下方維度的天空會出現在地板之下，上方維度的天空會出現在天花板之上。這只在用戶端的視距範圍內繪製，對世界本身沒有任何改變。動量會一併帶過去。
+
+玩家的穿越會被記住。往下會標記出洞口，而在它附近往上回來時，會落在上次那個洞讓你落下的位置，所以經常使用的豎井，總是把你帶回同一個已知的位置，而不是某個新的地方。第一次返回時才會算出落點：如果該處地面之下有地面，就用那個位置，否則從接縫處往外逐格依高度尋找最近的可站立空間，再不然就在洞口旁邊的邊緣挖出一處空穴，因為一條直直往下挖的豎井，還沒有屬於自己的壁架。在附近沒有你自己的洞口之處往上穿越，就只會在那裡建立新的落點。從下方抵達、但附近完全沒有可站立之處時，會退回到該列的地表。如果該位置在岩石之中，腳部和頭部會被清出空間，並確實地破壞那些方塊，讓它們掉落，容器也包括在內。
+
+連鎖是透過讓每個維度各有自己的幾行來堆疊的，而騎乘者和坐騎是分別穿越的。
+
+關卡適用於玩家。尚未解鎖目標的玩家會收到關卡的拒絕訊息，並被放回上次站過的地面，或接縫附近的壁架；接縫不會放置任何方塊，所以上了鎖的豎井無法靠掉下去來刷。物品和生物沒有自己的關卡：`worldSeamEntities` 設為 `true` 時，不論是誰弄丟的，它們都會穿越，為 `false` 時，它們會掉過敞開的地板，並像掉進任何洞一樣消失。`worldSeamBedrock` 則會改為封住地板，而保留基岩的資源包要自己提供通路，常見的做法是用[屬性覆寫](03-blocks-and-items-2.md#屬性覆寫)，給 `minecraft:bedrock` 一個正的 `hardness`。在接縫出現之前生成的區塊，保留它們原有的基岩。
+
+**Rubic 世界**：`rubicWorld`、`worldMinHeight`、`worldMaxHeight`、`rubicWorldDimensions`、`rubicWorldDimensionsAreBlacklist` 和 `terrainOffset` 也都是 `terrain` 鍵：請見 [Rubic 世界](06-the-world-2.md#rubic-世界)。
+
+## 資料夾清單
+
+*參考資料*
+
+每個資料夾，連同它的完整路徑，以及指向描述它的那一節的連結，都在[檔案放在哪裡](01-getting-started.md#檔案放在哪裡)中。
+
+## 指令
+
+*參考資料*
+
+### 你自己的指令
+
+*指令*
+
+`/rdpl` 在你自己的機器上執行，不需要任何權限，因為它所碰觸的一切都是你自己的。重新載入會重新掃描你擁有的資料夾，把你的[屬性覆寫](03-blocks-and-items-2.md#屬性覆寫)重新套用到你自己那份方塊和物品上，並更新你自己的資源；它不會觸及任何伺服器，所以伺服器那份副本要用 `/rdplserver reload` 重新載入。在單人遊戲中，兩者是同一台機器，所以 `/rdpl reload` 也會重新載入整合伺服器的戰利品表、進度和函數，與原版自己的重新載入相同。它在任何伺服器上都能運作，不論伺服器有沒有安裝本模組。
+
+| 指令                                                                                          | 等級       | 作用                                                                                                                                          |
+| --------------------------------------------------------------------------------------------- | ---------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
+| `/rdpl list`                                                                                  | 無         | 每個已載入的資源包、它的優先順序，以及它包含的內容。點一下資源包，就能查詢其中的檔案                                                          |
+| `/rdpl which <namespace:path>`                                                                | 無         | 哪個資源包提供了指定的檔案，以及它遮蔽了哪些資源包                                                                                            |
+| `/rdpl reload`                                                                                | 無         | 重新掃描資料夾，重新套用你的屬性覆寫並更新你自己的資源。它不會連到伺服器，伺服器的副本要用 `/rdplserver reload` 重新載入；配方需要重新啟動    |
+| `/rdpl reload <group>`                                                                        | 無         | 只重新載入其中一類：`textures`、`models`、`languages`、`sounds` 或 `shaders`                                                                  |
+| `/rdpl unused`                                                                                | 無         | 你的資源包中目前沒有任何東西要求過的檔案，通常是路徑打錯了                                                                                    |
+| `/rdpl config unused`                                                                         | 無         | `rdploader/config` 中，已沒有任何已安裝資源包定義的選項檔案                                                                                   |
+| `/rdpl config prune`                                                                          | 無         | 刪除那些檔案                                                                                                                                  |
+| `/rdpl pixelmap <namespace:path>`                                                             | 無         | [像素圖](03-blocks-and-items-1.md#以像素圖編寫的材質)最後呈現出來的樣子，逐個字元顯示                                                         |
+| `/rdpl biome list`                                                                            | 無         | 每個可以生成的生態域，以及它的 id                                                                                                             |
+| `/rdpl biome list all`                                                                        | 無         | 同上，但包括沒有任何東西能生成的生態域                                                                                                        |
+| `/rdpl biome here`                                                                            | 無         | 你所站立的生態域                                                                                                                              |
+| `/rdpl dumpregistry`                                                                          | 依伺服器   | 已連結。將每個方塊和物品的 ID 連同元資料與預設 NBT 寫入伺服器資料夾中的 `rdpl-registry.txt`                                                   |
+| `/rdpl biome find <name>`                                                                     | 依伺服器   | 已連結。轉交給 `/rdplserver biome find`，這是唯一知道種子碼的一方                                                                             |
+| `/rdpl team`                                                                                  | 無         | 資源包派出的各陣營，每個以自己的顏色顯示，你在哪一邊，以及各自由誰領導                                                                        |
+| `/rdpl team join [name]`                                                                      | 無         | 加入一個陣營。只會提供資源包保持開放的陣營；由生物組成的陣營不是你能走進去的。省略名稱則會被放進依 `balance` 接受玩家的陣營中玩家最少的那一邊 |
+| `/rdpl team leave`                                                                            | 無         | 離開你所在的陣營                                                                                                                              |
+| `/rdpl team vote <player>`                                                                    | 無         | 在資源包以投票決定領導者之處，為你這一邊的領導者投票。平手時沒有人領導                                                                        |
+| `/rdpl team claim`                                                                            | 無         | 在資源包允許認領、且你這一邊沒有人擔任領導者之處，接下領導者的位置                                                                            |
+| `/rdpl round start`                                                                           | 無         | 開始回合，適用於資源包把回合留在大廳等待的情況（`opens.by`）。限陣營領導者或管理員使用                                                        |
+| `/rdpl round reset`                                                                           | 無         | 重設進行中的回合，或依資源包的 `reset` 所允許的方式，發起投票來重設。限陣營領導者、資源包允許發起投票的陣營中的玩家，或管理員使用             |
+| `/rdpl round vote yes`、`no`                                                                  | 無         | 在進行中的重設回合投票中投票。限陣營中的玩家使用                                                                                              |
+| `/rdpl team members [side]`                                                                   | 無         | 與伺服器指令連動。各陣營的玩家，或指定陣營的玩家                                                                                              |
+| `/rdpl team join <side> <player>`                                                             | 伺服器設定 | 與伺服器指令連動。立即將玩家放入陣營，並觸發 `team_join`。需要管理員權限                                                                      |
+| `/rdpl round end`                                                                             | 伺服器設定 | 與伺服器指令連動。以正常的結束流程結束進行中的回合，並觸發 `round_end`。需要管理員權限                                                        |
+| `/rdpl round scores`                                                                          | 無         | 與伺服器指令連動。各陣營在本回合的分數                                                                                                        |
+| `/rdpl intro [player] [now]`                                                                  | 無         | 與伺服器指令連動。下次加入時重播介紹，或加上 `now` 立即播放。為其他玩家播放需要管理員權限                                                     |
+| `/rdpl oregen`、`generators`、`gate`、`dimensions`、`pregen`、`intro`、`goto`、`vein`、`game` | 依伺服器   | 已連結。逐字轉交給 `/rdplserver`，由它決定，所以請見下方的表格                                                                                |
+
+**哪些伺服器子指令有連結，以及其餘為什麼沒有。** 只有在用戶端對該名稱沒有自己的意義時，伺服器子指令才會得到轉交：`oregen`、`generators`、`gate`、`dimensions`、`pregen`、`intro`、`goto`、`vein`、`team` 和 `game` 只可能是伺服器的意思，所以 `/rdpl` 把它們交過去。用戶端也有的那六個，`reload`、`list`、`which`、`unused`、`config` 和 `biome`，維持它們針對你的資源包和你的用戶端的原本意義，轉交它們會使這個意義消失。`biome find` 是共用名稱中唯一本來就屬於伺服器的部分，因為只有伺服器知道世界種子碼，所以只有這一種形式會被轉交，而 `biome list` 和 `biome here` 仍留在你這邊。這也決定了權限：由伺服器自己的管理員檢查來裁定，用戶端既無法作弊，也不會被告知偽造的答案。
+
+**`/rdpl` 也能到達伺服器指令。** 任何 `/rdpl` 自己不處理的指令，也就是 `oregen`、`generators`、`gate`、`dimensions`、`pregen`、`intro`、`goto`、`vein`、`team` 和 `game`，都會直接轉交給 `/rdplserver`，並提供在按 Tab 補全中，所以在單人遊戲中只需要輸入一個指令。它們逐字轉交，伺服器照常決定，權限等一切都不變，所以輸入較短的名稱不會多開放任何東西。兩者都有的子指令，`reload`、`list`、`which`、`unused`、`biome` 和 `config`，留給 `/rdpl`，意思是用戶端自己的資源包。`biome find` 是共用名稱中的唯一例外：只有伺服器知道世界種子碼，所以這個形式會被轉交，而 `biome list` 和 `biome here` 則由你自己的用戶端回答。
+
+**日常編輯：** 在大型模組包中，`/rdpl reload textures` 比 F3+T 快得多。F3+T 仍然有效，會重新載入所有內容。當你*新增*或*刪除*檔案時，請用一般的 `/rdpl reload`，因為這會改變資料夾的內容。
+
+### 伺服器指令
+
+*指令*
+
+在專用伺服器上，`/rdplserver` 對伺服器自己那份資料夾做同樣的事。「等級」欄是傳送者所需的權限等級：`3` 是管理員，`2` 也允許指令方塊，`0` 是任何玩家，而 `4` 高於管理員，沒有人達得到。只有 `intro`、`team`、`card`、`data` 和三種 `goto` 形式對管理員以下開放，其中 `goto` 是資源包可以調整的那一個。
+
+#### 資源包與檔案
+
+*伺服器指令*
+
+| 指令                                                                          | 等級 | 作用                                                                                                                                                                                         |
+| ----------------------------------------------------------------------------- | ---- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `/rdplserver reload`                                                          | 3    | 重新掃描伺服器的資料夾，並重新載入下表中的資料夾                                                                                                                                             |
+| `/rdplserver list`                                                            | 3    | 伺服器載入的每個資源包、它的優先順序，以及它包含的內容                                                                                                                                       |
+| `/rdplserver which <namespace:path>`                                          | 3    | 哪個資源包提供了指定的檔案，以及它遮蔽了哪些資源包                                                                                                                                           |
+| `/rdplserver unused`                                                          | 3    | 伺服器的資源包中，目前沒有任何東西要求過的檔案                                                                                                                                               |
+| `/rdplserver config unused`                                                   | 3    | `rdploader/config` 中，已沒有任何已安裝資源包定義的選項檔案                                                                                                                                  |
+| `/rdplserver config prune`                                                    | 3    | 刪除那些檔案                                                                                                                                                                                 |
+| `/rdplserver dumpregistry`                                                    | 3    | 將每個方塊和物品的 ID 連同元資料、變體與預設 NBT 寫入伺服器資料夾中的 `rdpl-registry.txt`，並回覆路徑和數量                                                                                  |
+| `/rdplserver weight [player]`                                                 | 3    | 列印玩家攜帶的重量、上限、階段和移動速度，或說明物品重量已關閉                                                                                                                               |
+| `/rdplserver weight held`                                                     | 3    | 顯示你主手物品的重量：單個、整組，以及當它是計算內容物的容器時，僅物品本身的重量                                                                                                             |
+| `/rdplserver locks [player]`                                                  | 3    | 顯示玩家可開啟的[物品鎖](04-crafting-loot-and-trade.md#物品鎖)群組，以及[配方鎖](04-crafting-loot-and-trade.md#配方鎖)對其阻擋的配方數量（依名稱列前十個）。未定義任何鎖時會說明此事         |
+| `/rdplserver ender <player> list`                                             | 3    | 列出玩家的[終界箱](03-blocks-and-items-1.md#容器)中的格子，無論玩家是否在線上                                                                                                                |
+| `/rdplserver ender <player> give`                                             | 3    | 將你主手的物品堆移入玩家的終界箱，先與相同的堆疊合併，空間不足時會說明此事                                                                                                                   |
+| `/rdplserver ender <player> take <slot>`                                      | 3    | 將該格（從 1 起算）的堆疊移入你的物品欄；放不下的部分留在該格                                                                                                                                |
+| `/rdplserver ender <player> clear [slot]`                                     | 3    | 清空該格，不指定格子時則清空整個終界箱                                                                                                                                                       |
+| `/rdplserver scriptdata list world`                                           | 3    | 列出世界的[腳本資料](09-control-1.md#腳本)鍵。資料為空時會說明此事                                                                                                                           |
+| `/rdplserver scriptdata list player <player>`                                 | 3    | 列出該在線玩家的腳本資料鍵                                                                                                                                                                   |
+| `/rdplserver scriptdata list team <team>`                                     | 3    | 列出該隊伍的腳本資料鍵。該隊伍必須是包所定義的                                                                                                                                               |
+| `/rdplserver scriptdata get <world, player <player> or team <team>> <key>`    | 3    | 顯示一個鍵的值：文字、數字或 true 或 false。鍵未設定時會被拒絕                                                                                                                               |
+| `/rdplserver scriptdata remove <world, player <player> or team <team>> <key>` | 3    | 移除一個鍵。鍵未設定時會被拒絕                                                                                                                                                               |
+| `/rdplserver scriptdata clear <world, player <player> or team <team>>`        | 3    | 移除該範圍內的所有鍵                                                                                                                                                                         |
+| `/rdplserver diet <player> [get]`                                             | 3    | 顯示該玩家飲食記憶中不同食物的數量，以及他們吃過的食物總數。若沒有任何資源包定義[飲食](04-crafting-loot-and-trade.md#飲食多樣性)，則拒絕執行                                                 |
+| `/rdplserver diet <player> reset`                                             | 3    | 將該玩家吃過的食物清除回初始狀態，然後顯示新的數量                                                                                                                                           |
+| `/rdplserver hearts <player> [get]`                                           | 3    | 顯示該玩家目前的心數與最大生命值                                                                                                                                                             |
+| `/rdplserver hearts <player> reset`                                           | 3    | 依回合重置的方式，將該玩家的心數計數器恢復為初始心數：損失計數器保留，其餘清除。然後顯示新的心數                                                                                             |
+| `/rdplserver exposure <player> [get]`                                         | 3    | 顯示每個[曝露](05-creatures-and-hazards-2.md#曝露設定)與該玩家目前的等級及最高等級。若沒有任何資源包定義曝露，則拒絕執行                                                                     |
+| `/rdplserver exposure <player> reset`                                         | 3    | 清除該玩家的所有曝露等級與傷害計時器。仍站在來源處的玩家會在下次掃描時重新取得等級                                                                                                           |
+| `/rdplserver schedule list`                                                   | 3    | 列出每個[排程](05-creatures-and-hazards-1.md#排程)的 id、它執行的函式，以及下次執行的時機：幾刻後執行，`at` 排程則為每日執行，已執行過的單次排程則不再執行。id 為檔案的 `id`，沒有時則為檔名 |
+| `/rdplserver schedule run <id>`                                               | 3    | 立即以伺服器身分執行該排程的函式，不論其條件為何，且計時器維持原狀                                                                                                                           |
+
+`/rdplserver reload` 會先重新掃描資料夾，接著重新載入本表中的資料夾，並新增、移除及重新設定等級的[資料包指令](#資料包指令)。其餘內容都在伺服器啟動時讀取一次，因此變更後需要重新啟動。配方資料夾屬於第二類：`recipes`、`recipe_swaps` 與 `recipe_removals` 會在遊戲啟動、建立配方時套用，重新載入時不會再執行一次。`recipe_locks` 是唯一會重新載入的配方資料夾。
+
+| 資料夾                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    | 於 `/rdplserver reload` 時重新載入 |
+| ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------- |
+| `advancements`, `loot_tables`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             | 是，遊戲會重新載入自己的副本       |
+| `config`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  | 是，於重新掃描時讀取               |
+| `teams`, `scoring`, `dice`, `games`, `cards`, `dialogs`, `hearts`, `diets`, `scripts`, `syncdata`, `zones`, `hurt_rules`, `schedules`, `spawn_locks`, `spawn_swaps`, `item_locks`, `recipe_locks`, `weights`, `overrides`, `brewing`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      | 是，重新載入時每一項都會再次載入   |
+| `loot_injections`, `loot_removals`, `block_drops`, `player_loot`, `soulbound`, `columns`, `veins`, `paired_doors`, `carries`, `harvests`, `flower_spreads`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                | 是，重新掃描後每一項都會再次讀取   |
+| `blocks`, `items`, `fluids`, `fluid_rules`, `materials`, `tabs`, `sounds`, `potions`, `potion_types`, `enchantments`, `recipes`, `recipe_swaps`, `recipe_removals`, `furnace`, `fuels`, `functions`, `worldgen`, `worldtemplates`, `gates`, `exposures`, `caveregions`, `dimensions`, `celestial`, `portalframes`, `worldintro`, `structures`, `villages`, `structuremaps`, `citymaps`, `pathintersects`, `dungeons`, `dungeonthemes`, `blastplaster`, `gamerules`, `raids`, `biomes`, `entities`, `villagers`, `trades`, `tooltips`, `oredict`, `langgates`, `registry_remap`, `disabled`, `hardness`, `mob_drops`, `anvils`, `affixes`, `gems`, `enchanting`, `sleeping`, `leaf_decay`, `orders`, `ranks`, `commands`, `command_guards` | 否，這些在啟動時讀取，需要重新啟動 |
+
+#### 世界與生成
+
+*伺服器指令*
+
+| 指令                                      | 等級 | 作用                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
+| ----------------------------------------- | ---- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `/rdplserver oregen`                      | 3    | 被封鎖的礦石生成的累計數量，依模組和類型分列                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
+| `/rdplserver generators`                  | 3    | 被封鎖的世界生成器的累計數量，依模組和類型分列                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
+| `/rdplserver biome`                       | 3    | 伺服器上每個可以生成的生態域                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
+| `/rdplserver biome list [all]`            | 3    | 同上，並附上每個生態域的 id，而 `all` 會包括沒有任何東西能生成的那些                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
+| `/rdplserver biome here`                  | 3    | 你所站立的生態域，接著是洞穴區域（或 `none`）與該處的結構。主控台沒有站在任何地方，因此從那裡執行時會改為要求指定玩家                                                                                                                                                                                                                                                                                                                                                                                                                      |
+| `/rdplserver biome here <player>`         | 3    | 該玩家所在的生態域、洞穴區域與結構，這是主控台和腳本所需的形式                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
+| `/rdplserver biome find <name>`           | 3    | 離你最近、有該生態域生成的地方，不必為了尋找而生成區塊                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
+| `/rdplserver dimensions`                  | 3    | 每個維度，包括資源包新增的維度，每個維度附帶第二行的特徵（重力、摔落傷害、箭矢重力、白晝長度、降雨、降雪）、其環境與目前使用的環境、季節與日數，以及其檔案是覆蓋既有維度，還是該維度為資源包自有                                                                                                                                                                                                                                                                                                                                           |
+| `/rdplserver vein <entry> [radius]`       | 3    | `vein` 形狀的世界生成項目，在執行處周圍這麼多個區塊（1 到 64，預設 8）範圍內，其礦脈種在何處，由近到遠排列，不論那些區塊是否已經存在。`/rdpl vein` 會轉交給它                                                                                                                                                                                                                                                                                                                                                                              |
+| `/rdplserver tree <x> <y> <z> [grow [n]]` | 3    | 不加 `grow` 時，印出該基座或樹苗位置的生長中樹木，或它所放置的任一方塊：其規則或樹苗、已選定的形狀及其旋轉與鏡像、目前的步數與最終形狀的總步數、最終形狀的高度與寬度、所處階段、模式、距離下一步的進度、年齡、最近一次未生長的原因、它擁有與已失去的方塊數，以及有多少原木脫離樹幹（完好時為 0）。被砍倒的樹會說明還要釋放多少樹葉。該位置沒有樹時會說 `no tree at x y z`。`grow n`（預設 1，最多 64）一次執行 n 步，樹苗階段優先，不做機率、光照或條件判定；空間仍會檢查。在有 `trees` 且尚未長出樹的對應樹苗上，第一次 `grow` 會將其啟動 |
+
+#### 閘門指令
+
+*伺服器指令*
+
+| 指令                                      | 等級 | 作用                     |
+| ----------------------------------------- | ---- | ------------------------ |
+| `/rdplserver gate list`                   | 3    | 每個閘門，以及它是否開啟 |
+| `/rdplserver gate check <player>`         | 3    | 玩家通過了哪些閘門       |
+| `/rdplserver gate grant <player> <gate>`  | 3    | 為玩家開啟一個閘門       |
+| `/rdplserver gate revoke <player> <gate>` | 3    | 再把它關上               |
+
+#### 同步資料指令
+
+*伺服器指令*
+
+`<target>` 為 `world`，或一名玩家：可以是名稱，也可以是挑出一名玩家的選擇器。`<team>` 為計分板隊伍名稱。`<name>` 為該值的名稱。每個指令都會在聊天中回覆，若設定被規則拒絕，聊天與日誌都會說明。
+
+| 指令                                                     | 等級 | 作用                                                                                                                                                        |
+| -------------------------------------------------------- | ---- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `/rdplserver data set <target> <name> <value>`           | 2    | 設定一個已宣告的值，型別與宣告時相同。文字可以含有空白                                                                                                      |
+| `/rdplserver data set <target> <name> <type> <value>`    | 2    | 設定一個指定型別的值，型別為 `text`、`number` 或 `bool`。沒有檔案的名稱需要指定型別，有檔案的名稱則須使用它自己的型別。布林值為 `true`、`false`、`1` 或 `0` |
+| `/rdplserver data add <target> <name> <amount>`          | 2    | 對數字值加上一個數字，從其預設值或 0 開始。不是數字的值會被拒絕                                                                                             |
+| `/rdplserver data remove <target> <name>`                | 2    | 移除該值，因此會重新顯示預設值，或什麼都不顯示                                                                                                              |
+| `/rdplserver data get <target> <name>`                   | 2    | 說明讀取會得到什麼：對玩家是其自己的值，然後是其隊伍的值、世界的值，最後是預設值；對世界則是其值，然後是預設值                                              |
+| `/rdplserver data list [target]`                         | 2    | 列出目標已設定的值，省略時列出世界的。預設值不列出                                                                                                          |
+| `/rdplserver data team <team> set <name> <value>`        | 2    | 為隊伍設定已宣告的值，型別與宣告時相同。不存在的隊伍會被拒絕                                                                                                |
+| `/rdplserver data team <team> set <name> <type> <value>` | 2    | 設定隊伍值並指定其型別，與玩家的寫法相同                                                                                                                    |
+| `/rdplserver data team <team> add <name> <amount>`       | 2    | 將數字加到隊伍的數值上，從其預設值或 0 開始計算                                                                                                             |
+| `/rdplserver data team <team> remove <name>`             | 2    | 移除隊伍的值，讓其成員改為顯示世界的值、預設值，或什麼都不顯示。對已不存在的隊伍也能使用                                                                    |
+| `/rdplserver data team <team> get <name>`                | 2    | 說明隊伍自己的值，然後是預設值                                                                                                                              |
+| `/rdplserver data team <team> list`                      | 2    | 列出為隊伍設定的值，不列出預設值                                                                                                                            |
+
+#### 傳送通道指令
+
+*伺服器指令*
+
+| 指令                                                             | 等級 | 作用                                                                                                                                                                 |
+| ---------------------------------------------------------------- | ---- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `/rdplserver portway list <player>`                              | 2    | 玩家清單中的站點                                                                                                                                                     |
+| `/rdplserver portway grant <player> <x> <y> <z> [dimension]`     | 2    | 將該位置的傳送通道加入其 `scope` 所指定的清單：全域傳送通道加入全域清單，`team` 傳送通道加入玩家的隊伍清單，其餘則加入玩家自己的清單。省略維度時使用發送者所在的維度 |
+| `/rdplserver portway forget <player> <x> <y> <z> [dimension]`    | 2    | 從玩家的清單中移除一個站點                                                                                                                                           |
+| `/rdplserver portway forget <player> all`                        | 2    | 清空玩家的清單                                                                                                                                                       |
+| `/rdplserver portway forget <player> network <name>`             | 2    | 移除某個網路的站點                                                                                                                                                   |
+| `/rdplserver portway global list`                                | 2    | 所有玩家都知道的站點，即設定了 `global` 的傳送道                                                                                                                     |
+| `/rdplserver portway global forget <x> <y> <z> [dimension]`      | 2    | 從共用的全域清單移除一個站點；`all` 與 `network <name>` 可代替位置使用                                                                                               |
+| `/rdplserver portway team <name> list`                           | 2    | 隊伍共用的傳送站點                                                                                                                                                   |
+| `/rdplserver portway team <name> forget <x> <y> <z> [dimension]` | 2    | 從隊伍的清單中移除一個站點；可用 `all` 或 `network <name>` 代替位置                                                                                                  |
+| `/rdplserver portway send <player> <x> <y> <z> [dimension]`      | 2    | 把玩家送到該位置的傳送通道，帶上隨行內容、音效、粒子與抵達卡片，不檢查閘門、費用與冷卻                                                                               |
+| `/rdplserver portway cooldown <player> <seconds>`                | 2    | 設定玩家在下一次傳送前必須等待的時間。`0` 表示清除                                                                                                                   |
+
+#### 預先生成指令
+
+*伺服器指令*
+
+| 指令                                  | 等級 | 作用                                                                                            |
+| ------------------------------------- | ---- | ----------------------------------------------------------------------------------------------- |
+| `/rdplserver pregen <radius>`         | 3    | 生成執行指令處周圍該區塊數範圍內的每個區塊。參見[預先生成](07-generating-the-world.md#預先生成) |
+| `/rdplserver pregen <radius> relight` | 3    | 僅對已存在的陸地執行光照處理                                                                    |
+| `/rdplserver pregen status`           | 3    | 一次執行的進度                                                                                  |
+| `/rdplserver pregen stop`             | 3    | 結束它                                                                                          |
+
+#### 玩家、隊伍與回合
+
+*伺服器指令*
+
+| 指令                                                                                     | 等級 | 作用                                                                                                                                                                                                                                                                                                                                                                                                        |
+| ---------------------------------------------------------------------------------------- | ---- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `/rdplserver intro [player] [now]`                                                       | 0    | 讓世界介紹在下次加入時再次播放，或加上 `now` 時立即播放，與腳本呼叫 `rdpl.playIntro()` 的效果相同。未指定玩家時為你自己，任何玩家都可以執行。指定其他玩家需要等級 3。`now` 對原版客戶端上的玩家、正在閱讀介紹的玩家，或沒有對應頁面的玩家沒有作用                                                                                                                                                           |
+| `/rdplserver sneak [on\|off]`                                                            | 0    | 在環境設有 `growth.sneak.toggle` 的地方，為你自己開啟或關閉潛行生長（不帶參數則切換）；其他地方只會提示效果已關閉。任何玩家都可以執行                                                                                                                                                                                                                                                                       |
+| `/rdplserver team`、`team join [name]`、`team leave`、`team vote <player>`、`team claim` | 0    | 與上文的 `/rdpl team` 各形式相同，那些指令會轉交到這裡                                                                                                                                                                                                                                                                                                                                                      |
+| `/rdplserver round start`                                                                | 0    | 與 `/rdpl round start` 相同，該指令會轉交到這裡                                                                                                                                                                                                                                                                                                                                                             |
+| `/rdplserver round reset`、`round vote yes`、`round vote no`                             | 0    | 與上文的 `/rdpl round` 各形式相同，那些指令會轉交到這裡                                                                                                                                                                                                                                                                                                                                                     |
+| `/rdplserver card <rule> [players]`                                                      | 2    | 依 id 或檔名，向指定的玩家或你自己顯示一條[卡片規則](08-game-modes.md#卡片)。`when`、`repeat` 和 `cooldown` 會被略過                                                                                                                                                                                                                                                                                        |
+| `/rdplserver card <rule> [players] key=value...`                                         | 2    | 與上方的指令相同，每個 `key=value` 都會取代卡片標題和行中的 `{key}`。緊跟在沒有 `=` 的配對之後的詞，屬於該配對的值                                                                                                                                                                                                                                                                                          |
+| `/rdplserver talk <number>`                                                              | 0    | 在已開啟的對話中依編號選擇一個回覆。原版用戶端中可點擊的回覆會執行它。[對話](08-game-modes.md#對話)                                                                                                                                                                                                                                                                                                         |
+| `/rdplserver talk open <players> <dialog> <npc>`                                         | 2    | 為指定的玩家開啟對話，並以指定的實體作為說話者，對話可依 ID 或檔名指定。說話者必須與玩家在同一世界，且相距不超過 8 格。[對話](08-game-modes.md#對話)                                                                                                                                                                                                                                                        |
+| `/rdplserver team members [side]`                                                        | 0    | 各陣營的玩家，或指定陣營的玩家，以該陣營的顏色顯示。沒有人的陣營會註明。與 `/rdpl team members` 相同，並會轉交給它                                                                                                                                                                                                                                                                                          |
+| `/rdplserver team join <side> <player>`                                                  | 3    | 立即將該玩家放入陣營，走的是玩家自己 `team join` 所用的同一套加入流程，因此會觸發 `team_join`。即使回合進行中也會立即加入。陣營不存在，或資源包將其保持關閉時拒絕執行                                                                                                                                                                                                                                       |
+| `/rdplserver team set <player> [side]`                                                   | 3    | 立即將該玩家放入陣營，與 `team join <side> <player>` 使用相同的加入流程，因此會為其離開的陣營觸發 `team_leave`，為新陣營觸發 `team_join`。未指定陣營時，玩家會被放入能使人數平衡的最小陣營。陣營不存在，或資源包將其保持關閉時拒絕執行                                                                                                                                                                      |
+| `/rdplserver team remove <player>`                                                       | 3    | 將該玩家移出其陣營，並觸發 `team_leave`。玩家不在任何陣營時會說明                                                                                                                                                                                                                                                                                                                                           |
+| `/rdplserver round end`                                                                  | 3    | 以正常的結束流程結束進行中的回合，因此會發放分數、顯示結果並觸發 `round_end`。沒有進行中的回合，或大廳正持有一回合時拒絕執行                                                                                                                                                                                                                                                                                |
+| `/rdplserver round scores`                                                               | 0    | 本回合每一方的分數，每方一行並以其顏色顯示，列出本回合的每個計分項目。與 `/rdpl round scores` 相同，會轉交給該指令執行                                                                                                                                                                                                                                                                                      |
+| `/rdplserver raid list`                                                                  | 3    | 所有維度中進行中的每場突襲：其突襲名稱、目標種類、維度、位置與波次                                                                                                                                                                                                                                                                                                                                          |
+| `/rdplserver raid stop [raid\|player]`                                                   | 3    | 停止進行中的突襲。未指定時停止全部；指定突襲時只停止該突襲；指定玩家時停止該玩家或其基地上的突襲。被停止的突襲不算勝利或失敗，直接結束                                                                                                                                                                                                                                                                      |
+| `/rdplserver raid <突襲> [玩家 或 x y z]`                                                | 3    | 在指定玩家處、指定位置，或兩者都不填時在你自己處開始指定的[突襲](08-game-modes.md#突襲)，無需村莊。若 `reach` 範圍內已有另一場突襲正在進行則會被拒絕                                                                                                                                                                                                                                                        |
+| `/rdplserver raid <突襲> base [玩家]`                                                    | 3    | 在某玩家的基地處開始指定的突襲，不填玩家則為你自己的基地，選址方式見[突襲基地與玩家](08-game-modes.md#突襲基地與玩家)。若沒有符合條件的基地，或該玩家基地上已有突襲正在進行，則會被拒絕                                                                                                                                                                                                                     |
+| `/rdplserver raid <突襲> player <玩家>`                                                  | 3    | 在指定玩家所在之處開始指定的突襲，無論其身在何處。若該玩家已有突襲正在進行則會被拒絕                                                                                                                                                                                                                                                                                                                        |
+| `/rdplserver environment [<dimension> <name>]`                                           | 2    | 把維度切換到它的某個[環境](06-the-world-1.md#環境)，或以 `default` 恢復它自己的外觀。不帶參數時，列出每個有環境的維度以及它目前使用的環境                                                                                                                                                                                                                                                                   |
+| `/rdplserver season <dimension> [name]`                                                  | 2    | 顯示該維度目前的[季節](06-the-world-1.md#季節)，以及其當日與在一年中的位置。指定名稱時，會把該維度的時鐘移到該季節的第一天：使用 `ownDay` 的維度只改變自己的天數；使用 `worldTime` 的維度會移動主世界的天數，因此同一時鐘上的所有維度也會跟著移動；使用 `totalTime` 的維度會拒絕執行，因為該時間無法設定。不帶參數的 `/rdplserver environment` 也會在每行結尾附上該維度的季節與天數。環境變化會在一秒內生效 |
+| `/rdplserver portal list <player>`                                                       | 2    | 顯示玩家在每個維度記住的傳送門，以及玩家點亮過的每個已載入維度中的傳送門                                                                                                                                                                                                                                                                                                                                    |
+| `/rdplserver portal forget <player> [dimension\|all]`                                    | 2    | 讓玩家忘記該維度記住的傳送門；不帶參數或帶 `all` 時則忘記每個維度的，使下次穿越從頭尋找或建造。玩家必須在線上                                                                                                                                                                                                                                                                                               |
+| `/rdplserver reset`                                                                      | 3    | 讓地圖恢復到一個回合結束時的樣子：所有人被攔住，實體被清掃，分數被清零，執行 `resetRuns`，玩家被送到 `resetSendsTo` 並被釋放，並以起始計數開啟一個回合，如[預先生成](07-generating-the-world.md#預先生成)下的重置設定所述。不會從 `/rdpl` 轉交                                                                                                                                                              |
+| `/rdplserver ownership sweep [dimension]`                                                | 3    | 每個 tick 載入一個已儲存的區塊，使已消失陣營的方塊釋放或移除也能觸及無人造訪的區塊。不帶維度時走過所有維度，然後重新統計每個擁有者持有的方塊數，並忘記已消失且一個方塊也不持有的擁有者；帶維度時只走過該維度，且不重新統計。重新啟動後從停止處繼續                                                                                                                                                          |
+| `/rdplserver ownership status`                                                           | 3    | 掃描進行到哪裡                                                                                                                                                                                                                                                                                                                                                                                              |
+| `/rdplserver ownership cancel`                                                           | 3    | 停止掃描                                                                                                                                                                                                                                                                                                                                                                                                    |
+| `/rdplserver claim`                                                                      | 0    | 按 `claimWho` 的設定，為你的隊伍或你自己宣告你所站的區塊。需要 `methods` 中有 `command`，等級由 `commandLevel` 決定                                                                                                                                                                                                                                                                                         |
+| `/rdplserver claim <radius>`                                                             | 0    | 以你為中心、該區塊數為半徑的正方形內，宣告每一個空閒區塊，上限為 `commandRadius`。已被佔用的區塊會被略過並在回覆中計數；若正方形會超過上限，則整條指令被拒絕                                                                                                                                                                                                                                                |
+| `/rdplserver claim for <team or player>`                                                 | 2    | 為另一支隊伍或玩家宣告你所站的區塊，並略過上限、`mustTouch`、`minDistance` 和 `spawnRadius`。除指令本身的等級外，還需要 `opLevel`                                                                                                                                                                                                                                                                           |
+| `/rdplserver unclaim`                                                                    | 0    | 若你所站的區塊屬於你，則取消其宣告。管理員可藉此釋放其他擁有者的區塊                                                                                                                                                                                                                                                                                                                                        |
+| `/rdplserver unclaim <radius>`                                                           | 0    | 釋放以你為中心、該區塊數為半徑的正方形內你的區塊                                                                                                                                                                                                                                                                                                                                                            |
+| `/rdplserver unclaim all`                                                                | 0    | 釋放你的隊伍或你本人持有的每一個區塊                                                                                                                                                                                                                                                                                                                                                                        |
+| `/rdplserver claims`                                                                     | 0    | 按維度和區塊列出你的宣告，合併為連續區段，並附上數量和上限                                                                                                                                                                                                                                                                                                                                                  |
+| `/rdplserver claims <team or player>`                                                    | 2    | 列出另一擁有者的宣告。需要 `opLevel`                                                                                                                                                                                                                                                                                                                                                                        |
+
+#### 前往各處
+
+*伺服器指令*
+
+| 指令                                | 等級                 | 作用                                                                                                                                                                           |
+| ----------------------------------- | -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `/rdplserver goto <structure>`      | `gotoLevel`、`3`     | 帶你前往最近一個還沒有人去過的該結構，尋找時不會在途中生成陸地                                                                                                                 |
+| `/rdplserver goto <structure> next` | `gotoNextLevel`、`3` | 帶你繼續前往你在本次工作階段中尚未被帶去過的最近一個，無論它之前是否有人去過                                                                                                   |
+| `/rdplserver goto <structure> back` | `gotoBackLevel`、`3` | 帶你前往它之前的那一個，沿著本次工作階段把你送去過的地方往回退                                                                                                                 |
+| `/rdplserver goto <biome>`          | `gotoLevel`、`3`     | 帶你前往該生態域最近的地點，以 id 指定，例如 `minecraft:river`，並落在其地表；`next` 與 `back` 的用法與結構相同。指令方塊或主控台無論權限等級如何設定，一律可以執行任何 `goto` |
+
+#### 遊戲
+
+*伺服器指令*
+
+| 指令                                                       | 等級     | 作用                                                                                                       |
+| ---------------------------------------------------------- | -------- | ---------------------------------------------------------------------------------------------------------- |
+| `/rdplserver game coin`                                    | 0        | 擲一枚硬幣。正面計為 1，反面計為 0                                                                         |
+| `/rdplserver game die <sides>`                             | 0        | 擲一顆 2 到 1000 面的骰子                                                                                  |
+| `/rdplserver game die <name>`                              | 0        | 依權重擲一顆[資源包骰子](08-game-modes.md#骰子與牌組)                                                      |
+| `/rdplserver game dice <roll>`                             | 0        | 擲最多 100 顆骰子並加總，如 `2d6`、`d20` 或 `3d8-2`。每顆骰子都會顯示                                      |
+| `/rdplserver game advantage [roll]`, `disadvantage [roll]` | 0        | 擲兩次，取較大的總數或較小的總數。未指定時為 `1d20`                                                        |
+| `/rdplserver game pick player`                             | 0        | 隨機選一名線上玩家                                                                                         |
+| `/rdplserver game pick team [team]`                        | 0        | 隨機選一支計分板隊伍，或所指定隊伍的一名線上成員                                                           |
+| `/rdplserver game deck draw <name>`                        | 0        | 從資源包牌組的剩餘牌中抽一張                                                                               |
+| `/rdplserver game deck left <name>`                        | 0        | 牌組還剩多少張牌                                                                                           |
+| `/rdplserver game deck shuffle <name>`                     | 2        | 把所有牌放回                                                                                               |
+| `/rdplserver game teamroll [roll]`                         | 0        | 發送者一方的每個人各擲一次，最高者獲勝，平手則抽籤決定。沒有隊伍時只有發送者自己擲                         |
+| `/rdplserver game tiebreak [objective]`                    | 2        | 從某個目標並列第一的各方中抽出一方：指定的目標，否則是第一個帶 `tiebreak` 的計分目標，再否則是第一個       |
+| `/rdplserver game board list`                              | 0        | 世界中的每副棋盤，及其遊戲、位置和狀態                                                                     |
+| `/rdplserver game board start <game> <board> [x y z]`      | 2        | 在發送者所站的位置或給定的位置擺出一副棋盤，並擺好棋子                                                     |
+| `/rdplserver game board end <board>`                       | 2        | 移除一副棋盤及其棋子                                                                                       |
+| `/rdplserver game board show <board>`                      | 0        | 以字母逐行顯示局面，以及每一方的執掌者、其用時和輪到誰走                                                   |
+| `/rdplserver game board move <board> <from> <to> [piece]`  | 0        | 依格子名稱走子，例如 `e2 e4`，並給出升變成的棋子                                                           |
+| `/rdplserver game board resign <board>`                    | 0        | 認輸                                                                                                       |
+| `/rdplserver game board draw <board>`                      | 0        | 提出和棋，或接受對方的提議                                                                                 |
+| `/rdplserver game board takeback <board>`                  | 0        | 請求悔棋上一步，或同意對方的請求                                                                           |
+| `/rdplserver game board ai <board> <side> <level>`         | 2        | 讓電腦以 1 到 4 級執掌一方，或用 0 交還                                                                    |
+| `/rdplserver game last [count]`                            | 0        | 最近的擲骰，最新的在前：10 次，或給定的次數，最多 50                                                       |
+| `/rdplserver game pass`                                    | 0        | 當計分檔案設定了輪流行動時，提前結束發送者所在陣營的回合。從指令方塊或主控台執行時，結束目前正在行動的陣營 |
+| `/rdplserver game <roll> store <objective>`                | 同該擲骰 | 把擲骰結果寫入發送者自己在該計分項上的分數                                                                 |
+| `/rdplserver game <roll> audience <who>`                   | 同該擲骰 | 改變誰會得知這次擲骰，取值見下文                                                                           |
+
+任何擲骰都可以以 `store <objective>` 結尾，把結果數字寫入發送者自己在該目標中的分數；也可以以 `audience <who>` 結尾，取代資源包的預設值：`self`、`team`（發送者一方，沒有隊伍時只有發送者）、`all`、`radius <blocks>`（同一世界中該距離內的玩家）或 `silent`，後者只寫入紀錄。`/rdpl game` 會轉交給它。
+
+### 誰可以使用 goto
+
+*指令*
+
+**開放 `goto`。** `/rdplserver` 的每一部分都需要管理員，即 3 級，只有 `intro` 和 `team` 除外，它們是玩家自己的指令，一律為 0 級；還有 `card`，它是 2 級，這樣指令方塊就能顯示卡片；`game` 的各部分則有[各自的等級](#誰可以使用-game)。三種 `goto` 形式是資源包唯一可以決定的部分：每種都帶有自己的權限等級，資源包或設定可以將其調低，彼此之間以及與指令的其餘部分之間互不影響。
+
+`<namespace>/worldtemplates/*.json`
+
+```json
+{
+  "settings": {
+    "gotoLevel": 3,
+    "gotoNextLevel": 2,
+    "gotoBackLevel": 3,
+    "gotoPlaceLevels": ["Crypt=2", "Stronghold=0", "Mansion=4"],
+    "locateLevel": 3
+  }
+}
+```
+
+`locateLevel` 位於同一設定群組，決定誰可以執行原版的 `/locate`。預設值 `2` 就是原版的等級，因此在資源包設定它之前不會有任何變化。`0` 讓任何玩家都能執行，`3` 只留給管理員，`4` 則限定為 4 級管理員。
+
+| 設定              | 所控制的內容                     |
+| ----------------- | -------------------------------- |
+| `locateLevel`     | 原版的 `/locate`                 |
+| `gotoLevel`       | `goto <structure>`               |
+| `gotoNextLevel`   | `goto <structure> next`          |
+| `gotoBackLevel`   | `goto <structure> back`          |
+| `gotoPlaceLevels` | 某一個指定地點，對三種形式都生效 |
+
+該值是發送者所需的權限等級。預設為 `3`（管理員）。`2` 還允許協管員，`0` 則對任何玩家開放。無論等級如何設定，指令方塊或主控台一律可以執行 `goto`，因此資源包可以把傳送放在按鈕或壓力板上，而不會暴露 `/rdplserver` 的其餘部分。這三項設定相互獨立：例如，可以讓 `next` 對協管員開放以便進行村莊巡遊，而 `back` 仍僅限管理員。
+
+由於 `intro` 對所有人開放，任何玩家都能使用 `/rdplserver` 本身，所以其他每個子指令都會自行檢查是否為管理員，並以訊息拒絕。Tab 自動補全與此一致：非管理員會看到 `intro`，在資源包設定了陣營時看到 `team`，一旦某個等級允許他們使用，還會看到 `goto`。
+
+`gotoPlaceLevels` 以 `name=level` 項目為單一地點覆寫這三項設定，如上例所示。名稱就是你在 `goto` 之後輸入的內容：可以是原版的名稱，如 `Village` 或 `Mansion`，也可以是在 imprint 項目上以 `locateAs` 註冊的名稱。比對時忽略大小寫。等級 `4` 高於管理員，會對所有人關閉該地點，這是在其餘 `goto` 開放的同時隱藏某一個地點的辦法。傳送通道不是 `goto` 的地點：傳送通道之間的傳送依循傳送通道自身的鍵，`gotoPlaceLevels` 對其不適用。
+
+一個項目為該地點的三種形式設定同一個等級。未列出的地點退回到上面的三項設定，未註冊的名稱則永遠不會符合。
+
+Tab 自動補全遵循相同的規則，因此在 `goto` 之後，發送者只會看到他們實際可以被帶去的地點。
+
+這些設定位於 `commands` 群組中，所以設定中的 `control.commands` 決定了資源包是否能設定它們，而該項為 `off` 時，無論資源包要求什麼，一切都維持為管理員等級。
+
+### 誰可以使用 game
+
+*指令*
+
+`game` 的每個部分都有自己的等級：每種擲骰為 0，`deck shuffle`、`tiebreak`、`board start`、`board end` 和 `board ai` 為 2。`gameLevels` 以 `part=level` 項目更改其中任意一個，部分即 `game` 之後的內容。
+
+`<namespace>/worldtemplates/*.json`
+
+```json
+{
+  "settings": {
+    "gameLevels": ["coin=0", "deck draw=0", "deck shuffle=3", "tiebreak=4"]
+  }
+}
+```
+
+| 設定         | 管轄什麼                                                                                                                                                                                                |
+| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `gameLevels` | `game` 的一個部分：`coin`、`die`、`dice`、`advantage`、`disadvantage`、`pick`、`deck draw`、`deck shuffle`、`deck left`、`teamroll`、`tiebreak`、`last`、`pass`，或 `board` 加其動作，例如 `board move` |
+
+等級刻度與 `goto` 相同，`4` 會對所有人關閉某個部分。Tab 自動補全只提供發送者可以使用的部分。`gameLevels` 與 `goto` 的設定一起位於 `commands` 群組中。
+
+### 資料包指令
+
+*指令*
+
+`<namespace>/commands/*.json`
+
+檔名由你決定，多個檔案會疊加。每個檔案新增一個斜線指令，任何符合 `permission` 的人都能輸入，指令可帶有型別化的參數，使用時執行一個函式。函式以輸入指令的玩家身分執行，其中的指令使用權限等級 2 且沒有聊天輸出；若指令來自主控台或指令方塊，則以伺服器身分執行。指令在伺服器啟動時加入，之後 `/rdplserver reload` 會新增、變更並移除指令，因此新增、變更或刪除檔案時只需重新載入。檔案已不存在的指令會回覆 `The command /<name> is no longer defined by any pack`。
+
+```json
+{
+  "name": "giveruby",
+  "permission": 2,
+  "args": [
+    { "name": "who", "type": "player", "optional": true },
+    { "name": "count", "type": "int", "optional": true, "default": "1" },
+    { "name": "note", "type": "text", "optional": true }
+  ],
+  "runs": "mypack:giveruby"
+}
+```
+
+以及函式 `mypack/functions/giveruby.mcfunction`：
+
+```
+give $(who) mypack:ruby $(count)
+say Gave $(count) ruby to $(who): $(note)
+```
+
+| 鍵           | 必填   | 值              | 預設 | 作用                                                                                                                   |
+| ------------ | ------ | --------------- | ---- | ---------------------------------------------------------------------------------------------------------------------- |
+| `name`       | 否     | 文字            | 檔名 | 斜線之後輸入的字：小寫英文字母、數字與底線。其他字元會寫入日誌並忽略該檔案。與另一個指令已使用的名稱重複時也一樣       |
+| `runs`       | 三擇一 | 函式 id         | 無   | 要執行的函式。三者都沒有的檔案會被忽略，日誌會註明。沒有任何資料包提供的函式，每次使用指令時都會寫入日誌               |
+| `permission` | 否     | 整數 `0` 至 `4` | `2`  | 所需的權限等級。`0` 讓每位玩家都能使用，`2` 也允許指令方塊，`3` 為管理員。超出 `0` 至 `4` 的數字會寫入日誌，並改用 `2` |
+| `args`       | 否     | 物件列表        | 無   | 參數，依輸入的順序排列。見下方                                                                                         |
+| `requires`   | 否     | 模組 id 列表    | 無   | 除非每一個都已載入，否則略過該檔案。`config:` 與 `file:` 項目的作用與其他地方相同                                      |
+| `script`     | 三擇一 | 文字            | 無   | 以行內 JavaScript 取代函式來執行。                                                                                     |
+| `scriptFile` | 三擇一 | 路徑            | 無   | `scripts/` 之下同一命名空間內的路徑，結尾為 `.js`。                                                                    |
+
+指令檔必須恰好包含 `runs`、`script` 與 `scriptFile` 其中一個。三者都沒有的檔案會被忽略，同時包含兩個以上的檔案也會被忽略，日誌都會註明。腳本指令會把每個參數當作同名的變數：`int` 為整數，`number` 為小數，其餘為文字；參數被省略或不是數字時則為空值。參數不能命名為 `rdpl` 或 `sender`，因為腳本也會取得這兩個。`sender.reply(text)` 回覆使用指令的人，`sender.getName()` 為其名稱，`sender.isPlayer()` 判斷是否為玩家，`sender.player()` 為該玩家，若不是玩家則為空。腳本失敗、無法編譯或超過時間限制時，指令會回覆 `The command /<name> failed; the server log names the script`，且該腳本不會被關閉。
+
+```json
+{
+  "name": "greet",
+  "permission": 0,
+  "args": [{ "name": "who", "type": "player", "optional": true }],
+  "scriptFile": "scripts/greet.js"
+}
+```
+
+```js
+sender.reply("Hello " + who);
+```
+
+每個參數：
+
+| 鍵         | 必填 | 值                                          | 預設     | 作用                                                                                                                                                                                                                                      |
+| ---------- | ---- | ------------------------------------------- | -------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `name`     | 是   | 文字                                        |          | 函式使用的名稱，即 `$(name)`，小寫英文字母、數字與底線。沒有可用名稱的參數，或與另一個參數同名的參數，會寫入日誌並排除                                                                                                                    |
+| `type`     | 否   | `player`、`int`、`number`、`string`、`text` | `string` | `player` 是目前在線的玩家名稱，可用 Tab 自動補全。`int` 為整數，`number` 為任意數字。`string` 為單一個字。`text` 為該行剩餘的部分，可含空白，且只能是最後一個參數，否則日誌會說明，並改為 `string`。未知的型別會寫入日誌，並改用 `string` |
+| `optional` | 否   | 布林值                                      | `false`  | `true`：玩家可以省略此參數。排在選擇性參數之後的必填參數會寫入日誌，並同樣改為選擇性                                                                                                                                                      |
+| `default`  | 否   | 文字                                        | 空       | 選擇性參數被省略時，函式取得的值。被省略的 `player` 參數是輸入指令的玩家，若來自主控台則為錯誤用法訊息，且會忽略 `default`                                                                                                                |
+
+參數給得太少，或最後一個參數不是 `text` 而給得太多時，會顯示用法行，例如 `/giveruby [who] [count] [note]`，必填參數用尖括號、選擇性參數用方括號。以 `@` 開頭，或含有 `{ } " \` 或換行的 `string` 或 `text` 值會被拒絕並顯示用法行，因此玩家無法把選擇器或額外的指令文字塞進函式。`number` 以純數字的形式傳入。函式執行前，其中每個 `$(name)` 會逐行被替換為參數的值，以 `$` 開頭的行會去掉該 `$`。指令沒有對應參數的 `$(name)` 保持原樣，且指令載入時日誌會列出它。代入值後無法解析的函式會寫入日誌，且不執行任何東西。
+
+### 指令防護
+
+*指令*
+
+`<namespace>/command_guards/*.json`
+
+檔名由你決定，只會讀取該資料夾，多個檔案會疊加。防護會在某個條件成立時，阻止玩家使用指令，無論指令來自遊戲或其他模組。它在啟動時讀取，並由 `/rdplserver reload` 再次讀取。
+
+```json
+{
+  "guard": "home",
+  "unless": { "advancement": "mypack:first_camp" },
+  "message": "Build a camp before you use /home"
+}
+```
+
+| 鍵        | 必填 | 值           | 預設         | 作用                                                                                                                                               |
+| --------- | ---- | ------------ | ------------ | -------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `guard`   | 是   | 指令名稱     |              | 要阻止的指令，不含斜線，例如 `home` 或 `tp`。指令的別名也算在內。沒有名稱的檔案會被忽略。`rdpl` 與 `rdplserver` 無法設防，該檔案會被忽略並寫入日誌 |
+| `when`    | 否   | 物件         | 永遠         | 只有在這些條件成立時，防護才阻止指令。與卡片的 [時機](08-game-modes.md#時機) 相同的鍵                                                              |
+| `unless`  | 否   | 物件         | 無           | 這些條件成立時，防護放行指令，否則阻止。與 `when` 相同的鍵                                                                                         |
+| `message` | 否   | 語言鍵或文字 | 原版權限錯誤 | 以紅色顯示給被阻止的玩家。不含空格且含有點號的文字會被視為語言鍵，其他一律照原樣顯示                                                               |
+
+符合以下情況時指令會被阻止：`when` 成立或未給定，且 `unless` 不成立或未給定。兩個鍵都沒有的檔案會對所有人阻止該指令，且日誌會發出警告。空的 `when` 或 `unless` 會寫入日誌並忽略。防護只作用於玩家：主控台與指令方塊永遠不會被阻止，日誌會記錄每次阻止，並註明檔案、指令與玩家。第一個阻止指令的防護是唯一會發出訊息的防護。對 `unless` 而言，請填寫玩家使用該指令必須符合的條件；對 `when` 而言，則是指令被關閉時的條件。
+
+## 須知
+
+*參考資料*
+
+- CraftTweaker 和 GroovyScript 在 RDPL 之後執行，因此它們的改動仍然優先。
+- 配方只在啟動時載入，所以修改配方需要重新啟動，而不是重新載入。
+- 儲存在世界自身的資料夾中的函數仍然優先於資源包中的函數，該世界自己的進度也是如此。
+- 已經生成的結構會一直保持載入，直到你離開該世界。
+- 檔名區分大小寫。如果你檔案的大小寫與遊戲請求的不一致，RDPL 仍會載入它，但會發出警告，因為在 Linux 上它根本找不到。設定的 `packs` 類別中的 `warnOnCaseMismatch` 可關閉這個警告。
+- 在 `rdploader` 中放入一個 `pack.png`，即可為資源包設定圖示。沒有的話會顯示 RDPL 的圖示。
+- 可以透過 `config/mct_resourcedatapackloader_mixin.cfg` 中的 `rootDirectory` 選項移動或重新命名該資料夾。也可以使用絕對路徑，需要重新啟動。
+- 引用裸原版模型的方塊狀態也會繼承原版的材質。`cube_all` 和 `cross` 這類父模型從方塊狀態取得材質，沒有問題。
+- `forge_marker: 1` 不支援 multipart，所以藤蔓的方塊狀態必須是普通的原版 multipart，並把材質寫在模型裡。
+- Forge 載入畫面以深色繪製，並以本模組的標誌取代 Forge 的標誌。`client` 設定類別中的 `darkSplash` 可恢復 Forge 自己的顏色；無論如何，在 `config/splash.properties` 中手動設定的顏色都不會被改動，且需要重新啟動。
+
+## 遇到問題時
+
+*參考資料*
+
+**首先檢查 `logs/rdpl.log`。** RDPL 所做的一切都記錄在那裡，而不是主紀錄中。進度、戰利品表、配方、函數、結構以及每一項內容都會連同其來源的資源包一併記錄，任何格式有誤的內容都會連同原因一起記錄。
+
+**材質和其他資源則不同。** 它們被請求得太頻繁，無法逐一記錄，因此改由 `/rdpl unused` 列出你的資源包中尚無任何內容請求過的檔案。請在遊戲載入完畢後執行。路徑正確的檔案一定會被請求，所以列出的任何檔案通常都是拼寫錯誤，但要記住有些檔案只在需要時才載入，例如你所玩語言之外的其他語言。
+
+**內部沒有 `assets` 目錄的 zip 會被略過，** `rdploader` 中的任何資料夾也一樣，紀錄會對此作出說明。
+
+**`/rdpl which minecraft:textures/blocks/stone.png`** 會準確告訴你是哪個資源包在提供某個檔案，以及它覆蓋了什麼。
+
+**想看每個資源包提供了什麼，** 可在設定的 `packs` 類別中把 `logContents` 設為 `true`。紀錄隨後會列出找到的每個資源包，以及它提供的各類檔案數量。預設為 `false`。
+
+**請求名稱裡帶 `#` 的檔案**，通常意味著模型裡有一個沒人填入的材質變數。同一類別中的 `traceUnresolvedVariables` 會在首次出現這種請求時記錄一份堆疊追蹤，並指出是誰發出的請求。預設為 `false`。
+
+**如果你懷疑是世界生成的加速最佳化在作怪，** 設定 `worldgen` 類別中的 `disableOptimizations` 會停用所有預先生成和生成最佳化，讓你確認其中是否有一項是原因。預設為 `false`，需要重新啟動。
+
+## 額外功能：原版調整
+
+*參考資料*
+
+對原版行為的小改動，每一項都在 `tweaks` 設定類別中開關。
+
+| 選項                   | 預設    | 作用                                                                                      |
+| ---------------------- | ------- | ----------------------------------------------------------------------------------------- |
+| `promptLeafDecay`      | `true`  | `true`：失去樹幹的樹葉會在一秒內凋零，而不是等待隨機刻。`false`：樹葉等待隨機刻           |
+| `lenientPaths`         | `true`  | `true`：可以在方塊下方製作土徑，並且在其上方放置方塊時土徑仍會保留。`false`：沿用原版規則 |
+| `unbreakableSpawners`  | `false` | `true`：生怪磚無法被挖掘或炸毀。`false`：可以如常被挖掘和炸毀                             |
+| `modernChestPlacement` | `true`  | `true`：儲物箱的並排方式與 1.13 及之後相同。`false`：儲物箱保持 1.12.2 的擺放方式         |
+
+另外一些位於 `content` 類別而不是 `tweaks`：
+
+| 選項                         | 預設   | 作用                                                                                                  |
+| ---------------------------- | ------ | ----------------------------------------------------------------------------------------------------- |
+| `cactusMaxHeight`            | `3`    | 原版仙人掌最高能長多高                                                                                |
+| `caneMaxHeight`              | `3`    | 原版甘蔗最高能長多高                                                                                  |
+| `fluidRules`                 | `true` | `true`：讀取 `fluid_rules/*.json`，為原版水與岩漿附加反應。`false`：不讀取這些檔案                    |
+| `fluidReactionsPerChunk`     | `16`   | 一個區塊每個刻可消耗的反應點數。方塊改變消耗 1，函式消耗 4，爆炸消耗 16                               |
+| `fluidReactionsPerDimension` | `256`  | 一個維度每個刻可消耗的反應點數，由其所有區塊共享                                                      |
+| `fluidWatched`               | `4096` | 每個維度最多監視的流體接觸數，用於被預算推遲的反應，或設定為按間隔重新檢查的反應                      |
+| `shovelPaths`                | `true` | `true`：鏟子可將標記為 `behavesAs` path 的方塊變成土徑，潛行時可還原。`false`：鏟子不會從它們製作土徑 |
+| `shovelPathBecomes`          | 空     | 鏟子把這些方塊變成什麼，填方塊名稱。留空則為土徑                                                      |
+| `shovelPathReverts`          | 空     | 潛行用鏟子時把土徑還原成什麼，填方塊名稱。留空則為泥土                                                |
+| `hoeTilling`                 | `true` | `true`：鋤頭可耕標記為 `behavesAs` till 的方塊。`false`：鋤頭不耕它們                                 |
+| `hoeTillsInto`               | 空     | 鋤頭把這些方塊變成什麼，填方塊名稱。留空則為農地                                                      |
+
+另有兩項位於其他類別：
+
+| 選項                    | 預設    | 作用                                                                                                                                                                                                         |
+| ----------------------- | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `hideRecipeBookButton`  | `false` | 位於 `client` 類別。`true`：移除物品欄與工作台畫面上的配方書按鈕，並讓配方書面板保持關閉，即使它先前是開啟的。`false`：按鈕保留                                                                              |
+| `loadingScreenPercent`  | `true`  | 位於 `client` 類別。`true`：在世界載入畫面顯示出生區域的百分比，這樣首次載入較慢時會顯示進度，而不是一直停在「Building terrain」。`false`：不顯示百分比                                                      |
+| `fixTinkersModelErrors` | `false` | 位於 `compat` 類別。`true`：屏蔽 Tinkers' Construct 和 Construct's Armory 為每件工具、部件和護甲輸出的「Could not load material model」與「Could not load multimodel」錯誤。不會改變所用的模型，需要重新啟動 |
+
+**這些會讓位於 Universal Tweaks**，因為它修改的是相同的原版方塊。具體何時讓位，參見 [Universal Tweaks](10-other-mods.md#universal-tweaks)。
+
+**這一切都不會影響資源包。** 這些選項只改變 Minecraft 自己的仙人掌、甘蔗、樹葉和土徑。你的資源包以 `"type": "cane"` 定義的方塊帶有自己的 `growth` 部分，無論安裝了什麼其他內容，它都會長到你設定的高度。`lenientPaths` 還會為使用 `behavesAs` 的資源包方塊解除同樣的限制，Universal Tweaks 不會觸及這一點，因此這一半無論如何都維持開啟。
+
+### 不可破壞的生怪磚
+
+*額外功能：原版調整*
+
+`unbreakableSpawners` 讓生怪磚方塊擁有基岩的數值：不可破壞的硬度，以及無物能夠倖免的爆炸抗性。無論鎬子多好，玩家都無法挖掘它，苦力怕、TNT 或會 `explodes` 的資源包實體也無法將其炸毀。創造模式仍然可以移除它們，正如仍可移除基岩一樣，因此資源包作者永遠不會被鎖在自己的建築之外。它需要重新啟動，因為這些數值是在遊戲完成載入時一次性設定的。
+
+**它針對的是方塊，而不是生怪磚本身。** 沒有針對單一生怪磚的開關。該選項改變的是 `minecraft:mob_spawner` 本身，因此會一次性影響世界中的每一個生怪磚：放置生怪磚的四種原版結構、任何模組放置的生怪磚，以及你自己的資源包放置的生怪磚。
+
+最後一點就是自訂結構的答案。位於你某個 `.nbt` 範本中、由 `imprint` 項目放置的生怪磚，是帶有自己的方塊實體的普通生怪磚方塊，所以選項設為 `true` 時它就被涵蓋了。照常在結構裡放置一個生怪磚，在範本的方塊實體資料中設定它生成什麼，再把 `unbreakableSpawners` 設為 `true`，你地城裡的那一個就和原版的一樣不可破壞。資源包裡無需為此加入任何內容，也沒有辦法只保護你自己的，而讓世界中其餘的維持可破壞。
+
+### 箱子放置
+
+*額外功能：原版調整*
+
+`modernChestPlacement` 讓儲物箱和陷阱儲物箱的放置方式與 1.13 及之後相同。
+
+- 儲物箱只會與其正左側或正右側的單個儲物箱相連，並且只有兩者朝向相同時才會如此。位於另一個儲物箱前方或後方的儲物箱絕不會與其相連。
+- 潛行可使新儲物箱維持單個，除非點擊的是單個儲物箱的側面：這時它會與該儲物箱相連，並轉向與其相同的朝向。
+- 儲物箱可以緊挨著大型儲物箱放置，並維持為單個，因此可以沿牆擺出一排儲物箱。
+
+每個儲物箱都會記住它的搭檔，所以已放置的儲物箱在重新載入後仍維持成對或單個，漏斗或管道只會填充它所接觸的那個儲物箱，破壞其中一半會使另一半變為單個。在該選項設為 `true` 之前放置的儲物箱，或由世界生成和結構放置的儲物箱，仍像 1.12 一直以來那樣配對。沒有安裝 RDPL 的用戶端仍會把兩個相接的單個儲物箱繪製成一個大型儲物箱，不過開啟時它們是分開的。
+
+## 額外功能：修正 JEI 外掛程式衝突
+
+*參考資料*
+
+有些模組會在提供配方的模組完成初始化之前就查詢 JEI 的配方登錄表，這會使紀錄裡充斥著數以百計無害但惱人的錯誤，並可能悄悄破壞某個模組的 JEI 整合。RDPL 會自動偵測到這種情況並修正通知順序。它適用於 Just Enough Items 和 Had Enough Items。如果兩者都沒有安裝，則什麼也不會發生。
+
+## 額外功能：減少啟動錯誤
+
+*參考資料*
+
+- 引用了沒有任何模組實際註冊過的物品的配方，通常是在模組自己的設定中被停用的內容，會被略過，而不是擲出解析錯誤。數量只會記錄一次。（`skipMissingItems`）
+- 獎勵某個後來被腳本移除的配方的進度仍會載入，而不是失敗。它們只是永遠不會解鎖該配方，整組情況會彙總成一行。（`tolerateMissingInAdvancements`）
+
+[目錄](../../HOWTO.md#繁體中文) · [← 上一頁](10-other-mods.md)

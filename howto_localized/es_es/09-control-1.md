@@ -1,0 +1,724 @@
+[Contenido](../../HOWTO.md#español) · [← Anterior](08-game-modes.md) · [Siguiente →](09-control-2.md)
+
+# Control
+
+## Scripts
+
+Un script se ejecuta solo cuando un JSON del pack lo nombra, ya sea con `scriptFile` (un archivo `.js` del pack) o con `script` (JavaScript escrito en línea en el JSON). Un archivo `.js` que ningún JSON nombra nunca se ejecuta. Los scripts son JavaScript ES6, que se ejecutan en modo interpretado con el motor Rhino incluido en el mod. Esta sección empieza con un recorrido por un script que funciona. La referencia viene después: los eventos, el objeto `rdpl`, los valores que recibe un script, qué características de JavaScript funcionan y dónde van los errores.
+
+### Activar los scripts
+
+Un pack con una entrada válida en un archivo `scripts/events/*.json` ejecuta sus scripts en cuanto el pack carga, y `/rdplserver reload` los vuelve a cargar. Ninguna opción de configuración desactiva los scripts de evento, los de ítems ni `rdpl`, y el log nunca dice que un script se omitió porque los scripts están desactivados.
+
+Los scripts de registro son la excepción. Se ejecutan mientras carga el juego, así que la categoría `content` necesita `load` activado (el valor por defecto) y `vanillaClients` desactivado (el valor por defecto). Si cualquiera de los dos cambia, los scripts de registro nunca se ejecutan y el log no dice nada. Con ambos valores por defecto, una entrada cuyo registro no proporciona ningún mod se anota como `no mod provides the registry '<name>', ignoring it`.
+
+Así que un script instalado que no hace nada no fue desactivado. Revisa el JSON del pack y el log en su lugar (mira [Dónde van los errores](#dónde-van-los-errores)).
+
+### Tu primer script
+
+Este pack informa de lo que tenía un cofre. Cuando un jugador rompe un cofre, la barra de acción muestra cuántos lingotes de oro había dentro. El pack es un zip en `rdploader/`, con esta estructura:
+
+```
+ShrineScripts.zip
+  pack.mcmeta
+  assets/shrine/scripts/events/break_chest.json
+  assets/shrine/scripts/chest_broken.js
+```
+
+`pack.mcmeta` es el de siempre:
+
+```json
+{
+  "pack": {
+    "pack_format": 3,
+    "description": "My first script"
+  }
+}
+```
+
+`assets/shrine/scripts/events/break_chest.json` nombra el evento, lo filtra a cofres y apunta al archivo del script:
+
+```json
+{
+  "event": "block_break",
+  "filter": { "block": "minecraft:chest" },
+  "scriptFile": "scripts/chest_broken.js"
+}
+```
+
+`assets/shrine/scripts/chest_broken.js`:
+
+```js
+var x = pos.getX();
+var y = pos.getY();
+var z = pos.getZ();
+var gold = rdpl.world.scanAt(x, y, z, "minecraft:gold_ingot");
+var handler = rdpl.world.capability(x, y, z, "items");
+rdpl.actionbar("Chest held " + gold + " gold ingots, item handler: " + (handler !== null));
+```
+
+El script recibe `pos` (la posición del bloque roto) y `rdpl` porque `block_break` los proporciona, como indica la tabla de tipos de evento. `rdpl.world.scanAt` cuenta los lingotes de oro del contenedor en esa posición, y `rdpl.actionbar` muestra el texto al jugador que rompió el bloque.
+
+Para probarlo:
+
+1. Pon el zip en `rdploader/` e inicia un mundo, o ejecuta `/rdplserver reload` en un mundo que ya esté en marcha.
+2. Coloca un cofre, mete algunos lingotes de oro y rómpelo.
+3. La barra de acción muestra `Chest held 3 gold ingots, item handler: true`, con tu propio recuento.
+
+Si no pasa nada, abre `logs/rdpl.log` en la carpeta del juego. El log indica el archivo y omite la entrada cuando tiene una errata en una clave, un evento desconocido o un `scriptFile` que no empieza por `scripts/` y no acaba en `.js`. Un script que lanza un error se anota como `Script shrine:scripts/chest_broken.js failed: ...` con el número de línea.
+
+### Más ejemplos
+
+Todos estos están en el pack RDPLExampleScripts, bajo `assets/shrine/`, salvo los dos últimos.
+
+Un `script` en línea guarda un script corto en el JSON, sin archivo `.js`. Si el último valor del script es la cadena `'cancel'`, el evento se cancela. Esta entrada cancela un golpe a una oveja cuando el jugador sostiene un palo, y pone el palo en enfriamiento durante dos segundos:
+
+```json
+{
+  "event": "entity_hurt",
+  "filter": { "entity": "minecraft:sheep", "item": "minecraft:stick" },
+  "script": "rdpl.cooldown('minecraft:stick', 40); rdpl.actionbar('Sheep are sacred at the shrine'); 'cancel';"
+}
+```
+
+Cada ejecución empieza con variables nuevas, así que un script que necesite recordar algo lo guarda con `rdpl.data()`. `scripts/login.js`, ejecutado por una entrada `player_login`, cuenta las visitas de un jugador:
+
+```json
+{
+  "event": "player_login",
+  "scriptFile": "scripts/login.js"
+}
+```
+
+```js
+rdpl.runCommand("scoreboard objectives add shrine dummy");
+var seen = rdpl.data(rdpl.player);
+var visits = (seen.has("visits") ? seen.get("visits") : 0) + 1;
+seen.set("visits", visits);
+rdpl.actionbar("Shrine pack: visit " + visits + (rdpl.hasStage("shrine_blessed") ? ", blessed" : ", not blessed"));
+```
+
+`rdpl.schedule` ejecuta una función más tarde. `scripts/altar_placed.js` se ejecuta cuando un jugador coloca un bloque de oro en el Overworld. Lee y escribe los datos del mundo, los del jugador y los de un equipo, invoca una oveja y muestra un segundo mensaje en la barra de acción cinco segundos después:
+
+```json
+{
+  "event": "block_place",
+  "filter": { "dimension": "overworld", "block": "minecraft:gold_block" },
+  "scriptFile": "scripts/altar_placed.js"
+}
+```
+
+```js
+if (rdpl.player) {
+  var store = rdpl.data();
+  var altars = (store.has("altars") ? store.get("altars") : 0) + 1;
+  store.set("altars", altars);
+  rdpl.data(rdpl.player).set("last_altar", pos.getX() + "," + pos.getY() + "," + pos.getZ());
+  rdpl.teamData("shrine").set("founded", true);
+  rdpl.addStage("shrine_builder");
+  rdpl.world.summon("minecraft:sheep", pos.getX() + 0.5, pos.getY() + 1, pos.getZ() + 0.5, "{Color:11b}");
+  rdpl.world.placeStructure("minecraft:igloo/igloo_top", pos.getX() + 3, pos.getY(), pos.getZ());
+  rdpl.runCommand("playsound minecraft:entity.player.levelup master @s");
+  rdpl.card("shrine:altar", "count=" + altars);
+  rdpl.schedule(100, function () { rdpl.actionbar("The altar glows"); });
+}
+```
+
+Un script `loot_drop` cambia lo que suelta un mob a través de `drops`. Este quita la carne podrida del botín de un zombi y añade una esmeralda:
+
+```json
+{
+  "event": "loot_drop",
+  "filter": { "entity": "minecraft:zombie" },
+  "scriptFile": "scripts/zombie_drops.js"
+}
+```
+
+```js
+for (var i = drops.size() - 1; i >= 0; i--) {
+  if (String(drops.stack(i).getItem().getRegistryName()) === "minecraft:rotten_flesh") {
+    drops.remove(i);
+  }
+}
+drops.add("minecraft:emerald", 1);
+```
+
+El bucle cuenta hacia atrás para que quitar una pila no desplace los índices de las pilas que aún le quedan por revisar.
+
+Un script de registro añade un ítem mientras carga el juego. Su entrada va en `scripts/registries/`, no en `scripts/events/`:
+
+```json
+{
+  "registry": "minecraft:items",
+  "scriptFile": "scripts/my_items.js"
+}
+```
+
+```js
+var Food = java("net.minecraft.item.ItemFood");
+registry.register("shrine:script_food", new Food(4, 0.3, false));
+```
+
+El nombre debe usar el namespace propio del pack, aquí `shrine`. El ítem aún necesita un modelo, una textura y una entrada de lang para verse bien en el juego.
+
+### Qué JavaScript funciona
+
+El motor es Rhino en el nivel de lenguaje ES6, en modo interpretado. Esto funciona:
+
+- `var`, `let` y `const`, con `let` y `const` limitados a su bloque
+- funciones flecha, parámetros por defecto, y el spread y el rest `...`
+- cadenas de plantilla, como `` `Visit ${visits}` ``
+- desestructuración de arrays y objetos, en declaraciones y en parámetros
+- `for...of`, generadores con `function*` y `Symbol`
+- `Map`, `Set`, `WeakMap` y `WeakSet`
+- `JSON.parse` y `JSON.stringify`, y `Math`, incluido el operador `**`
+- `??`, `??=` y `?.`
+- métodos de cadena como `includes`, `startsWith`, `repeat` y `at`, métodos de array como `includes`, `at` y `flatMap`, y `Object.assign` y `Object.fromEntries`
+
+Esto no funciona:
+
+- `class`. El analizador la rechaza como palabra reservada, así que un script que la usa no compila. Usa una función y un objeto en su lugar.
+- `async` y `await`, y `import` y `export`.
+- `java` y `Packages` en un script de evento o de ítem, y `Packages` en cualquier script (mira [Qué puede alcanzar un script](#qué-puede-alcanzar-un-script)).
+- Nombres de navegador o de Node como `console`, `setTimeout` y `require`. No existen en un script. Usa `rdpl.schedule` para esperar y el log para informar.
+
+Cada ejecución empieza con variables nuevas: un `var` fijado en una ejecución desaparece en la siguiente. Guarda lo que deba durar en `rdpl.data()`. Una ejecución se detiene tras unos 50 ms (mira [Límites](#límites)), y una pila de llamadas de más de 200 niveles falla.
+
+### Los valores que recibe un script
+
+Cada evento proporciona a un script sus propios valores (mira la tabla de tipos de evento). Son los objetos del propio juego, así que un script llama a los nombres de método MCP de 1.12.2, como `pos.getX()` y `player.getName()`. RDPL asigna los nombres MCP legibles a los miembros ofuscados del juego, así que un método que las tablas de abajo no listan sigue funcionando si tiene un nombre MCP legible. Un script de evento no puede llamar a un método que recibe un tipo del juego como argumento, como un `DamageSource`, porque no puede construirlo.
+
+```js
+var below = pos.down();
+var id = String(state.getBlock().getRegistryName());
+if (id === "minecraft:gold_block" && player.isCreative()) { rdpl.actionbar("Creative break at " + below.getY()); }
+```
+
+`pos` (una posición de bloque):
+
+| Miembro                                  | Qué devuelve                                  |
+| ---------------------------------------- | --------------------------------------------- |
+| `getX()`, `getY()`, `getZ()`             | Las coordenadas, como números                 |
+| `up()`, `down()`                         | La posición un bloque por encima o por debajo |
+| `north()`, `south()`, `east()`, `west()` | La posición un bloque hacia ese lado          |
+| `add(x, y, z)`                           | La posición desplazada esa cantidad           |
+
+`state` (un estado de bloque):
+
+| Miembro                        | Qué devuelve                                  |
+| ------------------------------ | --------------------------------------------- |
+| `getBlock()`                   | El bloque                                     |
+| `getBlock().getRegistryName()` | El id del bloque, como `minecraft:gold_block` |
+| `getMaterial()`                | El material del bloque                        |
+| `isFullCube()`                 | Verdadero para un cubo completo               |
+
+`entity` y `player` (un jugador es una entidad con más):
+
+| Miembro                                      | Qué devuelve                                                 |
+| -------------------------------------------- | ------------------------------------------------------------ |
+| `getName()`                                  | El nombre del jugador, o el del mob                          |
+| `getEntityId()`, `getUniqueID()`             | El id numérico, y el UUID (llama a `toString()` sobre él)    |
+| `getPosition()`                              | La posición de bloque en la que está                         |
+| `posX`, `posY`, `posZ`                       | Su posición exacta, como campos                              |
+| `isDead`                                     | Verdadero cuando ha sido eliminado                           |
+| `isBurning()`, `isSneaking()`, `isInWater()` | Verdadero mientras arde, está agachado o en el agua          |
+| `getHealth()`, `getMaxHealth()`              | La vida de una entidad viva, de un mob o de un jugador       |
+| `setHealth(value)`                           | Fija la vida de una entidad viva                             |
+| `getHeldItemMainhand()`                      | La pila de la mano principal                                 |
+| `getEntityWorld()`                           | El mundo en el que está                                      |
+| `getDisplayName()` (jugador)                 | El nombre tal como se muestra en el chat                     |
+| `getFoodStats().getFoodLevel()` (jugador)    | El valor de hambre del jugador                               |
+| `isCreative()` (jugador)                     | Verdadero en modo creativo                                   |
+| `addExperienceLevel(n)` (jugador)            | Da al jugador n niveles de experiencia                       |
+| `getTags()` (jugador)                        | Las etiquetas del jugador, incluidas las que fija `addStage` |
+
+Una pila de ítems, como `player.getHeldItemMainhand()` o `drops.stack(0)`, tiene estos métodos: `getCount()` devuelve el número de ítems, `isEmpty()` es verdadero para una pila vacía, `getItem().getRegistryName()` devuelve el id del ítem, y `getDisplayName()` devuelve su nombre.
+
+Valores simples:
+
+| Nombre       | En eventos                                            | Qué es                                                                                                                                                                       |
+| ------------ | ----------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `attacker`   | `entity_hurt`, `loot_drop`                            | La entidad que causó el daño, o `null` en caso de caída, fuego y daños similares. Comprueba si es `null` antes de usarlo                                                     |
+| `damageType` | `entity_hurt`, `loot_drop`                            | Texto, como `player`, `mob`, `fall`, `lava` o `drown`                                                                                                                        |
+| `amount`     | `entity_hurt`                                         | El daño, como número                                                                                                                                                         |
+| `from`, `to` | `dimension_change`, `entity_travel`, `portway_travel` | Números de dimensión: `0` para el Overworld, `-1` para el Nether, `1` para el End. Para `portway_travel` son los ids de bloque del portway, y `from` está vacío para un ítem |
+| `from`, `to` | `entity_phase`                                        | Números de fase, `0` para la base y `1` para la primera fase                                                                                                                 |
+| `tick`       | `server_tick`                                         | La hora del mundo del Overworld                                                                                                                                              |
+| `event`      | `mod_event`                                           | El objeto del evento de la clase indicada en `class`; sus métodos legibles funcionan                                                                                         |
+| `drops`      | `loot_drop`, `block_break`                            | La lista de objetos que se sueltan, mira debajo de la tabla de tipos de evento                                                                                               |
+| `hurt`       | `entity_hurt`                                         | El objeto de daño, mira debajo de la tabla de tipos de evento                                                                                                                |
+| `swept`      | `map_reset`                                           | El número de entidades que quitó el reinicio                                                                                                                                 |
+| `gate`       | `gate_open`, `gate_unlock`, `gate_refused`            | La clave de la puerta                                                                                                                                                        |
+| `portal`     | `portal_lit`, `portal_travel`                         | El id del bloque de portal                                                                                                                                                   |
+| `portway`    | `portway_activate`, `portway_travel`                  | El id de bloque del portway                                                                                                                                                  |
+| `network`    | `portway_activate`, `portway_travel`                  | La red del portway                                                                                                                                                           |
+| `container`  | `container_open`                                      | El id de bloque del contenedor                                                                                                                                               |
+| `board`      | `board_move`, `board_end`                             | El nombre del tablero, tal como lo fijó `game board start`                                                                                                                   |
+| `game`       | `board_move`, `board_end`                             | El nombre del archivo del juego, como `chess`                                                                                                                                |
+| `side`       | `board_move`                                          | El nombre del bando que se movió                                                                                                                                             |
+| `piece`      | `board_move`                                          | El nombre de la pieza que se movió                                                                                                                                           |
+| `winner`     | `board_end`                                           | El nombre del bando ganador, o `draw`                                                                                                                                        |
+| `reason`     | `board_end`                                           | Cómo terminó la partida, como `checkmate`, `resign` o `time`                                                                                                                 |
+| `card`       | `card_show`                                           | La clave de la regla de la carta                                                                                                                                             |
+| `facing`     | `block_interact`, scripts de ítem                     | La cara como texto: `down`, `up`, `north`, `south`, `west` o `east`                                                                                                          |
+
+`rdpl.level` es el mundo del servidor. `rdpl.level.getBlockState(pos)` devuelve un estado de bloque, `rdpl.level.getTotalWorldTime()` devuelve la hora del mundo, y `rdpl.level.getMoonPhase()` devuelve la fase lunar de 0 a 7, `0` la luna llena y `4` la luna nueva, los mismos números que usa `moonPhases` en las condiciones de aparición.
+
+### Dónde van los errores
+
+Cada mensaje de un script va a `logs/rdpl.log` en la carpeta del juego. Un script que falla nunca tumba el juego ni detiene los demás scripts. En las líneas del log, `<name>` es `<namespace>:<path>` para un archivo, como `shrine:scripts/chest_broken.js`, y `<entry file id>#<number>` para un script en línea.
+
+| Caso                                             | Línea                                                                                                                                                                                                                                                                           |
+| ------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Archivo nombrado pero que falta                  | `Script <name> not found`                                                                                                                                                                                                                                                       |
+| Error de compilación (una errata, `class`)       | `Script <name> did not compile: <message>`, y el script se omite hasta la próxima recarga                                                                                                                                                                                       |
+| Error en ejecución                               | `Script <name> failed: <message>`, seguido de la pila del script con números de línea                                                                                                                                                                                           |
+| Pasado el límite de tiempo                       | `Script <name> took longer than 50 ms, stopped`, con 50 ms salvo que `timeLimitMs` indique otra cosa                                                                                                                                                                            |
+| Desactivado                                      | `Script <name> is turned off until the next reload`, anotado tras un fallo o un tiempo agotado de un script `player_tick`, `server_tick`, `dimension_change`, `loot_drop`, `entity_travel`, `mod_event`, de ítem, `block_harvest`, `trade` o `weight_tier`, o de registro       |
+| Acceso a Java rechazado                          | `Script <name> failed: Scripts may not use <class>`, cuando un script obtiene un objeto `Class`, `ClassLoader`, `Thread`, `Runtime` o de reflexión                                                                                                                              |
+| Falla una función programada                     | `Script scheduled function of <name> took longer than 50 ms, stopped`, o `Script scheduled function of <name> failed: <message>`                                                                                                                                                |
+| Demasiadas funciones programadas                 | `Script scheduler: too many scheduled script functions, dropped`, anotado una sola vez. Después `rdpl.schedule` descarta más funciones sin línea en el log hasta que la cola se vacíe                                                                                           |
+| Un script tiene demasiadas funciones programadas | `Script scheduler: <name> has <N> scheduled functions waiting, dropped one`, anotado una vez por script hasta que la cola se vacíe. `N` es `maxScheduledPerScript`, y las siguientes se descartan sin línea en el log                                                           |
+| Sobre el presupuesto del tick                    | `Scripts used the <N> ms budget of this tick, the rest wait for the next tick`, anotado una vez por tick. `N` es `tickBudgetMs`. Una ejecución de script que empezaría después de eso se omite hasta el siguiente tick, y las funciones programadas vencidas esperan en la cola |
+| Más allá de `errorLogLimit`                      | `Script <name> has logged <N> errors, its later errors are not logged until the next reload`, una vez por script, en el primer error después de `N`. `N` es `errorLogLimit`                                                                                                     |
+| La entrada no carga                              | `<file id>: <reason>, ignoring it`, con las razones listadas bajo las tablas de eventos y de registros                                                                                                                                                                          |
+
+Un script que no compiló queda omitido hasta `/rdplserver reload`, así que corrige el archivo y recarga. Usar `java` o `Packages` en un script de evento no es un rechazo. El nombre no existe allí, así que el log muestra `Script <name> failed:` con un error de referencia para él.
+
+### Eventos de script
+
+`<namespace>/scripts/events/*.json`
+
+El nombre del archivo lo eliges tú, solo se lee la carpeta, y varios archivos se acumulan. Cada archivo es una entrada: el evento a escuchar, un filtro opcional y el script que se ejecuta cuando el evento se dispara.
+
+```json
+{
+  "event": "block_place",
+  "filter": { "block": "#ftb:trophies" },
+  "scriptFile": "scripts/trophy_altar.js"
+}
+```
+
+```json
+{
+  "event": "raid_wave",
+  "filter": { "raid": "mypack:night_raid" },
+  "script": "rdpl.runCommand('say Wave ' + wave + ' of ' + waves + ' is coming');"
+}
+```
+
+```json
+{
+  "event": "board_end",
+  "filter": { "game": "chess" },
+  "script": "rdpl.runCommand('say ' + board + ' ended, ' + winner + ' won');"
+}
+```
+
+| Clave        | Obligatorio      | Valor             | Por defecto                                  | Qué hace                                                                                                                                                                                        |
+| ------------ | ---------------- | ----------------- | -------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `requires`   | no               | lista de cadenas  | ninguno                                      | Ids de mods, espacios de nombres de packs u opciones `config:` que deben estar presentes, como en cualquier definición                                                                          |
+| `event`      | sí               | un tipo de evento | ninguno                                      | El evento a escuchar, de la tabla de abajo                                                                                                                                                      |
+| `every`      | no               | entero en ticks   | `1`; `20` para `player_tick` y `server_tick` | Se ejecuta solo en los ticks en que la hora del mundo es múltiplo de este valor. Se comprueba antes de ejecutar el script. Un valor por debajo de 1 se registra en el log y la entrada se omite |
+| `filter`     | no               | objeto            | todos                                        | Ejecuta el script solo para los eventos que coinciden. Se comprueba antes de ejecutar el script; mira las claves de filtro de abajo                                                             |
+| `script`     | una de las dos   | texto             | ninguno                                      | JavaScript en línea que se ejecuta                                                                                                                                                              |
+| `scriptFile` | una de las dos   | ruta              | ninguno                                      | Una ruta bajo `scripts/` del mismo espacio de nombres, que termina en `.js`                                                                                                                     |
+| `class`      | solo `mod_event` | texto             | ninguno                                      | El nombre completo de la clase de evento que escucha una entrada `mod_event`. Mira abajo                                                                                                        |
+
+Una entrada con `script` y `scriptFile` a la vez, o sin ninguno, se omite y se registra como error.
+
+Claves de filtro:
+
+| Clave         | Valor                                            | Coincide con                                                                                                                                                                 |
+| ------------- | ------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `dimension`   | id de dimensión, o una lista de ellos            | La dimensión en la que ocurre el evento                                                                                                                                      |
+| `block`       | id de bloque, o una forma `#`                    | El bloque colocado o roto                                                                                                                                                    |
+| `entity`      | id de entidad                                    | La entidad a la que se refiere el evento                                                                                                                                     |
+| `item`        | id de ítem, o una forma `#`                      | El ítem en la mano principal del jugador, del atacante o de quien coloca el bloque, mira abajo                                                                               |
+| `biomes`      | nombre de bioma, o una lista de ellos            | El bioma en la posición del evento, nombrado igual que en `biomes` de una regla de tarjeta                                                                                   |
+| `raid`        | id de incursión, o una lista de ellos            | La incursión a la que se refiere el evento, para `raid_start`, `raid_wave` y `raid_end`. Un nombre sin espacio de nombres toma el espacio de nombres del archivo del paquete |
+| `caveRegions` | clave de región de cueva, o una lista de ellas   | La región de cueva en la posición del evento. Una clave sin espacio de nombres toma el espacio de nombres del archivo del paquete                                            |
+| `game`        | nombre de archivo de juego, o una lista de ellos | El juego de mesa al que se refiere el evento, para `board_move` y `board_end`, con el nombre del archivo de juego, como `chess`                                              |
+
+Un evento que no tiene bloque nunca coincide con un filtro `block`, así que una entrada `entity_hurt`, `entity_spawn`, `entity_despawn` o `player_login` con una clave `block` nunca se ejecuta.
+
+El filtro `item` comprueba estas manos:
+
+- `entity_hurt`: la mano principal del atacante, que puede ser un mob.
+- `block_break` y `player_login`: la mano principal del jugador.
+- `block_place`: la mano con la que el jugador colocó el bloque. Cuando quien coloca no es un jugador, la mano principal de quien coloca.
+- `item_use`, `item_consume`, `item_craft`, `item_pickup`, `item_toss` y `trade`: la pila de la que trata el evento, la que se usó, creó, recogió, tiró o recibió en el intercambio. `block_harvest` y `weight_tier`: la mano principal del jugador.
+
+Cada tipo de evento recibe `pos`, `entity`, `player` e `item` además de los valores de abajo, así que un script nunca necesita saber para qué evento se ejecuta. `pos` es la posición del evento (el origen del mundo en `server_tick` y `map_reset`). `entity` es la entidad a la que se refiere el evento, o `null`. `player` es esa entidad cuando es un jugador; si no, el jugador detrás del evento, como el atacante o el que mató, o `null`. `item` es la pila que comprueba el filtro `item`, que está vacía cuando no hay ninguna. Los valores de abajo son los que un evento añade o nombra por sí mismo. Un `mod_event` recibe los mismos cuatro de su evento.
+
+Tipos de evento:
+
+| Evento               | Cuándo se dispara                                                                                                                                                                                                                                                        | Valores que recibe el script                                                                                                                                         | `"cancel"` funciona                     |
+| -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------- |
+| `block_place`        | Se coloca un bloque                                                                                                                                                                                                                                                      | `rdpl`, `pos`, `state`, `entity` (quien lo coloca)                                                                                                                   | Sí                                      |
+| `block_break`        | Un jugador rompe un bloque                                                                                                                                                                                                                                               | `rdpl`, `pos`, `state`, `player`                                                                                                                                     | Sí                                      |
+| `entity_hurt`        | Cualquier entidad viva, incluidos los jugadores, está a punto de recibir daño. No se dispara para una entidad que es invulnerable a ese daño, que ya está muerta o que es resistente al fuego ante daño de fuego                                                         | `rdpl`, `entity`, `attacker`, `damageType`, `amount`                                                                                                                 | Sí                                      |
+| `entity_spawn`       | Un mob entra al mundo por primera vez. Los jugadores no disparan este evento                                                                                                                                                                                             | `rdpl`, `entity`                                                                                                                                                     | Sí, y la entidad nunca aparece          |
+| `entity_despawn`     | Un mob desaparece, o el retiro temporal de una variante de entidad la quita                                                                                                                                                                                              | `rdpl`, `entity`                                                                                                                                                     | No                                      |
+| `player_login`       | Un jugador se une                                                                                                                                                                                                                                                        | `rdpl`, `player`                                                                                                                                                     | No                                      |
+| `player_tick`        | Cada `every` ticks, para cada jugador, tras el tick                                                                                                                                                                                                                      | `rdpl`, `player`, `pos`                                                                                                                                              | No                                      |
+| `server_tick`        | Cada `every` ticks, una vez, tras el tick                                                                                                                                                                                                                                | `rdpl` (el Overworld), `tick` (la hora del mundo)                                                                                                                    | No                                      |
+| `dimension_change`   | Un jugador ha llegado a otra dimensión                                                                                                                                                                                                                                   | `rdpl`, `player`, `from`, `to` (números de dimensión)                                                                                                                | No                                      |
+| `loot_drop`          | Un mob ha muerto y sus objetos están a punto de aparecer (`"cancel"` los borra)                                                                                                                                                                                          | `rdpl`, `entity`, `attacker`, `damageType`, `drops`                                                                                                                  | No                                      |
+| `entity_travel`      | Una entidad está a punto de ir a otra dimensión                                                                                                                                                                                                                          | `rdpl`, `entity`, `from`, `to` (números de dimensión)                                                                                                                | Sí, y la entidad se queda donde está    |
+| `rocket_launch`      | Un cohete (Galacticraft, Extra Planets o GalaxySpace) despega hacia el espacio: desde un controlador de lanzamiento tras pasar sus comprobaciones y la de nivel (`"cancel"` lo hace volver), o hacia el mapa de planetas (`to` es su dimensión actual, cancel se ignora) | `rdpl`, `entity` (el cohete), `rocket` (el mismo), `player` (un pasajero, vacío para un cohete sin tripulación), `from`, `to`                                        | Sí, y el cohete regresa                 |
+| `rocket_land`        | Un cohete (Galacticraft, ExtraPlanets o GalaxySpace) ha aterrizado en una plataforma de aterrizaje tras un vuelo                                                                                                                                                         | `rdpl`, `entity` (el cohete), `player` (un pasajero, vacío si no tiene tripulación), `to` (la dimensión en la que aterrizó)                                          | No                                      |
+| `mod_event`          | El evento que nombra `class` se dispara en el servidor                                                                                                                                                                                                                   | `rdpl`, `event`, `player`                                                                                                                                            | Sí, cuando ese evento se puede cancelar |
+| `pregen_done`        | Una pregeneración ha terminado. Una detenida no lo dispara                                                                                                                                                                                                               | `rdpl`                                                                                                                                                               | No                                      |
+| `map_reset`          | Un reinicio de mapa ha terminado                                                                                                                                                                                                                                         | `rdpl`, `swept`                                                                                                                                                      | No                                      |
+| `firework_burst`     | Un cohete de un ítem con `firework` explota                                                                                                                                                                                                                              | `rdpl`, `firework`, `pos`                                                                                                                                            | No                                      |
+| `bell_ring`          | Una campana de un paquete está a punto de sonar, por un clic, un proyectil o redstone (`"cancel"` la detiene)                                                                                                                                                            | `rdpl`, `pos`, `state`, `player` (ninguno si ningún jugador la hizo sonar)                                                                                           | Sí, y la campana permanece en silencio  |
+| `portal_lit`         | Se enciende un marco de portal de dimensión, con su encendedor o con un fluido                                                                                                                                                                                           | `rdpl`, `pos` (el primer bloque de portal), `player` (ninguno para un fluido), `portal`                                                                              | No                                      |
+| `portal_travel`      | Un jugador viaja a través de un bloque de portal de dimensión                                                                                                                                                                                                            | `rdpl`, `pos`, `player`, `portal`                                                                                                                                    | No                                      |
+| `gate_unlock`        | Una puerta se abre para un jugador, en el mismo momento que `gate_open`                                                                                                                                                                                                  | `rdpl`, `player`, `gate`                                                                                                                                             | No                                      |
+| `gate_refused`       | Una puerta hace retroceder a un jugador                                                                                                                                                                                                                                  | `rdpl`, `player`, `gate`                                                                                                                                             | No                                      |
+| `portway_activate`   | Un jugador activa un portway haciendo clic derecho sobre él                                                                                                                                                                                                              | `rdpl`, `pos`, `player`, `portway`, `network`                                                                                                                        | No                                      |
+| `portway_travel`     | Un viaje por portway ha superado todas las comprobaciones y está a punto de producirse                                                                                                                                                                                   | `rdpl`, `player`, `from` (el portway de salida, vacío para un ítem), `to` (el destino), `portway` (el destino), `network`                                            | Sí, se rechaza el viaje                 |
+| `board_move`         | Se ha jugado un movimiento en un juego de tablero, por un jugador o por el ordenador                                                                                                                                                                                     | `rdpl`, `pos`, `player` (el primer titular en línea del bando que movió, vacío cuando movió el ordenador), `board`, `game`, `side`, `from`, `to`, `piece`            | No                                      |
+| `board_end`          | Una partida de tablero ha terminado, por un resultado, una rendición, un acuerdo o el reloj. Terminar un tablero con `game board end` no lo dispara                                                                                                                      | `rdpl`, `pos`, `board`, `game`, `winner` (el nombre de un bando, o `draw`), `reason`                                                                                 | No                                      |
+| `container_open`     | Un jugador abre un bloque contenedor de pack                                                                                                                                                                                                                             | `rdpl`, `pos`, `player`, `container`                                                                                                                                 | No                                      |
+| `gate_open`          | Una puerta se abre para un jugador                                                                                                                                                                                                                                       | `rdpl`, `player`, `gate`                                                                                                                                             | No                                      |
+| `card_show`          | Una regla de cartas ha mostrado su carta a un jugador                                                                                                                                                                                                                    | `rdpl`, `player`, `card`                                                                                                                                             | No                                      |
+| `hearts_change`      | Se ha otorgado a un jugador una recompensa o una pérdida de corazones                                                                                                                                                                                                    | `rdpl`, `player`, `reward` (el `id` de la entrada), `loss`                                                                                                           | No                                      |
+| `player_downed`      | Un jugador cae en lugar de morir, véase Caída                                                                                                                                                                                                                            | `rdpl`, `player`, `by` (la entidad que asestó el golpe, o vacío)                                                                                                     | No                                      |
+| `player_revived`     | Un jugador caído es reanimado por un compañero de equipo                                                                                                                                                                                                                 | `rdpl`, `player`, `by` (quien lo reanima)                                                                                                                            | No                                      |
+| `exposure_level`     | El nivel de un jugador en un peligro cambia, al alza o a la baja                                                                                                                                                                                                         | `rdpl`, `player`, `hazard`, `from`, `to`                                                                                                                             | No                                      |
+| `order_done`         | Se ha completado una orden de trabajo, una vez por cada jugador al que recompensa                                                                                                                                                                                        | `rdpl`, `player`, `sign` (la palabra `sign` de la orden)                                                                                                             | No                                      |
+| `round_start`        | Se abre una ronda, después de colocar a los equipos                                                                                                                                                                                                                      | `rdpl`                                                                                                                                                               | No                                      |
+| `round_end`          | Termina una ronda, por tiempo, puntuación, un ganador o un reinicio                                                                                                                                                                                                      | `rdpl`, `objective` (el objetivo terminado), `winner` (el nombre mostrado del equipo o jugador ganador, vacío cuando no hay ninguno)                                 | No                                      |
+| `team_join`          | Un jugador se une a un equipo, por un comando, una carta, una elección o un sorteo                                                                                                                                                                                       | `rdpl`, `player`, `team` (el nombre del equipo), `teamName` (su nombre mostrado)                                                                                     | No                                      |
+| `team_leave`         | Un jugador abandona un equipo, incluso al pasarse a otro                                                                                                                                                                                                                 | `rdpl`, `player`, `team` (el nombre del equipo), `teamName` (su nombre mostrado)                                                                                     | No                                      |
+| `intro_done`         | Un jugador ha terminado la introducción del mundo                                                                                                                                                                                                                        | `rdpl`, `player`                                                                                                                                                     | No                                      |
+| `player_logout`      | Un jugador se va                                                                                                                                                                                                                                                         | `rdpl`, `player`                                                                                                                                                     | No                                      |
+| `player_respawn`     | Un jugador ha reaparecido                                                                                                                                                                                                                                                | `rdpl`, `player`                                                                                                                                                     | No                                      |
+| `player_death`       | Un jugador está muriendo                                                                                                                                                                                                                                                 | `rdpl`, `entity`, `attacker`, `damageType`                                                                                                                           | No                                      |
+| `entity_death`       | Una entidad viva distinta de un jugador está muriendo                                                                                                                                                                                                                    | `rdpl`, `entity`, `attacker`, `damageType`                                                                                                                           | No                                      |
+| `entity_phase`       | Una variante de entidad pasa a otra fase de salud o vuelve a su base, véase Fases. No se dispara para un jugador                                                                                                                                                         | `rdpl`, `entity`, `from`, `to` (números de fase, `0` para la base)                                                                                                   | No                                      |
+| `block_interact`     | Un jugador hace clic derecho sobre un bloque                                                                                                                                                                                                                             | `rdpl`, `pos`, `state`, `player`, `facing`, `hand`                                                                                                                   | Sí                                      |
+| `item_use`           | Un jugador hace clic derecho con un ítem, en el aire o sobre un bloque. Un clic sobre un bloque puede dispararlo para el bloque y de nuevo para el ítem                                                                                                                  | `rdpl`, `pos`, `player`, `item`, `hand` y `state` cuando se hizo clic sobre un bloque                                                                                | Sí                                      |
+| `item_consume`       | Un jugador termina de usar un ítem, como comer o beber                                                                                                                                                                                                                   | `rdpl`, `player`, `item`                                                                                                                                             | No                                      |
+| `item_craft`         | Un jugador saca un ítem fabricado o fundido de una cuadrícula de fabricación o de un horno                                                                                                                                                                               | `rdpl`, `player`, `item`, `source` (`"craft"` o `"smelt"`)                                                                                                           | No                                      |
+| `item_pickup`        | Un jugador recoge un ítem caído                                                                                                                                                                                                                                          | `rdpl`, `player`, `item`                                                                                                                                             | No                                      |
+| `item_toss`          | Un jugador suelta un ítem                                                                                                                                                                                                                                                | `rdpl`, `player`, `item`                                                                                                                                             | No                                      |
+| `block_harvest`      | Un jugador cosecha un cultivo maduro con clic derecho, véase Cosecha con clic derecho                                                                                                                                                                                    | `rdpl`, `pos`, `state` (el cultivo antes de cosecharse), `player`, `fortune`, `replant`                                                                              | No                                      |
+| `trade`              | Un jugador completa un intercambio con un aldeano                                                                                                                                                                                                                        | `rdpl`, `entity` (el aldeano), `player`, `item` (lo que obtuvo el jugador), `bought`, `boughtSecond`, `sold` (pilas de ítems del intercambio)                        | No                                      |
+| `weight_tier`        | El peso cargado de un jugador pasa a otro nivel de la regla de pesos de ítems, o sale de todos los niveles                                                                                                                                                               | `rdpl`, `player`, `from`, `to` (números de nivel contados desde `0`, `-1` para ningún nivel)                                                                         | No                                      |
+| `structure_place`    | Una estructura de un pack se escribe en el mundo: un mapa de estructura, una mazmorra o una parcela de aldea. Se dispara una vez por cada estructura, en el chunk que contiene su origen, y se ejecuta mientras se genera el mundo                                       | `rdpl`, `pos` (el origen de la estructura), `id` (la clave de la estructura), `dimension`                                                                            | No                                      |
+| `structure_respawn`  | Una estructura que reaparece se ha reiniciado (se ejecutó su regla `respawn`)                                                                                                                                                                                            | `rdpl`, `pos` (el origen de la estructura), `id` (la clave de la estructura), `dimension`                                                                            | No                                      |
+| `raid_start`         | Empieza una incursión, sin jugador                                                                                                                                                                                                                                       | `rdpl`, `raid` (el id de la incursión), `waves` (cuántas oleadas tiene)                                                                                              | No                                      |
+| `raid_wave`          | Llega una oleada de una incursión, sin jugador                                                                                                                                                                                                                           | `rdpl`, `raid`, `wave` (la oleada que llegó), `waves`                                                                                                                | No                                      |
+| `raid_end`           | Termina una incursión, ganada o perdida, sin jugador                                                                                                                                                                                                                     | `rdpl`, `raid`, `wave`, `waves`, `won` (`true` si se gana)                                                                                                           | No                                      |
+| `dialog_pick`        | Un jugador elige una respuesta, después de sus `sets`, `runs`, `card` y `loot`, y antes de que la conversación pase a su siguiente nodo                                                                                                                                  | `rdpl`, `dialog`, `node`, `reply` (el número elegido), `text` (el texto de la respuesta)                                                                             | No                                      |
+| `dialog_end`         | Termina una conversación, después de que se ejecute su función `closes`                                                                                                                                                                                                  | `rdpl`, `dialog`, `node`                                                                                                                                             | No                                      |
+| `environment_change` | Un entorno se activa o desactiva en una dimensión, por un comando o una temporada. Cargar un mundo guardado nunca lo dispara                                                                                                                                             | `rdpl`, `dimension`, `environment` (el primer entorno que se activó, o vacío), `entered` y `left` (listas de nombres), `pos` (el punto de aparición de la dimensión) | No                                      |
+| `dice_roll`          | Se anuncia una tirada de `/rdplserver game` o de un ítem que tiene `rolls`, después de sus reglas de cartas                                                                                                                                                              | `rdpl`, `pos`, `player` (ninguno para la consola o un bloque de comandos), `what`, `total`                                                                           | No                                      |
+
+Un script cuyo valor final es la cadena `"cancel"` cancela el evento, en los tipos que marca la tabla. Si una regla de zona u otro mod ya canceló un evento, ningún script lo ve. `entity_despawn` no se dispara por muertes, descargas de chunks ni `/kill`.
+
+`player_tick`, `server_tick`, `dimension_change`, `loot_drop`, `entity_travel` y `mod_event` solo leen algunas claves de filtro:
+
+- `player_tick` y `dimension_change` leen `dimension` e `item`.
+- `loot_drop`, `entity_travel`, `map_reset`, `card_show`, `order_done`, `player_logout`, `player_respawn`, `player_death`, `entity_death`, `item_use`, `item_consume`, `item_craft`, `item_pickup`, `item_toss`, `trade`, `weight_tier` y `dice_roll` leen `dimension`, `entity`, `item` y `rank`.
+- `block_interact` y `block_harvest` leen todas las claves.
+- `bell_ring` lee `dimension` y `block`.
+- `structure_place` y `structure_respawn` leen `dimension`, `biomes` y `caveRegions`; `environment_change` lee `dimension`.
+- `biomes` y `caveRegions` también los leen todos los tipos de arriba que leen `dimension`, salvo `mod_event`.
+- `mod_event` lee `dimension` y `rank`.
+- `server_tick` no lee ninguna.
+- `rocket_launch` y `rocket_land` leen `dimension` y `entity`.
+
+`rank` toma la clave de una definición de rango, o una lista de claves, y coincide cuando la entidad a la que se refiere el evento tiene uno de esos rangos. Una clave sin espacio de nombres toma el espacio de nombres del archivo del pack en el que está el filtro. Los eventos cuya entidad no tiene rango nunca coinciden con un filtro de `rank`. `rdpl.rank(entity)` le da a un script la misma clave como texto, o una cadena vacía para una entidad sin rango. El rango de un mob se asigna al unirse al mundo, y `entity_spawn` se ejecuta después, así que `rdpl.rank(entity)` ya responde en un script de `entity_spawn`.
+
+Si el filtro tiene una clave que el evento no lee, la entrada se omite y el log dice `the <event> event does not read the filter key '<key>', skipping the entry`.
+
+Más sobre estos eventos:
+
+- `entity` acepta ids y los tipos `#monster`, `#creature`, `#ambient`, `#water_creature` y `#skeleton`.
+- En `loot_drop`, `entity` es el mob que murió e `item` es el ítem que sostiene su asesino. En `entity_travel`, `entity` es la entidad que viaja.
+- `player_tick` y `server_tick` se ejecutan cada 20 ticks salvo que `every` indique otra cosa.
+- `server_tick` se ejecuta una vez para el servidor, según el reloj del Overworld, y no tiene jugador.
+
+Un script de uno de los nuevos tipos de evento que falla o supera el límite de tiempo se desactiva hasta la próxima recarga, y el log dice `Script <name> is turned off until the next reload`. Los scripts de los demás eventos siguen ejecutándose.
+
+Los nuevos tipos de evento:
+
+```json
+{
+  "event": "entity_death",
+  "filter": { "entity": "#monster", "dimension": "0" },
+  "script": "rdpl.actionbar('A monster died at ' + pos.getX() + ' ' + pos.getZ());"
+}
+```
+
+```json
+{
+  "event": "rocket_launch",
+  "filter": { "dimension": "0", "entity": "galacticraftcore:rocket_t1" },
+  "script": "to == 5 ? 'cancel' : 'go';"
+}
+```
+
+- `map_reset` se dispara una vez, en el Overworld, cuando termina un reinicio de mapa; `swept` es el número de entidades que quitó el reinicio. No tiene `entity` ni `player`.
+- `gate_open` se dispara cuando una puerta se abre para un jugador, lo que también ocurre cuando una carta o un comando la abre; `gate` es la clave de la puerta. `gate_unlock` se dispara en el mismo momento; `gate_refused` se dispara cada vez que una puerta hace retroceder a un jugador, desde un portal, un portway o una mejora de contenedor.
+- `portal_lit` y `portal_travel` nombran el bloque de portal en `portal`, `portway_activate` y `portway_travel` el bloque de portway en `portway` y su `network`; `portway_travel` también fija `from` al portway del que sale, vacío para un ítem, y `to` al que viaja; `container_open` nombra el bloque contenedor en `container`. Cada uno lee las claves de filtro `dimension`, `entity`, `item`, `rank`, `biomes` y `caveRegions`, más la clave de su propio nombre: `gate` para `gate_open`, `gate_unlock` y `gate_refused`, `portal`, `portway` o `container`. El valor es un id, una ruta simple como `ember_portal`, o una lista de ellos.
+
+```json
+{
+  "event": "container_open",
+  "filter": { "container": "mypack:vault" },
+  "script": "if (!rdpl.gate('mypack:ember').open()) { rdpl.actionbar('The vault is sealed'); 'cancel'; }"
+}
+```
+
+- `firework_burst` se dispara cuando detona un cohete de un ítem con `firework`; `firework` es el nombre del ítem y `pos` la posición del bloque de la explosión. No tiene `player`.
+- `card_show` se dispara después de que una regla de cartas mostró su carta a un jugador; `card` es la clave de la regla.
+- `board_move` se dispara después de jugar un movimiento, antes de que se cierre la partida que termina; `from` y `to` son las casillas como texto, como `e2`; `player` es el primer jugador en línea que tiene el bando que movió, y está vacío cuando movió el ordenador. `board_end` se dispara cuando se fija el resultado; no tiene `player`. Ambos sitúan `pos` en la posición inicial del tablero.
+- `bell_ring` se dispara en el servidor justo antes de que suene el bloque de campana de un pack, ya sea porque un jugador lo pulsó, un proyectil lo alcanzó o la redstone lo activó. `pos` y `state` son los de la campana, `player` es el jugador que la pulsó y está vacío para un proyectil o la redstone, y `"cancel"` deja la campana en silencio. Lee el filtro `block` además de `dimension`.
+
+```json
+{
+  "event": "bell_ring",
+  "filter": { "block": "mypack:town_bell" },
+  "script": "'cancel';"
+}
+```
+
+- `hearts_change` se dispara después de que se otorga una recompensa o pérdida de corazones y se aplican; `reward` es el `id` de la entrada y `loss` es `true` para una pérdida. Lee las claves de filtro `dimension`, `entity`, `item`, `rank`, `biomes` y `caveRegions`, al igual que `player_downed`, `player_revived` y `exposure_level`.
+- `player_downed` se dispara después de las reglas de cartas de un jugador que cayó; `by` es la entidad que asestó el golpe, vacío cuando no hubo ninguna. `player_revived` se dispara después de que un compañero reanima a un jugador; `by` es quien lo reanimó.
+- `exposure_level` se dispara después de las cartas cuando cambia el nivel de un jugador en un peligro; `hazard` es el nombre del archivo del peligro, `from` y `to` son los niveles anterior y nuevo, y `0` significa no expuesto. No se dispara para la primera lectura tras unirse un jugador.
+- `round_start` se dispara una vez, en el Overworld, cuando se abre una ronda, antes de las cartas de `round_start`. `round_end` se dispara una vez, en el Overworld, cuando termina el objetivo de una ronda, antes de las cartas de `round_end`; `objective` es el nombre del objetivo y `winner` el nombre mostrado del ganador, vacío cuando la ronda no tiene ninguno. Ninguno tiene `entity` ni `player`, y ninguno lee una clave de filtro.
+- `team_join` y `team_leave` se disparan después de las cartas `team_joined` y `team_left`, para un jugador que está en línea; `team` es el nombre del equipo y `teamName` el nombre con el que se muestra. Pasar de un equipo a otro dispara `team_leave` y luego `team_join`. `intro_done` se dispara después de que un jugador termina la introducción del mundo, una vez por cada vez que se muestra. Los tres leen las claves de filtro `dimension`, `entity`, `item`, `rank`, `biomes` y `caveRegions`.
+
+```json
+{
+  "event": "hearts_change",
+  "script": "if (reward == 'brave' && !loss) { rdpl.actionbar('Hearts now ' + rdpl.hearts()); }"
+}
+```
+
+- `dice_roll` se dispara en cada tirada que nombra lo que se tiró: `coin`, una notación como `2d6`, un dado de pack o un mazo. `what` es ese nombre, con la notación escrita tal como la lee la clave de carta `roll`, y `total` es el número al que llegó la tirada (un mazo da el lugar de la carta robada en el mazo, contando desde 1). Las tiradas que eligen un jugador, un equipo o un ganador de desempate no disparan nada. Lee `dimension`, `entity`, `item` y `rank`.
+- `order_done` se dispara cuando se completa una orden de trabajo, una vez por cada jugador al que recompensa, después de las recompensas de la propia orden; `sign` es la palabra `sign` de la orden, vacía cuando no tiene ninguna.
+- `player_logout` se dispara cuando un jugador abandona el servidor. `player_respawn` se dispara después de que un jugador reaparece o vuelve del End.
+- `player_death` se dispara cuando un jugador muere y `entity_death` cuando muere cualquier otra entidad viva, ambos antes de los objetos caídos. Tienen `attacker` y `damageType` como `entity_hurt`, y `"cancel"` no hace nada con ellos. `entity` es la que murió.
+- `block_interact` se dispara en el servidor cuando un jugador hace clic derecho sobre un bloque, una vez por mano. Tiene `state`, `facing` (la cara pulsada como texto) y `hand`, y `"cancel"` detiene el clic. Lee el filtro `block` además de `dimension`, `entity` e `item`.
+- `entity_hurt` también recibe `hurt`. `hurt.getAmount()` es el daño y `hurt.setAmount(value)` lo reemplaza por un número igual o mayor que cero. Ambos son el daño antes de la armadura, así que la armadura y los encantamientos aún reducen lo que la entidad finalmente recibe; cero cancela el daño del golpe.
+- `loot_drop` elimina todos los objetos del mob cuando el script devuelve `"cancel"`.
+- `block_break` recibe `drops`, un objeto con `drops.clear()`, que quita todos los objetos del bloque, y `drops.add(item, count)`, que añade una pila de como máximo 32 por rotura. Solo cambia los objetos cuando el bloque suelta ítems y la rotura no se cancela.
+
+`drops`, en `loot_drop`, es la lista de los drops del mob. `drops.size()` devuelve el número de pilas, `drops.stack(index)` devuelve la pila de ítems en un índice, `drops.remove(index)` quita una pila, `drops.clear()` quita todas, y `drops.add(item, count)` añade una pila que aparece donde murió el mob. Un script puede añadir como máximo 32 pilas por muerte. Si añade más, se detiene con `A loot_drop script can add at most 32 stacks`. Un ítem desconocido o una cantidad menor de 1 lo detiene con `Unknown item`. Ambos son errores de script como cualquier otro.
+
+`mod_event` permite que un script escuche un evento de otro mod, o de los del propio juego, por su nombre de clase. Pon el nombre completo de la clase en `class`. El log informa y omite la entrada en estos casos:
+
+- Falta `class`: `a mod_event needs a class`.
+- No existe ninguna clase así: `the class <name> was not found`.
+- La clase no es una clase de evento que se pueda escuchar: `the class <name> is not a Forge event`.
+
+Solo cuenta esa clase exacta. Un evento que la extiende no dispara el script. El script se ejecuta solo en el hilo del servidor, en el mundo de la entidad o del evento, o en el Overworld cuando el evento no tiene ninguno. Un evento de la misma clase que el propio script provoca no lo vuelve a ejecutar. El script recibe `rdpl`, `event` (el objeto del evento) y `player` (el jugador al que se refiere el evento, o `null`). En una actualización de yunque (`net.minecraftforge.event.AnvilUpdateEvent`) ese es el jugador junto al yunque, y el script se ejecuta en la dimensión de ese jugador. En un evento de nivel de encantamiento (`net.minecraftforge.event.enchanting.EnchantmentLevelSetEvent`) el script se ejecuta en la dimensión de la mesa, `pos` es la mesa, y `player` es el jugador más cercano a menos de 8 bloques de ella, o `null`. El `filter` de un `mod_event` toma `dimension`, y `rank` para la entidad a la que se refiere el evento. `every` y las demás claves funcionan como en cualquier evento. Un resultado `"cancel"` cancela el evento si el evento se puede cancelar.
+
+### Scripts de registro
+
+`<namespace>/scripts/registries/*.json`
+
+El nombre del archivo lo eliges tú, solo se lee la carpeta, y varios archivos se acumulan. Un script de registro añade objetos a un registro del juego mientras el juego carga, algo que un pack no puede hacer de otro modo. Como los bloques y los ítems, necesita la categoría `content` con `load` activado y `vanillaClients` desactivado.
+
+```json
+{
+  "registry": "minecraft:items",
+  "scriptFile": "scripts/my_items.js"
+}
+```
+
+```js
+var Food = java("net.minecraft.item.ItemFood");
+registry.register("mypack:script_food", new Food(4, 0.3, false));
+```
+
+| Clave        | Obligatorio    | Valor              | Por defecto | Qué hace                                                                                                               |
+| ------------ | -------------- | ------------------ | ----------- | ---------------------------------------------------------------------------------------------------------------------- |
+| `requires`   | no             | lista de cadenas   | ninguno     | Ids de mods, espacios de nombres de packs u opciones `config:` que deben estar presentes, como en cualquier definición |
+| `registry`   | sí             | nombre de registro | ninguno     | El registro al que añadir, con el nombre que le da Forge, como `minecraft:items` o `minecraft:blocks`                  |
+| `script`     | una de las dos | texto              | ninguno     | JavaScript en línea que se ejecuta                                                                                     |
+| `scriptFile` | una de las dos | ruta               | ninguno     | Una ruta bajo `scripts/` del mismo namespace, que termina en `.js`                                                     |
+
+El script se ejecuta una vez, cuando ese registro se abre para registrar, después de que todos los mods hayan registrado sus propios objetos. Recibe dos valores:
+
+- `registry` tiene un método, `register(name, object)`, que añade `object` con el nombre `name`.
+- `java(className)` devuelve una clase de Java por su nombre completo, para que el script pueda construir el objeto. Una clase que no existe falla con `The class <name> was not found`.
+
+El script no recibe `rdpl`, porque todavía no existe ningún mundo.
+
+`register` anota un mensaje y no registra el objeto, y el script sigue, en estos casos:
+
+- El objeto no es del tipo que guarda el registro: `is not a <type>, not registering it`.
+- El nombre no está en el namespace propio del pack: `is not in the pack namespace <namespace>, not registering it`.
+- El nombre ya está ocupado: `is already registered in <registry>, skipping it`.
+- El propio registro rechaza el objeto: `could not be registered`.
+
+Un éxito deja en el log `Script <name> registered <id> in <registry>`.
+
+La entrada en sí se anota en el log y se ignora en estos casos:
+
+- Falta `registry`: `needs a registry`.
+- No tiene script: `needs script or scriptFile`.
+- Ningún mod proporciona el registro: `no mod provides the registry '<name>', ignoring it`.
+
+Un script de registro que falla o supera el límite de tiempo se desactiva hasta la próxima recarga. Un objeto registrado así solo tiene lo que le dio el script, así que un bloque o un ítem sigue necesitando sus propias entradas de modelo, textura y lang.
+
+### Dónde van los archivos de script
+
+Todos los archivos de script viven en la carpeta `scripts/` del pack. Las entradas de evento van en `scripts/events/`. Un archivo `.js` puede ir en cualquier parte bajo `scripts/`, y `scriptFile` lo nombra por su ruta dentro del pack, así que `"scriptFile": "scripts/trophy_altar.js"` lee `<namespace>/scripts/trophy_altar.js`. Un ítem nombra su script de la misma forma, con `script` o `scriptFile` (mira [Ítems](03-blocks-and-items-2.md#ítems)), y también lo hace un comando del pack (mira [Comandos del pack](11-reference.md#comandos-del-pack)).
+
+Un script de ítem se ejecuta en el servidor cuando un jugador hace clic derecho con el ítem. Recibe `rdpl`, `item` (la pila de la mano que hizo clic), `hand` (la cadena `MAIN_HAND` u `OFF_HAND`), `player`, `pos` (el bloque pulsado, o el bloque en el que está el jugador para un clic en el aire) y `facing` (la cara pulsada, o la dirección en la que mira el jugador para un clic en el aire, como texto, por ejemplo `north` o `up`). Un resultado `"cancel"` solo omite el `cooldown` del ítem. El clic derecho sigue ocurriendo.
+
+Un script de comando recibe `rdpl`, `sender` (mira [Comandos del pack](11-reference.md#comandos-del-pack) para sus métodos) y una variable para cada argumento.
+
+### El objeto rdpl
+
+Un script habla con el juego a través de `rdpl`. Estos son sus miembros:
+
+```js
+if (rdpl.score("altar") < 3) { rdpl.setScore("altar", rdpl.score("altar") + 1); rdpl.actionbar("The altar hums"); } else { "cancel"; }
+if (rdpl.world.biome(pos.getX(), pos.getY(), pos.getZ()) == "minecraft:desert" && rdpl.season(0) == "summer") { rdpl.actionbar("The sand burns"); }
+rdpl.actionbar("Carrying " + rdpl.weight(player) + " of " + rdpl.weightLimit(player));
+```
+
+| Miembro                                              | Qué hace                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
+| ---------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `player`                                             | El jugador, o `null` cuando el evento no tiene uno                                                                                                                                                                                                                                                                                                                                                                                                                          |
+| `level`                                              | El mundo                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
+| `runCommand(command)`                                | Ejecuta un comando como el jugador, o en el punto de aparición del mundo cuando no hay jugador, con el nivel de permiso `scriptLevel` que fija la configuración (2 por defecto). Devuelve `true` si tuvo éxito                                                                                                                                                                                                                                                              |
+| `give(item, count)`                                  | Da al jugador una cantidad del ítem                                                                                                                                                                                                                                                                                                                                                                                                                                         |
+| `actionbar(text)`                                    | Muestra un texto en la barra de acción del jugador. No hace nada cuando no hay jugador                                                                                                                                                                                                                                                                                                                                                                                      |
+| `cooldown(item, ticks)`                              | Pone el ítem en enfriamiento para el jugador durante esos ticks. No hace nada cuando no hay jugador. Un ítem desconocido lanza un error de script, con o sin jugador                                                                                                                                                                                                                                                                                                        |
+| `card(id, "key=value", ...)`                         | Muestra una tarjeta con los argumentos dados. Devuelve `false` si el id no existe o si no hay jugador, y `true` en otro caso. Un argumento que no sea `key=value` se ignora                                                                                                                                                                                                                                                                                                 |
+| `schedule(ticks, function)`                          | Ejecuta la función tras esos ticks, y nunca antes de 1 tick. Como máximo 1000 funciones pueden esperar a la vez, y las demás se descartan. Una recarga o la descarga del Overworld vacía la cola. Una función programada por un evento con jugador se descarta si ese jugador está desconectado cuando le toca                                                                                                                                                              |
+| `data()`, `data(player)`, `teamData(name)`           | Un almacén guardado con `get`, `set`, `has` y `remove`. Guarda cadenas, números y booleanos, y se conserva en el guardado del mundo. `data()` es el almacén del mundo, `data(player)` el del jugador y `teamData(name)` el de un equipo. `data()` y `teamData` devuelven `null` cuando el mundo no tiene almacenamiento, y `data(player)` lanza un error de script cuando no hay jugador                                                                                    |
+| `clearData(scope)`                                   | Vacía un almacén guardado. El ámbito es `"world"`, `"player"` para el jugador para el que se ejecuta el script, o `"team:<name>"`. Cualquier otro ámbito lanza un error de script                                                                                                                                                                                                                                                                                           |
+| `sync(name, value)`                                  | Fija un valor sincronizado para el jugador, o para el mundo cuando el evento no tiene jugador. El valor debe ser una cadena, un número o un booleano, o la llamada lanza un error de script. Devuelve `true` cuando el valor queda fijado, y `false` cuando las reglas de sincronización lo rechazan, con el motivo en el log                                                                                                                                               |
+| `syncTo(player, name, value)`                        | Igual que `sync`, para otro jugador                                                                                                                                                                                                                                                                                                                                                                                                                                         |
+| `syncAll(name, value)`                               | Igual que `sync`, para el mundo                                                                                                                                                                                                                                                                                                                                                                                                                                             |
+| `unsync(name)`                                       | Quita el valor del jugador, o el del mundo cuando el evento no tiene jugador. Devuelve `true` cuando había un valor que quitar                                                                                                                                                                                                                                                                                                                                              |
+| `unsyncFor(player, name)`                            | Lo mismo que `unsync`, para otro jugador. Devuelve `true` cuando había un valor que quitar                                                                                                                                                                                                                                                                                                                                                                                  |
+| `unsyncAll(name)`                                    | Lo mismo que `unsync`, para el mundo                                                                                                                                                                                                                                                                                                                                                                                                                                        |
+| `syncedFor(player, name)`                            | Lo mismo que `synced`, para otro jugador: su propio valor, luego el de su equipo, luego el del mundo, luego el valor por defecto. Devuelve `null` cuando no hay ninguno fijado                                                                                                                                                                                                                                                                                              |
+| `synced(name)`                                       | Devuelve el valor tal como lo ve una lectura: el propio valor del jugador, luego el de su equipo, luego el del mundo y luego el valor por defecto. Cuando el evento no tiene jugador, el valor del mundo y luego el valor por defecto. Devuelve `null` cuando no hay ninguno fijado                                                                                                                                                                                         |
+| `hasStage(tag)`, `addStage(tag)`, `removeStage(tag)` | Comprueba, añade o quita una etiqueta del jugador. Sin jugador, `hasStage` devuelve `false` y las otras dos no hacen nada                                                                                                                                                                                                                                                                                                                                                   |
+| `score(objective)`, `setScore(objective, value)`     | Lee o fija la puntuación del jugador en un objetivo del marcador. Sin jugador, `score` devuelve 0 y `setScore` no hace nada. `setScore` lanza un error de script para un objetivo desconocido, con o sin jugador                                                                                                                                                                                                                                                            |
+| `team()`                                             | El nombre del equipo del jugador, o una cadena vacía cuando el jugador no tiene equipo o no hay jugador                                                                                                                                                                                                                                                                                                                                                                     |
+| `joinTeam(name)`                                     | Pone al jugador en el equipo de ese nombre del pack, igual que lo hace la propia unión al equipo, por lo que se disparan las cartas `team_joined` y `team_left` y los eventos `team_join` y `team_leave`. Devuelve false para un nombre que ningún pack define o cuando no hay jugador, y true en cualquier otro caso                                                                                                                                                       |
+| `teamScore(objective)`                               | La puntuación del equipo del jugador en un objetivo del marcador. Devuelve 0 para un objetivo desconocido, para un jugador sin equipo o sin jugador                                                                                                                                                                                                                                                                                                                         |
+| `addScore(objective, points)`                        | Suma puntos al jugador en un objetivo de puntuación del archivo `scores` de un pack, igual que lo hace una baja o una carta, de modo que se aplican `individuals`, `teamTotals`, `ends` y las dimensiones de la regla, y una ronda que alcanza su puntuación termina. No hace nada con un objetivo que ningún pack puntúa, una vez terminada la ronda, o sin jugador                                                                                                        |
+| `roundRunning()`                                     | `true` mientras haya una ronda en curso que termine y bloquee sus equipos; `false` entre rondas y cuando ninguna lo hace                                                                                                                                                                                                                                                                                                                                                    |
+| `rank(entity)`                                       | La clave del rango de mob que tiró la entidad, como `mypack:elite`, o una cadena vacía cuando no tiene ninguno                                                                                                                                                                                                                                                                                                                                                              |
+| `dialog(id)`                                         | Abre el diálogo con ese id para el jugador, sin hablante. Devuelve false cuando el id del diálogo no existe o no hay jugador, y true en cualquier otro caso                                                                                                                                                                                                                                                                                                                 |
+| `isDisabled(itemId)`                                 | Verdadero cuando [Bloques e ítems desactivados](04-crafting-loot-and-trade.md#bloques-e-ítems-desactivados) desactiva el ítem en la dimensión donde se ejecuta el script. Acepta un id como `minecraft:wool` o `minecraft:wool:5`; un id que ningún ítem tiene se registra en el log y devuelve false                                                                                                                                                                       |
+| `hearts()`                                           | Los corazones del jugador según las reglas de corazones, como `10`; `0` sin jugador                                                                                                                                                                                                                                                                                                                                                                                         |
+| `grantHearts(id)`                                    | Concede al jugador la recompensa o pérdida de corazones con ese `id`, ignorando su `when`. Devuelve true cuando se concede, false cuando no existe esa entrada, es una entrada `while_met` o se alcanza su límite                                                                                                                                                                                                                                                           |
+| `gate(name)`                                         | La puerta con esa clave o nombre de archivo, o un error de script cuando no existe. Su `open()` es true cuando la puerta admite al jugador del evento; `grant(player)` la abre para un jugador y `revoke(player)` la vuelve a cerrar, igual que hacen `/rdplserver gate grant` y `revoke`. `grant` devuelve false para una puerta de equipo cuando el jugador no tiene equipo                                                                                               |
+| `hasAdvancement(id)`                                 | `true` cuando el jugador tiene el logro                                                                                                                                                                                                                                                                                                                                                                                                                                     |
+| `weight(player)`                                     | El peso que lleva el jugador según la regla de pesos de ítems, tal como lo cuenta la barra de peso. 0 cuando no hay pesos definidos, o para un jugador que la regla no cuenta, como uno en modo creativo salvo que `creative` esté activado                                                                                                                                                                                                                                 |
+| `weightLimit(player)`                                | El límite de peso del jugador, con sus bonificaciones incluidas. 0 cuando no hay pesos definidos                                                                                                                                                                                                                                                                                                                                                                            |
+| `world.scan(player, match)`                          | Cuenta los ítems que coinciden en el inventario del jugador y en las cajas de shulker que hay en él. `match` es un id de ítem, una forma `#`, o una función que recibe cada pila                                                                                                                                                                                                                                                                                            |
+| `world.scanAt(x, y, z, match)`                       | El mismo recuento, para el bloque contenedor en esa posición. 0 en una reclamación donde el jugador no puede construir mientras `respectClaims` está activado                                                                                                                                                                                                                                                                                                               |
+| `world.capability(x, y, z, type)`                    | Devuelve el manejador del bloque en esa posición para `type`, que es `"items"`, `"fluids"` o `"energy"`. Primero se lo pide al bloque sin ninguna cara, luego con cada una de sus seis caras. `"items"` también acepta cualquier bloque de inventario simple. Devuelve `null` cuando el bloque no está cargado, no tiene ese manejador, está en una reclamación donde el jugador no puede construir mientras `respectClaims` está activado, o `type` es cualquier otra cosa |
+| `world.scanAt(who, match)`                           | El mismo recuento, para el almacén de ítems de una entidad. `who` es la entidad o su UUID como texto. Devuelve 0 cuando la entidad no está cargada o no tiene almacén                                                                                                                                                                                                                                                                                                       |
+| `world.capability(who, type)`                        | Igual que la forma por posición, para el almacén de una entidad: `who` es la entidad o su UUID como texto, y `type` es `"items"`, `"fluids"` o `"energy"`. Devuelve `null` cuando la entidad no está cargada o no tiene almacén de ese tipo                                                                                                                                                                                                                                 |
+| `world.biome(x, y, z)`                               | El id del bioma en la posición, como `minecraft:plains`. Devuelve `null` cuando la posición no está cargada                                                                                                                                                                                                                                                                                                                                                                 |
+| `world.caveRegion(x, y, z)`                          | La clave de la región de cuevas en la posición, como `mypack:crystal`. Devuelve `null` fuera de cualquier región de cuevas o cuando la posición no está cargada                                                                                                                                                                                                                                                                                                             |
+| `world.nearest(kind, x, y, z)`                       | La estructura más cercana de ese tipo, como un objeto con `x`, `y` y `z`, o `null`. `kind` es el nombre de una estructura que RDPL ha colocado, los mismos nombres que acepta `/rdpl goto`. Solo lee los lugares que RDPL ya registró, así que nunca busca en el mundo; las estructuras de vanilla se encuentran con `/locate`                                                                                                                                              |
+| `world.inStructure(x, y, z, id)`                     | Verdadero cuando la posición está dentro de la estructura, o a menos de 32 bloques de una colocada. `id` es el nombre de una estructura de vanilla o el de una estructura colocada                                                                                                                                                                                                                                                                                          |
+| `world.dimension()`                                  | Una vista de solo lectura de los rasgos de la dimensión del mundo, con `beds`, `respawn`, `respawnDimension`, `spawning`, `nether`, `dayLength`, `environments` (los nombres de los entornos activos) y `season` (el nombre de la estación, o `null`). Una dimensión sin definición muestra los valores de vanilla                                                                                                                                                          |
+| `playIntro()`                                        | Reproduce la introducción del mundo para el jugador, con los archivos cuyas `when` y `requires` se cumplen para él, incluso uno con `once` que ya haya visto. Devuelve true cuando empieza. Devuelve false sin jugador, cuando el jugador ya está leyendo una introducción, en un cliente vanilla, o cuando ningún archivo aplica                                                                                                                                           |
+| `environment(dimension)`                             | Los nombres de los entornos activos de la dimensión con ese id, como `["default", "storm"]`                                                                                                                                                                                                                                                                                                                                                                                 |
+| `season(dimension)`                                  | El nombre de la estación actual de la dimensión con ese id, o `null` cuando no tiene estaciones                                                                                                                                                                                                                                                                                                                                                                             |
+| `world.placeStructure(template, x, y, z)`            | Coloca una plantilla de estructura en la posición. Devuelve false cuando no existe esa plantilla o, con `respectClaims` activado, cuando alguna parte queda en una reclamación donde el jugador no puede construir                                                                                                                                                                                                                                                          |
+| `world.summon(id, x, y, z, nbt)`                     | Invoca una entidad en la posición, con NBT opcional. Un NBT incorrecto lanza un error de script (`Bad entity NBT`), y la llamada devuelve false cuando no se puede crear la entidad o, con `respectClaims` activado, cuando la posición está en una reclamación donde el jugador no puede construir. Con NBT vacío, un mob también recibe la misma configuración inicial de aparición que una aparición natural                                                             |
+
+### Qué puede alcanzar un script
+
+Un script de evento, un script de ítem y una función programada pueden usar solo el objeto `rdpl`, los valores que les proporciona el evento (mira la tabla de tipos de evento) y lo que devuelvan los métodos de esos objetos. `java` y `Packages` no existen en ellos, así que no pueden nombrar una clase de Java ni construir un objeto con `new`. `Packages` no existe en ningún script.
+
+Un script de registro además recibe `java(className)`, que devuelve la clase con ese nombre completo, como `net.minecraft.item.ItemFood`. Puede cargar cualquier clase del classpath del juego, sin lista de permitidos. Si la clase todavía no está cargada, la llamada la carga e inicializa. Un nombre que no es una clase falla con `The class <name> was not found`.
+
+En todo script, una llamada que devuelve o entrega uno de estos objetos se rechaza: un `Class`, un `ClassLoader`, un `Thread`, un `Runtime` y los objetos de reflexión (`Method`, `Field`, `Constructor`). El script se detiene con `Scripts may not use <class>`, y el log recibe una línea `Script <name> failed:`.
+
+### Límites
+
+- Una ejecución se detiene tras 50 ms, y el error del log nombra el script. El motor comprueba el reloj cada 10000 instrucciones, así que una ejecución puede pasarse un poco del límite.
+- Un `try`/`catch` no puede mantener viva una ejecución más allá de ese límite.
+- Los errores se registran con la ruta del pack del script y nunca tumban el juego.
+- `every` y los filtros se comprueban antes de ejecutar un script, así que los eventos que no coinciden cuestan casi nada.
+- Los scripts se compilan una vez y se guardan en caché hasta `/rdplserver reload`.
+
+### Ajustes de scripts
+
+*scripts*
+
+Estos están en la categoría `scripts` de la configuración, y `scriptLevel` en `commands`.
+
+```json
+{
+  "scripts": {
+    "disableOnError": ["player_tick", "item_use"],
+    "errorLogLimit": 20,
+    "timeLimitMs": 50,
+    "tickBudgetMs": 10,
+    "maxScheduledPerScript": 200,
+    "respectClaims": true
+  },
+  "commands": {
+    "scriptLevel": 2,
+    "commandLevels": ["gate=3", "weight own=0", "talk open=2"]
+  }
+}
+```
+
+| Clave                    | Valor                              | Por defecto | Qué hace                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
+| ------------------------ | ---------------------------------- | ----------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `disableOnError`         | lista de tipos de evento, o `none` | vacío       | Los tipos que apagan un script hasta la siguiente recarga cuando falla o tarda demasiado. Vacío mantiene el valor por defecto: todos los tipos salvo `block_place`, `block_break`, `entity_hurt`, `entity_spawn`, `entity_despawn` y `player_login`. `none` no apaga ningún script. Una lista reemplaza el conjunto por defecto                                                                                                                                                                                                                                                                                                                                                                                                                                      |
+| `errorLogLimit`          | número entero, `0` para sin límite | `0`         | Cuántos errores nombra el log para un script. Al llegar al límite, una línea dice que el script ha registrado esa cantidad, y sus errores posteriores no se registran hasta la siguiente recarga                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
+| `timeLimitMs`            | milisegundos, al menos 1           | `50`        | Cuánto puede durar una ejecución de un script antes de detenerla                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
+| `tickBudgetMs`           | milisegundos, `0` para sin límite  | `0`         | Lo máximo que pueden usar todos los scripts juntos en un tick del servidor. Una ejecución que empezaría después de eso espera al siguiente tick, y las funciones programadas que toca ejecutar esperan en la cola                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
+| `maxScheduledPerScript`  | número entero, `0` para sin límite | `0`         | Cuántas funciones programadas puede tener en espera un script a la vez. Las que sobran se descartan                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
+| `respectClaims`          | `true` o `false`                   | `false`     | `true`: `placeStructure`, `summon`, la forma de posición de `capability` y de `scanAt` rechazan un punto dentro de una reclamación en la que el jugador del script no puede construir. Sin jugador, cualquier reclamación rechaza. `false` ignora las reclamaciones                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
+| `commands.scriptLevel`   | `0` a `4`                          | `2`         | El nivel de permiso con el que `rdpl.runCommand` ejecuta su comando. `2` permite lo que puede un bloque de comandos, `4` cualquier cosa                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
+| `commands.commandLevels` | lista de `name=level`              | vacía       | El nivel de permiso de cada parte de `/rdplserver`, una entrada `name=level` por parte, en la escala que usa `goto`: `4` cierra una parte a todos, `3` a un operador, `2` también a un bloque de comandos, `0` a cualquiera. Una parte no listada conserva su propio nivel: `2` para `card`, `data`, `portway`, `environment`, `season`, `portal` y `talk open`; `0` para `intro`, `team`, `round`, `game`, `sneak`, `talk` y `weight own`, que es simplemente `/rdplserver weight` leyendo tu propio peso; el nivel del archivo de reclamaciones para `claim`, `unclaim` y `claims`; y `3` para todas las demás. `goto` y `game` mantienen `gotoLevel` y `gameLevels`. El autocompletado con Tab solo ofrece las partes que puede ejecutar quien escribe el comando |
+
+## La capa de control
+
+*control*
+
+Todo lo que detiene o cambia la generación está agrupado, y cada grupo tiene una clave en la categoría `control` de la configuración con tres valores:
+
+| Valor     | Qué significa                                                    |
+| --------- | ---------------------------------------------------------------- |
+| `default` | Decide el pack. Los valores de la configuración son el respaldo  |
+| `global`  | Gana la configuración. Se ignoran las secciones del pack         |
+| `off`     | El grupo se desactiva por completo y ningún pack puede activarlo |
+
+Los grupos son `ores`, `biomes`, `generators`, `structures`, `spawning`, `bedrock`, `voidWorld`, `recipes`, `terrain`, `replacements`, `villages`, `entities`, `chunks`, `blastPlaster`, `ownership`, `commands` y `server`.
+
+Los ajustes se resuelven **bioma → plantilla de mundo → configuración**. El bloque `settings` de una plantilla de mundo usa los mismos nombres de clave que la configuración, así que un pack los fija igual que lo harías tú:
+
+`<namespace>/worldtemplates/*.json`
+
+```json
+{
+  "settings": {
+    "monsterCap": 40,
+    "flatBedrock": true,
+    "worldGameMode": "creative",
+    "oreWhitelist": ["minecraft", "mypack"],
+    "pregenOnNewWorld": 63
+  }
+}
+```
+
+Con el control de un grupo en `default` estos ganan, en `global` se ignoran, y en `off` todo el grupo no hace nada digan lo que digan los packs.
+
+[Contenido](../../HOWTO.md#español) · [← Anterior](08-game-modes.md) · [Siguiente →](09-control-2.md)

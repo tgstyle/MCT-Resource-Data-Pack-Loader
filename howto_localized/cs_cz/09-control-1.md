@@ -1,0 +1,724 @@
+[Obsah](../../HOWTO.md#čeština) · [← Předchozí](08-game-modes.md) · [Další →](09-control-2.md)
+
+# Ovládání
+
+## Skriptování
+
+Skript běží, když ho JSON balíčku pojmenuje, buď `scriptFile` (soubor `.js` v balíčku), nebo `script` (JavaScript napsaný rovnou v JSONu). Soubor `.js`, který žádný JSON nepojmenuje, nikdy neběží. Skripty jsou JavaScript zhruba na úrovni ES6. RDPL je spouští vestavěným enginem Rhino v modu jako interpretovaný kód. Oddíly níže začínají průchodem jedním fungujícím skriptem a pak uvádějí referenci: události, objekt `rdpl`, hodnoty, které skript dostane, které části JavaScriptu fungují a kam jdou chyby.
+
+### Zapnutí skriptů
+
+Balíček, který má v souboru `scripts/events/*.json` správný záznam, spustí své skripty hned po načtení a `/rdplserver reload` je načte znovu. Žádné nastavení v konfiguraci nevypne skripty událostí, skripty předmětů ani `rdpl` a log nikdy neoznámí, že byl skript přeskočen, protože skriptování je vypnuté.
+
+Skripty registrů jsou jedinou výjimkou. Běží během načítání hry, takže potřebují kategorii `content` s `load` zapnutým (výchozí) a `vanillaClients` vypnutým (výchozí). Když je jedno z toho změněno, skripty registrů se nikdy nespustí a žádný řádek to neřekne. Při `load` zapnutém a `vanillaClients` vypnutém se záznam, jehož registr žádný mod neposkytuje, zaloguje jako `no mod provides the registry '<name>', ignoring it`.
+
+Skript, který je nainstalovaný, ale nic nedělá, se proto nikdy nevypne. Zkontroluj místo toho JSON balíčku a log (viz [Kam jdou chyby](#kam-jdou-chyby)).
+
+### Tvůj první skript
+
+Tento balíček hlásí, co truhla obsahovala. Když hráč truhlu rozbije, akční lišta ukáže, kolik zlatých ingotů v ní bylo. Balíček je zip v `rdploader/` s touto strukturou:
+
+```
+ShrineScripts.zip
+  pack.mcmeta
+  assets/shrine/scripts/events/break_chest.json
+  assets/shrine/scripts/chest_broken.js
+```
+
+`pack.mcmeta` je obvyklý:
+
+```json
+{
+  "pack": {
+    "pack_format": 3,
+    "description": "My first script"
+  }
+}
+```
+
+`assets/shrine/scripts/events/break_chest.json` pojmenuje událost, omezí ji na truhly a ukáže na soubor skriptu:
+
+```json
+{
+  "event": "block_break",
+  "filter": { "block": "minecraft:chest" },
+  "scriptFile": "scripts/chest_broken.js"
+}
+```
+
+`assets/shrine/scripts/chest_broken.js`:
+
+```js
+var x = pos.getX();
+var y = pos.getY();
+var z = pos.getZ();
+var gold = rdpl.world.scanAt(x, y, z, "minecraft:gold_ingot");
+var handler = rdpl.world.capability(x, y, z, "items");
+rdpl.actionbar("Chest held " + gold + " gold ingots, item handler: " + (handler !== null));
+```
+
+Skript dostane `pos` (pozici rozbitého bloku) a `rdpl`, protože je `block_break` předává, jak ukazuje tabulka druhů událostí. `rdpl.world.scanAt` spočítá zlaté ingoty v kontejneru na té pozici a `rdpl.actionbar` ukáže text hráči, který blok rozbil.
+
+Vyzkoušení:
+
+1. Zip ulož do `rdploader/` a spusť svět, nebo v běžícím světě zadej `/rdplserver reload`.
+2. Polož truhlu, vlož do ní pár zlatých ingotů a rozbij ji.
+3. Akční lišta ukáže `Chest held 3 gold ingots, item handler: true` s tvým počtem.
+
+Když se nic nestane, otevři `logs/rdpl.log` v herní složce. Záznam s překlepem v klíči, neznámou událostí nebo `scriptFile`, který nezačíná na `scripts/` a nekončí na `.js`, se tam zapíše se jménem souboru a záznam se přeskočí. Skript, který selže, se zapíše jako `Script shrine:scripts/chest_broken.js failed: ...` s číslem řádku.
+
+### Další příklady
+
+Všechny jsou v balíčku RDPLExampleScripts pod `assets/shrine/`, kromě posledních dvou.
+
+Vložený `script` drží krátký skript přímo v JSONu, bez souboru `.js`. Rozhoduje poslední hodnota: text `'cancel'` zruší událost. Tento záznam odmítne zásah ovce, když hráč drží hůl, a dá holi dvousekundový cooldown:
+
+```json
+{
+  "event": "entity_hurt",
+  "filter": { "entity": "minecraft:sheep", "item": "minecraft:stick" },
+  "script": "rdpl.cooldown('minecraft:stick', 40); rdpl.actionbar('Sheep are sacred at the shrine'); 'cancel';"
+}
+```
+
+Každý běh začíná s čistými proměnnými, takže skript, který si potřebuje něco pamatovat, to uloží přes `rdpl.data()`. `scripts/login.js`, spuštěný záznamem `player_login`, počítá návštěvy hráče:
+
+```json
+{
+  "event": "player_login",
+  "scriptFile": "scripts/login.js"
+}
+```
+
+```js
+rdpl.runCommand("scoreboard objectives add shrine dummy");
+var seen = rdpl.data(rdpl.player);
+var visits = (seen.has("visits") ? seen.get("visits") : 0) + 1;
+seen.set("visits", visits);
+rdpl.actionbar("Shrine pack: visit " + visits + (rdpl.hasStage("shrine_blessed") ? ", blessed" : ", not blessed"));
+```
+
+`rdpl.schedule` spustí funkci později. `scripts/altar_placed.js` běží, když hráč položí zlatý blok v overworldu. Čte a zapisuje data světa, data hráče a data týmu, přivolá ovci a o pět sekund později ukáže druhou zprávu na akční liště:
+
+```json
+{
+  "event": "block_place",
+  "filter": { "dimension": "overworld", "block": "minecraft:gold_block" },
+  "scriptFile": "scripts/altar_placed.js"
+}
+```
+
+```js
+if (rdpl.player) {
+  var store = rdpl.data();
+  var altars = (store.has("altars") ? store.get("altars") : 0) + 1;
+  store.set("altars", altars);
+  rdpl.data(rdpl.player).set("last_altar", pos.getX() + "," + pos.getY() + "," + pos.getZ());
+  rdpl.teamData("shrine").set("founded", true);
+  rdpl.addStage("shrine_builder");
+  rdpl.world.summon("minecraft:sheep", pos.getX() + 0.5, pos.getY() + 1, pos.getZ() + 0.5, "{Color:11b}");
+  rdpl.world.placeStructure("minecraft:igloo/igloo_top", pos.getX() + 3, pos.getY(), pos.getZ());
+  rdpl.runCommand("playsound minecraft:entity.player.levelup master @s");
+  rdpl.card("shrine:altar", "count=" + altars);
+  rdpl.schedule(100, function () { rdpl.actionbar("The altar glows"); });
+}
+```
+
+Skript `loot_drop` mění, co mob upustí, přes `drops`. Tento skript ze zombie odebere shnilé maso a přidá smaragd:
+
+```json
+{
+  "event": "loot_drop",
+  "filter": { "entity": "minecraft:zombie" },
+  "scriptFile": "scripts/zombie_drops.js"
+}
+```
+
+```js
+for (var i = drops.size() - 1; i >= 0; i--) {
+  if (String(drops.stack(i).getItem().getRegistryName()) === "minecraft:rotten_flesh") {
+    drops.remove(i);
+  }
+}
+drops.add("minecraft:emerald", 1);
+```
+
+Smyčka počítá dolů, aby odstranění svazku neposunulo ty, které ještě mají být zkontrolovány.
+
+Skript registru přidá předmět během načítání hry. Jeho záznam je v `scripts/registries/`, ne v `scripts/events/`:
+
+```json
+{
+  "registry": "minecraft:items",
+  "scriptFile": "scripts/my_items.js"
+}
+```
+
+```js
+var Food = java("net.minecraft.item.ItemFood");
+registry.register("shrine:script_food", new Food(4, 0.3, false));
+```
+
+Jméno musí být v jmenném prostoru balíčku, tady `shrine`. Předmět ještě potřebuje model, texturu a záznamy jazyka, aby ve hře vypadal správně.
+
+### Které části JavaScriptu fungují
+
+Engine je Rhino, nastavený na úroveň ES6 a spouštěný v interpretovaném režimu. Tyto části fungují:
+
+- `var`, `let` a `const`, přičemž `let` a `const` platí jen ve svém bloku
+- šipkové funkce, výchozí parametry a `...` (spread a rest)
+- šablonové literály, například `` `Visit ${visits}` ``
+- destrukturalizace polí a objektů, v deklaracích i v parametrech
+- `for...of`, generátory přes `function*` a `Symbol`
+- `Map`, `Set`, `WeakMap` a `WeakSet`
+- `JSON.parse` a `JSON.stringify`, a `Math` včetně operátoru `**`
+- `??`, `??=` a `?.`
+- metody řetězců jako `includes`, `startsWith`, `repeat` a `at`, metody polí jako `includes`, `at` a `flatMap`, a `Object.assign` a `Object.fromEntries`
+
+Tyto části nefungují:
+
+- `class`. Je to rezervované slovo, které parser odmítne, takže skript, který ho použije, se nezkompiluje. Místo něj použij funkci a objekt.
+- `async` a `await`, a `import` a `export`.
+- `java` a `Packages` v události nebo ve skriptu předmětu, a `Packages` ve všech skriptech (viz [Co skript dosáhne](#co-skript-dosáhne)).
+- Názvy z prohlížeče a Node.js, například `console`, `setTimeout` a `require`. Skript je nedostane. K čekání použij `rdpl.schedule` a k hlášení log.
+
+Každý běh začíná čerstvou sadou proměnných: `var` nastavená v jednom běhu je v dalším pryč. Co má vydržet, ulož do `rdpl.data()`. Běh se zastaví po zhruba 50 ms (viz [Limity](#limity)) a zásobník volání hlubší než 200 selže.
+
+### Hodnoty, které skript dostane
+
+Každá událost předá skriptu své vlastní hodnoty (viz tabulka druhů událostí). Jsou to herní objekty samotné, takže skript volá metody podle názvů MCP 1.12.2, například `pos.getX()` a `player.getName()`. RDPL mapuje čitelné názvy pro zamaskované členy hry. Metodu, kterou tabulka níže neuvádí, lze použít, pokud má čitelný název MCP. Skript události nemůže zavolat metodu, která jako argument bere herní typ, například `DamageSource`, protože ten typ nedokáže vytvořit.
+
+```js
+var below = pos.down();
+var id = String(state.getBlock().getRegistryName());
+if (id === "minecraft:gold_block" && player.isCreative()) { rdpl.actionbar("Creative break at " + below.getY()); }
+```
+
+`pos` (pozice bloku):
+
+| Člen                                     | Co dává                    |
+| ---------------------------------------- | -------------------------- |
+| `getX()`, `getY()`, `getZ()`             | Souřadnice jako čísla      |
+| `up()`, `down()`                         | Pozice o blok výš nebo níž |
+| `north()`, `south()`, `east()`, `west()` | Pozice o blok vedle        |
+| `add(x, y, z)`                           | Pozice posunutá o tolik    |
+
+`state` (stav bloku):
+
+| Člen                           | Co dává                                    |
+| ------------------------------ | ------------------------------------------ |
+| `getBlock()`                   | Blok                                       |
+| `getBlock().getRegistryName()` | Id bloku, například `minecraft:gold_block` |
+| `getMaterial()`                | Materiál bloku                             |
+| `isFullCube()`                 | True u plné krychle                        |
+
+`entity` a `player` (hráč je entita s něčím navíc):
+
+| Člen                                         | Co dává                                                |
+| -------------------------------------------- | ------------------------------------------------------ |
+| `getName()`                                  | Jméno; jméno hráče nebo moba                           |
+| `getEntityId()`, `getUniqueID()`             | Číselné id a UUID (na něm zavolej `toString()`)        |
+| `getPosition()`                              | Pozice bloku, ve kterém stojí                          |
+| `posX`, `posY`, `posZ`                       | Přesná pozice jako pole                                |
+| `isDead`                                     | True, když byla odstraněna                             |
+| `isBurning()`, `isSneaking()`, `isInWater()` | True, když hoří, plíží se nebo je ve vodě              |
+| `getHealth()`, `getMaxHealth()`              | Zdraví živé entity, moba nebo hráče                    |
+| `setHealth(value)`                           | Nastaví zdraví živé entity                             |
+| `getHeldItemMainhand()`                      | Svazek v hlavní ruce                                   |
+| `getEntityWorld()`                           | Svět, ve kterém je                                     |
+| `getDisplayName()` (hráč)                    | Jméno, jak se ukazuje v chatu                          |
+| `getFoodStats().getFoodLevel()` (hráč)       | Hodnota hladu hráče                                    |
+| `isCreative()` (hráč)                        | True v kreativním režimu                               |
+| `addExperienceLevel(n)` (hráč)               | Přidá levely                                           |
+| `getTags()` (hráč)                           | Značky na hráči, včetně těch, které nastaví `addStage` |
+
+Svazek předmětu (item stack), například `player.getHeldItemMainhand()` nebo `drops.stack(0)`: `getCount()` je počet, `isEmpty()` je true pro žádný předmět, `getItem().getRegistryName()` je id předmětu a `getDisplayName()` je jeho jméno.
+
+Prosté hodnoty:
+
+| Název        | V událostech                                          | Co je to                                                                                                                                      |
+| ------------ | ----------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
+| `attacker`   | `entity_hurt`, `loot_drop`                            | Entita, která to způsobila, nebo `null` u pádu, ohně a podobně. Před použitím zkontroluj, jestli není `null`                                  |
+| `damageType` | `entity_hurt`, `loot_drop`                            | Text, například `player`, `mob`, `fall`, `lava` nebo `drown`                                                                                  |
+| `amount`     | `entity_hurt`                                         | Poškození jako číslo                                                                                                                          |
+| `from`, `to` | `dimension_change`, `entity_travel`, `portway_travel` | Čísla dimenzí, `0` pro overworld, `-1` pro Nether, `1` pro End. Pro `portway_travel` jsou to id bloků portwaye a `from` je u předmětu prázdné |
+| `from`, `to` | `entity_phase`                                        | Čísla fází, `0` pro základ a `1` pro první fázi                                                                                               |
+| `tick`       | `server_tick`                                         | Čas světa v overworldu                                                                                                                        |
+| `event`      | `mod_event`                                           | Objekt události třídy pojmenované v `class`; její čitelné metody fungují                                                                      |
+| `drops`      | `loot_drop`, `block_break`                            | Seznam předmětů ke spadnutí, viz pod tabulkou druhů událostí                                                                                  |
+| `hurt`       | `entity_hurt`                                         | Objekt zranění, viz pod tabulkou druhů událostí                                                                                               |
+| `swept`      | `map_reset`                                           | Počet entit, které reset odstranil                                                                                                            |
+| `gate`       | `gate_open`, `gate_unlock`, `gate_refused`            | Klíč brány                                                                                                                                    |
+| `portal`     | `portal_lit`, `portal_travel`                         | Id bloku portálu                                                                                                                              |
+| `portway`    | `portway_activate`, `portway_travel`                  | Id bloku portwaye                                                                                                                             |
+| `network`    | `portway_activate`, `portway_travel`                  | Síť portwaye                                                                                                                                  |
+| `container`  | `container_open`                                      | Id bloku kontejneru                                                                                                                           |
+| `board`      | `board_move`, `board_end`                             | Název desky, jak ji nastavilo `game board start`                                                                                              |
+| `game`       | `board_move`, `board_end`                             | Název souboru hry, například `chess`                                                                                                          |
+| `side`       | `board_move`                                          | Název strany, která táhla                                                                                                                     |
+| `piece`      | `board_move`                                          | Název figury, která se pohnula                                                                                                                |
+| `winner`     | `board_end`                                           | Název vítězné strany, nebo `draw`                                                                                                             |
+| `reason`     | `board_end`                                           | Jak hra skončila, například `checkmate`, `resign` nebo `time`                                                                                 |
+| `card`       | `card_show`                                           | Klíč pravidla karty                                                                                                                           |
+| `facing`     | `block_interact`, item scripts                        | Strana jako text: `down`, `up`, `north`, `south`, `west` nebo `east`                                                                          |
+
+`rdpl.level` je serverový svět. `rdpl.level.getBlockState(pos)` vrátí stav bloku, `rdpl.level.getTotalWorldTime()` vrátí čas světa a `rdpl.level.getMoonPhase()` vrátí fázi Měsíce od 0 do 7, kde `0` je úplněk a `4` nov. Jsou to stejná čísla, jaká používá `moonPhases` v podmínkách spawnu.
+
+### Kam jdou chyby
+
+Každá zpráva skriptu jde do `logs/rdpl.log` v herní složce. Skript, který selže, nikdy nesrazí hru a nezastaví ostatní skripty. Jména v řádcích jsou `<namespace>:<path>` pro soubor, například `shrine:scripts/chest_broken.js`, a `<entry file id>#<number>` pro vložený skript.
+
+| Případ                                            | Řádek                                                                                                                                                                                                                                                                   |
+| ------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Soubor pojmenovaný, ale chybí                     | `Script <name> not found`                                                                                                                                                                                                                                               |
+| Chyba při kompilaci (překlep, `class`)            | `Script <name> did not compile: <message>`, skript se přeskočí do dalšího přenačtení                                                                                                                                                                                    |
+| Chyba za běhu                                     | `Script <name> failed: <message>`, potom zásobník skriptu s čísly řádků                                                                                                                                                                                                 |
+| Přes časový limit                                 | `Script <name> took longer than 50 ms, stopped`, s 50 ms, pokud `timeLimitMs` neříká jinak                                                                                                                                                                              |
+| Vypnutý skript                                    | `Script <name> is turned off until the next reload`, zapíše se, když skript `player_tick`, `server_tick`, `dimension_change`, `loot_drop`, `entity_travel`, `mod_event`, item, `block_harvest`, `trade` nebo `weight_tier` nebo skript registru selže nebo přesáhne čas |
+| Odmítnutý přístup k Javě                          | `Script <name> failed: Scripts may not use <class>`, u objektu `Class`, `ClassLoader`, `Thread`, `Runtime` nebo reflexe, na který skript dosáhne                                                                                                                        |
+| Naplánovaná funkce selže                          | `Script scheduled function of <name> took longer than 50 ms, stopped`, nebo `Script scheduled function of <name> failed: <message>`                                                                                                                                     |
+| Příliš mnoho naplánovaných funkcí                 | `Script scheduler: too many scheduled script functions, dropped`, zapíše se jednou. Potom `rdpl.schedule` zahazuje další funkce bez řádku v logu, dokud se fronta nevyprázdní                                                                                           |
+| Jeden skript má příliš mnoho naplánovaných funkcí | `Script scheduler: <name> has <N> scheduled functions waiting, dropped one`, zapíše se jednou za skript, dokud se fronta nevyprázdní. `N` je `maxScheduledPerScript` a další se zahazují bez řádku v logu                                                               |
+| Nad rozpočtem ticku                               | `Scripts used the <N> ms budget of this tick, the rest wait for the next tick`, zapíše se jednou za tick. `N` je `tickBudgetMs`. Běh skriptu, který by začal potom, se přeskočí až do dalšího ticku a splatné naplánované funkce čekají ve frontě                       |
+| Přes `errorLogLimit`                              | `Script <name> has logged <N> errors, its later errors are not logged until the next reload`, jednou za skript, při první chybě po `N`. `N` je `errorLogLimit`                                                                                                          |
+| Záznam se nenačte                                 | `<file id>: <reason>, ignoring it`, s důvody uvedenými pod tabulkami událostí a registrů                                                                                                                                                                                |
+
+Skript, který se nezkompiloval, zůstane přeskočený, dokud nespustíš `/rdplserver reload`; oprav soubor a přenačti. Použití `java` nebo `Packages` v události není odmítnutí. Jméno tam prostě neexistuje, takže log ukáže `Script <name> failed:` s chybou ReferenceError pro něj.
+
+### Události skriptů
+
+`<namespace>/scripts/events/*.json`
+
+Název souboru si volíš sám, čte se jen složka a více souborů se skládá. Každý soubor je jeden záznam: událost, na kterou se naslouchá, volitelný filtr a skript, který se spustí, když událost nastane.
+
+```json
+{
+  "event": "block_place",
+  "filter": { "block": "#ftb:trophies" },
+  "scriptFile": "scripts/trophy_altar.js"
+}
+```
+
+```json
+{
+  "event": "raid_wave",
+  "filter": { "raid": "mypack:night_raid" },
+  "script": "rdpl.runCommand('say Wave ' + wave + ' of ' + waves + ' is coming');"
+}
+```
+
+```json
+{
+  "event": "board_end",
+  "filter": { "game": "chess" },
+  "script": "rdpl.runCommand('say ' + board + ' ended, ' + winner + ' won');"
+}
+```
+
+| Klíč         | Povinné         | Hodnota           | Výchozí                                     | Co dělá                                                                                                                                            |
+| ------------ | --------------- | ----------------- | ------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `requires`   | ne              | seznam řetězců    | žádné                                       | Id modů, jmenné prostory balíčků nebo možnosti `config:`, které musí být přítomny, stejně jako v jakékoli definici                                 |
+| `event`      | ano             | druh události     | žádný                                       | Událost, na kterou se naslouchá, z tabulky níže                                                                                                    |
+| `every`      | ne              | celé číslo, ticky | `1`; `20` pro `player_tick` a `server_tick` | Běží jen na ticích, kde je herní čas násobkem této hodnoty. Kontroluje se před během skriptu. Hodnota menší než 1 se zaloguje a záznam se přeskočí |
+| `filter`     | ne              | objekt            | všechny                                     | Zúží událost na odpovídající. Kontroluje se před během skriptu, viz klíče filtru níže                                                              |
+| `script`     | jeden z dvou    | text              | žádný                                       | JavaScript, který se spustí přímo v záznamu                                                                                                        |
+| `scriptFile` | jeden z dvou    | cesta             | žádný                                       | Cesta pod `scripts/` ve stejném namespace, končící na `.js`                                                                                        |
+| `class`      | jen `mod_event` | text              | žádný                                       | Úplný název třídy události, na kterou záznam `mod_event` naslouchá. Viz níže                                                                       |
+
+Záznam s oběma `script` a `scriptFile`, nebo s žádným z nich, se přeskočí a log dostane řádek s chybou.
+
+Klíče filtru:
+
+| Klíč          | Hodnota                                 | Odpovídá                                                                                                                                      |
+| ------------- | --------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
+| `dimension`   | id dimenze, nebo seznam jich            | Dimenze, ve které se událost stane                                                                                                            |
+| `block`       | id bloku, nebo tvar `#`                 | Blok položený nebo rozbitý                                                                                                                    |
+| `entity`      | id entity                               | Entita, o které událost je                                                                                                                    |
+| `item`        | id předmětu, nebo tvar `#`              | Předmět v hlavní ruce hráče, útočníka nebo toho, kdo blok položil, viz níže                                                                   |
+| `biomes`      | název biomu, nebo seznam jich           | Biom na pozici události, pojmenovaný jako v `biomes` pravidla karty                                                                           |
+| `raid`        | id nájezdu, nebo seznam jich            | Nájezd, o který se událost týká, pro `raid_start`, `raid_wave` a `raid_end`. Název bez jmenného prostoru vezme jmenný prostor souboru balíčku |
+| `caveRegions` | klíč jeskynní oblasti, nebo seznam jich | Jeskynní oblast na pozici události. Klíč bez jmenného prostoru vezme jmenný prostor souboru balíčku                                           |
+| `game`        | název souboru hry, nebo seznam jich     | Deskovou hru, o které událost je, u `board_move` a `board_end`, pojmenovanou jako soubor hry, například `chess`                               |
+
+Událost bez bloku nikdy neodpovídá filtru `block`, takže položka `entity_hurt`, `entity_spawn`, `entity_despawn` nebo `player_login` s klíčem `block` se nikdy nespustí.
+
+Filtr `item` kontroluje tyto ruce:
+
+- `entity_hurt`: hlavní ruka útočníka, což může být mob.
+- `block_break` a `player_login`: hlavní ruka hráče.
+- `block_place`: ruka, kterou hráč blok položil. Když pokladatel není hráč, hlavní ruka pokladatele.
+- `item_use`, `item_consume`, `item_craft`, `item_pickup`, `item_toss` a `trade`: stack, o který jde, ten použitý, vyrobený, zvednutý, vyhozený nebo přijatý ve výměně. `block_harvest` a `weight_tier`: hlavní ruka hráče.
+
+Každý druh události dostane kromě níže uvedených hodnot také `pos`, `entity`, `player` a `item`, takže skript nikdy nemusí vědět, pro kterou událost běží. `pos` je pozice události (počátek světa pro `server_tick` a `map_reset`). `entity` je entita, o kterou jde, nebo `null`. `player` je tato entita, pokud je to hráč, jinak hráč stojící za událostí, například útočník nebo zabiják, nebo `null`. `item` je stack, který kontroluje filtr `item`, a je prázdný, pokud žádný není. Níže uvedené hodnoty jsou ty, které událost přidá nebo pojmenuje sama. `mod_event` dostane těchto stejných čtyři hodnoty ze své události.
+
+Druhy událostí:
+
+| Událost              | Kdy nastane                                                                                                                                                                                                                           | Hodnoty, které skript dostane                                                                                                                       | `"cancel"` funguje              |
+| -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------- |
+| `block_place`        | Blok je položen                                                                                                                                                                                                                       | `rdpl`, `pos`, `state`, `entity` (kdo položil)                                                                                                      | Ano                             |
+| `block_break`        | Hráč rozbije blok                                                                                                                                                                                                                     | `rdpl`, `pos`, `state`, `player`                                                                                                                    | Ano                             |
+| `entity_hurt`        | Živá entita, včetně hráčů, se chystá utrpět poškození; ne ta, která je proti němu neporazitelná, už mrtvá, nebo odolná vůči ohni při poškození ohněm                                                                                  | `rdpl`, `entity`, `attacker`, `damageType`, `amount`                                                                                                | Ano                             |
+| `entity_spawn`       | Mob poprvé vstoupí do světa (ne hráči)                                                                                                                                                                                                | `rdpl`, `entity`                                                                                                                                    | Ano, a entita se nikdy neobjeví |
+| `entity_despawn`     | Mob zmizí, nebo ho ukončí časované odebrání varianty entity                                                                                                                                                                           | `rdpl`, `entity`                                                                                                                                    | Ne                              |
+| `player_login`       | Hráč se připojí                                                                                                                                                                                                                       | `rdpl`, `player`                                                                                                                                    | Ne                              |
+| `player_tick`        | Každých `every` ticků, pro každého hráče, po ticku                                                                                                                                                                                    | `rdpl`, `player`, `pos`                                                                                                                             | Ne                              |
+| `server_tick`        | Každých `every` ticků, jednou, po ticku                                                                                                                                                                                               | `rdpl` (overworld), `tick` (čas světa)                                                                                                              | Ne                              |
+| `dimension_change`   | Hráč dorazil do jiné dimenze                                                                                                                                                                                                          | `rdpl`, `player`, `from`, `to` (čísla dimenzí)                                                                                                      | Ne                              |
+| `loot_drop`          | Mob zemřel a jeho kořist se má objevit (`"cancel"` ji vymaže)                                                                                                                                                                         | `rdpl`, `entity`, `attacker`, `damageType`, `drops`                                                                                                 | Ne                              |
+| `entity_travel`      | Entita se chystá přejít do jiné dimenze                                                                                                                                                                                               | `rdpl`, `entity`, `from`, `to` (čísla dimenzí)                                                                                                      | Ano, a entita zůstane, kde je   |
+| `rocket_launch`      | Raketa (Galacticraft, Extra Planets nebo GalaxySpace) startuje do vesmíru: z řídicího bloku po průchodu bránami a kontrole úrovně (`"cancel"` ji vrátí zpět), nebo na mapu planet (`to` je její aktuální dimenze, cancel se ignoruje) | `rdpl`, `entity` (raketa), `rocket` (tatáž), `player` (pasažér, prázdné u bezpilotní rakety), `from`, `to`                                          | Ano, a raketa se vrátí          |
+| `rocket_land`        | Raketa (Galacticraft, ExtraPlanets nebo GalaxySpace) po letu přistála na přistávací plošině                                                                                                                                           | `rdpl`, `entity` (raketa), `player` (pasažér, prázdné u bezpilotní), `to` (dimenze, do které přistála)                                              | Ne                              |
+| `mod_event`          | Událost pojmenovaná v `class` nastane na serveru                                                                                                                                                                                      | `rdpl`, `event`, `player`                                                                                                                           | Ano, když ji lze zrušit         |
+| `pregen_done`        | Předgenerace skončila. Zastavená ji nespustí                                                                                                                                                                                          | `rdpl`                                                                                                                                              | Ne                              |
+| `map_reset`          | Reset mapy skončil                                                                                                                                                                                                                    | `rdpl`, `swept`                                                                                                                                     | Ne                              |
+| `firework_burst`     | Raketa předmětu s `firework` exploduje                                                                                                                                                                                                | `rdpl`, `firework`, `pos`                                                                                                                           | Ne                              |
+| `bell_ring`          | Zvonový blok balíčku se má rozeznít, ať už kliknutím, projektilem nebo redstonem (`"cancel"` zvuk zastaví)                                                                                                                            | `rdpl`, `pos`, `state`, `player` (žádný, pokud zvon nerozezněl hráč)                                                                                | Ano, a zvon zůstane tichý       |
+| `portal_lit`         | Rám portálu dimenze se zapálí, buď zapalovačem, nebo tekutinou                                                                                                                                                                        | `rdpl`, `pos` (první blok portálu), `player` (žádný u tekutiny), `portal`                                                                           | Ne                              |
+| `portal_travel`      | Hráč přejde přes blok portálu do jiné dimenze                                                                                                                                                                                         | `rdpl`, `pos`, `player`, `portal`                                                                                                                   | Ne                              |
+| `gate_unlock`        | Brána se pro hráče otevře ve stejný okamžik jako `gate_open`                                                                                                                                                                          | `rdpl`, `player`, `gate`                                                                                                                            | Ne                              |
+| `gate_refused`       | Brána hráče vrátí zpět                                                                                                                                                                                                                | `rdpl`, `player`, `gate`                                                                                                                            | Ne                              |
+| `portway_activate`   | Hráč aktivuje portway pravým kliknutím na něj                                                                                                                                                                                         | `rdpl`, `pos`, `player`, `portway`, `network`                                                                                                       | Ne                              |
+| `portway_travel`     | Cesta portwayem prošla všemi kontrolami a chystá se proběhnout                                                                                                                                                                        | `rdpl`, `player`, `from` (portway, který cesta opouští, u předmětu prázdné), `to` (cíl), `portway` (cíl), `network`                                 | Ano, cesta se zamítne           |
+| `board_move`         | Tah byl odehrán na deskové hře, hráčem nebo počítačem                                                                                                                                                                                 | `rdpl`, `pos`, `player` (první online držitel strany, která táhla, u tahu počítače prázdné), `board`, `game`, `side`, `from`, `to`, `piece`         | Ne                              |
+| `board_end`          | Deskovou hru ukončí výsledek, vzdání, dohoda nebo čas. Ukončení desky příkazem `game board end` ji nespustí                                                                                                                           | `rdpl`, `pos`, `board`, `game`, `winner` (jméno strany, nebo `draw`), `reason`                                                                      | Ne                              |
+| `container_open`     | Hráč otevře kontejnerový blok balíčku                                                                                                                                                                                                 | `rdpl`, `pos`, `player`, `container`                                                                                                                | Ne                              |
+| `gate_open`          | Brána se pro hráče otevře                                                                                                                                                                                                             | `rdpl`, `player`, `gate`                                                                                                                            | Ne                              |
+| `card_show`          | Pravidlo karty ukázalo hráči jeho kartu                                                                                                                                                                                               | `rdpl`, `player`, `card`                                                                                                                            | Ne                              |
+| `hearts_change`      | Hráči byla udělena odměna nebo ztráta srdcí                                                                                                                                                                                           | `rdpl`, `player`, `reward` (`id` položky), `loss`                                                                                                   | Ne                              |
+| `player_downed`      | Hráč padne místo smrti, viz Padnutí                                                                                                                                                                                                   | `rdpl`, `player`, `by` (entita, která ránu zasadila, nebo prázdné)                                                                                  | Ne                              |
+| `player_revived`     | Padlého hráče oživí spoluhráč                                                                                                                                                                                                         | `rdpl`, `player`, `by` (oživovatel)                                                                                                                 | Ne                              |
+| `exposure_level`     | Úroveň hráče v nebezpečí se mění, nahoru nebo dolů                                                                                                                                                                                    | `rdpl`, `player`, `hazard`, `from`, `to`                                                                                                            | Ne                              |
+| `order_done`         | Pracovní zakázka byla splněna, jednou pro každého hráče, kterého odměňuje                                                                                                                                                             | `rdpl`, `player`, `sign` (slovo `sign` zakázky)                                                                                                     | Ne                              |
+| `round_start`        | Kolo se otevře, až jsou týmy rozmístěny                                                                                                                                                                                               | `rdpl`                                                                                                                                              | Ne                              |
+| `round_end`          | Kolo skončí, ať časem, skórem, vítězem nebo resetem                                                                                                                                                                                   | `rdpl`, `objective` (ukončený cíl), `winner` (zobrazovaný název vítězného týmu nebo hráče, prázdné, když žádný není)                                | Ne                              |
+| `team_join`          | Hráč se připojí k týmu příkazem, kartou, výběrem nebo losem                                                                                                                                                                           | `rdpl`, `player`, `team` (jméno týmu), `teamName` (zobrazované jméno)                                                                               | Ne                              |
+| `team_leave`         | Hráč opustí tým, včetně přechodu do jiného                                                                                                                                                                                            | `rdpl`, `player`, `team` (jméno týmu), `teamName` (zobrazované jméno)                                                                               | Ne                              |
+| `intro_done`         | Hráč dokončil úvod do světa                                                                                                                                                                                                           | `rdpl`, `player`                                                                                                                                    | Ne                              |
+| `player_logout`      | Hráč odejde                                                                                                                                                                                                                           | `rdpl`, `player`                                                                                                                                    | Ne                              |
+| `player_respawn`     | Hráč se znovu objevil                                                                                                                                                                                                                 | `rdpl`, `player`                                                                                                                                    | Ne                              |
+| `player_death`       | Hráč umírá                                                                                                                                                                                                                            | `rdpl`, `entity`, `attacker`, `damageType`                                                                                                          | Ne                              |
+| `entity_death`       | Živá entita jiná než hráč umírá                                                                                                                                                                                                       | `rdpl`, `entity`, `attacker`, `damageType`                                                                                                          | Ne                              |
+| `entity_phase`       | Varianta entity přejde do jiné fáze zdraví nebo zpět na základ, viz Fáze. Pro hráče se nespustí                                                                                                                                       | `rdpl`, `entity`, `from`, `to` (čísla fází, `0` pro základ)                                                                                         | Ne                              |
+| `block_interact`     | Hráč pravým kliknutím klikne na blok                                                                                                                                                                                                  | `rdpl`, `pos`, `state`, `player`, `facing`, `hand`                                                                                                  | Ano                             |
+| `item_use`           | Hráč pravým kliknutím použije předmět, ve vzduchu nebo na bloku. Kliknutí na blok ho může spustit pro blok a znovu pro předmět                                                                                                        | `rdpl`, `pos`, `player`, `item`, `hand` a `state`, když byl kliknut blok                                                                            | Ano                             |
+| `item_consume`       | Hráč dokončí použití předmětu, například jídla nebo pití                                                                                                                                                                              | `rdpl`, `player`, `item`                                                                                                                            | Ne                              |
+| `item_craft`         | Hráč vezme vyrobený nebo vytavený předmět z mřížky pro výrobu nebo z pece                                                                                                                                                             | `rdpl`, `player`, `item`, `source` (`"craft"` nebo `"smelt"`)                                                                                       | Ne                              |
+| `item_pickup`        | Hráč sebere upuštěný předmět                                                                                                                                                                                                          | `rdpl`, `player`, `item`                                                                                                                            | Ne                              |
+| `item_toss`          | Hráč upustí předmět                                                                                                                                                                                                                   | `rdpl`, `player`, `item`                                                                                                                            | Ne                              |
+| `block_harvest`      | Hráč sklidí zralou plodinu pravým kliknutím, viz Sklizeň pravým kliknutím                                                                                                                                                             | `rdpl`, `pos`, `state` (plodina před sklizní), `player`, `fortune`, `replant`                                                                       | Ne                              |
+| `trade`              | Hráč dokončí obchod s vesničanem                                                                                                                                                                                                      | `rdpl`, `entity` (vesničan), `player`, `item` (co hráč dostal), `bought`, `boughtSecond`, `sold` (stohy předmětů obchodu)                           | Ne                              |
+| `weight_tier`        | Nesená váha hráče přejde do jiné úrovně pravidla vah předmětů, nebo mimo všechny úrovně                                                                                                                                               | `rdpl`, `player`, `from`, `to` (čísla úrovní počítaná od `0`, `-1` pro žádnou úroveň)                                                               | Ne                              |
+| `structure_place`    | Stavba z balíčku se zapíše do světa: mapa staveb, dungeon nebo parcela vesnice. Spustí se jednou pro každou stavbu, v chunku, který drží její počátek, a běží během generování světa                                                  | `rdpl`, `pos` (počátek stavby), `id` (klíč stavby), `dimension`                                                                                     | Ne                              |
+| `structure_respawn`  | Obnovující se stavba byla resetována (běželo její pravidlo `respawn`)                                                                                                                                                                 | `rdpl`, `pos` (počátek stavby), `id` (klíč stavby), `dimension`                                                                                     | Ne                              |
+| `raid_start`         | Nájezd začíná, bez hráče                                                                                                                                                                                                              | `rdpl`, `raid` (id nájezdu), `waves` (kolik vln má)                                                                                                 | Ne                              |
+| `raid_wave`          | Vlna nájezdu přichází, bez hráče                                                                                                                                                                                                      | `rdpl`, `raid`, `wave` (vlna, která přišla), `waves`                                                                                                | Ne                              |
+| `raid_end`           | Nájezd končí výhrou nebo prohrou, bez hráče                                                                                                                                                                                           | `rdpl`, `raid`, `wave`, `waves`, `won` (`true` při výhře)                                                                                           | Ne                              |
+| `dialog_pick`        | Hráč vybere odpověď, poté co se provedou její `sets`, `runs`, `card` a `loot`, a dřív než se rozhovor přesune na další uzel                                                                                                           | `rdpl`, `dialog`, `node`, `reply` (vybrané číslo), `text` (text odpovědi)                                                                           | Ne                              |
+| `dialog_end`         | Rozhovor končí, poté co se provede jeho funkce `closes`                                                                                                                                                                               | `rdpl`, `dialog`, `node`                                                                                                                            | Ne                              |
+| `environment_change` | Prostředí se v dimenzi zapne nebo vypne příkazem nebo ročním obdobím. Načtení uloženého světa ho nikdy nespustí                                                                                                                       | `rdpl`, `dimension`, `environment` (první prostředí, které se zapnulo, nebo prázdné), `entered` a `left` (seznamy jmen), `pos` (bod spawnu dimenze) | Ne                              |
+| `dice_roll`          | Hod příkazem `/rdplserver game` nebo předmětem, který `rolls`, se oznámí po pravidlech karet                                                                                                                                          | `rdpl`, `pos`, `player` (žádný pro konzoli nebo příkazový blok), `what`, `total`                                                                    | Ne                              |
+
+Skript, jehož konečná hodnota je text `"cancel"`, zruší událost všude tam, kde tabulka říká, že to funguje. Událost, kterou už zrušilo pravidlo zóny nebo jiný mod, se do skriptu nedostane. `entity_despawn` se nespustí u zabití, uvolnění chunku ani u `/kill`.
+
+`player_tick`, `server_tick`, `dimension_change`, `loot_drop`, `entity_travel` a `mod_event` čtou jen některé klíče filtru:
+
+- `player_tick` a `dimension_change` čtou `dimension` a `item`.
+- `loot_drop`, `entity_travel`, `map_reset`, `card_show`, `order_done`, `player_logout`, `player_respawn`, `player_death`, `entity_death`, `item_use`, `item_consume`, `item_craft`, `item_pickup`, `item_toss`, `trade`, `weight_tier` a `dice_roll` čtou `dimension`, `entity`, `item` a `rank`.
+- `block_interact` a `block_harvest` čtou každý klíč.
+- `bell_ring` čte `dimension` a `block`.
+- `structure_place` a `structure_respawn` čtou `dimension`, `biomes` a `caveRegions`; `environment_change` čte `dimension`.
+- `biomes` a `caveRegions` čte také každý druh výše, který čte `dimension`, kromě `mod_event`.
+- `mod_event` čte `dimension` a `rank`.
+- `server_tick` nečte žádný.
+- `rocket_launch` a `rocket_land` čtou `dimension` a `entity`.
+
+`rank` přijímá klíč definice hodnosti, nebo seznam klíčů, a shoduje se, když entita, o kterou událost jde, nese jednu z těchto hodností. Klíč bez jmenného prostoru převezme jmenný prostor souboru balíčku, ve kterém je filtr. Události, jejichž entita nemá hodnost, se s filtrem `rank` nikdy neshodují. `rdpl.rank(entity)` dá skriptu stejný klíč jako text, nebo prázdný řetězec pro entitu bez hodnosti. Hodnost moba se losuje, když se připojí do světa, a `entity_spawn` běží až potom, takže `rdpl.rank(entity)` už ve skriptu `entity_spawn` odpovídá.
+
+Když filtr obsahuje klíč, který událost nečte, záznam se přeskočí a log říká `the <event> event does not read the filter key '<key>', skipping the entry`.
+
+Další k těmto událostem:
+
+- `entity` bere id a druhy `#monster`, `#creature`, `#ambient`, `#water_creature` a `#skeleton`.
+- V `loot_drop` je `entity` mob, který zemřel, a `item` je předmět, který drží jeho zabiják. V `entity_travel` je `entity` entita, která cestuje.
+- `player_tick` a `server_tick` běží každých 20 ticků, pokud `every` neříká jinak.
+- `server_tick` běží jednou pro server, podle hodin overworldu, a nemá hráče.
+
+Skript jednoho z nových druhů událostí, který selže nebo přeběhne časový limit, se vypne až do dalšího přenačtení a log říká `Script <name> is turned off until the next reload`. Skripty ostatních událostí běží dál.
+
+Nové druhy:
+
+```json
+{
+  "event": "entity_death",
+  "filter": { "entity": "#monster", "dimension": "0" },
+  "script": "rdpl.actionbar('A monster died at ' + pos.getX() + ' ' + pos.getZ());"
+}
+```
+
+```json
+{
+  "event": "rocket_launch",
+  "filter": { "dimension": "0", "entity": "galacticraftcore:rocket_t1" },
+  "script": "to == 5 ? 'cancel' : 'go';"
+}
+```
+
+- `map_reset` se spustí jednou, v overworldu, když reset mapy skončí; `swept` je počet entit, které reset odstranil. Nemá `entity` ani `player`.
+- `gate_open` se spustí, když se brána pro hráče otevře, což se stane i tehdy, když ji otevře karta nebo příkaz; `gate` je klíč brány. `gate_unlock` se spustí ve stejný okamžik; `gate_refused` se spustí kdykoli brána hráče vrátí zpět, z portálu, portwaye nebo vylepšení kontejneru.
+- `portal_lit` a `portal_travel` pojmenovávají portálový blok v `portal`, `portway_activate` a `portway_travel` portway blok v `portway` a jeho `network`; `portway_travel` také nastavuje `from` na portway, který cesta opouští, u předmětu prázdné, a `to` na ten, do kterého cestuje; `container_open` pojmenovává kontejnerový blok v `container`. Každý čte filtrovací klíče `dimension`, `entity`, `item`, `rank`, `biomes` a `caveRegions` plus klíč svého vlastního jména: `gate` pro `gate_open`, `gate_unlock` a `gate_refused`, `portal`, `portway` nebo `container`. Hodnota je id, holá cesta jako `ember_portal`, nebo seznam těchto.
+
+```json
+{
+  "event": "container_open",
+  "filter": { "container": "mypack:vault" },
+  "script": "if (!rdpl.gate('mypack:ember').open()) { rdpl.actionbar('The vault is sealed'); 'cancel'; }"
+}
+```
+
+- `firework_burst` se spustí, když raketa předmětu s `firework` exploduje; `firework` je jméno předmětu a `pos` pozice bloku výbuchu. Nemá `player`.
+- `card_show` se spustí poté, co pravidlo karty ukázalo hráči kartu; `card` je klíč pravidla.
+- `board_move` se spustí poté, co je tah odehrán, a dříve, než se hra, kterou ukončí, uzavře; `from` a `to` jsou pole jako text, například `e2`, `player` je první online hráč, který drží stranu, jež táhla, a je prázdný, když táhl počítač. `board_end` se spustí, když je nastaven výsledek; nemá `player`. Oba nastavují `pos` na počáteční pozici desky.
+- `bell_ring` se spustí na serveru těsně předtím, než zazvoní zvonový blok balíčku, ať na něj hráč klikl, projektil ho zasáhl, nebo ho napájel redstone. `pos` a `state` patří zvonu, `player` je hráč, který na něj klikl, a je prázdný u projektilu nebo redstonu, a `"cancel"` nechá zvon tichý. Čte filtr `block` i `dimension`.
+
+```json
+{
+  "event": "bell_ring",
+  "filter": { "block": "mypack:town_bell" },
+  "script": "'cancel';"
+}
+```
+
+- `hearts_change` se spustí poté, co byla udělena odměna nebo ztráta srdcí a srdce byla použita; `reward` je `id` položky a `loss` je `true` u ztráty. Čte filtrovací klíče `dimension`, `entity`, `item`, `rank`, `biomes` a `caveRegions`, stejně jako `player_downed`, `player_revived` a `exposure_level`.
+- `player_downed` se spustí po pravidlech karet pro hráče, který padl; `by` je entita, která ránu zasadila, prázdné, když žádná nebyla. `player_revived` se spustí poté, co spoluhráč oživil hráče; `by` je oživovatel.
+- `exposure_level` se spustí po kartách, když se úroveň hráče v nebezpečí změní; `hazard` je název souboru nebezpečí, `from` a `to` jsou stará a nová úroveň a `0` znamená, že není vystaven. Nespustí se u prvního čtení po připojení hráče.
+- `round_start` se spustí jednou, v overworldu, když se kolo otevře, před kartami `round_start`. `round_end` se spustí jednou, v overworldu, když skončí cíl kola, před kartami `round_end`; `objective` je jméno cíle a `winner` zobrazované jméno vítěze, prázdné, když kolo žádného nemá. Ani jeden nemá `entity` ani `player` a ani jeden nečte klíč filtru.
+- `team_join` a `team_leave` se spustí po kartách `team_joined` a `team_left`, pro hráče, který je online; `team` je jméno týmu a `teamName` jméno, jakým se zobrazuje. Přechod z jednoho týmu do druhého spustí `team_leave` a potom `team_join`. `intro_done` se spustí, když hráč dokončí úvod do světa, jednou za každé zobrazení. Všechny tři čtou filtrovací klíče `dimension`, `entity`, `item`, `rank`, `biomes` a `caveRegions`.
+
+```json
+{
+  "event": "hearts_change",
+  "script": "if (reward == 'brave' && !loss) { rdpl.actionbar('Hearts now ' + rdpl.hearts()); }"
+}
+```
+
+- `dice_roll` se spustí pro každý hod, který pojmenovává, co se hodilo: `coin`, zápis jako `2d6`, kostka balíčku nebo balíček karet. `what` je toto jméno, se zápisem rozepsaným tak, jak ho čte klíč karty `roll`, a `total` je číslo, ke kterému hod došel (u balíčku karet je to pozice tažené karty v balíčku, počítaná od 1). Hody, které vybírají hráče, tým nebo vítěze rozhodnutí o remíze, se nespustí. Čte `dimension`, `entity`, `item` a `rank`.
+- `order_done` se spustí, když je pracovní zakázka splněna, jednou pro každého hráče, kterého odměňuje, po vlastních odměnách zakázky; `sign` je slovo `sign` zakázky, prázdné, když žádné nemá.
+- `player_logout` se spustí, když hráč opustí server. `player_respawn` se spustí poté, co se hráč znovu objevil nebo se vrátil z Endu.
+- `player_death` se spustí, když hráč umře, a `entity_death`, když umře jakákoli jiná živá entita, oba před dropy. Mají `attacker` a `damageType` jako `entity_hurt`, a `"cancel"` pro ně nic nedělá. `entity` je ta, která zemřela.
+- `block_interact` se spustí na serveru, když hráč pravým kliknutím klikne na blok, jednou za každou ruku. Má `state`, `facing` (kliknutá strana jako text) a `hand`, a `"cancel"` klik zastaví. Čte filtr `block` i `dimension`, `entity` a `item`.
+- `entity_hurt` dostává také `hurt`. `hurt.getAmount()` je poškození a `hurt.setAmount(value)` ho nahradí číslem nula nebo větším. Obojí je poškození před brněním, takže brnění a kouzla stále snižují to, co entita nakonec vezme; nula zruší poškození zásahu.
+- `loot_drop` vyprázdní všechny dropy moba, když skript vrátí `"cancel"`.
+- `block_break` dostává `drops`, objekt s `drops.clear()`, který odstraní všechny dropy bloku, a `drops.add(item, count)`, který přidá stoh nejvýše 32 na jedno rozbití. Mění dropy jen tehdy, když blok dropuje předměty a rozbití není zrušeno.
+
+`drops` v `loot_drop` je seznam toho, co mob upustí. `drops.size()` vrátí počet svazků, `drops.stack(index)` je svazek předmětů na indexu, `drops.remove(index)` jeden vyjme, `drops.clear()` vyjme všechny a `drops.add(item, count)` přidá svazek, který se objeví tam, kde mob zemřel. Skript smí přidat nejvýš 32 svazků na jednu smrt. Přidání dalších skript zastaví s hláškou `A loot_drop script can add at most 32 stacks`, a neznámý předmět nebo počet menší než 1 ho zastaví s `Unknown item`, stejně jako jakákoli chyba skriptu.
+
+`mod_event` umožní skriptu naslouchat události jiného modu, nebo některé z událostí samotné hry, podle názvu její třídy. Úplný název třídy uveď v `class`. Záznam se ignoruje a log to hlásí v těchto případech:
+
+- `class` chybí: `a mod_event needs a class`.
+- Taková třída neexistuje: `the class <name> was not found`.
+- Třída není událost, na kterou lze naslouchat: `the class <name> is not a Forge event`.
+
+Počítá se jen přesně tato třída: událost, která ji rozšiřuje, skript nespustí. Skript běží jen na vlákně serveru, ve světě entity nebo události, a když událost nemá ani jedno, v overworldu. Událost stejné třídy, kterou způsobí sám skript, ho znovu nespustí. Skript dostane `rdpl`, `event` (objekt události) a `player` (hráč, o kterého událost jde, nebo `null`). U aktualizace kovadliny (`net.minecraftforge.event.AnvilUpdateEvent`) je to hráč u kovadliny a skript běží v dimenzi toho hráče. U události úrovně kouzel (`net.minecraftforge.event.enchanting.EnchantmentLevelSetEvent`) skript běží v dimenzi stolu, `pos` je stůl a `player` je nejbližší hráč do 8 bloků od něj, nebo `null`. Filtr `mod_event` přijímá `dimension` a `rank` pro entitu, o kterou událost jde. `every` a ostatní klíče fungují jako u každé události. Výsledek `"cancel"` zruší událost, pokud ji lze zrušit.
+
+### Skripty registrů
+
+`<namespace>/scripts/registries/*.json`
+
+Název souboru si zvolíte sami, čte se jen složka a několik souborů se sčítá. Skript registrů přidá objekty do herního registru během načítání hry, což balíček jinak neumí. Potřebuje kategorii `content` s `load` zapnutým a `vanillaClients` vypnutým, stejně jako bloky a předměty.
+
+```json
+{
+  "registry": "minecraft:items",
+  "scriptFile": "scripts/my_items.js"
+}
+```
+
+```js
+var Food = java("net.minecraft.item.ItemFood");
+registry.register("mypack:script_food", new Food(4, 0.3, false));
+```
+
+| Klíč         | Povinné         | Hodnota        | Výchozí | Co dělá                                                                                                                    |
+| ------------ | --------------- | -------------- | ------- | -------------------------------------------------------------------------------------------------------------------------- |
+| `requires`   | ne              | seznam řetězců | žádné   | Id modů, jmenné prostory balíčků nebo možnosti `config:`, které musí být přítomny, stejně jako v jakékoli definici         |
+| `registry`   | ano             | název registru | žádný   | Registr, do kterého se přidává, pojmenovaný jako ho pojmenovává Forge, například `minecraft:items` nebo `minecraft:blocks` |
+| `script`     | jedno z dvojice | text           | žádný   | Vložený JavaScript ke spuštění                                                                                             |
+| `scriptFile` | jedno z dvojice | cesta          | žádná   | Cesta pod `scripts/` ve stejném jmenném prostoru, končící na `.js`                                                         |
+
+Skript běží jednou, když se ten registr otevře pro registraci, až poté, co se zaregistrovaly všechny mody. Dostane dvě věci:
+
+- `registry` má jednu metodu, `register(name, object)`, která přidá `object` pod `name`.
+- `java(className)` vrátí třídu Javy podle úplného názvu, takže skript může objekt postavit. Třída, která neexistuje, selže s `The class <name> was not found`.
+
+Skript nedostane `rdpl`, protože svět ještě neexistuje.
+
+`register` zaloguje hlášení a objekt nezaregistruje, ale skript běží dál, v těchto případech:
+
+- Objekt není druhu, který registr drží: `is not a <type>, not registering it`.
+- Jméno není v jmenném prostoru balíčku: `is not in the pack namespace <namespace>, not registering it`.
+- Jméno je už obsazené: `is already registered in <registry>, skipping it`.
+- Samotný registr záznam odmítne: `could not be registered`.
+
+Úspěch zaloguje `Script <name> registered <id> in <registry>`.
+
+Záznam samotný se zaloguje a ignoruje v těchto případech:
+
+- Chybí `registry`: `needs a registry`.
+- Nemá skript: `needs script or scriptFile`.
+- Žádný mod registr neposkytuje: `no mod provides the registry '<name>', ignoring it`.
+
+Registrový skript, který selže nebo přeběhne časový limit, se vypne až do dalšího přenačtení. Objekt registrovaný takto má jen to, co mu skript dal, takže blok nebo předmět potřebuje vlastní model, texturu a záznamy jazyka.
+
+### Kam patří soubory skriptů
+
+Všechno kolem skriptů sedí pod složkou `scripts/` balíčku. Záznamy událostí jdou do `scripts/events/`. Soubor `.js` může být kdekoli pod `scripts/` a pojmenovává se podle své cesty v balíčku, takže `"scriptFile": "scripts/trophy_altar.js"` čte `<namespace>/scripts/trophy_altar.js`. Předmět pojmenovává svůj skript stejně, pomocí `script` nebo `scriptFile` (viz [Předměty](03-blocks-and-items-2.md#předměty)), a stejně i příkaz balíčku (viz [Příkazy balíčku](11-reference.md#příkazy-balíčku)).
+
+Skript předmětu se spustí na serveru, když hráč předmětem klikne pravým tlačítkem. Dostane `rdpl`, `item` (svazek v ruce, která klikla), `hand` (text `MAIN_HAND` nebo `OFF_HAND`), `player`, `pos` (kliknutý blok, nebo blok, ve kterém hráč stojí, při kliknutí do vzduchu) a `facing` (kliknutá strana, nebo směr, kterým se hráč dívá při kliknutí do vzduchu, jako text, například `north` nebo `up`). Výsledek `"cancel"` přeskočí jen `cooldown` předmětu. Pravé kliknutí se stále provede.
+
+Skript příkazu dostane `rdpl`, `sender` (metody viz [Příkazy balíčku](11-reference.md#příkazy-balíčku)) a jednu proměnnou pro každý argument.
+
+### Objekt rdpl
+
+Skript dosáhne na hru přes `rdpl`. Jeho členové:
+
+```js
+if (rdpl.score("altar") < 3) { rdpl.setScore("altar", rdpl.score("altar") + 1); rdpl.actionbar("The altar hums"); } else { "cancel"; }
+if (rdpl.world.biome(pos.getX(), pos.getY(), pos.getZ()) == "minecraft:desert" && rdpl.season(0) == "summer") { rdpl.actionbar("The sand burns"); }
+rdpl.actionbar("Carrying " + rdpl.weight(player) + " of " + rdpl.weightLimit(player));
+```
+
+| Člen                                                 | Co dělá                                                                                                                                                                                                                                                                                                                                                                           |
+| ---------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `player`                                             | Hráč, nebo `null`, když událost žádného nemá                                                                                                                                                                                                                                                                                                                                      |
+| `level`                                              | Svět                                                                                                                                                                                                                                                                                                                                                                              |
+| `runCommand(command)`                                | Spustí příkaz jako hráč, nebo na spawnu světa, když žádný hráč není, na úrovni oprávnění nastavené v `scriptLevel` v configu (výchozí 2). Vrátí true při úspěchu                                                                                                                                                                                                                  |
+| `give(item, count)`                                  | Dá hráči daný počet předmětu                                                                                                                                                                                                                                                                                                                                                      |
+| `actionbar(text)`                                    | Ukáže text na akční liště hráče. Bez hráče nedělá nic                                                                                                                                                                                                                                                                                                                             |
+| `cooldown(item, ticks)`                              | Dá předmět hráči do cooldownu na tolik ticků. Bez hráče nedělá nic a neznámý předmět vyhodí chybu skriptu v každém případě                                                                                                                                                                                                                                                        |
+| `card(id, "key=value", ...)`                         | Ukáže kartu s jejími argumenty. Vrátí false pro neznámé id karty nebo když není hráč, jinak true. Argument, který není `key=value`, se zahodí                                                                                                                                                                                                                                     |
+| `schedule(ticks, function)`                          | Spustí funkci po ticích, a to nejméně 1 tick později. Naráz čeká nejvýše 1000; další se zahodí. Fronta se při přenačtení a když se overworld uvolní z paměti vyprázdní. Funkce naplánovaná událostí s hráčem se zahodí, pokud je ten hráč v čase spuštění offline                                                                                                                 |
+| `data()`, `data(player)`, `teamData(name)`           | Uložené úložiště s `get`, `set`, `has` a `remove`. Drží text, čísla a true/false a je uloženo v úložišti světa. `data()` je světové, `data(player)` hráčovo, `teamData(name)` týmové. `data()` a `teamData` vrátí `null`, když svět nemá úložiště, a `data(player)` vyhodí chybu skriptu, když není hráč                                                                          |
+| `clearData(scope)`                                   | Vyprázdní uložené úložiště. Rozsah je `"world"`, `"player"` pro hráče, pro kterého skript běží, nebo `"team:<name>"`. Jakýkoli jiný rozsah vyhodí chybu skriptu                                                                                                                                                                                                                   |
+| `sync(name, value)`                                  | Nastaví synchronizovanou hodnotu hráči, nebo světu, když událost žádného hráče nemá. Hodnota je text, číslo nebo true/false. Vrátí true, když se nastaví, a false, když pravidla odmítnou, což řekne log. Jiná hodnota vyhodí chybu skriptu                                                                                                                                       |
+| `syncTo(player, name, value)`                        | Totéž pro jiného hráče                                                                                                                                                                                                                                                                                                                                                            |
+| `syncAll(name, value)`                               | Totéž pro svět                                                                                                                                                                                                                                                                                                                                                                    |
+| `unsync(name)`                                       | Odstraní hodnotu hráče, nebo světa, když událost žádného hráče nemá. Vrátí true, když nějaká byla                                                                                                                                                                                                                                                                                 |
+| `unsyncFor(player, name)`                            | Stejné jako `unsync`, pro jiného hráče. Vrátí true, když byla hodnota k odstranění                                                                                                                                                                                                                                                                                                |
+| `unsyncAll(name)`                                    | Stejné jako `unsync`, pro svět                                                                                                                                                                                                                                                                                                                                                    |
+| `syncedFor(player, name)`                            | Stejné jako `synced`, pro jiného hráče: jeho vlastní hodnota, pak hodnota jeho týmu, pak světová, pak výchozí. Když není nic nastaveno, vrátí `null`                                                                                                                                                                                                                              |
+| `synced(name)`                                       | Vrátí hodnotu tak, jak ji čtení vidí: nejdřív hráčova vlastní, pak hodnota jeho týmu, pak světová, pak výchozí. Když událost nemá hráče, světová a výchozí. Když není nic nastaveno, vrátí `null`                                                                                                                                                                                 |
+| `hasStage(tag)`, `addStage(tag)`, `removeStage(tag)` | Ověří, přidá nebo odebere stage (značku) na hráči. Bez hráče je `hasStage` false a ostatní dvě nedělají nic                                                                                                                                                                                                                                                                       |
+| `score(objective)`, `setScore(objective, value)`     | Přečte nebo nastaví skóre hráče v objektivu scoreboardu. Bez hráče `score` dá 0 a `setScore` nedělá nic, a `setScore` vyhodí chybu skriptu pro neznámý objektiv, s hráčem i bez něj                                                                                                                                                                                               |
+| `team()`                                             | Jméno týmu hráče, nebo prázdný řetězec, když hráč žádný nemá nebo není hráč                                                                                                                                                                                                                                                                                                       |
+| `joinTeam(name)`                                     | Zařadí hráče do týmu s tímto jménem z balíčku, stejně jako to dělá připojení k týmu, takže se spustí karty `team_joined` a `team_left` a události `team_join` a `team_leave`. Vrátí false pro jméno, které žádný balíček nedefinuje, nebo když není hráč, jinak true                                                                                                              |
+| `teamScore(objective)`                               | Skóre hráčova týmu na cíli scoreboardu. Vrátí 0 pro neznámý cíl, hráče bez týmu nebo když není hráč                                                                                                                                                                                                                                                                               |
+| `addScore(objective, points)`                        | Připíše body hráči na cíli skóre v souboru `scores` balíčku, stejně jako zabití nebo karta, takže se uplatní `individuals`, `teamTotals`, `ends` a dimenze pravidla a kolo, které dosáhne svého skóre, skončí. Nic nedělá pro cíl, který žádný balíček neobodovává, po skončení kola nebo bez hráče                                                                               |
+| `roundRunning()`                                     | True, dokud běží kolo, které skončí a zamkne své týmy; false mezi koly a když žádné takové neběží                                                                                                                                                                                                                                                                                 |
+| `rank(entity)`                                       | Klíč hodnosti moba, kterou entita získala, například `mypack:elite`, nebo prázdný řetězec, když žádnou nemá                                                                                                                                                                                                                                                                       |
+| `dialog(id)`                                         | Otevře hráči dialog s tímto id bez mluvčího. Vrátí false, když dialog s takovým id neexistuje nebo když není žádný hráč, jinak true                                                                                                                                                                                                                                               |
+| `isDisabled(itemId)`                                 | Vrátí true, když [Zakázané bloky a předměty](04-crafting-loot-and-trade.md#zakázané-bloky-a-předměty) zakazují předmět v dimenzi, ve které skript běží. Bere id jako `minecraft:wool` nebo `minecraft:wool:5`; id, které nepatří žádnému předmětu, se zaloguje a vrátí false                                                                                                      |
+| `hearts()`                                           | Srdce hráče podle pravidel srdcí, například `10`; bez hráče `0`                                                                                                                                                                                                                                                                                                                   |
+| `grantHearts(id)`                                    | Dá hráči odměnu nebo ztrátu srdcí s tímto `id` bez ohledu na jejich `when`. Vrátí true, když byla udělena, false, když takový záznam není, je to záznam `while_met` nebo je dosažen jeho limit                                                                                                                                                                                    |
+| `gate(name)`                                         | Brána s tímto klíčem nebo názvem souboru, jinak chyba skriptu. Její `open()` je true, když brána propustí hráče události; `grant(player)` ji otevře pro hráče a `revoke(player)` ji zase zavře, stejně jako `/rdplserver gate grant` a `revoke`. `grant` vrátí false pro týmovou bránu, když hráč nemá tým                                                                        |
+| `hasAdvancement(id)`                                 | True, když hráč postup má                                                                                                                                                                                                                                                                                                                                                         |
+| `weight(player)`                                     | Nesená váha hráče podle pravidla vah předmětů, tak jak ji počítá ukazatel váhy. 0, když nejsou definované žádné váhy, nebo pro hráče, které pravidlo nepočítá, například hráče v kreativním režimu, pokud není nastaveno `creative`                                                                                                                                               |
+| `weightLimit(player)`                                | Limit váhy hráče včetně bonusů. 0, když nejsou definované žádné váhy                                                                                                                                                                                                                                                                                                              |
+| `world.scan(player, match)`                          | Spočítá odpovídající předměty v inventáři hráče a v shulker boxech v něm. `match` je id předmětu, tvar `#`, nebo funkce, která dostane každý stack                                                                                                                                                                                                                                |
+| `world.scanAt(x, y, z, match)`                       | Stejný počet, pro kontejnerový blok na dané pozici. 0 v pozemku, kde hráč nesmí stavět, pokud je zapnuté `respectClaims`                                                                                                                                                                                                                                                          |
+| `world.capability(x, y, z, type)`                    | Vrátí handler bloku na dané pozici pro `type`, což je `"items"`, `"fluids"` nebo `"energy"`. Nejdřív se zeptá bloku bez strany, pak na každou ze šesti stran. `"items"` přijme i jakýkoli prostý inventářový blok. Vrátí `null`, když blok není načtený, nemá takový handler, je v pozemku, kde hráč nesmí stavět, pokud je zapnuté `respectClaims`, nebo je `type` cokoli jiného |
+| `world.scanAt(who, match)`                           | Stejný počet, pro úložiště předmětů entity. `who` je entita nebo její UUID jako text. Vrátí 0, když entita není načtená nebo nemá úložiště                                                                                                                                                                                                                                        |
+| `world.capability(who, type)`                        | Stejné jako forma s pozicí, pro úložiště entity: `who` je entita nebo její UUID jako text a `type` je `"items"`, `"fluids"` nebo `"energy"`. Vrátí `null`, když entita není načtená nebo nemá úložiště daného druhu                                                                                                                                                               |
+| `world.biome(x, y, z)`                               | Id biomu na dané pozici, například `minecraft:plains`. Vrátí `null`, když pozice není načtená                                                                                                                                                                                                                                                                                     |
+| `world.caveRegion(x, y, z)`                          | Klíč oblasti jeskyně na dané pozici, například `mypack:crystal`. Vrátí `null` mimo jakoukoli oblast jeskyně nebo když pozice není načtená                                                                                                                                                                                                                                         |
+| `world.nearest(kind, x, y, z)`                       | Nejbližší struktura tohoto druhu jako objekt s `x`, `y` a `z`, nebo `null`. `kind` je název struktury, kterou RDPL umístil, tytéž názvy, které přijímá `/rdpl goto`. Čte jen místa, která RDPL už zaznamenal, takže svět nikdy neprohledává; vanilla struktury se hledají příkazem `/locate`                                                                                      |
+| `world.inStructure(x, y, z, id)`                     | Vrátí true, když je pozice uvnitř struktury, nebo do 32 bloků od umístěné. `id` je název vanilla struktury nebo název umístěné struktury                                                                                                                                                                                                                                          |
+| `world.dimension()`                                  | Jen pro čtení pohled na vlastnosti dimenze světa s `beds`, `respawn`, `respawnDimension`, `spawning`, `nether`, `dayLength`, `environments` (názvy aktivních prostředí) a `season` (název sezóny, nebo `null`). Dimenze bez definice hlásí vanilla hodnoty                                                                                                                        |
+| `playIntro()`                                        | Přehraje hráči úvod světa se soubory, jejichž `when` a `requires` pro něj platí, i se souborem s `once`, který už viděl. Vrátí true, když se spustí. Vrátí false bez hráče, když hráč už čte úvod, na vanilla klientu, nebo když se neuplatní žádný soubor                                                                                                                        |
+| `environment(dimension)`                             | Názvy aktivních prostředí dimenze s tímto id, například `["default", "storm"]`                                                                                                                                                                                                                                                                                                    |
+| `season(dimension)`                                  | Název aktuální sezóny dimenze s tímto id, nebo `null`, když dimenze sezóny nemá                                                                                                                                                                                                                                                                                                   |
+| `world.placeStructure(template, x, y, z)`            | Umístí šablonu struktury na dané pozici. Vrátí false, když taková šablona není, nebo když je při zapnutém `respectClaims` jakákoli její část v pozemku, kde hráč nesmí stavět                                                                                                                                                                                                     |
+| `world.summon(id, x, y, z, nbt)`                     | Přivolá entitu na dané pozici s volitelným NBT. Špatné NBT vyhodí chybu skriptu (`Bad entity NBT`) a volání vrátí false, když entitu nelze vytvořit, nebo když je při zapnutém `respectClaims` pozice v pozemku, kde hráč nesmí stavět. S prázdným NBT dostane mob také stejné počáteční nastavení jako při přirozeném spawnu                                                     |
+
+### Co skript dosáhne
+
+Událostní skript, skript předmětu a naplánovaná funkce vidí jen objekt `rdpl`, hodnoty, které jim událost předá (viz tabulka druhů událostí), a cokoli, co vrátí metody těchto objektů. `java` a `Packages` v nich neexistují, takže nemohou pojmenovat třídu Javy ani postavit objekt přes `new`. `Packages` neexistuje v žádném skriptu.
+
+Skript registru navíc dostane `java(className)`, který vrátí třídu s tímto úplným názvem, například `net.minecraft.item.ItemFood`. Takto lze požádat o jakoukoli třídu na classpathu hry, bez seznamu povolených. Třída, která ještě není načtená, se načte a inicializuje tímto voláním. Název, který není třídou, selže s `The class <name> was not found`.
+
+Ve všech skriptech se objekt těchto druhů odmítne, když ho volání vrátí nebo předá: `Class`, `ClassLoader`, `Thread`, `Runtime` a reflexní objekty (`Method`, `Field`, `Constructor`). Skript se zastaví s `Scripts may not use <class>` a log dostane řádek `Script <name> failed:`.
+
+### Limity
+
+- Běh se zastaví po 50 ms. Chyba v logu pojmenuje skript. Kontrola času probíhá každých 10000 instrukcí, takže zastavení je přibližné a běh může kousek přesáhnout.
+- `try`/`catch` neudrží běh při životě za tento limit.
+- Chyby se zapisují s cestou skriptu v balíčku. Nikdy neshodí hru.
+- `every` a filtry se kontrolují před během skriptu, což drží náklady nízko.
+- Skripty se zkompilují jednou a drží v mezipaměti až do `/rdplserver reload`.
+
+### Nastavení skriptů
+
+*scripts*
+
+Tato nastavení jsou v kategorii `scripts` konfigurace a `scriptLevel` v `commands`.
+
+```json
+{
+  "scripts": {
+    "disableOnError": ["player_tick", "item_use"],
+    "errorLogLimit": 20,
+    "timeLimitMs": 50,
+    "tickBudgetMs": 10,
+    "maxScheduledPerScript": 200,
+    "respectClaims": true
+  },
+  "commands": {
+    "scriptLevel": 2,
+    "commandLevels": ["gate=3", "weight own=0", "talk open=2"]
+  }
+}
+```
+
+| Klíč                     | Hodnota                            | Výchozí | Co dělá                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
+| ------------------------ | ---------------------------------- | ------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `disableOnError`         | seznam druhů událostí, nebo `none` | prázdné | Druhy, které vypnou skript až do dalšího načtení, když selže nebo běží příliš dlouho. Prázdné ponechá výchozí: každý druh kromě `block_place`, `block_break`, `entity_hurt`, `entity_spawn`, `entity_despawn` a `player_login`. `none` nevypne žádný skript. Seznam nahrazuje výchozí sadu                                                                                                                                                                                                                                                                                                                                                                                                                 |
+| `errorLogLimit`          | celé číslo, `0` bez limitu         | `0`     | Kolik chyb log jmenuje pro jeden skript. Při limitu jeden řádek napíše, že skript jich zaznamenal tolik, a jeho další chyby se nezapisují až do dalšího načtení                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
+| `timeLimitMs`            | milisekundy, nejméně 1             | `50`    | Jak dlouho smí jeden běh skriptu trvat, než je zastaven                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
+| `tickBudgetMs`           | milisekundy, `0` bez limitu        | `0`     | Nejvíce, kolik smějí všechny skripty dohromady použít v jednom ticku serveru. Běh skriptu, který by měl začít až po tomto limitu, počká na další tick a naplánované funkce, které jsou na řadě, čekají ve frontě na něj                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
+| `maxScheduledPerScript`  | celé číslo, `0` bez limitu         | `0`     | Kolik naplánovaných funkcí smí jeden skript mít najednou čekajících. Další se zahodí                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
+| `respectClaims`          | `true` nebo `false`                | `false` | `true`: `placeStructure`, `summon`, tvar s pozicí u `capability` a u `scanAt` odmítnou místo uvnitř claimu, na kterém hráč skriptu stavět nesmí. Bez hráče odmítne každý claim. `false` claimy ignoruje                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
+| `commands.scriptLevel`   | `0` až `4`                         | `2`     | Úroveň oprávnění, se kterou `rdpl.runCommand` spouští svůj příkaz. `2` dovolí to, co smí blok příkazů, `4` cokoli                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
+| `commands.commandLevels` | seznam `name=level`                | prázdné | Úroveň oprávnění každé části `/rdplserver`, jeden záznam `name=level` pro každou část, na stupnici, kterou používá `goto`: `4` zavře část všem, `3` operátorovi, `2` také bloku příkazů, `0` komukoli. Část, která není uvedena, si ponechá vlastní úroveň: `2` pro `card`, `data`, `portway`, `environment`, `season`, `portal` a `talk open`, `0` pro `intro`, `team`, `round`, `game`, `sneak`, `talk` a `weight own`, což je obyčejné `/rdplserver weight` čtoucí vlastní váhu, úroveň z pozemkového souboru pro `claim`, `unclaim` a `claims`, a `3` pro každou jinou. `goto` a `game` si ponechají `gotoLevel` a `gameLevels`. Doplňování tabulátorem nabízí jen části, které odesílatel smí spustit |
+
+## Vrstva ovládání
+
+*ovládání*
+
+Vše, co generování zastavuje nebo mění, je rozděleno do skupin a každá skupina má v kategorii `control` konfigurace jeden klíč se třemi hodnotami:
+
+| Hodnota   | Co znamená                                                 |
+| --------- | ---------------------------------------------------------- |
+| `default` | Rozhoduje balíček. Hodnoty konfigurace jsou záložní        |
+| `global`  | Vyhrává konfigurace. Sekce balíčků se ignorují             |
+| `off`     | Skupina je zcela vypnutá a žádný balíček ji nemůže zapnout |
+
+Skupiny jsou `ores`, `biomes`, `generators`, `structures`, `spawning`, `bedrock`, `voidWorld`, `recipes`, `terrain`, `replacements`, `villages`, `entities`, `chunks`, `blastPlaster`, `ownership`, `commands` a `server`.
+
+Nastavení se řeší v pořadí **biom → šablona světa → konfigurace**. Blok `settings` šablony světa používá stejné názvy klíčů jako konfigurace, takže ho balíček nastavuje stejně jako ty:
+
+`<namespace>/worldtemplates/*.json`
+
+```json
+{
+  "settings": {
+    "monsterCap": 40,
+    "flatBedrock": true,
+    "worldGameMode": "creative",
+    "oreWhitelist": ["minecraft", "mypack"],
+    "pregenOnNewWorld": 63
+  }
+}
+```
+
+Při ovládání skupiny na `default` tyto hodnoty vyhrávají, při `global` se ignorují a při `off` celá skupina nedělá nic, ať balíčky říkají cokoli.
+
+[Obsah](../../HOWTO.md#čeština) · [← Předchozí](08-game-modes.md) · [Další →](09-control-2.md)

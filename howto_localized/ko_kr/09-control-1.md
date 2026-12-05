@@ -1,0 +1,724 @@
+[목차](../../HOWTO.md#한국어) · [← 이전](08-game-modes.md) · [다음 →](09-control-2.md)
+
+# 제어
+
+## 스크립팅
+
+스크립트는 팩 JSON이 이름을 지정했을 때만 실행됩니다. 지정 방법은 `scriptFile`(팩 안의 `.js` 파일)이나 `script`(JSON 안에 인라인으로 쓴 JavaScript)입니다. 어떤 JSON도 이름을 대지 않은 `.js` 파일은 실행되지 않습니다. 스크립트는 ES6 JavaScript이며, 모드에 내장된 Rhino 엔진이 인터프리터 모드로 실행합니다. 이 절은 작동하는 스크립트 하나를 따라가는 안내로 시작합니다. 이어지는 참조는 이벤트, `rdpl` 객체, 스크립트가 받는 값, 작동하는 JavaScript 기능, 오류가 기록되는 곳을 다룹니다.
+
+### 스크립트 켜기
+
+`scripts/events/*.json` 파일에 올바른 항목이 있는 팩은 팩을 불러오자마자 스크립트를 실행하며, `/rdplserver reload`는 스크립트를 다시 불러옵니다. 이벤트 스크립트, 아이템 스크립트, `rdpl`을 끄는 설정 항목은 없으며, 스크립팅이 꺼져 있어서 스크립트를 건너뛰었다는 내용은 로그에 나오지 않습니다.
+
+레지스트리 스크립트만 예외입니다. 레지스트리 스크립트는 게임이 로드되는 동안 실행되므로, `content` 범주의 `load`가 켜져 있고(기본값) `vanillaClients`가 꺼져 있어야(기본값) 합니다. 둘 중 하나라도 바뀌면 레지스트리 스크립트는 실행되지 않으며, 로그에도 아무 내용이 나오지 않습니다. 두 설정이 기본값일 때, 어떤 모드도 제공하지 않는 레지스트리를 가리키는 항목은 `no mod provides the registry '<name>', ignoring it`로 기록됩니다.
+
+따라서 설치되어 있지만 아무 일도 하지 않는 스크립트는 꺼진 것이 아닙니다. 대신 팩 JSON과 로그를 확인하세요([오류가 기록되는 곳](#오류가-기록되는-곳) 참고).
+
+### 첫 스크립트
+
+이 팩은 상자에 든 것을 알려 줍니다. 플레이어가 상자를 부수면 액션바에 상자 안의 금 주괴 개수가 표시됩니다. 팩은 `rdploader/` 안의 zip이며, 구조는 다음과 같습니다:
+
+```
+ShrineScripts.zip
+  pack.mcmeta
+  assets/shrine/scripts/events/break_chest.json
+  assets/shrine/scripts/chest_broken.js
+```
+
+`pack.mcmeta`는 흔히 쓰는 형식입니다:
+
+```json
+{
+  "pack": {
+    "pack_format": 3,
+    "description": "My first script"
+  }
+}
+```
+
+`assets/shrine/scripts/events/break_chest.json`은 이벤트 이름을 지정하고, 상자만 걸러 내며, 스크립트 파일을 가리킵니다:
+
+```json
+{
+  "event": "block_break",
+  "filter": { "block": "minecraft:chest" },
+  "scriptFile": "scripts/chest_broken.js"
+}
+```
+
+`assets/shrine/scripts/chest_broken.js`:
+
+```js
+var x = pos.getX();
+var y = pos.getY();
+var z = pos.getZ();
+var gold = rdpl.world.scanAt(x, y, z, "minecraft:gold_ingot");
+var handler = rdpl.world.capability(x, y, z, "items");
+rdpl.actionbar("Chest held " + gold + " gold ingots, item handler: " + (handler !== null));
+```
+
+스크립트는 `block_break`가 제공하므로 `pos`(부서진 블록의 위치)와 `rdpl`을 받습니다. 이벤트 종류 표에 그렇게 나와 있습니다. `rdpl.world.scanAt`은 그 위치의 컨테이너에 든 금 주괴를 세고, `rdpl.actionbar`는 블록을 부순 플레이어에게 텍스트를 보여 줍니다.
+
+시험해 보려면:
+
+1. zip을 `rdploader/`에 넣고 월드를 시작하거나, 이미 실행 중인 월드에서 `/rdplserver reload`를 실행합니다.
+2. 상자를 놓고, 금 주괴를 몇 개 넣은 뒤 부숩니다.
+3. 액션바에 `Chest held 3 gold ingots, item handler: true`가 표시되며, 개수는 여러분이 넣은 수입니다.
+
+아무 일도 일어나지 않으면 게임 폴더의 `logs/rdpl.log`를 여세요. 로그에는 파일 이름이 나오며, 키에 오타가 있거나, 알 수 없는 이벤트이거나, `scripts/`로 시작하지 않거나 `.js`로 끝나지 않는 `scriptFile`이 있는 항목은 건너뜁니다. 오류를 던진 스크립트는 줄 번호와 함께 `Script shrine:scripts/chest_broken.js failed: ...`로 기록됩니다.
+
+### 더 많은 예제
+
+아래 예제는 모두 RDPLExampleScripts 팩의 `assets/shrine/`에 있습니다. 단, 마지막 두 개는 예외입니다.
+
+인라인 `script`는 `.js` 파일 없이 JSON 안에 짧은 스크립트를 둡니다. 스크립트의 마지막 값이 `'cancel'`이라는 문자열이면 이벤트가 취소됩니다. 이 항목은 플레이어가 막대기를 들고 양을 때리면 그 타격을 취소하고, 막대기에 2초 쿨다운을 겁니다:
+
+```json
+{
+  "event": "entity_hurt",
+  "filter": { "entity": "minecraft:sheep", "item": "minecraft:stick" },
+  "script": "rdpl.cooldown('minecraft:stick', 40); rdpl.actionbar('Sheep are sacred at the shrine'); 'cancel';"
+}
+```
+
+매 실행은 새 변수로 시작하므로, 무언가 기억해야 하는 스크립트는 `rdpl.data()`로 저장합니다. `player_login` 항목으로 실행되는 `scripts/login.js`는 플레이어의 방문 횟수를 셉니다:
+
+```json
+{
+  "event": "player_login",
+  "scriptFile": "scripts/login.js"
+}
+```
+
+```js
+rdpl.runCommand("scoreboard objectives add shrine dummy");
+var seen = rdpl.data(rdpl.player);
+var visits = (seen.has("visits") ? seen.get("visits") : 0) + 1;
+seen.set("visits", visits);
+rdpl.actionbar("Shrine pack: visit " + visits + (rdpl.hasStage("shrine_blessed") ? ", blessed" : ", not blessed"));
+```
+
+`rdpl.schedule`은 함수를 나중에 실행합니다. `scripts/altar_placed.js`는 플레이어가 오버월드에 금 블록을 놓을 때 실행됩니다. 월드 데이터, 플레이어 데이터, 팀 데이터를 읽고 쓰며, 양을 소환하고, 5초 뒤 두 번째 액션바 메시지를 보여 줍니다:
+
+```json
+{
+  "event": "block_place",
+  "filter": { "dimension": "overworld", "block": "minecraft:gold_block" },
+  "scriptFile": "scripts/altar_placed.js"
+}
+```
+
+```js
+if (rdpl.player) {
+  var store = rdpl.data();
+  var altars = (store.has("altars") ? store.get("altars") : 0) + 1;
+  store.set("altars", altars);
+  rdpl.data(rdpl.player).set("last_altar", pos.getX() + "," + pos.getY() + "," + pos.getZ());
+  rdpl.teamData("shrine").set("founded", true);
+  rdpl.addStage("shrine_builder");
+  rdpl.world.summon("minecraft:sheep", pos.getX() + 0.5, pos.getY() + 1, pos.getZ() + 0.5, "{Color:11b}");
+  rdpl.world.placeStructure("minecraft:igloo/igloo_top", pos.getX() + 3, pos.getY(), pos.getZ());
+  rdpl.runCommand("playsound minecraft:entity.player.levelup master @s");
+  rdpl.card("shrine:altar", "count=" + altars);
+  rdpl.schedule(100, function () { rdpl.actionbar("The altar glows"); });
+}
+```
+
+`loot_drop` 스크립트는 `drops`로 몹의 드롭을 바꿉니다. 이 예제는 좀비의 드롭에서 썩은 살점을 빼고 에메랄드를 더합니다:
+
+```json
+{
+  "event": "loot_drop",
+  "filter": { "entity": "minecraft:zombie" },
+  "scriptFile": "scripts/zombie_drops.js"
+}
+```
+
+```js
+for (var i = drops.size() - 1; i >= 0; i--) {
+  if (String(drops.stack(i).getItem().getRegistryName()) === "minecraft:rotten_flesh") {
+    drops.remove(i);
+  }
+}
+drops.add("minecraft:emerald", 1);
+```
+
+반복문은 거꾸로 세므로, 스택을 제거해도 아직 확인하지 않은 스택의 인덱스가 밀리지 않습니다.
+
+레지스트리 스크립트는 게임이 로드되는 동안 아이템을 추가합니다. 항목은 `scripts/events/`가 아니라 `scripts/registries/`에 둡니다:
+
+```json
+{
+  "registry": "minecraft:items",
+  "scriptFile": "scripts/my_items.js"
+}
+```
+
+```js
+var Food = java("net.minecraft.item.ItemFood");
+registry.register("shrine:script_food", new Food(4, 0.3, false));
+```
+
+이름은 팩 자신의 네임스페이스, 여기서는 `shrine`을 써야 합니다. 아이템이 게임에서 제대로 보이려면 여전히 모델, 텍스처, 언어 항목이 필요합니다.
+
+### 작동하는 JavaScript
+
+엔진은 ES6 언어 수준의 Rhino이며, 해석 모드로 실행됩니다. 다음이 작동합니다:
+
+- `var`, `let`, `const`. `let`과 `const`는 자기 블록에 범위가 한정됩니다
+- 화살표 함수, 기본 매개변수, 전개 및 나머지 `...`
+- 템플릿 리터럴, 예: `` `Visit ${visits}` ``
+- 배열과 객체의 구조 분해 할당, 선언과 매개변수 모두
+- `for...of`, `function*` 제너레이터, `Symbol`
+- `Map`, `Set`, `WeakMap`, `WeakSet`
+- `JSON.parse`와 `JSON.stringify`, `Math`(`**` 연산자 포함)
+- `??`, `??=`, `?.`
+- `includes`, `startsWith`, `repeat`, `at` 같은 문자열 메서드, `includes`, `at`, `flatMap` 같은 배열 메서드, `Object.assign`과 `Object.fromEntries`
+
+다음은 작동하지 않습니다:
+
+- `class`. 파서가 거부하는 예약어라서 이를 쓴 스크립트는 컴파일되지 않습니다. 대신 함수와 객체를 쓰세요.
+- `async`와 `await`, 그리고 `import`와 `export`.
+- 이벤트나 아이템 스크립트의 `java`와 `Packages`, 그리고 모든 스크립트의 `Packages`([스크립트가 닿을 수 있는 것](#스크립트가-닿을-수-있는-것) 참고).
+- `console`, `setTimeout`, `require` 같은 브라우저와 Node 이름. 스크립트에는 이것들이 주어지지 않습니다. 기다리려면 `rdpl.schedule`을 쓰고, 보고하려면 로그를 쓰세요.
+
+모든 실행은 새 변수 집합으로 시작합니다. 한 실행에서 설정한 `var`는 다음 실행에서 사라집니다. 계속 남아야 하는 값은 `rdpl.data()`에 두세요. 실행은 50ms가 지나면 멈추고([제한](#제한) 참고), 호출 스택이 200단계를 넘으면 실패합니다.
+
+### 스크립트가 받는 값
+
+각 이벤트는 스크립트에 자기만의 값을 넘겨줍니다(이벤트 종류 표 참고). 이 값들은 게임의 실제 객체이므로, 스크립트는 1.12.2 MCP 메서드 이름을 씁니다. 예: `pos.getX()`와 `player.getName()`. RDPL은 난독화된 게임 멤버에 읽기 쉬운 이름을 붙여 주며, 아래 표에 없는 메서드도 읽을 수 있는 MCP 이름이 있으면 쓸 수 있습니다. `DamageSource`처럼 게임 타입을 인수로 받는 메서드는 스크립트가 그런 객체를 만들 수 없으므로 이벤트 스크립트에서 호출할 수 없습니다.
+
+```js
+var below = pos.down();
+var id = String(state.getBlock().getRegistryName());
+if (id === "minecraft:gold_block" && player.isCreative()) { rdpl.actionbar("Creative break at " + below.getY()); }
+```
+
+`pos`(블록 위치):
+
+| 멤버                                     | 제공하는 것               |
+| ---------------------------------------- | ------------------------- |
+| `getX()`, `getY()`, `getZ()`             | 좌표, 숫자로              |
+| `up()`, `down()`                         | 한 블록 위 또는 아래 위치 |
+| `north()`, `south()`, `east()`, `west()` | 한 블록 옆 위치           |
+| `add(x, y, z)`                           | 그만큼 옮겨진 위치        |
+
+`state`(블록 상태):
+
+| 멤버                           | 제공하는 것                           |
+| ------------------------------ | ------------------------------------- |
+| `getBlock()`                   | 블록                                  |
+| `getBlock().getRegistryName()` | 블록의 id, 예: `minecraft:gold_block` |
+| `getMaterial()`                | 블록의 재질                           |
+| `isFullCube()`                 | 완전한 정육면체이면 true              |
+
+`entity`와 `player`(플레이어는 더 많은 것을 가진 엔티티입니다):
+
+| 멤버                                         | 제공하는 것                                        |
+| -------------------------------------------- | -------------------------------------------------- |
+| `getName()`                                  | 이름. 플레이어의 이름이나 몹의 이름                |
+| `getEntityId()`, `getUniqueID()`             | 숫자 id와 UUID(UUID에는 `toString()`을 호출하세요) |
+| `getPosition()`                              | 서 있는 블록 위치                                  |
+| `posX`, `posY`, `posZ`                       | 정확한 위치, 필드로                                |
+| `isDead`                                     | 제거되었으면 true                                  |
+| `isBurning()`, `isSneaking()`, `isInWater()` | 불타거나, 웅크리거나, 물속에 있으면 true           |
+| `getHealth()`, `getMaxHealth()`              | 살아 있는 엔티티(몹이나 플레이어)의 체력           |
+| `setHealth(value)`                           | 살아 있는 엔티티의 체력을 설정                     |
+| `getHeldItemMainhand()`                      | 주 손의 스택                                       |
+| `getEntityWorld()`                           | 있는 월드                                          |
+| `getDisplayName()`(플레이어)                 | 채팅에 표시되는 이름                               |
+| `getFoodStats().getFoodLevel()`(플레이어)    | 플레이어의 허기 수치                               |
+| `isCreative()`(플레이어)                     | 창의 모드이면 true                                 |
+| `addExperienceLevel(n)`(플레이어)            | 플레이어에게 경험치 레벨 n개를 줍니다              |
+| `getTags()`(플레이어)                        | 플레이어의 태그, `addStage`가 설정한 것을 포함     |
+
+아이템 스택(예: `player.getHeldItemMainhand()` 또는 `drops.stack(0)`)은 `getCount()`로 개수를, `isEmpty()`로 아이템이 없으면 true를, `getItem().getRegistryName()`으로 아이템 id를, `getDisplayName()`으로 이름을 얻습니다.
+
+일반 값:
+
+| 이름         | 이벤트                                                | 설명                                                                                                                                     |
+| ------------ | ----------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
+| `attacker`   | `entity_hurt`, `loot_drop`                            | 피해를 입힌 엔티티입니다. 추락, 화염 등의 피해라면 `null`입니다. 사용하기 전에 `null`인지 확인하세요                                     |
+| `damageType` | `entity_hurt`, `loot_drop`                            | `player`, `mob`, `fall`, `lava`, `drown` 같은 텍스트                                                                                     |
+| `amount`     | `entity_hurt`                                         | 피해량, 숫자                                                                                                                             |
+| `from`, `to` | `dimension_change`, `entity_travel`, `portway_travel` | 차원 번호. 오버월드는 `0`, 네더는 `-1`, 엔드는 `1`입니다. `portway_travel`에서는 포털웨이 블록 id이며, 아이템이면 `from`은 비어 있습니다 |
+| `from`, `to` | `entity_phase`                                        | 단계 번호. 기본 단계는 `0`, 첫 번째 단계는 `1`입니다                                                                                     |
+| `tick`       | `server_tick`                                         | 오버월드의 월드 시간                                                                                                                     |
+| `event`      | `mod_event`                                           | `class`에 지정된 클래스의 이벤트 객체입니다. 읽을 수 있는 메서드를 쓸 수 있습니다                                                        |
+| `drops`      | `loot_drop`, `block_break`                            | 드롭 목록입니다. 이벤트 종류 표 아래를 보세요                                                                                            |
+| `hurt`       | `entity_hurt`                                         | 피해 객체입니다. 이벤트 종류 표 아래를 보세요                                                                                            |
+| `swept`      | `map_reset`                                           | 초기화로 제거된 개체 수입니다                                                                                                            |
+| `gate`       | `gate_open`, `gate_unlock`, `gate_refused`            | 게이트 키입니다                                                                                                                          |
+| `portal`     | `portal_lit`, `portal_travel`                         | 포털 블록의 id입니다                                                                                                                     |
+| `portway`    | `portway_activate`, `portway_travel`                  | 포털웨이의 블록 id입니다                                                                                                                 |
+| `network`    | `portway_activate`, `portway_travel`                  | 포털웨이의 네트워크입니다                                                                                                                |
+| `container`  | `container_open`                                      | 컨테이너 블록의 id입니다                                                                                                                 |
+| `board`      | `board_move`, `board_end`                             | `game board start`가 설정한 판의 이름입니다                                                                                              |
+| `game`       | `board_move`, `board_end`                             | 게임 파일 이름입니다. 예를 들면 `chess`입니다                                                                                            |
+| `side`       | `board_move`                                          | 움직인 쪽의 이름입니다                                                                                                                   |
+| `piece`      | `board_move`                                          | 움직인 기물의 이름입니다                                                                                                                 |
+| `winner`     | `board_end`                                           | 이긴 쪽의 이름이며, 무승부이면 `draw`입니다                                                                                              |
+| `reason`     | `board_end`                                           | 게임이 끝난 방식입니다. 예를 들면 `checkmate`, `resign` 또는 `time`입니다                                                                |
+| `card`       | `card_show`                                           | 카드 규칙 키입니다                                                                                                                       |
+| `facing`     | `block_interact`, 아이템 스크립트                     | 면을 글로 나타낸 값입니다: `down`, `up`, `north`, `south`, `west` 또는 `east`                                                            |
+
+`rdpl.level`은 서버 월드입니다. `rdpl.level.getBlockState(pos)`는 블록 상태를 돌려주고, `rdpl.level.getTotalWorldTime()`은 월드 시간을 돌려주며, `rdpl.level.getMoonPhase()`는 0에서 7 사이의 달 위상을 돌려줍니다. `0`은 보름달, `4`는 삭이며, 이는 스폰 조건의 `moonPhases`가 쓰는 숫자와 같습니다.
+
+### 오류가 기록되는 곳
+
+모든 스크립트 메시지는 게임 폴더의 `logs/rdpl.log`에 기록됩니다. 실패한 스크립트는 게임을 멈추지 않으며, 다른 스크립트도 멈추지 않습니다. 줄에 나오는 이름은 파일이면 `<namespace>:<path>`(예: `shrine:scripts/chest_broken.js`), 인라인 스크립트이면 `<entry file id>#<number>` 형식입니다.
+
+| 경우                                | 기록되는 줄                                                                                                                                                                                                                                                                     |
+| ----------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 파일이 지정되었지만 없음            | `Script <name> not found`                                                                                                                                                                                                                                                       |
+| 컴파일 오류(오타, `class`)          | `Script <name> did not compile: <message>`, 그리고 스크립트는 다음 리로드까지 건너뜁니다                                                                                                                                                                                        |
+| 실행 오류                           | `Script <name> failed: <message>`, 이어서 줄 번호가 있는 스크립트 스택                                                                                                                                                                                                          |
+| 시간 제한 초과                      | `Script <name> took longer than 50 ms, stopped`, `timeLimitMs`가 다르게 정하지 않으면 50 ms입니다                                                                                                                                                                               |
+| 꺼짐                                | `Script <name> is turned off until the next reload`. `player_tick`, `server_tick`, `dimension_change`, `loot_drop`, `entity_travel`, `mod_event`, item, `block_harvest`, `trade` 또는 `weight_tier` 스크립트, 또는 레지스트리 스크립트가 실패하거나 시간을 넘긴 뒤에 기록됩니다 |
+| Java 접근 거부                      | `Script <name> failed: Scripts may not use <class>`, 스크립트가 닿은 `Class`, `ClassLoader`, `Thread`, `Runtime` 또는 리플렉션 객체에 대해                                                                                                                                      |
+| 예약된 함수 실패                    | `Script scheduled function of <name> took longer than 50 ms, stopped`, 또는 `Script scheduled function of <name> failed: <message>`                                                                                                                                             |
+| 예약 함수가 너무 많음               | `Script scheduler: too many scheduled script functions, dropped`, 한 번만 기록됩니다. 그 뒤 `rdpl.schedule`은 큐가 빌 때까지 로그 줄 없이 함수를 더 버립니다                                                                                                                    |
+| 한 스크립트의 예약 함수가 너무 많음 | `Script scheduler: <name> has <N> scheduled functions waiting, dropped one`, 큐가 빌 때까지 스크립트마다 한 번씩 기록됩니다. `N`은 `maxScheduledPerScript`이며, 그 뒤의 함수는 로그 줄 없이 버려집니다                                                                          |
+| 틱 예산 초과                        | `Scripts used the <N> ms budget of this tick, the rest wait for the next tick`, 틱마다 한 번 기록됩니다. `N`은 `tickBudgetMs`입니다. 그 뒤에 시작될 스크립트 실행은 다음 틱까지 건너뛰며, 실행 시점이 된 예약 함수는 큐에서 기다립니다                                          |
+| `errorLogLimit` 초과                | `Script <name> has logged <N> errors, its later errors are not logged until the next reload`, 스크립트마다 한 번, `N`번째 뒤의 첫 오류에서 기록됩니다. `N`은 `errorLogLimit`입니다                                                                                              |
+| 항목을 로드하지 못함                | `<file id>: <reason>, ignoring it`, 이유는 이벤트 및 레지스트리 표 아래에 나열됩니다                                                                                                                                                                                            |
+
+컴파일되지 않은 스크립트는 `/rdplserver reload` 전까지 건너뛰므로, 파일을 고친 뒤 다시 불러오세요. 이벤트 스크립트에서 `java`나 `Packages`를 쓰는 것은 거부가 아닙니다. 그 이름은 거기에 없으므로, 로그에는 참조 오류와 함께 `Script <name> failed:`가 남습니다.
+
+### 스크립트 이벤트
+
+`<namespace>/scripts/events/*.json`
+
+파일 이름은 자유롭게 정할 수 있습니다. 읽히는 것은 폴더뿐이며, 여러 파일은 겹쳐 적용됩니다. 파일 하나가 항목 하나입니다. 들을 이벤트, 선택적인 필터, 이벤트가 일어날 때 실행할 스크립트를 적습니다.
+
+```json
+{
+  "event": "block_place",
+  "filter": { "block": "#ftb:trophies" },
+  "scriptFile": "scripts/trophy_altar.js"
+}
+```
+
+```json
+{
+  "event": "raid_wave",
+  "filter": { "raid": "mypack:night_raid" },
+  "script": "rdpl.runCommand('say Wave ' + wave + ' of ' + waves + ' is coming');"
+}
+```
+
+```json
+{
+  "event": "board_end",
+  "filter": { "game": "chess" },
+  "script": "rdpl.runCommand('say ' + board + ' ended, ' + winner + ' won');"
+}
+```
+
+| 키           | 필수          | 값          | 기본값                                    | 설명                                                                                                                            |
+| ------------ | ------------- | ----------- | ----------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
+| `requires`   | 아니요        | 문자열 목록 | 없음                                      | 모든 정의에서와 같이 있어야 하는 모드 id, 팩 네임스페이스 또는 `config:` 옵션입니다                                             |
+| `event`      | 예            | 이벤트 종류 | 없음                                      | 들을 이벤트입니다. 아래 표에서 고릅니다                                                                                         |
+| `every`      | 아니요        | 정수, 틱    | `1`; `player_tick`과 `server_tick`은 `20` | 월드 시간이 이 값의 배수인 틱에만 실행합니다. 스크립트가 실행되기 전에 확인합니다. 1보다 작으면 로그에 남기고 항목을 건너뜁니다 |
+| `filter`     | 아니요        | 객체        | 전부                                      | 맞는 이벤트에만 스크립트를 실행합니다. 스크립트가 실행되기 전에 확인하며, 아래의 필터 키를 보세요                               |
+| `script`     | 둘 중 하나    | 텍스트      | 없음                                      | 실행할 인라인 JavaScript입니다                                                                                                  |
+| `scriptFile` | 둘 중 하나    | 경로        | 없음                                      | 같은 네임스페이스의 `scripts/` 아래 경로이며 `.js`로 끝납니다                                                                   |
+| `class`      | `mod_event`만 | 텍스트      | 없음                                      | `mod_event` 항목이 듣는 이벤트 클래스의 전체 이름입니다. 아래를 보세요                                                          |
+
+`script`와 `scriptFile`이 둘 다 있거나 둘 다 없는 항목은 건너뛰고, 로그에 그 항목에 대한 오류 줄을 남깁니다.
+
+필터 키:
+
+| 키            | 값                           | 맞는 것                                                                                                                                  |
+| ------------- | ---------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
+| `dimension`   | 차원 id 또는 그 목록         | 이벤트가 일어나는 차원                                                                                                                   |
+| `block`       | 블록 id 또는 `#` 형식        | 놓이거나 부서진 블록                                                                                                                     |
+| `entity`      | 엔티티 id                    | 이벤트가 관련된 엔티티                                                                                                                   |
+| `item`        | 아이템 id 또는 `#` 형식      | 플레이어, 공격자 또는 설치자의 주 손에 든 아이템. 아래를 보세요                                                                          |
+| `biomes`      | 바이옴 이름, 또는 그 목록    | 이벤트 위치의 바이옴이며, 카드 규칙의 `biomes`와 같은 이름을 씁니다                                                                      |
+| `raid`        | 습격 id, 또는 그 목록        | 이벤트와 관련된 습격이며, `raid_start`, `raid_wave`, `raid_end`에서 씁니다. 네임스페이스가 없는 이름은 팩 파일의 네임스페이스를 따릅니다 |
+| `caveRegions` | 동굴 지역 키, 또는 그 목록   | 이벤트 위치의 동굴 지역입니다. 네임스페이스가 없는 키는 팩 파일의 네임스페이스를 따릅니다                                                |
+| `game`        | 게임 파일 이름, 또는 그 목록 | 이벤트가 관련된 보드 게임입니다. `board_move`와 `board_end`에서 쓰며, 게임 파일 이름과 같이 적습니다. 예: `chess`                        |
+
+블록이 없는 이벤트는 `block` 필터와 결코 맞지 않으므로, `block` 키가 있는 `entity_hurt`, `entity_spawn`, `entity_despawn`, `player_login` 항목은 결코 실행되지 않습니다.
+
+`item` 필터는 다음 손을 확인합니다:
+
+- `entity_hurt`: 공격자의 주 손이며, 공격자는 몹일 수 있습니다.
+- `block_break`와 `player_login`: 플레이어의 주 손입니다.
+- `block_place`: 플레이어가 블록을 놓을 때 쓴 손입니다. 설치자가 플레이어가 아니면 설치자의 주 손입니다.
+- `item_use`, `item_consume`, `item_craft`, `item_pickup`, `item_toss`와 `trade`: 이벤트와 관련된 스택이며, 사용, 제작, 줍기, 버리기 또는 거래로 받은 아이템 스택입니다. `block_harvest`와 `weight_tier`: 플레이어의 주 손입니다.
+
+모든 이벤트 종류는 아래 값과 함께 `pos`, `entity`, `player`, `item`을 받으므로, 스크립트는 자신이 어느 이벤트에서 실행되는지 알 필요가 없습니다. `pos`는 이벤트의 위치입니다(`server_tick`과 `map_reset`에서는 월드 원점입니다). `entity`는 이벤트와 관련된 개체 또는 `null`입니다. `player`는 그 개체가 플레이어이면 그 개체이고, 그렇지 않으면 공격자나 처치자처럼 이벤트 뒤에 있는 플레이어 또는 `null`입니다. `item`은 `item` 필터가 검사하는 스택이며, 없으면 비어 있습니다. 아래 값은 이벤트가 스스로 덧붙이거나 이름 붙이는 값입니다. `mod_event`는 이벤트에서 같은 네 값을 받습니다.
+
+이벤트 종류:
+
+| 이벤트               | 발생 시점                                                                                                                                                                                                                                       | 스크립트가 받는 값                                                                                                                         | `"cancel"` 작동                       |
+| -------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------- |
+| `block_place`        | 블록이 놓일 때                                                                                                                                                                                                                                  | `rdpl`, `pos`, `state`, `entity`(놓은 쪽)                                                                                                  | 예                                    |
+| `block_break`        | 플레이어가 블록을 부술 때                                                                                                                                                                                                                       | `rdpl`, `pos`, `state`, `player`                                                                                                           | 예                                    |
+| `entity_hurt`        | 플레이어를 포함한 살아 있는 엔티티가 피해를 받기 직전입니다. 그 피해에 무적이거나, 이미 죽었거나, 화염 피해에 대해 화염 저항이 있는 엔티티에는 발생하지 않습니다                                                                                | `rdpl`, `entity`, `attacker`, `damageType`, `amount`                                                                                       | 예                                    |
+| `entity_spawn`       | 몹이 처음으로 월드에 들어올 때(플레이어 제외)                                                                                                                                                                                                   | `rdpl`, `entity`                                                                                                                           | 예, 그리고 엔티티는 나타나지 않습니다 |
+| `entity_despawn`     | 몹이 디스폰될 때, 또는 엔티티 변형의 시간제 제거가 그것을 끝낼 때                                                                                                                                                                               | `rdpl`, `entity`                                                                                                                           | 아니요                                |
+| `player_login`       | 플레이어가 접속할 때                                                                                                                                                                                                                            | `rdpl`, `player`                                                                                                                           | 아니요                                |
+| `player_tick`        | 플레이어마다 `every` 틱마다, 틱이 끝난 뒤                                                                                                                                                                                                       | `rdpl`, `player`, `pos`                                                                                                                    | 아니요                                |
+| `server_tick`        | 서버에서 `every` 틱마다 한 번, 틱이 끝난 뒤                                                                                                                                                                                                     | `rdpl`(오버월드), `tick`(월드 시간)                                                                                                        | 아니요                                |
+| `dimension_change`   | 플레이어가 다른 차원에 도착했을 때                                                                                                                                                                                                              | `rdpl`, `player`, `from`, `to`(차원 번호)                                                                                                  | 아니요                                |
+| `loot_drop`          | 몹이 죽고 떨어뜨린 것이 나타나려 할 때(`"cancel"`이면 떨어뜨린 것을 비웁니다)                                                                                                                                                                   | `rdpl`, `entity`, `attacker`, `damageType`, `drops`                                                                                        | 아니요                                |
+| `entity_travel`      | 엔티티가 다른 차원으로 가려 할 때                                                                                                                                                                                                               | `rdpl`, `entity`, `from`, `to`(차원 번호)                                                                                                  | 예, 엔티티는 제자리에 남습니다        |
+| `rocket_launch`      | 로켓(Galacticraft, Extra Planets 또는 GalaxySpace)이 우주로 떠날 때입니다. 발사 관제기가 게이트와 등급 검사를 통과시킨 뒤 발사하는 경우(`"cancel"`이면 되돌립니다), 또는 행성 지도로 가는 경우입니다(`to`는 현재 차원이며, cancel은 무시됩니다) | `rdpl`, `entity`(로켓), `rocket`(같은 값), `player`(탑승자, 무인 로켓이면 비어 있음), `from`, `to`                                         | 예, 그리고 로켓이 되돌아갑니다        |
+| `rocket_land`        | 로켓(Galacticraft, ExtraPlanets 또는 GalaxySpace)이 비행을 마치고 착륙장에 내렸을 때입니다                                                                                                                                                      | `rdpl`, `entity`(로켓), `player`(탑승자, 무인이면 비어 있음), `to`(착륙한 차원)                                                            | 아니요                                |
+| `mod_event`          | `class`가 가리키는 이벤트가 서버에서 일어날 때                                                                                                                                                                                                  | `rdpl`, `event`, `player`                                                                                                                  | 예, 취소할 수 있는 이벤트일 때        |
+| `pregen_done`        | 사전 생성이 끝났을 때입니다. 중지된 사전 생성은 발생시키지 않습니다                                                                                                                                                                             | `rdpl`                                                                                                                                     | 아니요                                |
+| `map_reset`          | 맵 초기화가 끝났을 때입니다                                                                                                                                                                                                                     | `rdpl`, `swept`                                                                                                                            | 아니요                                |
+| `firework_burst`     | `firework`가 있는 아이템의 로켓이 터질 때입니다                                                                                                                                                                                                 | `rdpl`, `firework`, `pos`                                                                                                                  | 아니요                                |
+| `bell_ring`          | 팩의 종 블록이 울리려 할 때입니다. 클릭, 발사체 또는 레드스톤으로 울리며(`"cancel"`이면 울리지 않습니다)                                                                                                                                        | `rdpl`, `pos`, `state`, `player`(아무도 울리지 않았으면 없음)                                                                              | 예, 그리고 종은 조용해집니다          |
+| `portal_lit`         | 차원 포털 틀에 불이 붙을 때입니다. 점화기 또는 유체로 붙습니다                                                                                                                                                                                  | `rdpl`, `pos`(첫 포털 블록), `player`(유체이면 없음), `portal`                                                                             | 아니요                                |
+| `portal_travel`      | 플레이어가 차원 포털 블록을 통과할 때입니다                                                                                                                                                                                                     | `rdpl`, `pos`, `player`, `portal`                                                                                                          | 아니요                                |
+| `gate_unlock`        | 게이트가 플레이어에게 열릴 때입니다. `gate_open`과 같은 순간입니다                                                                                                                                                                              | `rdpl`, `player`, `gate`                                                                                                                   | 아니요                                |
+| `gate_refused`       | 게이트가 플레이어를 되돌려 보낼 때                                                                                                                                                                                                              | `rdpl`, `player`, `gate`                                                                                                                   | 아니요                                |
+| `portway_activate`   | 플레이어가 포털웨이를 우클릭해 활성화할 때                                                                                                                                                                                                      | `rdpl`, `pos`, `player`, `portway`, `network`                                                                                              | 아니요                                |
+| `portway_travel`     | 포털웨이 이동이 모든 검사를 통과해 곧 일어나려 할 때                                                                                                                                                                                            | `rdpl`, `player`, `from` (떠나는 포털웨이, 아이템이면 비어 있음), `to` (목표), `portway` (목표), `network`                                 | 예, 이동이 거부됩니다                 |
+| `board_move`         | 보드 게임에서 플레이어나 컴퓨터가 수를 둘 때                                                                                                                                                                                                    | `rdpl`, `pos`, `player` (움직인 쪽을 가진 첫 온라인 소유자, 컴퓨터가 움직였으면 비어 있음), `board`, `game`, `side`, `from`, `to`, `piece` | 아니요                                |
+| `board_end`          | 보드 게임이 결과, 기권, 합의 또는 시계로 끝날 때입니다. `game board end`로 보드를 끝내면 발생하지 않습니다                                                                                                                                      | `rdpl`, `pos`, `board`, `game`, `winner` (진영 이름 또는 `draw`), `reason`                                                                 | 아니요                                |
+| `container_open`     | 플레이어가 팩 컨테이너 블록을 열 때                                                                                                                                                                                                             | `rdpl`, `pos`, `player`, `container`                                                                                                       | 아니요                                |
+| `gate_open`          | 플레이어에게 게이트가 열릴 때                                                                                                                                                                                                                   | `rdpl`, `player`, `gate`                                                                                                                   | 아니요                                |
+| `card_show`          | 카드 규칙이 플레이어에게 카드를 보여 줄 때                                                                                                                                                                                                      | `rdpl`, `player`, `card`                                                                                                                   | 아니요                                |
+| `hearts_change`      | 플레이어에게 하트 보상이나 손실이 주어졌을 때                                                                                                                                                                                                   | `rdpl`, `player`, `reward` (항목의 `id`), `loss`                                                                                           | 아니요                                |
+| `player_downed`      | 플레이어가 죽는 대신 쓰러질 때입니다. 쓰러짐 항목 참고                                                                                                                                                                                          | `rdpl`, `player`, `by` (타격을 가한 엔티티, 없으면 비어 있음)                                                                              | 아니요                                |
+| `player_revived`     | 쓰러진 플레이어가 팀원에 의해 소생될 때                                                                                                                                                                                                         | `rdpl`, `player`, `by` (소생시킨 사람)                                                                                                     | 아니요                                |
+| `exposure_level`     | 플레이어의 위험 요소 노출 단계가 올라가거나 내려갈 때                                                                                                                                                                                           | `rdpl`, `player`, `hazard`, `from`, `to`                                                                                                   | 아니요                                |
+| `order_done`         | 작업 주문이 완료될 때입니다. 보상을 받는 플레이어마다 한 번씩 발생합니다                                                                                                                                                                        | `rdpl`, `player`, `sign` (주문의 `sign` 단어)                                                                                              | 아니요                                |
+| `round_start`        | 팀이 배치된 뒤 라운드가 열릴 때                                                                                                                                                                                                                 | `rdpl`                                                                                                                                     | 아니요                                |
+| `round_end`          | 시간, 점수, 승자 또는 초기화 중 무엇으로든 라운드가 끝날 때                                                                                                                                                                                     | `rdpl`, `objective` (끝난 목표), `winner` (이긴 팀이나 플레이어의 표시 이름, 없으면 비어 있음)                                             | 아니요                                |
+| `team_join`          | 명령, 카드, 선택 또는 추첨으로 플레이어가 팀에 들어갈 때                                                                                                                                                                                        | `rdpl`, `player`, `team` (팀 이름), `teamName` (팀의 표시 이름)                                                                            | 아니요                                |
+| `team_leave`         | 다른 팀으로 옮기는 경우를 포함해 플레이어가 팀을 떠날 때                                                                                                                                                                                        | `rdpl`, `player`, `team` (팀 이름), `teamName` (팀의 표시 이름)                                                                            | 아니요                                |
+| `intro_done`         | 플레이어가 월드 인트로를 마쳤을 때                                                                                                                                                                                                              | `rdpl`, `player`                                                                                                                           | 아니요                                |
+| `player_logout`      | 플레이어가 떠날 때                                                                                                                                                                                                                              | `rdpl`, `player`                                                                                                                           | 아니요                                |
+| `player_respawn`     | 플레이어가 리스폰했을 때                                                                                                                                                                                                                        | `rdpl`, `player`                                                                                                                           | 아니요                                |
+| `player_death`       | 플레이어가 사망할 때                                                                                                                                                                                                                            | `rdpl`, `entity`, `attacker`, `damageType`                                                                                                 | 아니요                                |
+| `entity_death`       | 플레이어가 아닌 살아 있는 엔티티가 사망할 때                                                                                                                                                                                                    | `rdpl`, `entity`, `attacker`, `damageType`                                                                                                 | 아니요                                |
+| `entity_phase`       | 엔티티 변형이 다른 체력 단계로 넘어가거나 기본 형태로 돌아갈 때입니다. 단계 항목 참고. 플레이어에게는 발생하지 않습니다                                                                                                                         | `rdpl`, `entity`, `from`, `to` (단계 번호, 기본 형태는 `0`)                                                                                | 아니요                                |
+| `block_interact`     | 플레이어가 블록을 우클릭할 때                                                                                                                                                                                                                   | `rdpl`, `pos`, `state`, `player`, `facing`, `hand`                                                                                         | 예                                    |
+| `item_use`           | 플레이어가 공중이나 블록을 향해 아이템으로 우클릭할 때입니다. 블록 클릭은 블록에 대해 한 번, 아이템에 대해 다시 한 번 발생할 수 있습니다                                                                                                        | `rdpl`, `pos`, `player`, `item`, `hand`, 그리고 블록을 클릭했을 때는 `state`                                                               | 예                                    |
+| `item_consume`       | 음식을 먹거나 음료를 마시는 등 플레이어가 아이템 사용을 마칠 때                                                                                                                                                                                 | `rdpl`, `player`, `item`                                                                                                                   | 아니요                                |
+| `item_craft`         | 플레이어가 조합대나 화로에서 제작되거나 제련된 아이템을 꺼낼 때                                                                                                                                                                                 | `rdpl`, `player`, `item`, `source` (`"craft"` 또는 `"smelt"`)                                                                              | 아니요                                |
+| `item_pickup`        | 플레이어가 떨어진 아이템을 주울 때                                                                                                                                                                                                              | `rdpl`, `player`, `item`                                                                                                                   | 아니요                                |
+| `item_toss`          | 플레이어가 아이템을 버릴 때                                                                                                                                                                                                                     | `rdpl`, `player`, `item`                                                                                                                   | 아니요                                |
+| `block_harvest`      | 플레이어가 우클릭으로 다 자란 작물을 수확할 때입니다. 우클릭 수확 항목 참고                                                                                                                                                                     | `rdpl`, `pos`, `state` (수확하기 전의 작물), `player`, `fortune`, `replant`                                                                | 아니요                                |
+| `trade`              | 플레이어가 주민과의 거래를 마칠 때                                                                                                                                                                                                              | `rdpl`, `entity` (주민), `player`, `item` (플레이어가 받은 것), `bought`, `boughtSecond`, `sold` (거래의 아이템 스택)                      | 아니요                                |
+| `weight_tier`        | 플레이어의 소지 무게가 아이템 무게 규칙의 다른 단계로 넘어가거나 모든 단계 밖으로 나갈 때                                                                                                                                                       | `rdpl`, `player`, `from`, `to` (단계 번호는 `0`부터 세며, 단계가 없으면 `-1`)                                                              | 아니요                                |
+| `structure_place`    | 팩의 구조물이 월드에 기록될 때입니다. 구조물 맵, 던전 또는 마을 구획이 해당합니다. 구조물마다 한 번씩, 원점이 있는 청크에서 발생하며 월드가 생성되는 동안 실행됩니다                                                                            | `rdpl`, `pos` (구조물의 원점), `id` (구조물의 키), `dimension`                                                                             | 아니요                                |
+| `structure_respawn`  | 리스폰하는 구조물이 초기화되었을 때입니다(`respawn` 규칙이 실행됨)                                                                                                                                                                              | `rdpl`, `pos` (구조물의 원점), `id` (구조물의 키), `dimension`                                                                             | 아니요                                |
+| `raid_start`         | 습격이 시작될 때입니다. 플레이어는 없습니다                                                                                                                                                                                                     | `rdpl`, `raid` (습격 id), `waves` (웨이브 수)                                                                                              | 아니요                                |
+| `raid_wave`          | 습격의 웨이브가 도착할 때입니다. 플레이어는 없습니다                                                                                                                                                                                            | `rdpl`, `raid`, `wave` (도착한 웨이브), `waves`                                                                                            | 아니요                                |
+| `raid_end`           | 습격이 승리 또는 패배로 끝날 때입니다. 플레이어는 없습니다                                                                                                                                                                                      | `rdpl`, `raid`, `wave`, `waves`, `won` (승리면 `true`)                                                                                     | 아니요                                |
+| `dialog_pick`        | 플레이어가 응답을 고를 때입니다. `sets`, `runs`, `card`, `loot`이 실행된 뒤, 대화가 다음 노드로 넘어가기 전에 발생합니다                                                                                                                        | `rdpl`, `dialog`, `node`, `reply` (고른 번호), `text` (응답의 텍스트)                                                                      | 아니요                                |
+| `dialog_end`         | 대화가 끝날 때입니다. `closes` 함수가 실행된 뒤에 발생합니다                                                                                                                                                                                    | `rdpl`, `dialog`, `node`                                                                                                                   | 아니요                                |
+| `environment_change` | 명령이나 계절에 따라 차원의 환경이 켜지거나 꺼질 때입니다. 저장된 월드를 불러올 때는 절대 발생하지 않습니다                                                                                                                                     | `rdpl`, `dimension`, `environment` (켜진 첫 환경, 없으면 비어 있음), `entered`와 `left` (이름 목록), `pos` (차원의 스폰 지점)              | 아니요                                |
+| `dice_roll`          | `/rdplserver game` 또는 `rolls`가 있는 아이템의 굴림이 알려질 때입니다. 카드 규칙이 실행된 뒤에 발생합니다                                                                                                                                      | `rdpl`, `pos`, `player` (콘솔이나 명령 블록이면 없음), `what`, `total`                                                                     | 아니요                                |
+
+최종 값이 텍스트 `"cancel"`인 스크립트는 위 표에서 작동한다고 적힌 곳의 이벤트를 취소합니다. 구역 규칙이나 다른 모드가 이미 취소한 이벤트는 스크립트에 닿지 않습니다. `entity_despawn`은 처치, 청크 언로드, `/kill`로는 실행되지 않습니다.
+
+`player_tick`, `server_tick`, `dimension_change`, `loot_drop`, `entity_travel`, `mod_event`는 일부 필터 키만 읽습니다:
+
+- `player_tick`과 `dimension_change`는 `dimension`과 `item`을 읽습니다.
+- `loot_drop`, `entity_travel`, `map_reset`, `card_show`, `order_done`, `player_logout`, `player_respawn`, `player_death`, `entity_death`, `item_use`, `item_consume`, `item_craft`, `item_pickup`, `item_toss`, `trade`, `weight_tier`, `dice_roll`은 `dimension`, `entity`, `item`, `rank`를 읽습니다.
+- `block_interact`와 `block_harvest`는 모든 키를 읽습니다.
+- `bell_ring`은 `dimension`과 `block`을 읽습니다.
+- `structure_place`와 `structure_respawn`은 `dimension`, `biomes`, `caveRegions`를 읽으며, `environment_change`는 `dimension`을 읽습니다.
+- `biomes`와 `caveRegions`는 `mod_event`를 제외하고, 위에서 `dimension`을 읽는 모든 종류도 읽습니다.
+- `mod_event`는 `dimension`과 `rank`를 읽습니다.
+- `server_tick`은 아무것도 읽지 않습니다.
+- `rocket_launch`와 `rocket_land`는 `dimension`과 `entity`를 읽습니다.
+
+`rank`는 등급 정의의 키 하나 또는 키 목록을 받으며, 이벤트가 관련된 엔티티가 그 등급 중 하나를 가지고 있으면 일치합니다. 네임스페이스가 없는 키는 필터가 있는 팩 파일의 네임스페이스를 따릅니다. 등급이 없는 엔티티의 이벤트는 `rank`가 있는 필터와 절대 일치하지 않습니다. `rdpl.rank(entity)`는 스크립트에 같은 키를 텍스트로 주며, 등급이 없는 엔티티이면 빈 문자열을 줍니다. 몹의 등급은 월드에 들어올 때 정해지고 그 뒤에 `entity_spawn`이 실행되므로, `entity_spawn` 스크립트에서도 `rdpl.rank(entity)`가 바로 답합니다.
+
+필터에 이벤트가 읽지 않는 키가 있으면 그 항목은 건너뛰고, 로그에 `the <event> event does not read the filter key '<key>', skipping the entry`라고 남습니다.
+
+이 이벤트들에 대해 더 알아 둘 점:
+
+- `entity`는 id와 `#monster`, `#creature`, `#ambient`, `#water_creature`, `#skeleton` 종류를 받습니다.
+- `loot_drop`에서 `entity`는 죽은 몹이고 `item`은 그것을 처치한 쪽이 들고 있는 것입니다. `entity_travel`에서 `entity`는 이동하는 엔티티입니다.
+- `player_tick`과 `server_tick`은 `every`로 달리 정하지 않으면 20틱마다 실행합니다.
+- `server_tick`은 오버월드의 시계에 따라 서버당 한 번 실행하며, 플레이어는 없습니다.
+
+새로 추가된 이벤트 종류 중 하나의 스크립트가 실패하거나 제한 시간을 넘기면 다음 리로드 전까지 꺼지며, 로그에 `Script <name> is turned off until the next reload`라고 남습니다. 다른 이벤트의 스크립트는 계속 실행됩니다.
+
+새로 추가된 종류:
+
+```json
+{
+  "event": "entity_death",
+  "filter": { "entity": "#monster", "dimension": "0" },
+  "script": "rdpl.actionbar('A monster died at ' + pos.getX() + ' ' + pos.getZ());"
+}
+```
+
+```json
+{
+  "event": "rocket_launch",
+  "filter": { "dimension": "0", "entity": "galacticraftcore:rocket_t1" },
+  "script": "to == 5 ? 'cancel' : 'go';"
+}
+```
+
+- `map_reset`은 맵 초기화가 끝날 때 오버월드에서 한 번 발생하며, `swept`는 초기화로 제거된 엔티티 수입니다. `entity`나 `player`는 없습니다.
+- `gate_open`은 플레이어에게 게이트가 열릴 때 발생하며, 카드나 명령으로 열린 경우도 포함합니다. `gate`는 게이트 키입니다. `gate_unlock`은 같은 순간에 발생합니다. `gate_refused`는 포털, 포털웨이, 컨테이너 업그레이드에서 게이트가 플레이어를 되돌려 보낼 때마다 발생합니다.
+- `portal_lit`과 `portal_travel`은 포털 블록을 `portal`에 담고, `portway_activate`와 `portway_travel`은 포털웨이 블록을 `portway`와 그 `network`에 담습니다. `portway_travel`은 또한 `from`에 떠나는 포털웨이(아이템이면 비어 있음)를, `to`에 이동할 목적지를 담으며, `container_open`은 컨테이너 블록을 `container`에 담습니다. 이들 각각은 `dimension`, `entity`, `item`, `rank`, `biomes`, `caveRegions` 필터 키와 자신의 이름의 키를 읽습니다. `gate_open`, `gate_unlock`, `gate_refused`는 `gate`, 나머지는 `portal`, `portway`, `container`입니다. 값은 id, `ember_portal` 같은 짧은 경로, 또는 그것들의 목록입니다.
+
+```json
+{
+  "event": "container_open",
+  "filter": { "container": "mypack:vault" },
+  "script": "if (!rdpl.gate('mypack:ember').open()) { rdpl.actionbar('The vault is sealed'); 'cancel'; }"
+}
+```
+
+- `firework_burst`는 `firework`가 있는 아이템의 로켓이 터질 때 발생합니다. `firework`는 아이템 이름이고 `pos`는 터진 지점의 블록 위치입니다. `player`는 없습니다.
+- `card_show`는 카드 규칙이 플레이어에게 카드를 보여준 뒤 발생합니다. `card`는 규칙의 키입니다.
+- `board_move`는 수가 두어진 뒤, 그 게임이 끝나 닫히기 전에 발생합니다. `from`과 `to`는 `e2` 같은 칸을 텍스트로 나타내며, `player`는 움직인 쪽을 가진 첫 온라인 플레이어입니다. 컴퓨터가 움직였으면 비어 있습니다. `board_end`는 결과가 정해질 때 발생하며 `player`는 없습니다. 둘 다 `pos`를 보드의 시작 위치로 둡니다.
+- `bell_ring`은 플레이어가 클릭했든, 발사체가 맞혔든, 레드스톤이 작동시켰든, 팩의 종 블록이 울리기 직전에 서버에서 발생합니다. `pos`와 `state`는 종의 것이고, `player`는 클릭한 플레이어입니다. 발사체나 레드스톤이면 비어 있습니다. `"cancel"`은 종을 울리지 않게 합니다. `dimension`과 함께 `block` 필터도 읽습니다.
+
+```json
+{
+  "event": "bell_ring",
+  "filter": { "block": "mypack:town_bell" },
+  "script": "'cancel';"
+}
+```
+
+- `hearts_change`는 하트 보상이나 손실이 주어지고 하트가 적용된 뒤 발생합니다. `reward`는 항목의 `id`이고 `loss`는 손실이면 `true`입니다. `dimension`, `entity`, `item`, `rank`, `biomes`, `caveRegions` 필터 키를 읽으며, `player_downed`, `player_revived`, `exposure_level`도 마찬가지입니다.
+- `player_downed`는 쓰러진 플레이어에 대한 카드 규칙이 실행된 뒤 발생합니다. `by`는 타격을 가한 엔티티이며, 없었으면 비어 있습니다. `player_revived`는 팀원이 플레이어를 소생시킨 뒤 발생하며, `by`는 소생시킨 사람입니다.
+- `exposure_level`은 플레이어의 위험 요소 단계가 바뀔 때 카드 뒤에 발생합니다. `hazard`는 위험 요소 파일 이름이고, `from`과 `to`는 이전과 새 단계이며, `0`은 노출되지 않음입니다. 플레이어가 접속한 뒤 첫 측정값에서는 발생하지 않습니다.
+- `round_start`는 라운드가 열릴 때 오버월드에서 한 번, `round_start` 카드 앞에 발생합니다. `round_end`는 라운드의 목표가 끝날 때 오버월드에서 한 번, `round_end` 카드 앞에 발생합니다. `objective`는 목표의 이름이고 `winner`는 승자의 표시 이름이며, 승자가 없으면 비어 있습니다. 둘 다 `entity`나 `player`가 없으며, 필터 키를 읽지 않습니다.
+- `team_join`과 `team_leave`는 온라인인 플레이어에 대해 `team_joined`와 `team_left` 카드 뒤에 발생합니다. `team`은 팀 이름이고 `teamName`은 그 팀이 표시되는 이름입니다. 한 팀에서 다른 팀으로 옮기면 `team_leave`가 발생한 뒤 `team_join`이 발생합니다. `intro_done`은 플레이어가 월드 인트로를 마칠 때마다 발생합니다. 세 이벤트 모두 `dimension`, `entity`, `item`, `rank`, `biomes`, `caveRegions` 필터 키를 읽습니다.
+
+```json
+{
+  "event": "hearts_change",
+  "script": "if (reward == 'brave' && !loss) { rdpl.actionbar('Hearts now ' + rdpl.hearts()); }"
+}
+```
+
+- `dice_roll`은 무엇을 굴렸는지 이름이 붙는 모든 굴림에 대해 발생합니다: `coin`, `2d6` 같은 표기, 팩의 주사위, 또는 덱. `what`은 그 이름이며, 표기는 `roll` 카드 키가 읽는 방식대로 풀어 쓴 것입니다. `total`은 굴림이 나온 수입니다(덱이면 뽑힌 카드의 덱 안 위치를 1부터 셉니다). 플레이어, 팀 또는 동점 승자를 고르는 굴림은 아무것도 발생시키지 않습니다. `dimension`, `entity`, `item`, `rank`를 읽습니다.
+- `order_done`은 작업 주문이 완료될 때 발생하며, 보상을 받는 플레이어마다 한 번씩, 주문 자체의 보상 뒤에 발생합니다. `sign`은 주문의 `sign` 단어이며, 없으면 비어 있습니다.
+- `player_logout`은 플레이어가 서버를 떠날 때 발생합니다. `player_respawn`은 플레이어가 리스폰했거나 엔드에서 돌아온 뒤 발생합니다.
+- `player_death`는 플레이어가 죽을 때, `entity_death`는 그 밖의 살아 있는 엔티티가 죽을 때 발생하며, 둘 다 드롭 전에 발생합니다. `entity_hurt`처럼 `attacker`와 `damageType`을 가지며, `"cancel"`은 이들에게 아무 일도 하지 않습니다. `entity`는 죽은 쪽입니다.
+- `block_interact`는 플레이어가 블록을 우클릭할 때 서버에서 손마다 한 번씩 발생합니다. `state`, `facing`(클릭한 면을 텍스트로), `hand`를 가지며, `"cancel"`은 클릭을 막습니다. `dimension`, `entity`, `item`과 함께 `block` 필터도 읽습니다.
+- `entity_hurt`는 `hurt`도 받습니다. `hurt.getAmount()`는 피해량이고, `hurt.setAmount(value)`는 그 값을 0 이상의 수로 바꿉니다. 둘 다 방어구 적용 전의 피해이므로, 방어구와 인챈트가 여전히 엔티티가 최종적으로 받는 피해를 줄입니다. 0으로 바꾸면 그 타격의 피해가 취소됩니다.
+- `loot_drop`은 스크립트가 `"cancel"`을 반환하면 몹의 드롭을 모두 지웁니다.
+- `block_break`는 `drops`를 받습니다. 블록의 모든 드롭을 지우는 `drops.clear()`와, 파괴 한 번마다 최대 32개까지 스택을 더하는 `drops.add(item, count)`가 있는 객체입니다. 블록이 아이템을 떨어뜨리고 파괴가 취소되지 않았을 때만 드롭을 바꿉니다.
+
+`loot_drop`의 `drops`는 몹이 떨어뜨리는 것의 목록입니다. `drops.size()`는 스택 수를 돌려주고, `drops.stack(index)`는 그 자리의 아이템 스택을, `drops.remove(index)`는 스택 하나를 제거하며, `drops.clear()`는 모두 제거하고, `drops.add(item, count)`는 몹이 죽은 자리에 나타날 스택을 추가합니다. 스크립트는 한 번의 죽음에 최대 32개 스택까지 추가할 수 있습니다. 그 이상 추가하려 하면 `A loot_drop script can add at most 32 stacks`라는 메시지와 함께 스크립트가 멈춥니다. 알 수 없는 아이템이나 1보다 작은 개수는 `Unknown item`으로 멈춥니다. 둘 다 다른 스크립트 오류와 같습니다.
+
+`mod_event`는 스크립트가 다른 모드의 이벤트나 게임 자체의 이벤트를 클래스 이름으로 듣게 합니다. 완전한 클래스 이름을 `class`에 씁니다. 다음 경우 항목은 무시되며 로그에 남습니다:
+
+- `class`가 없음: `a mod_event needs a class`.
+- 그런 클래스가 없음: `the class <name> was not found`.
+- 듣기를 지원하는 이벤트 클래스가 아님: `the class <name> is not a Forge event`.
+
+정확히 그 클래스만 인정하며, 그것을 상속한 이벤트는 스크립트를 실행하지 않습니다. 스크립트는 서버 스레드에서만 실행되며, 이벤트 엔티티의 월드나 이벤트의 월드에서 실행됩니다. 둘 다 없으면 오버월드에서 실행됩니다. 스크립트 자신이 일으킨 같은 클래스의 이벤트는 스크립트를 다시 실행하지 않습니다. 스크립트는 `rdpl`, `event`(이벤트 객체), `player`(이벤트와 관련된 플레이어, 없으면 `null`)를 받습니다. 모루 업데이트(`net.minecraftforge.event.AnvilUpdateEvent`)에서는 `player`가 모루를 사용하는 플레이어이며, 스크립트는 그 플레이어의 차원에서 실행됩니다. 마법 부여 레벨 이벤트(`net.minecraftforge.event.enchanting.EnchantmentLevelSetEvent`)에서는 스크립트가 마법 부여대의 차원에서 실행되고, `pos`는 마법 부여대이며, `player`는 마법 부여대에서 8블록 이내에 있는 가장 가까운 플레이어이거나 `null`입니다. `mod_event`의 `filter`는 `dimension`을, 이벤트가 관련된 엔티티에 대해 `rank`를 받습니다. `every`와 그 밖의 키는 다른 이벤트와 같이 작동합니다. `"cancel"` 결과는 취소할 수 있는 이벤트라면 그 이벤트를 취소합니다.
+
+### 레지스트리 스크립트
+
+`<namespace>/scripts/registries/*.json`
+
+파일 이름은 원하는 대로 정하며 폴더만 읽고, 여러 파일을 함께 씁니다. 레지스트리 스크립트는 게임이 불러오는 동안 게임 레지스트리에 객체를 추가하며, 팩만으로는 할 수 없는 일입니다. `content` 범주의 `load`가 켜져 있으며 `vanillaClients`가 꺼져 있어야 합니다. 블록과 아이템과 같습니다.
+
+```json
+{
+  "registry": "minecraft:items",
+  "scriptFile": "scripts/my_items.js"
+}
+```
+
+```js
+var Food = java("net.minecraft.item.ItemFood");
+registry.register("mypack:script_food", new Food(4, 0.3, false));
+```
+
+| 키           | 필수       | 값              | 기본값 | 설명                                                                                         |
+| ------------ | ---------- | --------------- | ------ | -------------------------------------------------------------------------------------------- |
+| `requires`   | 아니요     | 문자열 목록     | 없음   | 모든 정의에서와 같이 있어야 하는 모드 id, 팩 네임스페이스 또는 `config:` 옵션입니다          |
+| `registry`   | 예         | 레지스트리 이름 | 없음   | 추가할 레지스트리로, Forge가 부르는 이름을 씁니다. 예: `minecraft:items`, `minecraft:blocks` |
+| `script`     | 둘 중 하나 | 텍스트          | 없음   | 실행할 인라인 JavaScript입니다                                                               |
+| `scriptFile` | 둘 중 하나 | 경로            | 없음   | 같은 네임스페이스의 `scripts/` 아래 경로이며 `.js`로 끝납니다                                |
+
+스크립트는 그 레지스트리가 등록을 위해 열릴 때 한 번 실행되며, 그 전에 모든 모드가 자기 객체를 등록해 둡니다. 스크립트는 두 가지를 받습니다:
+
+- `registry`는 메서드 하나, `register(name, object)`를 가지며, `object`를 `name`으로 추가합니다.
+- `java(className)`은 완전한 클래스 이름으로 지정한 Java 클래스를 돌려주므로, 스크립트가 객체를 만들 수 있습니다. 존재하지 않는 클래스는 `The class <name> was not found`로 실패합니다.
+
+아직 월드가 없으므로 스크립트는 `rdpl`을 받지 않습니다.
+
+`register`는 다음 경우 메시지를 남기고 객체를 등록하지 않으며, 스크립트는 계속 실행됩니다:
+
+- 객체가 레지스트리가 담는 종류가 아님: `is not a <type>, not registering it`
+- 이름이 팩 자신의 네임스페이스에 없음: `is not in the pack namespace <namespace>, not registering it`
+- 이름이 이미 쓰임: `is already registered in <registry>, skipping it`
+- 레지스트리 자체가 객체를 거부함: `could not be registered`
+
+성공하면 `Script <name> registered <id> in <registry>`라고 남깁니다.
+
+다음 경우 항목 자체는 로그에 남기고 무시합니다:
+
+- `registry`가 없음: `needs a registry`
+- 스크립트가 없음: `needs script or scriptFile`
+- 그 레지스트리를 제공하는 모드가 없음: `no mod provides the registry '<name>', ignoring it`
+
+실패하거나 제한 시간을 넘긴 레지스트리 스크립트는 다음 리로드 전까지 꺼집니다. 이렇게 등록된 객체는 스크립트가 준 것만 가지므로, 블록이나 아이템은 여전히 자기 모델, 텍스처, 언어 항목이 필요합니다.
+
+### 스크립트 파일이 놓이는 곳
+
+스크립트와 관련된 모든 것은 팩의 `scripts/` 폴더 아래에 있습니다. 이벤트 항목은 `scripts/events/`에 둡니다. `.js` 파일은 `scripts/` 아래 어디에나 둘 수 있으며, 팩 경로로 이름이 정해집니다. 그래서 `"scriptFile": "scripts/trophy_altar.js"`는 `<namespace>/scripts/trophy_altar.js`를 읽습니다. 아이템과 팩 명령도 같은 방식으로 `script` 또는 `scriptFile`을 써서 스크립트를 지정합니다([아이템](03-blocks-and-items-2.md#아이템), [팩 명령어](11-reference.md#팩-명령어) 참고).
+
+아이템 스크립트는 플레이어가 아이템으로 우클릭할 때 서버에서 실행됩니다. `rdpl`, `item`(우클릭한 손에 든 스택), `hand`(문자열 `MAIN_HAND` 또는 `OFF_HAND`), `player`, `pos`(클릭한 블록이며, 공중 클릭이면 플레이어가 서 있는 블록), `facing`(클릭한 면이며, 공중 클릭이면 플레이어가 바라보는 방향으로 `north`나 `up` 같은 텍스트)를 받습니다. `"cancel"` 결과는 아이템의 `cooldown`만 건너뜁니다. 우클릭 자체는 그대로 일어납니다.
+
+명령 스크립트는 `rdpl`, `sender`(메서드는 [팩 명령어](11-reference.md#팩-명령어) 참고)와 인수마다 변수 하나를 받습니다.
+
+### rdpl 객체
+
+스크립트는 `rdpl`을 통해 게임에 닿습니다. 그 멤버는 다음과 같습니다:
+
+```js
+if (rdpl.score("altar") < 3) { rdpl.setScore("altar", rdpl.score("altar") + 1); rdpl.actionbar("The altar hums"); } else { "cancel"; }
+if (rdpl.world.biome(pos.getX(), pos.getY(), pos.getZ()) == "minecraft:desert" && rdpl.season(0) == "summer") { rdpl.actionbar("The sand burns"); }
+rdpl.actionbar("Carrying " + rdpl.weight(player) + " of " + rdpl.weightLimit(player));
+```
+
+| 멤버                                                 | 하는 일                                                                                                                                                                                                                                                                                                                                                                                |
+| ---------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `player`                                             | 플레이어입니다. 이벤트에 플레이어가 없으면 `null`입니다                                                                                                                                                                                                                                                                                                                                |
+| `level`                                              | 월드입니다                                                                                                                                                                                                                                                                                                                                                                             |
+| `runCommand(command)`                                | 플레이어로서 명령을 실행합니다. 플레이어가 없으면 월드 스폰 지점에서 실행합니다. 권한 레벨은 설정의 `scriptLevel`(기본값 2)입니다. 성공하면 true를 돌려줍니다                                                                                                                                                                                                                          |
+| `give(item, count)`                                  | 플레이어에게 그 아이템을 그 개수만큼 줍니다                                                                                                                                                                                                                                                                                                                                            |
+| `actionbar(text)`                                    | 플레이어의 액션바에 텍스트를 보여 줍니다. 플레이어가 없으면 아무것도 하지 않습니다                                                                                                                                                                                                                                                                                                     |
+| `cooldown(item, ticks)`                              | 그 아이템을 플레이어에게 이 틱 수만큼 쿨다운에 둡니다. 플레이어가 없으면 아무것도 하지 않습니다. 알 수 없는 아이템은 플레이어 유무와 관계없이 스크립트 오류를 냅니다                                                                                                                                                                                                                   |
+| `card(id, "key=value", ...)`                         | 주어진 인수로 카드를 띄웁니다. 알 수 없는 카드 id이거나 플레이어가 없으면 false를, 그 밖에는 true를 돌려줍니다. `key=value`가 아닌 인수는 무시합니다                                                                                                                                                                                                                                   |
+| `schedule(ticks, function)`                          | 틱이 지난 뒤 함수를 실행하며, 최소 1틱 뒤입니다. 동시에 최대 1000개가 기다릴 수 있고, 그 이상은 버려집니다. 리로드나 오버월드 언로드 시 대기열이 비워집니다. 플레이어가 있는 이벤트가 예약한 함수는 실행 시점에 그 플레이어가 오프라인이면 버려집니다                                                                                                                                  |
+| `data()`, `data(player)`, `teamData(name)`           | `get`, `set`, `has`, `remove`를 가진 저장 공간입니다. 텍스트, 숫자, true/false를 담으며 월드 저장에 보관됩니다. `data()`는 월드의 것, `data(player)`는 플레이어의 것, `teamData(name)`은 팀의 것입니다. 월드에 저장 공간이 없으면 `data()`와 `teamData`는 `null`을 돌려주며, 플레이어가 없으면 `data(player)`는 스크립트 오류를 냅니다                                                 |
+| `clearData(scope)`                                   | 저장된 데이터를 비웁니다. 범위는 `"world"`, 스크립트가 실행되는 플레이어의 `"player"`, 또는 `"team:<name>"`입니다. 다른 범위는 스크립트 오류를 냅니다                                                                                                                                                                                                                                  |
+| `sync(name, value)`                                  | 플레이어의 동기화 값을 설정하며, 이벤트에 플레이어가 없으면 월드의 값을 설정합니다. 값은 텍스트, 숫자, true/false여야 하며, 아니면 호출이 스크립트 오류를 냅니다. 설정되면 true를, 동기화 규칙이 거부하면 false를 돌려주며 이유는 로그에 남깁니다                                                                                                                                      |
+| `syncTo(player, name, value)`                        | `sync`와 같으며, 다른 플레이어에 대해 합니다                                                                                                                                                                                                                                                                                                                                           |
+| `syncAll(name, value)`                               | `sync`와 같으며, 월드에 대해 합니다                                                                                                                                                                                                                                                                                                                                                    |
+| `unsync(name)`                                       | 플레이어의 값을 지우며, 이벤트에 플레이어가 없으면 월드의 값을 지웁니다. 지울 값이 있었으면 true를 돌려줍니다                                                                                                                                                                                                                                                                          |
+| `unsyncFor(player, name)`                            | 다른 플레이어에 대해 `unsync`와 같습니다. 제거할 값이 있었으면 true를 돌려줍니다                                                                                                                                                                                                                                                                                                       |
+| `unsyncAll(name)`                                    | 월드에 대해 `unsync`와 같습니다                                                                                                                                                                                                                                                                                                                                                        |
+| `syncedFor(player, name)`                            | 다른 플레이어에 대해 `synced`와 같습니다: 그 플레이어 자신의 값, 그다음 팀의 값, 그다음 월드의 값, 그다음 기본값 순입니다. 설정된 값이 없으면 `null`을 돌려줍니다                                                                                                                                                                                                                      |
+| `synced(name)`                                       | 읽기에서 보이는 값을 돌려줍니다. 플레이어 자신의 값, 그다음 플레이어 팀의 값, 그다음 월드의 값, 그다음 기본값 순입니다. 이벤트에 플레이어가 없으면 월드의 값, 그다음 기본값입니다. 설정된 값이 없으면 `null`을 돌려줍니다                                                                                                                                                              |
+| `hasStage(tag)`, `addStage(tag)`, `removeStage(tag)` | 플레이어의 태그를 확인하거나, 더하거나, 뺍니다. 플레이어가 없으면 `hasStage`는 false를 돌려주고, 나머지 둘은 아무것도 하지 않습니다                                                                                                                                                                                                                                                    |
+| `score(objective)`, `setScore(objective, value)`     | 스코어보드 목표에 대한 플레이어 점수를 읽거나 설정합니다. 플레이어가 없으면 `score`는 0을 돌려주고 `setScore`는 아무것도 하지 않습니다. `setScore`는 알 수 없는 목표에 대해 플레이어 유무와 관계없이 스크립트 오류를 냅니다                                                                                                                                                            |
+| `team()`                                             | 플레이어 팀의 이름입니다. 팀이 없거나 플레이어가 없으면 빈 문자열입니다                                                                                                                                                                                                                                                                                                                |
+| `joinTeam(name)`                                     | 팩에서 그 이름의 팀에 플레이어를 넣습니다. 팀의 자체 가입과 같아서 `team_joined`와 `team_left` 카드, `team_join`과 `team_leave` 이벤트가 발생합니다. 팩이 정의하지 않은 이름이거나 플레이어가 없으면 false를, 그 밖에는 true를 돌려줍니다                                                                                                                                              |
+| `teamScore(objective)`                               | 스코어보드 목표에서 플레이어 팀의 점수입니다. 알 수 없는 목표, 팀이 없는 플레이어, 또는 플레이어가 없으면 0을 돌려줍니다                                                                                                                                                                                                                                                               |
+| `addScore(objective, points)`                        | 팩의 `scores` 파일에 있는 점수 목표에 플레이어의 점수를 더합니다. 킬이나 카드가 점수를 주는 방식과 같으므로 `individuals`, `teamTotals`, `ends`와 규칙의 차원이 적용되며, 점수에 도달한 라운드는 끝납니다. 팩이 점수를 매기지 않는 목표이거나, 라운드가 끝난 뒤이거나, 플레이어가 없으면 아무 일도 하지 않습니다                                                                       |
+| `roundRunning()`                                     | 라운드가 진행 중이고 그 라운드가 끝나며 팀을 잠그면 true입니다. 라운드 사이이거나 그런 라운드가 없으면 false입니다                                                                                                                                                                                                                                                                     |
+| `rank(entity)`                                       | 엔티티가 굴린 몹 등급의 키(예: `mypack:elite`)이며, 등급이 없으면 빈 문자열입니다                                                                                                                                                                                                                                                                                                      |
+| `dialog(id)`                                         | 화자 없이 플레이어에게 그 id의 대화를 엽니다. 알 수 없는 대화 id이거나 플레이어가 없으면 false를, 그 밖에는 true를 돌려줍니다                                                                                                                                                                                                                                                          |
+| `isDisabled(itemId)`                                 | 스크립트가 실행되는 차원에서 [비활성화된 블록과 아이템](04-crafting-loot-and-trade.md#비활성화된-블록과-아이템)이 이 아이템을 비활성화하면 true입니다. `minecraft:wool` 또는 `minecraft:wool:5` 같은 id를 받으며, 어떤 아이템에도 없는 id는 로그에 남기고 false를 돌려줍니다                                                                                                           |
+| `hearts()`                                           | 하트 규칙에 따른 플레이어의 하트 수입니다(예: `10`). 플레이어가 없으면 `0`입니다                                                                                                                                                                                                                                                                                                       |
+| `grantHearts(id)`                                    | `when`을 무시하고, 그 `id`의 하트 보상 또는 손실을 플레이어에게 줍니다. 지급되면 true, 그런 항목이 없거나 `while_met` 항목이거나 한도에 도달했으면 false를 돌려줍니다                                                                                                                                                                                                                  |
+| `gate(name)`                                         | 그 키나 파일 이름의 [게이트](06-the-world-2.md#게이트)입니다. 없으면 스크립트 오류가 납니다. `open()`은 게이트가 이벤트의 플레이어를 통과시키면 true입니다. `grant(player)`는 플레이어에게 게이트를 열고, `revoke(player)`는 다시 닫습니다. `/rdplserver gate grant`와 `revoke`가 하는 일과 같습니다. 팀 게이트에서 플레이어에게 팀이 없으면 `grant`는 false를 돌려줍니다              |
+| `hasAdvancement(id)`                                 | 플레이어가 그 발전 과제를 가지고 있으면 true입니다                                                                                                                                                                                                                                                                                                                                     |
+| `weight(player)`                                     | 무게 막대가 세는 방식대로, 아이템 무게 규칙에 따른 플레이어의 소지 무게입니다. 무게가 정의되지 않았거나, 규칙이 세지 않는 플레이어(예: `creative`를 설정하지 않은 크리에이티브 모드 플레이어)이면 0입니다                                                                                                                                                                              |
+| `weightLimit(player)`                                | 보너스를 포함한 플레이어의 무게 한도입니다. 무게가 정의되지 않았으면 0입니다                                                                                                                                                                                                                                                                                                           |
+| `world.scan(player, match)`                          | 플레이어 인벤토리와 그 안의 셜커 상자에서 맞는 아이템 개수를 셉니다. `match`는 아이템 id, `#` 형식, 또는 스택마다 호출되는 함수입니다                                                                                                                                                                                                                                                  |
+| `world.scanAt(x, y, z, match)`                       | 같은 개수를, 그 위치의 컨테이너 블록에 대해 셉니다. `respectClaims`가 켜져 있을 때 플레이어가 건축할 수 없는 클레임 안에서는 0입니다                                                                                                                                                                                                                                                   |
+| `world.capability(x, y, z, type)`                    | 그 위치 블록의 핸들러를 `type`에 대해 돌려줍니다. `type`은 `"items"`, `"fluids"`, `"energy"` 중 하나입니다. 먼저 면 없이 블록에 묻고, 그다음 여섯 면 각각에 묻습니다. `"items"`는 일반 인벤토리 블록도 받습니다. 블록이 로드되지 않았거나, 그런 핸들러가 없거나, `respectClaims`가 켜져 있을 때 플레이어가 건축할 수 없는 클레임에 있거나, `type`이 그 밖의 값이면 `null`을 돌려줍니다 |
+| `world.scanAt(who, match)`                           | 같은 개수를, 엔티티의 아이템 저장소에 대해 셉니다. `who`는 엔티티 또는 그 UUID 문자열입니다. 엔티티가 로드되지 않았거나 저장소가 없으면 0을 돌려줍니다                                                                                                                                                                                                                                 |
+| `world.capability(who, type)`                        | 위치 형태와 같으며, 엔티티의 저장소에 대해서입니다. `who`는 엔티티 또는 그 UUID 문자열이고, `type`은 `"items"`, `"fluids"`, `"energy"` 중 하나입니다. 엔티티가 로드되지 않았거나 그 종류의 저장소가 없으면 `null`을 돌려줍니다                                                                                                                                                         |
+| `world.biome(x, y, z)`                               | 그 위치의 생물 군계 id입니다(예: `minecraft:plains`). 위치가 로드되지 않았으면 `null`을 돌려줍니다                                                                                                                                                                                                                                                                                     |
+| `world.caveRegion(x, y, z)`                          | 그 위치의 동굴 지역 키입니다(예: `mypack:crystal`). 어떤 동굴 지역에도 없거나 위치가 로드되지 않았으면 `null`을 돌려줍니다                                                                                                                                                                                                                                                             |
+| `world.nearest(kind, x, y, z)`                       | 그 종류의 가장 가까운 구조물을 `x`, `y`, `z`를 가진 객체로 돌려주거나 `null`을 돌려줍니다. `kind`는 RDPL이 배치한 구조물의 이름으로, `/rdpl goto`가 받는 이름과 같습니다. RDPL이 이미 기록한 위치만 읽으므로 월드를 검색하지 않습니다. 바닐라 구조물은 `/locate`로 찾습니다                                                                                                            |
+| `world.inStructure(x, y, z, id)`                     | 위치가 구조물 안에 있거나 배치된 구조물에서 32블록 안에 있으면 true입니다. `id`는 바닐라 구조물 이름 또는 배치된 구조물 이름입니다                                                                                                                                                                                                                                                     |
+| `world.dimension()`                                  | 월드 차원 특성을 읽기 전용으로 보여 주는 객체로, `beds`, `respawn`, `respawnDimension`, `spawning`, `nether`, `dayLength`, `environments`(사용 중인 환경 이름), `season`(계절 이름 또는 `null`)을 담습니다. 정의가 없는 차원은 바닐라 값을 보고합니다                                                                                                                                  |
+| `playIntro()`                                        | `when`과 `requires`가 그 플레이어에게 맞는 파일로 월드 인트로를 재생합니다. 플레이어가 이미 본 `once` 파일도 포함됩니다. 시작되면 true입니다. 플레이어가 없거나, 이미 인트로를 읽는 중이거나, 바닐라 클라이언트이거나, 적용되는 파일이 없으면 false입니다                                                                                                                              |
+| `environment(dimension)`                             | 차원 id의 사용 중인 환경 이름입니다(예: `["default", "storm"]`)                                                                                                                                                                                                                                                                                                                        |
+| `season(dimension)`                                  | 차원 id의 현재 계절 이름입니다. 계절이 없으면 `null`입니다                                                                                                                                                                                                                                                                                                                             |
+| `world.placeStructure(template, x, y, z)`            | 그 위치에 구조물 템플릿을 놓습니다. 그런 템플릿이 없으면 false를 돌려줍니다. `respectClaims`가 켜져 있을 때 일부라도 플레이어가 건축할 수 없는 클레임에 걸치면 false를 돌려줍니다                                                                                                                                                                                                      |
+| `world.summon(id, x, y, z, nbt)`                     | 그 위치에 선택적 NBT와 함께 엔티티를 소환합니다. 잘못된 NBT는 스크립트 오류(`Bad entity NBT`)를 내며, 엔티티를 만들 수 없거나, `respectClaims`가 켜져 있을 때 그 위치가 플레이어가 건축할 수 없는 클레임이면 false를 돌려줍니다. NBT가 비어 있으면 몹은 자연 소환과 같은 초기 설정도 받습니다                                                                                          |
+
+### 스크립트가 닿을 수 있는 것
+
+이벤트 스크립트, 아이템 스크립트, 예약된 함수는 `rdpl` 객체, 이벤트가 넘겨주는 값(이벤트 종류 표 참고), 그리고 그 객체들의 메서드가 돌려주는 것만 봅니다. 이들 스크립트에는 `java`와 `Packages`가 없으므로 Java 클래스 이름을 쓰거나 `new`로 객체를 만들 수 없습니다. `Packages`는 어떤 스크립트에도 없습니다.
+
+레지스트리 스크립트는 `java(className)`도 받습니다. 이 함수는 `net.minecraft.item.ItemFood`처럼 완전한 이름으로 지정한 클래스를 돌려주며, 게임이 로드한 클래스라면 허용 목록 없이 어떤 것이든 이렇게 요청할 수 있습니다. 아직 로드되지 않은 클래스라면 호출이 그 클래스를 로드하고 초기화합니다. 클래스가 아닌 이름은 `The class <name> was not found`로 실패합니다.
+
+모든 스크립트에서 `Class`, `ClassLoader`, `Thread`, `Runtime`, 리플렉션 객체(`Method`, `Field`, `Constructor`)는, 호출이 그런 객체를 돌려주거나 건넬 때 거부됩니다. 스크립트는 `Scripts may not use <class>`로 멈추고, 로그에 `Script <name> failed:` 줄이 남습니다.
+
+### 제한
+
+- 실행은 50ms가 지나면 멈추며, 로그 오류에 스크립트 이름이 적힙니다. 엔진은 10000개 명령마다 시계를 확인하므로, 실행이 제한을 조금 넘길 수 있습니다.
+- `try`/`catch`로도 그 제한을 넘겨서 실행을 살릴 수 없습니다.
+- 오류는 스크립트의 팩 경로와 함께 기록되며, 게임을 멈추지 않습니다.
+- `every`와 필터는 스크립트가 실행되기 전에 확인하므로, 맞지 않는 이벤트는 비용이 거의 들지 않습니다.
+- 스크립트는 한 번 컴파일되어 `/rdplserver reload`까지 캐시됩니다.
+
+### 스크립트 설정
+
+*scripts*
+
+이 설정은 구성 파일의 `scripts` 카테고리에 있고, `scriptLevel`은 `commands`에 있습니다.
+
+```json
+{
+  "scripts": {
+    "disableOnError": ["player_tick", "item_use"],
+    "errorLogLimit": 20,
+    "timeLimitMs": 50,
+    "tickBudgetMs": 10,
+    "maxScheduledPerScript": 200,
+    "respectClaims": true
+  },
+  "commands": {
+    "scriptLevel": 2,
+    "commandLevels": ["gate=3", "weight own=0", "talk open=2"]
+  }
+}
+```
+
+| 키                       | 값                           | 기본값    | 역할                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
+| ------------------------ | ---------------------------- | --------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `disableOnError`         | 이벤트 종류 목록 또는 `none` | 비어 있음 | 스크립트가 실패하거나 너무 오래 걸릴 때 다음 리로드까지 그 스크립트를 끄는 이벤트 종류입니다. 비어 있으면 기본값이 유지됩니다. 기본값은 `block_place`, `block_break`, `entity_hurt`, `entity_spawn`, `entity_despawn`, `player_login`을 뺀 모든 종류입니다. `none`이면 어떤 스크립트도 끄지 않습니다. 목록을 주면 기본 집합을 대신합니다                                                                                                                                                                                                                                                                                                                                                                               |
+| `errorLogLimit`          | 정수, 제한 없음은 `0`        | `0`       | 한 스크립트에 대해 로그가 이름을 붙여 적는 오류의 수입니다. 한도에 닿으면 스크립트가 그만큼 기록했다는 한 줄이 나오고, 그 뒤의 오류는 다음 리로드까지 기록되지 않습니다                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
+| `timeLimitMs`            | 밀리초, 1 이상               | `50`      | 스크립트 한 번의 실행이 멈추기 전까지 걸릴 수 있는 시간입니다                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
+| `tickBudgetMs`           | 밀리초, 제한 없음은 `0`      | `0`       | 모든 스크립트가 서버 한 틱에 함께 쓸 수 있는 최대 시간입니다. 그 시간이 다 된 뒤 시작될 스크립트 실행은 다음 틱까지 기다리며, 실행할 시각이 된 예약 함수는 그동안 대기열에서 기다립니다                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
+| `maxScheduledPerScript`  | 정수, 제한 없음은 `0`        | `0`       | 한 스크립트가 한 번에 기다리게 둘 수 있는 예약 함수의 수입니다. 그 이상은 버려집니다                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
+| `respectClaims`          | `true` 또는 `false`          | `false`   | `true`: `placeStructure`, `summon`, `capability`의 위치 형태, `scanAt`은 스크립트의 플레이어가 짓지 못하는 클레임 안의 자리를 거부합니다. 플레이어가 없으면 어떤 클레임이든 거부합니다. `false`는 클레임을 무시합니다                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
+| `commands.scriptLevel`   | `0`~`4`                      | `2`       | `rdpl.runCommand`가 명령을 실행하는 권한 레벨입니다. `2`는 명령 블록이 할 수 있는 것을, `4`는 모든 것을 실행하게 합니다                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
+| `commands.commandLevels` | `name=level` 목록            | 비어 있음 | `/rdplserver`의 각 부분에 대한 권한 레벨이며, 부분마다 `name=level` 항목 하나를 씁니다. `goto`가 쓰는 척도를 따르며, `4`는 모든 사람에게 그 부분을 닫고, `3`은 운영자, `2`는 명령 블록을 포함하고, `0`은 누구나입니다. 목록에 없는 부분은 자체 레벨을 유지합니다. `card`, `data`, `portway`, `environment`, `season`, `portal`, `talk open`은 `2`이고, `intro`, `team`, `round`, `game`, `sneak`, `talk`, `weight own`은 `0`입니다. `weight own`은 자신의 무게를 읽는 평범한 `/rdplserver weight`입니다. `claim`, `unclaim`, `claims`는 클레임 파일의 레벨이고, 그 밖의 모든 부분은 `3`입니다. `goto`와 `game`은 `gotoLevel`과 `gameLevels`를 유지합니다. 탭 자동 완성은 보낸 사람이 실행할 수 있는 부분만 보여 줍니다 |
+
+## 제어 계층
+
+*제어*
+
+생성을 멈추거나 바꾸는 모든 것은 그룹으로 묶여 있으며, 각 그룹은 설정의 `control` 범주에 키 하나를 가지고 세 가지 값 중 하나를 취합니다.
+
+| 값        | 의미                                                      |
+| --------- | --------------------------------------------------------- |
+| `default` | 팩이 결정합니다. 설정 값은 대체 수단입니다                |
+| `global`  | 설정이 우선합니다. 팩 섹션은 무시됩니다                   |
+| `off`     | 그룹이 완전히 비활성화되며 어떤 팩도 활성화할 수 없습니다 |
+
+그룹은 `ores`, `biomes`, `generators`, `structures`, `spawning`, `bedrock`, `voidWorld`, `recipes`, `terrain`, `replacements`, `villages`, `entities`, `chunks`, `blastPlaster`, `ownership`, `commands`, `server`입니다.
+
+설정은 **생물 군계 → 월드 템플릿 → 설정** 순으로 결정됩니다. 월드 템플릿의 `settings` 블록은 설정과 같은 키 이름을 사용하므로, 팩도 같은 방식으로 값을 지정합니다.
+
+`<namespace>/worldtemplates/*.json`
+
+```json
+{
+  "settings": {
+    "monsterCap": 40,
+    "flatBedrock": true,
+    "worldGameMode": "creative",
+    "oreWhitelist": ["minecraft", "mypack"],
+    "pregenOnNewWorld": 63
+  }
+}
+```
+
+그룹의 제어가 `default`이면 이 값이 우선하고, `global`이면 무시되며, `off`이면 어떤 팩이 무엇을 지정하든 그룹 전체가 아무 일도 하지 않습니다.
+
+[목차](../../HOWTO.md#한국어) · [← 이전](08-game-modes.md) · [다음 →](09-control-2.md)

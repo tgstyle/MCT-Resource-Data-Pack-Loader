@@ -1,0 +1,157 @@
+[Indice](../../HOWTO.md#italiano) · [← Precedente](09-control-2.md) · [Successivo →](11-reference.md)
+
+# Altre mod
+
+## Universal Tweaks
+
+*altre mod*
+
+Universal Tweaks si sovrappone a diversi ritocchi vanilla di questa mod. Dove si sovrappongono, questa mod si fa da parte (registrandolo ogni volta, con il nome di ciò che è stato saltato) invece di far modificare lo stesso metodo a due mod.
+
+| Cosa si sovrappone             | Quando questa mod si fa da parte             |
+| ------------------------------ | -------------------------------------------- |
+| `promptLeafDecay`              | Universal Tweaks ha `Fast Leaf Decay` attivo |
+| `lenientPaths`                 | Universal Tweaks ha `Lenient Paths` attivo   |
+| `cactusMaxHeight`              | Universal Tweaks è installato                |
+| `caneMaxHeight`                | Universal Tweaks è installato                |
+| Ritorno dal portale del Nether | Universal Tweaks è installato                |
+
+Le prime due leggono gli interruttori propri di Universal Tweaks da `config/Universal Tweaks - Tweaks.cfg`, quindi disattivarne uno lì restituisce il compito a questa mod. La coppia delle altezze non ha un interruttore del genere da leggere, solo `Cactus Size` e `Sugar Cane Size`, quindi questa mod si fa da parte ogni volta che Universal Tweaks è presente e l'altezza va impostata lì.
+
+**Ritorno dal portale del Nether**: questa mod registra dove sei entrato nel Nether e ti riporta lì, invece della ricerca del portale più vicino di vanilla. Universal Tweaks ha una gestione propria, quindi viene saltata del tutto quando è installato.
+
+**Nulla di tutto questo tocca un pack.** Tutto quanto sopra riguarda cactus, canne, foglie, sentieri e portali di Minecraft. I blocchi definiti dal tuo pack portano il proprio comportamento, e i portali dei pack in `portals/*.json` sono un sistema separato che Universal Tweaks non vede mai.
+
+## Mo' Villages
+
+*altre mod*
+
+Mo' Villages aggiunge biomi dei villaggi e cambia i materiali dei villaggi, due cose che anche i pack possono impostare. A differenza delle sovrapposizioni con Universal Tweaks, qui l'ultima parola resta al pack.
+
+| Cosa si sovrappone                | Cosa succede                                                                                                                                                                                                                |
+| --------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `structureSpacing` per i villaggi | Mo' Villages imposta la propria spaziatura da `villageDistance` dopo che questa mod ha fatto la sua richiesta. Se un pack ha indicato una spaziatura, questa mod rimette il proprio numero e lo dice una volta sola nel log |
+| `villageBlocks`                   | Mo' Villages cambia i materiali dei villaggi per bioma e segna il cambio come definitivo. La mappa di un pack viene applicata dopo, quindi vince il pack                                                                    |
+| `structureBiomes` per i villaggi  | Mo' Villages aggiunge i propri biomi all'elenco del gioco. Una whitelist di un pack decide comunque cosa sopravvive                                                                                                         |
+
+Qui non c'è nulla da attivare. Se un pack non indica né spaziatura né mappa dei blocchi, Mo' Villages viene lasciata libera di fare come vuole.
+
+Due cose da sapere quando sono installate entrambe. Mo' Villages imposta anche `minTownSeparation`, che in 1.12 non fa assolutamente nulla: il campo viene scritto una volta e non è mai letto, né dal gioco né da questa mod. E i blocchi di un villaggio vengono decisi per bioma da Mo' Villages prima che `villageBlocks` venga eseguito, quindi mappare sia il blocco originale sia quello in cui Mo' Villages lo ha cambiato intercetta un villaggio in entrambi i casi, `minecraft:cobblestone=...` e `minecraft:brick_block=...` insieme.
+
+## CoFH World
+
+*altre mod*
+
+Le mod che richiedono CoFH World si caricano anche senza, il requisito viene rimosso automaticamente, tranne per le mod che chiamano davvero la sua API e andrebbero in crash.
+
+La loro generazione non avviene allora, perché è CoFH World a leggere i loro `assets/<modid>/world/*.json`. Si prevede che un pack la copra.
+
+In mancanza di ciò, `readCofhWorldFiles` legge quei file direttamente dai jar delle mod e li genera tramite questa mod. È `false` per impostazione predefinita e si fa da parte quando è installato il vero CoFH World, che allora genera normalmente. Ogni generatore e distribuzione di CoFH che produce qualcosa viene convertito, associato alle forme e alle propagazioni descritte sopra. Le forme sono la geometria propria di questa mod, quindi un lago o una guglia non avranno un aspetto identico. Elenchi di strutture con peso, tabelle di rotazione e specchiatura, elenchi di blocchi ignorati e l'assottigliamento delle stalagmiti vengono tutti riportati. L'assottigliamento è ricostruito per forma e non per formula, quindi il profilo di una guglia è vicino ma non identico.
+
+Tradurre i file in un pack è la strada supportata, e l'unico modo per cambiare ciò che generano.
+
+## Lost Cities
+
+*altre mod*
+
+Lost Cities sostituisce il generatore dell'Overworld con uno proprio, quindi tutto ciò che è collegato al generatore ordinario smetterebbe di funzionare nei suoi mondi. Una compatibilità che si carica solo quando Lost Cities è installata riporta tre cose:
+
+- `generatorOptions` plasma il terreno tra le città e sotto di esse. Lost Cities legge solo le impostazioni di rumore, quindi livello del suolo, livello dell'acqua, grotte, laghi e interruttori delle strutture derivano dai suoi profili, e `seaLevel` non fa nulla nei suoi mondi; il riepilogo nel log lo dice. `terrainWorldTypes` lo regola come qualsiasi altro tipo, con corrispondenza `lostcities`.
+- Un mondo vuoto funziona, compreso quello che nasce da un elenco di biomi completamente bloccato. Città e terreno spariscono entrambi, e piattaforma e spawn si comportano come ovunque.
+- Lo `stoneBlock` di un bioma del pack sostituisce la pietra sotto di esso, su ogni tipo di paesaggio di Lost Cities: normale, fluttuante, spaziale e caverna.
+
+Le città stesse non spetta a questa mod modificarle. Quanto sono grandi e quanto sono comuni, di cosa sono fatti gli edifici, livello del suolo e dell'acqua, tutto vive nei file di profilo propri di Lost Cities in `config/lostcities`, e il suo JSON degli edifici passa dalla sua impostazione `assets` nello stesso posto. Un pack che distribuisce un mondo Lost Cities distribuisce quei file insieme a esso, come farebbe con la configurazione di qualsiasi altra mod.
+
+`worldType` impostato su `lostcities` rende ogni nuovo mondo un mondo Lost Cities, come lo rende `biomesop` o `realistic`. Forzare un tipo scarta le impostazioni che il mondo avrebbe portato, quindi il mondo finisce sul profilo predefinito di Lost Cities, e `defaultProfile` in `config/lostcities/general.cfg` indica quale sia. All'inverso, un pack che forza un tipo diverso toglie Lost Cities a un giocatore che l'aveva scelta, quindi un pack che vuole lasciare quella scelta aperta aggiunge `lostcities` a `worldTypeExceptions`.
+
+Tutto il resto non è mai passato dal generatore e funziona come ovunque: il worldgen del pack, il blocco di minerali e biomi, la spaziatura delle strutture e i generatori di mostri, la roccia di fondo piatta, il retrogen, la pregenerazione, e le sue due loot table dei bauli si sostituiscono e si iniettano come tutte le altre.
+
+## Integrazione con Blast Plaster
+
+*altre mod*
+
+`<namespace>/blastplaster/*.json`
+
+Il nome del file lo scegli tu, viene letta solo la cartella e più file si sommano.
+
+Blast Plaster (una dipendenza di questa mod) gestisce il comportamento dopo l'esplosione: riparazione dei crateri blocco per blocco, abbattimento degli alberi consapevole della loro forma, controllo dei drop. Da solo legge una configurazione globale. Pilotato da un pack risponde **per dimensione**, e il pack consegna la decisione invece di chiedere ai giocatori di modificare una configurazione. Anche l'abbattimento degli alberi nei villaggi riusa la sua geometria degli alberi, ed è per questo che un albero sopra una strada nuova cade per intero. Senza file del pack, Blast Plaster si comporta esattamente come se fosse installato da solo.
+
+Le chiavi scritte in cima al file valgono ovunque; un blocco `dimensions` le sostituisce per una dimensione in base all'id. Tutto ciò che un pack non nomina mantiene quanto dice la configurazione di Blast Plaster, così un pack imposta le poche che gli interessano e lascia stare il resto.
+
+Tutte le chiavi, mostrate insieme. Un file reale scrive solo quelle che gli servono.
+
+```json
+{
+  "explosionMode": "EJECT_DROPS",
+  "healCreepers": true,
+  "healNonPlayerTNT": true,
+  "healWither": true,
+  "healAll": false,
+  "processPlayerIgnitedTNT": false,
+  "customEntitiesToHeal": ["icbmclassic:missile"],
+  "healFullTrees": true,
+  "maxTreeSize": 400,
+  "minimumTicksBeforeHeal": 200,
+  "randomTickVar": 20,
+  "overrideBlocks": false,
+  "enableFakeTossedBlocks": true,
+  "enableExplosionFlash": true,
+  "explosionFlashDuration": 10,
+  "explosionFlashLightLevel": 15,
+  "explosionFlashParticleCount": 40,
+  "explosionFlashPulses": 2,
+  "enableExplosionSmoke": true,
+  "explosionSmokeDuration": 100,
+  "explosionSmokeParticleCount": 30,
+  "playerTNTAlwaysDrops": false,
+  "playerTNTDropFullBlocks": false,
+  "enableDropSuppression": true,
+  "dtSpecialDrops": true,
+  "preventMobDrops": false,
+  "blockConversions": ["minecraft:stone=minecraft:cobblestone@0.75", "#logWood=minecraft:log:0@0.5"],
+  "dimensions": {
+    "-1": { "explosionMode": "HEAL", "minimumTicksBeforeHeal": 200 },
+    "1": { "enableExplosionSmoke": false }
+  }
+}
+```
+
+`explosionMode` è l'interruttore principale: `HEAL` ripristina il cratere nel tempo, `EJECT_DROPS` lascia il buco e fa cadere circa un terzo dei blocchi (comportamento di vanilla), `VISUAL_TOSS` lascia il buco e non fa cadere nulla. Quando è pilotato da un pack il valore predefinito è `EJECT_DROPS` (non il `HEAL` di Blast Plaster), così un'installazione non configurata si comporta come vanilla.
+
+| Chiave                                                                                                      | Valore                               | Cosa fa                                                                                                                                                                                                                                                                                                                     |
+| ----------------------------------------------------------------------------------------------------------- | ------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `explosionMode`                                                                                             | `HEAL`, `EJECT_DROPS`, `VISUAL_TOSS` | Cosa succede dopo il botto                                                                                                                                                                                                                                                                                                  |
+| `healCreepers`, `healNonPlayerTNT`, `healWither`, `healAll`                                                 | true o false                         | `true`: queste esplosioni vengono gestite. `false`: non vengono toccate                                                                                                                                                                                                                                                     |
+| `processPlayerIgnitedTNT`                                                                                   | true o false                         | `true`: il TNT acceso da un giocatore viene gestito insieme al resto. `false`: non viene toccato                                                                                                                                                                                                                            |
+| `customEntitiesToHeal`                                                                                      | elenco di nomi di entità             | Esplosioni di altre mod, indicate come `modid:entity`                                                                                                                                                                                                                                                                       |
+| `healFullTrees`                                                                                             | true o false                         | `true`: un albero colpito da un'esplosione viene portato via o ripristinato per intero. `false`: viene tranciato di netto                                                                                                                                                                                                   |
+| `maxTreeSize`                                                                                               | numero                               | Il massimo di blocchi che un albero può rivendicare prima di essere lasciato stare                                                                                                                                                                                                                                          |
+| `minimumTicksBeforeHeal`, `randomTickVar`                                                                   | numeri                               | Quanto tempo passa prima che inizi la riparazione, e quanto è irregolare il suo ritmo                                                                                                                                                                                                                                       |
+| `overrideBlocks`                                                                                            | true o false                         | `true`: la riparazione sovrascrive ciò che nel frattempo è stato costruito nel buco. `false`: la riparazione lascia com'è ciò che è stato costruito lì                                                                                                                                                                      |
+| `enableFakeTossedBlocks`                                                                                    | true o false                         | `true`: i detriti che volano via dall'esplosione. `false`: nessun detrito vola via                                                                                                                                                                                                                                          |
+| `enableExplosionFlash`                                                                                      | true o false                         | `true`: il lampo luminoso nell'istante dell'esplosione. `false`: nessun lampo                                                                                                                                                                                                                                               |
+| `explosionFlashDuration`, `explosionFlashLightLevel`, `explosionFlashParticleCount`, `explosionFlashPulses` | numeri                               | Quanto dura il lampo, quanto è luminoso, quante particelle lancia e quante volte pulsa                                                                                                                                                                                                                                      |
+| `enableExplosionSmoke`                                                                                      | true o false                         | `true`: la colonna di fumo che segue. `false`: nessun fumo                                                                                                                                                                                                                                                                  |
+| `explosionSmokeDuration`, `explosionSmokeParticleCount`                                                     | numeri                               | Quanto il fumo persiste e quanto è fitto                                                                                                                                                                                                                                                                                    |
+| `playerTNTAlwaysDrops`, `playerTNTDropFullBlocks`                                                           | true o false                         | `playerTNTAlwaysDrops` `true`: il TNT di un giocatore fa sempre cadere oggetti reali e rimuove i blocchi, qualunque sia la modalità dell'esplosione; `false`: segue la modalità. `playerTNTDropFullBlocks` `true`: quei drop sono i blocchi interi, come con il tocco di seta; `false`: i normali drop dei blocchi          |
+| `enableDropSuppression`, `dtSpecialDrops`                                                                   | true o false                         | `enableDropSuppression` `true`: nelle modalità di riparazione e lancio nessun oggetto vagante (semi, bastoncini, liane) compare da un'esplosione; `false`: possono comparire. `dtSpecialDrops` `true`: i blocchi di Dynamic Trees fanno cadere il tronco semplice e i bastoncini; `false`: i drop completi di Dynamic Trees |
+| `preventMobDrops`                                                                                           | true o false                         | `true`: i mob uccisi da un'esplosione non lasciano drop. `false`: lasciano comunque drop                                                                                                                                                                                                                                    |
+| `blockConversions`                                                                                          | elenco di regole                     | In cosa si trasforma un blocco colpito invece di tornare com'era, così una costruzione si consuma di un passo a ogni esplosione                                                                                                                                                                                             |
+
+`blockConversions` decide in cosa si trasforma un blocco colpito invece di tornare com'era. Una regola si scrive `<source>=<result>[@chance]`: l'origine è un id di blocco, un id di blocco con un meta (`minecraft:log:1`), oppure un nome del dizionario dei minerali preceduto da `#`; il risultato è un id di blocco, un id di blocco con un meta, oppure `nothing` per lasciare vuoto lo spazio; la probabilità va da 0.0 a 1.0 e vale 1.0 se omessa. Vince la prima regola corrispondente, quindi le regole specifiche vanno sopra quelle generiche, e un blocco che è già il risultato di una regola non viene mai convertito di nuovo: un muro cede un passo a ogni esplosione invece di consumarsi fino a sparire.
+
+**Aspetto completamente vanilla:** `EJECT_DROPS` più `healFullTrees`, `enableFakeTossedBlocks`, `enableExplosionFlash`, `enableExplosionSmoke`, `preventMobDrops` e `playerTNTAlwaysDrops` tutti disattivati. Ogni chiave può essere impostata per dimensione.
+
+**I client vanilla** non vedono nulla di insolito. Il lampo è l'unica funzione che piazza un blocco, quindi con `vanillaClients` impostato a `true` viene forzato a `false`; tutto il resto sono particelle e oggetti che un client semplice comprende.
+
+Non sono chiavi del pack: il logging di debug di Blast Plaster e l'abbinamento tra tronchi e foglie (l'identificazione degli alberi deve avere un'unica risposta in tutto il gioco). Entrambi restano nella configurazione di Blast Plaster.
+
+## Mod per le tombe
+
+*altre mod*
+
+Non serve alcuna configurazione. Gli oggetti di `player_loot` si aggiungono ai normali drop di morte prima che qualsiasi mod per le tombe li legga, quindi finiscono nella tomba insieme all'inventario: funziona con Gravestone, GraveStone Mod, Corail Tombstone e qualsiasi altra mod che legga l'elenco dei drop della morte. Per ogni voce, `dropLoose` aggira l'elenco dei drop così gli oggetti restano a terra per chi ha ucciso invece di finire nella tomba. Chiavi e riserva su `dropLoose`: [Bottino dei giocatori](04-crafting-loot-and-trade.md#bottino-dei-giocatori).
+
+---
+
+[Indice](../../HOWTO.md#italiano) · [← Precedente](09-control-2.md) · [Successivo →](11-reference.md)
