@@ -57,6 +57,7 @@ import net.neoforged.neoforge.client.event.ClientTickEvent;
 import net.neoforged.neoforge.client.event.RegisterClientReloadListenersEvent;
 import net.neoforged.neoforge.client.event.RegisterGuiLayersEvent;
 import net.neoforged.neoforge.client.event.RegisterParticleProvidersEvent;
+import net.neoforged.neoforge.client.gui.VanillaGuiLayers;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.TagsUpdatedEvent;
 
@@ -79,6 +80,7 @@ public class ClientSetup {
         NeoForge.EVENT_BUS.addListener(ContentWorldScreen::onScreenInit);
         NeoForge.EVENT_BUS.addListener(BossBackgrounds::onBar);
         NeoForge.EVENT_BUS.addListener(CardOverlay::onClientTick);
+        modBus.addListener((RegisterGuiLayersEvent held) -> held.registerBelow(VanillaGuiLayers.CHAT, ResourceDataPackLoader.id("pregen_bar"), HoldView::onBarLayer));
         modBus.addListener((RegisterGuiLayersEvent held) -> held.registerAboveAll(ResourceDataPackLoader.id("cards"), CardOverlay::onLayer));
         modBus.addListener((RegisterGuiLayersEvent held) -> held.registerAboveAll(ResourceDataPackLoader.id("center_cards"), CenterCard::onLayer));
         NeoForge.EVENT_BUS.addListener(HeartsHud::onLayer);

@@ -14,6 +14,7 @@ import mctmods.resourcedatapackloader.core.util.math.MathUtil;
 import com.mojang.blaze3d.systems.RenderSystem;
 import javax.annotation.Nullable;
 import net.minecraft.ChatFormatting;
+import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.network.chat.Component;
@@ -106,9 +107,9 @@ public final class HoldView {
         barTime = BAR_TICKS;
     }
 
-    private static void drawBar(GuiGraphics graphics, float partialTick) {
+    public static void onBarLayer(GuiGraphics graphics, DeltaTracker delta) {
         if (bar == null || barTime <= 0) { return; }
-        int alpha = Math.min(255, (int) ((barTime - partialTick) * 255.0F / 20.0F));
+        int alpha = Math.min(255, (int) ((barTime - delta.getGameTimeDeltaPartialTick(false)) * 255.0F / 20.0F));
         if (alpha <= 8) { return; }
         Minecraft mc = Minecraft.getInstance();
         int lift = Math.max(Math.max(mc.gui.leftHeight, mc.gui.rightHeight) + 9, 68);
@@ -120,7 +121,6 @@ public final class HoldView {
 
     public static void onHud(RenderGuiEvent.Post event) {
         Minecraft mc = Minecraft.getInstance();
-        drawBar(event.getGuiGraphics(), event.getPartialTick().getGameTimeDeltaPartialTick(false));
         if (mc.screen != null) { return; }
         GuiGraphics graphics = event.getGuiGraphics();
         Crisp.raise(graphics);
