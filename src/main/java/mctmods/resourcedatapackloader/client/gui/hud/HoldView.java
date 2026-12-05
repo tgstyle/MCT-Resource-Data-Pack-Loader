@@ -211,8 +211,8 @@ import net.minecraftforge.fml.relauncher.SideOnly;
         barTicks--;
     }
 
-    @SubscribeEvent public static void onBar(RenderGameOverlayEvent.Post event) {
-        if (event.getType() != RenderGameOverlayEvent.ElementType.ALL || barTicks <= 0 || bar.isEmpty()) { return; }
+    @SubscribeEvent(receiveCanceled = true) public static void onBar(RenderGameOverlayEvent.Chat event) {
+        if (barTicks <= 0 || bar.isEmpty()) { return; }
         int alpha = Math.min(0xFF, (int) ((barTicks - event.getPartialTicks()) * 256.0F / BAR_FADE));
         if (alpha <= BAR_LEAST) { return; }
         Minecraft mc = Minecraft.getMinecraft();
