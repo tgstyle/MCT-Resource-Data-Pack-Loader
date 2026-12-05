@@ -102,6 +102,7 @@ public final class RDPLNetwork {
         registerClient(() -> ShadowHandOverlay.Handler.class, ShadowHandMessage.class);
         registerMessage(ClaimAskMessage.Handler.class, ClaimAskMessage.class);
         registerClient(() -> ClientClaims.Handler.class, ClaimMessage.class);
+        registerClient(() -> HoldView.BarHandler.class, BarMessage.class);
     }
 
     private static <REQ extends IMessage> void registerClient(Supplier<Class<? extends IMessageHandler<REQ, IMessage>>> client, Class<REQ> messageClass) {
@@ -144,6 +145,8 @@ public final class RDPLNetwork {
     public static void introLandMade(EntityPlayerMP player) { sendTo(new IntroLandMadeMessage(), player); }
 
     public static boolean sendNote(EntityPlayerMP player, String said) { return reached(player, new NoteMessage(said, Says.panel(), Says.font())); }
+
+    public static void sendBar(EntityPlayerMP player, String said) { sendTo(new BarMessage(said), player); }
 
     public static void sendHold(EntityPlayerMP player, boolean held, String warning, boolean fog) { sendTo(new HoldMessage(held, warning, fog, Says.panel(), Says.font()), player); }
 

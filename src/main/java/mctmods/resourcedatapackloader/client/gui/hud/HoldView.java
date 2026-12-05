@@ -8,6 +8,7 @@ import mctmods.resourcedatapackloader.common.pack.loading.ContentControl;
 import mctmods.resourcedatapackloader.common.util.messages.Says;
 import mctmods.resourcedatapackloader.core.config.Config;
 import mctmods.resourcedatapackloader.core.config.Settings;
+import mctmods.resourcedatapackloader.core.network.BarMessage;
 import mctmods.resourcedatapackloader.core.network.HoldMessage;
 import mctmods.resourcedatapackloader.core.network.NoteMessage;
 import mctmods.resourcedatapackloader.core.network.handler.AbstractClientMessageHandler;
@@ -53,6 +54,14 @@ import net.minecraftforge.fml.relauncher.SideOnly;
     private static final int WARNING_COLOR = Says.rgb(TextFormatting.RED);
     private static final int BACKDROP_ALPHA = 0x99;
     private static final float NOTE_SCALE = 2.0F;
+    private static final int BAR_SHOW = 60;
+    private static final float BAR_FADE = 20.0F;
+    private static final int BAR_LEAST = 8;
+    private static final int BAR_BOTTOM = 68;
+    private static final int BAR_LIFT = 4;
+    private static final int BAR_COLOR = Says.rgb(TextFormatting.YELLOW);
+    private static String bar = "";
+    private static int barTicks;
     private static String warnedAbout = "";
     private static String warning = "";
     private static String note = "";
@@ -197,7 +206,28 @@ import net.minecraftforge.fml.relauncher.SideOnly;
         }
     }
 
+    @SubscribeEvent public static void onBarTick(TickEvent.ClientTickEvent event) {
+        if (event.phase != TickEvent.Phase.END || barTicks <= 0 || Minecraft.getMinecraft().isGamePaused()) { return; }
+        barTicks--;
+    }
+
+    @SubscribeEvent public static void onBar(RenderGameOverlayEvent.Post event) {
+        if (event.getType() != RenderGameOverlayEvent.ElementType.ALL || barTicks <= 0 || bar.isEmpty()) { return; }
+        int alpha = Math.min(0xFF, (int) ((barTicks - event.getPartialTicks()) * 256.0F / BAR_FADE));
+        if (alpha <= BAR_LEAST) { return; }
+        Minecraft mc = Minecraft.getMinecraft();
+        ScaledResolution resolution = event.getResolution();
+        GlStateManager.pushMatrix();
+        GlStateManager.translate(resolution.getScaledWidth() / 2.0F, resolution.getScaledHeight() - BAR_BOTTOM, 0.0F);
+        Blends.on();
+        mc.fontRenderer.drawString(bar, -mc.fontRenderer.getStringWidth(bar) / 2, -BAR_LIFT, Colors.withAlpha(BAR_COLOR, alpha));
+        GlStateManager.disableBlend();
+        GlStateManager.popMatrix();
+    }
+
     @SubscribeEvent public static void onDisconnect(FMLNetworkEvent.ClientDisconnectionFromServerEvent event) {
+        barTicks = 0;
+        bar = "";
         held = false;
         fogging = false;
         showing = 0;
@@ -207,6 +237,13 @@ import net.minecraftforge.fml.relauncher.SideOnly;
 
     public static class NoteHandler extends AbstractClientMessageHandler<NoteMessage> {
         @Override public void handleClientMessage(World world, EntityPlayer player, NoteMessage message, MessageContext ctx) { note(message.said, message.backdrop, message.font); }
+    }
+
+    public static class BarHandler extends AbstractClientMessageHandler<BarMessage> {
+        @Override public void handleClientMessage(World world, EntityPlayer player, BarMessage message, MessageContext ctx) {
+            bar = message.said;
+            barTicks = BAR_SHOW;
+        }
     }
 
     public static class Handler extends AbstractClientMessageHandler<HoldMessage> {

@@ -163,16 +163,18 @@ public final class ContentPregenHold {
         if (changed) { lastSaid = said; }
         for (Held held : HELD.values()) {
             if (titles && RDPLNetwork.vanilla(held.connection)) { flash(held); }
-            if (changed || (keepAlive && !said.isEmpty())) { held.connection.sendPacket(bar(said)); }
+            if (changed || (keepAlive && !said.isEmpty())) { sendBar(held.connection, said); }
         }
     }
 
-    private static SPacketChat bar(String said) { return new SPacketChat(new TextComponentString(said).setStyle(new Style().setColor(TextFormatting.YELLOW)), ChatType.GAME_INFO); }
+    private static void sendBar(NetHandlerPlayServer connection, String said) {
+        if (RDPLNetwork.vanilla(connection)) { connection.sendPacket(new SPacketChat(new TextComponentString(said).setStyle(new Style().setColor(TextFormatting.YELLOW)), ChatType.GAME_INFO)); }
+        else { RDPLNetwork.sendBar(connection.player, said); }
+    }
 
     public static void tellBar(MinecraftServer server, String said) {
         if (server == null || said.isEmpty()) { return; }
-        SPacketChat packet = bar(said);
-        for (EntityPlayerMP player : server.getPlayerList().getPlayers()) { player.connection.sendPacket(packet); }
+        for (EntityPlayerMP player : server.getPlayerList().getPlayers()) { sendBar(player.connection, said); }
     }
 
     private static void flash(Held held) {
