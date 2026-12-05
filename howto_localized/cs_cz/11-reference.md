@@ -1,0 +1,676 @@
+[Obsah](../../HOWTO.md#čeština) · [← Předchozí](10-other-mods.md)
+
+# Referenční přehled
+
+## Seznamy hodnot
+
+*reference*
+
+### Přijímané názvy
+
+*seznamy hodnot*
+
+Toto jsou názvy, které parser přijímá všude, kde tabulky výše říkají „jeden z materiálů“ a podobně. Cokoli nerozpoznaného se zaloguje a nahradí výchozí hodnotou.
+
+**Materiály bloků.** `air`, `grass`, `ground`, `wood`, `rock`, `iron`, `anvil`, `water`, `lava`, `leaves`, `plants`, `vine`, `sponge`, `cloth`, `fire`, `sand`, `circuits`, `carpet`, `glass`, `redstone_light`, `tnt`, `coral`, `ice`, `packed_ice`, `snow`, `crafted_snow`, `cactus`, `clay`, `gourd`, `dragon_egg`, `portal`, `cake`, `web`, `piston`, `barrier`, `structure_void`. Hra sama už materiály nemá; každý název dělá to, co ten materiál dělal v 1.12.2: určuje barvu na mapě, zda blok potřebuje nástroj, aby cokoli odhodil, jak s ním zacházejí písty, zda ho láva zapálí, zda ho tekutina odplaví a zda ho položený blok nahradí.
+
+**Typy zvuků.** `wood`, `ground`, `plant`, `stone`, `metal`, `glass`, `cloth`, `sand`, `snow`, `ladder`, `anvil`, `slime`.
+
+**Barvy mapy.** `air`, `grass`, `sand`, `cloth`, `tnt`, `ice`, `iron`, `foliage`, `snow`, `clay`, `dirt`, `stone`, `water`, `wood`, `quartz`, `adobe`, `magenta`, `light_blue`, `yellow`, `lime`, `pink`, `gray`, `silver`, `cyan`, `purple`, `blue`, `brown`, `green`, `red`, `black`, `gold`, `diamond`, `lapis`, `emerald`, `obsidian`, `netherrack`.
+
+**Vrstvy vykreslování.** `solid`, `cutout`, `cutout_mipped`, `translucent`. Když zůstane prázdné, blok si vybere vrstvu podle svého typu.
+
+**Vzácnosti.** `common`, `uncommon`, `rare`, `epic`.
+
+**Částice pochodní.** `none`, `flame`, `colored`. `colored` používá `particleColor`.
+
+**Třídy nástrojů.** `pickaxe`, `axe`, `shovel`, `hoe`, `sword`.
+
+**Sloty zbroje.** `head` nebo `helmet`, `chest` nebo `chestplate`, `legs` nebo `leggings`, `feet` nebo `boots`.
+
+**Odstíny.** `biome`, `none` nebo šestimístná hexadecimální barva. Barvy kdekoli v definici jsou hexadecimální, s úvodním `#` nebo bez něj.
+
+**Chování** pro `behavesAs`. `till`, `path`, `bush`, `animals`.
+
+**Typy rostlin** pro `plantTypes`. `plains`, `desert`, `beach`, `cave`, `water`, `nether`, `crop`. Jen 1.20.1; 1.21.1 klíč přečte a ignoruje.
+
+**Typy biomů**, slova, která zastupují tag biomu všude, kde tabulka říká „seznam typů biomů“, v `biomeTypes`, v `types` biomu, v `roles` šablony a v sekci `biomes`: `ocean`, `deepocean`, `beach`, `river`, `mountain`, `mesa`, `hills`, `coniferous`, `jungle`, `forest`, `savanna`, `overworld`, `nether`, `end`, `hot`, `cold`, `sparse`, `dense`, `wet`, `dry`, `spooky`, `dead`, `lush`, `mushroom`, `magical`, `rare`, `plateau`, `modified`, `water`, `desert`, `plains`, `swamp`, `sandy`, `snowy`, `wasteland`, `void`. Vanilla slova se mapují na tagy `minecraft:is_*` a ostatní na konvenční tagy, `forge:is_*` na 1.20.1 a `c:is_*` na 1.21.1. Vypsaný tag, `minecraft:is_forest` nebo `#minecraft:is_forest`, se vezme tak, jak je. Na velikosti písmen nezáleží, takže `FOREST` z 1.12.2 se čte dál.
+
+**Role** pro `roles` šablony světa. Libovolné slovo typu biomu výše: každé pojmenovává biom, který vyplní biomy nesoucí tento tag poté, co je blokování odstranilo, takže `"ocean": "mypack:ruby_ocean"` dá rubínový oceán všude, kde byl oceán zablokován.
+
+**Struktury** pro `structures` šablony světa a pro vlastní seznamy skupiny `structures`: názvy z 1.12.2 `villages`, `mineshafts`, `strongholds`, `temples`, `monuments`, `mansions`, `netherbridges` a `endcities`, nebo libovolná sada struktur, kterou dodává hra či mód, například `pillager_outposts`, `ancient_cities`, `trail_ruins`, `shipwrecks`, `ocean_ruins`, `ruined_portals`, `nether_fossils`, `buried_treasures`, `desert_pyramids`, `jungle_temples`, `igloos`, `swamp_huts`, `woodland_mansions`, `ocean_monuments`, `nether_complexes`, `end_cities`. Název z 1.12.2 se čte jako sady, které zastupoval, takže `temples` jsou dohromady pyramidy, džunglové chrámy, iglú a bažinné chýše. Čtou se i názvy populate z 1.12.2, jako části světa této verze, které zastupují: `caves` jeskynní carvery (šumové jeskyně jsou `noiseCaves`), `ravines` kaňony, `dungeons` místnosti s monstry, `lavalakes` lávová jezera, `netherlava` otevřené lávové prameny Netheru, `fire` ohnivé plochy Netheru, `glowstone` jeho svítivý kámen, `ice` zamrzlou vrchní vrstvu a `animals` zvířata umístěná při tvorbě chunku. `waterlakes` se přijímá a nic nedělá, protože tato verze vodní jezera nemá.
+
+**Typy tvorů** pro spawny a míry biomů. `creature`, `monster`, `ambient`, `water`. Spawn varianty entity bere také další seznamy této verze podle názvu, například `water_ambient` nebo `underground_water_creature`.
+
+**Typy rud** pro `oreTypes`. `COAL`, `IRON`, `COPPER`, `GOLD`, `REDSTONE`, `DIAMOND`, `LAPIS`, `EMERALD`, `QUARTZ`, `DIRT`, `GRAVEL`, `DIORITE`, `GRANITE`, `ANDESITE`, `TUFF`, `CLAY`, `SILVERFISH`, `CUSTOM` pro jakoukoli jinou rudu.
+
+**Typy poškození** pro `immuneTo` varianty entity, v jakékoli velikosti písmen a s podtržítky či bez nich. Názvy z 1.12.2, každý pokrývá to, co tam: `inFire` (i ohniště), `onFire` (i ohnivá koule, kterou nikdo nevystřelil), `lava`, `hotFloor`, `inWall` (i hranice světa), `cramming`, `drown`, `starve`, `cactus`, `fall`, `flyIntoWall`, `outOfWorld` (i `/kill`), `generic`, `magic`, `indirectMagic`, `wither`, `anvil`, `fallingBlock`, `dragonBreath`, `fireworks`, `lightningBolt`, `thorns`, `arrow`, `fireball`, `thrown`, `mob` pro úder tvora, plivanec lamy, střelu shulkera nebo lebku witheru, `player` pro úder hráče, `explosion` pro výbuch, který nikdo nespustil, třeba postel, a `explosion.player` pro výbuch, který spustil tvor nebo hráč, creeper či zapálené TNT. Poškození této verze má také vlastní názvy: `fire` pro oba druhy hoření, `lightning`, `void`, `freeze`, `dryOut` a `sweetBerry`. Cokoli jiného se čte jako id typu poškození, `minecraft:sonic_boom` nebo vlastní id módu.
+
+**Názvy zvuků** pro `sounds` varianty entity, `openSound` zamykatelné schránky a `sound` portálu: libovolná registrovaná zvuková událost, hry, módu nebo taková, kterou balíček přidá přes `sounds`. Název z 1.12.2 se čte jako název, který ten zvuk má nyní, takže `entity.endermen.scream` přehraje `entity.enderman.scream`, `block.cloth.step` přehraje `block.wool.step`, `entity.small_slime.squish` přehraje `entity.slime.squish_small` a `record.cat` přehraje `music_disc.cat`. Čtyři papouščí napodobeniny, které tato verze zrušila, endermana, ledního medvěda, vlka a zombie pigmana, nepřehrají nic.
+
+## Seznam složek
+
+*reference*
+
+Každá složka s plnou cestou a odkazem na sekci, která ji popisuje, je v [Kam patří soubory](01-getting-started.md#kam-patří-soubory).
+
+## Příkazy
+
+*reference*
+
+### Tvoje vlastní příkazy
+
+*příkazy*
+
+`/rdpl` běží na tvém vlastním počítači a nepotřebuje žádná oprávnění, protože vše, čeho se dotýká, je tvé. Znovunačtení znovu prohledá složku, kterou vlastníš, a obnoví tvé vlastní zdroje; nedosáhne na žádný server, takže kopie serveru se načte znovu pomocí `/rdplserver reload`. Ve hře pro jednoho hráče jsou oba jeden počítač, takže `/rdpl reload` také znovu použije tvá [přepsání vlastností](03-blocks-and-items-2.md#přepsání-vlastností) a znovu postaví tvé týmy.
+
+| Příkaz                                                                                                     | Úroveň    | Co dělá                                                                                                                                                                                                                         |
+| ---------------------------------------------------------------------------------------------------------- | --------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `/rdpl list`                                                                                               | žádná     | Každý načtený balíček, jeho priorita a co obsahuje. Kliknutím na balíček v něm vyhledáš soubor                                                                                                                                  |
+| `/rdpl which <namespace:path>`                                                                             | žádná     | Který balíček poskytuje daný soubor a které balíčky zastiňuje                                                                                                                                                                   |
+| `/rdpl reload`                                                                                             | žádná     | Znovu prohledat složku a znovu načíst vše, včetně vlastního znovunačtení zdrojů hry                                                                                                                                             |
+| `/rdpl unused`                                                                                             | žádná     | Soubory ve tvých balíčcích, které si zatím nikdo nevyžádal, obvykle překlep v cestě                                                                                                                                             |
+| `/rdpl config unused`                                                                                      | žádná     | Soubory voleb v `rdploader/config`, které už žádný nainstalovaný balíček nedefinuje                                                                                                                                             |
+| `/rdpl config prune`                                                                                       | žádná     | Tyto soubory smazat                                                                                                                                                                                                             |
+| `/rdpl pixelmap <namespace:path>`                                                                          | žádná     | Co z [pixelové mapy](03-blocks-and-items-1.md#textury-zapsané-jako-pixelové-mapy) vzešlo, znak po znaku                                                                                                                         |
+| `/rdpl biome`, `biome list`, `biome list all`                                                              | žádná     | Každý biom, který se může generovat, a jeho id; `all` zahrnuje i ty, které nic nemůže vygenerovat                                                                                                                               |
+| `/rdpl biome here`                                                                                         | žádná     | Biom, ve kterém stojíš: jeho název, id a číslo                                                                                                                                                                                  |
+| `/rdpl dumpregistry`                                                                                       | serverová | Propojeno. Zapíše id každého bloku a předmětu se stavy bloků a výchozím NBT do `rdpl-registry.txt` ve složce serveru                                                                                                            |
+| `/rdpl biome find <name>`                                                                                  | serverová | Propojeno. Předá se slovo od slova do `/rdplserver`, které rozhoduje, viz tabulka níže                                                                                                                                          |
+| `/rdpl team`                                                                                               | žádná     | Strany, které balíček postavil, každá vlastní barvou, na které z nich jsi a kdo každou vede                                                                                                                                     |
+| `/rdpl team join [name]`                                                                                   | žádná     | Připojit se ke straně. Nabízejí se jen strany, které balíček nechává otevřené; stranu složenou z mobů nelze vstoupit. Když jméno vynecháš, zařadí tě na stranu s nejméně hráči mezi těmi, které přijímají hráče podle `balance` |
+| `/rdpl team leave`                                                                                         | žádná     | Opustit stranu, na které jsi                                                                                                                                                                                                    |
+| `/rdpl team vote <player>`                                                                                 | žádná     | Hlasovat, kdo povede tvou stranu, kde balíček volí vedoucího hlasováním. Při shodě hlasů nevede nikdo                                                                                                                           |
+| `/rdpl team claim`                                                                                         | žádná     | Převzít vedení své strany, kde to balíček dovoluje a nikdo na straně vedení nemá                                                                                                                                                |
+| `/rdpl team members [side]`                                                                                | serverová | Propojeno. Hráči na každé straně, nebo na jediné pojmenované                                                                                                                                                                    |
+| `/rdpl round scores`                                                                                       | serverová | Propojeno. Skóre každé strany v tomto kole                                                                                                                                                                                      |
+| `/rdpl intro [player] [now]`                                                                               | serverová | Propojeno. Přehraje úvod při dalším připojení, nebo s `now` hned. Jiný hráč potřebuje operátora                                                                                                                                 |
+| `/rdpl locate`, `goto`, `vein`, `gate`, `pregen`, `intro`, `team`, `round`, `dimensions`, `oregen`, `game` | serverová | Propojeno. Předá se slovo od slova do `/rdplserver`, které rozhoduje, viz tabulka níže                                                                                                                                          |
+
+**Které serverové podpříkazy jsou propojené a proč ostatní ne.** `locate`, `goto`, `vein`, `gate`, `pregen`, `intro`, `team`, `round`, `dimensions`, `oregen` a `game` mohou znamenat jedině serverové, protože jen server zná svět, jeho hráče a jeho kola, takže je `/rdpl` předá dál. Ve hře pro jednoho hráče doplňování tabulátorem po kterémkoli z nich nabídne to, co by nabídlo `/rdplserver`; na serveru nabízí `goto` názvy vanilla struktur. Ostatní, `reload`, `list`, `which`, `unused`, `config`, `pixelmap` a `biome`, si ponechají vlastní význam týkající se tvých balíčků a tvého klienta. O propojeném příkazu rozhoduje vlastní kontrola oprávnění serveru, takže klient ji nemůže obejít ani dostat vymyšlenou odpověď.
+
+**Každodenní úpravy:** F3+T znovu načte textury, modely a jazykové soubory a `/reload` data serveru. `/rdpl reload` použij, když soubor *přidáš* nebo *smažeš*, protože to mění, co složka obsahuje.
+
+### Příkazy serveru
+
+*příkazy*
+
+Na dedikovaném serveru dělá `/rdplserver` totéž pro vlastní kopii složky na serveru. Sloupec Úroveň je úroveň oprávnění, kterou odesílatel potřebuje: `3` je operátor, `2` připouští i příkazové bloky, `0` je kterýkoli hráč a `4` je nad operátorem a nedosáhne na nikoho.
+
+#### Balíčky a soubory
+
+*příkazy serveru*
+
+| Příkaz                                  | Úroveň | Co dělá                                                                                                                           |
+| --------------------------------------- | ------ | --------------------------------------------------------------------------------------------------------------------------------- |
+| `/rdplserver reload`                    | 3      | Znovu prohledat složku serveru a znovu načíst vše, pak znovu postavit týmy a cíle                                                 |
+| `/rdplserver list`                      | 3      | Každý balíček, který server načetl, jeho priorita a co obsahuje                                                                   |
+| `/rdplserver which <namespace:path>`    | 3      | Který balíček poskytuje daný soubor a které balíčky zastiňuje                                                                     |
+| `/rdplserver unused`                    | 3      | Soubory v balíčcích serveru, které si zatím nikdo nevyžádal                                                                       |
+| `/rdplserver config unused`             | 3      | Soubory voleb v `rdploader/config`, které už žádný nainstalovaný balíček nedefinuje                                               |
+| `/rdplserver config prune`              | 3      | Tyto soubory smazat                                                                                                               |
+| `/rdplserver dumpregistry`              | 3      | Zapíše id každého bloku a předmětu se stavy bloků a výchozím NBT do `rdpl-registry.txt` ve složce serveru a odpoví cestou a počty |
+| `/rdplserver pixelmap <namespace:path>` | 3      | Co z pixelové mapy vzešlo                                                                                                         |
+
+`/rdplserver reload` teď znovu načítá také zámky spawnu a zámky receptů.
+
+#### Svět a generování
+
+*příkazy serveru*
+
+| Příkaz                                    | Úroveň | Co dělá                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
+| ----------------------------------------- | ------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `/rdplserver oregen`                      | 3      | Průběžné součty generování rud, které bylo zablokováno, podle módu a typu                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
+| `/rdplserver generators`                  | 3      | Průběžné součty generátorů světa, které byly zablokovány, podle módu a typu                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
+| `/rdplserver biome list [all]`            | 3      | Každý biom, který se může na serveru generovat, s jeho číslem, id a názvem; `all` zahrnuje i ty, které nic nemůže vygenerovat                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
+| `/rdplserver biome`                       | 3      | Biom, ve kterém stojíš, a co s ním balíček dělá: jeho id, číslo a název, zda je `blockBiomes` `true` a která šablona světa je aktivní, a povrch, blok pod ním a kámen na y 40                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
+| `/rdplserver biome here [player]`         | 3      | Biom, ve kterém stojíš ty, nebo uvedený hráč: jeho název, id a číslo. Konzole hráče pojmenuje                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
+| `/rdplserver biome find <name>`           | 3      | Nejbližší místo do 6400 bloků, kde se generuje biom odpovídající tomuto id nebo zobrazenému názvu: jeho souřadnice a vzdálenost od místa, kde se příkaz spustil. Řekne to, když žádné není tak blízko, nebo když název neodpovídá žádnému biomu. Předává se do něj `/rdpl biome find`                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
+| `/rdplserver dimensions`                  | 3      | Každá dimenze, včetně těch, které přidaly balíčky                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
+| `/rdplserver vein <entry> [radius]`       | 3      | Kde má položka worldgenu tvaru `vein` podle seedu své žíly do vzdálenosti tolika chunků (1 až 64, výchozí 8) od místa spuštění, od nejbližší, ať tyto chunky už existují, nebo ne. `/rdpl vein` na něj přesměrovává                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
+| `/rdplserver tree <x> <y> <z> [grow [n]]` | 3      | Bez `grow` vypíše rostoucí strom na tom základu nebo sazenici, nebo na libovolném bloku, který ten strom postavil: jeho pravidlo nebo sazenici, vybraný tvar s jeho otočením a zrcadlením, dosavadní krok z celkového počtu, výšku a šířku konečného tvaru, fázi, režim, postup k dalšímu kroku, věk, poslední důvod, proč nerostl, kolik bloků vlastní a ztratil, a kolik kmenů leží volně mimo kmen (0, když je strom pevný). Pokácený strom řekne, kolik listí ještě musí uvolnit. Když tam žádný není, řekne `no tree at x y z`. `grow n` (výchozí 1, nejvíc 64) provede n kroků naráz, nejdřív fáze sazenice, bez testu šance, světla nebo podmínek; místo se pořád kontroluje. U sazenice odpovídající se `trees` a bez stromu první `grow` strom spustí |
+
+#### Příkazy bran
+
+*příkazy serveru*
+
+| Příkaz                                    | Úroveň | Co dělá                                                  |
+| ----------------------------------------- | ------ | -------------------------------------------------------- |
+| `/rdplserver gate`, `gate list`           | 3      | Každá brána, její dimenze, její rozsah a zda je otevřená |
+| `/rdplserver gate check <player>`         | 3      | Kterými branami hráč prošel                              |
+| `/rdplserver gate grant <player> <gate>`  | 3      | Otevře bránu hráči                                       |
+| `/rdplserver gate revoke <player> <gate>` | 3      | Znovu ji zavře                                           |
+
+#### Příkazy synchronizovaných dat
+
+*příkazy serveru*
+
+`<target>` je `world`, nebo hráč: jméno, nebo selektor, který vybere jednoho hráče. `<name>` je jméno hodnoty. Každý příkaz odpoví v chatu a nastavení, které pravidla odmítnou, to řekne tam i v logu.
+
+| Příkaz                                                | Úroveň | Co dělá                                                                                                                                                                       |
+| ----------------------------------------------------- | ------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `/rdplserver data set <target> <name> <value>`        | 2      | Nastaví deklarovanou hodnotu, typu, s jakým byla deklarována. Text může obsahovat mezery                                                                                      |
+| `/rdplserver data set <target> <name> <type> <value>` | 2      | Nastaví hodnotu s uvedeným typem: `text`, `number` nebo `bool`. Jméno bez souboru typ potřebuje a jméno se souborem potřebuje svůj typ. Bool je `true`, `false`, `1` nebo `0` |
+| `/rdplserver data add <target> <name> <amount>`       | 2      | Přičte číslo k číselné hodnotě, počítáno od její výchozí hodnoty nebo 0. Hodnota, která není číslo, se odmítne                                                                |
+| `/rdplserver data remove <target> <name>`             | 2      | Odstraní hodnotu, takže znovu ukáže výchozí, nebo nic                                                                                                                         |
+| `/rdplserver data get <target> <name>`                | 2      | Řekne, co čtení dá: pro hráče jeho vlastní hodnotu, pak hodnotu světa, pak výchozí; pro svět jeho hodnotu, pak výchozí                                                        |
+| `/rdplserver data list [target]`                      | 2      | Vypíše hodnoty nastavené pro cíl, bez něj pro svět. Výchozí hodnoty se nevypisují                                                                                             |
+
+#### Příkazy průchodů
+
+*příkazy serveru*
+
+| Příkaz                                                        | Úroveň | Co dělá                                                                                                           |
+| ------------------------------------------------------------- | ------ | ----------------------------------------------------------------------------------------------------------------- |
+| `/rdplserver portway list <player>`                           | 2      | Zastávky v seznamu hráče                                                                                          |
+| `/rdplserver portway grant <player> <x> <y> <z> [dimension]`  | 2      | Přidá do seznamu hráče průchod na dané pozici. Bez dimenze se vezme dimenze odesílatele                           |
+| `/rdplserver portway forget <player> <x> <y> <z> [dimension]` | 2      | Odebere jednu zastávku ze seznamu hráče                                                                           |
+| `/rdplserver portway forget <player> all`                     | 2      | Vyprázdní seznam hráče                                                                                            |
+| `/rdplserver portway forget <player> network <name>`          | 2      | Odebere zastávky jedné sítě                                                                                       |
+| `/rdplserver portway send <player> <x> <y> <z> [dimension]`   | 2      | Pošle hráče k průchodu na dané pozici, s přenášením, zvuky, částicemi a kartou příchodu, bez brány, ceny a čekání |
+| `/rdplserver portway cooldown <player> <seconds>`             | 2      | Nastaví, jak dlouho musí hráč čekat na další cestu. `0` ho smaže                                                  |
+
+#### Příkazy předgenerování
+
+*příkazy serveru*
+
+| Příkaz                        | Úroveň | Co dělá                                                                                                                                 |
+| ----------------------------- | ------ | --------------------------------------------------------------------------------------------------------------------------------------- |
+| `/rdplserver pregen <radius>` | 3      | Vytvořit každý chunk v tolika chuncích od místa, kde se příkaz spustil. Viz [Předgenerování](07-generating-the-world.md#předgenerování) |
+| `/rdplserver pregen status`   | 3      | Jak daleko běh pokročil                                                                                                                 |
+| `/rdplserver pregen stop`     | 3      | Ukončit ho                                                                                                                              |
+
+#### Hráči, týmy a kola
+
+*příkazy serveru*
+
+| Příkaz                                                                                   | Úroveň | Co dělá                                                                                                                                                                                                                                                                                                                                                                    |
+| ---------------------------------------------------------------------------------------- | ------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `/rdplserver intro`                                                                      | 0      | Nechat úvod do světa přehrát znovu při tvém příštím připojení. Smí ho spustit kterýkoli hráč a vždy vymaže jen svůj vlastní; odmítne se, když žádný balíček úvod nemá                                                                                                                                                                                                      |
+| `/rdplserver sneak [on\|off]`                                                            | 0      | Zapne nebo vypne přikrčovací růst pro sebe tam, kde má prostředí `growth.sneak.toggle` (samotné slovo nic nepřepne); jinde jen oznámí, že účinek je vypnutý. Může ho spustit kterýkoli hráč                                                                                                                                                                                |
+| `/rdplserver team`, `team join [name]`, `team leave`, `team vote <player>`, `team claim` | 0      | Strany, které balíček postavil, a cesty na ně a z nich, nabízené jen tehdy, když balíček strany staví, viz [Týmy](08-game-modes.md#týmy)                                                                                                                                                                                                                                   |
+| `/rdplserver round start`, `round reset`, `round vote yes`, `round vote no`              | 0      | Spustit kolo, které balíček drží v lobby, resetovat probíhající kolo nebo svolat hlasování o něm a hlasovat v něm, jak bodování balíčku dovoluje, a kolo spouští jen hráč; hráčům se nabízí jen tehdy, když balíček vede skóre, viz [Bodování](08-game-modes.md#bodování)                                                                                                  |
+| `/rdplserver card <rule> [players]`                                                      | 2      | Ukáže [pravidlo karty](08-game-modes.md#karty) uvedeným hráčům, nebo tobě, podle jeho id nebo názvu souboru. `when`, `repeat` a `cooldown` se přeskočí                                                                                                                                                                                                                     |
+| `/rdplserver card <rule> [players] key=value...`                                         | 2      | Jako příkaz výše, a každé `key=value` nahradí `{key}` v titulku a řádcích karty. Slova za dvojicí bez `=` patří k její hodnotě                                                                                                                                                                                                                                             |
+| `/rdplserver talk <number>`                                                              | 0      | Vybere odpověď podle čísla v otevřeném dialogu. Spouštějí ho klikací odpovědi vanilla klienta. [Dialogy](08-game-modes.md#dialogy)                                                                                                                                                                                                                                         |
+| `/rdplserver talk open <players> <dialog> <npc>`                                         | 2      | Otevře dialog uvedeným hráčům s uvedenou entitou jako mluvčím, podle id dialogu nebo názvu souboru. Mluvčí musí být ve stejném světě a nejvýše 8 bloků daleko. [Dialogy](08-game-modes.md#dialogy)                                                                                                                                                                         |
+| `/rdplserver raid <raid> [hráč nebo x y z]`                                              | 3      | Spustí [nájezd](08-game-modes.md#nájezdy) daného názvu na hráči, na pozici nebo, bez obojího, na vás, bez vesnice. Odmítne se, dokud v dosahu `reach` probíhá jiný nájezd                                                                                                                                                                                                  |
+| `/rdplserver raid <raid> base [hráč]`                                                    | 3      | Spustí [nájezd](08-game-modes.md#nájezdy) daného názvu na základně hráče nebo, bez hráče, na vaší vlastní, jak popisují [Nájezdy na základny a hráče](08-game-modes.md#nájezdy-na-základny-a-hráče). Odmítne se, když žádná základna nevyhovuje nebo na základně toho hráče už probíhá nájezd                                                                              |
+| `/rdplserver raid <raid> player <hráč>`                                                  | 3      | Spustí [nájezd](08-game-modes.md#nájezdy) daného názvu na tomto hráči, ať stojí kdekoli. Odmítne se, když na tomto hráči už probíhá nájezd                                                                                                                                                                                                                                 |
+| `/rdplserver season <dimension> [name]`                                                  | 2      | Ukáže aktuální [roční období](06-the-world-1.md#roční-období) dimenze s jeho dnem a místem v roce. S názvem přesune hodiny dimenze na první den tohoto období: dimenze na `ownDay` mění jen svůj počet dnů, dimenze na `worldTime` posune počet dnů světa a s ním každou dimenzi na těchto hodinách, a dimenze na `totalTime` odmítne, protože tyto hodiny nejdou posunout |
+| `/rdplserver team members [side]`                                                        | 0      | Hráči na každé straně, nebo na jediné pojmenované, v barvě strany. Strana bez nikoho to řekne                                                                                                                                                                                                                                                                              |
+| `/rdplserver round scores`                                                               | 0      | Skóre každé strany v tomto kole, jeden řádek na stranu v její barvě, vypisující každý cíl skóre kola                                                                                                                                                                                                                                                                       |
+| `/rdplserver locks [player]`                                                             | 3      | Vypíše, které skupiny [zámků předmětů](04-crafting-loot-and-trade.md#zámky-předmětů) jsou pro hráče otevřené a kolik receptů jim brání [zámky receptů](04-crafting-loot-and-trade.md#zámky-receptů) (prvních deset podle jména). Když nejsou definované žádné zámky, řekne to                                                                                              |
+| `/rdplserver weight [player]`                                                            | 3      | Vypíše hráčovu nesenou váhu, limit, stupeň a rychlost pohybu, nebo řekne, že váhy předmětů jsou vypnuté                                                                                                                                                                                                                                                                    |
+| `/rdplserver weight held`                                                                | 3      | Vypíše váhu předmětu v hlavní ruce: jednoho kusu, celého stacku a samotného předmětu, pokud je to kontejner, který počítá svůj obsah                                                                                                                                                                                                                                       |
+| `/rdplserver scriptdata list world`                                                      | 3      | Vypíše klíče [skriptovacích dat](09-control-1.md#skriptování) světa. Když jsou prázdná, řekne to                                                                                                                                                                                                                                                                           |
+| `/rdplserver scriptdata list player <player>`                                            | 3      | Vypíše klíče skriptovacích dat toho online hráče                                                                                                                                                                                                                                                                                                                           |
+| `/rdplserver scriptdata list team <team>`                                                | 3      | Vypíše klíče skriptovacích dat toho týmu. Tým musí být takový, který balíček definuje                                                                                                                                                                                                                                                                                      |
+| `/rdplserver scriptdata get <world, player <player> or team <team>> <key>`               | 3      | Vypíše hodnotu jednoho klíče: text, číslo, nebo true či false. Odmítne se, když klíč není nastaven                                                                                                                                                                                                                                                                         |
+| `/rdplserver scriptdata remove <world, player <player> or team <team>> <key>`            | 3      | Odstraní jeden klíč. Odmítne se, když klíč není nastaven                                                                                                                                                                                                                                                                                                                   |
+| `/rdplserver scriptdata clear <world, player <player> or team <team>>`                   | 3      | Odstraní každý klíč toho rozsahu                                                                                                                                                                                                                                                                                                                                           |
+| `/rdplserver schedule list`                                                              | 3      | Vypíše každý [plán](05-creatures-and-hazards.md#časovače) s jeho id, funkcí, kterou spouští, a kdy poběží příště: za kolik ticků, poté denně u plánu `at`, nebo už nikdy u jednorázového plánu, který proběhl. Id je `id` souboru, nebo název souboru, když žádné nemá                                                                                                     |
+| `/rdplserver schedule run <id>`                                                          | 3      | Spustí funkci toho plánu hned jako server, bez ohledu na jeho podmínky, a jeho časovač nechá, jak byl                                                                                                                                                                                                                                                                      |
+| `/rdplserver portal list <player>`                                                       | 2      | Portál, který si hráč pamatuje pro každou dimenzi, a portály každé načtené dimenze, které hráč zapálil                                                                                                                                                                                                                                                                     |
+| `/rdplserver portal forget <player> [dimension\|all]`                                    | 2      | Dá hráči zapomenout zapamatovaný portál té dimenze, nebo každé dimenze bez argumentu či s `all`, takže další přechod najde nebo postaví nový od nuly. Hráč musí být online                                                                                                                                                                                                 |
+| `/rdplserver portway global list`                                                        | 2      | Zastávky, které zná každý hráč, tedy průchody s nastaveným `global`                                                                                                                                                                                                                                                                                                        |
+| `/rdplserver portway global forget <x> <y> <z> [dimension]`                              | 2      | Odstraní jednu zastávku ze sdíleného globálního seznamu; místo pozice fungují `all` a `network <name>`                                                                                                                                                                                                                                                                     |
+| `/rdplserver environment [<dimension> <name>]`                                           | 2      | Přepne dimenzi na jedno z jejích [prostředí](06-the-world-1.md#prostředí), nebo jí pomocí `default` vrátí vlastní podobu. Samotný vypíše každou dimenzi s prostředími a to, které právě používá                                                                                                                                                                            |
+| `/rdplserver reset`                                                                      | 3      | Vrátí mapu do stavu, v jakém ji nechává konec kola: všichni jsou zadrženi, entity smeteny, skóre vymazáno, spuštěno `resetRuns`, hráči přesunuti na `resetSendsTo` a propuštěni a otevře se kolo s úvodním počtem, jak popisují nastavení resetu v části [Předgenerování](07-generating-the-world.md#předgenerování). Z `/rdpl` se nepředává                               |
+| `/rdplserver ownership sweep [dimension]`                                                | 3      | Načte každý uložený chunk, jeden za tik, aby se uvolnění nebo odstranění bloků zaniklých stran dostalo i do chunků, kam nikdo nechodí. Bez dimenze projde všechny dimenze, pak přepočítá, kolik bloků drží každý vlastník, a zapomene zaniklé vlastníky, kteří žádné nedrží; s dimenzí projde jen tu jednu a nic nepřepočítává. Restart naváže tam, kde skončil            |
+| `/rdplserver ownership status`                                                           | 3      | Jak daleko se průchod dostal                                                                                                                                                                                                                                                                                                                                               |
+| `/rdplserver ownership cancel`                                                           | 3      | Zastaví průchod                                                                                                                                                                                                                                                                                                                                                            |
+| `/rdplserver claim`                                                                      | 0      | Zabere chunk, ve kterém stojíš, pro tvou stranu, nebo pro tebe, podle `claimWho`. Potřebuje `command` v `methods`; úroveň je `commandLevel`                                                                                                                                                                                                                                |
+| `/rdplserver claim <radius>`                                                             | 0      | Zabere každý volný chunk ve čtverci o tolik chunků kolem tebe, nejvýš do `commandRadius`. Obsazené chunky se přeskočí a počítají se v odpovědi; celý příkaz se odmítne, pokud by čtverec přesáhl limit                                                                                                                                                                     |
+| `/rdplserver claim for <team or player>`                                                 | 2      | Zabere chunk, ve kterém stojíš, pro jinou stranu nebo hráče, bez limitu, `mustTouch`, `minDistance` a `spawnRadius`. Potřebuje `opLevel` i úroveň příkazu                                                                                                                                                                                                                  |
+| `/rdplserver unclaim`                                                                    | 0      | Uvolní chunk, ve kterém stojíš, pokud je tvůj. Operátoři tímto způsobem smějí uvolnit chunk jiného vlastníka                                                                                                                                                                                                                                                               |
+| `/rdplserver unclaim <radius>`                                                           | 0      | Uvolní tvé chunky ve čtverci o tolik chunků kolem tebe                                                                                                                                                                                                                                                                                                                     |
+| `/rdplserver unclaim all`                                                                | 0      | Uvolní každý chunk, který drží tvoje strana, nebo ty                                                                                                                                                                                                                                                                                                                       |
+| `/rdplserver claims`                                                                     | 0      | Vypíše tvé zábory podle dimenze a chunku, seskupené do řad, s počtem a limitem                                                                                                                                                                                                                                                                                             |
+| `/rdplserver claims <team or player>`                                                    | 2      | Vypíše zábory jiného vlastníka. Potřebuje `opLevel`                                                                                                                                                                                                                                                                                                                        |
+
+#### Cestování na místa
+
+*příkazy serveru*
+
+| Příkaz                              | Úroveň               | Co dělá                                                                                                                                                                                                                                                                                                              |
+| ----------------------------------- | -------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `/rdplserver locate <name>`         | 3                    | Nejbližší struktura, kterou balíček umístil pod tímto názvem `locateAs`                                                                                                                                                                                                                                              |
+| `/rdplserver goto <structure>`      | `gotoLevel`, `3`     | Odnese tě k nejbližší, kde ještě nikdo nebyl, a hledá, aniž by cestou generoval terén. Místo, které balíček zaregistroval pomocí `locateAs`, je nejbližší umístěné, navštívené či ne. `temple` znamená každý rozptýlený prvek: pouštní a džunglové chrámy, chýše čarodějnic a iglú. Odmítne se, dokud se tvoří terén |
+| `/rdplserver goto <structure> next` | `gotoNextLevel`, `3` | Odnese tě dál k nejbližší, ke které tě tato relace ještě nepřenesla, ať už byla dříve navštívena, nebo ne. Ta do osmi chunků od tebe se přeskočí; u místa balíčku je to nejbližší dál než 128 bloků                                                                                                                  |
+| `/rdplserver goto <structure> back` | `gotoBackLevel`, `3` | Odnese tě k té před ní, zpět přes místa, kam tě tato relace poslala                                                                                                                                                                                                                                                  |
+| `/rdplserver goto <biome>`          | `gotoLevel`, `3`     | Odnese tě na nejbližší místo v tom biomu, pojmenovaném jeho id, například `minecraft:river`, a přistaneš na jeho povrchu; `next` a `back` fungují jako u struktury. Funkce nebo příkazový blok smí spustit jakékoli `goto` na úrovni 2                                                                               |
+
+#### Hry
+
+*příkazy serveru*
+
+| Příkaz                                                     | Úroveň      | Co dělá                                                                                                                                                       |
+| ---------------------------------------------------------- | ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `/rdplserver game coin`                                    | 0           | Hodit mincí. Líc se počítá jako 1, rub jako 0                                                                                                                 |
+| `/rdplserver game die <sides>`                             | 0           | Hodit jednou kostkou o 2 až 1000 stranách                                                                                                                     |
+| `/rdplserver game die <name>`                              | 0           | Hodit [kostkou balíčku](08-game-modes.md#kostky-a-balíčky-karet) podle jejích vah                                                                             |
+| `/rdplserver game dice <roll>`                             | 0           | Hodit nejvýš 100 kostkami a sečíst je, například `2d6`, `d20` nebo `3d8-2`. Zobrazí se každá kostka                                                           |
+| `/rdplserver game advantage [roll]`, `disadvantage [roll]` | 0           | Hodit dvakrát a ponechat vyšší, nebo nižší, součet. Hod je `1d20`, když se vynechá                                                                            |
+| `/rdplserver game pick player`                             | 0           | Vybrat náhodně jednoho online hráče                                                                                                                           |
+| `/rdplserver game pick team [team]`                        | 0           | Vybrat náhodně jeden tým z tabule, nebo jednoho online člena uvedeného týmu                                                                                   |
+| `/rdplserver game deck draw <name>`                        | 0           | Vytáhnout kartu z toho, co zbylo z balíčku karet definovaného balíčkem                                                                                        |
+| `/rdplserver game deck left <name>`                        | 0           | Kolik karet v balíčku zbývá                                                                                                                                   |
+| `/rdplserver game deck shuffle <name>`                     | 2           | Vrátit všechny karty zpět                                                                                                                                     |
+| `/rdplserver game teamroll [roll]`                         | 0           | Každý na straně odesílatele hází a vyhrává nejvyšší hod, remíza se rozlosuje. Bez týmů hází odesílatel sám                                                    |
+| `/rdplserver game tiebreak [objective]`                    | 2           | Rozlosovat jednu ze stran, které jsou nahoře u cíle vyrovnané: uvedený cíl, jinak první bodovací cíl s `tiebreak`, jinak první                                |
+| `/rdplserver game board list`                              | 0           | Každá deska ve světě, s její hrou, pozicí a stavem                                                                                                            |
+| `/rdplserver game board start <game> <board> [x y z]`      | 2           | Postavit desku tam, kde odesílatel stojí, nebo na zadané pozici, a rozmístit její figury                                                                      |
+| `/rdplserver game board end <board>`                       | 2           | Odstranit desku a její figury                                                                                                                                 |
+| `/rdplserver game board show <board>`                      | 0           | Pozice jako písmena, řada po řadě, s tím, kdo drží kterou stranu, jejím časem a tím, kdo je na tahu                                                           |
+| `/rdplserver game board move <board> <from> <to> [piece]`  | 0           | Přesunout figuru podle názvů polí, například `e2 e4`, s figurou, v kterou se promění povýšení                                                                 |
+| `/rdplserver game board resign <board>`                    | 0           | Vzdát hru                                                                                                                                                     |
+| `/rdplserver game board draw <board>`                      | 0           | Nabídnout remízu, nebo přijmout nabídku druhé strany                                                                                                          |
+| `/rdplserver game board takeback <board>`                  | 0           | Požádat o vrácení posledního tahu, nebo souhlasit se žádostí druhé strany                                                                                     |
+| `/rdplserver game board ai <board> <side> <level>`         | 2           | Nechat počítač hrát za stranu na úrovni 1 až 4, nebo 0 pro vrácení zpět                                                                                       |
+| `/rdplserver game last [count]`                            | 0           | Poslední hody, nejnovější první: 10, nebo zadaný počet do 50                                                                                                  |
+| `/rdplserver game <roll> store <objective>`                | úroveň hodu | Zapíše číslo hodu do vlastního skóre odesílatele na tom cíli                                                                                                  |
+| `/rdplserver game <roll> audience <who>`                   | úroveň hodu | Přepíše výchozí publikum balíčku pro ten hod, jak je popsáno pod tabulkou                                                                                     |
+| `/rdplserver ender <player> list`                          | 3           | Vypíše sloty [ender úložiště](03-blocks-and-items-1.md#kontejnery) hráče, ať je online, nebo ne                                                               |
+| `/rdplserver ender <player> give`                          | 3           | Přesune stack předmětu v hlavní ruce do ender úložiště hráče, nejdřív ho sloučí s odpovídajícími stacky, a když není místo, řekne to                          |
+| `/rdplserver ender <player> take <slot>`                   | 3           | Přesune stack v tom slotu (počítáno od 1) do tvého inventáře; co se nevejde, zůstane ve slotu                                                                 |
+| `/rdplserver ender <player> clear [slot]`                  | 3           | Vyprázdní ten slot, nebo celé úložiště bez slotu                                                                                                              |
+| `/rdplserver game pass`                                    | 0           | Předčasně ukončit tah strany odesílatele tam, kde se soubor bodování střídá po tazích. Z příkazového bloku nebo konzole ukončí tah toho, kdo je právě na tahu |
+
+Každý hod může končit na `store <objective>`, které zapíše jeho číslo do vlastního skóre odesílatele v daném cíli, a na `audience <who>`, které přepíše výchozí hodnotu balíčku: `self`, `team` (strana odesílatele, nebo jen odesílatel, pokud nejsou týmy), `all`, `radius <blocks>` (hráči ve stejném světě v dané vzdálenosti) nebo `silent`, které jen ukládá. `/rdpl game` se sem předává.
+
+### Kdo smí používat goto
+
+*příkazy*
+
+**Otevření `goto`.** Každá část `/rdplserver` vyžaduje operátora, úroveň 3, kromě `intro`, `team` a `round`, které smí spustit kterýkoli hráč, jako je má 1.12.2, a `game`, jehož části mají [vlastní úrovně](#kdo-smí-používat-game). Tři podoby `goto` jsou jediná věc, o které rozhoduje balíček: každá nese vlastní úroveň oprávnění, kterou balíček nebo konfigurace může snížit, odděleně od ostatních dvou i od zbytku příkazu. Balíček, který chce, aby byl `reset` dostupný hráčům, ho dá na příkazový blok nebo do funkce, která běží na úrovni 3.
+
+`<namespace>/worldtemplates/*.json`
+
+```json
+{
+  "settings": {
+    "gotoLevel": 3,
+    "gotoNextLevel": 2,
+    "gotoBackLevel": 3,
+    "gotoPlaceLevels": ["Crypt=2", "Stronghold=0", "Mansion=4"],
+    "locateLevel": 3
+  }
+}
+```
+
+`locateLevel` patří do stejné skupiny a určuje, kdo smí spustit vanilla `/locate`. Výchozí `2` je původní hodnota vanilly, takže se nic nemění, dokud ji pack nenastaví. `0` dovolí příkaz každému hráči, `3` jej nechá operátorům a `4` jej omezí na operátory úrovně 4.
+
+| Nastavení         | Co řídí                                         |
+| ----------------- | ----------------------------------------------- |
+| `locateLevel`     | Vanilla `/locate`                               |
+| `gotoLevel`       | `goto <structure>`                              |
+| `gotoNextLevel`   | `goto <structure> next`                         |
+| `gotoBackLevel`   | `goto <structure> back`                         |
+| `gotoPlaceLevels` | Jedno pojmenované místo, ve všech třech tvarech |
+
+Hodnota je úroveň oprávnění, kterou odesílatel potřebuje. Výchozí je `3` (operátor). `2` připouští i příkazové bloky, takže balíček může skok umístit na tlačítko nebo tlakovou desku, aniž by odkryl zbytek `/rdplserver`. `0` ho otevře každému hráči. Tato tři nastavení jsou nezávislá: například `next` otevřené příkazovým blokům pro prohlídku vesnice, zatímco `back` zůstane jen pro operátory. Hodnota pod 0 se počítá jako 0 a nad 4 jako 4 a operátorovi se samotné `goto` nabízí vždy, ať nastavení říkají cokoli.
+
+`gotoPlaceLevels` přepíše tři nastavení pro jednotlivá místa, jako položky `name=level`, jako v příkladu výše. Název je cokoli, co bys napsal za `goto`: vanilla jako `village` nebo `mansion`, nebo název zaregistrovaný pomocí `locateAs` u položky `imprint`. Při shodě se nerozlišuje velikost písmen. Úroveň `4` je nad operátorem a to místo všem zavře, což je způsob, jak skrýt jedno místo, zatímco zbytek `goto` je otevřený. Průchody nejsou místa pro `goto`: cestování mezi průchody se řídí vlastními klíči průchodu a `gotoPlaceLevels` se na něj nevztahuje.
+
+Položka nastaví jednu úroveň pro všechny tři podoby toho místa. Místo, které není uvedeno, se vrátí ke třem nastavením výše a nezaregistrovaný název se nikdy neshoduje. Doplňování tabulátorem se řídí stejnými pravidly, takže po `goto` se odesílateli nabídnou jen místa, kam může být skutečně odnesen.
+
+Tato nastavení jsou ve skupině `commands`, takže o tom, zda je balíček vůbec smí nastavit, rozhoduje `control.commands` v konfiguraci, a `off` tam nechá vše na úrovni operátora, ať balíček žádá cokoli.
+
+### Kdo smí používat game
+
+*příkazy*
+
+Každá část `game` má vlastní úroveň: 0 pro každý hod a 2 pro `deck shuffle`, `tiebreak`, `board start`, `board end` a `board ai`. `gameLevels` změní kteroukoli z nich, jako položky `part=level`, kde část je to, co následuje za `game`.
+
+`<namespace>/worldtemplates/*.json`
+
+```json
+{
+  "settings": {
+    "gameLevels": ["coin=0", "deck draw=0", "deck shuffle=3", "tiebreak=4"]
+  }
+}
+```
+
+| Nastavení    | Co řídí                                                                                                                                                                                                          |
+| ------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `gameLevels` | Jedna část `game`: `coin`, `die`, `dice`, `advantage`, `disadvantage`, `pick`, `deck draw`, `deck shuffle`, `deck left`, `teamroll`, `tiebreak`, `last`, `pass` nebo `board` a jeho akce, například `board move` |
+
+Stupnice je stejná jako u `goto` a `4` uzavře část všem. Doplňování tabulátorem nabízí jen části, které smí odesílatel spustit. `gameLevels` je ve skupině `commands` spolu s nastaveními `goto`.
+
+### Příkazy balíčku
+
+*příkazy*
+
+`<namespace>/commands/*.json`
+
+Název souboru si zvolíš sám a několik souborů se skládá. Soubor přidá jeden lomítkový příkaz, který může napsat každý, koho dovoluje `permission`, s typovanými argumenty, a při použití spustí funkci. Funkce běží jako hráč, který příkaz napsal, s úrovní oprávnění 2 pro příkazy uvnitř a bez výpisu do chatu, nebo jako server, když příkaz přijde z konzole nebo příkazového bloku. Příkazy se přidají, když server registruje své příkazy.
+
+```json
+{
+  "name": "giveruby",
+  "permission": 2,
+  "args": [
+    { "name": "who", "type": "player", "optional": true },
+    { "name": "count", "type": "int", "optional": true, "default": "1" },
+    { "name": "note", "type": "text", "optional": true }
+  ],
+  "runs": "mypack:giveruby"
+}
+```
+
+a funkce `mypack/functions/giveruby.mcfunction`:
+
+```
+give $(who) mypack:ruby $(count)
+say Gave $(count) ruby to $(who): $(note)
+```
+
+| Klíč         | Povinné                                | Hodnota               | Výchozí       | Co dělá                                                                                                                                                                 |
+| ------------ | -------------------------------------- | --------------------- | ------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `name`       | ne                                     | text                  | název souboru | Slovo napsané za lomítkem: malá písmena, číslice a podtržítka. Cokoli jiného se zaloguje a soubor se přeskočí. Stejně tak název, který už používá jiný příkaz           |
+| `runs`       | jedno z `runs`, `script`, `scriptFile` | ID funkce             | žádná         | Funkce ke spuštění. Soubor bez žádného z těch tří se přeskočí a log to řekne. Funkce, kterou žádný balíček neposkytuje, se zaloguje při každém použití příkazu          |
+| `permission` | ne                                     | celé číslo `0` až `4` | `2`           | Potřebná úroveň oprávnění. `0` dovolí použít příkaz každému hráči, `2` připouští i příkazové bloky, `3` je operátor. Číslo mimo `0` až `4` se zaloguje a použije se `2` |
+| `args`       | ne                                     | seznam objektů        | žádné         | Argumenty v pořadí, v jakém se píšou. Viz níže                                                                                                                          |
+| `requires`   | ne                                     | seznam ID modů        | žádné         | Soubor se přeskočí, dokud není načten každý uvedený mod. Položky `config:` a `file:` fungují stejně jako všude jinde                                                    |
+| `script`     | jedno z `runs`, `script`, `scriptFile` | text                  | žádný         | Vložený JavaScript místo funkce                                                                                                                                         |
+| `scriptFile` | jedno z `runs`, `script`, `scriptFile` | cesta                 | žádná         | Cesta pod `scripts/` ve stejném jmenném prostoru, končící na `.js`                                                                                                      |
+
+Soubor s příkazem potřebuje přesně jedno z `runs`, `script` a `scriptFile`. Soubor bez nich se přeskočí, stejně tak soubor s více než jedním, a log to řekne. Skriptový příkaz dostane každý argument jako proměnnou stejného jména: celé číslo pro `int`, desetinné číslo pro `number`, text pro ostatní a nic, když byl argument vynechán nebo není číslo. Žádný argument nesmí být pojmenován `rdpl` ani `sender`, protože skript dostane i tyto dva. `sender.reply(text)` odpoví tomu, kdo příkaz použil, `sender.getName()` vrátí jeho jméno, `sender.isPlayer()` řekne, zda je hráč, a `sender.player()` je ten hráč, nebo nic. Skript, který selže, nejde zkompilovat nebo překročí limit, způsobí, že příkaz odpoví `The command /<name> failed; the server log names the script`, a skript se nevypne.
+
+```json
+{
+  "name": "greet",
+  "permission": 0,
+  "args": [{ "name": "who", "type": "player", "optional": true }],
+  "scriptFile": "scripts/greet.js"
+}
+```
+
+```js
+sender.reply("Hello " + who);
+```
+
+Každý argument:
+
+| Klíč       | Povinné | Hodnota                                     | Výchozí  | Co dělá                                                                                                                                                                                                                                                                                                     |
+| ---------- | ------- | ------------------------------------------- | -------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `name`     | ano     | text                                        |          | Jméno, které funkce používá, `$(name)`, malá písmena, číslice a podtržítka. Argument bez použitelného jména nebo druhý se stejným jménem se zaloguje a vynechá                                                                                                                                              |
+| `type`     | ne      | `player`, `int`, `number`, `string`, `text` | `string` | `player` je jméno hráče, který je online, doplňované tabulátorem. `int` je celé číslo a `number` jakékoli číslo. `string` je jedno slovo. `text` je zbytek řádku, včetně mezer, a smí být jen posledním argumentem, jinak se to zaloguje a je z něj `string`. Neznámý typ se zaloguje a použije se `string` |
+| `optional` | ne      | boolean                                     | `false`  | `true`: hráč ho může vynechat. Povinný argument napsaný za volitelným se zaloguje a také se stane volitelným                                                                                                                                                                                                |
+| `default`  | ne      | text                                        | prázdné  | Co funkce dostane, když se volitelný argument vynechá. Argument `player` vynechaný znamená hráče, který příkaz napsal, nebo chybné hlášení použití pro konzoli, a `default` ignoruje                                                                                                                        |
+
+Argumenty jsou skutečné argumenty příkazu, takže hráč je vidí už při psaní a hodnota, která nesedí, se odmítne dřív, než se funkce spustí. Když hráč napíše příliš málo argumentů, nebo příliš mnoho, a poslední není `text`, zobrazí se řádek s použitím, například `/giveruby [who] [count] [note]`, kde povinné argumenty jsou v lomených závorkách a nepovinné v hranatých. Hodnota `string` nebo `text`, která začíná `@` nebo obsahuje některý ze znaků `{ } " \` nebo zalomení řádku, se odmítne s řádkem s použitím, takže hráč nemůže do funkce propašovat selektor ani další text příkazu. `number` se předá zapsané prostými číslicemi. Před spuštěním funkce se každé `$(name)` v ní nahradí hodnotou argumentu, řádek po řádku, a řádek, který začíná `$`, ztratí toto `$`. `$(name)`, pro které příkaz nemá argument, zůstane tak, jak je napsané, a log to při načtení příkazů uvede. Funkce, která po dosazení hodnot už nejde přečíst, se zapíše do logu a nic se nespustí.
+
+### Strážci příkazů
+
+*příkazy*
+
+`<namespace>/command_guards/*.json`
+
+Název souboru si zvolíte sami, čte se jen složka a několik souborů se sčítá. Strážce brání hráči použít příkaz, ať z hry nebo z jiného modu, dokud platí podmínka. Čte se při startu a znovu při `/rdplserver reload`.
+
+```json
+{
+  "guard": "home",
+  "unless": { "advancement": "mypack:first_camp" },
+  "message": "Build a camp before you use /home"
+}
+```
+
+| Klíč      | Povinné | Hodnota          | Výchozí                        | Co dělá                                                                                                                                                                                                            |
+| --------- | ------- | ---------------- | ------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `guard`   | ano     | název příkazu    |                                | Příkaz, který se zastaví, napsaný bez lomítka, například `home` nebo `tp`. Počítá se i alias příkazu. Soubor bez názvu se přeskočí. `rdpl` a `rdplserver` strážce mít nemohou a soubor se přeskočí s řádkem v logu |
+| `when`    | ne      | objekt           | vždy                           | Strážce zastaví příkaz jen dokud platí tyto podmínky. Stejné klíče jako [Kdy](08-game-modes.md#kdy) u karty                                                                                                        |
+| `unless`  | ne      | objekt           | žádný                          | Strážce pustí příkaz, dokud platí tyto podmínky, a jinak ho zastaví. Stejné klíče jako `when`                                                                                                                      |
+| `message` | no      | lang key or text | vanilla's unknown command text | Ukáže se červeně hráči, který je zastaven. Text bez mezery, který obsahuje tečku, se čte jako klíč jazyka, cokoli jiného se ukáže tak, jak je                                                                      |
+
+Příkaz je zastaven, když platí `when`, nebo není zadán, a neplatí `unless`, nebo není zadán. Soubor bez obou klíčů zastaví příkaz pro všechny a log na to upozorní. Prázdné `when` nebo `unless` se zaloguje a ignoruje. Strážci platí jen pro hráče: konzole a příkazové bloky se nikdy nezastaví a log zaznamená každé zastavení se souborem, příkazem a hráčem. Mluví jen první strážce, který příkaz zastaví. U `unless` uveďte podmínku, kterou musí hráč splnit, aby příkaz mohl použít; u `when` podmínku, za které je příkaz zavřený.
+
+## Dobré vědět
+
+*reference*
+
+- KubeJS a CraftTweaker běží po RDPL, takže jejich změny stále vyhrávají.
+- Recepty, tabulky kořisti, advancementy a funkce jsou zde vlastní datové soubory hry, takže `/reload` převezme úpravu a `/rdpl reload` nový soubor.
+- Struktura, která už byla vygenerována, zůstává načtená, dokud svět neopustíš.
+- Na velikosti písmen v názvu souboru záleží. Pokud velikost písmen tvého souboru neodpovídá tomu, o co hra žádala, RDPL ho stále načte, ale varuje tě, protože na Linuxu by se vůbec nenašel.
+- Vlož do `rdploader` soubor `pack.png`, aby balíček dostal ikonu. Bez něj se zobrazí ikona RDPL.
+- Složku lze přesunout nebo přejmenovat volbou `rootDirectory` v `config/resourcedatapackloader-common.toml`. Funguje i absolutní cesta a vyžaduje restart.
+- Model, který pojmenovává hotový vanilla model, zdědí i textury vanilly. Rodičovské modely jako `cube_all` a `cross` berou své textury z modelu, který je pojmenovává, a jsou v pořádku.
+- Telemetrie hry je vypnuta, dokud je `privacy` v kategorii `tweaks` na `true`, což je ve výchozím stavu: neodešle se ani nezaloguje žádná telemetrická událost. Při `privacy` na `false` hra odesílá telemetrii obvyklým způsobem.
+- Varovný toast o zabezpečeném chatu je ve výchozím stavu skryt přes `hiddenToasts`, takže připojení k serveru, který nevynucuje zabezpečený chat, nezobrazí nic. Jeho id `unsecure_server_warning` se zobrazí dřív, než dorazí seznam serveru, takže rozhoduje vlastní nastavení `hiddenToasts` každého hráče.
+- Změněná volba balíčku se pamatuje ve světě, který mění; když změna nechá ve světě obsah neregistrovaný, svět se před dalším otevřením zazálohuje do složky `backups` hry a zůstane zavřený, pokud záloha selže.
+
+## Když něco nefunguje
+
+*reference*
+
+**Nejdřív se podívej do `logs/rdpl.log`.** Vše, co RDPL dělá, jde sem a ne do hlavního logu. Advancementy, tabulky kořisti, recepty, funkce, struktury i každý kus obsahu se zapisují s balíčkem, ze kterého pocházejí, a cokoli chybně utvořeného se zapíše i s důvodem.
+
+**U textur a dalších assetů je to jiné.** Žádají se příliš často na to, aby se zapisovaly jednotlivě, proto `/rdpl unused` vypíše soubory ve tvých balíčcích, o které nikdo nepožádal. Spusť to, až se hra dočte. Soubor se správnou cestou je vždy vyžádán, takže cokoli ve výpisu je obvykle překlep, ale pamatuj, že některé soubory se načítají, jen když jsou potřeba, například jazyky jiné než ten, ve kterém hraješ.
+
+**Zip bez adresáře `assets` nebo `data` uvnitř se přeskočí,** stejně jako každá složka v `rdploader`, a log to řekne. Stejně se přeskočí zip, jehož nejvyšší úroveň je jedna složka, která je obaluje.
+
+**`/rdpl which minecraft:textures/block/stone.png`** ti přesně řekne, který balíček soubor poskytuje a co zastiňuje.
+
+**Balíček psaný pro 1.12.2 se čte přes dopřednou konverzi.** Viz [Balíčky psané pro 1.12.2](02-how-packs-work.md#balíčky-psané-pro-1122); log pojmenuje každý soubor, který přesunula, vynechala nebo nedokázala převést.
+
+## Bonus: úpravy vanilla hry
+
+*reference*
+
+Drobné změny chování vanilla hry, každá se zapíná v kategorii konfigurace `tweaks`.
+
+| Volba                  | Výchozí | Co dělá                                                                                                                                                                              |
+| ---------------------- | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `promptLeafDecay`      | `true`  | `true`: listy, které přijdou o svůj strom, zmizí do sekundy. `false`: čekají na náhodné tiky, jako ve vanilla                                                                        |
+| `lenientPaths`         | `true`  | `true`: cesty lze vytvořit pod blokem a zůstanou tam, i když se nad ně něco položí. `false`: cesta, nad kterou se položí blok, se vrátí na hlínu jako ve vanilla                     |
+| `unbreakableSpawners`  | `false` | `true`: líhně mobů nelze vytěžit ani vyhodit do vzduchu. Kreativní režim je stále odstraní. Vyžaduje restart. `false`: líhně se těží a vyhazují do vzduchu jako ve vanilla           |
+| `experimentalWarning`  | `false` | `true`: zobrazí varování hry o experimentálních nastaveních při vytvoření nebo otevření světa. `false`: varování se odpoví, jako bys klikl na pokračovat                             |
+| `privacy`              | `true`  | `true`: vypne telemetrii hry; viz [Dobré vědět](#dobré-vědět). `false`: telemetrii řídí hra sama                                                                                     |
+| `hideRecipeBookButton` | `false` | `true`: odstraní tlačítko receptáře z obrazovek inventáře a pracovního stolu a ponechá panel receptáře na těchto obrazovkách zavřený. `false`: tlačítko i panel fungují obvykle      |
+| `darkSplash`           | `true`  | `true`: tmavá načítací obrazovka s logem zavaděče balíčků; volba hry Monochromatické logo se zapne pro příští spuštění. `false`: načítací obrazovka se kreslí tak, jak ji kreslí hra |
+
+Další čtyři jsou v kategorii `content`, ne v `tweaks`:
+
+| Volba                        | Výchozí | Co dělá                                                                                                                                                   |
+| ---------------------------- | ------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `cactusMaxHeight`            | `3`     | Jak vysoko roste vanilla kaktus                                                                                                                           |
+| `caneMaxHeight`              | `3`     | Jak vysoko roste vanilla cukrová třtina                                                                                                                   |
+| `fluidRules`                 | `true`  | `true`: čte `fluid_rules/*.json`, které připojují reakce k vanilla vodě a lávě. `false`: tyto soubory se nečtou a vanilla voda a láva nemají žádné reakce |
+| `fluidReactionsPerChunk`     | `16`    | Body reakcí, které chunk smí za tik utratit. Změna bloku stojí 1, funkce 4 a výbuch 16                                                                    |
+| `fluidReactionsPerDimension` | `256`   | Body reakcí, které dimenze smí za tik utratit napříč všemi svými chunky                                                                                   |
+| `fluidWatched`               | `4096`  | Nejvíce kontaktů tekutin držených pod dohledem na dimenzi, pro reakce zadržené rozpočtem nebo nastavené na kontrolu v intervalu                           |
+| `shovelPaths`                | `true`  | `true`: lopata změní bloky označené `behavesAs` path na pěšinu a plížení ji vrátí zpět. `false`: lopata z nich cestu nedělá                               |
+| `hoeTilling`                 | `true`  | `true`: motyka kypří bloky označené `behavesAs` till. `false`: motyka je nekypří                                                                          |
+
+**Nic z toho se balíčku netýká.** Tyto volby mění jen vlastní kaktus, třtinu, listy a cesty Minecraftu. Blok, který tvůj balíček definuje s `"type": "cane"`, nese vlastní sekci `growth` a roste do jakékoli výšky, kterou mu dáš, ať je nainstalováno cokoli jiného.
+
+### Nerozbitné líhně
+
+*bonus: úpravy vanilla hry*
+
+`unbreakableSpawners` dá bloku líhně mobů čísla podloží, nerozbitnou tvrdost a odolnost proti výbuchu, kterou nic nepřežije. Hráč ho nevytěží, ať je krumpáč jakkoli dobrý, a ani creepery, TNT, ani entita balíčku s `explodes` ho nevyřadí. Kreativní režim je stále odstraňuje, přesně jako stále odstraňuje podloží, takže autor balíčku není nikdy vyřazen z vlastní stavby. Vyžaduje restart, protože čísla bloku se nastavují při jeho registraci.
+
+**Je to blok, ne líheň.** Přepínač pro jednotlivé líhně neexistuje. Volba mění samotný `minecraft:spawner`, takže zasáhne každou líheň ve světě najednou: vanilla struktury, které nějakou umisťují, jakoukoli, kterou umístí mód, a jakoukoli, kterou umístí tvé vlastní balíčky. Líheň uvnitř jedné z tvých šablon `.nbt`, umístěná položkou `imprint`, je obyčejný blok líhně nesoucí vlastní blokový objekt, takže je pokryt ve chvíli, kdy je volba na `true`.
+
+## Klíče, které se nepřenesly
+
+*reference*
+
+Co může balíček pro 1.12.2 napsat, co tato verze nečte, a proč. Balíček, který takový klíč napíše, se stále načte; klíč nedělá nic. Řádek s poznámkou *zatím nepřevedeno* byl přidán do 1.12.2 poté, co byla ta část převedena, a ještě přijde. Každý další řádek nelze, nebo není třeba, na tomto enginu převést. Tabulka se udržuje aktuální, jak se řady posouvají.
+
+`<namespace>/blocks/*.json`
+
+```json
+{
+  "type": "basic",
+  "meta": 0,
+  "oreDict": "oreRuby",
+  "modelMeta": 0,
+  "variants": { "ruby_ore": { "hardness": 3.0 } }
+}
+```
+
+`<namespace>/biomes/*.json`
+
+```json
+{
+  "id": 5,
+  "baseHeight": 0.2,
+  "heightVariation": 0.1
+}
+```
+
+`<namespace>/dimensions/*.json`
+
+```json
+{
+  "id": 7,
+  "suffix": "_ruby",
+  "keepLoaded": true
+}
+```
+
+`<namespace>/worldtemplates/*.json`
+
+```json
+{
+  "settings": {
+    "rubicWorld": true,
+    "rubicHeightLimit": 512,
+    "regionCacheLimit": 64,
+    "deepRavines": true,
+    "oreVeins": true,
+    "readCofhWorldFiles": true,
+    "loadingScreenPercent": true,
+    "disableOptimizations": true,
+    "fixTinkersModelErrors": true,
+    "modernChestPlacement": false
+  }
+}
+```
+
+`<namespace>/entities/*.json`
+
+```json
+{
+  "entity": "minecraft:cow",
+  "galacticraft": true
+}
+```
+
+`<namespace>/overrides/<target>/<name>.json`
+
+```json
+{
+  "harvestTool": "shears"
+}
+```
+
+`<namespace>/villagers/*.json`
+
+```json
+{
+  "careers": ["farmer"]
+}
+```
+
+`<namespace>/trades/*.json`
+
+```json
+{
+  "trades": [
+    { "profession": "minecraft:farmer", "career": "farmer", "buy": { "item": "minecraft:wheat" }, "sell": { "item": "minecraft:emerald" } }
+  ]
+}
+```
+
+`<namespace>/gamerules/*.json`
+
+```json
+{
+  "minecraft:overworld": { "gameLoopFunction": "mypack:tick" }
+}
+```
+
+`<namespace>/biomes/*.json`
+
+```json
+{
+  "placement": { "villageSpawn": true }
+}
+```
+
+`<namespace>/worldtemplates/*.json`
+
+```json
+{
+  "settings": {
+    "oreDictionary": true,
+    "disableOverrides": false,
+    "tolerateMissingInAdvancements": true,
+    "terrainWorldTypes": ["default"],
+    "terrainWorldTypesAreBlacklist": false,
+    "pregenKeepLoaded": true,
+    "pregenPauseAbove": 90,
+    "pregenMillisPerRound": 50,
+    "pregenRelightSays": "Relighting",
+    "hurryWritesAbove": 100,
+    "rubicWorldDimensions": ["minecraft:overworld"],
+    "rubicWorldDimensionsAreBlacklist": false,
+    "verticalCubeLoadDistance": 8,
+    "cubeGCInterval": 20,
+    "cubeGenMillisPerRound": 20,
+    "cubesSentPerTick": 25
+  }
+}
+```
+
+| Klíč                                                                                                                                                                | Kde                                                                                             | Proč                                                                                                                                                                                                                                                                                                                                                             |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `meta`                                                                                                                                                              | bloky, předměty, worldgen, dropy z bloků                                                        | Id po zploštění nenesou metadata. Konverze provede každé `name:meta` přes datové opravy hry a klíč zahodí                                                                                                                                                                                                                                                        |
+| `oreDict`                                                                                                                                                           | bloky, předměty, pec, paliva, filtry úložiště entit                                             | Slovník rud je pryč. Konverze ho změní na `tags` s konvenčními tagy a položku paliva nebo filtru úložiště na `tag`                                                                                                                                                                                                                                               |
+| `galacticraft`                                                                                                                                                      | varianty entit                                                                                  | Pro tuto verzi žádný Galacticraft neexistuje. Ekvivalentem pro Ad Astra je objekt `adastra` u varianty a blok `adastra` u dimenze, viz Rakety Ad Astra a Planety Ad Astra                                                                                                                                                                                        |
+| `oreDictionary`                                                                                                                                                     | nastavení                                                                                       | Slovník rud je pryč, takže nezbývají žádné soubory slovníku rud k vypnutí. Jeho práci dělají tagy a konverze je zapisuje z `oreDict` balíčku                                                                                                                                                                                                                     |
+| `modelMeta`                                                                                                                                                         | bloky                                                                                           | Modely se generují pro každou variantu, takže není žádné metadato, podle něhož by se mapovaly                                                                                                                                                                                                                                                                    |
+| `disableOverrides`, `tolerateMissingInAdvancements`                                                                                                                 | nastavení                                                                                       | Datový balíček nahradí vanilla recept nebo advancement tím, že dodá jeden pod stejným názvem                                                                                                                                                                                                                                                                     |
+| `#CONSTANT` názvy předmětů                                                                                                                                          | recepty                                                                                         | Konstanty receptů žily v `_constants.json` módu pro 1.12.2, který žádný balíček nenese a žádný mód této verze nemá. Pojmenuj předmět nebo tag, který konstanta zastupovala                                                                                                                                                                                       |
+| `harvestTool` jiné než `pickaxe`, `axe`, `shovel`, `hoe` a `sword`                                                                                                  | přepsání vlastností                                                                             | Nástroje zde těží podle tagů bloků a jen těchto pět jeden má. Třída nástrojů vymyšlená módem pro 1.12.2 nemá tag, který by šlo napsat, takže nástroje bloku zůstanou nedotčeny a log to řekne                                                                                                                                                                    |
+| `careers`                                                                                                                                                           | vesničané                                                                                       | Od 1.14 žádné kariéry neexistují, takže se každá kariéra stane vlastním souborem vesničana                                                                                                                                                                                                                                                                       |
+| `career`                                                                                                                                                            | obchody, entity                                                                                 | Žádné kariéry; pojmenuj samotné povolání. Obchod, který pojmenovává vanilla povolání z 1.12.2 se svou kariérou, přejde k povolání, kterým se ta kariéra stala                                                                                                                                                                                                    |
+| `gameLoopFunction`                                                                                                                                                  | herní pravidla                                                                                  | Herní pravidlo je pryč; tag funkcí `#minecraft:tick` spouští funkci každý tik a konverze ji zapíše                                                                                                                                                                                                                                                               |
+| `id`                                                                                                                                                                | biomy, dimenze                                                                                  | Biomy a dimenze se poznají podle svého umístění zdroje, nikdy podle čísla                                                                                                                                                                                                                                                                                        |
+| `suffix`, `keepLoaded`                                                                                                                                              | dimenze                                                                                         | Složka uložení se řídí názvem dimenze. Spawn chunky má jen Overworld, takže dimenze, která musí zůstat načtená, bere `forceload`                                                                                                                                                                                                                                 |
+| `baseHeight`, `heightVariation`                                                                                                                                     | biomy                                                                                           | Výška terénu patří k nastavení šumu, ne k biomu                                                                                                                                                                                                                                                                                                                  |
+| `placement.villageSpawn`                                                                                                                                            | biomy                                                                                           | Vesničané přicházejí se samotnou strukturou vesnice                                                                                                                                                                                                                                                                                                              |
+| `rubicWorld`, `rubicWorldDimensions`, `rubicWorldDimensionsAreBlacklist`, `verticalCubeLoadDistance`, `cubeGCInterval`, `cubeGenMillisPerRound`, `cubesSentPerTick` | světy Rubic                                                                                     | Svět Rubic byl způsob z 1.12.2, jak překonat svět o 256 blocích. Zde velikost dimenze určují její `minHeight` a `maxHeight` a systém chunků ji streamuje                                                                                                                                                                                                         |
+| `rubicHeightLimit`                                                                                                                                                  | světy Rubic                                                                                     | Výškový strop světa Rubic zmizel s ním; velikost dimenze místo toho určují její `minHeight` a `maxHeight`, bez samostatného stropu ke zvyšování                                                                                                                                                                                                                  |
+| `regionCacheLimit`                                                                                                                                                  | světy Rubic                                                                                     | Jeho mezipaměť vlastních otevřených souborů regionů světa Rubic zmizela se světem Rubic; systém chunků zde spravuje vlastní soubory                                                                                                                                                                                                                              |
+| `deepRavines`, `oreVeins`                                                                                                                                           | hluboký svět                                                                                    | Vlastní terén enginu už běží pod y 0, s vlastními roklemi a velkými rudnými žílami                                                                                                                                                                                                                                                                               |
+| `fixedBiome` s číslem nad 39 v customized `generatorOptions`                                                                                                        | nastavení                                                                                       | Pojmenovává biom, který tato verze nedokáže namapovat                                                                                                                                                                                                                                                                                                            |
+| `terrainWorldTypes`, `terrainWorldTypesAreBlacklist`                                                                                                                | nastavení                                                                                       | Typy světa jsou zde předvolby světa a šablona světa pojmenovává vlastní                                                                                                                                                                                                                                                                                          |
+| `lake` a `dungeon` v superplochém textu                                                                                                                             | nastavení, dimenze                                                                              | Hra nemá vodní jezera od 1.18 a vrací je jen waterLakeChance Overworldu. Kobky na plochém světě přicházejí s `decoration`, ne samostatně                                                                                                                                                                                                                         |
+| `inherit` jako zdroj `biomes` dimenze `flat` nebo `void`                                                                                                            | dimenze                                                                                         | Plochý generátor drží jediný biom, takže taková dimenze bere ten, který pojmenovává její superplochý text, nebo plains                                                                                                                                                                                                                                           |
+| dimenze jiného módu definovaná v kódu ve `flatBedrockDimensions` nebo `voidWorldDimensions`                                                                         | nastavení                                                                                       | Podloží a prázdno se zapisují do vygenerované předvolby světa, do vlastních souborů dimenzí balíčku a, u dimenze, kterou jiný mód definuje v souboru dimenze pod `data/<namespace>/dimension`, do vygenerovaného přepsání toho souboru. Dimenze, kterou jiný mód vytvoří v kódu, je mimo dosah: RDPL zapíše varování, které ji pojmenuje, a její terén nechá být |
+| typ světa z módu, nebo `debug_all_block_states`, jako `worldType`                                                                                                   | nastavení                                                                                       | Typy světa jsou nyní předvolby světa a tvarovaný svět se staví na vlastním výchozím, velkých biomech, amplified nebo plochém šumu hry. Ladicí svět nemá žádný terén k tvarování                                                                                                                                                                                  |
+| `pregenKeepLoaded`, `pregenPauseAbove`, `pregenMillisPerRound`, `pregenRelightSays`, `hurryWritesAbove`                                                             | předgenerování                                                                                  | Ladily zapisovač chunků a průchod přesvětlení z 1.12.2. Systém chunků zde osvětluje zemi při její tvorbě a zapisuje podle vlastního rozvrhu                                                                                                                                                                                                                      |
+| `readCofhWorldFiles`                                                                                                                                                | nastavení                                                                                       | CoFH World a jeho formát souborů na tomto enginu neexistují. Cestou na tento engine zůstává převod těch souborů do balíčku, jak už doporučovala 1.12.2                                                                                                                                                                                                           |
+| `name:meta` v `villagePathLamp*`                                                                                                                                    | vesnice                                                                                         | Id nenesou metadata, takže se blok lampy zapisuje se stavem v hranatých závorkách a data bloku ve složených závorkách se stále čtou                                                                                                                                                                                                                              |
+| `harvestTool` pojmenovávající `shears` nebo třídu módového nástroje                                                                                                 | bloky                                                                                           | Nástroj zde čte tagy bloků, ne název třídy, takže na žádný nic neodpovídá. Pojmenuj vlastní tag bloku módového nástroje pod `tags` varianty                                                                                                                                                                                                                      |
+| štítek karty jiného módu v `creativeTab`                                                                                                                            | bloky, předměty, tekutiny                                                                       | Karta se nyní pozná podle svého id, takže holý štítek se čte jako karta vlastního balíčku. Pojmenuj kartu módu jejím id, například `modid:main`                                                                                                                                                                                                                  |
+| `/rdpl reload <group>`                                                                                                                                              | příkazy                                                                                         | Hra znovu načítá všechny zdroje najednou, takže textury, modely, jazyky, zvuky a shadery nelze znovu načíst samostatně. `/rdpl reload` nebo F3+T je načte všechny                                                                                                                                                                                                |
+| `modernChestPlacement`                                                                                                                                              | úpravy vanilla hry                                                                              | Hra páruje truhly tímto způsobem od 1.13: truhla se spojí s jednotlivou truhlou vedle sebe, jen když obě směřují stejným směrem, a plížení ji nechá jednotlivou                                                                                                                                                                                                  |
+| `loadingScreenPercent`                                                                                                                                              | nastavení                                                                                       | Vlastní načítací obrazovka světa hry už ukazuje, kolik oblasti spawnu je připraveno                                                                                                                                                                                                                                                                              |
+| `disableOptimizations`                                                                                                                                              | nastavení                                                                                       | Vypínala optimalizace předgenerování a generování z 1.12.2, které byly psány pro ten engine a nemají zde protějšek                                                                                                                                                                                                                                               |
+| `fixTinkersModelErrors`                                                                                                                                             | nastavení                                                                                       | Tlumila chyby modelů, které verze 1.12.2 Tinkers' Construct a Construct's Armory zapisovaly pro každý nástroj, součást a kus brnění. Oprava zasahovala do těch verzí, takže zde není na co působit                                                                                                                                                               |
+| kritéria `achievement.`                                                                                                                                             | bodování, funkce                                                                                | Úspěchy se staly advancementy, které nevedou žádné skóre k počítání. Kritérium `stat.` se čte jako statistika, kterou se stalo                                                                                                                                                                                                                                   |
+| `toggledownfall`, `stats`                                                                                                                                           | funkce                                                                                          | Příkazy jsou pryč. `weather` pojmenovává počasí, které se má nastavit, a `execute store` uchová výsledek příkazu                                                                                                                                                                                                                                                 |
+| `gamerule gameLoopFunction` a herní pravidlo, které si balíček vymyslel                                                                                             | funkce                                                                                          | O tom, která herní pravidla existují, rozhoduje hra. Konverze změní `gameLoopFunction` souboru herních pravidel na tag `#minecraft:tick`, ale příkazový řádek, který ji nastavuje, se ponechá, abys ho odstranil                                                                                                                                                 |
+| název s datovou hodnotou `-1` nebo `*`, který se stal několika bloky nebo předměty                                                                                  | funkce: `clear`, `testforblock`, `execute ... detect`, `fill ... replace`, `clone ... filtered` | Jeden test nyní pojmenovává jeden blok nebo předmět. Pojmenuj ten zamýšlený, nebo tag jako `#minecraft:wool`                                                                                                                                                                                                                                                     |
+| stav bloku zapsaný jako dvojice `name=value`, který není celým stavem bloku z 1.12.2, a datová hodnota u bloku nebo předmětu jiného módu                            | funkce                                                                                          | Datové opravy znají jen celé stavy z 1.12.2 a metadata jiného módu nemají zploštělý název, na který by přešla                                                                                                                                                                                                                                                    |
+| částice `footstep` a `take`, `locate Temple`, `spreadplayers` s více než jedním cílem                                                                               | funkce                                                                                          | Částice jsou pryč, chrám jsou nyní čtyři struktury a `spreadplayers` bere jeden cílový argument                                                                                                                                                                                                                                                                  |
+
+[Obsah](../../HOWTO.md#čeština) · [← Předchozí](10-other-mods.md)

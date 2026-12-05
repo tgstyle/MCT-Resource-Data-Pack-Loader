@@ -12,11 +12,27 @@ Each Minecraft version has its own guide: 1.12.2, 1.20.1, 1.21.1 and 26.x. The 1
 
 ### Read the guide
 
-| Language    | Guide                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 | Covers                                        |
-| ----------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------- |
-| **English** | **[1.12.2](https://github.com/tgstyle/MCT-Resource-Data-Pack-Loader/blob/1.12.2-1.0-Release/howto_localized/HOWTO-en_us.md)** · **[1.20.1](https://github.com/tgstyle/MCT-Resource-Data-Pack-Loader/blob/1.20.1-2.0-Release/howto_localized/HOWTO-en_us.md)** · **[1.21.1](https://github.com/tgstyle/MCT-Resource-Data-Pack-Loader/blob/1.21.1-3.0-Release/howto_localized/HOWTO-en_us.md)** · **[26.x](https://github.com/tgstyle/MCT-Resource-Data-Pack-Loader/blob/26.x-Release/howto_localized/HOWTO-en_us.md)** | Every folder, every key, every worldgen shape |
+| Language    | Guide                                                                                                                                                                                                                                                                                                                                                                                                                                                         | Covers                                        |
+| ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------- |
+| **English** | **[1.12.2](https://github.com/tgstyle/MCT-Resource-Data-Pack-Loader/blob/1.12.2-1.0-Release/HOWTO.md#english)** · **[1.20.1](https://github.com/tgstyle/MCT-Resource-Data-Pack-Loader/blob/1.20.1-2.0-Release/HOWTO.md#english)** · **[1.21.1](https://github.com/tgstyle/MCT-Resource-Data-Pack-Loader/blob/1.21.1-3.0-Release/HOWTO.md#english)** · **[26.x](https://github.com/tgstyle/MCT-Resource-Data-Pack-Loader/blob/26.x-Release/HOWTO.md#english)** | Every folder, every key, every worldgen shape |
 
-This page is a signpost. Every language file holds the whole guide, not a summary.
+- [Resource Data Pack Loader](howto_localized/en_us/00-resource-data-pack-loader.md)
+- [Getting started](howto_localized/en_us/01-getting-started.md)
+- [How packs work](howto_localized/en_us/02-how-packs-work.md)
+- [Blocks and items (1)](howto_localized/en_us/03-blocks-and-items-1.md)
+- [Blocks and items (2)](howto_localized/en_us/03-blocks-and-items-2.md)
+- [Crafting, loot and trade](howto_localized/en_us/04-crafting-loot-and-trade.md)
+- [Creatures and hazards](howto_localized/en_us/05-creatures-and-hazards.md)
+- [The world (1)](howto_localized/en_us/06-the-world-1.md)
+- [The world (2)](howto_localized/en_us/06-the-world-2.md)
+- [Generating the world](howto_localized/en_us/07-generating-the-world.md)
+- [Game modes](howto_localized/en_us/08-game-modes.md)
+- [Control (1)](howto_localized/en_us/09-control-1.md)
+- [Control (2)](howto_localized/en_us/09-control-2.md)
+- [Other mods](howto_localized/en_us/10-other-mods.md)
+- [Reference](howto_localized/en_us/11-reference.md)
+
+Each part holds its chapter in full, not a summary.
 
 **English is the source.** Translations follow it, so if something reads oddly or looks out of date, check the English file.
 
@@ -52,7 +68,7 @@ Drop any of them straight into `rdploader` and look at how each file is written.
 
 ### Adding a language
 
-Copy `howto_localized/HOWTO-en_us.md` to `howto_localized/HOWTO-<code>.md` on each version's branch, translate the prose, and add a row to the table above. Leave every JSON block, key name, folder name and command exactly as it is: those are what a pack author types.
+Copy `howto_localized/en_us/` to `howto_localized/<code>/` on each version's branch, translate the prose, and add a row to the table above. Leave every JSON block, key name, folder name and command exactly as it is: those are what a pack author types.
 
 ---
 
@@ -64,11 +80,27 @@ Für jede Minecraft-Version gibt es ein eigenes Handbuch: 1.12.2, 1.20.1, 1.21.1
 
 ### Handbuch lesen
 
-| Sprache     | Handbuch                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              | Inhalt                                            |
-| ----------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------- |
-| **Deutsch** | **[1.12.2](https://github.com/tgstyle/MCT-Resource-Data-Pack-Loader/blob/1.12.2-1.0-Release/howto_localized/HOWTO-de_de.md)** · **[1.20.1](https://github.com/tgstyle/MCT-Resource-Data-Pack-Loader/blob/1.20.1-2.0-Release/howto_localized/HOWTO-de_de.md)** · **[1.21.1](https://github.com/tgstyle/MCT-Resource-Data-Pack-Loader/blob/1.21.1-3.0-Release/howto_localized/HOWTO-de_de.md)** · **[26.x](https://github.com/tgstyle/MCT-Resource-Data-Pack-Loader/blob/26.x-Release/howto_localized/HOWTO-de_de.md)** | Jeder Ordner, jeder Schlüssel, jede Worldgen-Form |
+| Sprache     | Handbuch                                                                                                                                                                                                                                                                                                                                                                                                                                                      | Inhalt                                            |
+| ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------- |
+| **Deutsch** | **[1.12.2](https://github.com/tgstyle/MCT-Resource-Data-Pack-Loader/blob/1.12.2-1.0-Release/HOWTO.md#deutsch)** · **[1.20.1](https://github.com/tgstyle/MCT-Resource-Data-Pack-Loader/blob/1.20.1-2.0-Release/HOWTO.md#deutsch)** · **[1.21.1](https://github.com/tgstyle/MCT-Resource-Data-Pack-Loader/blob/1.21.1-3.0-Release/HOWTO.md#deutsch)** · **[26.x](https://github.com/tgstyle/MCT-Resource-Data-Pack-Loader/blob/26.x-Release/HOWTO.md#deutsch)** | Jeder Ordner, jeder Schlüssel, jede Worldgen-Form |
 
-Diese Seite ist nur ein Wegweiser. In jeder Sprachdatei steht das ganze Handbuch, keine Zusammenfassung.
+- [Resource Data Pack Loader](howto_localized/de_de/00-resource-data-pack-loader.md)
+- [Erste Schritte](howto_localized/de_de/01-getting-started.md)
+- [Wie Packs funktionieren](howto_localized/de_de/02-how-packs-work.md)
+- [Blöcke und Items (1)](howto_localized/de_de/03-blocks-and-items-1.md)
+- [Blöcke und Items (2)](howto_localized/de_de/03-blocks-and-items-2.md)
+- [Herstellung, Beute und Handel](howto_localized/de_de/04-crafting-loot-and-trade.md)
+- [Kreaturen und Gefahren](howto_localized/de_de/05-creatures-and-hazards.md)
+- [Die Welt (1)](howto_localized/de_de/06-the-world-1.md)
+- [Die Welt (2)](howto_localized/de_de/06-the-world-2.md)
+- [Die Welt generieren](howto_localized/de_de/07-generating-the-world.md)
+- [Spielmodi](howto_localized/de_de/08-game-modes.md)
+- [Steuerung (1)](howto_localized/de_de/09-control-1.md)
+- [Steuerung (2)](howto_localized/de_de/09-control-2.md)
+- [Andere Mods](howto_localized/de_de/10-other-mods.md)
+- [Referenz](howto_localized/de_de/11-reference.md)
+
+Jeder Teil enthält sein Kapitel vollständig, keine Zusammenfassung.
 
 **Englisch ist die Quelle.** Die Übersetzungen folgen ihr, wenn sich also etwas seltsam liest oder veraltet wirkt, sieh in der englischen Datei nach.
 
@@ -104,7 +136,7 @@ Leg eines davon direkt in `rdploader` und schau dir an, wie jede Datei geschrieb
 
 ### Sprache hinzufügen
 
-Kopiere `howto_localized/HOWTO-en_us.md` im Branch jeder Version nach `howto_localized/HOWTO-<code>.md`, übersetze den Text und füge der Tabelle oben eine Zeile hinzu. Alle JSON-Blöcke, Schlüsselnamen, Ordnernamen und Befehle bleiben genau so, wie sie sind: Genau die tippt ein Pack-Autor.
+Kopiere `howto_localized/en_us/` im Branch jeder Version nach `howto_localized/<code>/`, übersetze den Text und füge der Tabelle oben eine Zeile hinzu. Alle JSON-Blöcke, Schlüsselnamen, Ordnernamen und Befehle bleiben genau so, wie sie sind: Genau die tippt ein Pack-Autor.
 
 ---
 
@@ -116,11 +148,27 @@ Kopiere `howto_localized/HOWTO-en_us.md` im Branch jeder Version nach `howto_loc
 
 ### Читать руководство
 
-| Язык        | Руководство                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           | Содержание                                |
-| ----------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------- |
-| **Русский** | **[1.12.2](https://github.com/tgstyle/MCT-Resource-Data-Pack-Loader/blob/1.12.2-1.0-Release/howto_localized/HOWTO-ru_ru.md)** · **[1.20.1](https://github.com/tgstyle/MCT-Resource-Data-Pack-Loader/blob/1.20.1-2.0-Release/howto_localized/HOWTO-ru_ru.md)** · **[1.21.1](https://github.com/tgstyle/MCT-Resource-Data-Pack-Loader/blob/1.21.1-3.0-Release/howto_localized/HOWTO-ru_ru.md)** · **[26.x](https://github.com/tgstyle/MCT-Resource-Data-Pack-Loader/blob/26.x-Release/howto_localized/HOWTO-ru_ru.md)** | Все папки, все ключи, все формы генерации |
+| Язык        | Руководство                                                                                                                                                                                                                                                                                                                                                                                                                                                   | Содержание                                |
+| ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------- |
+| **Русский** | **[1.12.2](https://github.com/tgstyle/MCT-Resource-Data-Pack-Loader/blob/1.12.2-1.0-Release/HOWTO.md#русский)** · **[1.20.1](https://github.com/tgstyle/MCT-Resource-Data-Pack-Loader/blob/1.20.1-2.0-Release/HOWTO.md#русский)** · **[1.21.1](https://github.com/tgstyle/MCT-Resource-Data-Pack-Loader/blob/1.21.1-3.0-Release/HOWTO.md#русский)** · **[26.x](https://github.com/tgstyle/MCT-Resource-Data-Pack-Loader/blob/26.x-Release/HOWTO.md#русский)** | Все папки, все ключи, все формы генерации |
 
-Эта страница — только указатель. В каждом языковом файле лежит всё руководство целиком, а не пересказ.
+- [Resource Data Pack Loader](howto_localized/ru_ru/00-resource-data-pack-loader.md)
+- [С чего начать](howto_localized/ru_ru/01-getting-started.md)
+- [Как работают паки](howto_localized/ru_ru/02-how-packs-work.md)
+- [Блоки и предметы (1)](howto_localized/ru_ru/03-blocks-and-items-1.md)
+- [Блоки и предметы (2)](howto_localized/ru_ru/03-blocks-and-items-2.md)
+- [Крафт, добыча и обмен](howto_localized/ru_ru/04-crafting-loot-and-trade.md)
+- [Существа и опасности](howto_localized/ru_ru/05-creatures-and-hazards.md)
+- [Мир (1)](howto_localized/ru_ru/06-the-world-1.md)
+- [Мир (2)](howto_localized/ru_ru/06-the-world-2.md)
+- [Генерация мира](howto_localized/ru_ru/07-generating-the-world.md)
+- [Игровые режимы](howto_localized/ru_ru/08-game-modes.md)
+- [Управление (1)](howto_localized/ru_ru/09-control-1.md)
+- [Управление (2)](howto_localized/ru_ru/09-control-2.md)
+- [Другие моды](howto_localized/ru_ru/10-other-mods.md)
+- [Справочник](howto_localized/ru_ru/11-reference.md)
+
+Каждая часть содержит свою главу полностью, а не краткое изложение.
 
 **Английский — исходный язык.** Переводы идут за ним, так что если что-то читается странно или выглядит устаревшим, сверьтесь с английским файлом.
 
@@ -156,7 +204,7 @@ Kopiere `howto_localized/HOWTO-en_us.md` im Branch jeder Version nach `howto_loc
 
 ### Добавить язык
 
-Скопируйте `howto_localized/HOWTO-en_us.md` в `howto_localized/HOWTO-<код>.md` в ветке каждой версии, переведите текст и добавьте строку в таблицу выше. Все блоки JSON, имена ключей, имена папок и команды оставьте как есть: именно их набирает автор пака.
+Скопируйте `howto_localized/en_us/` в `howto_localized/<код>/` в ветке каждой версии, переведите текст и добавьте строку в таблицу выше. Все блоки JSON, имена ключей, имена папок и команды оставьте как есть: именно их набирает автор пака.
 
 ---
 
@@ -168,11 +216,27 @@ Kopiere `howto_localized/HOWTO-en_us.md` im Branch jeder Version nach `howto_loc
 
 ### 阅读指南
 
-| 语言         | 指南                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  | 内容                                 |
-| ------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------ |
-| **简体中文** | **[1.12.2](https://github.com/tgstyle/MCT-Resource-Data-Pack-Loader/blob/1.12.2-1.0-Release/howto_localized/HOWTO-zh_cn.md)** · **[1.20.1](https://github.com/tgstyle/MCT-Resource-Data-Pack-Loader/blob/1.20.1-2.0-Release/howto_localized/HOWTO-zh_cn.md)** · **[1.21.1](https://github.com/tgstyle/MCT-Resource-Data-Pack-Loader/blob/1.21.1-3.0-Release/howto_localized/HOWTO-zh_cn.md)** · **[26.x](https://github.com/tgstyle/MCT-Resource-Data-Pack-Loader/blob/26.x-Release/howto_localized/HOWTO-zh_cn.md)** | 每个文件夹、每个键、每种世界生成形状 |
+| 语言         | 指南                                                                                                                                                                                                                                                                                                                                                                                                                                                              | 内容                                 |
+| ------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------ |
+| **简体中文** | **[1.12.2](https://github.com/tgstyle/MCT-Resource-Data-Pack-Loader/blob/1.12.2-1.0-Release/HOWTO.md#简体中文)** · **[1.20.1](https://github.com/tgstyle/MCT-Resource-Data-Pack-Loader/blob/1.20.1-2.0-Release/HOWTO.md#简体中文)** · **[1.21.1](https://github.com/tgstyle/MCT-Resource-Data-Pack-Loader/blob/1.21.1-3.0-Release/HOWTO.md#简体中文)** · **[26.x](https://github.com/tgstyle/MCT-Resource-Data-Pack-Loader/blob/26.x-Release/HOWTO.md#简体中文)** | 每个文件夹、每个键、每种世界生成形状 |
 
-本页只是一个指引。每个语言文件都包含完整的指南，而不是摘要。
+- [Resource Data Pack Loader](howto_localized/zh_cn/00-resource-data-pack-loader.md)
+- [快速入门](howto_localized/zh_cn/01-getting-started.md)
+- [资源包如何工作](howto_localized/zh_cn/02-how-packs-work.md)
+- [方块与物品 (1)](howto_localized/zh_cn/03-blocks-and-items-1.md)
+- [方块与物品 (2)](howto_localized/zh_cn/03-blocks-and-items-2.md)
+- [合成、战利品与交易](howto_localized/zh_cn/04-crafting-loot-and-trade.md)
+- [生物与危险](howto_localized/zh_cn/05-creatures-and-hazards.md)
+- [世界 (1)](howto_localized/zh_cn/06-the-world-1.md)
+- [世界 (2)](howto_localized/zh_cn/06-the-world-2.md)
+- [生成世界](howto_localized/zh_cn/07-generating-the-world.md)
+- [游戏模式](howto_localized/zh_cn/08-game-modes.md)
+- [控制 (1)](howto_localized/zh_cn/09-control-1.md)
+- [控制 (2)](howto_localized/zh_cn/09-control-2.md)
+- [其他模组](howto_localized/zh_cn/10-other-mods.md)
+- [参考](howto_localized/zh_cn/11-reference.md)
+
+每个部分都包含完整的章节内容，而不是摘要。
 
 **英文是源语言。** 译文以英文为准，所以如果某处读起来别扭或似乎已经过时，请查看英文文件。
 
@@ -208,7 +272,7 @@ Kopiere `howto_localized/HOWTO-en_us.md` im Branch jeder Version nach `howto_loc
 
 ### 添加语言
 
-在每个版本的分支上，把 `howto_localized/HOWTO-en_us.md` 复制为 `howto_localized/HOWTO-<code>.md`，翻译正文，并在上方的表格中添加一行。所有 JSON 块、键名、文件夹名和命令都保持原样：这些正是数据包作者要输入的内容。
+在每个版本的分支上，把 `howto_localized/en_us/` 复制为 `howto_localized/<code>/`，翻译正文，并在上方的表格中添加一行。所有 JSON 块、键名、文件夹名和命令都保持原样：这些正是数据包作者要输入的内容。
 
 ---
 
@@ -220,11 +284,27 @@ Cada versión de Minecraft tiene su propia guía: 1.12.2, 1.20.1, 1.21.1 y 26.x.
 
 ### Leer la guía
 
-| Idioma      | Guía                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  | Contenido                                                    |
-| ----------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------ |
-| **Español** | **[1.12.2](https://github.com/tgstyle/MCT-Resource-Data-Pack-Loader/blob/1.12.2-1.0-Release/howto_localized/HOWTO-es_es.md)** · **[1.20.1](https://github.com/tgstyle/MCT-Resource-Data-Pack-Loader/blob/1.20.1-2.0-Release/howto_localized/HOWTO-es_es.md)** · **[1.21.1](https://github.com/tgstyle/MCT-Resource-Data-Pack-Loader/blob/1.21.1-3.0-Release/howto_localized/HOWTO-es_es.md)** · **[26.x](https://github.com/tgstyle/MCT-Resource-Data-Pack-Loader/blob/26.x-Release/howto_localized/HOWTO-es_es.md)** | Cada carpeta, cada clave, cada forma de generación del mundo |
+| Idioma      | Guía                                                                                                                                                                                                                                                                                                                                                                                                                                                          | Contenido                                                    |
+| ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------ |
+| **Español** | **[1.12.2](https://github.com/tgstyle/MCT-Resource-Data-Pack-Loader/blob/1.12.2-1.0-Release/HOWTO.md#español)** · **[1.20.1](https://github.com/tgstyle/MCT-Resource-Data-Pack-Loader/blob/1.20.1-2.0-Release/HOWTO.md#español)** · **[1.21.1](https://github.com/tgstyle/MCT-Resource-Data-Pack-Loader/blob/1.21.1-3.0-Release/HOWTO.md#español)** · **[26.x](https://github.com/tgstyle/MCT-Resource-Data-Pack-Loader/blob/26.x-Release/HOWTO.md#español)** | Cada carpeta, cada clave, cada forma de generación del mundo |
 
-Esta página es solo un indicador. Cada archivo de idioma contiene la guía completa, no un resumen.
+- [Resource Data Pack Loader](howto_localized/es_es/00-resource-data-pack-loader.md)
+- [Primeros pasos](howto_localized/es_es/01-getting-started.md)
+- [Cómo funcionan los packs](howto_localized/es_es/02-how-packs-work.md)
+- [Bloques e ítems (1)](howto_localized/es_es/03-blocks-and-items-1.md)
+- [Bloques e ítems (2)](howto_localized/es_es/03-blocks-and-items-2.md)
+- [Fabricación, botín y comercio](howto_localized/es_es/04-crafting-loot-and-trade.md)
+- [Criaturas y peligros](howto_localized/es_es/05-creatures-and-hazards.md)
+- [El mundo (1)](howto_localized/es_es/06-the-world-1.md)
+- [El mundo (2)](howto_localized/es_es/06-the-world-2.md)
+- [Generación del mundo](howto_localized/es_es/07-generating-the-world.md)
+- [Modos de juego](howto_localized/es_es/08-game-modes.md)
+- [Control (1)](howto_localized/es_es/09-control-1.md)
+- [Control (2)](howto_localized/es_es/09-control-2.md)
+- [Otros mods](howto_localized/es_es/10-other-mods.md)
+- [Referencia](howto_localized/es_es/11-reference.md)
+
+Cada parte contiene su capítulo completo, no un resumen.
 
 **El inglés es la fuente.** Las traducciones lo siguen, así que si algo suena raro o parece desactualizado, consulta el archivo en inglés.
 
@@ -260,7 +340,7 @@ Suelta cualquiera de ellos directamente en `rdploader` y mira cómo está escrit
 
 ### Añadir un idioma
 
-Copia `howto_localized/HOWTO-en_us.md` a `howto_localized/HOWTO-<code>.md` en la rama de cada versión, traduce la prosa y añade una fila a la tabla de arriba. Deja todos los bloques JSON, nombres de clave, nombres de carpeta y comandos exactamente como están: es lo que escribe el autor de un pack.
+Copia `howto_localized/en_us/` a `howto_localized/<code>/` en la rama de cada versión, traduce la prosa y añade una fila a la tabla de arriba. Deja todos los bloques JSON, nombres de clave, nombres de carpeta y comandos exactamente como están: es lo que escribe el autor de un pack.
 
 ---
 
@@ -272,11 +352,27 @@ Cada versão do Minecraft tem o seu próprio guia: 1.12.2, 1.20.1, 1.21.1 e 26.x
 
 ### Ler o guia
 
-| Idioma                 | Guia                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  | Conteúdo                                               |
-| ---------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------ |
-| **Português (Brasil)** | **[1.12.2](https://github.com/tgstyle/MCT-Resource-Data-Pack-Loader/blob/1.12.2-1.0-Release/howto_localized/HOWTO-pt_br.md)** · **[1.20.1](https://github.com/tgstyle/MCT-Resource-Data-Pack-Loader/blob/1.20.1-2.0-Release/howto_localized/HOWTO-pt_br.md)** · **[1.21.1](https://github.com/tgstyle/MCT-Resource-Data-Pack-Loader/blob/1.21.1-3.0-Release/howto_localized/HOWTO-pt_br.md)** · **[26.x](https://github.com/tgstyle/MCT-Resource-Data-Pack-Loader/blob/26.x-Release/howto_localized/HOWTO-pt_br.md)** | Cada pasta, cada chave, cada forma de geração de mundo |
+| Idioma                 | Guia                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              | Conteúdo                                               |
+| ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------ |
+| **Português (Brasil)** | **[1.12.2](https://github.com/tgstyle/MCT-Resource-Data-Pack-Loader/blob/1.12.2-1.0-Release/HOWTO.md#português-brasil)** · **[1.20.1](https://github.com/tgstyle/MCT-Resource-Data-Pack-Loader/blob/1.20.1-2.0-Release/HOWTO.md#português-brasil)** · **[1.21.1](https://github.com/tgstyle/MCT-Resource-Data-Pack-Loader/blob/1.21.1-3.0-Release/HOWTO.md#português-brasil)** · **[26.x](https://github.com/tgstyle/MCT-Resource-Data-Pack-Loader/blob/26.x-Release/HOWTO.md#português-brasil)** | Cada pasta, cada chave, cada forma de geração de mundo |
 
-Esta página é apenas um indicador. Cada arquivo de idioma contém o guia completo, não um resumo.
+- [Resource Data Pack Loader](howto_localized/pt_br/00-resource-data-pack-loader.md)
+- [Primeiros passos](howto_localized/pt_br/01-getting-started.md)
+- [Como os pacotes funcionam](howto_localized/pt_br/02-how-packs-work.md)
+- [Blocos e itens (1)](howto_localized/pt_br/03-blocks-and-items-1.md)
+- [Blocos e itens (2)](howto_localized/pt_br/03-blocks-and-items-2.md)
+- [Criação, saque e comércio](howto_localized/pt_br/04-crafting-loot-and-trade.md)
+- [Criaturas e perigos](howto_localized/pt_br/05-creatures-and-hazards.md)
+- [O mundo (1)](howto_localized/pt_br/06-the-world-1.md)
+- [O mundo (2)](howto_localized/pt_br/06-the-world-2.md)
+- [Gerando o mundo](howto_localized/pt_br/07-generating-the-world.md)
+- [Modos de jogo](howto_localized/pt_br/08-game-modes.md)
+- [Controle (1)](howto_localized/pt_br/09-control-1.md)
+- [Controle (2)](howto_localized/pt_br/09-control-2.md)
+- [Outros mods](howto_localized/pt_br/10-other-mods.md)
+- [Referência](howto_localized/pt_br/11-reference.md)
+
+Cada parte traz o capítulo completo, não um resumo.
 
 **O inglês é a fonte.** As traduções o seguem, então, se algo parecer estranho ou desatualizado, confira o arquivo em inglês.
 
@@ -312,7 +408,7 @@ Coloque qualquer um deles direto em `rdploader` e veja como cada arquivo foi esc
 
 ### Adicionar um idioma
 
-Copie `howto_localized/HOWTO-en_us.md` para `howto_localized/HOWTO-<code>.md` no branch de cada versão, traduza o texto e adicione uma linha à tabela acima. Deixe todos os blocos JSON, nomes de chave, nomes de pasta e comandos exatamente como estão: é isso que o autor de um pack digita.
+Copie `howto_localized/en_us/` para `howto_localized/<code>/` no branch de cada versão, traduza o texto e adicione uma linha à tabela acima. Deixe todos os blocos JSON, nomes de chave, nomes de pasta e comandos exatamente como estão: é isso que o autor de um pack digita.
 
 ---
 
@@ -324,11 +420,27 @@ Chaque version de Minecraft a son propre guide : 1.12.2, 1.20.1, 1.21.1 et 26.x.
 
 ### Lire le guide
 
-| Langue       | Guide                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 | Contenu                                                         |
-| ------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------- |
-| **Français** | **[1.12.2](https://github.com/tgstyle/MCT-Resource-Data-Pack-Loader/blob/1.12.2-1.0-Release/howto_localized/HOWTO-fr_fr.md)** · **[1.20.1](https://github.com/tgstyle/MCT-Resource-Data-Pack-Loader/blob/1.20.1-2.0-Release/howto_localized/HOWTO-fr_fr.md)** · **[1.21.1](https://github.com/tgstyle/MCT-Resource-Data-Pack-Loader/blob/1.21.1-3.0-Release/howto_localized/HOWTO-fr_fr.md)** · **[26.x](https://github.com/tgstyle/MCT-Resource-Data-Pack-Loader/blob/26.x-Release/howto_localized/HOWTO-fr_fr.md)** | Chaque dossier, chaque clé, chaque forme de génération du monde |
+| Langue       | Guide                                                                                                                                                                                                                                                                                                                                                                                                                                                             | Contenu                                                         |
+| ------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------- |
+| **Français** | **[1.12.2](https://github.com/tgstyle/MCT-Resource-Data-Pack-Loader/blob/1.12.2-1.0-Release/HOWTO.md#français)** · **[1.20.1](https://github.com/tgstyle/MCT-Resource-Data-Pack-Loader/blob/1.20.1-2.0-Release/HOWTO.md#français)** · **[1.21.1](https://github.com/tgstyle/MCT-Resource-Data-Pack-Loader/blob/1.21.1-3.0-Release/HOWTO.md#français)** · **[26.x](https://github.com/tgstyle/MCT-Resource-Data-Pack-Loader/blob/26.x-Release/HOWTO.md#français)** | Chaque dossier, chaque clé, chaque forme de génération du monde |
 
-Cette page n'est qu'un panneau indicateur. Chaque fichier de langue contient le guide en entier, pas un résumé.
+- [Resource Data Pack Loader](howto_localized/fr_fr/00-resource-data-pack-loader.md)
+- [Premiers pas](howto_localized/fr_fr/01-getting-started.md)
+- [Fonctionnement des packs](howto_localized/fr_fr/02-how-packs-work.md)
+- [Blocs et objets (1)](howto_localized/fr_fr/03-blocks-and-items-1.md)
+- [Blocs et objets (2)](howto_localized/fr_fr/03-blocks-and-items-2.md)
+- [Artisanat, butin et commerce](howto_localized/fr_fr/04-crafting-loot-and-trade.md)
+- [Créatures et dangers](howto_localized/fr_fr/05-creatures-and-hazards.md)
+- [Le monde (1)](howto_localized/fr_fr/06-the-world-1.md)
+- [Le monde (2)](howto_localized/fr_fr/06-the-world-2.md)
+- [Générer le monde](howto_localized/fr_fr/07-generating-the-world.md)
+- [Modes de jeu](howto_localized/fr_fr/08-game-modes.md)
+- [Contrôle (1)](howto_localized/fr_fr/09-control-1.md)
+- [Contrôle (2)](howto_localized/fr_fr/09-control-2.md)
+- [Autres mods](howto_localized/fr_fr/10-other-mods.md)
+- [Référence](howto_localized/fr_fr/11-reference.md)
+
+Chaque partie contient son chapitre en entier, pas un résumé.
 
 **L'anglais est la source.** Les traductions le suivent ; si quelque chose te semble étrange ou périmé, consulte le fichier anglais.
 
@@ -364,7 +476,7 @@ Dépose n'importe lequel directement dans `rdploader` et regarde comment chaque 
 
 ### Ajouter une langue
 
-Copie `howto_localized/HOWTO-en_us.md` vers `howto_localized/HOWTO-<code>.md` dans la branche de chaque version, traduis le texte et ajoute une ligne au tableau ci-dessus. Laisse tous les blocs JSON, noms de clés, noms de dossiers et commandes exactement tels quels : c'est ce que tape un auteur de pack.
+Copie `howto_localized/en_us/` vers `howto_localized/<code>/` dans la branche de chaque version, traduis le texte et ajoute une ligne au tableau ci-dessus. Laisse tous les blocs JSON, noms de clés, noms de dossiers et commandes exactement tels quels : c'est ce que tape un auteur de pack.
 
 ---
 
@@ -376,11 +488,27 @@ Každá verze Minecraftu má vlastní průvodce: 1.12.2, 1.20.1, 1.21.1 a 26.x. 
 
 ### Přečti si průvodce
 
-| Jazyk       | Průvodce                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              | Obsah                                                 |
-| ----------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------- |
-| **Čeština** | **[1.12.2](https://github.com/tgstyle/MCT-Resource-Data-Pack-Loader/blob/1.12.2-1.0-Release/howto_localized/HOWTO-cs_cz.md)** · **[1.20.1](https://github.com/tgstyle/MCT-Resource-Data-Pack-Loader/blob/1.20.1-2.0-Release/howto_localized/HOWTO-cs_cz.md)** · **[1.21.1](https://github.com/tgstyle/MCT-Resource-Data-Pack-Loader/blob/1.21.1-3.0-Release/howto_localized/HOWTO-cs_cz.md)** · **[26.x](https://github.com/tgstyle/MCT-Resource-Data-Pack-Loader/blob/26.x-Release/howto_localized/HOWTO-cs_cz.md)** | Každá složka, každý klíč, každý tvar generování světa |
+| Jazyk       | Průvodce                                                                                                                                                                                                                                                                                                                                                                                                                                                      | Obsah                                                 |
+| ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------- |
+| **Čeština** | **[1.12.2](https://github.com/tgstyle/MCT-Resource-Data-Pack-Loader/blob/1.12.2-1.0-Release/HOWTO.md#čeština)** · **[1.20.1](https://github.com/tgstyle/MCT-Resource-Data-Pack-Loader/blob/1.20.1-2.0-Release/HOWTO.md#čeština)** · **[1.21.1](https://github.com/tgstyle/MCT-Resource-Data-Pack-Loader/blob/1.21.1-3.0-Release/HOWTO.md#čeština)** · **[26.x](https://github.com/tgstyle/MCT-Resource-Data-Pack-Loader/blob/26.x-Release/HOWTO.md#čeština)** | Každá složka, každý klíč, každý tvar generování světa |
 
-Tahle stránka je jen rozcestník. Každý jazykový soubor obsahuje celého průvodce, ne shrnutí.
+- [Resource Data Pack Loader](howto_localized/cs_cz/00-resource-data-pack-loader.md)
+- [Začínáme](howto_localized/cs_cz/01-getting-started.md)
+- [Jak fungují balíčky](howto_localized/cs_cz/02-how-packs-work.md)
+- [Bloky a předměty (1)](howto_localized/cs_cz/03-blocks-and-items-1.md)
+- [Bloky a předměty (2)](howto_localized/cs_cz/03-blocks-and-items-2.md)
+- [Výroba, kořist a obchod](howto_localized/cs_cz/04-crafting-loot-and-trade.md)
+- [Tvorové a nebezpečí](howto_localized/cs_cz/05-creatures-and-hazards.md)
+- [Svět (1)](howto_localized/cs_cz/06-the-world-1.md)
+- [Svět (2)](howto_localized/cs_cz/06-the-world-2.md)
+- [Generování světa](howto_localized/cs_cz/07-generating-the-world.md)
+- [Herní režimy](howto_localized/cs_cz/08-game-modes.md)
+- [Ovládání (1)](howto_localized/cs_cz/09-control-1.md)
+- [Ovládání (2)](howto_localized/cs_cz/09-control-2.md)
+- [Další módy](howto_localized/cs_cz/10-other-mods.md)
+- [Referenční přehled](howto_localized/cs_cz/11-reference.md)
+
+Každá část obsahuje celou svou kapitolu, ne shrnutí.
 
 **Angličtina je zdroj.** Překlady z ní vycházejí, takže pokud něco působí divně nebo zastarale, podívej se do anglického souboru.
 
@@ -416,7 +544,7 @@ Vlož kterýkoli z nich přímo do `rdploader` a podívej se, jak je každý sou
 
 ### Přidání jazyka
 
-Zkopíruj `howto_localized/HOWTO-en_us.md` do `howto_localized/HOWTO-<code>.md` na větvi každé verze, přelož text a přidej řádek do tabulky výše. Nech každý blok JSON, název klíče, název složky a příkaz přesně tak, jak jsou: to je to, co autor balíčku píše.
+Zkopíruj `howto_localized/en_us/` do `howto_localized/<code>/` na větvi každé verze, přelož text a přidej řádek do tabulky výše. Nech každý blok JSON, název klíče, název složky a příkaz přesně tak, jak jsou: to je to, co autor balíčku píše.
 
 ---
 
@@ -428,11 +556,27 @@ Ogni versione di Minecraft ha la sua guida: 1.12.2, 1.20.1, 1.21.1 e 26.x. Le bu
 
 ### Leggi la guida
 
-| Lingua       | Guida                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 | Contenuto                                                       |
-| ------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------- |
-| **Italiano** | **[1.12.2](https://github.com/tgstyle/MCT-Resource-Data-Pack-Loader/blob/1.12.2-1.0-Release/howto_localized/HOWTO-it_it.md)** · **[1.20.1](https://github.com/tgstyle/MCT-Resource-Data-Pack-Loader/blob/1.20.1-2.0-Release/howto_localized/HOWTO-it_it.md)** · **[1.21.1](https://github.com/tgstyle/MCT-Resource-Data-Pack-Loader/blob/1.21.1-3.0-Release/howto_localized/HOWTO-it_it.md)** · **[26.x](https://github.com/tgstyle/MCT-Resource-Data-Pack-Loader/blob/26.x-Release/howto_localized/HOWTO-it_it.md)** | Ogni cartella, ogni chiave, ogni forma di generazione del mondo |
+| Lingua       | Guida                                                                                                                                                                                                                                                                                                                                                                                                                                                             | Contenuto                                                       |
+| ------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------- |
+| **Italiano** | **[1.12.2](https://github.com/tgstyle/MCT-Resource-Data-Pack-Loader/blob/1.12.2-1.0-Release/HOWTO.md#italiano)** · **[1.20.1](https://github.com/tgstyle/MCT-Resource-Data-Pack-Loader/blob/1.20.1-2.0-Release/HOWTO.md#italiano)** · **[1.21.1](https://github.com/tgstyle/MCT-Resource-Data-Pack-Loader/blob/1.21.1-3.0-Release/HOWTO.md#italiano)** · **[26.x](https://github.com/tgstyle/MCT-Resource-Data-Pack-Loader/blob/26.x-Release/HOWTO.md#italiano)** | Ogni cartella, ogni chiave, ogni forma di generazione del mondo |
 
-Questa pagina è solo un'indicazione. Ogni file di lingua contiene l'intera guida, non un riassunto.
+- [Resource Data Pack Loader](howto_localized/it_it/00-resource-data-pack-loader.md)
+- [Per iniziare](howto_localized/it_it/01-getting-started.md)
+- [Come funzionano i pack](howto_localized/it_it/02-how-packs-work.md)
+- [Blocchi e oggetti (1)](howto_localized/it_it/03-blocks-and-items-1.md)
+- [Blocchi e oggetti (2)](howto_localized/it_it/03-blocks-and-items-2.md)
+- [Crafting, bottino e scambi](howto_localized/it_it/04-crafting-loot-and-trade.md)
+- [Creature e pericoli](howto_localized/it_it/05-creatures-and-hazards.md)
+- [Il mondo (1)](howto_localized/it_it/06-the-world-1.md)
+- [Il mondo (2)](howto_localized/it_it/06-the-world-2.md)
+- [Generazione del mondo](howto_localized/it_it/07-generating-the-world.md)
+- [Modalità di gioco](howto_localized/it_it/08-game-modes.md)
+- [Controllo (1)](howto_localized/it_it/09-control-1.md)
+- [Controllo (2)](howto_localized/it_it/09-control-2.md)
+- [Altre mod](howto_localized/it_it/10-other-mods.md)
+- [Riferimento](howto_localized/it_it/11-reference.md)
+
+Ogni parte contiene il capitolo per intero, non un riassunto.
 
 **L'inglese è la fonte.** Le traduzioni lo seguono, quindi se qualcosa ti sembra strano o non aggiornato, controlla il file inglese.
 
@@ -468,7 +612,7 @@ Trascina uno qualsiasi direttamente in `rdploader` e guarda come è scritto ogni
 
 ### Aggiungere una lingua
 
-Copia `howto_localized/HOWTO-en_us.md` in `howto_localized/HOWTO-<code>.md` sul branch di ogni versione, traduci il testo e aggiungi una riga alla tabella qui sopra. Lascia ogni blocco JSON, nome di chiave, nome di cartella e comando esattamente com'è: è ciò che digita l'autore di un pack.
+Copia `howto_localized/en_us/` in `howto_localized/<code>/` sul branch di ogni versione, traduci il testo e aggiungi una riga alla tabella qui sopra. Lascia ogni blocco JSON, nome di chiave, nome di cartella e comando esattamente com'è: è ciò che digita l'autore di un pack.
 
 ---
 
@@ -480,11 +624,27 @@ Minecraftのバージョンごとに専用のガイドがあります。1.12.2�
 
 ### ガイドを読む
 
-| 言語       | ガイド                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                | 内容                                                       |
-| ---------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------- |
-| **日本語** | **[1.12.2](https://github.com/tgstyle/MCT-Resource-Data-Pack-Loader/blob/1.12.2-1.0-Release/howto_localized/HOWTO-ja_jp.md)** · **[1.20.1](https://github.com/tgstyle/MCT-Resource-Data-Pack-Loader/blob/1.20.1-2.0-Release/howto_localized/HOWTO-ja_jp.md)** · **[1.21.1](https://github.com/tgstyle/MCT-Resource-Data-Pack-Loader/blob/1.21.1-3.0-Release/howto_localized/HOWTO-ja_jp.md)** · **[26.x](https://github.com/tgstyle/MCT-Resource-Data-Pack-Loader/blob/26.x-Release/howto_localized/HOWTO-ja_jp.md)** | すべてのフォルダー、すべてのキー、すべてのワールド生成の形 |
+| 言語       | ガイド                                                                                                                                                                                                                                                                                                                                                                                                                                                    | 内容                                                       |
+| ---------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------- |
+| **日本語** | **[1.12.2](https://github.com/tgstyle/MCT-Resource-Data-Pack-Loader/blob/1.12.2-1.0-Release/HOWTO.md#日本語)** · **[1.20.1](https://github.com/tgstyle/MCT-Resource-Data-Pack-Loader/blob/1.20.1-2.0-Release/HOWTO.md#日本語)** · **[1.21.1](https://github.com/tgstyle/MCT-Resource-Data-Pack-Loader/blob/1.21.1-3.0-Release/HOWTO.md#日本語)** · **[26.x](https://github.com/tgstyle/MCT-Resource-Data-Pack-Loader/blob/26.x-Release/HOWTO.md#日本語)** | すべてのフォルダー、すべてのキー、すべてのワールド生成の形 |
 
-このページは案内板です。各言語のファイルにはガイド全体が収められており、要約ではありません。
+- [Resource Data Pack Loader](howto_localized/ja_jp/00-resource-data-pack-loader.md)
+- [はじめに](howto_localized/ja_jp/01-getting-started.md)
+- [パックのしくみ](howto_localized/ja_jp/02-how-packs-work.md)
+- [ブロックとアイテム (1)](howto_localized/ja_jp/03-blocks-and-items-1.md)
+- [ブロックとアイテム (2)](howto_localized/ja_jp/03-blocks-and-items-2.md)
+- [クラフト、ルート、取引](howto_localized/ja_jp/04-crafting-loot-and-trade.md)
+- [生物と危険要素](howto_localized/ja_jp/05-creatures-and-hazards.md)
+- [ワールド (1)](howto_localized/ja_jp/06-the-world-1.md)
+- [ワールド (2)](howto_localized/ja_jp/06-the-world-2.md)
+- [ワールドの生成](howto_localized/ja_jp/07-generating-the-world.md)
+- [ゲームモード](howto_localized/ja_jp/08-game-modes.md)
+- [制御 (1)](howto_localized/ja_jp/09-control-1.md)
+- [制御 (2)](howto_localized/ja_jp/09-control-2.md)
+- [ほかのMod](howto_localized/ja_jp/10-other-mods.md)
+- [リファレンス](howto_localized/ja_jp/11-reference.md)
+
+各パートには章の全文が収められており、要約ではありません。
 
 **英語が原文です**。翻訳は英語版に従っているため、不自然な箇所や古い箇所があれば、英語版のファイルを確認してください。
 
@@ -520,7 +680,7 @@ Minecraftのバージョンごとに専用のガイドがあります。1.12.2�
 
 ### 言語を追加する
 
-`howto_localized/HOWTO-en_us.md`を各バージョンのブランチで`howto_localized/HOWTO-<code>.md`にコピーし、文章を翻訳して、上の表に行を1つ追加してください。JSONブロック、キー名、フォルダー名、コマンドはすべてそのまま残してください。パック作者が入力するのはそれらです。
+`howto_localized/en_us/`を各バージョンのブランチで`howto_localized/<code>/`にコピーし、文章を翻訳して、上の表に行を1つ追加してください。JSONブロック、キー名、フォルダー名、コマンドはすべてそのまま残してください。パック作者が入力するのはそれらです。
 
 ---
 
@@ -532,11 +692,27 @@ Minecraft 버전마다 자체 가이드가 있습니다: 1.12.2, 1.20.1, 1.21.1,
 
 ### 가이드 읽기
 
-| 언어       | 가이드                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                | 내용                                    |
-| ---------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------- |
-| **한국어** | **[1.12.2](https://github.com/tgstyle/MCT-Resource-Data-Pack-Loader/blob/1.12.2-1.0-Release/howto_localized/HOWTO-ko_kr.md)** · **[1.20.1](https://github.com/tgstyle/MCT-Resource-Data-Pack-Loader/blob/1.20.1-2.0-Release/howto_localized/HOWTO-ko_kr.md)** · **[1.21.1](https://github.com/tgstyle/MCT-Resource-Data-Pack-Loader/blob/1.21.1-3.0-Release/howto_localized/HOWTO-ko_kr.md)** · **[26.x](https://github.com/tgstyle/MCT-Resource-Data-Pack-Loader/blob/26.x-Release/howto_localized/HOWTO-ko_kr.md)** | 모든 폴더, 모든 키, 모든 월드 생성 형태 |
+| 언어       | 가이드                                                                                                                                                                                                                                                                                                                                                                                                                                                    | 내용                                    |
+| ---------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------- |
+| **한국어** | **[1.12.2](https://github.com/tgstyle/MCT-Resource-Data-Pack-Loader/blob/1.12.2-1.0-Release/HOWTO.md#한국어)** · **[1.20.1](https://github.com/tgstyle/MCT-Resource-Data-Pack-Loader/blob/1.20.1-2.0-Release/HOWTO.md#한국어)** · **[1.21.1](https://github.com/tgstyle/MCT-Resource-Data-Pack-Loader/blob/1.21.1-3.0-Release/HOWTO.md#한국어)** · **[26.x](https://github.com/tgstyle/MCT-Resource-Data-Pack-Loader/blob/26.x-Release/HOWTO.md#한국어)** | 모든 폴더, 모든 키, 모든 월드 생성 형태 |
 
-이 페이지는 안내판일 뿐입니다. 각 언어 파일에는 요약이 아니라 가이드 전체가 들어 있습니다.
+- [Resource Data Pack Loader](howto_localized/ko_kr/00-resource-data-pack-loader.md)
+- [시작하기](howto_localized/ko_kr/01-getting-started.md)
+- [팩의 작동 방식](howto_localized/ko_kr/02-how-packs-work.md)
+- [블록과 아이템 (1)](howto_localized/ko_kr/03-blocks-and-items-1.md)
+- [블록과 아이템 (2)](howto_localized/ko_kr/03-blocks-and-items-2.md)
+- [제작, 전리품, 거래](howto_localized/ko_kr/04-crafting-loot-and-trade.md)
+- [생물과 위험 요소](howto_localized/ko_kr/05-creatures-and-hazards.md)
+- [월드 (1)](howto_localized/ko_kr/06-the-world-1.md)
+- [월드 (2)](howto_localized/ko_kr/06-the-world-2.md)
+- [월드 생성](howto_localized/ko_kr/07-generating-the-world.md)
+- [게임 모드](howto_localized/ko_kr/08-game-modes.md)
+- [제어 (1)](howto_localized/ko_kr/09-control-1.md)
+- [제어 (2)](howto_localized/ko_kr/09-control-2.md)
+- [다른 모드](howto_localized/ko_kr/10-other-mods.md)
+- [참조](howto_localized/ko_kr/11-reference.md)
+
+각 파트에는 요약이 아닌 장 전체가 담겨 있습니다.
 
 **영어가 원문입니다.** 번역은 영어를 따르므로, 어색하거나 오래된 부분이 있으면 영어 파일을 확인하세요.
 
@@ -572,7 +748,7 @@ Minecraft 버전마다 자체 가이드가 있습니다: 1.12.2, 1.20.1, 1.21.1,
 
 ### 언어 추가하기
 
-각 버전의 브랜치에서 `howto_localized/HOWTO-en_us.md`를 `howto_localized/HOWTO-<code>.md`로 복사하고, 본문을 번역한 뒤 위 표에 행을 추가하세요. 모든 JSON 블록, 키 이름, 폴더 이름, 명령어는 그대로 두세요. 팩 작성자가 입력하는 것이 바로 그것들입니다.
+각 버전의 브랜치에서 `howto_localized/en_us/`를 `howto_localized/<code>/`로 복사하고, 본문을 번역한 뒤 위 표에 행을 추가하세요. 모든 JSON 블록, 키 이름, 폴더 이름, 명령어는 그대로 두세요. 팩 작성자가 입력하는 것이 바로 그것들입니다.
 
 ---
 
@@ -584,11 +760,27 @@ Cada versão do Minecraft tem o seu próprio guia: 1.12.2, 1.20.1, 1.21.1 e 26.x
 
 ### Lê o guia
 
-| Idioma                   | Guia                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  | Conteúdo                                                              |
-| ------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------- |
-| **Português (Portugal)** | **[1.12.2](https://github.com/tgstyle/MCT-Resource-Data-Pack-Loader/blob/1.12.2-1.0-Release/howto_localized/HOWTO-pt_pt.md)** · **[1.20.1](https://github.com/tgstyle/MCT-Resource-Data-Pack-Loader/blob/1.20.1-2.0-Release/howto_localized/HOWTO-pt_pt.md)** · **[1.21.1](https://github.com/tgstyle/MCT-Resource-Data-Pack-Loader/blob/1.21.1-3.0-Release/howto_localized/HOWTO-pt_pt.md)** · **[26.x](https://github.com/tgstyle/MCT-Resource-Data-Pack-Loader/blob/26.x-Release/howto_localized/HOWTO-pt_pt.md)** | Todas as pastas, todas as chaves, todas as formas de geração do mundo |
+| Idioma                   | Guia                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      | Conteúdo                                                              |
+| ------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------- |
+| **Português (Portugal)** | **[1.12.2](https://github.com/tgstyle/MCT-Resource-Data-Pack-Loader/blob/1.12.2-1.0-Release/HOWTO.md#português-portugal)** · **[1.20.1](https://github.com/tgstyle/MCT-Resource-Data-Pack-Loader/blob/1.20.1-2.0-Release/HOWTO.md#português-portugal)** · **[1.21.1](https://github.com/tgstyle/MCT-Resource-Data-Pack-Loader/blob/1.21.1-3.0-Release/HOWTO.md#português-portugal)** · **[26.x](https://github.com/tgstyle/MCT-Resource-Data-Pack-Loader/blob/26.x-Release/HOWTO.md#português-portugal)** | Todas as pastas, todas as chaves, todas as formas de geração do mundo |
 
-Esta página é apenas um sinal de orientação. Cada ficheiro de idioma contém o guia completo, não um resumo.
+- [Resource Data Pack Loader](howto_localized/pt_pt/00-resource-data-pack-loader.md)
+- [Primeiros passos](howto_localized/pt_pt/01-getting-started.md)
+- [Como funcionam os pacotes](howto_localized/pt_pt/02-how-packs-work.md)
+- [Blocos e itens (1)](howto_localized/pt_pt/03-blocks-and-items-1.md)
+- [Blocos e itens (2)](howto_localized/pt_pt/03-blocks-and-items-2.md)
+- [Fabrico, saque e comércio](howto_localized/pt_pt/04-crafting-loot-and-trade.md)
+- [Criaturas e perigos](howto_localized/pt_pt/05-creatures-and-hazards.md)
+- [O mundo (1)](howto_localized/pt_pt/06-the-world-1.md)
+- [O mundo (2)](howto_localized/pt_pt/06-the-world-2.md)
+- [Gerar o mundo](howto_localized/pt_pt/07-generating-the-world.md)
+- [Modos de jogo](howto_localized/pt_pt/08-game-modes.md)
+- [Controlo (1)](howto_localized/pt_pt/09-control-1.md)
+- [Controlo (2)](howto_localized/pt_pt/09-control-2.md)
+- [Outros mods](howto_localized/pt_pt/10-other-mods.md)
+- [Referência](howto_localized/pt_pt/11-reference.md)
+
+Cada parte contém o capítulo completo, não um resumo.
 
 **O inglês é a fonte.** As traduções seguem-no, por isso, se algo te parecer estranho ou desatualizado, consulta o ficheiro em inglês.
 
@@ -624,7 +816,7 @@ Larga qualquer um deles diretamente em `rdploader` e vê como cada ficheiro est�
 
 ### Acrescentar um idioma
 
-Copia `howto_localized/HOWTO-en_us.md` para `howto_localized/HOWTO-<code>.md` no ramo de cada versão, traduz o texto e acrescenta uma linha à tabela acima. Deixa todos os blocos JSON, nomes de chaves, nomes de pastas e comandos exatamente como estão: é isso que o autor de um pacote escreve.
+Copia `howto_localized/en_us/` para `howto_localized/<code>/` no ramo de cada versão, traduz o texto e acrescenta uma linha à tabela acima. Deixa todos os blocos JSON, nomes de chaves, nomes de pastas e comandos exatamente como estão: é isso que o autor de um pacote escreve.
 
 ---
 
@@ -636,11 +828,27 @@ Copia `howto_localized/HOWTO-en_us.md` para `howto_localized/HOWTO-<code>.md` no
 
 ### Читайте посібник
 
-| Мова           | Посібник                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              | Зміст                                               |
-| -------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------- |
-| **Українська** | **[1.12.2](https://github.com/tgstyle/MCT-Resource-Data-Pack-Loader/blob/1.12.2-1.0-Release/howto_localized/HOWTO-uk_ua.md)** · **[1.20.1](https://github.com/tgstyle/MCT-Resource-Data-Pack-Loader/blob/1.20.1-2.0-Release/howto_localized/HOWTO-uk_ua.md)** · **[1.21.1](https://github.com/tgstyle/MCT-Resource-Data-Pack-Loader/blob/1.21.1-3.0-Release/howto_localized/HOWTO-uk_ua.md)** · **[26.x](https://github.com/tgstyle/MCT-Resource-Data-Pack-Loader/blob/26.x-Release/howto_localized/HOWTO-uk_ua.md)** | Кожна тека, кожен ключ, кожна форма генерації світу |
+| Мова           | Посібник                                                                                                                                                                                                                                                                                                                                                                                                                                                                  | Зміст                                               |
+| -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------- |
+| **Українська** | **[1.12.2](https://github.com/tgstyle/MCT-Resource-Data-Pack-Loader/blob/1.12.2-1.0-Release/HOWTO.md#українська)** · **[1.20.1](https://github.com/tgstyle/MCT-Resource-Data-Pack-Loader/blob/1.20.1-2.0-Release/HOWTO.md#українська)** · **[1.21.1](https://github.com/tgstyle/MCT-Resource-Data-Pack-Loader/blob/1.21.1-3.0-Release/HOWTO.md#українська)** · **[26.x](https://github.com/tgstyle/MCT-Resource-Data-Pack-Loader/blob/26.x-Release/HOWTO.md#українська)** | Кожна тека, кожен ключ, кожна форма генерації світу |
 
-Ця сторінка лише вказівник. Кожен мовний файл містить посібник повністю, а не стислий виклад.
+- [Resource Data Pack Loader](howto_localized/uk_ua/00-resource-data-pack-loader.md)
+- [Початок роботи](howto_localized/uk_ua/01-getting-started.md)
+- [Як працюють пакети](howto_localized/uk_ua/02-how-packs-work.md)
+- [Блоки та предмети (1)](howto_localized/uk_ua/03-blocks-and-items-1.md)
+- [Блоки та предмети (2)](howto_localized/uk_ua/03-blocks-and-items-2.md)
+- [Створення, здобич і торгівля](howto_localized/uk_ua/04-crafting-loot-and-trade.md)
+- [Істоти та небезпеки](howto_localized/uk_ua/05-creatures-and-hazards.md)
+- [Світ (1)](howto_localized/uk_ua/06-the-world-1.md)
+- [Світ (2)](howto_localized/uk_ua/06-the-world-2.md)
+- [Генерація світу](howto_localized/uk_ua/07-generating-the-world.md)
+- [Режими гри](howto_localized/uk_ua/08-game-modes.md)
+- [Керування (1)](howto_localized/uk_ua/09-control-1.md)
+- [Керування (2)](howto_localized/uk_ua/09-control-2.md)
+- [Інші моди](howto_localized/uk_ua/10-other-mods.md)
+- [Довідник](howto_localized/uk_ua/11-reference.md)
+
+Кожна частина містить свій розділ повністю, а не стислий виклад.
 
 **Англійська — першоджерело.** Переклади йдуть за нею, тож якщо щось звучить дивно чи здається застарілим, перевірте англійський файл.
 
@@ -676,7 +884,7 @@ Copia `howto_localized/HOWTO-en_us.md` para `howto_localized/HOWTO-<code>.md` no
 
 ### Додавання мови
 
-Скопіюйте `howto_localized/HOWTO-en_us.md` у `howto_localized/HOWTO-<code>.md` у гілці кожної версії, перекладіть текст і додайте рядок до таблиці вище. Залиште всі блоки JSON, назви ключів, назви тек і команди точно такими, як є: саме їх вводить автор пакета.
+Скопіюйте `howto_localized/en_us/` у `howto_localized/<code>/` у гілці кожної версії, перекладіть текст і додайте рядок до таблиці вище. Залиште всі блоки JSON, назви ключів, назви тек і команди точно такими, як є: саме їх вводить автор пакета.
 
 ---
 
@@ -688,11 +896,27 @@ Copia `howto_localized/HOWTO-en_us.md` para `howto_localized/HOWTO-<code>.md` no
 
 ### 閱讀指南
 
-| 語言         | 指南                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  | 涵蓋內容                               |
-| ------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------- |
-| **繁體中文** | **[1.12.2](https://github.com/tgstyle/MCT-Resource-Data-Pack-Loader/blob/1.12.2-1.0-Release/howto_localized/HOWTO-zh_tw.md)** · **[1.20.1](https://github.com/tgstyle/MCT-Resource-Data-Pack-Loader/blob/1.20.1-2.0-Release/howto_localized/HOWTO-zh_tw.md)** · **[1.21.1](https://github.com/tgstyle/MCT-Resource-Data-Pack-Loader/blob/1.21.1-3.0-Release/howto_localized/HOWTO-zh_tw.md)** · **[26.x](https://github.com/tgstyle/MCT-Resource-Data-Pack-Loader/blob/26.x-Release/howto_localized/HOWTO-zh_tw.md)** | 每個資料夾、每個鍵、每種世界生成的形狀 |
+| 語言         | 指南                                                                                                                                                                                                                                                                                                                                                                                                                                                              | 涵蓋內容                               |
+| ------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------- |
+| **繁體中文** | **[1.12.2](https://github.com/tgstyle/MCT-Resource-Data-Pack-Loader/blob/1.12.2-1.0-Release/HOWTO.md#繁體中文)** · **[1.20.1](https://github.com/tgstyle/MCT-Resource-Data-Pack-Loader/blob/1.20.1-2.0-Release/HOWTO.md#繁體中文)** · **[1.21.1](https://github.com/tgstyle/MCT-Resource-Data-Pack-Loader/blob/1.21.1-3.0-Release/HOWTO.md#繁體中文)** · **[26.x](https://github.com/tgstyle/MCT-Resource-Data-Pack-Loader/blob/26.x-Release/HOWTO.md#繁體中文)** | 每個資料夾、每個鍵、每種世界生成的形狀 |
 
-本頁只是路標。每個語言檔案都包含完整的指南，而不是摘要。
+- [Resource Data Pack Loader](howto_localized/zh_tw/00-resource-data-pack-loader.md)
+- [開始使用](howto_localized/zh_tw/01-getting-started.md)
+- [資源包如何運作](howto_localized/zh_tw/02-how-packs-work.md)
+- [方塊與物品 (1)](howto_localized/zh_tw/03-blocks-and-items-1.md)
+- [方塊與物品 (2)](howto_localized/zh_tw/03-blocks-and-items-2.md)
+- [合成、戰利品與交易](howto_localized/zh_tw/04-crafting-loot-and-trade.md)
+- [生物與危險](howto_localized/zh_tw/05-creatures-and-hazards.md)
+- [世界 (1)](howto_localized/zh_tw/06-the-world-1.md)
+- [世界 (2)](howto_localized/zh_tw/06-the-world-2.md)
+- [生成世界](howto_localized/zh_tw/07-generating-the-world.md)
+- [遊戲模式](howto_localized/zh_tw/08-game-modes.md)
+- [控制 (1)](howto_localized/zh_tw/09-control-1.md)
+- [控制 (2)](howto_localized/zh_tw/09-control-2.md)
+- [其他模組](howto_localized/zh_tw/10-other-mods.md)
+- [參考資料](howto_localized/zh_tw/11-reference.md)
+
+每個部分都收錄完整的章節內容，而不是摘要。
 
 **英文是原文**。譯文以英文為準，所以如果有地方讀起來怪怪的或看起來過時，請查看英文檔案。
 
@@ -728,4 +952,4 @@ Copia `howto_localized/HOWTO-en_us.md` para `howto_localized/HOWTO-<code>.md` no
 
 ### 新增語言
 
-把 `howto_localized/HOWTO-en_us.md` 複製到每個版本分支上的 `howto_localized/HOWTO-<code>.md`，翻譯文字，並在上方表格加一列。所有 JSON 區段、鍵名、資料夾名稱與指令都要保持原樣：那些正是資源包作者要輸入的內容。
+把 `howto_localized/en_us/` 複製到每個版本分支上的 `howto_localized/<code>/`，翻譯文字，並在上方表格加一列。所有 JSON 區段、鍵名、資料夾名稱與指令都要保持原樣：那些正是資源包作者要輸入的內容。
