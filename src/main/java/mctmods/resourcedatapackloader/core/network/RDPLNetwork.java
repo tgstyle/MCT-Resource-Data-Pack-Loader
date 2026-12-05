@@ -59,6 +59,7 @@ public final class RDPLNetwork {
         registrar.playToClient(CardMessage.TYPE, CardMessage.CODEC, (message, _) -> { if (FMLEnvironment.getDist() == Dist.CLIENT) { CardOverlay.show(message); } });
         registrar.playToClient(HoldMessage.TYPE, HoldMessage.CODEC, (message, _) -> { if (FMLEnvironment.getDist() == Dist.CLIENT) { HoldView.set(message.held(), message.warning(), message.fog(), message.backdrop(), message.font()); } });
         registrar.playToClient(NoteMessage.TYPE, NoteMessage.CODEC, (message, _) -> { if (FMLEnvironment.getDist() == Dist.CLIENT) { HoldView.note(message.said(), message.backdrop(), message.font()); } });
+        registrar.playToClient(BarMessage.TYPE, BarMessage.CODEC, (message, _) -> { if (FMLEnvironment.getDist() == Dist.CLIENT) { HoldView.bar(message.said()); } });
         registrar.playToClient(BossBackgroundMessage.TYPE, BossBackgroundMessage.CODEC, (message, _) -> { if (FMLEnvironment.getDist() == Dist.CLIENT) { BossBackgrounds.set(message); } });
         registrar.playToClient(ToastsMessage.TYPE, ToastsMessage.CODEC, (message, _) -> { if (FMLEnvironment.getDist() == Dist.CLIENT) { ToastFilter.receive(message.kinds(), message.hidden()); } });
         registrar.playToClient(AnvilCostsMessage.TYPE, AnvilCostsMessage.CODEC, (message, _) -> AnvilCosts.show(message.cap(), ints(message.paid()), ints(message.lapis()), message.opening()));
@@ -113,6 +114,8 @@ public final class RDPLNetwork {
     public static void sendHold(ServerPlayer player, boolean held, String warning, boolean fog) { send(player, new HoldMessage(held, warning, fog, Says.panel(), Says.font())); }
 
     public static boolean sendNote(ServerPlayer player, String said) { return send(player, new NoteMessage(said, Says.panel(), Says.font())); }
+
+    public static boolean sendBar(ServerPlayer player, String said) { return send(player, new BarMessage(said)); }
 
     public static void playIntro(ServerPlayer player, boolean landBeingMade, List<Identifier> keys) { send(player, new IntroPlayMessage(landBeingMade, keys)); }
 

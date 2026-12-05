@@ -55,8 +55,34 @@ public final class HoldView {
     private static final int BACKDROP_PAD = 4;
     private static boolean held;
     private static int showing;
+    private static final int BAR_TICKS = 60;
+    private static final int BAR_FADE = 20;
+    private static final int BAR_SHIFT = 68 - 59;
+    private static final int BAR_BASE = 68;
+    private static final int BAR_TEXT_TOP = -4;
+    private static Component bar = Component.empty();
+    private static int barTime;
 
     private HoldView() {}
+
+    public static void bar(String said) {
+        bar = Component.literal(said).withStyle(ChatFormatting.YELLOW);
+        barTime = BAR_TICKS;
+    }
+
+    private static void drawBar(GuiGraphicsExtractor graphics, Minecraft mc, float partialTick) {
+        if (barTime <= 0 || ClientCompat.hudHidden(mc)) { return; }
+        float t = barTime - partialTick;
+        int alpha = Math.min(255, (int) (t * 255.0F / BAR_FADE));
+        if (alpha <= 0) { return; }
+        int shift = Math.max(Math.max(ClientCompat.leftHeight(mc), ClientCompat.rightHeight(mc)) + BAR_SHIFT, BAR_BASE);
+        int width = mc.font.width(bar);
+        graphics.nextStratum();
+        graphics.pose().pushMatrix();
+        graphics.pose().translate((float) (graphics.guiWidth() / 2), graphics.guiHeight() - shift);
+        graphics.textWithBackdrop(mc.font, bar, -width / 2, BAR_TEXT_TOP, width, ARGB.white(alpha));
+        graphics.pose().popMatrix();
+    }
 
     public static void set(boolean holding, String said, boolean fog, boolean shade, String font) {
         warning = said;
@@ -104,8 +130,9 @@ public final class HoldView {
 
     public static void onHud(RenderGuiEvent.Post event) {
         Minecraft mc = Minecraft.getInstance();
-        if (ClientCompat.screen(mc) != null) { return; }
         GuiGraphicsExtractor graphics = event.getGuiGraphics();
+        drawBar(graphics, mc, event.getPartialTick().getGameTimeDeltaPartialTick(false));
+        if (ClientCompat.screen(mc) != null) { return; }
         Crisp.raise(graphics);
         if (held) { warn(graphics); }
         else { welcome(graphics, strength(event.getPartialTick().getGameTimeDeltaPartialTick(false))); }
@@ -179,6 +206,7 @@ public final class HoldView {
     }
 
     public static void tick() {
+        if (barTime > 0 && !Minecraft.getInstance().isPaused()) { barTime--; }
         if (held || showing <= 0) { return; }
         showing--;
         if (showing <= 0) {
@@ -193,5 +221,7 @@ public final class HoldView {
         fogging = false;
         warning = "";
         note = "";
+        bar = Component.empty();
+        barTime = 0;
     }
 }

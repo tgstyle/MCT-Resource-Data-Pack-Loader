@@ -94,8 +94,11 @@ public final class ContentPregenHold {
 
     public static void tellBar(MinecraftServer server, String said) {
         if (said.isEmpty()) { return; }
-        ClientboundSetActionBarTextPacket packet = new ClientboundSetActionBarTextPacket(Component.literal(said).withStyle(ChatFormatting.YELLOW));
-        for (ServerPlayer player : server.getPlayerList().getPlayers()) { player.connection.send(packet); }
+        for (ServerPlayer player : server.getPlayerList().getPlayers()) { sendBar(player, said); }
+    }
+
+    private static void sendBar(ServerPlayer player, String said) {
+        if (!RDPLNetwork.sendBar(player, said)) { player.connection.send(new ClientboundSetActionBarTextPacket(Component.literal(said).withStyle(ChatFormatting.YELLOW))); }
     }
 
     static Holder<WorldClock> overworldClock(MinecraftServer server) { return server.registryAccess().lookupOrThrow(Registries.WORLD_CLOCK).getOrThrow(WorldClocks.OVERWORLD); }
@@ -155,7 +158,7 @@ public final class ContentPregenHold {
         if (changed) { lastSaid = said; }
         for (Held held : HELD.values()) {
             if (titles && !RDPLNetwork.reaches(held.player)) { flash(held.player, held); }
-            if (changed || (keepAlive && !said.isEmpty())) { held.player.sendOverlayMessage(Component.literal(said).withStyle(ChatFormatting.YELLOW)); }
+            if (changed || (keepAlive && !said.isEmpty())) { sendBar(held.player, said); }
         }
     }
 

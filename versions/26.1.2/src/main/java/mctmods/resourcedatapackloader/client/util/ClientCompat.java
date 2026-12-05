@@ -27,6 +27,8 @@ public final class ClientCompat {
 
     public static int leftHeight(Minecraft mc) { return mc.gui.leftHeight; }
 
+    public static int rightHeight(Minecraft mc) { return mc.gui.rightHeight; }
+
     public static void addLeftHeight(Minecraft mc, int amount) { mc.gui.leftHeight += amount; }
 
     public static ChatComponent chat(Minecraft mc) { return mc.gui.getChat(); }
