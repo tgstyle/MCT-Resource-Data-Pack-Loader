@@ -113,6 +113,7 @@ public final class RDPLNetwork {
             if (player != null) { PouchRenameMessage.apply(player, message.name()); }
         }).add();
         channel.messageBuilder(ShadowHandMessage.class, 26, NetworkDirection.PLAY_TO_CLIENT).encoder(ShadowHandMessage::write).decoder(ShadowHandMessage::read).consumerMainThread((message, context) -> { if (FMLEnvironment.dist == Dist.CLIENT) { ShadowHandOverlay.show(message.texture(), message.ticks()); } }).add();
+        channel.messageBuilder(BarMessage.class, 27, NetworkDirection.PLAY_TO_CLIENT).encoder(BarMessage::write).decoder(BarMessage::read).consumerMainThread((message, context) -> { if (FMLEnvironment.dist == Dist.CLIENT) { HoldView.bar(message.said()); } }).add();
     }
 
     public static boolean sendSyncData(ServerPlayer player, SyncDataMessage message) { return !Config.content.vanillaClients() && toPlayer(player, message); }
@@ -136,6 +137,8 @@ public final class RDPLNetwork {
     }
 
     public static void sendHold(ServerPlayer player, boolean held, String warning, boolean fog) { toPlayer(player, new HoldMessage(held, warning, fog, Says.panel(), Says.font())); }
+
+    public static boolean sendBar(ServerPlayer player, String said) { return toPlayer(player, new BarMessage(said)); }
 
     public static boolean sendNote(ServerPlayer player, String said) { return toPlayer(player, new NoteMessage(said, Says.panel(), Says.font())); }
 

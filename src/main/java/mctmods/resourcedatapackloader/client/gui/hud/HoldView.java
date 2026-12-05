@@ -17,6 +17,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.Style;
+import net.minecraft.util.FastColor;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraftforge.client.event.RenderGuiEvent;
 import net.minecraftforge.client.event.ViewportEvent;
@@ -51,6 +52,12 @@ public final class HoldView {
     private static final int BACKDROP_PAD = 4;
     private static boolean held;
     private static int showing;
+    private static final int BAR_SHOW = 60;
+    private static final int BAR_FADE = 20;
+    private static final int BAR_SKIP = 8;
+    private static final int BAR_ABOVE_BOTTOM = 68;
+    private static String barText = "";
+    private static int barTime;
 
     private HoldView() {}
 
@@ -73,6 +80,11 @@ public final class HoldView {
         face = CardFont.of(font);
         if (note.isEmpty()) { return; }
         if (!held) { showing = SHOW + FADE; }
+    }
+
+    public static void bar(String said) {
+        barText = said;
+        barTime = BAR_SHOW;
     }
 
     public static boolean showing() { return held || showing > 0; }
@@ -98,12 +110,29 @@ public final class HoldView {
 
     public static void onHud(RenderGuiEvent.Post event) {
         Minecraft mc = Minecraft.getInstance();
-        if (mc.screen != null) { return; }
         GuiGraphics graphics = event.getGuiGraphics();
+        if (!mc.options.hideGui) { drawBar(graphics, event.getPartialTick()); }
+        if (mc.screen != null) { return; }
         Crisp.raise(graphics);
         if (held) { warn(graphics); }
         else { welcome(graphics, strength(event.getPartialTick())); }
         Crisp.lower(graphics);
+    }
+
+    private static void drawBar(GuiGraphics graphics, float partialTicks) {
+        if (barText.isEmpty() || barTime <= 0) { return; }
+        int alpha = Math.min(255, (int) ((barTime - partialTicks) * 255.0F / BAR_FADE));
+        if (alpha <= BAR_SKIP) { return; }
+        Minecraft mc = Minecraft.getInstance();
+        Component text = Component.literal(barText).withStyle(ChatFormatting.YELLOW);
+        int width = mc.font.width(text);
+        int back = mc.options.getBackgroundColor(0.0F);
+        int fade = alpha << 24 & 0xFF000000;
+        graphics.pose().pushPose();
+        graphics.pose().translate(Math.floorDiv(graphics.guiWidth(), 2), graphics.guiHeight() - BAR_ABOVE_BOTTOM, 0.0F);
+        if (back != 0) { graphics.fill(-width / 2 - 2, -4 - 2, -width / 2 + width + 2, -4 + 9 + 2, FastColor.ARGB32.multiply(back, 0xFFFFFF | fade)); }
+        graphics.drawString(mc.font, text, -width / 2, -4, 0xFFFFFF | fade);
+        graphics.pose().popPose();
     }
 
     private static void welcome(GuiGraphics graphics, float strength) {
@@ -176,6 +205,7 @@ public final class HoldView {
     }
 
     public static void tick() {
+        if (barTime > 0 && !Minecraft.getInstance().isPaused()) { barTime--; }
         if (held || showing <= 0) { return; }
         showing--;
         if (showing <= 0) {
@@ -190,5 +220,7 @@ public final class HoldView {
         fogging = false;
         warning = "";
         note = "";
+        barText = "";
+        barTime = 0;
     }
 }
