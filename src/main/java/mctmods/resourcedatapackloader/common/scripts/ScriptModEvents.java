@@ -23,6 +23,7 @@ import net.minecraft.world.item.ItemStack;
 import net.neoforged.bus.api.Event;
 import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.ICancellableEvent;
+import net.neoforged.fml.event.IModBusEvent;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.AnvilUpdateEvent;
 import net.neoforged.neoforge.event.enchanting.EnchantmentLevelSetEvent;
@@ -36,6 +37,7 @@ public final class ScriptModEvents {
     private static final Set<Class<?>> RUNNING = new HashSet<>();
     private static final Map<Class<?>, Consumer<?>> LISTENERS = new ConcurrentHashMap<>();
     private static final double TABLE_REACH = 8.0D;
+    private static final String GAME_BUS = "forge";
 
     private ScriptModEvents() {}
 
@@ -51,6 +53,10 @@ public final class ScriptModEvents {
             ContentLog.LOGGER.error("{}: a mod_event needs a class, ignoring it", owner);
             return;
         }
+        if (!GAME_BUS.equals(def.busName())) {
+            ContentLog.LOGGER.error("{}: the bus {} is not known, use one of {}, ignoring it", owner, def.busName(), GAME_BUS);
+            return;
+        }
         Class<?> found;
         try {
             found = Class.forName(name, false, ScriptModEvents.class.getClassLoader());
@@ -58,16 +64,39 @@ public final class ScriptModEvents {
             ContentLog.LOGGER.error("{}: the class {} was not found, ignoring it", owner, name);
             return;
         }
-        if (!Event.class.isAssignableFrom(found) || Modifier.isAbstract(found.getModifiers())) {
+        if (!Event.class.isAssignableFrom(found)) {
             ContentLog.LOGGER.error("{}: the class {} is not a Forge event, ignoring it", owner, name);
             return;
         }
-        if (unheard(found.asSubclass(Event.class))) {
+        if (Modifier.isAbstract(found.getModifiers()) && !def.subclasses()) {
+            ContentLog.LOGGER.error("{}: the class {} is abstract, so Forge never posts it; add \"subclasses\": true, ignoring it", owner, name);
+            return;
+        }
+        if (IModBusEvent.class.isAssignableFrom(found)) {
+            ContentLog.LOGGER.warn("{}: {} is posted on the mod bus, never on the forge bus, so this entry never runs", owner, name);
+            return;
+        }
+        boolean heard = false;
+        for (Class<? extends Event> target : targets(found.asSubclass(Event.class))) {
+            if (unheard(target)) { continue; }
+            BY_CLASS.putIfAbsent(target, new ArrayList<>());
+            BY_CLASS.get(target).add(def);
+            heard = true;
+        }
+        if (!heard) {
             ContentLog.LOGGER.error("{}: the class {} is not a Forge event, ignoring it", owner, name);
             return;
         }
-        BY_CLASS.putIfAbsent(found, new ArrayList<>());
-        BY_CLASS.get(found).add(def);
+        ContentLog.LOGGER.info("{}: mod_event hears {} on the {} bus{}", owner, name, GAME_BUS, def.subclasses() ? ", and every event that extends it" : "");
+    }
+
+    private static List<Class<? extends Event>> targets(Class<? extends Event> type) {
+        if (!Modifier.isAbstract(type.getModifiers())) { return List.of(type); }
+        List<Class<? extends Event>> all = new ArrayList<>();
+        for (Class<?> inner : type.getDeclaredClasses()) {
+            if (Event.class.isAssignableFrom(inner)) { all.addAll(targets(inner.asSubclass(Event.class))); }
+        }
+        return all;
     }
 
     private static <T extends Event> boolean unheard(Class<T> type) {
@@ -83,9 +112,10 @@ public final class ScriptModEvents {
     }
 
     private static void onAny(Class<?> type, Event event) {
-        if (event.getClass() != type) { return; }
-        List<ScriptEventDef> entries = BY_CLASS.get(type);
-        if (entries != null) { fire(entries, event); }
+        List<ScriptEventDef> named = BY_CLASS.get(type);
+        if (named == null) { return; }
+        List<ScriptEventDef> entries = event.getClass() == type ? named : named.stream().filter(ScriptEventDef::subclasses).toList();
+        if (!entries.isEmpty()) { fire(entries, event); }
     }
 
     private static void fire(List<ScriptEventDef> entries, Event event) {

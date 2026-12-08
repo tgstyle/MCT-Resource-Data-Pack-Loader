@@ -319,6 +319,8 @@ Název souboru si volíš sám, čte se jen složka a více souborů se skládá
 | `script`     | ne              | text              | žádný                                       | JavaScript, který se spustí přímo v záznamu                                                                                                                                                                                                       |
 | `scriptFile` | ne              | cesta             | žádný                                       | Cesta pod `scripts/` ve stejném namespace, končící na `.js`                                                                                                                                                                                       |
 | `class`      | jen `mod_event` | text              | žádný                                       | Úplný název třídy události, na kterou záznam `mod_event` naslouchá. Viz níže                                                                                                                                                                      |
+| `bus`        | jen `mod_event` | text              | `forge`                                     | Sběrnice, na kterou se třída události posílá. V této verzi se přijímá jen `forge`                                                                                                                                                                 |
+| `subclasses` | jen `mod_event` | bool              | `false`                                     | `true` spustí záznam i pro každou třídu události, která rozšiřuje `class`                                                                                                                                                                         |
 | `when`       | ne              | objekt            | žádné                                       | Podmínky, které musí splnit každý jiný soubor, jako `when` v dialogu: `advancement`, `dimension`, `scoreAtLeast` s `objective`, `team`, `data`, `gate` a další. Kontroluje se u hráče události; událost bez hráče nikdy nepřejde `when`           |
 | `runs`       | ne              | text              | žádný                                       | Spustí se pro hráče: `mypack:name` spustí funkci, `card:<id>` ukáže kartu, `dialog:<id>` otevře dialog, `command:<line>` spustí příkaz, i příkaz balíčku. Bez hráče se funkce spustí na pozici události; karta nebo dialog se při načtení odmítne |
 | `cancel`     | ne              | bool              | `false`                                     | Zastaví událost tam, kde ji lze zastavit. U každé události je uvedeno níže; u události, kterou nelze zastavit, se zaloguje a ignoruje                                                                                                             |
@@ -409,11 +411,15 @@ Skript může na jednu smrt přidat nejvýš 32 svazků. Přidání dalších sk
 
 `mod_event` umožní skriptu naslouchat události jiného modu, nebo některé z událostí samotné hry, podle názvu její třídy. Třídu uveďte v `class` jejím úplným názvem. Skript běží jen na vlákně serveru, ve světě entity nebo světa události, a když událost nemá ani jedno, v overworldu. Událost stejné třídy, kterou skript sám vyvolá, ho znovu nespustí. Skript dostane `rdpl`, `event` (objekt události) a `player` (hráč, o kterého událost jde, nebo `null`). `every` a ostatní klíče fungují jako u každé události. Výsledek `"cancel"` zruší událost, když ji lze zrušit.
 
-Počítá se jen přesně tato třída: událost, která ji rozšiřuje, skript nespustí. Záznam se ignoruje a log říká proč, když:
+Počítá se jen přesně tato třída, pokud `subclasses` není `true`. S ním spustí skript i událost jakékoli třídy, která `class` rozšiřuje, a řádek v logu končí `, and every event that extends it`. Záznam se ignoruje a log říká proč, když:
 
 - chybí `class` (`a mod_event needs a class`)
 - taková třída neexistuje (`the class <name> was not found`)
 - to není třída události, na kterou lze naslouchat (`the class <name> is not a Forge event`)
+- `bus` nezná žádnou sběrnici (`the bus <bus> is not known, use one of forge, ignoring it`)
+- třída je abstraktní a `subclasses` není `true` (`the class <name> is abstract, so Forge never posts it; add "subclasses": true, ignoring it`)
+
+Každou událost, kterou skript může slyšet, posílá Forge na sběrnici `forge`. Třída, která jde na sběrnici modu (ta, která implementuje `IModBusEvent`, například `ModConfigEvent$Loading`), se spustí při načítání hry, ještě před čtením balíčků, takže log varuje `<name> is posted on the mod bus, never on the forge bus, so this entry never runs`. Každý ponechaný záznam zapíše řádek `mod_event hears <name> on the forge bus`, takže log ukazuje, na co který záznam naslouchá.
 
 ### Skripty registrů
 

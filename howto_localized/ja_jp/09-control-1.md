@@ -319,6 +319,8 @@ if (id === "minecraft:gold_block" && player.isCreative()) { rdpl.actionbar("Crea
 | `script`     | いいえ           | テキスト         | なし                                        | 実行するインラインのJavaScript                                                                                                                                                                                                                                                            |
 | `scriptFile` | いいえ           | パス             | なし                                        | 同じ名前空間の `scripts/` 以下のパスで、`.js` で終わるもの                                                                                                                                                                                                                                |
 | `class`      | `mod_event` のみ | テキスト         | なし                                        | `mod_event` の項目が聞き取るイベントクラスの完全な名前です。下を参照してください                                                                                                                                                                                                          |
+| `bus`        | `mod_event` のみ | テキスト         | `forge`                                     | 項目の `class` が発行されるイベントバスです。このバージョンでは `forge` のみ受け付けます                                                                                                                                                                                                  |
+| `subclasses` | `mod_event` のみ | 真偽値           | `false`                                     | `true` にすると、`class` を継承するすべてのイベントクラスでも項目が実行されます                                                                                                                                                                                                           |
 | `when`       | いいえ           | オブジェクト     | なし                                        | ほかのファイルが受け取るのと同じ条件です。ダイアログの `when` と同じで、`advancement`、`dimension`、`objective` を伴う `scoreAtLeast`、`team`、`data`、`gate` などを指定します。イベントのプレイヤーについて確認され、プレイヤーのないイベントは `when` を通過しません                    |
 | `runs`       | いいえ           | テキスト         | なし                                        | プレイヤーのために開始されます。`mypack:name` は関数を実行し、`card:<id>` はカードを表示し、`dialog:<id>` は会話を開き、`command:<line>` はパックのコマンドを含むコマンドを実行します。プレイヤーがいない場合、関数はイベントの位置で実行されます。カードや会話は読み込み時に拒否されます |
 | `cancel`     | いいえ           | 真偽値           | `false`                                     | イベントを止められる場合は止めます。どのイベントで効くかは下の表に示します。止められないイベントでは、ログに記録されて無視されます                                                                                                                                                        |
@@ -409,11 +411,15 @@ if (id === "minecraft:gold_block" && player.isCreative()) { rdpl.actionbar("Crea
 
 `mod_event` を使うと、スクリプトは別のModのイベント、またはゲーム自身のイベントを、そのクラス名で聞き取れます。完全なクラス名を `class` に書いてください。スクリプトはサーバーのスレッドでだけ実行されます。イベントのエンティティまたはワールドがいるワールドで実行され、どちらもないイベントはオーバーワールドで実行されます。スクリプト自身が引き起こした同じクラスのイベントでは、再び実行されません。スクリプトが受け取るのは `rdpl`、`event`（イベントのオブジェクト）、`player`（イベントが関係するプレイヤー。なければ `null`）です。`every` とほかのキーは、どのイベントでも同じように働きます。`"cancel"` の結果は、キャンセルできるイベントをキャンセルします。
 
-対象になるのは正確なそのクラスだけです。それを継承するイベントでは、スクリプトは実行されません。次の場合、項目は無視され、ログにその理由が出ます:
+`subclasses` が `true` でない限り、対象になるのは正確なそのクラスだけです。`true` の場合、`class` を継承するどのクラスのイベントでも、スクリプトは実行されます。そのときのログの行は `, and every event that extends it` で終わります。次の場合、項目は無視され、ログにその理由が出ます:
 
 - `class` がない（`a mod_event needs a class`）
 - そのクラスが存在しない（`the class <name> was not found`）
 - そのクラスが、聞き取れるイベントのクラスではない（`the class <name> is not a Forge event`）
+- `bus` が既知のバスでない（`the bus <bus> is not known, use one of forge, ignoring it`）
+- クラスが抽象的で `subclasses` が `true` でない（`the class <name> is abstract, so Forge never posts it; add "subclasses": true, ignoring it`）
+
+script が聞き取れるイベントは、すべて `forge` バスで発行されます。Modバス（`IModBusEvent` を実装するクラス、例: `ModConfigEvent$Loading`）で発行されるクラスは、パックが読み込まれる前のゲーム読み込み中に発火するため、ログには `<name> is posted on the mod bus, never on the forge bus, so this entry never runs` という警告が出ます。残されたすべての項目は `mod_event hears <name> on the forge bus` というログの行を出すので、ログを見ると各項目が何を聞き取っているかが分かります。
 
 ### レジストリのスクリプト
 
