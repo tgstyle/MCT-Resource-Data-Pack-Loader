@@ -10,31 +10,55 @@ import com.google.gson.JsonElement;
 import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.resources.ResourceLocation;
-import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.crafting.Recipe;
-import net.minecraft.world.item.crafting.RecipeType;
 
 public final class RecipeRemovals {
     private static final String REMOVE = "remove";
     private static final String REQUIRES = "requires";
     private static final String INCLUDE_SCRIPTED = "includeScripted";
     private static final List<String> FILE_KEYS = withOwnKeys();
-    private static final RecipeSelector SELECTOR = new RecipeSelector();
-    private static final RecipeSelector UNSPARED = new RecipeSelector();
+    private static final List<RecipeSelector> SPARED = new ArrayList<>();
+    private static final List<RecipeSelector> UNSPARED = new ArrayList<>();
     private static final PackGeneration GENERATION = new PackGeneration();
 
     private RecipeRemovals() {}
 
     public static void reload() {
         if (!GENERATION.stale()) { return; }
-        SELECTOR.clear();
+        SPARED.clear();
         UNSPARED.clear();
         if (!Config.recipes.removals()) { return; }
         Json.eachObject(PackManager.RECIPE_REMOVALS, "recipe removal file", (key, json) -> {
             Json.unknownKeys(json, "the top level", FILE_KEYS);
             if (!ContentRegistry.available(json, key)) { return; }
-            (Json.getBoolean(json, INCLUDE_SCRIPTED, false) ? UNSPARED : SELECTOR).read(key, json);
+            RecipeSelector selector = new RecipeSelector();
+            selector.read(key, json);
+            if (selector.selectsNothing()) { return; }
+            (Json.getBoolean(json, INCLUDE_SCRIPTED, false) ? UNSPARED : SPARED).add(selector);
         });
+    }
+
+    static RecipeSelector.Hit hitSpared(ResourceLocation id, RecipeFacts facts, boolean late) {
+        RecipeSelector.Phase phase = late ? RecipeSelector.Phase.LATE : RecipeSelector.Phase.EARLY;
+        RecipeSelector.Hit best = RecipeSelector.Hit.NONE;
+        for (RecipeSelector selector : SPARED) {
+            RecipeSelector.Hit hit = selector.judge(id, facts, phase);
+            if (hit == RecipeSelector.Hit.NONE || !reaches(selector, facts, hit)) { continue; }
+            if (hit == RecipeSelector.Hit.TYPE) { return hit; }
+            if (best == RecipeSelector.Hit.NONE || hit.ordinal() < best.ordinal()) { best = hit; }
+        }
+        return best;
+    }
+
+    private static boolean reaches(RecipeSelector selector, RecipeFacts facts, RecipeSelector.Hit hit) {
+        return hit == RecipeSelector.Hit.TYPE || selector.isAll() && selector.listsTypes() || facts.crafting();
+    }
+
+    static boolean removesUnspared(ResourceLocation id, RecipeFacts facts, boolean late) {
+        if (late != deferred()) { return false; }
+        for (RecipeSelector selector : UNSPARED) {
+            if (selector.judge(id, facts, RecipeSelector.Phase.FULL) != RecipeSelector.Hit.NONE) { return true; }
+        }
+        return false;
     }
 
     private static List<String> withOwnKeys() {
@@ -49,15 +73,12 @@ public final class RecipeRemovals {
         catch (RuntimeException notBoolean) { return false; }
     }
 
-    public static boolean removesName(ResourceLocation id) { return SELECTOR.matchesName(id); }
+    public static boolean deferred() { return anyDeferred(SPARED) || anyDeferred(UNSPARED); }
 
-    public static boolean removesOutput(ItemStack result) { return SELECTOR.matchesOutput(result); }
-
-    public static boolean removesType(Recipe<?> recipe) { return SELECTOR.matchesType(recipe); }
-
-    public static boolean removesLate(Recipe<?> recipe, ItemStack result) { return recipe.getType() == RecipeType.CRAFTING && (SELECTOR.matchesOutput(result) || SELECTOR.matchesInput(recipe)); }
-
-    public static boolean removesUnspared(ResourceLocation id, Recipe<?> recipe, ItemStack result) { return UNSPARED.matchesName(id) || UNSPARED.matchesOutput(result) || UNSPARED.matchesType(recipe) || UNSPARED.matchesInput(recipe); }
-
-    public static boolean deferred() { return SELECTOR.deferred() || UNSPARED.deferred(); }
+    private static boolean anyDeferred(List<RecipeSelector> selectors) {
+        for (RecipeSelector selector : selectors) {
+            if (selector.deferred()) { return true; }
+        }
+        return false;
+    }
 }

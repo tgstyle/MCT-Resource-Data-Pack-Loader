@@ -61,8 +61,11 @@ public final class RecipeRemainders {
     public static void mark(Recipe<?> recipe, ItemStack result) {
         if (ENTRIES.isEmpty() || recipe.getType() != RecipeType.CRAFTING) { return; }
         List<Remainder> wanted = new ArrayList<>();
+        ResourceLocation id = recipe.getId();
+        RecipeFacts facts = RecipeFacts.of(id, recipe, result);
         for (Entry entry : ENTRIES) {
-            if (entry.scope.matchesName(recipe.getId()) || entry.scope.matchesOutput(result) || entry.scope.matchesType(recipe) || entry.scope.matchesInput(recipe)) { wanted.addAll(entry.remainders); }
+            if (entry.scope.deferred() && !RecipeFacts.bound()) { continue; }
+            if (entry.scope.selects(id, facts)) { wanted.addAll(entry.remainders); }
         }
         if (!wanted.isEmpty()) { BY_RECIPE.put(recipe.getId(), wanted); }
     }

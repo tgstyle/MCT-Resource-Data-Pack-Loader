@@ -17,6 +17,7 @@ import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
+import java.util.stream.Stream;
 import net.minecraft.ChatFormatting;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
@@ -26,7 +27,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.Recipe;
 
 public final class RecipeLocks {
-    private static final List<String> LOCK_KEYS = LockCondition.keys("requires", "advancement", "names", "namespaces", "outputs", "regex", "types", "message", "tooltip");
+    private static final List<String> LOCK_KEYS = Stream.concat(LockCondition.keys("requires", "advancement", "message", "tooltip").stream(), RecipeSelector.KEYS.stream()).toList();
     private static final List<Lock> LOCKS = new ArrayList<>();
     private static final PackGeneration GENERATION = new PackGeneration();
     private static final int TOLD_EVERY = 40;
@@ -49,8 +50,10 @@ public final class RecipeLocks {
 
     public static boolean refused(Player player, Recipe<?> recipe, ItemStack result) {
         boolean refused = false;
+        ResourceLocation id = recipe.getId();
+        RecipeFacts facts = RecipeFacts.of(id, recipe, result);
         for (Lock lock : LOCKS) {
-            if (!covers(lock.selector, recipe, result) || !lock.bars(player)) { continue; }
+            if (!lock.selector.selects(id, facts) || !lock.bars(player)) { continue; }
             if (lock.message.isEmpty()) {
                 refused = true;
                 continue;
@@ -73,7 +76,8 @@ public final class RecipeLocks {
         if (bars.isEmpty() && !items) { return ids; }
         for (Recipe<?> recipe : player.server.getRecipeManager().getRecipes()) {
             ItemStack output = recipe.getResultItem(player.level().registryAccess());
-            if (barredBy(bars, recipe, output) || items && ContentItemLocks.recipeClosed(player, output)) { ids.add(recipe.getId().toString()); }
+            ResourceLocation id = recipe.getId();
+            if (barredBy(bars, id, RecipeFacts.of(id, recipe, output)) || items && ContentItemLocks.recipeClosed(player, output)) { ids.add(id.toString()); }
         }
         return ids;
     }
@@ -81,19 +85,17 @@ public final class RecipeLocks {
     public static List<String> tooltips(ItemStack stack, Player player) {
         List<String> lines = new ArrayList<>();
         for (Lock lock : LOCKS) {
-            if (!lock.tooltip.isEmpty() && lock.selector.matchesOutput(stack) && lock.condition.standingFails(player)) { lines.add(lock.tooltip); }
+            if (!lock.tooltip.isEmpty() && lock.selector.selectsResultOf(stack) && lock.condition.standingFails(player)) { lines.add(lock.tooltip); }
         }
         return lines;
     }
 
-    private static boolean barredBy(List<Lock> bars, Recipe<?> recipe, ItemStack output) {
+    private static boolean barredBy(List<Lock> bars, ResourceLocation id, RecipeFacts facts) {
         for (Lock lock : bars) {
-            if (covers(lock.selector, recipe, output)) { return true; }
+            if (lock.selector.selects(id, facts)) { return true; }
         }
         return false;
     }
-
-    private static boolean covers(RecipeSelector selector, Recipe<?> recipe, ItemStack output) { return selector.matchesName(recipe.getId()) || selector.matchesOutput(output) || selector.matchesType(recipe); }
 
     private static void tell(Player player, Lock lock) {
         if (!(player instanceof ServerPlayer served)) { return; }

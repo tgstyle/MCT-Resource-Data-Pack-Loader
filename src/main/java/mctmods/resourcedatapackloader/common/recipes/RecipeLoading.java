@@ -99,6 +99,7 @@ public final class RecipeLoading {
         RecipeRewrites.apply(recipes, parse, true);
         RecipeSwaps.apply(recipes, parse);
         RecipeRewrites.apply(recipes, parse, false);
+        RecipeFacts.index(recipes);
     }
 
     @SuppressWarnings("resource") private static void keepOriginals(Map<ResourceLocation, JsonElement> recipes, ResourceManager manager, Predicate<JsonElement> conditions, BiFunction<ResourceLocation, JsonElement, Recipe<?>> parse) {
@@ -141,26 +142,30 @@ public final class RecipeLoading {
     }
 
     public static boolean doomed(ResourceLocation id, Recipe<?> recipe, ItemStack result) {
-        if (!RecipeRemovals.deferred() && RecipeRemovals.removesUnspared(id, recipe, judged(id, result))) {
+        ItemStack judged = judged(id, result);
+        RecipeFacts facts = RecipeFacts.of(id, recipe, result, judged);
+        if (RecipeRemovals.removesUnspared(id, facts, false)) {
             removedByFile++;
             return true;
         }
         if (spared(id)) { return false; }
-        if (RecipeRemovals.removesType(recipe)) {
-            removedByType++;
-            return true;
+        switch (RecipeRemovals.hitSpared(id, facts, false)) {
+            case TYPE -> {
+                removedByType++;
+                return true;
+            }
+            case OUTPUT -> {
+                removedByOutput++;
+                return true;
+            }
+            case NAME, GROUP, INPUT -> {
+                removedByName++;
+                return true;
+            }
+            default -> {}
         }
-        ItemStack judged = judged(id, result);
         if (recipe instanceof AbstractCookingRecipe) { return (FurnaceRecipes.resolvedAtLoad() && FurnaceRecipes.removes(recipe.getIngredients(), result)) || FurnaceBlocking.blocks(judged); }
         if (recipe.getType() != RecipeType.CRAFTING) { return false; }
-        if (RecipeRemovals.removesName(id)) {
-            removedByName++;
-            return true;
-        }
-        if (RecipeRemovals.removesOutput(judged)) {
-            removedByOutput++;
-            return true;
-        }
         return RecipeBlocking.blocks(id, judged);
     }
 
@@ -181,11 +186,12 @@ public final class RecipeLoading {
     }
 
     private static boolean removedLate(ResourceLocation id, Recipe<?> recipe, ItemStack result) {
-        if (RecipeRemovals.removesUnspared(id, recipe, judged(id, result))) {
+        RecipeFacts facts = RecipeFacts.of(id, recipe, result, judged(id, result));
+        if (RecipeRemovals.removesUnspared(id, facts, true)) {
             removedByTags++;
             return true;
         }
-        if (spared(id) || !RecipeRemovals.removesLate(recipe, judged(id, result))) { return false; }
+        if (spared(id) || RecipeRemovals.hitSpared(id, facts, true) == RecipeSelector.Hit.NONE) { return false; }
         removedByTags++;
         return true;
     }
@@ -207,6 +213,7 @@ public final class RecipeLoading {
     public static void giveTransfers() { if (attached instanceof RecipeManager manager) { RecipeTransfer.apply(manager); } }
 
     public static void onTagsBound() {
+        RecipeFacts.bind();
         IRecipeFilter filter = attached;
         if (filter == null) { return; }
         filter.rdpl$swapScripted();

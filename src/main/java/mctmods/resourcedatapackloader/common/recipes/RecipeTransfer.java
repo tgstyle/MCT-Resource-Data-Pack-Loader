@@ -76,9 +76,10 @@ public final class RecipeTransfer {
     private static List<Transfer> wanted(Recipe<?> recipe) {
         List<Transfer> wanted = new ArrayList<>();
         if (recipe.getType() != RecipeType.CRAFTING) { return wanted; }
-        ItemStack result = result(recipe);
+        ResourceLocation id = recipe.getId();
+        RecipeFacts facts = RecipeFacts.of(id, recipe, result(recipe));
         for (Entry entry : ENTRIES) {
-            if (entry.scope.matchesName(recipe.getId()) || entry.scope.matchesOutput(result) || entry.scope.matchesType(recipe) || entry.scope.matchesInput(recipe)) { wanted.add(entry.transfer); }
+            if (entry.scope.selects(id, facts)) { wanted.add(entry.transfer); }
         }
         return wanted;
     }

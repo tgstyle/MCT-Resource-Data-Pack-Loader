@@ -68,10 +68,6 @@ public final class RecipeSwaps {
 
     public static <T> void tags(String directory, Map<ResourceLocation, Collection<T>> tags) {
         if (!ITEM_TAGS.equals(directory)) { return; }
-        if (SwapEntry.all().isEmpty()) {
-            built = null;
-            return;
-        }
         Map<ResourceLocation, Set<ResourceLocation>> members = new HashMap<>();
         for (Map.Entry<ResourceLocation, Collection<T>> tag : tags.entrySet()) {
             Set<ResourceLocation> ids = new LinkedHashSet<>();
@@ -83,6 +79,11 @@ public final class RecipeSwaps {
         }
         built = members;
         ContentLog.LOGGER.debug("Stored {} item tag(s) for recipe swaps", members.size());
+    }
+
+    static Map<ResourceLocation, Set<ResourceLocation>> tagView() {
+        Map<ResourceLocation, Set<ResourceLocation>> stored = built;
+        return stored == null ? Map.of() : stored;
     }
 
     @Nullable public static ResourceLocation originalResult(ResourceLocation id) { return ORIGINALS.get(id); }
@@ -101,20 +102,24 @@ public final class RecipeSwaps {
             ResourceLocation id = each.getKey();
             if (id.getPath().startsWith("_") || !each.getValue().isJsonObject()) { continue; }
             JsonObject current = each.getValue().getAsJsonObject();
+            RecipeFacts facts = jsonFacts(id, current, parse, "swap scope");
             for (Swap swap : prepared) {
-                if (!inputScope(swap.entry(), id, current, parse) && !swap.entry().foreign(type(current))) { continue; }
-                JsonObject next = swap(swap, id, current, parse);
-                if (next != null) { current = next; }
+                if (!inputScope(swap.entry(), id, facts) && !swap.entry().foreign(type(current))) { continue; }
+                JsonObject next = swap(swap, id, current, facts, parse);
+                if (next != null) {
+                    current = next;
+                    facts = jsonFacts(id, current, parse, "swap scope");
+                }
             }
             each.setValue(current);
         }
     }
 
-    private static boolean inputScope(SwapEntry entry, ResourceLocation id, JsonObject current, BiFunction<ResourceLocation, JsonElement, Recipe<?>> parse) {
-        if (entry.unscoped() || entry.inScope(id)) { return true; }
-        Recipe<?> original = parsed(id, current, parse, "swap scope");
-        return original != null && entry.inScope(original);
+    static RecipeFacts jsonFacts(ResourceLocation id, JsonObject json, BiFunction<ResourceLocation, JsonElement, Recipe<?>> parse, String pass) {
+        return RecipeFacts.ofJson(json, tagView(), () -> parsed(id, json, parse, pass));
     }
+
+    private static boolean inputScope(SwapEntry entry, ResourceLocation id, RecipeFacts facts) { return entry.unscoped() || entry.inScope(id, facts); }
 
     private static List<Swap> resolved(List<SwapEntry> entries, boolean tagged) {
         List<Swap> swaps = new ArrayList<>();
@@ -140,10 +145,10 @@ public final class RecipeSwaps {
         return swaps;
     }
 
-    @Nullable private static JsonObject swap(Swap swap, ResourceLocation id, JsonObject current, BiFunction<ResourceLocation, JsonElement, Recipe<?>> parse) {
+    @Nullable private static JsonObject swap(Swap swap, ResourceLocation id, JsonObject current, RecipeFacts facts, BiFunction<ResourceLocation, JsonElement, Recipe<?>> parse) {
         SwapEntry entry = swap.entry();
         RecipeSwapJson walker = swap.walker();
-        if (entry.excepts() && entry.excludes(id, parsed(id, current, parse, "swap scope"), RecipeSwapJson.made(current))) { return null; }
+        if (entry.excepts() && entry.excludes(id, facts)) { return null; }
         String type = type(current);
         JsonObject copy = entry.foreign(type) ? walker.walkForeign(current, entry.paths()) : walker.walk(current);
         for (String path : walker.missing()) { ContentLog.LOGGER.debug("Recipe {} has no {} for the swap in {}, leaving that path", id, path, entry.key()); }
@@ -190,7 +195,7 @@ public final class RecipeSwaps {
 
     private static boolean inScope(Recipe<?> recipe, SwapEntry entry, String type) {
         boolean cooking = recipe instanceof AbstractCookingRecipe;
-        return recipe.getType() == RecipeType.CRAFTING || cooking && entry.unscoped() || entry.foreign(type);
+        return recipe.getType() == RecipeType.CRAFTING || cooking && entry.unscoped() || entry.foreign(type) || entry.scopeHitsType(recipe);
     }
 
     @Nullable static Recipe<?> parsed(ResourceLocation id, JsonObject json, BiFunction<ResourceLocation, JsonElement, Recipe<?>> parse, String pass) {
@@ -255,7 +260,8 @@ public final class RecipeSwaps {
         }
         for (Swap swap : prepared) {
             for (Recipe<?> recipe : made) {
-                if (swap.entry().inScope(recipe.getId()) || swap.entry().inScope(recipe)) { swapMade(swap, recipe, holders, reader); }
+                RecipeFacts facts = RecipeFacts.of(recipe.getId(), recipe, reader.apply(recipe));
+                if (swap.entry().inScope(recipe.getId(), facts)) { swapMade(swap, recipe, facts, holders, reader); }
             }
         }
         summarize();
@@ -275,12 +281,12 @@ public final class RecipeSwaps {
         return true;
     }
 
-    private static void swapMade(Swap swap, Recipe<?> recipe, Map<NonNullList<Ingredient>, List<Recipe<?>>> holders, Function<Recipe<?>, ItemStack> reader) {
+    private static void swapMade(Swap swap, Recipe<?> recipe, RecipeFacts facts, Map<NonNullList<Ingredient>, List<Recipe<?>>> holders, Function<Recipe<?>, ItemStack> reader) {
         ItemStack shown = reader.apply(recipe);
-        if (swap.entry().excludes(recipe.getId(), recipe, shown)) { return; }
+        if (swap.entry().excludes(recipe.getId(), facts)) { return; }
         boolean made = swap.entry().output() && hits(swap, shown);
         if (recipe instanceof AbstractCookingRecipe cooking) {
-            if (!swap.entry().unscoped()) { return; }
+            if (!swap.entry().unscoped() && !swap.entry().scopeHitsType(recipe)) { return; }
             if (hits(swap, cooking.ingredient) && !collided(swap, cooking)) { cook(swap, cooking); }
             if (made && unwritten(swap, recipe, shown, reader)) { markLeft(recipe.getId(), serializer(recipe)); }
             return;
@@ -288,7 +294,7 @@ public final class RecipeSwaps {
         NonNullList<Ingredient> list = storedIngredients(recipe);
         boolean named = names(swap, list);
         if (!named && !made) { return; }
-        boolean stuck = recipe.getType() != RecipeType.CRAFTING || named && !slots(swap, recipe, list, holders);
+        boolean stuck = recipe.getType() != RecipeType.CRAFTING || named && !slots(swap, recipe, list, holders, reader);
         if (made && recipe.getType() == RecipeType.CRAFTING && unwritten(swap, recipe, shown, reader)) { stuck = true; }
         if (stuck) { markLeft(recipe.getId(), serializer(recipe)); }
     }
@@ -309,11 +315,11 @@ public final class RecipeSwaps {
 
     private static boolean hits(Swap swap, ItemStack stack) { return !stack.isEmpty() && swap.from().contains(ForgeRegistries.ITEMS.getKey(stack.getItem())); }
 
-    private static boolean slots(Swap swap, Recipe<?> recipe, NonNullList<Ingredient> list, Map<NonNullList<Ingredient>, List<Recipe<?>>> holders) {
+    private static boolean slots(Swap swap, Recipe<?> recipe, NonNullList<Ingredient> list, Map<NonNullList<Ingredient>, List<Recipe<?>>> holders, Function<Recipe<?>, ItemStack> reader) {
         List<Recipe<?>> held = holders.get(list);
         if (held == null) { return false; }
         for (Recipe<?> other : held) {
-            if (SEEN.contains(other.getId()) || !swap.entry().inScope(other.getId()) && !swap.entry().inScope(other)) { return false; }
+            if (SEEN.contains(other.getId()) || !swap.entry().inScope(other.getId(), RecipeFacts.of(other.getId(), other, reader.apply(other)))) { return false; }
         }
         Map<Ingredient, Ingredient> fresh = new IdentityHashMap<>();
         for (Ingredient each : list) {
@@ -337,7 +343,10 @@ public final class RecipeSwaps {
         for (int i = 0; i < next.length; i++) {
             if (again.get(i) != next[i]) { return false; }
         }
-        for (Recipe<?> other : held) { TOUCHED.add(other.getId()); }
+        for (Recipe<?> other : held) {
+            TOUCHED.add(other.getId());
+            RecipeFacts.forget(other.getId());
+        }
         ingredients += changed;
         return true;
     }
@@ -384,6 +393,7 @@ public final class RecipeSwaps {
         if (next == null) { return; }
         unindex(serializer(cooking), cooking.getId());
         cooking.ingredient = next;
+        RecipeFacts.forget(cooking.getId());
         index(cooking);
         ingredients++;
         TOUCHED.add(cooking.getId());

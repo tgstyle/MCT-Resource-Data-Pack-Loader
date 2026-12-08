@@ -6,6 +6,7 @@ import mctmods.resourcedatapackloader.core.util.json.Json;
 import com.google.gson.JsonObject;
 import java.util.LinkedHashSet;
 import java.util.Set;
+import javax.annotation.Nullable;
 import net.minecraft.resources.ResourceLocation;
 
 final class RecipeTypeFilter {
@@ -14,6 +15,10 @@ final class RecipeTypeFilter {
 
     void read(ResourceLocation key, JsonObject json) {
         for (String type : Json.strings(json, "types")) {
+            if ("*".equals(type)) {
+                prefixes.add("");
+                continue;
+            }
             int star = type.indexOf('*');
             if (star >= 0 && star != type.length() - 1) {
                 ContentLog.LOGGER.error("The recipe type '{}' in {} has a * that is not at its end, skipping it", type, key);
@@ -28,6 +33,8 @@ final class RecipeTypeFilter {
     }
 
     boolean isEmpty() { return named.isEmpty() && prefixes.isEmpty(); }
+
+    boolean matches(@Nullable ResourceLocation key) { return key != null && (matches(key.toString()) || "minecraft".equals(key.getNamespace()) && named.contains(key.getPath())); }
 
     boolean matches(String type) {
         if (named.contains(type)) { return true; }

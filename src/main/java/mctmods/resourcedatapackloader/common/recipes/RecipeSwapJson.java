@@ -1,6 +1,5 @@
 package mctmods.resourcedatapackloader.common.recipes;
 
-import mctmods.resourcedatapackloader.common.stacks.ContentStacks;
 import mctmods.resourcedatapackloader.core.util.ContentLog;
 import mctmods.resourcedatapackloader.core.util.json.JsonTree;
 
@@ -18,8 +17,6 @@ import java.util.Set;
 import javax.annotation.Nullable;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.resources.ResourceLocation;
-import net.minecraft.world.item.Item;
-import net.minecraft.world.item.ItemStack;
 
 final class RecipeSwapJson {
     private static final String ITEM = "item";
@@ -90,13 +87,6 @@ final class RecipeSwapJson {
         JsonElement single = recipe.get(INGREDIENT);
         if (single != null) { readable(single, tags, ids); }
         return ids;
-    }
-
-    static ItemStack made(JsonObject recipe) {
-        JsonElement held = recipe.get(RESULT);
-        ResourceLocation id = held != null && held.isJsonObject() ? itemId(held.getAsJsonObject()) : string(recipe, RESULT);
-        Item item = ContentStacks.item(id);
-        return item == null ? ItemStack.EMPTY : new ItemStack(item);
     }
 
     @Nullable JsonObject walk(JsonObject recipe) {
