@@ -8,6 +8,7 @@ import mctmods.resourcedatapackloader.common.enchantments.ContentEnchanting;
 import mctmods.resourcedatapackloader.common.entities.behavior.ContentRanks;
 import mctmods.resourcedatapackloader.common.exposures.ContentExposures;
 import mctmods.resourcedatapackloader.common.gates.ContentGates;
+import mctmods.resourcedatapackloader.common.generators.Generators;
 import mctmods.resourcedatapackloader.common.hardness.ContentHardness;
 import mctmods.resourcedatapackloader.common.intro.ContentWorldIntro;
 import mctmods.resourcedatapackloader.common.loot.MobDrops;
@@ -182,6 +183,7 @@ public final class CommandShared {
         PackManager.get().report();
         LangGates.logActive();
         ContentOverrides.reload();
+        Generators.rerun();
         OwnershipSettings.reload();
         ClaimSettings.reload();
     }

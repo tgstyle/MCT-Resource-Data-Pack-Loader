@@ -86,6 +86,7 @@ rdpl.command.treegrown=%s단계를 실행했고, 나무 항목이 완료되었�
 rdpl.command.treestopped=중지됨: %s
 rdpl.command.treenorule=이름이 %s인 성장 규칙이 불러와져 있지 않습니다
 rdpl.command.dumpregistry=블록 %s개와 아이템 %s개를 %s에 기록했습니다
+rdpl.command.dumpgenerated=생성된 파일 %s개를 %s에 기록했습니다
 rdpl.command.dumpfailed=%s을(를) 쓸 수 없습니다: %s
 rdpl.command.ownershipoff=블록 소유권이 꺼져 있습니다
 rdpl.command.ownershiprunning=소유권 검사가 이미 진행 중입니다

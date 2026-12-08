@@ -86,6 +86,7 @@ rdpl.command.treegrown=Выполнено шагов: %s, запись дере�
 rdpl.command.treestopped=Остановлено: %s
 rdpl.command.treenorule=Правило роста с именем %s не загружено
 rdpl.command.dumpregistry=Записано блоков: %s, предметов: %s, в файл %s
+rdpl.command.dumpgenerated=Записано сгенерированных файлов: %s, в папку %s
 rdpl.command.dumpfailed=Не удалось записать %s: %s
 rdpl.command.ownershipoff=Владение блоками выключено
 rdpl.command.ownershiprunning=Проверка владения уже запущена

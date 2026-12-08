@@ -416,6 +416,93 @@ The file name is yours to choose, only the folder is read, and several files sta
 
 A player without the advancement sees an empty result slot for a matching recipe, in a crafting table, in the 2x2 inventory grid and when the recipe book fills the grid; a player who has it crafts as usual. Furnaces, anvils and automated crafters are not held back. Several files stack, and a recipe that matches two files needs both advancements. A file that selects no recipe is skipped, and the log says so. A file naming an advancement no pack defines bars everyone, and the log says so at server start and after a refield. JEI hides the crafting recipes a lock bars from the player who cannot craft them, and shows them again when the lock opens; the server tells a modded client which recipes are barred, and a vanilla client is told nothing. A file with `message` also tells the player why.
 
+## Generators
+
+*crafting, loot and trade*
+
+`<namespace>/for_each/*.json`
+
+The file name is yours to choose, only the folder is read, and several files stack. A generator writes pack files from a template, once for every item, block, entity, value or recipe it matches, so a family of ingots needs one file instead of a dozen. The first example makes a dust item, its recipe and its model for two ingots. The second makes a recipe from every recipe the selector finds.
+
+```json
+{
+  "for_each": { "items": ["minecraft:iron_ingot", "minecraft:gold_ingot"], "as": "ingot" },
+  "files": {
+    "assets/mypack/items/{ingot.path}_dust.json": {
+      "variants": { "{ingot.path}_dust": { "meta": 0 } }
+    },
+    "assets/mypack/recipes/{ingot.path}_to_dust.json": {
+      "type": "minecraft:crafting_shapeless",
+      "ingredients": [{ "item": "{ingot.id}", "data": 0 }],
+      "result": { "item": "mypack:{ingot.path}_dust", "data": 0 }
+    },
+    "assets/mypack/models/item/{ingot.path}_dust.json": {
+      "parent": "item/generated",
+      "textures": { "layer0": "{ingot.id}" }
+    }
+  }
+}
+```
+
+```json
+{
+  "for_each": { "recipes": { "names": ["minecraft:iron_ingot_from_block"] }, "as": "r" },
+  "files": {
+    "assets/mypack/recipes/{r.name}_twice.json": {
+      "type": "minecraft:crafting_shapeless",
+      "ingredients": [
+        { "item": "{r.result.id}", "data": 0 },
+        { "item": "{r.result.id}", "data": 0 }
+      ],
+      "result": { "item": "minecraft:diamond", "data": 0 }
+    }
+  }
+}
+```
+
+| Key                                      | Required | Value           | Default | What it does                                                                                                                                                    |
+| ---------------------------------------- | -------- | --------------- | ------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `requires`                               | no       | list of strings | none    | Mod ids, pack namespaces or `config:` options that must be present, as in any definition                                                                        |
+| `for_each`                               | yes      | object          | none    | What to loop over, with exactly one of `items`, `blocks`, `entities`, `values` or `recipes`, and `as`, the placeholder prefix                                   |
+| `for_each.items`, `.blocks`, `.entities` | no       | list of text    | none    | The ids to match. Each entry is an id, an `id@meta` form, a regular expression, `namespace:*` or `#oreName` for an ore dictionary name                          |
+| `for_each.values`                        | no       | list of objects | none    | One match per object. `{as.<key>}` reads that key of the object, with dots for nested keys                                                                      |
+| `for_each.recipes`                       | no       | recipe selector | none    | Selects recipes with the same keys as [recipe removals](#recipe-removals) and [recipe locks](#recipe-locks). A selector never selects a recipe a generator made |
+| `for_each.as`                            | yes      | text            | none    | The prefix of the placeholders, `ingot` in `{ingot.id}`                                                                                                         |
+| `files`                                  | yes      | object          | none    | Each key is a full pack path, `assets/<namespace>/<folder>/<name>.json`, and each value is the JSON template written there                                      |
+| `scriptFile`                             | no       | path            | none    | Not read yet on 1.12.2. The log says so and the key is ignored                                                                                                  |
+
+Placeholders are filled in every string value and every object key, so they work in file paths and in names inside a template.
+
+| Placeholder                                                    | Available for           | What it holds                                                                                                                |
+| -------------------------------------------------------------- | ----------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
+| `{as.id}`                                                      | items, blocks, entities | The full id, `minecraft:iron_ingot`                                                                                          |
+| `{as.namespace}`, `{as.path}`                                  | items, blocks, entities | The two halves of the id                                                                                                     |
+| `{as.name}`                                                    | items, blocks, entities | The name part of the id                                                                                                      |
+| `{as.meta}`                                                    | items, blocks           | The meta of an `id@meta` entry                                                                                               |
+| `{as.<key>}`                                                   | values                  | That key of the object, with dots for nested keys                                                                            |
+| `{r.name}`, `{r.id}`, `{r.namespace}`, `{r.path}`, `{r.group}` | recipes                 | The recipe's name, id, the two halves of the id, and its group. Here `r` stands for your `as`                                |
+| `{r.result.id}`, `{r.result.meta}`, `{r.result.count}`         | recipes                 | The recipe's result                                                                                                          |
+| `{r.ingredient}`, `{r.ingredients.N}`                          | recipes                 | The first ingredient, and ingredient number `N`. An ingredient prints as `ns:item@meta`, or `#oreName` for an ore ingredient |
+
+An unknown placeholder skips that match with an error in the log that names it; the other matches are still written. A recipe whose ingredient is a set of unrelated items leaves that field out, so a template that uses it skips that recipe.
+
+Generators run in four passes, in this order:
+
+| Pass     | What it runs                                                                                                                              |
+| -------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
+| registry | Generators that match by id, regular expression or `values`. This is the only pass that may write `items/` or `blocks/` files             |
+| tags     | Generators with any `#` selector. They see the ore dictionary as it stands at the recipe event, with the pack's `oredict/` files included |
+| recipes  | Generators with `for_each.recipes`                                                                                                        |
+| assets   | Generators whose files are all models, textures, blockstates, lang or sounds. They run on the client only                                 |
+
+A tags or recipes generator that writes `items/` or `blocks/` is rejected whole. On 1.12.2, a regular expression or `namespace:*` in a generator that makes items or blocks sees only vanilla ids, because item definitions load before other mods register theirs, so name another mod's ids in a list. An asset-only generator sees every mod's ids.
+
+Recipe files on 1.12.2 may be crafting only (`minecraft:crafting_shaped`, `minecraft:crafting_shapeless`, `forge:ore_shaped` or `forge:ore_shapeless`) or a `furnace/` file. Any other type is logged as needing a bridge and skipped.
+
+Generated files act as ordinary pack files for removals, swaps, locks and the rest. A file the pack ships by hand under the same path wins, and the log says so. `/rdplserver dump generated` writes every generated file to `rdpl_generated/` in the server folder, which is the quickest way to check a template.
+
+`/rdplserver reload` runs the generators again. A change to the output in `items/`, `blocks/`, `recipes/`, `furnace/` or `oredict/` needs a restart, and the log line `Generators reload: <n> file(s) differ from startup, restart needed` says how many files. Other data and the assets reload live. Two lines in `logs/rdpl.log` show what ran: `Generators <pass> pass: <n> file(s) from <m> generator(s), <k> skipped`, and `Generators <file id>: for_each.recipes matched <n>`.
+
 ## Tooltips
 
 *items, blocks and enchantments*

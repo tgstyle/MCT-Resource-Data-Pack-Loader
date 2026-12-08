@@ -2,6 +2,7 @@ package mctmods.resourcedatapackloader.common.pack.loading;
 
 import mctmods.resourcedatapackloader.common.blocks.compress.CompressedAssets;
 import mctmods.resourcedatapackloader.common.generated.ContentPixelMaps;
+import mctmods.resourcedatapackloader.common.generators.GeneratorStore;
 import mctmods.resourcedatapackloader.common.pack.definitions.LangGates;
 import mctmods.resourcedatapackloader.common.pack.definitions.PackOptions;
 import mctmods.resourcedatapackloader.common.pack.definitions.PackReadme;
@@ -94,6 +95,7 @@ public final class PackManager {
     public static final String ITEM_LOCKS = "item_locks";
     public static final String SPAWN_LOCKS = "spawn_locks";
     public static final String SPAWN_SWAPS = "spawn_swaps";
+    public static final String FOR_EACH = "for_each";
     public static final String HURT_RULES = "hurt_rules";
     public static final String ZONES = "zones";
     public static final String SCHEDULES = "schedules";
@@ -144,7 +146,7 @@ public final class PackManager {
     public static final String JSON_SUFFIX = "." + JSON;
     public static final String STATE_FOLDER = "blockstates/";
     public static final String MCFUNCTION = "mcfunction";
-    public static final Set<String> DATA_FOLDERS = Collections.unmodifiableSet(new HashSet<>(Arrays.asList(BLOCKS, ITEMS, FLUIDS, FLUID_RULES, MATERIALS, TABS, BIOMES, WORLDGEN, DIMENSIONS, WORLDTEMPLATES, PACKLIST, GATES, GAMERULES, ENTITIES, POTIONS, POTION_TYPES, ENCHANTMENTS, VILLAGERS, TRADES, VILLAGES, STRUCTUREMAPS, DUNGEONS, DUNGEONTHEMES, CITYMAPS, CAVEREGIONS, HARDNESS, ANVILS, AFFIXES, GEMS, ENCHANTING, SLEEPING, ORDERS, RANKS, EXPOSURES, OVERRIDES, TEAMS, SCORING, RAIDS, DIETS, HEARTS, DICE, GAMES, WORLDINTRO, PORTALFRAMES, BLASTPLASTER, PATHINTERSECTS, PLAYER_LOOT, SOULBOUND, REGISTRY_REMAP, OREDICT, BLOCK_DROPS, HARVESTS, VEINS, COLUMNS, PAIRED_DOORS, LEAF_DECAY, FLOWER_SPREADS, CARRIES, BREWING, FUELS, BREEDING, TOOLTIPS, LANGGATES, FURNACE, RECIPE_REMOVALS, RECIPE_SWAPS, RECIPE_LOCKS, ITEM_LOCKS, SPAWN_LOCKS, SPAWN_SWAPS, HURT_RULES, ZONES, SCHEDULES, MOB_DROPS, WEIGHTS, LOOT_INJECTIONS, LOOT_REMOVALS, CARDS, DIALOGS, CELESTIAL, DISABLED, COMMANDS, COMMAND_GUARDS, SYNCDATA, "tree_growth")));
+    public static final Set<String> DATA_FOLDERS = Collections.unmodifiableSet(new HashSet<>(Arrays.asList(BLOCKS, ITEMS, FLUIDS, FLUID_RULES, MATERIALS, TABS, BIOMES, WORLDGEN, DIMENSIONS, WORLDTEMPLATES, PACKLIST, GATES, GAMERULES, ENTITIES, POTIONS, POTION_TYPES, ENCHANTMENTS, VILLAGERS, TRADES, VILLAGES, STRUCTUREMAPS, DUNGEONS, DUNGEONTHEMES, CITYMAPS, CAVEREGIONS, HARDNESS, ANVILS, AFFIXES, GEMS, ENCHANTING, SLEEPING, ORDERS, RANKS, EXPOSURES, OVERRIDES, TEAMS, SCORING, RAIDS, DIETS, HEARTS, DICE, GAMES, WORLDINTRO, PORTALFRAMES, BLASTPLASTER, PATHINTERSECTS, PLAYER_LOOT, SOULBOUND, REGISTRY_REMAP, OREDICT, BLOCK_DROPS, HARVESTS, VEINS, COLUMNS, PAIRED_DOORS, LEAF_DECAY, FLOWER_SPREADS, CARRIES, BREWING, FUELS, BREEDING, TOOLTIPS, LANGGATES, FURNACE, RECIPE_REMOVALS, RECIPE_SWAPS, RECIPE_LOCKS, ITEM_LOCKS, SPAWN_LOCKS, SPAWN_SWAPS, HURT_RULES, ZONES, SCHEDULES, MOB_DROPS, WEIGHTS, LOOT_INJECTIONS, LOOT_REMOVALS, CARDS, DIALOGS, CELESTIAL, DISABLED, COMMANDS, COMMAND_GUARDS, SYNCDATA, FOR_EACH, "tree_growth")));
     private static final Set<String> SHARED_FOLDERS = Collections.unmodifiableSet(new HashSet<>(Arrays.asList(ADVANCEMENTS, LOOT_TABLES, RECIPES, FUNCTIONS, STRUCTURES, SOUNDS)));
     private static final Pattern PRIORITY = Pattern.compile("^[Rr][Dd][Pp][Ll](\\d+)?(?:([OoNn])(?=[ _-]|$))?[ _-]?");
     private static final PackManager INSTANCE = new PackManager();
@@ -223,6 +225,7 @@ public final class PackManager {
         }
         named.sort(Comparator.comparingInt(RDPLPack::getPriority).thenComparing(RDPLPack::getName, String.CASE_INSENSITIVE_ORDER));
         packs.addAll(named);
+        GeneratorStore.installInto(packs);
         buildIndex();
         LangGates.build();
         namespacesNormal = null;
@@ -233,6 +236,15 @@ public final class PackManager {
     }
 
     private Map<String, Map<String, Entry>> merged(boolean overriding) { return overriding ? mergedOverride : mergedNormal; }
+
+    public void reindex() {
+        GeneratorStore.refresh(packs);
+        mergedNormal.clear();
+        mergedOverride.clear();
+        buildIndex();
+        namespacesNormal = namespacesOverride = null;
+        generation.incrementAndGet();
+    }
 
     private void buildIndex() {
         for (RDPLPack pack : packs) {

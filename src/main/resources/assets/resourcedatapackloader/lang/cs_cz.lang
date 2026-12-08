@@ -86,6 +86,7 @@ rdpl.command.treegrown=Proběhlo %s kroků, záznam stromu je dokončen nebo zmi
 rdpl.command.treestopped=Zastaveno: %s
 rdpl.command.treenorule=Pravidlo růstu s názvem %s není načteno
 rdpl.command.dumpregistry=Zapsáno %s bloků a %s předmětů do %s
+rdpl.command.dumpgenerated=Zapsáno %s vygenerovaných souborů do %s
 rdpl.command.dumpfailed=Nelze zapsat %s: %s
 rdpl.command.ownershipoff=Vlastnictví bloků je vypnuté
 rdpl.command.ownershiprunning=Kontrola vlastnictví už běží

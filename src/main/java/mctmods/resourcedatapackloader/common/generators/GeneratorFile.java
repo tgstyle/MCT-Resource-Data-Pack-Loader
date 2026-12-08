@@ -1,0 +1,159 @@
+package mctmods.resourcedatapackloader.common.generators;
+
+import mctmods.resourcedatapackloader.common.pack.loading.ContentRegistry;
+import mctmods.resourcedatapackloader.common.pack.loading.PackManager;
+import mctmods.resourcedatapackloader.common.pack.loading.RDPLPack;
+import mctmods.resourcedatapackloader.core.util.ContentLog;
+import mctmods.resourcedatapackloader.core.util.json.Json;
+
+import com.google.gson.JsonElement;
+import com.google.gson.JsonObject;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Collections;
+import java.util.HashSet;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import javax.annotation.Nullable;
+import net.minecraft.util.ResourceLocation;
+
+public final class GeneratorFile {
+    public enum Pass { REGISTRY, TAGS, RECIPES, ASSETS }
+
+    public enum Kind {
+        ITEMS("items"), BLOCKS("blocks"), ENTITIES("entities"), VALUES("values"), RECIPES("recipes");
+
+        final String key;
+
+        Kind(String key) { this.key = key; }
+    }
+
+    private static final String FOR_EACH = PackManager.FOR_EACH;
+    private static final String AS = "as";
+    private static final String FILES = "files";
+    private static final String SCRIPT_FILE = "scriptFile";
+    private static final String TAG_PREFIX = "#";
+    private static final Set<String> TOP_KEYS = new HashSet<>(Arrays.asList(FOR_EACH, FILES, SCRIPT_FILE, ContentRegistry.REQUIRES));
+    private static final Set<String> EACH_KEYS = new HashSet<>(Arrays.asList("items", "blocks", "entities", "values", "recipes", AS));
+    private static final Set<String> ASSET_FOLDERS = new HashSet<>(Arrays.asList("models", "textures", "blockstates", "lang", "sounds"));
+    private static final Set<String> DEFINITION_FOLDERS = new HashSet<>(Arrays.asList(PackManager.ITEMS, PackManager.BLOCKS));
+
+    private final ResourceLocation id;
+    private final String alias;
+    private final Kind kind;
+    private final JsonElement selector;
+    private final Map<String, JsonElement> files;
+    private final Pass pass;
+
+    private GeneratorFile(ResourceLocation id, String alias, Kind kind, JsonElement selector, Map<String, JsonElement> files) {
+        this.id = id;
+        this.alias = alias;
+        this.kind = kind;
+        this.selector = selector;
+        this.files = files;
+        this.pass = passOf();
+    }
+
+    public ResourceLocation id() { return id; }
+
+    public String alias() { return alias; }
+
+    public Kind kind() { return kind; }
+
+    public JsonElement selector() { return selector; }
+
+    public Map<String, JsonElement> files() { return files; }
+
+    public Pass pass() { return pass; }
+
+    public List<String> entries() {
+        List<String> out = new ArrayList<>();
+        if (selector.isJsonPrimitive()) { out.add(selector.getAsString()); }
+        else if (selector.isJsonArray()) {
+            for (JsonElement entry : selector.getAsJsonArray()) {
+                if (entry.isJsonPrimitive()) { out.add(entry.getAsString()); }
+            }
+        }
+        return out;
+    }
+
+    @Nullable public static GeneratorFile parse(ResourceLocation id, JsonObject json) {
+        Json.unknownKeys(json, id.toString(), TOP_KEYS);
+        if (!json.has(FOR_EACH) || !json.get(FOR_EACH).isJsonObject()) {
+            ContentLog.LOGGER.error("Generator file {} has no '{}' object, skipping it", id, FOR_EACH);
+            return null;
+        }
+        JsonObject each = json.getAsJsonObject(FOR_EACH);
+        Json.unknownKeys(each, id + " " + FOR_EACH, EACH_KEYS);
+        Kind kind = kindOf(id, each);
+        String alias = Json.getString(each, AS, "");
+        if (kind == null || alias.isEmpty()) {
+            if (kind != null) { ContentLog.LOGGER.error("Generator file {} has no '{}.{}' name, skipping it", id, FOR_EACH, AS); }
+            return null;
+        }
+        Map<String, JsonElement> files = filesOf(id, json);
+        if (files == null) { return null; }
+        if (json.has(SCRIPT_FILE)) { ContentLog.LOGGER.warn("Generator file {}: '{}' is not read on 1.12.2, ignoring it", id, SCRIPT_FILE); }
+        GeneratorFile file = new GeneratorFile(id, alias, kind, each.get(kind.key), files);
+        return file.holdsDefinitionsOnlyBeforeRegistry() ? null : file;
+    }
+
+    @Nullable private static Kind kindOf(ResourceLocation id, JsonObject each) {
+        Kind found = null;
+        for (Kind kind : Kind.values()) {
+            if (!each.has(kind.key)) { continue; }
+            if (found != null) {
+                ContentLog.LOGGER.error("Generator file {} names both '{}' and '{}' under '{}', skipping it", id, found.key, kind.key, FOR_EACH);
+                return null;
+            }
+            found = kind;
+        }
+        if (found == null) { ContentLog.LOGGER.error("Generator file {} selects nothing: '{}' needs one of items, blocks, entities, values or recipes", id, FOR_EACH); }
+        return found;
+    }
+
+    @Nullable private static Map<String, JsonElement> filesOf(ResourceLocation id, JsonObject json) {
+        if (!json.has(FILES) || !json.get(FILES).isJsonObject() || json.getAsJsonObject(FILES).size() == 0) {
+            ContentLog.LOGGER.error("Generator file {} has no '{}' to write, skipping it", id, FILES);
+            return null;
+        }
+        Map<String, JsonElement> files = new LinkedHashMap<>();
+        for (Map.Entry<String, JsonElement> entry : json.getAsJsonObject(FILES).entrySet()) {
+            if (folderOf(entry.getKey()) == null) {
+                ContentLog.LOGGER.error("Generator file {}: file path '{}' is not assets/<namespace>/<folder>/<name>.json, skipping the file", id, entry.getKey());
+                return null;
+            }
+            files.put(entry.getKey(), entry.getValue());
+        }
+        return Collections.unmodifiableMap(files);
+    }
+
+    @Nullable private static String folderOf(String path) {
+        String[] parts = path.split("/");
+        return parts.length >= 4 && RDPLPack.ASSETS.equals(parts[0]) && !parts[1].isEmpty() && !parts[2].isEmpty() ? parts[2] : null;
+    }
+
+    private Pass passOf() {
+        if (kind == Kind.RECIPES) { return Pass.RECIPES; }
+        for (String entry : entries()) {
+            if (entry.startsWith(TAG_PREFIX)) { return Pass.TAGS; }
+        }
+        for (String path : files.keySet()) {
+            if (!ASSET_FOLDERS.contains(folderOf(path))) { return Pass.REGISTRY; }
+        }
+        return Pass.ASSETS;
+    }
+
+    private boolean holdsDefinitionsOnlyBeforeRegistry() {
+        if (pass != Pass.TAGS && pass != Pass.RECIPES) { return false; }
+        for (String path : files.keySet()) {
+            if (DEFINITION_FOLDERS.contains(folderOf(path))) {
+                ContentLog.LOGGER.error("Generator file {} writes {} in the {} pass: item definitions exist only before registry events, skipping the file", id, path, pass);
+                return true;
+            }
+        }
+        return false;
+    }
+}

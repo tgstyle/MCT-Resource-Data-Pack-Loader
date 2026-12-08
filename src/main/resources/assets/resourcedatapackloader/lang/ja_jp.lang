@@ -86,6 +86,7 @@ rdpl.command.treegrown=%s ステップ実行、木の記録は完了したか消
 rdpl.command.treestopped=停止: %s
 rdpl.command.treenorule=%s という名前の成長ルールは読み込まれていません
 rdpl.command.dumpregistry=ブロック %s 件とアイテム %s 件を %s に書き出しました
+rdpl.command.dumpgenerated=生成ファイル %s 件を %s に書き出しました
 rdpl.command.dumpfailed=%s を書き込めませんでした: %s
 rdpl.command.ownershipoff=ブロックの所有権は無効です
 rdpl.command.ownershiprunning=所有権の走査はすでに実行中です

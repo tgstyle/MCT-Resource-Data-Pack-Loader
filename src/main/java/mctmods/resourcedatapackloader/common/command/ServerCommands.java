@@ -116,6 +116,7 @@ public class ServerCommands extends CommandBase {
         RUNNERS.put("ownership", OwnershipCommand::run);
         RUNNERS.put("scriptdata", ScriptDataCommand::run);
         RUNNERS.put("schedule", ScheduleCommand::run);
+        RUNNERS.put("dump", GeneratorDumpCommand::run);
         for (String name : Arrays.asList("diet", "hearts", "exposure")) { RUNNERS.put(name, StateCommand::run); }
     }
 
@@ -147,7 +148,7 @@ public class ServerCommands extends CommandBase {
     private static List<String> subcommands() {
         List<String> names = new ArrayList<>(Arrays.asList("reload", "list", "which", "unused", "oregen", "generators", "gate", "dimensions", "biome", "pregen", "intro", "config", "goto", "vein", "team", "reset", "round", "card", "data", "environment", "game", "raid", "portway", "talk", "sneak", "weight", "ownership", "season", "ender", "locks", "portal", "scriptdata", "diet", "hearts", "exposure", "schedule"));
         names.addAll(ClaimCommand.NAMES);
-        names.addAll(Arrays.asList("dumpregistry", "tree"));
+        names.addAll(Arrays.asList("dumpregistry", "dump", "tree"));
         return names;
     }
 

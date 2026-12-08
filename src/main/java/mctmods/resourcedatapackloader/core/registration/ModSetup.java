@@ -55,6 +55,7 @@ import mctmods.resourcedatapackloader.common.environment.ContentCelestial;
 import mctmods.resourcedatapackloader.common.environment.ContentDarkDamage;
 import mctmods.resourcedatapackloader.common.environment.ContentPhysics;
 import mctmods.resourcedatapackloader.common.environment.ContentSkyEvents;
+import mctmods.resourcedatapackloader.common.generators.Generators;
 import mctmods.resourcedatapackloader.common.blocks.BlockContactEvents;
 import mctmods.resourcedatapackloader.common.blocks.shield.ShieldEvents;
 import mctmods.resourcedatapackloader.common.blocks.shield.ShieldIndexes;
@@ -207,6 +208,7 @@ public class ModSetup {
     private static final List<Late> LATE = new ArrayList<>();
 
     public static void buckets() {
+        Generators.registry();
         try {
             if (ContentRegistry.wantsBuckets()) { FluidRegistry.enableUniversalBucket(); }
         }
@@ -417,6 +419,7 @@ public class ModSetup {
         ContentVillagers.applyTrades();
         registerWhen(ContentTradeGate::active, ContentTradeGate.class);
         ContentOreDict.copyMatching();
+        if (SideUtils.isClient()) { Generators.assets(); }
         ContentItemLocks.load();
         RecipeSwaps.apply();
         RecipeRemovals.applyLate();

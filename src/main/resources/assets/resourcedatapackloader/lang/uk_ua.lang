@@ -86,6 +86,7 @@ rdpl.command.treegrown=Виконано кроків: %s, запис дерев�
 rdpl.command.treestopped=Зупинено: %s
 rdpl.command.treenorule=Правило росту з назвою %s не завантажено
 rdpl.command.dumpregistry=Записано блоків: %s, предметів: %s, у файл %s
+rdpl.command.dumpgenerated=Записано згенерованих файлів: %s, у папку %s
 rdpl.command.dumpfailed=Не вдалося записати %s: %s
 rdpl.command.ownershipoff=Володіння блоками вимкнено
 rdpl.command.ownershiprunning=Перевірка володіння вже виконується

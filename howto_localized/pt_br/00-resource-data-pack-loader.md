@@ -66,6 +66,7 @@ Quinze exemplos funcionais. Coloque qualquer um deles direto em `rdploader` e ve
 - [Remoções de receitas](04-crafting-loot-and-trade.md#remoções-de-receitas)
 - [Trocas de receitas](04-crafting-loot-and-trade.md#trocas-de-receitas)
 - [Bloqueios de receitas](04-crafting-loot-and-trade.md#bloqueios-de-receitas)
+- [Geradores](04-crafting-loot-and-trade.md#geradores)
 - [Dicas de ferramenta](04-crafting-loot-and-trade.md#dicas-de-ferramenta)
 - [Passagens de idioma](04-crafting-loot-and-trade.md#passagens-de-idioma)
 - [Poções, tipos de poção e preparo](04-crafting-loot-and-trade.md#poções-tipos-de-poção-e-fermentação)

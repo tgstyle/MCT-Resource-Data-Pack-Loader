@@ -86,6 +86,7 @@ rdpl.command.treegrown=已运行 %s 步，树的记录已完成或已消失
 rdpl.command.treestopped=已停止：%s
 rdpl.command.treenorule=未加载名为 %s 的生长规则
 rdpl.command.dumpregistry=已将 %s 个方块和 %s 个物品写入 %s
+rdpl.command.dumpgenerated=已将 %s 个生成文件写入 %s
 rdpl.command.dumpfailed=无法写入 %s：%s
 rdpl.command.ownershipoff=方块归属已关闭
 rdpl.command.ownershiprunning=归属检查已在运行

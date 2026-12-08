@@ -5,6 +5,7 @@ import mctmods.resourcedatapackloader.common.pack.io.port.Ported;
 import mctmods.resourcedatapackloader.core.util.ContentLog;
 import mctmods.resourcedatapackloader.core.util.json.Json;
 
+import java.io.ByteArrayInputStream;
 import java.io.FileNotFoundException;
 import java.io.IOException;
 import java.io.InputStream;
@@ -14,6 +15,7 @@ import java.nio.file.DirectoryStream;
 import java.nio.file.FileSystem;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.nio.file.Paths;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
@@ -46,6 +48,7 @@ public final class RDPLPack {
     private final PackPaths places;
     private final Map<String, Set<String>> index = new TreeMap<>();
     private final Set<String> fromOwn = new HashSet<>();
+    @Nullable private final Map<String, byte[]> memory;
     private int fileCount;
     @Nullable private ZipFile archive;
     private boolean archiveTried;
@@ -54,6 +57,7 @@ public final class RDPLPack {
 
     RDPLPack(String name, int priority, boolean overriding, Path root, @Nullable FileSystem owned, @Nullable Path archiveFile, @Nullable Set<String> ownedNamespaces) {
         this.places = new PackPaths(name);
+        this.memory = null;
         this.name = name;
         this.priority = priority;
         this.overriding = overriding;
@@ -67,6 +71,30 @@ public final class RDPLPack {
         this.ported = own == null && modern ? new Ported(name, root, places) : null;
         if (ported == null) { buildIndex(); }
         else { buildPortedIndex(ported); }
+    }
+
+    private RDPLPack(String name, Map<String, byte[]> bytes) {
+        Map<String, byte[]> memory = new TreeMap<>(bytes);
+        this.places = new PackPaths(name);
+        this.memory = memory;
+        this.name = name;
+        this.priority = -1;
+        this.overriding = false;
+        this.root = Paths.get("");
+        this.own = null;
+        this.modernRoot = false;
+        this.owned = null;
+        this.archiveFile = null;
+        this.ownedNamespaces = null;
+        this.ported = null;
+        this.fileCount = memory.size();
+        for (String key : memory.keySet()) { index.computeIfAbsent(key.substring(0, key.indexOf('/')), k -> new LinkedHashSet<>()).add(key.substring(key.indexOf('/') + 1)); }
+    }
+
+    public static RDPLPack generated(String name, Map<String, String> files) {
+        Map<String, byte[]> bytes = new TreeMap<>();
+        for (Map.Entry<String, String> file : files.entrySet()) { bytes.put(file.getKey().substring(ASSETS.length() + 1), file.getValue().getBytes(StandardCharsets.UTF_8)); }
+        return new RDPLPack(name, bytes);
     }
 
     @Nullable public Ported ported() { return ported; }
@@ -162,6 +190,11 @@ public final class RDPLPack {
     private Path locate(String namespace, String path) { return places.real((own != null && fromOwn.contains(namespace + "/" + path) ? own : root).resolve(ASSETS).resolve(namespace).resolve(path)); }
 
     @SuppressWarnings("resource") public InputStream open(String namespace, String path) throws IOException {
+        if (memory != null) {
+            byte[] held = memory.get(namespace + "/" + path);
+            if (held == null) { throw new FileNotFoundException(id(namespace, path)); }
+            return new ByteArrayInputStream(held);
+        }
         if (ported != null) {
             InputStream converted = ported.open(namespace, path);
             if (converted == null) { throw new FileNotFoundException(id(namespace, path)); }
@@ -190,6 +223,7 @@ public final class RDPLPack {
 
     public List<String> packFiles(String folder, String ext) {
         Set<String> out = new LinkedHashSet<>();
+        if (memory != null) { return new ArrayList<>(out); }
         for (Path base : own == null ? Collections.singletonList(root) : Arrays.asList(own, root)) {
             Path home = base.resolve(folder);
             if (!Files.isDirectory(home)) { continue; }
@@ -206,6 +240,7 @@ public final class RDPLPack {
     }
 
     @Nullable private Path packFile(String fileName) {
+        if (memory != null) { return null; }
         Path versioned = own == null ? null : own.resolve(fileName);
         if (versioned != null && Files.isRegularFile(versioned)) { return versioned; }
         Path file = root.resolve(fileName);

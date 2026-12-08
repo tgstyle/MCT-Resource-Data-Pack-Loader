@@ -86,6 +86,7 @@ rdpl.command.treegrown=%s Schritte ausgeführt, der Baumeintrag ist abgeschlosse
 rdpl.command.treestopped=Gestoppt: %s
 rdpl.command.treenorule=Keine Wachstumsregel namens %s ist geladen
 rdpl.command.dumpregistry=%s Blöcke und %s Items nach %s geschrieben
+rdpl.command.dumpgenerated=%s generierte Datei(en) nach %s geschrieben
 rdpl.command.dumpfailed=%s konnte nicht geschrieben werden: %s
 rdpl.command.ownershipoff=Block-Besitz ist aus
 rdpl.command.ownershiprunning=Eine Besitzprüfung läuft bereits

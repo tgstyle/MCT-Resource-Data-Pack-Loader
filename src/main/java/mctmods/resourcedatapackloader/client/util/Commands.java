@@ -10,6 +10,7 @@ import static mctmods.resourcedatapackloader.common.command.CommandShared.send;
 import static mctmods.resourcedatapackloader.common.command.CommandShared.unused;
 import mctmods.resourcedatapackloader.common.command.CommandShared;
 import mctmods.resourcedatapackloader.common.generated.ContentPixelMaps;
+import mctmods.resourcedatapackloader.common.generators.Generators;
 import mctmods.resourcedatapackloader.common.pack.loading.PackManager;
 import mctmods.resourcedatapackloader.common.pack.loading.RDPLPack;
 import mctmods.resourcedatapackloader.core.util.ContentLog;
@@ -105,6 +106,7 @@ import net.minecraftforge.fml.relauncher.SideOnly;
     private void reloadAll(ICommandSender sender) throws CommandException {
         long start = System.currentTimeMillis();
         rescan(sender);
+        Generators.assets();
         FMLClientHandler.instance().refreshResources(ReloadRequirements.all());
         MinecraftServer integrated = Minecraft.getMinecraft().getIntegratedServer();
         if (integrated != null) { integrated.reload(); }
@@ -118,6 +120,7 @@ import net.minecraftforge.fml.relauncher.SideOnly;
         IResourceType type = GROUPS.get(name.toLowerCase(Locale.ROOT));
         if (type == null) { throw new CommandException(Lang.tr(sender, "rdpl.command.nogroup", name, String.join(", ", GROUPS.keySet()))); }
         long start = System.currentTimeMillis();
+        Generators.assets();
         FMLClientHandler.instance().refreshResources(type);
         send(sender, TextFormatting.GREEN, Lang.tr(sender, "rdpl.command.reloadedgroup", name.toLowerCase(Locale.ROOT), elapsed(start)));
         send(sender, TextFormatting.GRAY, Lang.tr(sender, "rdpl.command.groupnote"));

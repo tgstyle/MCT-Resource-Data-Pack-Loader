@@ -86,6 +86,7 @@ rdpl.command.treegrown=Executou %s passos, a entrada da árvore está completa o
 rdpl.command.treestopped=Parado: %s
 rdpl.command.treenorule=Nenhuma regra de crescimento chamada %s está carregada
 rdpl.command.dumpregistry=%s blocos e %s itens gravados em %s
+rdpl.command.dumpgenerated=%s arquivos gerados gravados em %s
 rdpl.command.dumpfailed=Não foi possível gravar %s: %s
 rdpl.command.ownershipoff=A posse de blocos está desligada
 rdpl.command.ownershiprunning=Já há uma varredura de posse em andamento

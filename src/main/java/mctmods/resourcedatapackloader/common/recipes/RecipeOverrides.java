@@ -19,6 +19,7 @@ import java.util.HashSet;
 import java.util.Map;
 import java.util.Set;
 import java.util.function.BiFunction;
+import java.util.function.Predicate;
 import javax.annotation.Nullable;
 import net.minecraft.item.crafting.IRecipe;
 import net.minecraft.util.JsonUtils;
@@ -235,11 +236,31 @@ public final class RecipeOverrides {
         skipped = 0;
         REGISTERED.clear();
         if (disabled()) { return; }
-        int[] added = new int[1];
-        int[] replaced = new int[1];
+        int[] counts = registerWhere(registry, key -> true);
+        int total = overridden + counts[1];
+        if (total > 0 || counts[0] > 0 || removed > 0) { Summary.info("recipes.applied", "Recipes: " + total + " replaced, " + counts[0] + " added, " + removed + " removed"); }
+        removed = 0;
+        SERVED.clear();
+        CONTEXTS.clear();
+        overridden = 0;
+    }
+
+    public static void registerGenerated(IForgeRegistry<IRecipe> registry, Set<ResourceLocation> keys) {
+        if (disabled() || keys.isEmpty()) { return; }
+        SERVED.clear();
+        CONTEXTS.clear();
+        REGISTERED.clear();
+        registerWhere(registry, keys::contains);
+        removed = 0;
+        skipped = 0;
+        CONTEXTS.clear();
+    }
+
+    private static int[] registerWhere(IForgeRegistry<IRecipe> registry, Predicate<ResourceLocation> wanted) {
+        int[] counts = new int[2];
         Json.eachFile(PackManager.RECIPES, "recipe", (key, contents) -> {
             String namespace = key.getNamespace();
-            if (key.getPath().startsWith("_")) { return; }
+            if (key.getPath().startsWith("_") || !wanted.test(key)) { return; }
             if (SERVED.contains(key)) { return; }
             if (isRemoval(key, contents)) {
                 if (registry.containsKey(key) && remove(registry, key)) { removed++; }
@@ -251,15 +272,9 @@ public final class RecipeOverrides {
             boolean existing = registry.containsKey(key);
             if (existing && !remove(registry, key)) { return; }
             RecipeRemovals.register(registry, key, recipe);
-            if (existing) { replaced[0]++; }
-            else { added[0]++; }
+            counts[existing ? 1 : 0]++;
         });
-        int total = overridden + replaced[0];
-        if (total > 0 || added[0] > 0 || removed > 0) { Summary.info("recipes.applied", "Recipes: " + total + " replaced, " + added[0] + " added, " + removed + " removed"); }
-        removed = 0;
-        SERVED.clear();
-        CONTEXTS.clear();
-        overridden = 0;
+        return counts;
     }
 
     private static boolean remove(IForgeRegistry<IRecipe> registry, ResourceLocation key) {

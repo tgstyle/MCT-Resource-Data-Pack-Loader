@@ -86,6 +86,7 @@ rdpl.command.treegrown=%s étapes exécutées, l'entrée de l'arbre est complèt
 rdpl.command.treestopped=Arrêté : %s
 rdpl.command.treenorule=Aucune règle de pousse nommée %s n'est chargée
 rdpl.command.dumpregistry=%s blocs et %s objets écrits dans %s
+rdpl.command.dumpgenerated=%s fichier(s) généré(s) écrit(s) dans %s
 rdpl.command.dumpfailed=Impossible d'écrire %s : %s
 rdpl.command.ownershipoff=La propriété des blocs est désactivée
 rdpl.command.ownershiprunning=Un balayage de propriété est déjà en cours

@@ -86,6 +86,7 @@ rdpl.command.treegrown=Eseguiti %s passi, la voce dell'albero è completa o scom
 rdpl.command.treestopped=Fermato: %s
 rdpl.command.treenorule=Nessuna regola di crescita chiamata %s è caricata
 rdpl.command.dumpregistry=Scritti %s blocchi e %s oggetti in %s
+rdpl.command.dumpgenerated=Scritti %s file generati in %s
 rdpl.command.dumpfailed=Impossibile scrivere %s: %s
 rdpl.command.ownershipoff=La proprietà dei blocchi è disattivata
 rdpl.command.ownershiprunning=Una scansione della proprietà è già in corso

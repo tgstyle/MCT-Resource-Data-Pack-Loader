@@ -66,6 +66,7 @@ Fünfzehn fertige Beispiele. Leg eines davon direkt in `rdploader` und schau dir
 - [Rezept-Entfernungen](04-crafting-loot-and-trade.md#rezept-entfernungen)
 - [Rezepttausch](04-crafting-loot-and-trade.md#rezepttausch)
 - [Rezeptsperren](04-crafting-loot-and-trade.md#rezeptsperren)
+- [Generatoren](04-crafting-loot-and-trade.md#generatoren)
 - [Tooltips](04-crafting-loot-and-trade.md#tooltips)
 - [Sprachtore](04-crafting-loot-and-trade.md#sprachtore)
 - [Tränke, Trankarten und Brauen](04-crafting-loot-and-trade.md#tränke-trankarten-und-brauen)

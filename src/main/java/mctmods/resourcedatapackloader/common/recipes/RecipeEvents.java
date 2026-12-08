@@ -1,6 +1,7 @@
 package mctmods.resourcedatapackloader.common.recipes;
 
 import mctmods.resourcedatapackloader.ResourceDataPackLoader;
+import mctmods.resourcedatapackloader.common.generators.Generators;
 import mctmods.resourcedatapackloader.common.itemlocks.ContentItemLocks;
 import mctmods.resourcedatapackloader.common.blocks.compress.CompressedRecipes;
 import mctmods.resourcedatapackloader.common.weights.ContentWeights;
@@ -19,6 +20,8 @@ import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
         RecipeSpared.snapshot(event.getRegistry());
         CompressedRecipes.register(event.getRegistry());
     }
+
+    @SubscribeEvent(priority = EventPriority.LOW) public static void onGenerateRecipes(RegistryEvent.Register<IRecipe> event) { Generators.recipes(event.getRegistry()); }
 
     @SubscribeEvent(priority = EventPriority.LOWEST) public static void onRemoveRecipes(RegistryEvent.Register<IRecipe> event) {
         RecipeSpared.settle(event.getRegistry());

@@ -131,6 +131,7 @@ rdpl.command.treegrown=Ran %s step(s), the tree entry is complete or gone
 rdpl.command.treestopped=Stopped: %s
 rdpl.command.treenorule=No growth rule named %s is loaded
 rdpl.command.dumpregistry=Wrote %s blocks and %s items to %s
+rdpl.command.dumpgenerated=Wrote %s generated file(s) to %s
 rdpl.command.dumpfailed=Could not write %s: %s
 rdpl.command.ownershipoff=Block ownership is off
 rdpl.command.ownershiprunning=An ownership sweep is already running

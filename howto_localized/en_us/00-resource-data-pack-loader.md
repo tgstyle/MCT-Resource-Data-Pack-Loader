@@ -66,6 +66,7 @@ Fifteen working examples. Drop any of them straight into `rdploader` and look at
 - [Recipe removals](04-crafting-loot-and-trade.md#recipe-removals)
 - [Recipe swaps](04-crafting-loot-and-trade.md#recipe-swaps)
 - [Recipe locks](04-crafting-loot-and-trade.md#recipe-locks)
+- [Generators](04-crafting-loot-and-trade.md#generators)
 - [Tooltips](04-crafting-loot-and-trade.md#tooltips)
 - [Language gates](04-crafting-loot-and-trade.md#language-gates)
 - [Potions, potion types and brewing](04-crafting-loot-and-trade.md#potions-potion-types-and-brewing)
