@@ -5,6 +5,7 @@ import mctmods.resourcedatapackloader.common.util.ItemSelection;
 import mctmods.resourcedatapackloader.core.util.ContentLog;
 import mctmods.resourcedatapackloader.core.util.concurrent.Registered;
 import mctmods.resourcedatapackloader.core.util.json.Json;
+import mctmods.resourcedatapackloader.core.util.json.JsonTree;
 
 import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
@@ -13,6 +14,7 @@ import java.util.ArrayList;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.regex.Pattern;
 import java.util.regex.PatternSyntaxException;
 import javax.annotation.Nullable;
@@ -22,9 +24,6 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.crafting.Ingredient;
-import net.minecraft.world.item.crafting.Recipe;
-import net.minecraft.world.item.crafting.RecipeType;
 
 final class RecipeSelector {
     private static final String NAMES = "names";
@@ -33,13 +32,26 @@ final class RecipeSelector {
     private static final String REGEX = "regex";
     private static final String TYPES = "types";
     private static final String INPUTS = "inputs";
-    static final List<String> KEYS = List.of(NAMES, NAMESPACES, OUTPUTS, REGEX, INPUTS, TYPES);
+    private static final String GROUPS = "groups";
+    private static final String PATHS = "paths";
+    private static final String MATCH = "match";
+    static final List<String> KEYS = List.of(NAMES, NAMESPACES, REGEX, TYPES, INPUTS, OUTPUTS, GROUPS, PATHS, MATCH);
+    private static final List<String> JUDGED = List.of(NAMES, NAMESPACES, REGEX, TYPES, INPUTS, OUTPUTS, GROUPS);
+    private static final List<String> ANY_ORDER = List.of(TYPES, NAMES, NAMESPACES, REGEX, OUTPUTS, GROUPS, INPUTS);
+    private static final Set<ResourceLocation> UNREADABLE = ConcurrentHashMap.newKeySet();
     private final Set<String> named = new LinkedHashSet<>();
-    private final Set<String> prefixes = new LinkedHashSet<>();
-    private final Set<Item> outputItems = new LinkedHashSet<>();
+    private final Set<String> starred = new LinkedHashSet<>();
+    private final Set<String> spaces = new LinkedHashSet<>();
+    private final Set<String> groups = new LinkedHashSet<>();
+    private final List<String> listed = new ArrayList<>();
+    private final List<String> paths = new ArrayList<>();
+    private final Set<ResourceLocation> outputIds = new LinkedHashSet<>();
+    private final RecipeTypeFilter typeFilter = new RecipeTypeFilter();
+    @Nullable private Set<ResourceLocation> inputIds;
+    private boolean all;
+    private boolean badMatch;
     private final Set<TagKey<Item>> outputTags = new LinkedHashSet<>();
     private final List<Pattern> patterns = new ArrayList<>();
-    private final Set<ResourceLocation> types = new LinkedHashSet<>();
     private final List<String> inputNames = new ArrayList<>();
     private final ItemSelection inputs = new ItemSelection("Recipe selector input", "matches");
     private int invalid;
@@ -52,85 +64,221 @@ final class RecipeSelector {
         return true;
     }
 
-    @Nullable static RecipeSelector scopeOf(String kind, ResourceLocation key, JsonObject json) { return scopeOf(kind, key, json, true); }
-
-    @Nullable static RecipeSelector scopeOf(String kind, ResourceLocation key, JsonObject json, boolean withInputs) {
+    @Nullable static RecipeSelector scopeOf(String kind, ResourceLocation key, JsonObject json) {
         RecipeSelector scope = new RecipeSelector();
-        if (withInputs) { scope.read(key, json); }
-        else { scope.readWithoutInputs(key, json); }
-        if (!scope.isEmpty()) { return scope; }
+        scope.read(key, json);
+        if (!scope.selectsNothing()) { return scope; }
         ContentLog.LOGGER.error("{} file {} selects no recipes, ignoring it", kind, key);
         return null;
     }
 
-    void clear() {
-        invalid = 0;
-        named.clear();
-        prefixes.clear();
-        outputItems.clear();
-        outputTags.clear();
-        patterns.clear();
-        types.clear();
-        inputNames.clear();
-        inputs.clear();
-    }
-
-    boolean isEmpty() { return named.isEmpty() && prefixes.isEmpty() && outputItems.isEmpty() && outputTags.isEmpty() && patterns.isEmpty() && types.isEmpty() && inputNames.isEmpty(); }
-
-    boolean tagged() { return !outputTags.isEmpty() || !inputNames.isEmpty(); }
-
-    void read(ResourceLocation key, JsonObject json) { read(key, json, true); }
-
-    void readWithoutInputs(ResourceLocation key, JsonObject json) { read(key, json, false); }
-
-    private void read(ResourceLocation key, JsonObject json, boolean withInputs) {
+    void read(ResourceLocation key, JsonObject json) {
         for (JsonElement element : array(json, NAMES)) {
             String name = element.getAsString();
-            if (name.endsWith("*")) { prefixes.add(name.substring(0, name.length() - 1)); }
+            if (name.endsWith("*")) { starred.add(name.substring(0, name.length() - 1)); }
             else { named.add(name); }
         }
-        for (JsonElement element : array(json, NAMESPACES)) { prefixes.add(element.getAsString() + ":"); }
+        for (JsonElement element : array(json, NAMESPACES)) { spaces.add(element.getAsString() + ":"); }
         for (JsonElement element : array(json, OUTPUTS)) { readOutput(key, element.getAsString()); }
         for (String regex : Json.strings(json, REGEX)) { readPattern(key, regex); }
-        if (!withInputs) { return; }
-        for (String type : Json.strings(json, TYPES)) { readType(key, type); }
+        readTypes(key, json);
         List<String> wanted = Json.strings(json, INPUTS);
         inputNames.addAll(wanted);
         inputs.readNames(wanted, key);
         inputs.unknown();
+        groups.addAll(Json.strings(json, GROUPS));
+        for (String judgedKey : JUDGED) {
+            if (!Json.strings(json, judgedKey).isEmpty()) { listed.add(judgedKey); }
+        }
+        readPaths(key, json);
+        readMatch(key, json);
     }
 
-    boolean matchesName(ResourceLocation id) {
-        String name = id.toString();
-        if (named.contains(name)) { return true; }
-        for (String prefix : prefixes) {
-            if (name.startsWith(prefix)) { return true; }
+    private void readTypes(ResourceLocation key, JsonObject json) {
+        for (String value : Json.strings(json, TYPES)) {
+            if (value.indexOf('*') >= 0) {
+                typeFilter.readOne(key, value);
+                continue;
+            }
+            ResourceLocation id = ResourceLocation.tryParse(value);
+            if (id == null || !BuiltInRegistries.RECIPE_TYPE.containsKey(id)) { ContentLog.LOGGER.error("The recipe type '{}' in {} is not registered, so it matches nothing", value, key); }
+            if (id == null) { continue; }
+            typeFilter.readOne(key, id.toString());
         }
+    }
+
+    private void readPaths(ResourceLocation key, JsonObject json) {
+        for (String path : Json.strings(json, PATHS)) {
+            if (JsonTree.badPath(path)) { ContentLog.LOGGER.error("The path '{}' in {} has an empty part, skipping it", path, key); }
+            else { paths.add(path); }
+        }
+    }
+
+    private void readMatch(ResourceLocation key, JsonObject json) {
+        String value = Json.getString(json, MATCH, "any");
+        all = value.equals("all");
+        if (all || value.equals("any")) { return; }
+        badMatch = true;
+        ContentLog.LOGGER.error("{} has match '{}', which is not any or all, so it selects nothing", key, value);
+    }
+
+    boolean deferred() { return !outputTags.isEmpty() || !inputNames.isEmpty(); }
+
+    boolean selectsNothing() { return named.isEmpty() && starred.isEmpty() && spaces.isEmpty() && outputIds.isEmpty() && outputTags.isEmpty() && patterns.isEmpty() && typeFilter.isEmpty() && inputNames.isEmpty() && groups.isEmpty(); }
+
+    boolean selects(RecipeSubject subject) { return hit(subject, true) != null; }
+
+    @Nullable String hit(RecipeSubject subject, boolean everyType) { return judge(subject, everyType, true); }
+
+    @Nullable String earlyHit(RecipeSubject subject, boolean everyType) {
+        if (all && deferred()) { return null; }
+        return judge(subject, everyType, false);
+    }
+
+    @Nullable private String judge(RecipeSubject subject, boolean everyType, boolean bound) {
+        if (badMatch) { return null; }
+        if (!everyType) {
+            if (!all) { return hits(TYPES, subject, bound) ? TYPES : null; }
+            if (!listed.contains(TYPES)) { return null; }
+        }
+        if (all) { return !listed.isEmpty() && !selectsNothing() && allHit(subject, bound) ? MATCH : null; }
+        for (String each : ANY_ORDER) {
+            if (hits(each, subject, bound)) { return each; }
+        }
+        return null;
+    }
+
+    String firstListed() { return listed.isEmpty() ? "" : listed.getFirst(); }
+
+    boolean isAll() { return all; }
+
+    boolean badMatch() { return badMatch; }
+
+    boolean typeListed(@Nullable String typeId) { return !badMatch && typeId != null && typeFilter.matches(typeId); }
+
+    boolean selectsResultOf(ItemStack stack) {
+        if (badMatch || selectsNothing()) { return false; }
+        if (all && !(listed.size() == 1 && listed.contains(OUTPUTS))) { return false; }
+        if (stack.isEmpty()) { return false; }
+        if (outputIds.contains(BuiltInRegistries.ITEM.getKey(stack.getItem()))) { return true; }
+        for (TagKey<Item> tag : outputTags) {
+            if (stack.is(tag)) { return true; }
+        }
+        return false;
+    }
+
+    private boolean allHit(RecipeSubject subject, boolean bound) {
+        for (String each : listed) {
+            if (!hits(each, subject, bound)) { return false; }
+        }
+        return true;
+    }
+
+    private boolean hits(String key, RecipeSubject subject, boolean bound) {
+        try {
+            return switch (key) {
+                case NAMES -> hitsNames(subject.id());
+                case NAMESPACES -> startsWith(spaces, subject.id().toString());
+                case REGEX -> hitsRegex(subject.id());
+                case TYPES -> hitsType(subject);
+                case OUTPUTS -> hitsOutput(subject, bound);
+                case GROUPS -> hitsGroup(subject);
+                case INPUTS -> bound && hitsInput(subject);
+                default -> false;
+            };
+        } catch (RuntimeException ex) {
+            ContentLog.LOGGER.errorOnce(UNREADABLE, subject.id(), "Recipe {} cannot be read by a recipe selector, skipping it: {}", subject.id(), ex.toString());
+            return false;
+        }
+    }
+
+    private boolean hitsNames(ResourceLocation id) {
+        String name = id.toString();
+        return named.contains(name) || startsWith(starred, name);
+    }
+
+    private boolean hitsRegex(ResourceLocation id) {
+        String name = id.toString();
         for (Pattern pattern : patterns) {
             if (pattern.matcher(name).find()) { return true; }
         }
         return false;
     }
 
-    boolean matchesOutput(ItemStack result) {
-        if (result.isEmpty()) { return false; }
-        if (outputItems.contains(result.getItem())) { return true; }
+    private boolean hitsType(RecipeSubject subject) {
+        if (typeFilter.isEmpty()) { return false; }
+        String type = subject.typeId();
+        return type != null && typeFilter.matches(type);
+    }
+
+    private boolean hitsGroup(RecipeSubject subject) {
+        if (groups.isEmpty()) { return false; }
+        String group = subject.group();
+        return !group.isEmpty() && groups.contains(group);
+    }
+
+    private boolean hitsOutput(RecipeSubject subject, boolean bound) {
+        if (outputIds.isEmpty() && (!bound || outputTags.isEmpty())) { return false; }
+        ItemStack judged = subject.judged();
+        Set<ResourceLocation> found;
+        if (judged != null) {
+            if (judged.isEmpty()) { return false; }
+            found = Set.of(BuiltInRegistries.ITEM.getKey(judged.getItem()));
+        }
+        else {
+            RecipeWalk.Read read = subject.read();
+            if (!paths.isEmpty()) { read = read.plus(RecipeWalk.readPaths(subject.json(), paths)); }
+            if (!read.outputsFound()) {
+                if (read.content()) { unreadable(subject); }
+                return false;
+            }
+            found = read.outItems();
+        }
+        for (ResourceLocation id : found) {
+            if (outputIds.contains(id)) { return true; }
+        }
+        if (!bound) { return false; }
         for (TagKey<Item> tag : outputTags) {
-            if (result.is(tag)) { return true; }
+            if (anyIn(subject.members(tag.location()), found)) { return true; }
         }
         return false;
     }
 
-    boolean matchesType(RecipeType<?> type) { return !types.isEmpty() && types.contains(BuiltInRegistries.RECIPE_TYPE.getKey(type)); }
+    private boolean hitsInput(RecipeSubject subject) {
+        if (inputs.unnamed()) { return false; }
+        RecipeWalk.Read read = subject.read();
+        if (!paths.isEmpty()) { read = read.plus(RecipeWalk.readPaths(subject.json(), paths)); }
+        if (!read.inputsFound()) {
+            if (read.content()) { unreadable(subject); }
+            return false;
+        }
+        if (inputIds == null) { inputIds = inputs.items(); }
+        Set<ResourceLocation> found = new LinkedHashSet<>(read.inItems());
+        for (ResourceLocation tag : read.inTags()) {
+            if (inputs.tags().contains(tag)) { return true; }
+            found.addAll(subject.members(tag));
+        }
+        if (anyIn(inputIds, found)) { return true; }
+        for (ResourceLocation tag : inputs.tags()) {
+            if (anyIn(subject.members(tag), found)) { return true; }
+        }
+        return false;
+    }
 
-    boolean matches(ResourceLocation id, Recipe<?> recipe, ItemStack result) { return matchesName(id) || matchesOutput(result) || matchesType(recipe.getType()) || matchesInput(recipe); }
+    private static void unreadable(RecipeSubject subject) {
+        ContentLog.LOGGER.onceWarn("Recipe type {} has no item, tag or id a recipe selector can read, so a recipe of it is not selected by inputs or outputs; list paths in the selector to read it", subject.typeName());
+    }
 
-    boolean matchesInput(Recipe<?> recipe) {
-        if (inputNames.isEmpty()) { return false; }
-        for (Ingredient ingredient : recipe.getIngredients()) {
-            for (ItemStack member : ingredient.getItems()) {
-                if (inputs.matches(member)) { return true; }
-            }
+    private static boolean anyIn(Set<ResourceLocation> first, Set<ResourceLocation> second) {
+        for (ResourceLocation id : second) {
+            if (first.contains(id)) { return true; }
+        }
+        return false;
+    }
+
+    private static boolean startsWith(Set<String> starts, String name) {
+        for (String start : starts) {
+            if (name.startsWith(start)) { return true; }
         }
         return false;
     }
@@ -143,7 +291,8 @@ final class RecipeSelector {
             return;
         }
         Item item = ContentStacks.find(key, value);
-        if (item != null) { outputItems.add(item); }
+        if (item == null) { return; }
+        outputIds.add(BuiltInRegistries.ITEM.getKey(item));
     }
 
     private void readPattern(ResourceLocation key, String regex) {
@@ -152,12 +301,6 @@ final class RecipeSelector {
             invalid++;
             ContentLog.LOGGER.error("The regex '{}' in {} is not valid, skipping it: {}", regex, key, ex.getDescription());
         }
-    }
-
-    private void readType(ResourceLocation key, String value) {
-        ResourceLocation id = ResourceLocation.tryParse(value);
-        if (id == null || !BuiltInRegistries.RECIPE_TYPE.containsKey(id)) { ContentLog.LOGGER.error("The recipe type '{}' in {} is not registered, so it matches nothing", value, key); }
-        if (id != null) { types.add(id); }
     }
 
     private static JsonArray array(JsonObject json, String member) { return json.has(member) ? Json.getJsonArray(json, member) : new JsonArray(); }

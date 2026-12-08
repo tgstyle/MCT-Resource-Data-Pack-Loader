@@ -54,6 +54,7 @@ public final class RecipeTransfer {
     public static void attach(RecipeManager recipes, HolderLookup.Provider lookup) {
         manager = recipes;
         registries = lookup;
+        RecipeFacts.attach(lookup);
     }
 
     public static void apply() {
@@ -79,8 +80,9 @@ public final class RecipeTransfer {
     private static List<Transfer> wanted(RecipeHolder<?> holder, HolderLookup.Provider lookup) {
         List<Transfer> wanted = new ArrayList<>();
         ItemStack result = holder.value().getResultItem(lookup);
+        RecipeSubject subject = RecipeSubject.ofRecipe(holder.id(), holder.value(), result, lookup);
         for (Entry entry : ENTRIES) {
-            if (entry.scope.matches(holder.id(), holder.value(), result)) { wanted.add(entry.transfer); }
+            if (entry.scope.selects(subject)) { wanted.add(entry.transfer); }
         }
         return wanted;
     }

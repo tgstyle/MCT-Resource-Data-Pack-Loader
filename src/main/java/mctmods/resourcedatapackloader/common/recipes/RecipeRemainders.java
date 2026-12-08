@@ -49,8 +49,9 @@ public final class RecipeRemainders {
     public static void mark(RecipeHolder<?> holder, ItemStack result) {
         if (!(holder.value() instanceof CraftingRecipe recipe)) { return; }
         List<Remainder> wanted = new ArrayList<>();
+        RecipeSubject subject = RecipeSubject.ofRecipe(holder.id(), recipe, result, null);
         for (Entry entry : ENTRIES) {
-            if (entry.scope.matches(holder.id(), recipe, result)) { wanted.addAll(entry.remainders); }
+            if (entry.scope.selects(subject)) { wanted.addAll(entry.remainders); }
         }
         if (!wanted.isEmpty()) { BY_RECIPE.put(holder.id(), wanted); }
     }

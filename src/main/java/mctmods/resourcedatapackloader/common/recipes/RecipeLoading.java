@@ -56,6 +56,7 @@ public final class RecipeLoading {
     private RecipeLoading() {}
 
     public static void begin(Map<ResourceLocation, JsonElement> recipes, ResourceManager manager, Predicate<JsonElement> conditions, BiFunction<ResourceLocation, JsonElement, Recipe<?>> parse) {
+        RecipeFacts.begin();
         rebuilt = false;
         RecipeRemovals.reload();
         RecipeSwaps.reload();
@@ -100,6 +101,7 @@ public final class RecipeLoading {
         RecipeRewrites.apply(recipes, parse, true);
         RecipeSwaps.apply(recipes, parse);
         RecipeRewrites.apply(recipes, parse, false);
+        RecipeFacts.index(recipes);
     }
 
     @SuppressWarnings("resource") private static void keepOriginals(Map<ResourceLocation, JsonElement> recipes, ResourceManager manager, Predicate<JsonElement> conditions, BiFunction<ResourceLocation, JsonElement, Recipe<?>> parse) {
@@ -142,27 +144,29 @@ public final class RecipeLoading {
     }
 
     public static boolean doomed(ResourceLocation id, Recipe<?> recipe, ItemStack result) {
-        if (!RecipeRemovals.tagged() && RecipeRemovals.removesUnspared(id, recipe, judged(id, result))) {
-            removedByFile++;
-            return true;
-        }
-        if (spared(id)) { return false; }
+        RecipeFacts.sight(id, recipe);
         ItemStack judged = judged(id, result);
-        if (RecipeRemovals.removesType(recipe.getType())) {
-            removedByType++;
+        boolean spared = spared(id);
+        boolean crafting = recipe.getType() == RecipeType.CRAFTING;
+        RecipeRemovals.Removal removal = RecipeRemovals.early(RecipeSubject.ofRecipe(id, recipe, judged, null), spared, crafting);
+        if (removal != RecipeRemovals.Removal.NONE) {
+            count(removal);
             return true;
         }
+        if (spared) { return false; }
         if (recipe instanceof AbstractCookingRecipe) { return (FurnaceRecipes.resolvedAtLoad() && FurnaceRecipes.removes(recipe.getIngredients(), result)) || FurnaceBlocking.blocks(judged); }
-        if (recipe.getType() != RecipeType.CRAFTING) { return false; }
-        if (RecipeRemovals.removesName(id)) {
-            removedByName++;
-            return true;
-        }
-        if (RecipeRemovals.removesOutput(judged)) {
-            removedByOutput++;
-            return true;
-        }
+        if (!crafting) { return false; }
         return RecipeBlocking.blocks(id, judged);
+    }
+
+    private static void count(RecipeRemovals.Removal removal) {
+        switch (removal) {
+            case FILE -> removedByFile++;
+            case TYPE -> removedByType++;
+            case NAME -> removedByName++;
+            case OUTPUT -> removedByOutput++;
+            case NONE -> {}
+        }
     }
 
     private static ItemStack judged(ResourceLocation id, ItemStack result) {
@@ -180,11 +184,8 @@ public final class RecipeLoading {
     }
 
     private static boolean removedLate(ResourceLocation id, Recipe<?> recipe, ItemStack result) {
-        if (RecipeRemovals.removesUnspared(id, recipe, judged(id, result))) {
-            removedLate++;
-            return true;
-        }
-        if (!RecipeRemovals.tagged() || spared(id) || recipe.getType() != RecipeType.CRAFTING || !RecipeRemovals.removesLate(id, recipe, judged(id, result))) { return false; }
+        RecipeSubject subject = RecipeSubject.ofRecipe(id, recipe, judged(id, result), null);
+        if (!RecipeRemovals.late(subject, spared(id), recipe.getType() == RecipeType.CRAFTING)) { return false; }
         removedLate++;
         return true;
     }
@@ -199,6 +200,7 @@ public final class RecipeLoading {
     private static boolean spared(ResourceLocation id) { return !LOADED.contains(id) || SCRIPTED.contains(id.getNamespace().toLowerCase(Locale.ROOT)); }
 
     public static void afterReload(IRecipeFilter filter) {
+        RecipeFacts.dropIndex();
         if (!rebuilt) {
             ContentLog.LOGGER.info("The recipe pass did not run inside RecipeManager.apply (another mod took the method over), running it after the reload instead");
             RecipeRewrites.scriptedNote();
@@ -211,7 +213,7 @@ public final class RecipeLoading {
         IRecipeFilter filter = attached;
         if (filter == null) { return; }
         filter.rdpl$swapScripted();
-        if (FurnaceRecipes.resolvedAtLoad() && ContentDisabled.none() && !RecipeRemovals.tagged() && !RecipeRemainders.any()) { return; }
+        if (FurnaceRecipes.resolvedAtLoad() && ContentDisabled.none() && RecipeRemovals.allEarly() && !RecipeRemainders.any()) { return; }
         filter.rdpl$filterLate();
         reportLate();
         if (FurnaceRecipes.resolvedAtLoad()) { return; }

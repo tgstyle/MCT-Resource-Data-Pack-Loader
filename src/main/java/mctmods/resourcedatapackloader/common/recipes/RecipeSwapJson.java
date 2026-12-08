@@ -1,6 +1,5 @@
 package mctmods.resourcedatapackloader.common.recipes;
 
-import mctmods.resourcedatapackloader.common.stacks.ContentStacks;
 import mctmods.resourcedatapackloader.core.util.ContentLog;
 import mctmods.resourcedatapackloader.core.util.json.JsonTree;
 
@@ -17,8 +16,6 @@ import java.util.Map;
 import java.util.Set;
 import javax.annotation.Nullable;
 import net.minecraft.resources.ResourceLocation;
-import net.minecraft.world.item.Item;
-import net.minecraft.world.item.ItemStack;
 
 final class RecipeSwapJson {
     private static final String ITEM = "item";
@@ -91,13 +88,6 @@ final class RecipeSwapJson {
         return ids;
     }
 
-    static ItemStack made(JsonObject recipe) {
-        JsonElement held = recipe.get(RESULT);
-        ResourceLocation id = held != null && held.isJsonObject() ? slotId(held.getAsJsonObject()) : string(recipe, RESULT);
-        Item item = ContentStacks.item(id);
-        return item == null ? ItemStack.EMPTY : new ItemStack(item);
-    }
-
     @Nullable JsonObject walk(JsonObject recipe) {
         reset();
         Map<String, JsonElement> keys = new LinkedHashMap<>();
@@ -157,7 +147,7 @@ final class RecipeSwapJson {
                 missing.add(path);
                 continue;
             }
-            forced = resultPath(path);
+            forced = RecipeWalk.resultPath(path);
             JsonElement next = held.isJsonPrimitive() ? primitive(held.getAsJsonPrimitive(), forced) : deep(held, forced);
             forced = false;
             if (next == held) { continue; }
@@ -170,13 +160,6 @@ final class RecipeSwapJson {
             JsonTree.put(parent, JsonTree.last(path), next.deepCopy());
         }
         return copy;
-    }
-
-    private static boolean resultPath(String path) {
-        for (String part : path.split("\\.", -1)) {
-            if (resultKey(part)) { return true; }
-        }
-        return false;
     }
 
     private JsonElement primitive(JsonPrimitive value, boolean result) {

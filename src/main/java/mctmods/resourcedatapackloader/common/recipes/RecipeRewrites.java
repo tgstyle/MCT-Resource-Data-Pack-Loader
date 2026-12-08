@@ -70,10 +70,13 @@ public final class RecipeRewrites {
                 ResourceLocation id = each.getKey();
                 if (id.getPath().startsWith("_") || !each.getValue().isJsonObject()) { continue; }
                 JsonObject current = each.getValue().getAsJsonObject();
+                RecipeSubject subject = RecipeSubject.ofJson(id, current, parse, RecipeSwaps.itemTags());
                 for (Rewrite file : stage) {
-                    if (!file.matches(id, RecipeSwaps.type(current))) { continue; }
+                    if (!file.matches(subject, RecipeSwaps.type(current))) { continue; }
                     JsonObject next = rewrite(file, id, current, parse);
-                    if (next != null) { current = next; }
+                    if (next == null) { continue; }
+                    current = next;
+                    subject = RecipeSubject.ofJson(id, current, parse, RecipeSwaps.itemTags());
                 }
                 each.setValue(current);
             }
@@ -90,18 +93,13 @@ public final class RecipeRewrites {
         RecipeSelector scope = new RecipeSelector();
         if (json.has(RECIPES) && json.get(RECIPES).isJsonObject()) {
             JsonObject recipes = json.getAsJsonObject(RECIPES);
-            for (String member : new String[] {"outputs", "inputs", "types"}) {
-                if (recipes.has(member)) {
-                    ContentLog.LOGGER.error("Recipe rewrite file {} has {} in its recipes, which a rewrite does not read, ignoring it", key, member);
-                    return;
-                }
-            }
             scope.read(key, recipes);
             if (scope.invalid() > 0) {
                 ContentLog.LOGGER.error("Recipe rewrite file {} has a regex that is not valid, ignoring it", key);
                 return;
             }
-            if (scope.isEmpty() && types.isEmpty()) {
+            if (scope.badMatch()) { return; }
+            if (scope.selectsNothing() && (scope.isAll() || types.isEmpty())) {
                 ContentLog.LOGGER.error("Recipe rewrite file {} selects no recipes, ignoring it", key);
                 return;
             }
@@ -295,7 +293,7 @@ public final class RecipeRewrites {
     }
 
     private record Rewrite(ResourceLocation key, RecipeSelector scope, RecipeTypeFilter types, boolean beforeSwaps, List<Edit> edits, @Nullable JsonObject template, @Nullable ScriptRef script) {
-        boolean matches(ResourceLocation id, String type) { return (scope.isEmpty() || scope.matchesName(id)) && (types.isEmpty() || types.matches(type)); }
+        boolean matches(RecipeSubject subject, String type) { return (scope.selectsNothing() || scope.selects(subject)) && (types.isEmpty() || types.matches(type)); }
     }
 
     private record Edit(String op, String path, JsonElement value, double by, String round) {}
