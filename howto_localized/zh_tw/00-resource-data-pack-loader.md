@@ -69,6 +69,7 @@
 - [配方移除](04-crafting-loot-and-trade.md#配方移除)
 - [配方替換](04-crafting-loot-and-trade.md#配方替換)
 - [配方鎖](04-crafting-loot-and-trade.md#配方鎖)
+- [生成器](04-crafting-loot-and-trade.md#生成器)
 - [工具提示](04-crafting-loot-and-trade.md#工具提示)
 - [條件式語言條目](04-crafting-loot-and-trade.md#條件式語言條目)
 - [藥水、藥水類型與釀造](04-crafting-loot-and-trade.md#藥水藥水類型與釀造)

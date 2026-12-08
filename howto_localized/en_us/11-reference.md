@@ -101,18 +101,19 @@ On a dedicated server, `/rdplserver` does the same for the server's own copy of 
 
 *server commands*
 
-| Command                                 | Level | What it does                                                                                                                                           |
-| --------------------------------------- | ----- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `/rdplserver reload`                    | 3     | Rescan the server's folder and reload everything, then field the teams and objectives again                                                            |
-| `/rdplserver list`                      | 3     | Every pack the server loaded, its priority, and what it contains                                                                                       |
-| `/rdplserver which <namespace:path>`    | 3     | Which pack provides a given file, and which packs it shadows                                                                                           |
-| `/rdplserver unused`                    | 3     | Files in the server's packs that nothing has asked for                                                                                                 |
-| `/rdplserver config unused`             | 3     | Option files in `rdploader/config` that no installed pack defines any more                                                                             |
-| `/rdplserver config prune`              | 3     | Delete those files                                                                                                                                     |
-| `/rdplserver dumpregistry`              | 3     | Writes every block and item id, with block states and default NBT, to `rdpl-registry.txt` in the server's folder, and replies with the path and counts |
-| `/rdplserver pixelmap <namespace:path>` | 3     | What a pixel map came out as                                                                                                                           |
+| Command                                 | Level | What it does                                                                                                                                                           |
+| --------------------------------------- | ----- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `/rdplserver reload`                    | 3     | Rescan the server's folder and reload everything, then field the teams and objectives again                                                                            |
+| `/rdplserver list`                      | 3     | Every pack the server loaded, its priority, and what it contains                                                                                                       |
+| `/rdplserver which <namespace:path>`    | 3     | Which pack provides a given file, and which packs it shadows                                                                                                           |
+| `/rdplserver unused`                    | 3     | Files in the server's packs that nothing has asked for                                                                                                                 |
+| `/rdplserver config unused`             | 3     | Option files in `rdploader/config` that no installed pack defines any more                                                                                             |
+| `/rdplserver config prune`              | 3     | Delete those files                                                                                                                                                     |
+| `/rdplserver dumpregistry`              | 3     | Writes every block and item id, with block states and default NBT, to `rdpl-registry.txt` in the server's folder, and replies with the path and counts                 |
+| `/rdplserver dump generated`            | 3     | Writes every file the [generators](04-crafting-loot-and-trade.md#generators) made to `rdpl_generated/` in the server's folder, and replies with the count and the path |
+| `/rdplserver pixelmap <namespace:path>` | 3     | What a pixel map came out as                                                                                                                                           |
 
-`/rdplserver reload` now also reloads spawn locks and recipe locks.
+`/rdplserver reload` now also reloads spawn locks and recipe locks, and runs the [generators](04-crafting-loot-and-trade.md#generators) again.
 
 #### World and generation
 

@@ -1,6 +1,7 @@
 package mctmods.resourcedatapackloader.client.util;
 
 import mctmods.resourcedatapackloader.common.command.CommandShared;
+import mctmods.resourcedatapackloader.common.generators.Generators;
 import mctmods.resourcedatapackloader.common.locate.ContentStructureSearch;
 import mctmods.resourcedatapackloader.common.pack.loading.PackManager;
 import mctmods.resourcedatapackloader.core.util.ContentLog;
@@ -29,7 +30,7 @@ import net.minecraftforge.client.event.RegisterClientCommandsEvent;
 public final class ClientCommands {
     private static final String NAME = "rdpl";
     private static final String SERVER = "rdplserver";
-    private static final List<String> FORWARDED = List.of("oregen", "generators", "gate", "dimensions", "pregen", "intro", "locate", "goto", "vein", "team", "round", "game", "dumpregistry");
+    private static final List<String> FORWARDED = List.of("oregen", "generators", "gate", "dimensions", "pregen", "intro", "locate", "goto", "vein", "team", "round", "game", "dumpregistry", "dump");
 
     private ClientCommands() {}
 
@@ -79,6 +80,7 @@ public final class ClientCommands {
         CommandShared.ran(source, NAME, "reload " + group);
         if (!ReloadGroups.names().contains(group)) { return CommandShared.refuse(source, CommandShared.tr("rdpl.command.nogroup", group, String.join(", ", ReloadGroups.names()))); }
         long start = System.currentTimeMillis();
+        Generators.assets();
         Minecraft minecraft = Minecraft.getInstance();
         ReloadGroups.reload(minecraft, group).whenComplete((ignored, error) -> minecraft.execute(() -> {
             if (error != null) {
@@ -99,6 +101,7 @@ public final class ClientCommands {
         if (CommandShared.rescanFailed(source)) { return 0; }
         Minecraft minecraft = Minecraft.getInstance();
         IntegratedServer server = minecraft.getSingleplayerServer();
+        Generators.assets();
         CompletableFuture<Void> done = minecraft.reloadResourcePacks();
         if (server != null) { done = done.thenCompose(finished -> CommandShared.reloadServer(server)); }
         done.thenRun(() -> minecraft.execute(() -> {

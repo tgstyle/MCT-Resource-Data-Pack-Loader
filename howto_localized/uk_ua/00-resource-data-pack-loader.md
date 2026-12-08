@@ -69,6 +69,7 @@
 - [Видалення рецептів](04-crafting-loot-and-trade.md#видалення-рецептів)
 - [Заміна рецептів](04-crafting-loot-and-trade.md#заміна-рецептів)
 - [Блокування рецептів](04-crafting-loot-and-trade.md#блокування-рецептів)
+- [Генератори](04-crafting-loot-and-trade.md#генератори)
 - [Підказки](04-crafting-loot-and-trade.md#підказки)
 - [Умовні мовні записи](04-crafting-loot-and-trade.md#умовні-мовні-записи)
 - [Зілля, типи зілля та зіллєваріння](04-crafting-loot-and-trade.md#зілля-типи-зілля-та-зіллєваріння)

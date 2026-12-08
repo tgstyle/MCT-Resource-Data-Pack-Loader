@@ -40,6 +40,7 @@ import mctmods.resourcedatapackloader.common.diet.ContentDiet;
 import mctmods.resourcedatapackloader.common.dimension.ContentEnvironments;
 import mctmods.resourcedatapackloader.common.enchantments.EnchantmentEvents;
 import mctmods.resourcedatapackloader.common.environment.SeasonClock;
+import mctmods.resourcedatapackloader.common.generators.Generators;
 import mctmods.resourcedatapackloader.common.util.messages.Toasts;
 import mctmods.resourcedatapackloader.core.config.Config;
 import mctmods.resourcedatapackloader.core.integration.adastra.ContentAdAstra;
@@ -63,6 +64,7 @@ public class ClientSetup {
     }
 
     public static void clientHooks(IEventBus modBus) {
+        Generators.assets();
         modBus.addListener((RegisterClientReloadListenersEvent held) -> held.registerReloadListener(FaceCacheReset.INSTANCE));
         modBus.addListener(WornContainers::onLayers);
         modBus.addListener((RegisterGuiOverlaysEvent event) -> event.registerBelow(VanillaGuiOverlay.CHAT_PANEL.id(), "pregen_bar", HoldView::drawBar));

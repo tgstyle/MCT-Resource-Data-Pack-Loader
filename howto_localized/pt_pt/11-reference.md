@@ -101,18 +101,19 @@ Num servidor dedicado, `/rdplserver` faz o mesmo para a cópia da pasta do próp
 
 *comandos do servidor*
 
-| Comando                                 | Nível | O que faz                                                                                                                                                    |
-| --------------------------------------- | ----- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `/rdplserver reload`                    | 3     | Volta a analisar a pasta do servidor e recarrega tudo, e depois volta a colocar as equipas e os objetivos                                                    |
-| `/rdplserver list`                      | 3     | Todos os pacotes que o servidor carregou, a sua prioridade e o que contêm                                                                                    |
-| `/rdplserver which <namespace:path>`    | 3     | Que pacote fornece um dado ficheiro, e que pacotes ele sobrepõe                                                                                              |
-| `/rdplserver unused`                    | 3     | Ficheiros nos pacotes do servidor que nada pediu                                                                                                             |
-| `/rdplserver config unused`             | 3     | Ficheiros de opções em `rdploader/config` que nenhum pacote instalado define já                                                                              |
-| `/rdplserver config prune`              | 3     | Apaga esses ficheiros                                                                                                                                        |
-| `/rdplserver dumpregistry`              | 3     | Escreve cada id de bloco e item, com estados de bloco e NBT predefinido, em `rdpl-registry.txt` na pasta do servidor e responde com o caminho e as contagens |
-| `/rdplserver pixelmap <namespace:path>` | 3     | O que um mapa de píxeis deu                                                                                                                                  |
+| Comando                                 | Nível | O que faz                                                                                                                                                                  |
+| --------------------------------------- | ----- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `/rdplserver reload`                    | 3     | Volta a analisar a pasta do servidor e recarrega tudo, e depois volta a colocar as equipas e os objetivos                                                                  |
+| `/rdplserver list`                      | 3     | Todos os pacotes que o servidor carregou, a sua prioridade e o que contêm                                                                                                  |
+| `/rdplserver which <namespace:path>`    | 3     | Que pacote fornece um dado ficheiro, e que pacotes ele sobrepõe                                                                                                            |
+| `/rdplserver unused`                    | 3     | Ficheiros nos pacotes do servidor que nada pediu                                                                                                                           |
+| `/rdplserver config unused`             | 3     | Ficheiros de opções em `rdploader/config` que nenhum pacote instalado define já                                                                                            |
+| `/rdplserver config prune`              | 3     | Apaga esses ficheiros                                                                                                                                                      |
+| `/rdplserver dumpregistry`              | 3     | Escreve cada id de bloco e item, com estados de bloco e NBT predefinido, em `rdpl-registry.txt` na pasta do servidor e responde com o caminho e as contagens               |
+| `/rdplserver dump generated`            | 3     | Escreve cada ficheiro que os [geradores](04-crafting-loot-and-trade.md#geradores) criaram em `rdpl_generated/` na pasta do servidor, e responde com a contagem e o caminho |
+| `/rdplserver pixelmap <namespace:path>` | 3     | O que um mapa de píxeis deu                                                                                                                                                |
 
-`/rdplserver reload` agora também recarrega os bloqueios de spawn e os bloqueios de receitas.
+`/rdplserver reload` agora também recarrega os bloqueios de spawn e os bloqueios de receitas, e volta a correr os [geradores](04-crafting-loot-and-trade.md#geradores).
 
 #### Mundo e geração
 

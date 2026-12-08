@@ -101,18 +101,19 @@ Auf einem dedizierten Server macht `/rdplserver` dasselbe für die Kopie des Ord
 
 *serverbefehle*
 
-| Befehl                                  | Stufe | Was er macht                                                                                                                                          |
-| --------------------------------------- | ----- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `/rdplserver reload`                    | 3     | Den Ordner des Servers neu einlesen und alles neu laden, dann die Teams und Ziele neu aufstellen                                                      |
-| `/rdplserver list`                      | 3     | Jedes Pack, das der Server geladen hat, seine Priorität und was es enthält                                                                            |
-| `/rdplserver which <namespace:path>`    | 3     | Welches Pack eine bestimmte Datei liefert und welche Packs es dabei verdeckt                                                                          |
-| `/rdplserver unused`                    | 3     | Dateien in den Packs des Servers, nach denen nichts gefragt hat                                                                                       |
-| `/rdplserver config unused`             | 3     | Optionsdateien in `rdploader/config`, die kein installiertes Pack mehr definiert                                                                      |
-| `/rdplserver config prune`              | 3     | Diese Dateien löschen                                                                                                                                 |
-| `/rdplserver dumpregistry`              | 3     | Schreibt jede Block- und Item-ID mit Blockzuständen und Standard-NBT in `rdpl-registry.txt` im Ordner des Servers und antwortet mit Pfad und Anzahlen |
-| `/rdplserver pixelmap <namespace:path>` | 3     | Was aus einer Pixelkarte geworden ist                                                                                                                 |
+| Befehl                                  | Stufe | Was er macht                                                                                                                                                                          |
+| --------------------------------------- | ----- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `/rdplserver reload`                    | 3     | Den Ordner des Servers neu einlesen und alles neu laden, dann die Teams und Ziele neu aufstellen                                                                                      |
+| `/rdplserver list`                      | 3     | Jedes Pack, das der Server geladen hat, seine Priorität und was es enthält                                                                                                            |
+| `/rdplserver which <namespace:path>`    | 3     | Welches Pack eine bestimmte Datei liefert und welche Packs es dabei verdeckt                                                                                                          |
+| `/rdplserver unused`                    | 3     | Dateien in den Packs des Servers, nach denen nichts gefragt hat                                                                                                                       |
+| `/rdplserver config unused`             | 3     | Optionsdateien in `rdploader/config`, die kein installiertes Pack mehr definiert                                                                                                      |
+| `/rdplserver config prune`              | 3     | Diese Dateien löschen                                                                                                                                                                 |
+| `/rdplserver dumpregistry`              | 3     | Schreibt jede Block- und Item-ID mit Blockzuständen und Standard-NBT in `rdpl-registry.txt` im Ordner des Servers und antwortet mit Pfad und Anzahlen                                 |
+| `/rdplserver dump generated`            | 3     | Schreibt jede Datei, die die [Generatoren](04-crafting-loot-and-trade.md#generatoren) erzeugt haben, nach `rdpl_generated/` im Ordner des Servers, und meldet die Anzahl und den Pfad |
+| `/rdplserver pixelmap <namespace:path>` | 3     | Was aus einer Pixelkarte geworden ist                                                                                                                                                 |
 
-`/rdplserver reload` lädt jetzt auch die Spawn-Sperren und die Rezeptsperren neu.
+`/rdplserver reload` lädt jetzt auch die Spawn-Sperren und Rezeptsperren neu und führt die [Generatoren](04-crafting-loot-and-trade.md#generatoren) erneut aus.
 
 #### Welt und Generierung
 

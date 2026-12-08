@@ -316,6 +316,7 @@
   "rdpl.command.treenorule": "Pravidlo růstu s názvem %s není načteno",
   "rdpl.command.scriptfailed": "Příkaz /%s selhal; název skriptu je v logu serveru",
   "rdpl.command.dumpregistry": "Zapsáno %s bloků a %s předmětů do %s",
+  "rdpl.command.dumpgenerated": "Zapsáno %s vygenerovaných souborů do %s",
   "rdpl.command.dumpfailed": "Nelze zapsat %s: %s",
   "rdpl.weight.too_heavy": "Příliš těžké na zvednutí",
   "rdpl.weight.line": "Váha: %s",

@@ -101,18 +101,19 @@
 
 *伺服器指令*
 
-| 指令                                    | 等級 | 作用                                                                                                    |
-| --------------------------------------- | ---- | ------------------------------------------------------------------------------------------------------- |
-| `/rdplserver reload`                    | 3    | 重新掃描伺服器的資料夾並重新載入一切，然後重新編組隊伍與目標                                            |
-| `/rdplserver list`                      | 3    | 伺服器載入的每個資源包、其優先順序，以及它包含的內容                                                    |
-| `/rdplserver which <namespace:path>`    | 3    | 哪個資源包提供指定的檔案，以及它遮蔽了哪些資源包                                                        |
-| `/rdplserver unused`                    | 3    | 伺服器資源包中尚無任何東西請求過的檔案                                                                  |
-| `/rdplserver config unused`             | 3    | `rdploader/config` 中不再有任何已安裝資源包定義的選項檔案                                               |
-| `/rdplserver config prune`              | 3    | 刪除這些檔案                                                                                            |
-| `/rdplserver dumpregistry`              | 3    | 將每個方塊和物品的 ID 連同方塊狀態與預設 NBT 寫入伺服器資料夾中的 `rdpl-registry.txt`，並回覆路徑和數量 |
-| `/rdplserver pixelmap <namespace:path>` | 3    | 一張像素圖解析出來的結果                                                                                |
+| 指令                                    | 等級 | 作用                                                                                                                       |
+| --------------------------------------- | ---- | -------------------------------------------------------------------------------------------------------------------------- |
+| `/rdplserver reload`                    | 3    | 重新掃描伺服器的資料夾並重新載入一切，然後重新編組隊伍與目標                                                               |
+| `/rdplserver list`                      | 3    | 伺服器載入的每個資源包、其優先順序，以及它包含的內容                                                                       |
+| `/rdplserver which <namespace:path>`    | 3    | 哪個資源包提供指定的檔案，以及它遮蔽了哪些資源包                                                                           |
+| `/rdplserver unused`                    | 3    | 伺服器資源包中尚無任何東西請求過的檔案                                                                                     |
+| `/rdplserver config unused`             | 3    | `rdploader/config` 中不再有任何已安裝資源包定義的選項檔案                                                                  |
+| `/rdplserver config prune`              | 3    | 刪除這些檔案                                                                                                               |
+| `/rdplserver dumpregistry`              | 3    | 將每個方塊和物品的 ID 連同方塊狀態與預設 NBT 寫入伺服器資料夾中的 `rdpl-registry.txt`，並回覆路徑和數量                    |
+| `/rdplserver dump generated`            | 3    | 把[生成器](04-crafting-loot-and-trade.md#生成器)生成的每個檔案寫入伺服器資料夾中的 `rdpl_generated/`，並回覆檔案數量與路徑 |
+| `/rdplserver pixelmap <namespace:path>` | 3    | 一張像素圖解析出來的結果                                                                                                   |
 
-`/rdplserver reload` 現在也會重新載入生成鎖和配方鎖。
+`/rdplserver reload` 現在也會重新載入生成鎖和配方鎖，並再次執行[生成器](04-crafting-loot-and-trade.md#生成器)。
 
 #### 世界與生成
 

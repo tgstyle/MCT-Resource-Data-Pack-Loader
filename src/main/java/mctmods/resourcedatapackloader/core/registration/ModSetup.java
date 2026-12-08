@@ -74,6 +74,7 @@ import mctmods.resourcedatapackloader.common.gates.GateEvents;
 import mctmods.resourcedatapackloader.common.gates.GateLoot;
 import mctmods.resourcedatapackloader.common.gates.GateSync;
 import mctmods.resourcedatapackloader.common.gates.VanillaPortalLink;
+import mctmods.resourcedatapackloader.common.generators.Generators;
 import mctmods.resourcedatapackloader.common.hardness.ContentHardness;
 import mctmods.resourcedatapackloader.common.hardness.ContentHarvests;
 import mctmods.resourcedatapackloader.common.hearts.ContentHearts;
@@ -211,6 +212,7 @@ public class ModSetup {
         ContentLog.LOGGER.setDebug(Config.worldgen.worldgenDebug());
         IEventBus modBus = context.getModEventBus();
         PackFinder.ensureScanned();
+        Generators.registry();
         ContentRegistry.load();
         ContentCurioSlots.load();
         ContentEntities.load();

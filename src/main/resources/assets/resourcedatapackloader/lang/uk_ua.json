@@ -320,6 +320,7 @@
   "rdpl.command.weightheld": "%s важить %s за штуку, тож %s штук важать %s (сам предмет важить %s, контейнер враховує вміст)",
   "rdpl.command.weightnoheld": "Візьміть предмет у руку, щоб побачити його вагу",
   "rdpl.command.dumpregistry": "Записано блоків: %s, предметів: %s, у файл %s",
+  "rdpl.command.dumpgenerated": "Записано згенерованих файлів: %s, у папку %s",
   "rdpl.command.dumpfailed": "Не вдалося записати %s: %s",
   "rdpl.command.sneakoff": "Ріст від присідання тут не увімкнено",
   "rdpl.command.sneakon": "Ріст від присідання для вас увімкнено",

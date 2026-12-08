@@ -55,6 +55,7 @@ public final class ServerCommands {
                 .then(SneakCommand.sneak(NAME))
                 .then(TreeCommand.tree(NAME))
                 .then(RegistryDumpCommand.dump(NAME))
+                .then(GeneratorDumpCommand.dump(NAME))
                 .then(CommandEnvironments.environment(NAME))
                 .then(CommandEnvironments.season(NAME))
                 .then(CommandEnder.ender(NAME))

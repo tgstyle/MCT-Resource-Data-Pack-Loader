@@ -101,18 +101,19 @@ Na dedikovaném serveru dělá `/rdplserver` totéž pro vlastní kopii složky 
 
 *příkazy serveru*
 
-| Příkaz                                  | Úroveň | Co dělá                                                                                                                           |
-| --------------------------------------- | ------ | --------------------------------------------------------------------------------------------------------------------------------- |
-| `/rdplserver reload`                    | 3      | Znovu prohledat složku serveru a znovu načíst vše, pak znovu postavit týmy a cíle                                                 |
-| `/rdplserver list`                      | 3      | Každý balíček, který server načetl, jeho priorita a co obsahuje                                                                   |
-| `/rdplserver which <namespace:path>`    | 3      | Který balíček poskytuje daný soubor a které balíčky zastiňuje                                                                     |
-| `/rdplserver unused`                    | 3      | Soubory v balíčcích serveru, které si zatím nikdo nevyžádal                                                                       |
-| `/rdplserver config unused`             | 3      | Soubory voleb v `rdploader/config`, které už žádný nainstalovaný balíček nedefinuje                                               |
-| `/rdplserver config prune`              | 3      | Tyto soubory smazat                                                                                                               |
-| `/rdplserver dumpregistry`              | 3      | Zapíše id každého bloku a předmětu se stavy bloků a výchozím NBT do `rdpl-registry.txt` ve složce serveru a odpoví cestou a počty |
-| `/rdplserver pixelmap <namespace:path>` | 3      | Co z pixelové mapy vzešlo                                                                                                         |
+| Příkaz                                  | Úroveň | Co dělá                                                                                                                                                       |
+| --------------------------------------- | ------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `/rdplserver reload`                    | 3      | Znovu prohledat složku serveru a znovu načíst vše, pak znovu postavit týmy a cíle                                                                             |
+| `/rdplserver list`                      | 3      | Každý balíček, který server načetl, jeho priorita a co obsahuje                                                                                               |
+| `/rdplserver which <namespace:path>`    | 3      | Který balíček poskytuje daný soubor a které balíčky zastiňuje                                                                                                 |
+| `/rdplserver unused`                    | 3      | Soubory v balíčcích serveru, které si zatím nikdo nevyžádal                                                                                                   |
+| `/rdplserver config unused`             | 3      | Soubory voleb v `rdploader/config`, které už žádný nainstalovaný balíček nedefinuje                                                                           |
+| `/rdplserver config prune`              | 3      | Tyto soubory smazat                                                                                                                                           |
+| `/rdplserver dumpregistry`              | 3      | Zapíše id každého bloku a předmětu se stavy bloků a výchozím NBT do `rdpl-registry.txt` ve složce serveru a odpoví cestou a počty                             |
+| `/rdplserver dump generated`            | 3      | Zapíše každý soubor, který [generátory](04-crafting-loot-and-trade.md#generátory) vytvořily, do `rdpl_generated/` ve složce serveru, a odpoví počtem a cestou |
+| `/rdplserver pixelmap <namespace:path>` | 3      | Co z pixelové mapy vzešlo                                                                                                                                     |
 
-`/rdplserver reload` teď znovu načítá také zámky spawnu a zámky receptů.
+`/rdplserver reload` nyní také znovu načítá zámky spawnu a zámky receptů a znovu spouští [generátory](04-crafting-loot-and-trade.md#generátory).
 
 #### Svět a generování
 

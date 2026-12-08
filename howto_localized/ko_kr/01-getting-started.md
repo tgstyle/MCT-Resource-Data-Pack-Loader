@@ -71,6 +71,7 @@ Resource Data Pack Loader(RDPL)는 `rdploader` 폴더 하나를 읽으며 세 �
 | `<namespace>/item_locks/*.json`              | 플레이어가 발전 과제를 달성할 때까지 해당 플레이어의 목록에서 숨기는 아이템. [아이템 잠금](04-crafting-loot-and-trade.md#아이템-잠금)                                                   |
 | `<namespace>/weights/*.json`                 | 아이템 무게, 짐 한도와 무게 단계. [아이템 무게](04-crafting-loot-and-trade.md#아이템-무게)                                                                                              |
 | `<namespace>/recipe_locks/*.json`            | 플레이어가 발전 과제를 달성할 때까지 잠겨 있는 레시피. [레시피 잠금](04-crafting-loot-and-trade.md#레시피-잠금)                                                                         |
+| `<namespace>/for_each/*.json`                | 파일을 템플릿으로 삼아, 일치 항목마다 한 번씩 팩 파일을 쓰는 생성기. [생성기](04-crafting-loot-and-trade.md#생성기)                                                                     |
 | `<namespace>/spawn_locks/*.json`             | 조건이 충족될 때까지 스폰되지 않는 몹. [스폰 잠금](05-creatures-and-hazards.md#스폰-잠금)                                                                                               |
 | `<namespace>/hurt_rules/*.json`              | 다른 몹을 해치는 몹의 공격을 취소하거나 함수를 실행합니다. [피해 규칙](05-creatures-and-hazards.md#피해-규칙)                                                                           |
 | `<namespace>/zones/*.json`                   | 플레이어가 부수거나, 놓거나, 쓰거나, 열거나, 날 수 없는 고정된 구역입니다. [구역 규칙](08-game-modes.md#구역-규칙)                                                                      |

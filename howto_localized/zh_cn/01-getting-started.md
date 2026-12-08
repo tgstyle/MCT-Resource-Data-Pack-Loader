@@ -71,6 +71,7 @@ Resource Data Pack Loader（RDPL）读取唯一的一个文件夹 `rdploader`，
 | `<namespace>/item_locks/*.json`              | 玩家获得进度之前，在其列表中隐藏的物品。[物品锁](04-crafting-loot-and-trade.md#物品锁)                                                           |
 | `<namespace>/weights/*.json`                 | 物品重量、负重上限与负重阶段。[物品重量](04-crafting-loot-and-trade.md#物品重量)                                                                 |
 | `<namespace>/recipe_locks/*.json`            | 玩家获得进度之前保持锁定的配方。[配方锁](04-crafting-loot-and-trade.md#配方锁)                                                                   |
+| `<namespace>/for_each/*.json`                | 按模板写出资源包文件的生成器，每个匹配项写一份。[生成器](04-crafting-loot-and-trade.md#生成器)                                                   |
 | `<namespace>/spawn_locks/*.json`             | 条件满足之前不会生成的生物。[生成锁](05-creatures-and-hazards.md#生成锁定)                                                                       |
 | `<namespace>/hurt_rules/*.json`              | 生物伤害另一个生物时会被取消，或运行一个函数。[伤害规则](05-creatures-and-hazards.md#受伤规则)                                                   |
 | `<namespace>/zones/*.json`                   | 玩家不得破坏、放置、使用、打开或飞行的固定区域。[区域规则](08-game-modes.md#区域规则)                                                            |

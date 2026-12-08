@@ -344,6 +344,7 @@
   "rdpl.command.treestopped": "Fermato: %s",
   "rdpl.command.treenorule": "Nessuna regola di crescita chiamata %s è caricata",
   "rdpl.command.dumpregistry": "Scritti %s blocchi e %s oggetti in %s",
+  "rdpl.command.dumpgenerated": "Scritti %s file generati in %s",
   "rdpl.command.dumpfailed": "Impossibile scrivere %s: %s",
   "rdpl.weight.bar": "%s porta %s di %s, livello %s, velocità %s",
   "rdpl.weight.too_heavy": "Troppo pesante per essere raccolto",

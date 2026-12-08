@@ -69,6 +69,7 @@
 - [レシピの削除](04-crafting-loot-and-trade.md#レシピの削除)
 - [レシピの入れ替え](04-crafting-loot-and-trade.md#レシピの入れ替え)
 - [レシピロック](04-crafting-loot-and-trade.md#レシピロック)
+- [ジェネレーター](04-crafting-loot-and-trade.md#ジェネレーター)
 - [ツールチップ](04-crafting-loot-and-trade.md#ツールチップ)
 - [条件付きの言語ファイル](04-crafting-loot-and-trade.md#条件付きの言語ファイル)
 - [ポーション、ポーションの種類、醸造](04-crafting-loot-and-trade.md#ポーションポーションの種類醸造)

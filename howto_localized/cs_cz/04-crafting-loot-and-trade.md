@@ -449,6 +449,92 @@ Název souboru si zvolíš sám, čte se jen složka a více souborů se sčít�
 
 Hráč bez pokroku vidí u odpovídajícího receptu prázdný výsledný slot, a to na pracovním stole, v mřížce 2x2 v inventáři i tehdy, když mřížku vyplní kniha receptů; hráč, který pokrok má, vyrábí jako obvykle. Pece, kovadliny a automatické výrobníky se nezadržují. Více souborů se sčítá a recept, který odpovídá dvěma souborům, potřebuje oba pokroky. Soubor, který nevybere žádný recept, se přeskočí a log to uvede.
 
+## Generátory
+
+*výroba, kořist a obchod*
+
+`<namespace>/for_each/*.json`
+
+Název souboru si zvolíš sám, čte se jen složka a více souborů se sčítá. Generátor zapisuje soubory balíčku podle šablony, jednou pro každý předmět, blok, entitu, hodnotu nebo recept, na který se shoduje, takže rodina ingotů potřebuje jeden soubor místo tuctu. První příklad vyrobí prachový předmět, jeho recept a jeho model pro dva ingoty. Druhý vyrobí recept z každého receptu, který výběr najde.
+
+```json
+{
+  "for_each": { "items": ["minecraft:iron_ingot", "minecraft:gold_ingot"], "as": "ingot" },
+  "files": {
+    "data/mypack/items/{ingot.path}_dust.json": {
+      "variants": { "{ingot.path}_dust": {} }
+    },
+    "data/mypack/recipes/{ingot.path}_to_dust.json": {
+      "type": "minecraft:crafting_shapeless",
+      "ingredients": [{ "item": "{ingot.id}" }, { "item": "minecraft:redstone" }],
+      "result": { "item": "mypack:{ingot.path}_dust" }
+    },
+    "assets/mypack/models/item/{ingot.path}_dust.json": {
+      "parent": "minecraft:item/generated",
+      "textures": { "layer0": "{ingot.namespace}:item/{ingot.path}" }
+    }
+  }
+}
+```
+
+```json
+{
+  "for_each": { "recipes": { "names": ["minecraft:iron_ingot_from_iron_block"] }, "as": "r" },
+  "files": {
+    "data/mypack/recipes/{r.name}_twice.json": {
+      "type": "minecraft:crafting_shapeless",
+      "ingredients": [
+        { "item": "{r.result.id}" },
+        { "item": "{r.result.id}" }
+      ],
+      "result": { "item": "minecraft:diamond" }
+    }
+  }
+}
+```
+
+| Klíč                                     | Povinný | Hodnota        | Výchozí | Co dělá                                                                                                                                                                                                                                                               |
+| ---------------------------------------- | ------- | -------------- | ------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `requires`                               | ne      | seznam řetězců | žádný   | Id modů, jmenné prostory packu nebo volby `config:`, které musí být přítomny, jako u každé definice                                                                                                                                                                   |
+| `for_each`                               | ano     | objekt         | žádný   | Co se prochází: právě jedno z `items`, `blocks`, `entities`, `values` nebo `recipes`, a `as`, předpona zástupných symbolů                                                                                                                                             |
+| `for_each.items`, `.blocks`, `.entities` | ne      | seznam textů   | žádný   | Id, na která se hledá. Každá položka je id, regulární výraz, `namespace:*` nebo u `items` jen `#namespace:tag` pro tag předmětu. Položka `#` pod `blocks` nebo `entities` zaloguje chybu a přeskočí se                                                                |
+| `for_each.values`                        | ne      | seznam objektů | žádný   | Jedna shoda na objekt. `{as.<key>}` čte ten klíč objektu, u vnořených klíčů s tečkami                                                                                                                                                                                 |
+| `for_each.recipes`                       | ne      | výběr receptů  | žádný   | Vybírá recepty se stejnými klíči jako [odebrání receptů](#odebrání-receptů) a [zámky receptů](#zámky-receptů). Výběr nikdy nevybere recept, který vyrobil generátor                                                                                                   |
+| `for_each.as`                            | ano     | text           | žádný   | Předpona zástupných symbolů, `ingot` v `{ingot.id}`                                                                                                                                                                                                                   |
+| `files`                                  | ano     | objekt         | žádný   | Každý klíč je celá cesta v packu a každá hodnota je šablona JSON, která se tam zapíše. Klíč začínající `data/` jsou serverová data, `data/<namespace>/<folder>/<name>.json`; klíč začínající `assets/` jsou klientská data, `assets/<namespace>/<folder>/<name>.json` |
+| `scriptFile`                             | ne      | cesta          | žádný   | Zatím nečteno. Log to řekne a klíč se ignoruje                                                                                                                                                                                                                        |
+
+Zástupné symboly se doplňují v každé textové hodnotě i v každém klíči objektu, takže fungují v cestách souborů i v názvech uvnitř šablony.
+
+| Zástupný symbol                                                | Platí pro               | Co obsahuje                                                                                                                         |
+| -------------------------------------------------------------- | ----------------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
+| `{as.id}`                                                      | předměty, bloky, entity | Celé id, `minecraft:iron_ingot`                                                                                                     |
+| `{as.namespace}`, `{as.path}`                                  | předměty, bloky, entity | Dvě poloviny id                                                                                                                     |
+| `{as.name}`                                                    | předměty, bloky, entity | Část id s názvem                                                                                                                    |
+| `{as.<key>}`                                                   | values                  | Ten klíč objektu, u vnořených klíčů s tečkami                                                                                       |
+| `{r.name}`, `{r.id}`, `{r.namespace}`, `{r.path}`, `{r.group}` | recepty                 | Název receptu, jeho id, dvě poloviny id a jeho skupina. Tady `r` znamená tvé `as`                                                   |
+| `{r.result.id}`, `{r.result.count}`                            | recepty                 | Výsledek receptu                                                                                                                    |
+| `{r.ingredient}`, `{r.ingredients.N}`                          | recepty                 | První ingredience a ingredience číslo `N`. Ingredience se píše jako `namespace:item`, nebo `#namespace:tag` pro tagovou ingredienci |
+
+Neznámý zástupný symbol přeskočí danou shodu s chybou v logu, která ho jmenuje; ostatní shody se zapíší. Recept, jehož ingredience je množina nesouvisejících předmětů, to pole vynechá, takže šablona, která ho použije, přeskočí ten recept.
+
+Generátory běží ve čtyřech průchodech, v tomto pořadí:
+
+| Průchod  | Kdy běží                                                                 | Co spouští                                                                                                                                                       |
+| -------- | ------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| registry | Když se mod konstruuje                                                   | Generátory, které se shodují podle id, regulárního výrazu nebo `values`. Je to jediný průchod, který smí zapisovat definice `items/`, `blocks/` nebo `entities/` |
+| tags     | Při každém načtení dat, když se načítají recepty, před průchodem receptů | Generátory s jakýmkoli selektorem `#`. Vidí tagy předmětů z daného načtení, včetně souborů `tags/` balíčku                                                       |
+| recipes  | Při každém načtení dat, když se načítají recepty, po průchodu tagů       | Generátory s `for_each.recipes`                                                                                                                                  |
+| assets   | Když se načítají zdroje, jen na klientovi                                | Generátory, jejichž soubory jsou všechny modely, textury, blockstate, lang nebo zvuky. Běží znovu při každém načtení na klientovi                                |
+
+Generátor tags nebo recipes, který zapisuje `items/`, `blocks/` nebo `entities/`, se odmítne celý: log jmenuje soubor a říká, že definice předmětů existují jen před registračními událostmi. Registry generátor je jediný, který může vytvořit nový předmět, blok nebo entitu. Na 1.20.1 regulární výraz nebo `namespace:*` v registry generátoru vidí jen vanilla id, protože průchod registry běží, když se mod konstruuje, dřív než ostatní módy zaregistrují svá; jmenuj proto id jiného módu ve výčtu. Generátor jen s assety vidí id všech módů.
+
+Každý typ receptu je na této verzi JSON, takže generátor může zapsat recept libovolného typu, který hra zná, včetně typu jiného módu. Typ, který nic nezaregistrovalo, selže, když hra recept načte, a hra to zaloguje jako každý jiný recept, který se nedá načíst.
+
+Recepty průchodů tagů a receptů jsou ve stejném načtení dat, které je vytvoří, takže je odebrání, výměny a zámky receptů vidí jako běžné recepty balíčku. Ostatní soubory, které tyto dva průchody zapisují, například model nebo tabulku kořisti, se projeví až při dalším načtení. Vygenerované soubory se chovají jako běžné soubory balíčku pro odebrání, výměny, zámky a ostatní. Soubor, který balíček dodává ručně pod stejnou cestou, vyhrává a log to uvede. `/rdplserver dump generated` zapíše každý vygenerovaný soubor do `rdpl_generated/` ve složce serveru, což je nejrychlejší způsob, jak šablonu zkontrolovat.
+
+`/reload` a `/rdplserver reload` spustí generátory znovu a načtení na klientovi spustí znovu průchod assetů. Změna výstupu v `items/`, `blocks/` nebo `entities/` vyžaduje restart a řádek `Generators reload: <n> file(s) differ from startup, restart needed` říká, kolik souborů se liší; pokud se žádný z nich nezměnil, řádek zní `Generators reload: <n> file(s) differ from startup`. Dva další řádky v `logs/rdpl.log` ukazují, co běželo: `Generators <pass> pass: <n> file(s) from <m> generator(s), <k> skipped` a `Generators <file id>: for_each.recipes matched <n>`.
+
 ## Popisky předmětů
 
 *předměty, bloky a kouzla*

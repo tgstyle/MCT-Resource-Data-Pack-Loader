@@ -316,6 +316,7 @@
   "rdpl.command.treenorule": "Aucune règle de pousse nommée %s n'est chargée",
   "rdpl.command.scriptfailed": "La commande /%s a échoué ; le journal du serveur indique le script",
   "rdpl.command.dumpregistry": "%s blocs et %s objets écrits dans %s",
+  "rdpl.command.dumpgenerated": "%s fichier(s) généré(s) écrit(s) dans %s",
   "rdpl.command.dumpfailed": "Impossible d'écrire %s : %s",
   "rdpl.weight.too_heavy": "Trop lourd pour le ramasser",
   "rdpl.weight.line": "Poids : %s",

@@ -69,6 +69,7 @@ Este guia é para as versões 1.20.1 e 1.21.1. Elas leem os mesmos pacotes; os p
 - [Remoções de receitas](04-crafting-loot-and-trade.md#remoções-de-receitas)
 - [Trocas de receitas](04-crafting-loot-and-trade.md#trocas-de-receitas)
 - [Bloqueios de receitas](04-crafting-loot-and-trade.md#bloqueios-de-receitas)
+- [Geradores](04-crafting-loot-and-trade.md#geradores)
 - [Dicas de ferramenta](04-crafting-loot-and-trade.md#dicas-de-ferramenta)
 - [Entradas de idioma condicionais](04-crafting-loot-and-trade.md#entradas-de-idioma-condicionais)
 - [Poções, tipos de poção e fermentação](04-crafting-loot-and-trade.md#poções-tipos-de-poção-e-fermentação)

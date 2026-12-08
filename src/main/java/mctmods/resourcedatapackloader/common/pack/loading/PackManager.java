@@ -2,6 +2,7 @@ package mctmods.resourcedatapackloader.common.pack.loading;
 
 import mctmods.resourcedatapackloader.common.blocks.compress.CompressedAssets;
 import mctmods.resourcedatapackloader.common.generated.ContentPixelMaps;
+import mctmods.resourcedatapackloader.common.generators.GeneratorStore;
 import mctmods.resourcedatapackloader.common.pack.definitions.LangGates;
 import mctmods.resourcedatapackloader.common.pack.definitions.PackOptions;
 import mctmods.resourcedatapackloader.common.pack.definitions.PackReadme;
@@ -94,6 +95,7 @@ public final class PackManager {
     public static final String SCRIPTS = "scripts";
     public static final String SPAWN_LOCKS = "spawn_locks";
     public static final String SPAWN_SWAPS = "spawn_swaps";
+    public static final String FOR_EACH = "for_each";
     public static final String HURT_RULES = "hurt_rules";
     public static final String WEIGHTS = "weights";
     public static final String DISABLED = "disabled";
@@ -146,8 +148,8 @@ public final class PackManager {
     private static final Pattern PRIORITY = Pattern.compile("^[Rr][Dd][Pp][Ll](\\d+)?(?:([OoNn])(?=[ _-]|$))?[ _-]?");
     private static final PackManager INSTANCE = new PackManager();
     private final List<RDPLPack> packs = new CopyOnWriteArrayList<>();
-    private final Map<PackType, Map<String, Map<String, Entry>>> mergedNormal = new EnumMap<>(PackType.class);
-    private final Map<PackType, Map<String, Map<String, Entry>>> mergedOverride = new EnumMap<>(PackType.class);
+    private volatile Map<PackType, Map<String, Map<String, Entry>>> mergedNormal = emptyIndex();
+    private volatile Map<PackType, Map<String, Map<String, Entry>>> mergedOverride = emptyIndex();
     private final Set<String> warned = ConcurrentHashMap.newKeySet();
     private final Set<String> served = ConcurrentHashMap.newKeySet();
     private final AtomicInteger generation = new AtomicInteger();
@@ -155,12 +157,7 @@ public final class PackManager {
     private volatile boolean scanned;
     @Nullable private volatile JsonObject meta;
 
-    private PackManager() {
-        for (PackType type : PackType.values()) {
-            mergedNormal.put(type, new ConcurrentHashMap<>());
-            mergedOverride.put(type, new ConcurrentHashMap<>());
-        }
-    }
+    private PackManager() {}
 
     public static PackManager get() { return INSTANCE; }
 
@@ -228,6 +225,7 @@ public final class PackManager {
         }
         named.sort(Comparator.comparingInt(RDPLPack::getPriority).thenComparing(RDPLPack::getName, String.CASE_INSENSITIVE_ORDER));
         packs.addAll(named);
+        GeneratorStore.installInto(packs);
         buildIndex();
         LangGates.build();
         meta = resolveMeta();
@@ -238,10 +236,24 @@ public final class PackManager {
 
     private Map<String, Map<String, Entry>> merged(PackType type, boolean overriding) { return (overriding ? mergedOverride : mergedNormal).get(type); }
 
+    private static Map<PackType, Map<String, Map<String, Entry>>> emptyIndex() {
+        Map<PackType, Map<String, Map<String, Entry>>> index = new EnumMap<>(PackType.class);
+        for (PackType type : PackType.values()) { index.put(type, new ConcurrentHashMap<>()); }
+        return index;
+    }
+
+    public void reindex() {
+        GeneratorStore.refresh(packs);
+        buildIndex();
+        generation.incrementAndGet();
+    }
+
     private void buildIndex() {
+        Map<PackType, Map<String, Map<String, Entry>>> normal = emptyIndex();
+        Map<PackType, Map<String, Map<String, Entry>>> override = emptyIndex();
         for (PackType type : PackType.values()) {
             for (RDPLPack pack : packs) {
-                Map<String, Map<String, Entry>> target = merged(type, pack.isOverriding());
+                Map<String, Map<String, Entry>> target = (pack.isOverriding() ? override : normal).get(type);
                 for (String namespace : pack.getNamespaces(type)) {
                     Map<String, Entry> paths = target.computeIfAbsent(namespace, k -> new ConcurrentHashMap<>());
                     for (String path : pack.getPaths(type, namespace)) {
@@ -262,6 +274,8 @@ public final class PackManager {
                 }
             }
         }
+        mergedNormal = normal;
+        mergedOverride = override;
     }
 
     private void prepare(Path packRoot) {
@@ -590,10 +604,8 @@ public final class PackManager {
         }
         packs.clear();
         LangGates.clear();
-        for (PackType type : PackType.values()) {
-            mergedNormal.get(type).clear();
-            mergedOverride.get(type).clear();
-        }
+        mergedNormal = emptyIndex();
+        mergedOverride = emptyIndex();
         warned.clear();
         served.clear();
         ContentPixelMaps.forget();

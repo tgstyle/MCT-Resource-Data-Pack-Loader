@@ -316,6 +316,7 @@
   "rdpl.command.treenorule": "%s という名前の成長ルールは読み込まれていません",
   "rdpl.command.scriptfailed": "コマンド /%s は失敗しました。スクリプト名はサーバーログに記録されています",
   "rdpl.command.dumpregistry": "ブロック %s 件とアイテム %s 件を %s に書き出しました",
+  "rdpl.command.dumpgenerated": "生成ファイル %s 件を %s に書き出しました",
   "rdpl.command.dumpfailed": "%s を書き込めませんでした: %s",
   "rdpl.weight.too_heavy": "重すぎて拾えません",
   "rdpl.weight.line": "重量: %s",

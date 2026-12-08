@@ -69,6 +69,7 @@ Ce guide s'adresse aux versions 1.20.1 et 1.21.1. Elles lisent les mêmes packs 
 - [Suppressions de recettes](04-crafting-loot-and-trade.md#suppressions-de-recettes)
 - [Échanges de recettes](04-crafting-loot-and-trade.md#échanges-de-recettes)
 - [Verrous de recettes](04-crafting-loot-and-trade.md#verrous-de-recettes)
+- [Générateurs](04-crafting-loot-and-trade.md#générateurs)
 - [Infobulles](04-crafting-loot-and-trade.md#infobulles)
 - [Entrées de langue conditionnelles](04-crafting-loot-and-trade.md#entrées-de-langue-conditionnelles)
 - [Potions, types de potions et alchimie](04-crafting-loot-and-trade.md#potions-types-de-potions-et-alchimie)

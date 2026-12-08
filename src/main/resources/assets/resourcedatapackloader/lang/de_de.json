@@ -314,6 +314,7 @@
   "rdpl.command.treenorule": "Keine Wachstumsregel namens %s ist geladen",
   "rdpl.command.scriptfailed": "Der Befehl /%s ist fehlgeschlagen; das Server-Log nennt das Skript",
   "rdpl.command.dumpregistry": "%s Blöcke und %s Items nach %s geschrieben",
+  "rdpl.command.dumpgenerated": "%s generierte Datei(en) nach %s geschrieben",
   "rdpl.command.dumpfailed": "%s konnte nicht geschrieben werden: %s",
   "rdpl.weight.too_heavy": "Zu schwer zum Aufheben",
   "rdpl.weight.line": "Gewicht: %s",

@@ -71,6 +71,7 @@ Resource Data Pack Loader(RDPL)は `rdploader` という1つのフォルダー�
 | `<namespace>/item_locks/*.json`              | プレイヤーが進捗を達成するまで、そのプレイヤーの一覧から隠すアイテム。[アイテムロック](04-crafting-loot-and-trade.md#アイテムロック)                                                       |
 | `<namespace>/weights/*.json`                 | 持ち運びの重さ、持ち運びの上限と荷重の段階。[アイテムの重さ](04-crafting-loot-and-trade.md#アイテムの重さ)                                                                                 |
 | `<namespace>/recipe_locks/*.json`            | プレイヤーが進捗を達成するまで使えないレシピ。[レシピロック](04-crafting-loot-and-trade.md#レシピロック)                                                                                   |
+| `<namespace>/for_each/*.json`                | テンプレートからパックのファイルを、一致1つにつき1回書き出すジェネレーター。[ジェネレーター](04-crafting-loot-and-trade.md#ジェネレーター)                                                 |
 | `<namespace>/spawn_locks/*.json`             | 条件を満たすまでスポーンしないモブ。[スポーンロック](05-creatures-and-hazards.md#スポーンロック)                                                                                           |
 | `<namespace>/hurt_rules/*.json`              | モブが別のモブを傷つけたとき、その攻撃を無効にするか、関数を実行します。[ダメージルール](05-creatures-and-hazards.md#ダメージルール)                                                       |
 | `<namespace>/zones/*.json`                   | プレイヤーがブロックを壊す、置く、使う、開く、飛ぶことができない決まった範囲。[ゾーンのルール](08-game-modes.md#ゾーンのルール)                                                            |

@@ -334,6 +334,7 @@
   "rdpl.command.treestopped": "Detenido: %s",
   "rdpl.command.treenorule": "No hay ninguna regla de crecimiento llamada %s cargada",
   "rdpl.command.dumpregistry": "Se escribieron %s bloques y %s ítems en %s",
+  "rdpl.command.dumpgenerated": "Se escribieron %s archivos generados en %s",
   "rdpl.command.dumpfailed": "No se pudo escribir %s: %s",
   "rdpl.command.scriptfailed": "El comando /%s falló; el registro del servidor indica el script",
   "rdpl.weight.too_heavy": "Demasiado pesado para recogerlo",

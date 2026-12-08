@@ -316,6 +316,7 @@
   "rdpl.command.treenorule": "未載入名為 %s 的生長規則",
   "rdpl.command.scriptfailed": "指令 /%s 執行失敗；伺服器日誌會列出腳本名稱",
   "rdpl.command.dumpregistry": "已將 %s 個方塊和 %s 個物品寫入 %s",
+  "rdpl.command.dumpgenerated": "已將 %s 個生成檔案寫入 %s",
   "rdpl.command.dumpfailed": "無法寫入 %s：%s",
   "rdpl.weight.too_heavy": "太重，無法撿起",
   "rdpl.weight.line": "重量：%s",

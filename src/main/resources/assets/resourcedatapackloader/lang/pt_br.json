@@ -312,6 +312,7 @@
   "rdpl.command.treestopped": "Parado: %s",
   "rdpl.command.treenorule": "Nenhuma regra de crescimento chamada %s está carregada",
   "rdpl.command.dumpregistry": "%s blocos e %s itens gravados em %s",
+  "rdpl.command.dumpgenerated": "%s arquivos gerados gravados em %s",
   "rdpl.command.dumpfailed": "Não foi possível gravar %s: %s",
   "rdpl.command.enderbagfull": "Seu inventário não tem espaço para essa pilha",
   "rdpl.command.endercleared": "%s pilha(s) removida(s) do armazenamento de ender de %s",

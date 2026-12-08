@@ -449,6 +449,92 @@ Il nome del file lo scegli tu, viene letta solo la cartella e più file si somma
 
 Un giocatore senza il progresso vede vuoto lo slot del risultato di una ricetta corrispondente, in un banco da lavoro, nella griglia 2x2 dell'inventario e quando il ricettario riempie la griglia; chi ce l'ha crea come al solito. Fornaci, incudini e crafter automatici non vengono trattenuti. Più file si sommano, e una ricetta che corrisponde a due file richiede entrambi i progressi. Un file che non seleziona nessuna ricetta viene saltato e il log lo segnala.
 
+## Generatori
+
+*crafting, bottino e scambi*
+
+`<namespace>/for_each/*.json`
+
+Il nome del file lo scegli tu, viene letta solo la cartella e più file si sommano. Un generatore scrive file del pack a partire da un modello, una volta per ogni oggetto, blocco, entità, valore o ricetta che corrisponde, così una famiglia di lingotti richiede un file invece di una dozzina. Il primo esempio crea un oggetto polvere, la sua ricetta e il suo modello per due lingotti. Il secondo crea una ricetta da ogni ricetta che il selettore trova.
+
+```json
+{
+  "for_each": { "items": ["minecraft:iron_ingot", "minecraft:gold_ingot"], "as": "ingot" },
+  "files": {
+    "data/mypack/items/{ingot.path}_dust.json": {
+      "variants": { "{ingot.path}_dust": {} }
+    },
+    "data/mypack/recipes/{ingot.path}_to_dust.json": {
+      "type": "minecraft:crafting_shapeless",
+      "ingredients": [{ "item": "{ingot.id}" }, { "item": "minecraft:redstone" }],
+      "result": { "item": "mypack:{ingot.path}_dust" }
+    },
+    "assets/mypack/models/item/{ingot.path}_dust.json": {
+      "parent": "minecraft:item/generated",
+      "textures": { "layer0": "{ingot.namespace}:item/{ingot.path}" }
+    }
+  }
+}
+```
+
+```json
+{
+  "for_each": { "recipes": { "names": ["minecraft:iron_ingot_from_iron_block"] }, "as": "r" },
+  "files": {
+    "data/mypack/recipes/{r.name}_twice.json": {
+      "type": "minecraft:crafting_shapeless",
+      "ingredients": [
+        { "item": "{r.result.id}" },
+        { "item": "{r.result.id}" }
+      ],
+      "result": { "item": "minecraft:diamond" }
+    }
+  }
+}
+```
+
+| Chiave                                   | Obbligatorio | Valore               | Predefinito | Cosa fa                                                                                                                                                                                                                                                                                          |
+| ---------------------------------------- | ------------ | -------------------- | ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `requires`                               | no           | elenco di testi      | nessuno     | Id di mod, namespace del pack o opzioni `config:` che devono essere presenti, come in ogni definizione                                                                                                                                                                                           |
+| `for_each`                               | sì           | oggetto              | nessuno     | Cosa ciclare, con esattamente uno tra `items`, `blocks`, `entities`, `values` o `recipes`, e `as`, il prefisso dei segnaposto                                                                                                                                                                    |
+| `for_each.items`, `.blocks`, `.entities` | no           | elenco di testi      | nessuno     | Gli id da far corrispondere. Ogni voce è un id, un'espressione regolare, `namespace:*` o, solo per `items`, `#namespace:tag` per un tag di oggetti. Una voce `#` sotto `blocks` o `entities` registra un errore e viene saltata                                                                  |
+| `for_each.values`                        | no           | elenco di oggetti    | nessuno     | Una corrispondenza per oggetto. `{as.<chiave>}` legge quella chiave dell'oggetto, con i punti per le chiavi annidate                                                                                                                                                                             |
+| `for_each.recipes`                       | no           | selettore di ricette | nessuno     | Seleziona le ricette con le stesse chiavi di [Eliminazioni di ricette](#eliminazioni-di-ricette) e [Blocchi delle ricette](#blocchi-delle-ricette). Un selettore non seleziona mai una ricetta creata da un generatore                                                                           |
+| `for_each.as`                            | sì           | testo                | nessuno     | Il prefisso dei segnaposto, `ingot` in `{ingot.id}`                                                                                                                                                                                                                                              |
+| `files`                                  | sì           | oggetto              | nessuno     | Ogni chiave è un percorso completo nel pack e ogni valore è il modello JSON scritto lì. Una chiave che inizia con `data/` è un dato del server, `data/<namespace>/<cartella>/<nome>.json`; una chiave che inizia con `assets/` è un dato del client, `assets/<namespace>/<cartella>/<nome>.json` |
+| `scriptFile`                             | no           | percorso             | nessuno     | Non ancora letto. Il log lo dice e la chiave viene ignorata                                                                                                                                                                                                                                      |
+
+I segnaposto vengono riempiti in ogni valore di testo e in ogni chiave di oggetto, quindi funzionano nei percorsi dei file e nei nomi dentro un modello.
+
+| Segnaposto                                                     | Disponibile per          | Cosa contiene                                                                                                                         |
+| -------------------------------------------------------------- | ------------------------ | ------------------------------------------------------------------------------------------------------------------------------------- |
+| `{as.id}`                                                      | oggetti, blocchi, entità | L'id completo, `minecraft:iron_ingot`                                                                                                 |
+| `{as.namespace}`, `{as.path}`                                  | oggetti, blocchi, entità | Le due metà dell'id                                                                                                                   |
+| `{as.name}`                                                    | oggetti, blocchi, entità | La parte nome dell'id                                                                                                                 |
+| `{as.<chiave>}`                                                | valori                   | Quella chiave dell'oggetto, con i punti per le chiavi annidate                                                                        |
+| `{r.name}`, `{r.id}`, `{r.namespace}`, `{r.path}`, `{r.group}` | ricette                  | Il nome della ricetta, il suo id, le due metà dell'id e il suo gruppo. Qui `r` sta per il tuo `as`                                    |
+| `{r.result.id}`, `{r.result.count}`                            | ricette                  | Il risultato della ricetta                                                                                                            |
+| `{r.ingredient}`, `{r.ingredients.N}`                          | ricette                  | Il primo ingrediente e l'ingrediente numero `N`. Un ingrediente si scrive `namespace:item`, o `#namespace:tag` per un ingrediente tag |
+
+Un segnaposto sconosciuto salta quella corrispondenza con un errore nel log che lo nomina; le altre corrispondenze vengono scritte lo stesso. Una ricetta il cui ingrediente è un insieme di oggetti non correlati lascia fuori quel campo, quindi un modello che lo usa salta quella ricetta.
+
+I generatori vengono eseguiti in quattro fasi:
+
+| Fase     | Quando viene eseguita                                                                             | Cosa esegue                                                                                                                                              |
+| -------- | ------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| registro | Alla costruzione del mod                                                                          | I generatori che corrispondono per id, espressione regolare o `values`. È l'unica fase che può scrivere definizioni in `items/`, `blocks/` o `entities/` |
+| tag      | A ogni ricaricamento dei dati, quando le ricette vengono caricate, prima della fase delle ricette | I generatori con un selettore `#`. Vedono i tag di oggetti di quel ricaricamento, con i file `tags/` del pack inclusi                                    |
+| ricette  | A ogni ricaricamento dei dati, quando le ricette vengono caricate, dopo la fase dei tag           | I generatori con `for_each.recipes`                                                                                                                      |
+| asset    | Quando le risorse vengono caricate, solo sul client                                               | I generatori i cui file sono tutti modelli, texture, blockstate, lingua o suoni. Vengono rieseguiti a ogni ricaricamento del client                      |
+
+Un generatore di tag o ricette che scrive in `items/`, `blocks/` o `entities/` viene rifiutato per intero: il log indica il file e dice che le definizioni degli oggetti esistono solo prima degli eventi di registro. Un generatore di registro è l'unico che può creare un nuovo oggetto, blocco o entità. Su 1.20.1, un'espressione regolare o `namespace:*` in un generatore di registro vede solo gli id vanilla, perché la fase di registro viene eseguita alla costruzione del mod, prima che gli altri mod registrino i loro; quindi indica gli id di un altro mod in un elenco. Un generatore solo di asset vede gli id di tutti i mod.
+
+Ogni tipo di ricetta è JSON su questa versione, quindi un generatore può scrivere una ricetta di qualsiasi tipo che il gioco conosce, anche di un altro mod. Un tipo che nessuno ha registrato fallisce quando il gioco carica la ricetta, e il gioco lo registra nel log come qualsiasi altra ricetta che non si legge.
+
+Le ricette delle fasi dei tag e delle ricette sono nello stesso ricaricamento dei dati che le crea, quindi eliminazioni, scambi e blocchi di ricette le vedono come normali ricette del pack. Gli altri file che scrivono le due fasi, per esempio un modello o una tabella di bottino, hanno effetto al ricaricamento successivo. I file generati si comportano come normali file del pack per eliminazioni, scambi, blocchi e il resto. Un file che il pack fornisce a mano con lo stesso percorso prevale, e il log lo dice. `/rdplserver dump generated` scrive ogni file generato in `rdpl_generated/` nella cartella del server, che è il modo più rapido per controllare un modello.
+
+`/reload` e `/rdplserver reload` eseguono di nuovo i generatori, e un ricaricamento del client esegue di nuovo la fase degli asset. Una modifica all'output in `items/`, `blocks/` o `entities/` richiede un riavvio, e la riga del log `Generators reload: <n> file(s) differ from startup, restart needed` indica quanti file; quando nessuno di quelli è cambiato la riga è `Generators reload: <n> file(s) differ from startup`. Altre due righe in `logs/rdpl.log` mostrano cosa è stato eseguito: `Generators <pass> pass: <n> file(s) from <m> generator(s), <k> skipped` e `Generators <file id>: for_each.recipes matched <n>`.
+
 ## Descrizioni comando
 
 *oggetti, blocchi e incantesimi*

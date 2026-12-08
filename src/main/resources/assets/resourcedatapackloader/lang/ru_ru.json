@@ -301,6 +301,7 @@
   "rdpl.command.weightheld": "%s весит %s за штуку, поэтому %s шт. весят %s (сам предмет весит %s, контейнер учитывает своё содержимое)",
   "rdpl.command.weightnoheld": "Возьмите предмет в руку, чтобы узнать его вес",
   "rdpl.command.dumpregistry": "Записано блоков: %s, предметов: %s, в файл %s",
+  "rdpl.command.dumpgenerated": "Записано сгенерированных файлов: %s, в папку %s",
   "rdpl.command.dumpfailed": "Не удалось записать %s: %s",
   "rdpl.command.sneakoff": "Рост от приседания здесь не включён",
   "rdpl.command.sneakon": "Рост от приседания для вас включён",

@@ -86,6 +86,8 @@ public final class RecipeSwaps {
         return stored == null ? Map.of() : stored;
     }
 
+    public static Set<ResourceLocation> itemTag(ResourceLocation tag) { return tagView().getOrDefault(tag, Set.of()); }
+
     @Nullable public static ResourceLocation originalResult(ResourceLocation id) { return ORIGINALS.get(id); }
 
     public static void apply(Map<ResourceLocation, JsonElement> recipes, BiFunction<ResourceLocation, JsonElement, Recipe<?>> parse) {

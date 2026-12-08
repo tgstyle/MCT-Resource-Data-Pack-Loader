@@ -101,18 +101,19 @@
 
 *서버 명령어*
 
-| 명령어                                  | 레벨 | 설명                                                                                                                     |
-| --------------------------------------- | ---- | ------------------------------------------------------------------------------------------------------------------------ |
-| `/rdplserver reload`                    | 3    | 서버의 폴더를 다시 훑고 모든 것을 리로드한 뒤, 팀과 목표를 다시 편성합니다                                               |
-| `/rdplserver list`                      | 3    | 서버가 로드한 모든 팩과 그 우선순위, 담고 있는 것입니다                                                                  |
-| `/rdplserver which <namespace:path>`    | 3    | 주어진 파일을 제공하는 팩과, 그 팩이 가리는 팩입니다                                                                     |
-| `/rdplserver unused`                    | 3    | 서버의 팩 안에서 아직 아무도 요청하지 않은 파일입니다                                                                    |
-| `/rdplserver config unused`             | 3    | 설치된 어떤 팩도 더는 정의하지 않는 `rdploader/config`의 옵션 파일입니다                                                 |
-| `/rdplserver config prune`              | 3    | 그 파일을 삭제합니다                                                                                                     |
-| `/rdplserver dumpregistry`              | 3    | 모든 블록과 아이템 ID를 블록 상태와 기본 NBT와 함께 서버 폴더의 `rdpl-registry.txt`에 기록하고 경로와 개수를 알려 줍니다 |
-| `/rdplserver pixelmap <namespace:path>` | 3    | 픽셀 맵이 어떻게 나왔는지입니다                                                                                          |
+| 명령어                                  | 레벨 | 설명                                                                                                                                 |
+| --------------------------------------- | ---- | ------------------------------------------------------------------------------------------------------------------------------------ |
+| `/rdplserver reload`                    | 3    | 서버의 폴더를 다시 훑고 모든 것을 리로드한 뒤, 팀과 목표를 다시 편성합니다                                                           |
+| `/rdplserver list`                      | 3    | 서버가 로드한 모든 팩과 그 우선순위, 담고 있는 것입니다                                                                              |
+| `/rdplserver which <namespace:path>`    | 3    | 주어진 파일을 제공하는 팩과, 그 팩이 가리는 팩입니다                                                                                 |
+| `/rdplserver unused`                    | 3    | 서버의 팩 안에서 아직 아무도 요청하지 않은 파일입니다                                                                                |
+| `/rdplserver config unused`             | 3    | 설치된 어떤 팩도 더는 정의하지 않는 `rdploader/config`의 옵션 파일입니다                                                             |
+| `/rdplserver config prune`              | 3    | 그 파일을 삭제합니다                                                                                                                 |
+| `/rdplserver dumpregistry`              | 3    | 모든 블록과 아이템 ID를 블록 상태와 기본 NBT와 함께 서버 폴더의 `rdpl-registry.txt`에 기록하고 경로와 개수를 알려 줍니다             |
+| `/rdplserver dump generated`            | 3    | [생성기](04-crafting-loot-and-trade.md#생성기)가 만든 모든 파일을 서버 폴더의 `rdpl_generated/`에 기록하고, 개수와 경로를 응답합니다 |
+| `/rdplserver pixelmap <namespace:path>` | 3    | 픽셀 맵이 어떻게 나왔는지입니다                                                                                                      |
 
-`/rdplserver reload`는 이제 스폰 잠금과 레시피 잠금도 다시 불러옵니다.
+`/rdplserver reload`는 이제 스폰 잠금과 레시피 잠금도 다시 불러오고, [생성기](04-crafting-loot-and-trade.md#생성기)를 다시 실행합니다.
 
 #### 월드와 생성
 
