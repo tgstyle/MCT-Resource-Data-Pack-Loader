@@ -320,6 +320,8 @@ if (id === "Block{minecraft:gold_block}" && player.isCreative()) { rdpl.actionba
 | `script`     | 否             | 文本     | 无                                          | 要运行的内联 JavaScript                                                                                                                                                                           |
 | `scriptFile` | 否             | 路径     | 无                                          | `scripts/` 下同一命名空间中、以 `.js` 结尾的路径                                                                                                                                                  |
 | `class`      | 仅 `mod_event` | 文本     | 无                                          | `mod_event` 条目所监听的事件类的完整名称。见下文                                                                                                                                                  |
+| `bus`        | 仅 `mod_event` | 文本     | `forge`                                     | 类所发布到的事件总线。此版本只接受 `forge`                                                                                                                                                        |
+| `subclasses` | 仅 `mod_event` | 布尔值   | `false`                                     | `true` 时，也会为每个继承 `class` 的事件类运行该条目                                                                                                                                              |
 | `when`       | 否             | 对象     | 无                                          | 每个其他文件都接受的条件，与对话中的 `when` 相同：`advancement`、`dimension`、带 `objective` 的 `scoreAtLeast`、`team`、`data`、`gate` 等。针对事件的玩家检查；没有玩家的事件永远不会通过 `when`  |
 | `runs`       | 否             | 文本     | 无                                          | 为玩家启动：`mypack:name` 运行一个函数，`card:<id>` 显示卡牌，`dialog:<id>` 打开对话，`command:<line>` 运行一条命令，包括包中的命令。没有玩家时，函数会在事件位置运行；卡牌或对话会在加载时被拒绝 |
 | `cancel`     | 否             | 布尔值   | `false`                                     | 在可以阻止事件的地方阻止它。每种事件是否支持见下表；对无法阻止的事件，该值会被记入日志并忽略                                                                                                      |
@@ -414,8 +416,12 @@ if (id === "Block{minecraft:gold_block}" && player.isCreative()) { rdpl.actionba
 - 缺少 `class`：`a mod_event needs a class`
 - 类不存在：`the class <name> was not found`
 - 该类不是可监听的事件类：`the class <name> is not a Forge event`
+- `bus` 不是已知的总线：`the bus <bus> is not known, use one of forge, ignoring it`
+- 该类是抽象类且 `subclasses` 不为 `true`：`the class <name> is abstract, so Forge never posts it; add "subclasses": true, ignoring it`
 
-只有这个确切的类有效，继承它的事件不会触发脚本。
+脚本能够监听的每个事件都发布在 `forge` 总线上。实现了 `IModBusEvent` 的类（如 `ModConfigEvent$Loading`）发布在模组总线上，它会在游戏加载时、读取资源包之前触发，因此日志会警告 `<name> is posted on the mod bus, never on the forge bus, so this entry never runs`。每个被保留的条目都会记录一行 `mod_event hears <name> on the forge bus`，因此日志能显示每个条目所监听的内容。
+
+除非 `subclasses` 为 `true`，否则只有这个确切的类会触发脚本。为 `true` 时，任何继承 `class` 的类的事件也会触发脚本，并且日志行以 `, and every event that extends it` 结尾。
 
 脚本只在服务器线程上运行。它在事件实体或世界所在的世界中运行；若事件两者都没有，则在主世界运行。若脚本自身引发了同一类的另一个事件，该事件不会再次运行脚本。
 
