@@ -14,6 +14,7 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import javax.annotation.Nullable;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.Identifier;
 
 final class RecipeSwapJson {
@@ -29,6 +30,8 @@ final class RecipeSwapJson {
     private static final String GROUP = "group";
     private static final String COMPONENTS = "components";
     private static final String CUSTOM_TYPE = "neoforge:ingredient_type";
+    private static final Set<String> BARE = Set.of(TYPE, GROUP, "category", "conditions", "neoforge:conditions");
+    private static final Set<String> SKIPPED = Set.of(TYPE, GROUP, "category", PATTERN, "conditions", "neoforge:conditions", COMPONENTS, "nbt", "count", "subtracted");
     private final Set<Identifier> from;
     private final Identifier to;
     @Nullable private final JsonObject data;
@@ -136,37 +139,72 @@ final class RecipeSwapJson {
         return ids;
     }
 
-    static Set<Identifier> allInputs(JsonObject recipe, Map<Identifier, List<Identifier>> tags) {
-        Set<Identifier> ids = new LinkedHashSet<>();
-        collect(recipe, ids, tags);
-        return ids;
+    record Walk(Set<Identifier> inputs, Set<Identifier> outputs, Set<Identifier> inputTags, Set<Identifier> outputTags, boolean inputsFound, boolean outputsFound, boolean content) {}
+
+    static Walk walk(JsonObject recipe, Map<Identifier, List<Identifier>> tags) {
+        Reader reader = new Reader(tags);
+        boolean content = false;
+        for (Map.Entry<String, JsonElement> member : recipe.entrySet()) {
+            if (!BARE.contains(member.getKey())) { content = true; }
+            if (SKIPPED.contains(member.getKey())) { continue; }
+            reader.read(member.getValue(), resultKey(member.getKey()), member.getKey());
+        }
+        return reader.finish(content);
     }
 
-    private static void collect(JsonElement element, Set<Identifier> ids, Map<Identifier, List<Identifier>> tags) {
-        if (element.isJsonArray()) {
-            for (JsonElement each : element.getAsJsonArray()) { collect(each, ids, tags); }
-            return;
+    static Walk pathIds(JsonObject recipe, List<String> paths, Map<Identifier, List<Identifier>> tags) {
+        Reader reader = new Reader(tags);
+        boolean content = false;
+        for (String path : paths) {
+            JsonElement held = JsonTree.get(recipe, path);
+            if (held == null) { continue; }
+            content = true;
+            reader.read(held, resultPath(path), JsonTree.last(path));
         }
-        if (isText(element)) {
-            String text = element.getAsString();
-            if (text.startsWith("#")) { expand(Identifier.tryParse(text.substring(1)), ids, tags); }
-            else {
-                Identifier id = Identifier.tryParse(text);
-                if (id != null) { ids.add(id); }
+        return reader.finish(content);
+    }
+
+    private static final class Reader {
+        private final Map<Identifier, List<Identifier>> tags;
+        private final Set<Identifier> inputs = new LinkedHashSet<>();
+        private final Set<Identifier> outputs = new LinkedHashSet<>();
+        private final Set<Identifier> inputTags = new LinkedHashSet<>();
+        private final Set<Identifier> outputTags = new LinkedHashSet<>();
+
+        Reader(Map<Identifier, List<Identifier>> tags) { this.tags = tags; }
+
+        Walk finish(boolean content) {
+            return new Walk(inputs, outputs, inputTags, outputTags, !inputs.isEmpty() || !inputTags.isEmpty(), !outputs.isEmpty() || !outputTags.isEmpty(), content);
+        }
+
+        void read(JsonElement element, boolean out, String key) {
+            if (element.isJsonArray()) {
+                for (JsonElement each : element.getAsJsonArray()) { read(each, out, key); }
+                return;
             }
-            return;
+            if (isText(element)) {
+                text(element.getAsString(), out, TAG.equals(key));
+                return;
+            }
+            if (!element.isJsonObject()) { return; }
+            for (Map.Entry<String, JsonElement> member : element.getAsJsonObject().entrySet()) {
+                if (SKIPPED.contains(member.getKey())) { continue; }
+                read(member.getValue(), out || resultKey(member.getKey()), member.getKey());
+            }
         }
-        if (!element.isJsonObject()) { return; }
-        JsonObject object = element.getAsJsonObject();
-        for (Map.Entry<String, JsonElement> member : object.entrySet()) {
-            if (TYPE.equals(member.getKey()) || GROUP.equals(member.getKey()) || PATTERN.equals(member.getKey()) || resultKey(member.getKey())) { continue; }
-            if (TAG.equals(member.getKey()) && isText(member.getValue())) { expand(string(object, TAG), ids, tags); }
-            else { collect(member.getValue(), ids, tags); }
-        }
-    }
 
-    private static void expand(@Nullable Identifier tag, Set<Identifier> ids, Map<Identifier, List<Identifier>> tags) {
-        if (tag != null) { ids.addAll(tags.getOrDefault(tag, List.of())); }
+        private void text(String text, boolean out, boolean tagKey) {
+            boolean hash = text.startsWith("#");
+            if (tagKey || hash) {
+                Identifier tag = Identifier.tryParse(hash ? text.substring(1) : text);
+                if (tag == null) { return; }
+                (out ? outputTags : inputTags).add(tag);
+                (out ? outputs : inputs).addAll(tags.getOrDefault(tag, List.of()));
+                return;
+            }
+            Identifier id = Identifier.tryParse(text);
+            if (id != null && BuiltInRegistries.ITEM.containsKey(id)) { (out ? outputs : inputs).add(id); }
+        }
     }
 
     private static boolean resultPath(String path) {
@@ -350,13 +388,6 @@ final class RecipeSwapJson {
         entry.addProperty("items", to.toString());
         if (data != null) { entry.add(COMPONENTS, data.deepCopy()); }
         return entry;
-    }
-
-    @Nullable static Identifier made(JsonObject recipe) {
-        JsonElement held = recipe.get(RESULT);
-        if (held == null || !held.isJsonObject()) { return string(recipe, RESULT); }
-        String key = itemKey(held.getAsJsonObject());
-        return key == null ? null : string(held.getAsJsonObject(), key);
     }
 
     private static boolean writtenAsTag(JsonElement element) {

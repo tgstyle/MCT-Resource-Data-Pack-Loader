@@ -13,19 +13,27 @@ final class RecipeTypeFilter {
     private final Set<String> prefixes = new LinkedHashSet<>();
 
     void read(Identifier key, JsonObject json) {
-        for (String type : Json.strings(json, "types")) {
-            int star = type.indexOf('*');
-            if (star >= 0 && star != type.length() - 1) {
-                ContentLog.LOGGER.error("The recipe type '{}' in {} has a * that is not at its end, skipping it", type, key);
-                continue;
-            }
-            boolean prefix = star >= 0;
-            String name = prefix ? type.substring(0, star) : type;
-            if (Identifier.tryParse(name) == null) { ContentLog.LOGGER.error("The recipe type '{}' in {} is not a valid name, skipping it", type, key); }
-            else if (prefix) { prefixes.add(name); }
-            else { named.add(name); }
-        }
+        for (String type : Json.strings(json, "types")) { readOne(key, type); }
     }
+
+    void readOne(Identifier key, String type) {
+        if (type.equals("*")) {
+            prefixes.add("");
+            return;
+        }
+        int star = type.indexOf('*');
+        if (star >= 0 && star != type.length() - 1) {
+            ContentLog.LOGGER.error("The recipe type '{}' in {} has a * that is not at its end, skipping it", type, key);
+            return;
+        }
+        boolean prefix = star >= 0;
+        String name = prefix ? type.substring(0, star) : type;
+        if (Identifier.tryParse(name) == null) { ContentLog.LOGGER.error("The recipe type '{}' in {} is not a valid name, skipping it", type, key); }
+        else if (prefix) { prefixes.add(name); }
+        else { named.add(name); }
+    }
+
+    void addNamed(String type) { named.add(type); }
 
     boolean isEmpty() { return named.isEmpty() && prefixes.isEmpty(); }
 

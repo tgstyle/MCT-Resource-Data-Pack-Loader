@@ -69,6 +69,7 @@ public final class RecipeLoading {
     private RecipeLoading() {}
 
     public static void begin(Map<Identifier, JsonElement> recipes, ResourceManager manager, Predicate<JsonElement> conditions, Function<JsonElement, Optional<Recipe<?>>> parse) {
+        RecipeSubject.reset();
         rebuilt = false;
         RecipeRemovals.reload();
         RecipeSwaps.reload();
@@ -113,6 +114,7 @@ public final class RecipeLoading {
         RecipeRewrites.apply(recipes, parse, true);
         RecipeSwaps.apply(recipes, parse);
         RecipeRewrites.apply(recipes, parse, false);
+        RecipeSubject.index(recipes, id -> !spared(id));
     }
 
     @SuppressWarnings("resource") private static void keepOriginals(Map<Identifier, JsonElement> recipes, ResourceManager manager, Predicate<JsonElement> conditions, Function<JsonElement, Optional<Recipe<?>>> parse) {
@@ -155,31 +157,32 @@ public final class RecipeLoading {
     }
 
     public static boolean doomed(Identifier id, Recipe<?> recipe, ItemStack result) {
-        if (RecipeRemovals.removesUnspared(id, recipe, original(id, result))) {
+        RecipeSubject.bind(id, recipe);
+        RecipeSubject subject = RecipeSubject.of(id, recipe);
+        ItemStack original = original(id, result);
+        if (RecipeRemovals.unsparedKey(subject, original) != null) {
             removedByFile++;
             return true;
         }
         if (spared(id)) { return false; }
-        ItemStack original = original(id, result);
-        if (RecipeRemovals.removesType(recipe)) {
-            removedByType++;
+        boolean crafting = recipe.getType() == RecipeType.CRAFTING;
+        String key = RecipeRemovals.sparedKey(subject, original, crafting);
+        if (key != null) {
+            countRemoved(key);
             return true;
         }
         if (recipe instanceof AbstractCookingRecipe cooking) { return (FurnaceRecipes.resolvedAtLoad() && FurnaceRecipes.removes(List.of(cooking.input()), result)) || FurnaceBlocking.blocks(original); }
-        if (recipe.getType() != RecipeType.CRAFTING) { return false; }
-        if (RecipeRemovals.removesName(id)) {
-            removedByName++;
-            return true;
-        }
-        if (RecipeRemovals.removesOutput(original)) {
-            removedByOutput++;
-            return true;
-        }
-        if (RecipeRemovals.removesInput(recipe)) {
-            removedByInput++;
-            return true;
-        }
+        if (!crafting) { return false; }
         return RecipeBlocking.blocks(id, original);
+    }
+
+    private static void countRemoved(String key) {
+        switch (RecipeRemovals.bucket(key)) {
+            case TYPE -> removedByType++;
+            case OUTPUT -> removedByOutput++;
+            case INPUT -> removedByInput++;
+            case NAME -> removedByName++;
+        }
     }
 
     private static ItemStack original(Identifier id, ItemStack result) {

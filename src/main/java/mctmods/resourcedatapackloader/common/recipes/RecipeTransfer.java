@@ -68,8 +68,9 @@ public final class RecipeTransfer {
         }
         if (ENTRIES.isEmpty() || !(holder.value() instanceof CraftingRecipe recipe)) { return holder; }
         List<Transfer> wanted = new ArrayList<>();
+        RecipeSubject subject = RecipeSubject.of(id, recipe);
         for (Entry entry : ENTRIES) {
-            if (entry.scope.matches(id, recipe, result)) { wanted.add(entry.transfer); }
+            if (entry.scope.selects(subject, result)) { wanted.add(entry.transfer); }
         }
         if (wanted.isEmpty()) { return holder; }
         RecipeHolder<?> made = transferred(holder.id(), recipe, wanted);
@@ -77,6 +78,7 @@ public final class RecipeTransfer {
             ContentLog.LOGGER.error("Recipe {} is not a plain shaped or shapeless crafting recipe, so it was given no transfer", id);
             return holder;
         }
+        RecipeSubject.rebind(id, recipe, made.value());
         GIVEN.add(id);
         return made;
     }

@@ -9,30 +9,31 @@ import mctmods.resourcedatapackloader.core.util.json.Json;
 import com.google.gson.JsonElement;
 import java.util.ArrayList;
 import java.util.List;
-import net.minecraft.resources.Identifier;
+import javax.annotation.Nullable;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.crafting.Recipe;
 
 public final class RecipeRemovals {
     private static final String REMOVE = "remove";
     private static final String REQUIRES = "requires";
     private static final String INCLUDE_SCRIPTED = "includeScripted";
     private static final List<String> FILE_KEYS = withOwnKeys();
-    private static final RecipeSelector SELECTOR = new RecipeSelector();
-    private static final RecipeSelector UNSPARED = new RecipeSelector();
+    private static final List<RecipeSelector> SPARED = new ArrayList<>();
+    private static final List<RecipeSelector> UNSPARED = new ArrayList<>();
     private static final PackGeneration GENERATION = new PackGeneration();
 
     private RecipeRemovals() {}
 
     public static void reload() {
         if (!GENERATION.stale()) { return; }
-        SELECTOR.clear();
+        SPARED.clear();
         UNSPARED.clear();
         if (!Config.recipes.removals()) { return; }
         Json.eachObject(PackManager.RECIPE_REMOVALS, "recipe removal file", (key, json) -> {
             Json.unknownKeys(json, "the top level", FILE_KEYS);
             if (!ContentRegistry.available(json, key)) { return; }
-            (Json.getBoolean(json, INCLUDE_SCRIPTED, false) ? UNSPARED : SELECTOR).read(key, json);
+            RecipeSelector selector = new RecipeSelector();
+            selector.read(key, json);
+            if (!selector.selectsNothing()) { (Json.getBoolean(json, INCLUDE_SCRIPTED, false) ? UNSPARED : SPARED).add(selector); }
         });
     }
 
@@ -48,13 +49,39 @@ public final class RecipeRemovals {
         catch (RuntimeException notBoolean) { return false; }
     }
 
-    public static boolean removesName(Identifier id) { return SELECTOR.matchesName(id); }
+    @Nullable static String unsparedKey(RecipeSubject subject, ItemStack original) {
+        for (RecipeSelector selector : UNSPARED) {
+            String key = selector.judge(subject, original);
+            if (key != null) { return key; }
+        }
+        return null;
+    }
 
-    public static boolean removesOutput(ItemStack result) { return SELECTOR.matchesOutput(result); }
+    @Nullable static String sparedKey(RecipeSubject subject, ItemStack original, boolean crafting) {
+        String best = null;
+        int bestRank = Integer.MAX_VALUE;
+        for (RecipeSelector selector : SPARED) {
+            String key = selector.judge(subject, original);
+            if (key == null) { continue; }
+            Bucket bucket = bucket(key);
+            if (!crafting && bucket != Bucket.TYPE) { continue; }
+            int rank = bucket.ordinal();
+            if (rank < bestRank) {
+                best = key;
+                bestRank = rank;
+            }
+        }
+        return best;
+    }
 
-    public static boolean removesType(Recipe<?> recipe) { return SELECTOR.matchesType(recipe); }
+    static Bucket bucket(String key) {
+        return switch (key) {
+            case RecipeSelector.TYPES -> Bucket.TYPE;
+            case RecipeSelector.OUTPUTS -> Bucket.OUTPUT;
+            case RecipeSelector.INPUTS -> Bucket.INPUT;
+            default -> Bucket.NAME;
+        };
+    }
 
-    public static boolean removesInput(Recipe<?> recipe) { return SELECTOR.matchesInput(recipe); }
-
-    public static boolean removesUnspared(Identifier id, Recipe<?> recipe, ItemStack result) { return UNSPARED.matches(id, recipe, result); }
+    enum Bucket { TYPE, NAME, OUTPUT, INPUT }
 }

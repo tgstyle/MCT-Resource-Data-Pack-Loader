@@ -72,7 +72,7 @@ public final class RecipeRewrites {
                 if (id.getPath().startsWith("_") || !each.getValue().isJsonObject()) { continue; }
                 JsonObject current = each.getValue().getAsJsonObject();
                 for (Rewrite file : stage) {
-                    if (!file.matches(id, RecipeSwaps.type(current))) { continue; }
+                    if (!file.matches(RecipeSubject.ofJson(id, current, parse), RecipeSwaps.type(current))) { continue; }
                     JsonObject next = rewrite(file, id, current, parse);
                     if (next != null) { current = next; }
                 }
@@ -91,18 +91,13 @@ public final class RecipeRewrites {
         RecipeSelector scope = new RecipeSelector();
         if (json.has(RECIPES) && json.get(RECIPES).isJsonObject()) {
             JsonObject recipes = json.getAsJsonObject(RECIPES);
-            for (String member : new String[] {"outputs", "inputs", "types"}) {
-                if (recipes.has(member)) {
-                    ContentLog.LOGGER.error("Recipe rewrite file {} has {} in its recipes, which a rewrite does not read, ignoring it", key, member);
-                    return;
-                }
-            }
             scope.read(key, recipes);
             if (scope.invalid() > 0) {
                 ContentLog.LOGGER.error("Recipe rewrite file {} has a regex that is not valid, ignoring it", key);
                 return;
             }
-            if (scope.isEmpty() && types.isEmpty()) {
+            if (scope.badMatch()) { return; }
+            if (scope.allListsNothing() || scope.selectsNothing() && (!scope.listsNothing() || types.isEmpty())) {
                 ContentLog.LOGGER.error("Recipe rewrite file {} selects no recipes, ignoring it", key);
                 return;
             }
@@ -298,7 +293,7 @@ public final class RecipeRewrites {
     }
 
     private record Rewrite(Identifier key, RecipeSelector scope, RecipeTypeFilter types, boolean beforeSwaps, List<Edit> edits, @Nullable JsonObject template, @Nullable ScriptRef script) {
-        boolean matches(Identifier id, String type) { return (scope.isEmpty() || scope.matchesName(id)) && (types.isEmpty() || types.matches(type)); }
+        boolean matches(RecipeSubject subject, String type) { return (scope.listsNothing() || scope.selects(subject, null)) && (types.isEmpty() || types.matches(type)); }
     }
 
     private record Edit(String op, String path, JsonElement value, double by, String round) {}

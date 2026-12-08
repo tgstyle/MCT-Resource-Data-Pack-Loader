@@ -49,8 +49,9 @@ public final class RecipeRemainders {
         if (ENTRIES.isEmpty() || !(holder.value() instanceof CraftingRecipe recipe)) { return; }
         Identifier id = holder.id().identifier();
         List<Remainder> wanted = new ArrayList<>();
+        RecipeSubject subject = RecipeSubject.of(id, recipe);
         for (Entry entry : ENTRIES) {
-            if (entry.scope.matches(id, recipe, result)) { wanted.addAll(entry.remainders); }
+            if (entry.scope.selects(subject, result)) { wanted.addAll(entry.remainders); }
         }
         if (!wanted.isEmpty()) { BY_RECIPE.put(id, wanted); }
     }

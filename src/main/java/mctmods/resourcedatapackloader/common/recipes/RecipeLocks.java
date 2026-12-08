@@ -17,6 +17,7 @@ import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
+import java.util.stream.Stream;
 import net.minecraft.ChatFormatting;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.MinecraftServer;
@@ -27,7 +28,7 @@ import net.minecraft.world.item.crafting.RecipeHolder;
 import net.minecraft.world.item.crafting.display.SlotDisplayContext;
 
 public final class RecipeLocks {
-    private static final List<String> LOCK_KEYS = LockCondition.keys("requires", "advancement", "names", "namespaces", "outputs", "regex", "types", "message", "tooltip");
+    private static final List<String> LOCK_KEYS = Stream.concat(LockCondition.keys("requires", "advancement", "message", "tooltip").stream(), RecipeSelector.KEYS.stream()).toList();
     private static final List<Lock> LOCKS = new ArrayList<>();
     private static final PackGeneration GENERATION = new PackGeneration();
     private static final int TOLD_EVERY = 40;
@@ -51,7 +52,7 @@ public final class RecipeLocks {
     public static boolean refused(Player player, RecipeHolder<?> holder, ItemStack result) {
         boolean refused = false;
         for (Lock lock : LOCKS) {
-            if (!covers(lock.selector, holder, result) || !lock.bars(player)) { continue; }
+            if (!lock.selector.selects(RecipeSubject.of(holder.id().identifier(), holder.value()), result) || !lock.bars(player)) { continue; }
             if (lock.message.isEmpty()) {
                 refused = true;
                 continue;
@@ -82,19 +83,17 @@ public final class RecipeLocks {
     public static List<String> tooltips(ItemStack stack, Player player) {
         List<String> lines = new ArrayList<>();
         for (Lock lock : LOCKS) {
-            if (!lock.tooltip.isEmpty() && lock.selector.matchesOutput(stack) && lock.condition.standingFails(player)) { lines.add(lock.tooltip); }
+            if (!lock.tooltip.isEmpty() && lock.selector.selectsResultOf(stack) && lock.condition.standingFails(player)) { lines.add(lock.tooltip); }
         }
         return lines;
     }
 
     private static boolean barredBy(List<Lock> bars, RecipeHolder<?> holder, ItemStack output) {
         for (Lock lock : bars) {
-            if (covers(lock.selector, holder, output)) { return true; }
+            if (lock.selector.selects(RecipeSubject.of(holder.id().identifier(), holder.value()), output)) { return true; }
         }
         return false;
     }
-
-    private static boolean covers(RecipeSelector selector, RecipeHolder<?> holder, ItemStack output) { return selector.matchesName(holder.id().identifier()) || selector.matchesOutput(output) || selector.matchesType(holder.value()); }
 
     private static void tell(Player player, Lock lock) {
         if (!(player instanceof ServerPlayer served)) { return; }
@@ -114,7 +113,7 @@ public final class RecipeLocks {
             ContentLog.LOGGER.error("Recipe lock file {} names no advancement or standing, ignoring it", key);
             return;
         }
-        RecipeSelector selector = RecipeSelector.scopeOf("Recipe lock", key, json, false);
+        RecipeSelector selector = RecipeSelector.scopeOf("Recipe lock", key, json);
         if (selector != null) { LOCKS.add(new Lock(key.toString(), selector, advancement, condition, Json.getString(json, "message", "").trim(), Json.getString(json, "tooltip", "").trim())); }
     }
 

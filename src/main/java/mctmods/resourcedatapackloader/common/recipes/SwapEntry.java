@@ -33,12 +33,12 @@ import net.minecraft.nbt.TagParser;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.item.crafting.Recipe;
 
 final class SwapEntry {
     static final List<String> FILE_KEYS = List.of("requires", "swaps", "remainder", "transfer", "recipes", "template", "edit", "scriptFile", "script", "types", "before_swaps");
     private static final List<String> SWAP_KEYS = List.of("from", "to", "output", "recipes", "except", "types", "paths");
     private static final List<String> FROM_KEYS = List.of("names", "namespaces", "tags");
-    private static final List<String> SCOPE_KEYS = List.of("names", "namespaces", "outputs", "regex", "inputs");
     private static final String CUSTOM_DATA = "minecraft:custom_data";
     private static final PackGeneration GENERATION = new PackGeneration();
     private static final List<SwapEntry> ALL = new ArrayList<>();
@@ -86,9 +86,9 @@ final class SwapEntry {
 
     boolean needsTags() { return !from.tags().isEmpty(); }
 
-    boolean inScope(Identifier id) { return !scoped || scope.matchesName(id); }
+    boolean inScope(RecipeSubject subject) { return !scoped || scope.selects(subject, null); }
 
-    boolean inScope(JsonObject recipe, Map<Identifier, List<Identifier>> tags) { return scoped && scope.matchesInput(RecipeSwapJson.allInputs(recipe, tags), tags); }
+    boolean scopeTypes(Recipe<?> recipe) { return scoped && scope.hitsType(RecipeSubject.liveType(recipe)); }
 
     Set<Identifier> members(@Nullable Map<Identifier, List<Identifier>> tagged) {
         Set<Identifier> ids = new LinkedHashSet<>(from.items());
@@ -101,10 +101,7 @@ final class SwapEntry {
         return ids;
     }
 
-    boolean excludes(Identifier id, JsonObject recipe, Map<Identifier, List<Identifier>> tags) {
-        if (except.isEmpty()) { return false; }
-        return except.matchesName(id) || except.matchesOutput(RecipeSwapJson.made(recipe), tags) || except.matchesInput(RecipeSwapJson.allInputs(recipe, tags), tags);
-    }
+    boolean excludes(RecipeSubject subject) { return !except.selectsNothing() && except.selects(subject, null); }
 
     @Nullable JsonObject data() { return data; }
 
@@ -154,10 +151,13 @@ final class SwapEntry {
             ContentLog.LOGGER.error("The from of a swap in {} matches no registered item, skipping it", key);
             return null;
         }
-        if (scoped) { entry.readScope(key, json.getAsJsonObject("recipes")); }
+        if (scoped) {
+            Json.unknownKeys(json.getAsJsonObject("recipes"), "recipes", RecipeSelector.KEYS);
+            entry.scope.read(key, json.getAsJsonObject("recipes"));
+        }
         if (json.has("except") && !json.get("except").isJsonObject()) { ContentLog.LOGGER.error("A swap in {} has an except value that is not an object, ignoring it", key); }
         else if (json.has("except")) {
-            Json.unknownKeys(json.getAsJsonObject("except"), "except", SCOPE_KEYS);
+            Json.unknownKeys(json.getAsJsonObject("except"), "except", RecipeSelector.KEYS);
             entry.except.read(key, json.getAsJsonObject("except"));
         }
         if (brace >= 0) { entry.data = data(key, id, target.substring(brace)); }
@@ -197,15 +197,5 @@ final class SwapEntry {
             if (JsonTree.badPath(path)) { ContentLog.LOGGER.error("The path '{}' in {} has an empty part, skipping it", path, key); }
             else { paths.add(path); }
         }
-    }
-
-    private void readScope(Identifier key, JsonObject recipes) {
-        Json.unknownKeys(recipes, "recipes", SCOPE_KEYS);
-        if (recipes.has("outputs")) { ContentLog.LOGGER.error("A swap in {} has outputs in its recipes, which a swap does not read, ignoring it", key); }
-        JsonObject limits = new JsonObject();
-        for (String member : new String[] {"names", "namespaces", "regex", "inputs"}) {
-            if (recipes.has(member)) { limits.add(member, recipes.get(member)); }
-        }
-        scope.read(key, limits);
     }
 }
