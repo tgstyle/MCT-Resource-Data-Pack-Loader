@@ -66,6 +66,7 @@
 - [配方移除](04-crafting-loot-and-trade.md#配方移除)
 - [配方替換](04-crafting-loot-and-trade.md#配方替換)
 - [配方鎖](04-crafting-loot-and-trade.md#配方鎖)
+- [合成規則](04-crafting-loot-and-trade.md#合成規則)
 - [生成器](04-crafting-loot-and-trade.md#生成器)
 - [工具提示](04-crafting-loot-and-trade.md#工具提示)
 - [語言閘門](04-crafting-loot-and-trade.md#語言閘門)

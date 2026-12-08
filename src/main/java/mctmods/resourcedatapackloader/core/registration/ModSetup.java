@@ -120,6 +120,7 @@ import mctmods.resourcedatapackloader.common.pregen.ContentChunkWatch;
 import mctmods.resourcedatapackloader.common.pregen.ContentPristine;
 import mctmods.resourcedatapackloader.common.raids.ContentRaids;
 import mctmods.resourcedatapackloader.common.raids.base.BaseSignals;
+import mctmods.resourcedatapackloader.common.recipes.CraftRules;
 import mctmods.resourcedatapackloader.common.recipes.FurnaceBlocking;
 import mctmods.resourcedatapackloader.common.recipes.FurnaceRecipes;
 import mctmods.resourcedatapackloader.common.recipes.FurnaceSwaps;
@@ -363,6 +364,7 @@ public class ModSetup {
         MinecraftForge.EVENT_BUS.register(ContentSleepingBags.class);
         MinecraftForge.EVENT_BUS.register(ContentSleep.class);
         CardRules.load();
+        CraftRules.checkCards();
         ContentDialogs.load();
         MinecraftForge.EVENT_BUS.register(DialogEvents.class);
         MinecraftForge.EVENT_BUS.register(CardEvents.class);

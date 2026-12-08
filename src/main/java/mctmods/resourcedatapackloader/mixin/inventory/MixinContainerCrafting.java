@@ -1,5 +1,6 @@
 package mctmods.resourcedatapackloader.mixin.inventory;
 
+import mctmods.resourcedatapackloader.common.recipes.CraftRules;
 import mctmods.resourcedatapackloader.common.recipes.RecipeLocks;
 
 import net.minecraft.entity.player.EntityPlayer;
@@ -25,9 +26,11 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
         ItemStack output = p_192389_4_.getStackInSlot(0);
         if (output.isEmpty()) { return; }
         IRecipe recipe = p_192389_4_.getRecipeUsed();
-        if (recipe != null && RecipeLocks.refused(p_192389_2_, recipe, output)) {
-            p_192389_4_.setInventorySlotContents(0, ItemStack.EMPTY);
-            ((EntityPlayerMP) p_192389_2_).connection.sendPacket(new SPacketSetSlot(windowId, 0, ItemStack.EMPTY));
+        if (recipe == null) { return; }
+        ItemStack shown = RecipeLocks.refused(p_192389_2_, recipe, output) ? ItemStack.EMPTY : CraftRules.settle(p_192389_2_, recipe, p_192389_3_, output);
+        if (shown != output || CraftRules.ruled(recipe)) {
+            p_192389_4_.setInventorySlotContents(0, shown);
+            ((EntityPlayerMP) p_192389_2_).connection.sendPacket(new SPacketSetSlot(windowId, 0, shown));
         }
     }
 }

@@ -66,6 +66,7 @@ Quinze exemples fonctionnels. Déposez-en un directement dans `rdploader` et obs
 - [Suppressions de recettes](04-crafting-loot-and-trade.md#suppressions-de-recettes)
 - [Échanges de recettes](04-crafting-loot-and-trade.md#échanges-de-recettes)
 - [Verrous de recettes](04-crafting-loot-and-trade.md#verrous-de-recettes)
+- [Règles d'artisanat](04-crafting-loot-and-trade.md#règles-dartisanat)
 - [Générateurs](04-crafting-loot-and-trade.md#générateurs)
 - [Infobulles](04-crafting-loot-and-trade.md#infobulles)
 - [Passages de langue](04-crafting-loot-and-trade.md#passages-de-langue)

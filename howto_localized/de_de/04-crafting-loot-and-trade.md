@@ -415,6 +415,37 @@ Der Dateiname ist deine Wahl, gelesen wird nur der Ordner, und mehrere Dateien a
 
 Ein Spieler ohne den Fortschritt sieht bei einem passenden Rezept einen leeren Ergebnisplatz, an der Werkbank, im 2x2-Raster des Inventars und wenn das Rezeptbuch das Raster füllt; wer ihn hat, craftet wie gewohnt. Öfen, Ambosse und automatische Crafter werden nicht zurückgehalten. Mehrere Dateien addieren sich, und ein Rezept, das auf zwei Dateien passt, braucht beide Fortschritte. Eine Datei, die kein Rezept auswählt, wird übersprungen, und das Log sagt es. Eine Datei, die einen Fortschritt nennt, den kein Pack definiert, sperrt alle, und das Log sagt es beim Serverstart und nach einem Refield. JEI blendet die Crafting-Rezepte, die eine Sperre einem Spieler verwehrt, für ihn aus, solange er sie nicht craften kann, und zeigt sie wieder, sobald die Sperre öffnet; der Server teilt einem Mod-Client mit, welche Rezepte gesperrt sind, ein Vanilla-Client erfährt nichts davon. Eine Datei mit `message` sagt dem Spieler auch, warum.
 
+## Herstellungsregeln
+
+*herstellung, beute und handel*
+
+`<namespace>/craft_rules/*.json`
+
+Der Dateiname ist deine Wahl, gelesen wird nur der Ordner, und mehrere Dateien addieren sich. Ändert, was die benannten Crafting-Rezepte herstellen, was sie im Raster zurücklassen und wer sie craften darf, jeweils pro Spieler.
+
+```json
+{
+  "recipes": { "outputs": ["mypack:rune_blade"] },
+  "when": { "tag": "smith", "dimensions": "minecraft:overworld", "advancement": "mypack:forge_found" },
+  "result": { "copy": ["damage", "enchantments"], "from": "minecraft:iron_sword", "count": 1, "set": "{RuneMark:1b}" },
+  "remainders": { "minecraft:stick": "minecraft:coal" },
+  "deny": "Nur Schmiede können das herstellen",
+  "scriptFile": "scripts/rune_craft.js"
+}
+```
+
+| Schlüssel    | Pflicht | Wert                    | Standard | Was er macht                                                                                                                                                                                                                                                                                                                                                                               |
+| ------------ | ------- | ----------------------- | -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `requires`   | nein    | Liste von Zeichenketten | keine    | Mod-IDs, Pack-Namespaces oder `config:`-Optionen, die vorhanden sein müssen, wie bei jeder Definition                                                                                                                                                                                                                                                                                      |
+| `recipes`    | ja      | Objekt                  | keine    | Die Crafting-Rezepte, die die Regel abdeckt, mit denselben Schlüsseln und `match` wie bei [Rezept-Entfernungen](#rezept-entfernungen). Eine Datei, die kein Rezept auswählt, wird übersprungen, und das Log sagt es                                                                                                                                                                        |
+| `when`       | nein    | Objekt                  | keine    | Was der Crafter erfüllen muss, jeder aufgeführte Schlüssel: dieselben Spielerbedingungen wie bei [Rezeptsperren](#rezeptsperren) (`tag`, `objective` mit `scoreAtLeast`, `gate` und die übrigen), dazu `advancement` und `dimensions` (ein Name wie `minecraft:the_nether` oder eine Liste, von der einer genügt)                                                                          |
+| `result`     | nein    | Objekt                  | keine    | Änderungen am Ergebnis: `count` (1 oder mehr, nie über dem Stapellimit), `copy` (eine Liste aus `damage`, `enchantments`, `name`, `nbt`) mit `from` (die Zutat, aus der sie stammen: `armor`, `tool`, `weapon`, `book`, ein Item oder ein `#`-Ore-Dictionary-Name, wie bei `transfer`) und `set` (NBT in Textform, das in das Ergebnis gemischt wird)                                      |
+| `remainders` | nein    | Objekt                  | keine    | Was eine Zutat im Raster zurücklässt: jeder Schlüssel ist ein Itemname oder ein `#`-Ore-Dictionary-Name, jeder Wert das Item, das übrig bleibt                                                                                                                                                                                                                                             |
+| `deny`       | nein    | Text                    | keine    | Wird über der Hotbar einem Spieler angezeigt, dessen `when` fehlschlägt, höchstens einmal alle 2 Sekunden pro Spieler und Datei. `card:<id>` zeigt stattdessen diese Karte                                                                                                                                                                                                                 |
+| `scriptFile` | nein    | `scripts/<name>.js`     | keine    | Ein Skript, das für einen Spieler läuft, der `when` erfüllt. Es sieht `rdpl`, `player`, `result` (eine Kopie des Ergebnisstapels) und `inputs` (die Stapel im Raster, ein Array aus Kopien). Gibt es einen Itemstapel zurück, wird er das Ergebnis; gibt es `"cancel"` zurück, bleibt der Ergebnisplatz leer, und alles andere lässt das Ergebnis stehen und schreibt einen Fehler ins Log |
+
+Ein Spieler, der `when` nicht erfüllt, sieht bei einem passenden Rezept einen leeren Ergebnisplatz, an der Werkbank und im 2x2-Raster des Inventars, und `deny` wird angezeigt; wer die Bedingung erfüllt, craftet wie gewohnt. Das Rezept wird umhüllt, sodass ein normaler Klick und ein Shift-Klick dasselbe Ergebnis geben, und ein Vanilla-Client sieht es am Slot-Update. Ein Rezept, das keine Regel auswählt, bleibt unangetastet. Wählen mehrere Regeln ein Rezept aus, werden sie in Dateireihenfolge angewendet, und die erste, deren `when` fehlschlägt, beendet die Prüfung. Crafting über das eigene Raster eines anderen Mods, JEI und Automatisierung bekommen das geänderte Ergebnis und die Reste, aber kein `when`, `deny` oder Skript. Eine Werkbank eines Mods, die das Vanilla-Raster nicht aktualisiert, überspringt `when`, `deny` und das Skript ebenfalls, sodass sie das Rezept für jeden herstellen lässt. Die Regeln werden gelesen, während das Spiel beim Start seine Rezepte baut, daher braucht eine Änderung einen Neustart, und `config` `recipes.swaps` auf `false` schaltet den Ordner ab. Das Log fasst es zusammen: `Gave N crafting recipe(s) a craft rule`.
+
 ## Generatoren
 
 *herstellung, beute und handel*

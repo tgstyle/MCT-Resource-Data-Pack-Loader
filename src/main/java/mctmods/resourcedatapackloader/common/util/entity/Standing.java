@@ -49,7 +49,7 @@ public final class Standing {
         return new Standing(names(json, "team"), names(json, "notTeam"), Json.getBoolean(json, "anyTeam", false), names(json, "tag"), Json.getString(json, "objective", "").trim(), least, teamScore, diet, diet > 0 && ContentDiet.lifetime(json, "A dietAtLeast condition"));
     }
 
-    private static List<String> names(JsonObject json, String key) {
+    public static List<String> names(JsonObject json, String key) {
         if (json.has(key) && json.get(key).isJsonPrimitive()) {
             String one = Json.getString(json, key, "").trim();
             return one.isEmpty() ? Collections.emptyList() : Collections.singletonList(one);

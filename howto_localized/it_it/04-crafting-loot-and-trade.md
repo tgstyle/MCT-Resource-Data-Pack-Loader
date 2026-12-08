@@ -415,6 +415,37 @@ Il nome del file lo scegli tu, viene letta solo la cartella e più file si somma
 
 Un giocatore senza il progresso vede vuoto lo slot del risultato per una ricetta corrispondente, in un banco da lavoro, nella griglia 2x2 dell'inventario e quando il ricettario riempie la griglia; chi ha il progresso crea come al solito. Fornaci, incudini e crafter automatici non vengono trattenuti. Più file si sommano, e una ricetta che corrisponde a due file richiede entrambi i progressi. Un file che non seleziona alcuna ricetta viene saltato, e il log lo segnala. Un file che nomina un progresso che nessun pack definisce blocca tutti, e il log lo segnala all'avvio del server e dopo un refield. JEI nasconde le ricette di crafting che un blocco impedisce al giocatore che non può crearle, e le mostra di nuovo quando il blocco si apre; il server comunica a un client con mod quali ricette sono bloccate, mentre a un client vanilla non viene comunicato nulla. Un file con `message` dice anche al giocatore il motivo.
 
+## Regole di creazione
+
+*crafting, bottino e scambi*
+
+`<namespace>/craft_rules/*.json`
+
+Il nome del file lo scegli tu, viene letta solo la cartella e più file si sommano. Cambia ciò che producono le ricette di crafting con nome, ciò che lasciano nella griglia e chi può crearle, per giocatore.
+
+```json
+{
+  "recipes": { "outputs": ["mypack:rune_blade"] },
+  "when": { "tag": "smith", "dimensions": "minecraft:overworld", "advancement": "mypack:forge_found" },
+  "result": { "copy": ["damage", "enchantments"], "from": "minecraft:iron_sword", "count": 1, "set": "{RuneMark:1b}" },
+  "remainders": { "minecraft:stick": "minecraft:coal" },
+  "deny": "Only smiths can craft this",
+  "scriptFile": "scripts/rune_craft.js"
+}
+```
+
+| Chiave       | Obbligatorio | Valore              | Predefinito | Cosa fa                                                                                                                                                                                                                                                                                                                                                                   |
+| ------------ | ------------ | ------------------- | ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `requires`   | no           | elenco di stringhe  | nessuno     | Id di mod, namespace del pack o opzioni `config:` che devono essere presenti, come in ogni definizione                                                                                                                                                                                                                                                                    |
+| `recipes`    | sì           | oggetto             | nessuno     | Le ricette di crafting che la regola copre, con le stesse chiavi e `match` di [Eliminazioni di ricette](#eliminazioni-di-ricette). Un file che non seleziona ricette viene saltato, e il log lo segnala                                                                                                                                                                   |
+| `when`       | no           | oggetto             | nessuno     | Ciò che il crafter deve soddisfare, tutte le chiavi elencate: le stesse condizioni del giocatore di [Blocchi delle ricette](#blocchi-delle-ricette) (`tag`, `objective` con `scoreAtLeast`, `gate` e le altre), più `advancement` e `dimensions` (un nome come `minecraft:the_nether`, oppure un elenco, basta uno)                                                       |
+| `result`     | no           | oggetto             | nessuno     | Modifiche al risultato: `count` (da 1 in su, mai oltre il limite della pila), `copy` (un elenco di `damage`, `enchantments`, `name`, `nbt`) con `from` (l'ingrediente da cui provengono: `armor`, `tool`, `weapon`, `book`, un oggetto o un nome del dizionario dei minerali con `#`, come per il trasferimento), e `set` (NBT in forma testuale unito al risultato)      |
+| `remainders` | no           | oggetto             | nessuno     | Ciò che un ingrediente lascia nella griglia: ogni chiave è un nome di oggetto o un nome del dizionario dei minerali con `#`, ogni valore è l'oggetto che resta                                                                                                                                                                                                            |
+| `deny`       | no           | testo               | nessuno     | Mostrato sopra la barra rapida a un giocatore per cui `when` fallisce, al massimo una volta ogni 2 secondi per giocatore e file. `card:<id>` mostra invece quella carta                                                                                                                                                                                                   |
+| `scriptFile` | no           | `scripts/<nome>.js` | nessuno     | Uno script eseguito per un giocatore che soddisfa `when`. Vede `rdpl`, `player`, `result` (una copia della pila del risultato) e `inputs` (le pile della griglia, un array di copie). Restituire una pila di oggetti la rende il risultato, restituire `"cancel"` lascia vuoto lo slot del risultato, e qualsiasi altro valore mantiene il risultato e registra un errore |
+
+Un giocatore per cui `when` fallisce vede vuoto lo slot del risultato per una ricetta corrispondente, in un banco da lavoro e nella griglia 2x2 dell'inventario, e `deny` viene mostrato; chi soddisfa `when` crea come al solito. La ricetta viene avvolta, quindi un clic normale e uno con shift danno lo stesso risultato, e un client vanilla lo vede dall'aggiornamento dello slot. Una ricetta che nessuna regola seleziona resta invariata. Quando più regole selezionano una ricetta si applicano in ordine di file, e la prima il cui `when` fallisce interrompe il controllo. La creazione attraverso la griglia di un'altra mod, JEI e l'automazione ottengono il risultato e i resti modificati ma nessun `when`, `deny` o script. Un tavolo di creazione con mod che non usa l'aggiornamento della griglia vanilla salta anch'esso `when`, `deny` e lo script, quindi crea la ricetta per chiunque. Le regole vengono lette mentre il gioco costruisce le ricette all'avvio, quindi una modifica richiede un riavvio, e `config` `recipes.swaps` impostato su `false` disattiva la cartella. Il log riassume: `Gave N crafting recipe(s) a craft rule`.
+
 ## Generatori
 
 *crafting, bottino e scambi*

@@ -32,5 +32,6 @@ import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
         RecipeBlocking.apply(event.getRegistry());
         RecipeRemainders.apply(event.getRegistry());
         RecipeTransfer.apply(event.getRegistry());
+        CraftRules.apply(event.getRegistry());
     }
 }

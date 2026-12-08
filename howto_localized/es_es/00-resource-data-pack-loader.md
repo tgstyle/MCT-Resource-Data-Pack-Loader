@@ -66,6 +66,7 @@ Quince ejemplos funcionales. Suelta cualquiera de ellos directamente en `rdpload
 - [Eliminación de recetas](04-crafting-loot-and-trade.md#eliminación-de-recetas)
 - [Intercambio de recetas](04-crafting-loot-and-trade.md#intercambio-de-recetas)
 - [Bloqueos de recetas](04-crafting-loot-and-trade.md#bloqueos-de-recetas)
+- [Reglas de fabricación](04-crafting-loot-and-trade.md#reglas-de-fabricación)
 - [Generadores](04-crafting-loot-and-trade.md#generadores)
 - [Descripciones emergentes](04-crafting-loot-and-trade.md#descripciones-emergentes)
 - [Puertas de idioma](04-crafting-loot-and-trade.md#puertas-de-idioma)

@@ -416,6 +416,37 @@ The file name is yours to choose, only the folder is read, and several files sta
 
 A player without the advancement sees an empty result slot for a matching recipe, in a crafting table, in the 2x2 inventory grid and when the recipe book fills the grid; a player who has it crafts as usual. Furnaces, anvils and automated crafters are not held back. Several files stack, and a recipe that matches two files needs both advancements. A file that selects no recipe is skipped, and the log says so. A file naming an advancement no pack defines bars everyone, and the log says so at server start and after a refield. JEI hides the crafting recipes a lock bars from the player who cannot craft them, and shows them again when the lock opens; the server tells a modded client which recipes are barred, and a vanilla client is told nothing. A file with `message` also tells the player why.
 
+## Craft rules
+
+*crafting, loot and trade*
+
+`<namespace>/craft_rules/*.json`
+
+The file name is yours to choose, only the folder is read, and several files stack. Changes what the named crafting recipes make, leave in the grid and who may craft them, per player.
+
+```json
+{
+  "recipes": { "outputs": ["mypack:rune_blade"] },
+  "when": { "tag": "smith", "dimensions": "minecraft:overworld", "advancement": "mypack:forge_found" },
+  "result": { "copy": ["damage", "enchantments"], "from": "minecraft:iron_sword", "count": 1, "set": "{RuneMark:1b}" },
+  "remainders": { "minecraft:stick": "minecraft:coal" },
+  "deny": "Only smiths can craft this",
+  "scriptFile": "scripts/rune_craft.js"
+}
+```
+
+| Key          | Required | Value               | Default | What it does                                                                                                                                                                                                                                                                                                                   |
+| ------------ | -------- | ------------------- | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `requires`   | no       | list of strings     | none    | Mod ids, pack namespaces or `config:` options that must be present, as in any definition                                                                                                                                                                                                                                       |
+| `recipes`    | yes      | object              | none    | The crafting recipes the rule covers, with the same keys and `match` as [Recipe removals](#recipe-removals). A file that selects no recipes is skipped and the log says so                                                                                                                                                     |
+| `when`       | no       | object              | none    | What the crafter must meet, every key listed: the same player conditions as [Recipe locks](#recipe-locks) (`tag`, `objective` with `scoreAtLeast`, `gate` and the rest), plus `advancement` and `dimensions` (a name such as `minecraft:the_nether`, or a list, any one counts)                                                |
+| `result`     | no       | object              | none    | Changes to the result: `count` (1 or more, never above the stack limit), `copy` (a list of `damage`, `enchantments`, `name`, `nbt`) with `from` (the ingredient they come from: `armor`, `tool`, `weapon`, `book`, an item or a `#` ore dictionary name, as for transfer), and `set` (NBT in text form merged into the result) |
+| `remainders` | no       | object              | none    | What an ingredient leaves in the grid: each key is an item name or `#` ore dictionary name, each value the item left behind                                                                                                                                                                                                    |
+| `deny`       | no       | text                | none    | Shown above the hotbar to a player whose `when` fails, at most once every 2 seconds per player and file. `card:<id>` shows that card instead                                                                                                                                                                                   |
+| `scriptFile` | no       | `scripts/<name>.js` | none    | A script run for a player who meets `when`. It sees `rdpl`, `player`, `result` (a copy of the result stack) and `inputs` (the grid stacks, an array of copies). Returning an item stack makes it the result, returning `"cancel"` leaves the result slot empty, and anything else keeps the result and logs an error           |
+
+A player who fails `when` sees an empty result slot for a matching recipe, in a crafting table and in the 2x2 inventory grid, and `deny` shows; a player who meets it crafts as usual. The recipe is wrapped, so a normal click and a shift click give the same result, and a vanilla client sees it from the slot update. A recipe no rule selects is left alone. When several rules select a recipe they apply in file order, and the first whose `when` fails ends the check. Crafting through another mod's own grid, JEI and automation get the changed result and remainders but no `when`, `deny` or script. A modded crafting table that does not use the vanilla grid update also skips `when`, `deny` and the script, so it crafts the recipe for anyone. The rules are read while the game builds its recipes at startup, so a change needs a restart, and `config` `recipes.swaps` set to `false` turns the folder off. The log sums it up: `Gave N crafting recipe(s) a craft rule`.
+
 ## Generators
 
 *crafting, loot and trade*

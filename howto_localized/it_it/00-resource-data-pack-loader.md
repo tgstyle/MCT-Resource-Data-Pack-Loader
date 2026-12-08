@@ -66,6 +66,7 @@ Quindici esempi funzionanti. Trascinane uno qualsiasi direttamente in `rdploader
 - [Eliminazioni di ricette](04-crafting-loot-and-trade.md#eliminazioni-di-ricette)
 - [Scambi di ricette](04-crafting-loot-and-trade.md#scambi-di-ricette)
 - [Blocchi delle ricette](04-crafting-loot-and-trade.md#blocchi-delle-ricette)
+- [Regole di creazione](04-crafting-loot-and-trade.md#regole-di-creazione)
 - [Generatori](04-crafting-loot-and-trade.md#generatori)
 - [Suggerimenti](04-crafting-loot-and-trade.md#descrizioni-comando)
 - [Varchi di lingua](04-crafting-loot-and-trade.md#varchi-di-lingua)

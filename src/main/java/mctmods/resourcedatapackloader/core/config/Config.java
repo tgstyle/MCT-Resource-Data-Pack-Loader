@@ -92,7 +92,7 @@ import mctmods.resourcedatapackloader.core.MCTMixin;
 
     public static class Recipes {
         @net.minecraftforge.common.config.Config.Comment("True applies furnace/*.json files, which add and remove furnace smelting recipes; false ignores them [Default=true]") public boolean furnace = true;
-        @net.minecraftforge.common.config.Config.Comment("True applies recipe_swaps/*.json files, which replace an item with another in the ingredients and results of crafting and furnace recipes; false ignores them [Default=true]") public boolean swaps = true;
+        @net.minecraftforge.common.config.Config.Comment("True applies recipe_swaps/*.json and craft_rules/*.json files, which replace an item with another in the ingredients and results of crafting and furnace recipes, and which change what a crafting recipe makes and who may craft it; false ignores them [Default=true]") public boolean swaps = true;
         @net.minecraftforge.common.config.Config.Comment("True applies recipe_removals/*.json files, which delete crafting recipes by name, namespace or output; false ignores them [Default=true]") public boolean removals = true;
         @net.minecraftforge.common.config.Config.Comment("True stops this mod from replacing or adding recipes; false lets it. Only needed if another coremod conflicts over recipe loading [Default=false]") public boolean disableOverrides = false;
         @net.minecraftforge.common.config.Config.Comment("True skips recipes that use an item which is not registered, instead of letting them fail. The count is logged once; false lets them fail [Default=true]") public boolean skipMissingItems = true;

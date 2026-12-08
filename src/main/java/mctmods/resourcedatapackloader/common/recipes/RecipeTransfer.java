@@ -92,6 +92,13 @@ public final class RecipeTransfer {
         return new Transfer(from, source, take);
     }
 
+    @Nullable static Transfer copying(ResourceLocation key, String sourceText, List<String> parts) {
+        Predicate<ItemStack> source = matcher(key, sourceText);
+        Set<String> take = new HashSet<>(parts);
+        if (source == null || take.isEmpty() || !PARTS.containsAll(take)) { return null; }
+        return new Transfer(stack -> true, source, take);
+    }
+
     @Nullable private static Predicate<ItemStack> matcher(ResourceLocation key, String text) {
         switch (text) {
             case "":
@@ -136,10 +143,19 @@ public final class RecipeTransfer {
             int extra = find(matrix, source, base);
             if (base < 0 || extra < 0 || result.isEmpty()) { return; }
             ItemStack kept = matrix.getStackInSlot(base);
-            ItemStack added = matrix.getStackInSlot(extra);
             NBTTagCompound tag = kept.getTagCompound();
             result.setTagCompound(tag == null ? null : tag.copy());
             if (result.isItemStackDamageable() && kept.isItemStackDamageable()) { result.setItemDamage(kept.getItemDamage()); }
+            takeFrom(result, matrix.getStackInSlot(extra));
+        }
+
+        void carryFrom(IInventory matrix, ItemStack result) {
+            int extra = find(matrix, source, -1);
+            if (extra < 0 || result.isEmpty()) { return; }
+            takeFrom(result, matrix.getStackInSlot(extra));
+        }
+
+        private void takeFrom(ItemStack result, ItemStack added) {
             if (take.contains(NBT)) { mergeTag(result, added); }
             if (take.contains(DAMAGE) && result.isItemStackDamageable() && added.isItemStackDamageable()) { result.setItemDamage(added.getItemDamage()); }
             if (take.contains(NAME) && added.hasDisplayName()) { result.setStackDisplayName(added.getDisplayName()); }

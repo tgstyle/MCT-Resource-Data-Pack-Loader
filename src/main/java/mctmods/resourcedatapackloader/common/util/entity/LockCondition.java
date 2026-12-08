@@ -49,4 +49,6 @@ public final class LockCondition {
     public boolean met(EntityPlayer player) { return standing.met(player) && DataCheck.met(data, DataReader.server(player)) && worn.met(player) && SpawnGateDef.opens(gate, player); }
 
     public boolean standingFails(EntityPlayer player) { return standing.failsKnown(player); }
+
+    public boolean bars(EntityPlayer player, String advancement) { return !advancement.isEmpty() && !Advancements.has(player, advancement) || !met(player); }
 }

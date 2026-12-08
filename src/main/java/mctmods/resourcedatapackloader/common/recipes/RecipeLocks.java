@@ -4,7 +4,6 @@ import mctmods.resourcedatapackloader.common.itemlocks.ContentItemLocks;
 import mctmods.resourcedatapackloader.common.pack.loading.ContentRegistry;
 import mctmods.resourcedatapackloader.common.pack.loading.PackManager;
 import mctmods.resourcedatapackloader.common.util.TellThrottle;
-import mctmods.resourcedatapackloader.common.util.entity.Advancements;
 import mctmods.resourcedatapackloader.common.util.entity.LockCondition;
 import mctmods.resourcedatapackloader.common.util.messages.Says;
 import mctmods.resourcedatapackloader.core.util.ContentLog;
@@ -96,12 +95,16 @@ public final class RecipeLocks {
         return lines;
     }
 
-    private static void tell(EntityPlayer player, Lock lock) {
+    static boolean due(EntityPlayer player, String id) {
         long now = player.world.getTotalWorldTime();
-        String who = player.getName() + "|" + lock.id;
-        if (!TOLD.ready(who, now)) { return; }
+        String who = player.getName() + "|" + id;
+        if (!TOLD.ready(who, now)) { return false; }
         TOLD.mark(who, now);
-        Says.bar(player, "", TextFormatting.RED, lock.message);
+        return true;
+    }
+
+    private static void tell(EntityPlayer player, Lock lock) {
+        if (due(player, lock.id)) { Says.bar(player, "", TextFormatting.RED, lock.message); }
     }
 
     private static void read(ResourceLocation key, JsonObject json) {
@@ -134,6 +137,6 @@ public final class RecipeLocks {
             this.tooltip = tooltip;
         }
 
-        boolean bars(EntityPlayer player) { return !advancement.isEmpty() && !Advancements.has(player, advancement) || !condition.met(player); }
+        boolean bars(EntityPlayer player) { return condition.bars(player, advancement); }
     }
 }

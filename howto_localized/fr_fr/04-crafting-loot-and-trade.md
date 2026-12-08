@@ -415,6 +415,37 @@ Le nom du fichier est à vous de choisir, seul le dossier est lu, et plusieurs f
 
 Un joueur sans le progrès voit une case de résultat vide pour une recette concernée, dans une table d'artisanat, dans la grille 2x2 de l'inventaire et quand le livre de recettes remplit la grille ; un joueur qui l'a fabrique comme d'habitude. Les fours, les enclumes et les fabricants automatiques ne sont pas retenus. Plusieurs fichiers se cumulent, et une recette qui correspond à deux fichiers exige les deux progrès. Un fichier qui ne sélectionne aucune recette est ignoré, et le journal le signale. Un fichier qui nomme un progrès qu'aucun pack ne définit bloque tout le monde, et le journal le signale au démarrage du serveur et après un refield. JEI masque les recettes d'artisanat qu'un verrou bloque au joueur qui ne peut pas les fabriquer, et les réaffiche quand le verrou s'ouvre ; le serveur indique à un client moddé quelles recettes sont bloquées, et un client vanilla n'est informé de rien. Un fichier avec `message` indique aussi au joueur la raison.
 
+## Règles d'artisanat
+
+*artisanat, butin et commerce*
+
+`<namespace>/craft_rules/*.json`
+
+Le nom du fichier est à vous de choisir, seul le dossier est lu, et plusieurs fichiers se cumulent. Modifie ce que fabriquent les recettes d'artisanat nommées, ce qu'elles laissent dans la grille et qui peut les fabriquer, joueur par joueur.
+
+```json
+{
+  "recipes": { "outputs": ["mypack:rune_blade"] },
+  "when": { "tag": "smith", "dimensions": "minecraft:overworld", "advancement": "mypack:forge_found" },
+  "result": { "copy": ["damage", "enchantments"], "from": "minecraft:iron_sword", "count": 1, "set": "{RuneMark:1b}" },
+  "remainders": { "minecraft:stick": "minecraft:coal" },
+  "deny": "Only smiths can craft this",
+  "scriptFile": "scripts/rune_craft.js"
+}
+```
+
+| Clé          | Requis | Valeur              | Défaut | Rôle                                                                                                                                                                                                                                                                                                                                                                    |
+| ------------ | ------ | ------------------- | ------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `requires`   | non    | liste de chaînes    | aucun  | Identifiants de mods, espaces de noms de packs ou options `config:` qui doivent être présents, comme dans toute définition                                                                                                                                                                                                                                              |
+| `recipes`    | oui    | objet               | aucun  | Les recettes d'artisanat que la règle couvre, avec les mêmes clés et `match` que [Suppressions de recettes](#suppressions-de-recettes). Un fichier qui ne sélectionne aucune recette est ignoré, et le journal le signale                                                                                                                                               |
+| `when`       | non    | objet               | aucun  | Ce que l'artisan doit remplir, chaque clé listée : les mêmes conditions de joueur que [Verrous de recettes](#verrous-de-recettes) (`tag`, `objective` avec `scoreAtLeast`, `gate` et le reste), plus `advancement` et `dimensions` (un nom comme `minecraft:the_nether`, ou une liste, il suffit d'un seul)                                                             |
+| `result`     | non    | objet               | aucun  | Modifications du résultat : `count` (1 ou plus, jamais au-delà de la limite de pile), `copy` (une liste de `damage`, `enchantments`, `name`, `nbt`) avec `from` (l'ingrédient dont elles viennent : `armor`, `tool`, `weapon`, `book`, un objet ou un nom de dictionnaire des minerais `#`, comme pour le transfert), et `set` (NBT en texte fusionné dans le résultat) |
+| `remainders` | non    | objet               | aucun  | Ce qu'un ingrédient laisse dans la grille : chaque clé est un nom d'objet ou un nom de dictionnaire des minerais `#`, chaque valeur l'objet laissé à sa place                                                                                                                                                                                                           |
+| `deny`       | non    | texte               | aucun  | Affiché au-dessus de la barre d'accès rapide à un joueur dont `when` échoue, au plus une fois toutes les 2 secondes par joueur et par fichier. `card:<id>` affiche cette carte à la place                                                                                                                                                                               |
+| `scriptFile` | non    | `scripts/<name>.js` | aucun  | Un script exécuté pour un joueur qui remplit `when`. Il voit `rdpl`, `player`, `result` (une copie de la pile du résultat) et `inputs` (les piles de la grille, un tableau de copies). Renvoyer une pile d'objet en fait le résultat, renvoyer `"cancel"` laisse la case de résultat vide, et toute autre valeur garde le résultat et écrit une erreur dans le journal  |
+
+Un joueur qui ne remplit pas `when` voit une case de résultat vide pour une recette concernée, dans une table d'artisanat et dans la grille 2x2 de l'inventaire, et `deny` s'affiche ; un joueur qui le remplit fabrique comme d'habitude. La recette est enveloppée, si bien qu'un clic normal et un clic maj donnent le même résultat, et un client vanilla le voit par la mise à jour de la case. Une recette qu'aucune règle ne sélectionne reste intacte. Quand plusieurs règles en sélectionnent une, elles s'appliquent dans l'ordre des fichiers, et la première dont `when` échoue arrête la vérification. La fabrication par la grille d'un autre mod, JEI et l'automatisation reçoivent le résultat et les restes modifiés, mais ni `when`, ni `deny`, ni le script. Une table d'artisanat moddée qui n'utilise pas la mise à jour de grille vanilla saute aussi `when`, `deny` et le script, si bien qu'elle fabrique la recette pour tout le monde. Les règles sont lues pendant que le jeu construit ses recettes au démarrage, donc une modification demande un redémarrage, et `config` `recipes.swaps` à `false` désactive ce dossier. Le journal le résume : `Gave N crafting recipe(s) a craft rule`.
+
 ## Générateurs
 
 *artisanat, butin et commerce*

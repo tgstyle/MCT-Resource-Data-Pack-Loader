@@ -1,5 +1,6 @@
 package mctmods.resourcedatapackloader.common.recipes;
 
+import java.util.ArrayList;
 import java.util.List;
 import javax.annotation.Nonnull;
 import net.minecraft.inventory.InventoryCrafting;
@@ -13,6 +14,7 @@ import net.minecraftforge.registries.IForgeRegistryEntry;
 public final class TransferRecipe extends IForgeRegistryEntry.Impl<IRecipe> implements IRecipe {
     private final IRecipe inner;
     private final List<RecipeTransfer.Transfer> transfers;
+    private final List<CraftRule> rules = new ArrayList<>();
 
     TransferRecipe(IRecipe inner, List<RecipeTransfer.Transfer> transfers) {
         this.inner = inner;
@@ -21,11 +23,16 @@ public final class TransferRecipe extends IForgeRegistryEntry.Impl<IRecipe> impl
 
     public IRecipe bare() { return inner; }
 
+    void rule(List<CraftRule> added) { rules.addAll(added); }
+
+    List<CraftRule> rules() { return rules; }
+
     @Override public boolean matches(@Nonnull InventoryCrafting inv, @Nonnull World world) { return inner.matches(inv, world); }
 
     @Override @Nonnull public ItemStack getCraftingResult(@Nonnull InventoryCrafting inv) {
         ItemStack result = inner.getCraftingResult(inv);
         for (RecipeTransfer.Transfer transfer : transfers) { transfer.carry(inv, result); }
+        for (CraftRule rule : rules) { rule.shape(inv, result); }
         return result;
     }
 
