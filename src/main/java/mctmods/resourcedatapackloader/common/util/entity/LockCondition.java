@@ -48,4 +48,6 @@ public final class LockCondition {
     public boolean met(ServerPlayer player) { return standing.met(player) && DataCheck.met(data, DataReader.server(player)) && worn.met(player) && SpawnGateDef.opens(gate, player); }
 
     public boolean standingFails(Player player) { return standing.failsKnown(player); }
+
+    public boolean bars(Player player, String advancement) { return !advancement.isEmpty() && !Advancements.has(player, advancement) || player instanceof ServerPlayer served && !met(served); }
 }

@@ -11,12 +11,14 @@ import mctmods.resourcedatapackloader.core.rhino.Script;
 import mctmods.resourcedatapackloader.core.rhino.Scriptable;
 import mctmods.resourcedatapackloader.core.rhino.ScriptableObject;
 import mctmods.resourcedatapackloader.core.rhino.Undefined;
+import mctmods.resourcedatapackloader.core.rhino.Wrapper;
 import mctmods.resourcedatapackloader.core.util.ContentLog;
 import java.nio.charset.StandardCharsets;
 import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import javax.annotation.Nullable;
+import net.minecraft.world.item.ItemStack;
 
 public final class ScriptEngine {
     public static final String CANCEL = "cancel";
@@ -88,14 +90,24 @@ public final class ScriptEngine {
 
     public static boolean failed(@Nullable ScriptRef ref, Map<String, Object> bindings) { return execute(ref, bindings, false, false).failed; }
 
-    private record Outcome(@Nullable String verdict, boolean failed) {}
+    @Nullable public static ItemStack stack(@Nullable ScriptRef ref, Map<String, Object> bindings) {
+        if (ref == null) { return null; }
+        Outcome outcome = execute(ref, bindings, false, false);
+        if (outcome.verdict() != null) { return ItemStack.EMPTY; }
+        Object value = outcome.result() instanceof Wrapper wrapper ? wrapper.unwrap() : outcome.result();
+        if (value instanceof ItemStack stack) { return stack; }
+        if (!outcome.failed() && value != null && !Undefined.isUndefined(value) && mayLog(sourceName(ref))) { ContentLog.LOGGER.error("Script {} returned neither an item stack nor \"cancel\", so the result is kept", sourceName(ref)); }
+        return null;
+    }
+
+    private record Outcome(@Nullable String verdict, @Nullable Object result, boolean failed) {}
 
     private static Outcome execute(@Nullable ScriptRef ref, Map<String, Object> bindings, boolean disableOnError, boolean classAccess) {
-        if (ref == null) { return new Outcome(null, false); }
+        if (ref == null) { return new Outcome(null, null, false); }
         Script script = compile(ref);
         ScriptableObject shared = sharedScope;
-        if (script == null || shared == null) { return new Outcome(null, true); }
-        if (overBudget()) { return new Outcome(null, false); }
+        if (script == null || shared == null) { return new Outcome(null, null, true); }
+        if (overBudget()) { return new Outcome(null, null, false); }
         String name = sourceName(ref);
         String outer = current;
         long started = enter(name);
@@ -108,17 +120,18 @@ public final class ScriptEngine {
                 ScriptableObject.putProperty(scope, binding.getKey(), Context.javaToJS(binding.getValue(), scope));
             }
             if (classAccess) { ScriptableObject.putProperty(scope, "java", new ScriptJavaFunction()); }
-            return new Outcome(verdict(script.exec(cx, scope, scope)), false);
+            Object result = script.exec(cx, scope, scope);
+            return new Outcome(verdict(result), result, false);
         }
         catch (RhinoException e) {
             logFailure(name, e);
             turnOff(ref, disableOnError);
-            return new Outcome(null, true);
+            return new Outcome(null, null, true);
         }
         catch (ScriptTimeout e) {
             logTimeout("Script " + name);
             turnOff(ref, disableOnError);
-            return new Outcome(null, true);
+            return new Outcome(null, null, true);
         }
         finally { leave(outer, started); }
     }

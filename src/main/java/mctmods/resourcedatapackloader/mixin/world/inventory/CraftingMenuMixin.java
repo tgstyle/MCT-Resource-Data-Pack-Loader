@@ -1,5 +1,6 @@
 package mctmods.resourcedatapackloader.mixin.world.inventory;
 
+import mctmods.resourcedatapackloader.common.recipes.CraftRules;
 import mctmods.resourcedatapackloader.common.recipes.RecipeLocks;
 
 import javax.annotation.Nullable;
@@ -25,10 +26,12 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
         ItemStack output = resultSlots.getItem(0);
         if (output.isEmpty()) { return; }
         RecipeHolder<?> used = resultSlots.getRecipeUsed();
-        if (used != null && RecipeLocks.refused(player, used, output)) {
-            resultSlots.setItem(0, ItemStack.EMPTY);
-            menu.setRemoteSlot(0, ItemStack.EMPTY);
-            serverPlayer.connection.send(new ClientboundContainerSetSlotPacket(menu.containerId, menu.incrementStateId(), 0, ItemStack.EMPTY));
+        if (used == null) { return; }
+        ItemStack shown = RecipeLocks.refused(player, used, output) ? ItemStack.EMPTY : CraftRules.settle(player, used, craftSlots, output);
+        if (shown != output || CraftRules.ruled(used)) {
+            resultSlots.setItem(0, shown);
+            menu.setRemoteSlot(0, shown);
+            serverPlayer.connection.send(new ClientboundContainerSetSlotPacket(menu.containerId, menu.incrementStateId(), 0, shown));
         }
     }
 }

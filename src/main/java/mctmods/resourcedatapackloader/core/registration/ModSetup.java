@@ -120,6 +120,7 @@ import mctmods.resourcedatapackloader.common.potions.PotionBehaviors;
 import mctmods.resourcedatapackloader.common.pregen.ContentPristine;
 import mctmods.resourcedatapackloader.common.raids.ContentRaids;
 import mctmods.resourcedatapackloader.common.raids.base.BaseSignals;
+import mctmods.resourcedatapackloader.common.recipes.CraftRules;
 import mctmods.resourcedatapackloader.common.recipes.IRecipeFilter;
 import mctmods.resourcedatapackloader.common.recipes.RecipeLoading;
 import mctmods.resourcedatapackloader.common.recipes.RecipeLocks;
@@ -656,7 +657,7 @@ public class ModSetup {
 
     private static void onAddReloadListeners(AddReloadListenerEvent event) { RecipeTransfer.attach(event.getServerResources().getRecipeManager(), event.getRegistryAccess()); event.addListener((barrier, manager, profiler, profiler2, executor, executor2) -> { WeightStacks.release(); return barrier.wait(Unit.INSTANCE).thenRunAsync(() -> { if (event.getServerResources().getRecipeManager() instanceof IRecipeFilter filter) { RecipeLoading.afterReload(filter); } }, executor2); }); }
 
-    private static void onTagsUpdated(TagsUpdatedEvent event) { if (event.getUpdateCause() == TagsUpdatedEvent.UpdateCause.SERVER_DATA_LOAD) { RecipeLoading.onTagsBound(); RecipeTransfer.apply(); VanillaFluidRules.tagsUpdated(); ContentWeights.load(); } }
+    private static void onTagsUpdated(TagsUpdatedEvent event) { if (event.getUpdateCause() == TagsUpdatedEvent.UpdateCause.SERVER_DATA_LOAD) { RecipeLoading.onTagsBound(); RecipeTransfer.apply(); CraftRules.apply(); VanillaFluidRules.tagsUpdated(); ContentWeights.load(); } }
 
     private static void onAddPackFinders(AddPackFindersEvent event) {
         event.addRepositorySource(new PackFinder(event.getPackType()));
@@ -701,6 +702,7 @@ public class ModSetup {
         ContentDiet.load();
         ContentHearts.load();
         CardRules.load();
+        CraftRules.checkCards();
         ContentDialogs.load();
         CommandGuards.load();
         ZoneRules.load();

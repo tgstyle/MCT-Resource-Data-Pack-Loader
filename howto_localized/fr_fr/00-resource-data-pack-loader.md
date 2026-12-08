@@ -69,6 +69,7 @@ Ce guide s'adresse aux versions 1.20.1 et 1.21.1. Elles lisent les mêmes packs 
 - [Suppressions de recettes](04-crafting-loot-and-trade.md#suppressions-de-recettes)
 - [Échanges de recettes](04-crafting-loot-and-trade.md#échanges-de-recettes)
 - [Verrous de recettes](04-crafting-loot-and-trade.md#verrous-de-recettes)
+- [Règles d'artisanat](04-crafting-loot-and-trade.md#règles-dartisanat)
 - [Générateurs](04-crafting-loot-and-trade.md#générateurs)
 - [Infobulles](04-crafting-loot-and-trade.md#infobulles)
 - [Portes de langue](04-crafting-loot-and-trade.md#portes-de-langue)

@@ -95,13 +95,16 @@ public final class RecipeLocks {
         return false;
     }
 
-    private static void tell(Player player, Lock lock) {
-        if (!(player instanceof ServerPlayer served)) { return; }
+    static boolean due(Player player, String id) {
         long now = player.level().getGameTime();
-        String who = player.getGameProfile().getName() + "|" + lock.id;
-        if (!TOLD.ready(who, now)) { return; }
+        String who = player.getGameProfile().getName() + "|" + id;
+        if (!TOLD.ready(who, now)) { return false; }
         TOLD.mark(who, now);
-        Says.bar(served, "", ChatFormatting.RED, lock.message);
+        return true;
+    }
+
+    private static void tell(Player player, Lock lock) {
+        if (player instanceof ServerPlayer served && due(player, lock.id)) { Says.bar(served, "", ChatFormatting.RED, lock.message); }
     }
 
     private static void read(ResourceLocation key, JsonObject json) {
@@ -118,9 +121,6 @@ public final class RecipeLocks {
     }
 
     private record Lock(String id, RecipeSelector selector, String advancement, LockCondition condition, String message, String tooltip) {
-        boolean bars(Player player) {
-            if (!advancement.isEmpty() && !Advancements.has(player, advancement)) { return true; }
-            return player instanceof ServerPlayer served && !condition.met(served);
-        }
+        boolean bars(Player player) { return condition.bars(player, advancement); }
     }
 }

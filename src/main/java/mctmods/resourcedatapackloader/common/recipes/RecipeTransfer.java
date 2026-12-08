@@ -19,6 +19,7 @@ import javax.annotation.Nullable;
 import net.minecraft.core.Holder;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.component.DataComponents;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.ArmorItem;
 import net.minecraft.world.item.BowItem;
@@ -57,6 +58,10 @@ public final class RecipeTransfer {
         RecipeFacts.attach(lookup);
     }
 
+    @Nullable static RecipeManager manager() { return manager; }
+
+    @Nullable static HolderLookup.Provider registries() { return registries; }
+
     public static void apply() {
         ENTRIES.clear();
         RecipeManager recipes = manager;
@@ -68,7 +73,7 @@ public final class RecipeTransfer {
         int given = 0;
         for (RecipeHolder<?> holder : recipes.getRecipes()) {
             List<Transfer> wanted = wanted(holder, lookup);
-            RecipeHolder<?> made = wanted.isEmpty() ? null : wrap(holder, lookup, wanted);
+            RecipeHolder<?> made = wanted.isEmpty() ? null : wrap(holder, lookup, wanted, "transfer");
             if (made != null) { given++; }
             all.add(made == null ? holder : made);
         }
@@ -87,10 +92,10 @@ public final class RecipeTransfer {
         return wanted;
     }
 
-    @Nullable private static RecipeHolder<?> wrap(RecipeHolder<?> holder, HolderLookup.Provider lookup, List<Transfer> wanted) {
+    @Nullable static RecipeHolder<?> wrap(RecipeHolder<?> holder, HolderLookup.Provider lookup, List<Transfer> wanted, String given) {
         if (holder.value().getClass() == ShapedRecipe.class) { return new RecipeHolder<>(holder.id(), new TransferShaped((ShapedRecipe) holder.value(), lookup, wanted)); }
         if (holder.value().getClass() == ShapelessRecipe.class) { return new RecipeHolder<>(holder.id(), new TransferShapeless((ShapelessRecipe) holder.value(), lookup, wanted)); }
-        ContentLog.LOGGER.error("Recipe {} is not a plain shaped or shapeless crafting recipe, so it was given no transfer", holder.id());
+        ContentLog.LOGGER.error("Recipe {} is not a plain shaped or shapeless crafting recipe, so it was given no {}", holder.id(), given);
         return null;
     }
 
@@ -118,6 +123,13 @@ public final class RecipeTransfer {
         return new Transfer(from, source, take);
     }
 
+    @Nullable static Transfer copying(ResourceLocation key, String sourceText, List<String> parts) {
+        Predicate<ItemStack> source = matcher(key, sourceText);
+        Set<String> take = Set.copyOf(parts);
+        if (source == null || take.isEmpty() || !PARTS.containsAll(take)) { return null; }
+        return new Transfer(stack -> true, source, take);
+    }
+
     @Nullable private static Predicate<ItemStack> matcher(ResourceLocation key, String text) {
         return switch (text) {
             case "" -> null;
@@ -140,11 +152,21 @@ public final class RecipeTransfer {
             int extra = find(input, source, base);
             if (base < 0 || extra < 0 || result.isEmpty()) { return; }
             ItemStack kept = input.getItem(base);
-            ItemStack added = input.getItem(extra);
             result.applyComponents(kept.getComponentsPatch());
             if (result.isDamageableItem() && kept.isDamageableItem()) { result.setDamageValue(kept.getDamageValue()); }
             else { result.remove(DataComponents.DAMAGE); }
-            if (take.contains(NBT)) { mergeData(result, added); }
+            takeFrom(result, input.getItem(extra));
+        }
+
+        void carryFrom(CraftingInput input, ItemStack result) {
+            int extra = find(input, source, -1);
+            if (extra < 0 || result.isEmpty()) { return; }
+            takeFrom(result, input.getItem(extra));
+        }
+
+        private void takeFrom(ItemStack result, ItemStack added) {
+            CustomData held = added.get(DataComponents.CUSTOM_DATA);
+            if (take.contains(NBT) && held != null) { mergeData(result, held.copyTag()); }
             if (take.contains(DAMAGE) && result.isDamageableItem() && added.isDamageableItem()) { result.setDamageValue(added.getDamageValue()); }
             if (take.contains(NAME) && added.has(DataComponents.CUSTOM_NAME)) { result.set(DataComponents.CUSTOM_NAME, added.get(DataComponents.CUSTOM_NAME)); }
             if (take.contains(ENCHANTMENTS)) { mergeEnchantments(result, added); }
@@ -158,11 +180,7 @@ public final class RecipeTransfer {
             return -1;
         }
 
-        private static void mergeData(ItemStack result, ItemStack added) {
-            CustomData data = added.get(DataComponents.CUSTOM_DATA);
-            if (data == null) { return; }
-            result.update(DataComponents.CUSTOM_DATA, CustomData.EMPTY, held -> held.update(tag -> tag.merge(data.copyTag())));
-        }
+        static void mergeData(ItemStack result, CompoundTag data) { result.update(DataComponents.CUSTOM_DATA, CustomData.EMPTY, held -> held.update(tag -> tag.merge(data))); }
 
         private static void mergeEnchantments(ItemStack result, ItemStack added) {
             ItemEnchantments.Mutable merged = new ItemEnchantments.Mutable(EnchantmentHelper.getEnchantmentsForCrafting(result));

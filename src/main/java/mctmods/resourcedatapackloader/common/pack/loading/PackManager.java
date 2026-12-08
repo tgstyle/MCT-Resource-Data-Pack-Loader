@@ -88,6 +88,7 @@ public final class PackManager {
     public static final String RECIPE_REMOVALS = "recipe_removals";
     public static final String RECIPE_SWAPS = "recipe_swaps";
     public static final String RECIPE_LOCKS = "recipe_locks";
+    public static final String CRAFT_RULES = "craft_rules";
     public static final String ITEM_LOCKS = "item_locks";
     public static final String SPAWN_LOCKS = "spawn_locks";
     public static final String SPAWN_SWAPS = "spawn_swaps";
