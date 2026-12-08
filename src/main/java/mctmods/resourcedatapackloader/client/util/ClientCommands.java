@@ -1,6 +1,7 @@
 package mctmods.resourcedatapackloader.client.util;
 
 import mctmods.resourcedatapackloader.common.command.CommandShared;
+import mctmods.resourcedatapackloader.common.generators.Generators;
 import mctmods.resourcedatapackloader.common.locate.ContentStructureSearch;
 import mctmods.resourcedatapackloader.common.pack.loading.PackManager;
 import mctmods.resourcedatapackloader.core.util.ContentLog;
@@ -79,6 +80,7 @@ public final class ClientCommands {
         CommandShared.ran(source, NAME, "reload " + group);
         if (!ReloadGroups.names().contains(group)) { return CommandShared.refuse(source, CommandShared.tr("rdpl.command.nogroup", group, String.join(", ", ReloadGroups.names()))); }
         long start = System.currentTimeMillis();
+        Generators.assets();
         Minecraft minecraft = Minecraft.getInstance();
         ReloadGroups.reload(minecraft, group).whenComplete((ignored, error) -> minecraft.execute(() -> {
             if (error != null) {

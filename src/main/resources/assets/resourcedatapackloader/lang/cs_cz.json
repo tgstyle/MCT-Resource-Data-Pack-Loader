@@ -285,6 +285,7 @@
   "rdpl.command.weight": "%s nese %s z %s, stupeň %s, rychlost %s",
   "rdpl.command.scriptfailed": "Příkaz /%s selhal; název skriptu je v logu serveru",
   "rdpl.command.dumpregistry": "Zapsáno %s bloků a %s předmětů do %s",
+  "rdpl.command.dumpgenerated": "Zapsáno %s vygenerovaných souborů do %s",
   "rdpl.command.dumpfailed": "Nelze zapsat %s: %s",
   "rdpl.command.weightoff": "Hmotnost předmětů je vypnutá",
   "rdpl.command.weightheld": "%s váží %s za kus, takže %s kusů váží %s (samotný předmět %s, kontejner počítá i svůj obsah)",

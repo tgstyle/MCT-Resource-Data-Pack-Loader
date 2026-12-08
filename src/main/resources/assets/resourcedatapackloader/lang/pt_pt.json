@@ -281,6 +281,7 @@
   "rdpl.command.locksopen": "%s tem %s de %s grupo(s) de bloqueio de itens aberto(s)",
   "rdpl.command.weight": "%s transporta %s de %s, nível %s, velocidade %s",
   "rdpl.command.dumpregistry": "%s blocos e %s itens escritos em %s",
+  "rdpl.command.dumpgenerated": "%s ficheiros gerados escritos em %s",
   "rdpl.command.dumpfailed": "Não foi possível escrever %s: %s",
   "rdpl.command.weightoff": "Os pesos dos itens estão desativados",
   "rdpl.command.weightheld": "%s pesa %s cada, por isso %s pesam %s (o item sozinho é %s, um contentor conta o seu conteúdo)",

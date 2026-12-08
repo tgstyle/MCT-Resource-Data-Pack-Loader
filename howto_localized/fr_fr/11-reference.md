@@ -112,7 +112,7 @@ Sur un serveur dédié, `/rdplserver` fait la même chose pour la copie du dossi
 | `/rdplserver config prune`              | 3      | Supprime ces fichiers                                                                                                                                                                                |
 | `/rdplserver pixelmap <namespace:path>` | 3      | Ce qu'une carte de pixels a donné                                                                                                                                                                    |
 
-`/rdplserver reload` recharge désormais aussi les verrous d'apparition et les verrous de recettes.
+`/rdplserver reload` recharge désormais aussi les verrous d'apparition et les verrous de recettes. `/rdplserver reload` relance aussi les générateurs ; voir [Générateurs](04-crafting-loot-and-trade.md#générateurs).
 
 #### Monde et génération
 

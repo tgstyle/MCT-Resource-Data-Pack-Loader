@@ -450,6 +450,96 @@
 
 没有该进度的玩家，在匹配的配方上会看到空的结果格，工作台、物品栏的 2x2 合成格以及配方书填充合成格时都是如此；拥有该进度的玩家照常合成。熔炉、铁砧和自动合成器不受影响。多个文件会叠加，同时匹配两个文件的配方需要两个进度都具备。没有选中任何配方的文件会被跳过，日志会注明。
 
+## 生成器
+
+*合成、战利品与交易*
+
+`<namespace>/for_each/*.json`
+
+文件名由你自己选择，只读取文件夹，多个文件会叠加。生成器会根据模板，为它匹配到的每个物品、方块、生物、值或配方写出一份资源包文件，因此一整族的锭只需一个文件，而不必写十几个。第一个示例为两种锭各生成一个粉末物品、它的配方和模型。第二个示例则为选择器找到的每个配方生成一个新配方。
+
+```json
+{
+  "for_each": { "items": ["minecraft:iron_ingot", "minecraft:gold_ingot"], "as": "ingot" },
+  "files": {
+    "data/mypack/items/{ingot.path}_dust.json": {
+      "variants": { "{ingot.path}_dust": { "maxSize": 64 } }
+    },
+    "data/mypack/recipe/{ingot.path}_to_dust.json": {
+      "type": "minecraft:crafting_shapeless",
+      "ingredients": [{ "item": "{ingot.id}" }, { "item": "minecraft:redstone" }],
+      "result": { "id": "mypack:{ingot.path}_dust", "count": 1 }
+    },
+    "assets/mypack/models/item/{ingot.path}_dust.json": {
+      "parent": "minecraft:item/generated",
+      "textures": { "layer0": "{ingot.namespace}:item/{ingot.path}" }
+    }
+  }
+}
+```
+
+```json
+{
+  "for_each": { "recipes": { "names": ["minecraft:iron_ingot_from_iron_block"] }, "as": "r" },
+  "files": {
+    "data/mypack/recipe/{r.name}_twice.json": {
+      "type": "minecraft:crafting_shapeless",
+      "ingredients": [
+        { "item": "{r.result.id}" },
+        { "item": "{r.result.id}" }
+      ],
+      "result": { "id": "minecraft:diamond", "count": 1 }
+    }
+  }
+}
+```
+
+| 键                                       | 必需 | 值         | 默认值 | 作用                                                                                                                                              |
+| ---------------------------------------- | ---- | ---------- | ------ | ------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `requires`                               | 否   | 字符串列表 | 无     | 必须存在的模组 ID、整合包命名空间或 `config:` 选项，与任何定义中的写法相同                                                                        |
+| `for_each`                               | 是   | 对象       | 无     | 要遍历的对象，在 `items`、`blocks`、`entities`、`values` 或 `recipes` 中恰好选一个，另加 `as`，即占位符的前缀                                     |
+| `for_each.items`、`.blocks`、`.entities` | 否   | 文本列表   | 无     | 要匹配的 ID。每一项可以是一个 ID、正则表达式、`namespace:*` 或 `#namespace:tag`，在 `items` 中为物品标签，在 `blocks` 中为方块标签                |
+| `for_each.values`                        | 否   | 对象列表   | 无     | 每个对象匹配一次。`{as.<key>}` 读取该对象的某个键，嵌套的键用点号分隔                                                                             |
+| `for_each.recipes`                       | 否   | 配方选择器 | 无     | 使用与[配方移除](#配方移除)和[配方锁](#配方锁)相同的键选择配方。选择器永远不会选中生成器产生的配方                                                |
+| `for_each.as`                            | 是   | 文本       | 无     | 占位符的前缀，`{ingot.id}` 中的 `ingot`                                                                                                           |
+| `files`                                  | 是   | 对象       | 无     | 每个键是完整的资源包路径，即 `data/<namespace>/<folder>/<name>.json` 或 `assets/<namespace>/<folder>/<name>.json`，每个值是写入该路径的 JSON 模板 |
+| `scriptFile`                             | 否   | 路径       | 无     | 尚未读取。日志会说明这一点，该键将被忽略                                                                                                          |
+
+键以 `assets/` 开头的文件为客户端数据，以 `data/` 开头的文件为服务端数据。配方放在 `data/<namespace>/recipe/` 中（文件夹名用单数），物品与方块定义分别放在 `data/<namespace>/items/` 和 `data/<namespace>/blocks/` 中。
+
+占位符会在每个字符串值和每个对象键中填充，因此它们既可用于文件路径，也可用于模板内的名称。
+
+| 占位符                                                         | 可用于           | 含义                                                                                              |
+| -------------------------------------------------------------- | ---------------- | ------------------------------------------------------------------------------------------------- |
+| `{as.id}`                                                      | 物品、方块、生物 | 完整的 ID，`minecraft:iron_ingot`                                                                 |
+| `{as.namespace}`、`{as.path}`                                  | 物品、方块、生物 | ID 的两部分                                                                                       |
+| `{as.name}`                                                    | 物品、方块、生物 | ID 中的名称部分                                                                                   |
+| `{as.<key>}`                                                   | values           | 该对象的该键，嵌套的键用点号分隔                                                                  |
+| `{r.name}`、`{r.id}`、`{r.namespace}`、`{r.path}`、`{r.group}` | recipes          | 配方的名称、ID、ID 的两部分，以及它的 group。此处 `r` 代表你的 `as`                               |
+| `{r.result.id}`、`{r.result.count}`                            | recipes          | 配方的结果                                                                                        |
+| `{r.ingredient}`、`{r.ingredients.N}`                          | recipes          | 第一个原料，以及编号为 `N` 的原料。原料显示为 `namespace:item`，标签原料则显示为 `#namespace:tag` |
+
+未知的占位符会跳过该匹配项，并在日志中记录一条写明该占位符名称的错误；其他匹配项仍会写出。若配方的原料是一组互不相关的物品，则该字段会被省略，因此使用它的模板会跳过该配方。
+
+生成器分四个阶段运行：
+
+| 阶段     | 运行内容                                                                                                         |
+| -------- | ---------------------------------------------------------------------------------------------------------------- |
+| registry | 按 ID、正则表达式或 `values` 匹配的生成器。在模组启动时运行一次，是唯一可以写入 `items/` 或 `blocks/` 文件的阶段 |
+| tags     | 带有任何 `#` 选择器的生成器。每次数据重新加载时，在加载配方时、recipes 阶段之前运行，使用本次重新加载的物品标签  |
+| recipes  | 带有 `for_each.recipes` 的生成器。每次数据重新加载时，在加载配方时、tags 阶段之后运行                            |
+| assets   | 所有文件都是模型、贴图、方块状态、语言或声音的生成器。仅在客户端运行，并在每次客户端重新加载时再次运行           |
+
+tags 或 recipes 生成器若写入 `items/` 或 `blocks/`，则整体被拒绝，日志会说明物品定义只在注册事件之前存在。在会生成物品或方块的生成器中，正则表达式或 `namespace:*` 只能看到原版 ID，因为物品定义会在其他模组注册自己的物品之前加载，所以请在列表中写出其他模组的 ID。仅含资源的生成器可以看到所有模组的 ID。
+
+任何配方类型都可以使用，因为每个配方都是一个 JSON 文件：熔炼或切石机配方的写法与合成配方相同。
+
+tags 与 recipes 阶段的配方在同一次重新加载中生效，因此配方移除、替换与锁定都能看到它们。这两个阶段写出的其他文件则在下一次重新加载时生效。
+
+若整合包在同一路径上手工提供了文件，则以手工文件为准，日志会注明。`/rdplserver dump generated` 会把每个生成的文件写入服务器文件夹中的 `rdpl_generated/`，这是检查模板最快的方法。
+
+`/rdplserver reload` 与 `/reload` 会重新运行生成器。日志行 `Generators reload: <n> file(s) differ from startup` 会说明自游戏启动以来有多少个生成的文件发生了变化；只有当其中有 `items/` 或 `blocks/` 文件时，其后才会加上 `, restart needed`，因为这些文件只在启动时读取一次。其他内容都会实时重新加载。`logs/rdpl.log` 中还有两行记录运行情况：`Generators <pass> pass: <n> file(s) from <m> generator(s), <k> skipped`，以及 `Generators <file id>: for_each.recipes matched <n>`。
+
 ## 工具提示
 
 *物品、方块与附魔*

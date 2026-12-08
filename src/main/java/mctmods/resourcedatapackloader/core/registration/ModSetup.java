@@ -74,6 +74,7 @@ import mctmods.resourcedatapackloader.common.gates.GateEvents;
 import mctmods.resourcedatapackloader.common.gates.GateLoot;
 import mctmods.resourcedatapackloader.common.gates.GateSync;
 import mctmods.resourcedatapackloader.common.gates.VanillaPortalLink;
+import mctmods.resourcedatapackloader.common.generators.Generators;
 import mctmods.resourcedatapackloader.common.hardness.ContentHardness;
 import mctmods.resourcedatapackloader.common.hardness.ContentHarvests;
 import mctmods.resourcedatapackloader.common.hearts.ContentHearts;
@@ -177,6 +178,7 @@ import mctmods.resourcedatapackloader.core.util.text.Lang;
 
 import java.nio.file.Path;
 import java.util.Set;
+import net.minecraft.server.packs.PackType;
 import net.minecraft.util.Unit;
 import net.minecraft.world.entity.LivingEntity;
 import net.neoforged.api.distmarker.Dist;
@@ -206,6 +208,7 @@ public class ModSetup {
         container.registerConfig(ModConfig.Type.COMMON, Config.SPEC);
         ContentLog.LOGGER.setDebug(Config.worldgen.worldgenDebug());
         PackFinder.ensureScanned();
+        Generators.registry();
         ContentRegistry.load();
         ContentCurioSlots.load();
         ContentEntities.load();
@@ -655,7 +658,10 @@ public class ModSetup {
 
     private static void onTagsUpdated(TagsUpdatedEvent event) { if (event.getUpdateCause() == TagsUpdatedEvent.UpdateCause.SERVER_DATA_LOAD) { RecipeLoading.onTagsBound(); RecipeTransfer.apply(); VanillaFluidRules.tagsUpdated(); ContentWeights.load(); } }
 
-    private static void onAddPackFinders(AddPackFindersEvent event) { event.addRepositorySource(new PackFinder(event.getPackType())); }
+    private static void onAddPackFinders(AddPackFindersEvent event) {
+        event.addRepositorySource(new PackFinder(event.getPackType()));
+        if (event.getPackType() == PackType.CLIENT_RESOURCES) { Generators.assets(); }
+    }
 
     private static void onRegisterCommands(RegisterCommandsEvent event) { ServerCommands.register(event.getDispatcher()); PackCommands.register(event.getDispatcher()); }
 

@@ -450,6 +450,96 @@ O nome do ficheiro é à tua escolha, só a pasta é lida, e vários ficheiros a
 
 Um jogador sem o progresso vê vazia a casa de resultado de uma receita correspondente, na mesa de trabalho, na grelha 2x2 do inventário e quando o livro de receitas preenche a grelha; quem o tem fabrica como de costume. Os fornos, as bigornas e os fabricadores automáticos não são retidos. Vários ficheiros acumulam-se, e uma receita que corresponde a dois ficheiros exige os dois progressos. Um ficheiro que não seleciona nenhuma receita é ignorado e o registo avisa.
 
+## Geradores
+
+*fabrico, saque e comércio*
+
+`<namespace>/for_each/*.json`
+
+O nome do ficheiro é à tua escolha, só a pasta é lida, e vários ficheiros acumulam-se. Um gerador escreve ficheiros do pack a partir de um modelo, uma vez por cada item, bloco, entidade, valor ou receita que corresponda, pelo que uma família de lingotes precisa de um ficheiro em vez de uma dúzia. O primeiro exemplo cria um item de pó, a sua receita e o seu modelo para dois lingotes. O segundo cria uma receita a partir de cada receita que o seletor encontra.
+
+```json
+{
+  "for_each": { "items": ["minecraft:iron_ingot", "minecraft:gold_ingot"], "as": "ingot" },
+  "files": {
+    "data/mypack/items/{ingot.path}_dust.json": {
+      "variants": { "{ingot.path}_dust": { "maxSize": 64 } }
+    },
+    "data/mypack/recipe/{ingot.path}_to_dust.json": {
+      "type": "minecraft:crafting_shapeless",
+      "ingredients": [{ "item": "{ingot.id}" }, { "item": "minecraft:redstone" }],
+      "result": { "id": "mypack:{ingot.path}_dust", "count": 1 }
+    },
+    "assets/mypack/models/item/{ingot.path}_dust.json": {
+      "parent": "minecraft:item/generated",
+      "textures": { "layer0": "{ingot.namespace}:item/{ingot.path}" }
+    }
+  }
+}
+```
+
+```json
+{
+  "for_each": { "recipes": { "names": ["minecraft:iron_ingot_from_iron_block"] }, "as": "r" },
+  "files": {
+    "data/mypack/recipe/{r.name}_twice.json": {
+      "type": "minecraft:crafting_shapeless",
+      "ingredients": [
+        { "item": "{r.result.id}" },
+        { "item": "{r.result.id}" }
+      ],
+      "result": { "id": "minecraft:diamond", "count": 1 }
+    }
+  }
+}
+```
+
+| Chave                                    | Obrigatório | Valor               | Predefinição | O que faz                                                                                                                                                                                                  |
+| ---------------------------------------- | ----------- | ------------------- | ------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `requires`                               | não         | lista de textos     | nenhum       | Ids de mods, namespaces de packs ou opções `config:` que têm de estar presentes, como em qualquer definição                                                                                                |
+| `for_each`                               | sim         | objeto              | nenhum       | O que percorrer, com exatamente um de `items`, `blocks`, `entities`, `values` ou `recipes`, e `as`, o prefixo dos marcadores                                                                               |
+| `for_each.items`, `.blocks`, `.entities` | não         | lista de textos     | nenhum       | Os ids a corresponder. Cada entrada é um id, uma expressão regular, `namespace:*` ou `#namespace:tag`, uma tag de item em `items` e uma tag de bloco em `blocks`                                           |
+| `for_each.values`                        | não         | lista de objetos    | nenhum       | Uma correspondência por objeto. `{as.<chave>}` lê essa chave do objeto, com pontos para as chaves aninhadas                                                                                                |
+| `for_each.recipes`                       | não         | seletor de receitas | nenhum       | Seleciona receitas com as mesmas chaves das [remoções de receitas](#remoções-de-receitas) e dos [bloqueios de receitas](#bloqueios-de-receitas). Um seletor nunca seleciona uma receita que um gerador fez |
+| `for_each.as`                            | sim         | texto               | nenhum       | O prefixo dos marcadores, `ingot` em `{ingot.id}`                                                                                                                                                          |
+| `files`                                  | sim         | objeto              | nenhum       | Cada chave é um caminho completo no pack, `data/<namespace>/<folder>/<name>.json` ou `assets/<namespace>/<folder>/<name>.json`, e cada valor é o modelo JSON escrito aí                                    |
+| `scriptFile`                             | não         | caminho             | nenhum       | Ainda não é lido. O registo diz isso e a chave é ignorada                                                                                                                                                  |
+
+Um ficheiro cuja chave começa por `assets/` são dados do cliente, e um que começa por `data/` são dados do servidor. As receitas vão em `data/<namespace>/recipe/`, com o nome da pasta no singular, e as definições de itens e blocos em `data/<namespace>/items/` e `data/<namespace>/blocks/`.
+
+Os marcadores são preenchidos em cada valor de texto e em cada chave de objeto, pelo que funcionam em caminhos de ficheiros e em nomes dentro de um modelo.
+
+| Marcador                                                       | Disponível para          | O que contém                                                                                                                                      |
+| -------------------------------------------------------------- | ------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `{as.id}`                                                      | itens, blocos, entidades | O id completo, `minecraft:iron_ingot`                                                                                                             |
+| `{as.namespace}`, `{as.path}`                                  | itens, blocos, entidades | As duas metades do id                                                                                                                             |
+| `{as.name}`                                                    | itens, blocos, entidades | A parte do nome do id                                                                                                                             |
+| `{as.<key>}`                                                   | valores                  | Essa chave do objeto, com pontos para as chaves aninhadas                                                                                         |
+| `{r.name}`, `{r.id}`, `{r.namespace}`, `{r.path}`, `{r.group}` | receitas                 | O nome da receita, o id, as duas metades do id e o seu grupo. Aqui `r` representa o teu `as`                                                      |
+| `{r.result.id}`, `{r.result.count}`                            | receitas                 | O resultado da receita                                                                                                                            |
+| `{r.ingredient}`, `{r.ingredients.N}`                          | receitas                 | O primeiro ingrediente, e o ingrediente número `N`. Um ingrediente sai como `namespace:item`, ou como `#namespace:tag` para um ingrediente de tag |
+
+Um marcador desconhecido salta essa correspondência com um erro no registo que o indica; as outras correspondências são escritas na mesma. Uma receita cujo ingrediente é um conjunto de itens sem relação deixa esse campo de fora, pelo que um modelo que o usa salta essa receita.
+
+Os geradores correm em quatro passagens:
+
+| Passagem | O que corre                                                                                                                                                                     |
+| -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| registry | Geradores que correspondem por id, expressão regular ou `values`. Corre uma vez, quando o mod arranca, e é a única passagem que pode escrever ficheiros `items/` ou `blocks/`   |
+| tags     | Geradores com algum seletor `#`. Correm a cada recarregamento de dados, quando as receitas carregam, antes da passagem de receitas, sobre as tags de itens desse recarregamento |
+| recipes  | Geradores com `for_each.recipes`. Correm a cada recarregamento de dados, quando as receitas carregam, depois da passagem de tags                                                |
+| assets   | Geradores cujos ficheiros são todos modelos, texturas, blockstates, lang ou sons. Correm só no cliente, e de novo a cada recarregamento do cliente                              |
+
+Um gerador de tags ou de receitas que escreva `items/` ou `blocks/` é rejeitado por inteiro, e o registo diz que as definições de itens só existem antes dos eventos de registo. Uma expressão regular ou `namespace:*` num gerador que cria itens ou blocos vê apenas os ids do vanilla, porque as definições de itens carregam antes de os outros mods registarem os seus, por isso indique os ids de outro mod numa lista. Um gerador só de assets vê os ids de todos os mods.
+
+Qualquer tipo de receita funciona, já que cada receita é um ficheiro JSON: uma receita de fundição ou de corte de pedra escreve-se da mesma forma que uma de fabrico.
+
+As receitas das passagens de tags e de receitas entram em vigor no mesmo recarregamento, por isso as remoções, trocas e bloqueios de receitas as veem. Os outros ficheiros dessas duas passagens entram em vigor no recarregamento seguinte.
+
+Um ficheiro que o pack traz à mão no mesmo caminho ganha, e o registo diz isso. `/rdplserver dump generated` escreve cada ficheiro gerado em `rdpl_generated/` na pasta do servidor, que é a forma mais rápida de verificar um modelo.
+
+`/rdplserver reload` e `/reload` voltam a correr os geradores. A linha do registo `Generators reload: <n> file(s) differ from startup` diz quantos ficheiros gerados mudaram desde o arranque do jogo, e `, restart needed` segue-se só quando um deles é um ficheiro `items/` ou `blocks/`, já que esses são lidos uma vez no arranque. Tudo o resto recarrega ao vivo. Duas linhas em `logs/rdpl.log` mostram o que correu: `Generators <pass> pass: <n> file(s) from <m> generator(s), <k> skipped` e `Generators <file id>: for_each.recipes matched <n>`.
+
 ## Dicas de ferramenta
 
 *itens, blocos e encantamentos*

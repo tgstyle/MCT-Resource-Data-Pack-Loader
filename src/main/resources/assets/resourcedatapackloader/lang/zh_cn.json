@@ -285,6 +285,7 @@
   "rdpl.command.weight": "%s 负重 %s/%s，等级 %s，速度 %s",
   "rdpl.command.scriptfailed": "命令 /%s 执行失败；服务器日志中注明了对应脚本",
   "rdpl.command.dumpregistry": "已将 %s 个方块和 %s 个物品写入 %s",
+  "rdpl.command.dumpgenerated": "已将 %s 个生成文件写入 %s",
   "rdpl.command.dumpfailed": "无法写入 %s：%s",
   "rdpl.command.weightoff": "物品重量已关闭",
   "rdpl.command.weightheld": "%s 每个重 %s，因此 %s 个共重 %s（单个物品为 %s，容器计入其内容物）",

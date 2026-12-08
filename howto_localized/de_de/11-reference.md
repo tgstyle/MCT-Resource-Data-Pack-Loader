@@ -112,7 +112,7 @@ Auf einem dedizierten Server macht `/rdplserver` dasselbe für die Kopie des Ord
 | `/rdplserver config prune`              | 3     | Diese Dateien löschen                                                                                                                                              |
 | `/rdplserver pixelmap <namespace:path>` | 3     | Was aus einer Pixelkarte geworden ist                                                                                                                              |
 
-`/rdplserver reload` lädt jetzt auch die Spawn-Sperren und die Rezeptsperren neu.
+`/rdplserver reload` lädt jetzt auch die Spawn-Sperren und die Rezeptsperren neu. `/rdplserver reload` führt außerdem die Generatoren erneut aus; siehe [Generatoren](04-crafting-loot-and-trade.md#generatoren).
 
 #### Welt und Generierung
 

@@ -112,7 +112,7 @@
 | `/rdplserver config prune`              | 3      | Видалити ці файли                                                                                                                                         |
 | `/rdplserver pixelmap <namespace:path>` | 3      | Що вийшло з піксельної мапи                                                                                                                               |
 
-`/rdplserver reload` тепер перезавантажує також блокування появи та блокування рецептів.
+`/rdplserver reload` тепер також перезавантажує блокування появи та блокування рецептів. `/rdplserver reload` також знову виконує [генератори](04-crafting-loot-and-trade.md#генератори).
 
 #### Світ і генерація
 

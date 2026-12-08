@@ -112,7 +112,7 @@ Na dedikovaném serveru dělá `/rdplserver` totéž pro vlastní kopii složky 
 | `/rdplserver config prune`              | 3      | Tyto soubory smazat                                                                                                                                  |
 | `/rdplserver pixelmap <namespace:path>` | 3      | Co z pixelové mapy vzešlo                                                                                                                            |
 
-`/rdplserver reload` teď znovu načítá také zámky spawnu a zámky receptů.
+`/rdplserver reload` nyní také znovu načítá zámky spawnu a zámky receptů. Také znovu spouští [generátory](04-crafting-loot-and-trade.md#generátory).
 
 #### Svět a generování
 

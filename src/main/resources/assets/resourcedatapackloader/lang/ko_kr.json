@@ -321,6 +321,7 @@
   "rdpl.command.locksopen": "%s: 아이템 잠금 그룹 %s개가 열려 있습니다 (전체 %s개)",
   "rdpl.command.weight": "%s의 소지 무게 %s/%s, 단계 %s, 속도 %s",
   "rdpl.command.dumpregistry": "블록 %s개와 아이템 %s개를 %s에 기록했습니다",
+  "rdpl.command.dumpgenerated": "생성된 파일 %s개를 %s에 기록했습니다",
   "rdpl.command.dumpfailed": "%s을(를) 쓸 수 없습니다: %s",
   "rdpl.command.weightoff": "아이템 무게가 꺼져 있습니다",
   "rdpl.command.weightheld": "%s의 무게는 개당 %s이고, 이것이 %s개면 %s입니다 (아이템만은 %s이며, 용기는 내용물을 셉니다)",

@@ -296,6 +296,7 @@
   "rdpl.command.locksopen": "У %s відкрито груп блокування предметів: %s з %s",
   "rdpl.command.weight": "%s несе %s з %s, щабель %s, швидкість %s",
   "rdpl.command.dumpregistry": "Записано блоків: %s, предметів: %s, у файл %s",
+  "rdpl.command.dumpgenerated": "Записано згенерованих файлів: %s, у папку %s",
   "rdpl.command.dumpfailed": "Не вдалося записати %s: %s",
   "rdpl.command.weightoff": "Вагу предметів вимкнено",
   "rdpl.command.weightheld": "%s важить %s за штуку, тож %s штук важать %s (сам предмет важить %s, контейнер враховує вміст)",

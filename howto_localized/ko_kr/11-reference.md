@@ -112,7 +112,7 @@
 | `/rdplserver config prune`              | 3    | 그 파일을 삭제합니다                                                                                                                 |
 | `/rdplserver pixelmap <namespace:path>` | 3    | 픽셀 맵이 어떻게 나왔는지입니다                                                                                                      |
 
-`/rdplserver reload`는 이제 스폰 잠금과 레시피 잠금도 다시 불러옵니다.
+`/rdplserver reload`는 이제 스폰 잠금과 레시피 잠금도 다시 불러오고, [생성기](04-crafting-loot-and-trade.md#생성기)도 다시 실행합니다.
 
 #### 월드와 생성
 

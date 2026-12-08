@@ -112,7 +112,7 @@ On a dedicated server, `/rdplserver` does the same for the server's own copy of 
 | `/rdplserver config prune`              | 3     | Delete those files                                                                                                                                                 |
 | `/rdplserver pixelmap <namespace:path>` | 3     | What a pixel map came out as                                                                                                                                       |
 
-`/rdplserver reload` now also reloads spawn locks and recipe locks.
+`/rdplserver reload` now also reloads spawn locks and recipe locks. `/rdplserver reload` also runs the generators again; see [Generators](04-crafting-loot-and-trade.md#generators).
 
 #### World and generation
 

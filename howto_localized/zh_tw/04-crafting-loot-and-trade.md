@@ -450,6 +450,96 @@
 
 沒有該進度的玩家，在符合的配方上會看到空的結果格，工作台、物品欄的 2x2 合成格以及配方書填入合成格時都是如此；擁有該進度的玩家照常合成。熔爐、鐵砧和自動合成器不受影響。多個檔案會疊加，同時符合兩個檔案的配方需要兩個進度都具備。沒有選中任何配方的檔案會被略過，日誌會註明。
 
+## 生成器
+
+*合成、戰利品與交易*
+
+`<namespace>/for_each/*.json`
+
+檔案名稱由你自行決定，只會讀取這個資料夾，多個檔案會疊加。生成器會依範本寫出資料包檔案，對它所符合的每個物品、方塊、實體、值或配方各寫一次，因此一整組鐵錠只需要一個檔案，不必寫十幾個。第一個範例為兩種鐵錠製作粉末物品、它的配方與模型。第二個範例則從選取器找到的每個配方製作一個新配方。
+
+```json
+{
+  "for_each": { "items": ["minecraft:iron_ingot", "minecraft:gold_ingot"], "as": "ingot" },
+  "files": {
+    "data/mypack/items/{ingot.path}_dust.json": {
+      "variants": { "{ingot.path}_dust": { "maxSize": 64 } }
+    },
+    "data/mypack/recipe/{ingot.path}_to_dust.json": {
+      "type": "minecraft:crafting_shapeless",
+      "ingredients": [{ "item": "{ingot.id}" }, { "item": "minecraft:redstone" }],
+      "result": { "id": "mypack:{ingot.path}_dust", "count": 1 }
+    },
+    "assets/mypack/models/item/{ingot.path}_dust.json": {
+      "parent": "minecraft:item/generated",
+      "textures": { "layer0": "{ingot.namespace}:item/{ingot.path}" }
+    }
+  }
+}
+```
+
+```json
+{
+  "for_each": { "recipes": { "names": ["minecraft:iron_ingot_from_iron_block"] }, "as": "r" },
+  "files": {
+    "data/mypack/recipe/{r.name}_twice.json": {
+      "type": "minecraft:crafting_shapeless",
+      "ingredients": [
+        { "item": "{r.result.id}" },
+        { "item": "{r.result.id}" }
+      ],
+      "result": { "id": "minecraft:diamond", "count": 1 }
+    }
+  }
+}
+```
+
+| 鍵                                       | 必填 | 值         | 預設 | 作用                                                                                                                                              |
+| ---------------------------------------- | ---- | ---------- | ---- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `requires`                               | 否   | 字串清單   | 無   | 必須存在的模組 id、資料包命名空間或 `config:` 選項，與任何定義相同                                                                                |
+| `for_each`                               | 是   | 物件       | 無   | 要迴圈的對象，`items`、`blocks`、`entities`、`values` 或 `recipes` 中恰好一個，加上 `as`，即佔位符的前綴                                          |
+| `for_each.items`、`.blocks`、`.entities` | 否   | 文字列表   | 無   | 要比對的 ID。每一項可以是一個 ID、正規表示式、`namespace:*` 或 `#namespace:tag`，在 `items` 中為物品標籤，在 `blocks` 中為方塊標籤                |
+| `for_each.values`                        | 否   | 物件清單   | 無   | 每個物件比對一次。`{as.<key>}` 讀取該物件的那個鍵，巢狀鍵以點號分隔                                                                               |
+| `for_each.recipes`                       | 否   | 配方選取器 | 無   | 使用與[配方移除](#配方移除)和[配方鎖](#配方鎖)相同的鍵來選取配方。選取器絕不會選到生成器產生的配方                                                |
+| `for_each.as`                            | 是   | 文字       | 無   | 佔位符的前綴，即 `{ingot.id}` 中的 `ingot`                                                                                                        |
+| `files`                                  | 是   | 物件       | 無   | 每個鍵是完整的資源包路徑，即 `data/<namespace>/<folder>/<name>.json` 或 `assets/<namespace>/<folder>/<name>.json`，每個值是寫入該路徑的 JSON 範本 |
+| `scriptFile`                             | 否   | 路徑       | 無   | 尚未讀取。日誌會說明這一點，該鍵將被忽略                                                                                                          |
+
+鍵以 `assets/` 開頭的檔案為用戶端資料，以 `data/` 開頭的檔案為伺服端資料。配方放在 `data/<namespace>/recipe/` 中（資料夾名用單數），物品與方塊定義分別放在 `data/<namespace>/items/` 和 `data/<namespace>/blocks/` 中。
+
+佔位符會在每個字串值和每個物件鍵中填入，因此它們在檔案路徑與範本內的名稱中都能使用。
+
+| 佔位符                                                         | 適用於           | 內容                                                                                              |
+| -------------------------------------------------------------- | ---------------- | ------------------------------------------------------------------------------------------------- |
+| `{as.id}`                                                      | 物品、方塊、實體 | 完整 id，`minecraft:iron_ingot`                                                                   |
+| `{as.namespace}`、`{as.path}`                                  | 物品、方塊、實體 | id 的兩個部分                                                                                     |
+| `{as.name}`                                                    | 物品、方塊、實體 | id 的名稱部分                                                                                     |
+| `{as.<key>}`                                                   | values           | 該物件的那個鍵，巢狀鍵以點號分隔                                                                  |
+| `{r.name}`、`{r.id}`、`{r.namespace}`、`{r.path}`、`{r.group}` | recipes          | 配方的名稱、id、id 的兩個部分，以及它的群組。此處 `r` 代表你的 `as`                               |
+| `{r.result.id}`、`{r.result.count}`                            | recipes          | 配方的結果                                                                                        |
+| `{r.ingredient}`、`{r.ingredients.N}`                          | recipes          | 第一個原料，以及編號為 `N` 的原料。原料顯示為 `namespace:item`，標籤原料則顯示為 `#namespace:tag` |
+
+遇到未知的佔位符時，該比對會被略過，日誌會記下它的名稱，其他比對照常寫出。若配方的材料是一組互不相關的物品，該欄位會被省略，因此使用它的範本會略過該配方。
+
+生成器分四個階段執行：
+
+| 階段     | 執行內容                                                                                                         |
+| -------- | ---------------------------------------------------------------------------------------------------------------- |
+| registry | 依 ID、正規表示式或 `values` 比對的生成器。在模組啟動時執行一次，是唯一可以寫入 `items/` 或 `blocks/` 檔案的階段 |
+| tags     | 帶有任何 `#` 選擇器的生成器。每次資料重新載入時，在載入配方時、recipes 階段之前執行，使用本次重新載入的物品標籤  |
+| recipes  | 帶有 `for_each.recipes` 的生成器。每次資料重新載入時，在載入配方時、tags 階段之後執行                            |
+| assets   | 所有檔案都是模型、貼圖、方塊狀態、語言或聲音的生成器。僅在用戶端執行，並在每次用戶端重新載入時再次執行           |
+
+tags 或 recipes 生成器若寫入 `items/` 或 `blocks/`，則整體被拒絕，日誌會說明物品定義只在註冊事件之前存在。在會生成物品或方塊的生成器中，正規表示式或 `namespace:*` 只能看到原版 ID，因為物品定義會在其他模組註冊自己的物品之前載入，所以請在列表中寫出其他模組的 ID。僅含資源的生成器可以看到所有模組的 ID。
+
+任何配方類型都可以使用，因為每個配方都是一個 JSON 檔案：熔煉或切石機配方的寫法與合成配方相同。
+
+tags 與 recipes 階段的配方在同一次重新載入中生效，因此配方移除、替換與鎖定都能看到它們。這兩個階段寫出的其他檔案則在下一次重新載入時生效。
+
+若整合包在同一路徑上手工提供了檔案，則以手工檔案為準，日誌會註明。`/rdplserver dump generated` 會把每個生成的檔案寫入伺服器資料夾中的 `rdpl_generated/`，這是檢查範本最快的方法。
+
+`/rdplserver reload` 與 `/reload` 會重新執行生成器。日誌行 `Generators reload: <n> file(s) differ from startup` 會說明自遊戲啟動以來有多少個生成的檔案發生了變化；只有當其中有 `items/` 或 `blocks/` 檔案時，其後才會加上 `, restart needed`，因為這些檔案只在啟動時讀取一次。其他內容都會即時重新載入。`logs/rdpl.log` 中還有兩行記錄執行情況：`Generators <pass> pass: <n> file(s) from <m> generator(s), <k> skipped`，以及 `Generators <file id>: for_each.recipes matched <n>`。
+
 ## 工具提示
 
 *物品、方塊與附魔*

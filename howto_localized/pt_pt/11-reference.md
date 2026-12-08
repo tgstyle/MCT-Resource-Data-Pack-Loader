@@ -112,7 +112,7 @@ Num servidor dedicado, `/rdplserver` faz o mesmo para a cópia da pasta do próp
 | `/rdplserver config prune`              | 3     | Apaga esses ficheiros                                                                                                                                                          |
 | `/rdplserver pixelmap <namespace:path>` | 3     | O que um mapa de píxeis deu                                                                                                                                                    |
 
-`/rdplserver reload` agora também recarrega os bloqueios de spawn e os bloqueios de receitas.
+`/rdplserver reload` agora também recarrega os bloqueios de spawn e os bloqueios de receitas. `/rdplserver reload` também volta a correr os geradores; ver [Geradores](04-crafting-loot-and-trade.md#geradores).
 
 #### Mundo e geração
 

@@ -280,6 +280,7 @@
   "rdpl.command.noenvironments": "Ни одно измерение не задаёт окружений",
   "rdpl.command.weight": "%s несёт %s из %s, ступень %s, скорость %s",
   "rdpl.command.dumpregistry": "Записано блоков: %s, предметов: %s, в файл %s",
+  "rdpl.command.dumpgenerated": "Записано сгенерированных файлов: %s, в папку %s",
   "rdpl.command.dumpfailed": "Не удалось записать %s: %s",
   "rdpl.command.weightoff": "Вес предметов отключён",
   "rdpl.command.weightheld": "%s весит %s за штуку, поэтому %s шт. весят %s (сам предмет весит %s, контейнер учитывает своё содержимое)",

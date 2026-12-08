@@ -112,7 +112,7 @@
 | `/rdplserver config prune`              | 3      | それらのファイルを削除します                                                                                                                                    |
 | `/rdplserver pixelmap <namespace:path>` | 3      | ピクセルマップがどう出力されたかです                                                                                                                            |
 
-`/rdplserver reload` は、スポーンロックとレシピロックも再読み込みするようになりました。
+`/rdplserver reload` は、スポーンロックとレシピロックも再読み込みし、[ジェネレーター](04-crafting-loot-and-trade.md#ジェネレーター)も再実行するようになりました。
 
 #### ワールドと生成
 

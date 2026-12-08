@@ -285,6 +285,7 @@
   "rdpl.command.weight": "%s porte %s sur %s, palier %s, vitesse %s",
   "rdpl.command.scriptfailed": "La commande /%s a échoué ; le journal du serveur indique le script",
   "rdpl.command.dumpregistry": "%s blocs et %s objets écrits dans %s",
+  "rdpl.command.dumpgenerated": "%s fichier(s) généré(s) écrit(s) dans %s",
   "rdpl.command.dumpfailed": "Impossible d'écrire %s : %s",
   "rdpl.command.weightoff": "Le poids des objets est désactivé",
   "rdpl.command.weightheld": "%s pèse %s chacun, donc %s pèsent %s (l'objet seul pèse %s, un conteneur compte son contenu)",

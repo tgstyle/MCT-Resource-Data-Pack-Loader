@@ -285,6 +285,7 @@
   "rdpl.command.weight": "%sの所持重量は%s／%s、段階%s、速度%s",
   "rdpl.command.scriptfailed": "コマンド /%s は失敗しました。スクリプト名はサーバーログに記録されています",
   "rdpl.command.dumpregistry": "ブロック %s 件とアイテム %s 件を %s に書き出しました",
+  "rdpl.command.dumpgenerated": "生成ファイル %s 件を %s に書き出しました",
   "rdpl.command.dumpfailed": "%s を書き込めませんでした: %s",
   "rdpl.command.weightoff": "アイテムの重量は無効です",
   "rdpl.command.weightheld": "%s は 1 個あたり %s なので、%s 個では %s になります（アイテム単体は %s、コンテナは中身も数えます）",

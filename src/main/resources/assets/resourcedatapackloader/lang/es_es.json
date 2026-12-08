@@ -301,6 +301,7 @@
   "rdpl.command.locksmore": ", y %s más",
   "rdpl.command.weight": "%s lleva %s de %s, nivel %s, velocidad %s",
   "rdpl.command.dumpregistry": "Se escribieron %s bloques y %s ítems en %s",
+  "rdpl.command.dumpgenerated": "Se escribieron %s archivos generados en %s",
   "rdpl.command.dumpfailed": "No se pudo escribir %s: %s",
   "rdpl.command.weightoff": "Los pesos de objetos están desactivados",
   "rdpl.command.weightheld": "%s pesa %s cada uno, así que %s de ellos pesan %s (el objeto solo pesa %s; un contenedor cuenta su contenido)",

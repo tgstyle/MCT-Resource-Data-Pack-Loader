@@ -282,6 +282,7 @@
   "rdpl.command.noenvironments": "Nenhuma dimensão define ambientes",
   "rdpl.command.weight": "%s carrega %s de %s, nível %s, velocidade %s",
   "rdpl.command.dumpregistry": "%s blocos e %s itens gravados em %s",
+  "rdpl.command.dumpgenerated": "%s arquivos gerados gravados em %s",
   "rdpl.command.dumpfailed": "Não foi possível gravar %s: %s",
   "rdpl.command.weightoff": "Os pesos dos itens estão desativados",
   "rdpl.command.weightheld": "%s pesa %s cada, então %s deles pesam %s (o item sozinho é %s; um contêiner conta o conteúdo)",

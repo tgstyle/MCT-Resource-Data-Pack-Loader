@@ -112,7 +112,7 @@ Su un server dedicato, `/rdplserver` fa lo stesso per la copia della cartella de
 | `/rdplserver config prune`              | 3       | Elimina quei file                                                                                                                                                               |
 | `/rdplserver pixelmap <namespace:path>` | 3       | Cosa è risultata una mappa di pixel                                                                                                                                             |
 
-`/rdplserver reload` ora ricarica anche i blocchi di spawn e i blocchi delle ricette.
+`/rdplserver reload` ora ricarica anche i blocchi di spawn e i blocchi delle ricette. `/rdplserver reload` riesegue anche i generatori; vedi [Generatori](04-crafting-loot-and-trade.md#generatori).
 
 #### Mondo e generazione
 

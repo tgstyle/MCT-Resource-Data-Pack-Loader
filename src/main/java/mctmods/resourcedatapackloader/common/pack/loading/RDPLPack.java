@@ -6,6 +6,8 @@ import mctmods.resourcedatapackloader.common.pack.io.port.Ported;
 import mctmods.resourcedatapackloader.common.pack.io.port.cross.Crossed;
 import mctmods.resourcedatapackloader.core.util.ContentLog;
 
+import java.io.ByteArrayInputStream;
+import java.io.FileNotFoundException;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.UncheckedIOException;
@@ -14,6 +16,7 @@ import java.nio.file.DirectoryStream;
 import java.nio.file.FileSystem;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.nio.file.Paths;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.EnumMap;
@@ -44,6 +47,7 @@ public final class RDPLPack {
     private final Set<String> fromOwn = new HashSet<>();
     @Nullable private final Port.Line crossRoot;
     @Nullable private final IPackPort ported;
+    @Nullable private final Map<String, byte[]> memory;
     private int fileCount;
 
     static String id(String namespace, String path) { return namespace + ":" + path; }
@@ -52,6 +56,7 @@ public final class RDPLPack {
 
     RDPLPack(String name, int priority, boolean overriding, Path root, @Nullable FileSystem owned, @Nullable Set<String> ownedNamespaces) {
         this.places = new PackPaths(name);
+        this.memory = null;
         this.name = name;
         this.priority = priority;
         this.overriding = overriding;
@@ -70,6 +75,37 @@ public final class RDPLPack {
 
     public static boolean lacksContent(Path root) { return !Files.isDirectory(root.resolve(ASSETS)) && !Files.isDirectory(root.resolve(DATA)); }
 
+    private RDPLPack(String name, Map<String, byte[]> bytes) {
+        this.places = new PackPaths(name);
+        this.name = name;
+        this.priority = -1;
+        this.overriding = false;
+        this.root = Paths.get("");
+        this.own = null;
+        this.legacyRoot = false;
+        this.owned = null;
+        this.ownedNamespaces = null;
+        this.crossRoot = null;
+        this.ported = null;
+        this.memory = bytes;
+        for (String path : bytes.keySet()) { indexMemory(path); }
+    }
+
+    public static RDPLPack generated(String name, Map<String, String> files) {
+        Map<String, byte[]> bytes = new TreeMap<>();
+        for (Map.Entry<String, String> file : files.entrySet()) { bytes.put(file.getKey(), file.getValue().getBytes(StandardCharsets.UTF_8)); }
+        return new RDPLPack(name, bytes);
+    }
+
+    private void indexMemory(String path) {
+        String[] parts = path.split("/", 3);
+        for (PackType type : PackType.values()) {
+            if (!type.getDirectory().equals(parts[0])) { continue; }
+            index.computeIfAbsent(type, k -> new TreeMap<>()).computeIfAbsent(parts[1], k -> new LinkedHashSet<>()).add(parts[2]);
+            fileCount++;
+        }
+    }
+
     public boolean isFromMod() { return ownedNamespaces != null; }
 
     @Nullable public IPackPort ported() { return ported; }
@@ -84,7 +120,7 @@ public final class RDPLPack {
 
     public Set<String> getNamespaces(PackType type) { return Collections.unmodifiableSet(index.getOrDefault(type, Collections.emptyMap()).keySet()); }
 
-    Set<String> getPaths(PackType type, String namespace) { return index.getOrDefault(type, Collections.emptyMap()).getOrDefault(namespace, Collections.emptySet()); }
+    public Set<String> getPaths(PackType type, String namespace) { return index.getOrDefault(type, Collections.emptyMap()).getOrDefault(namespace, Collections.emptySet()); }
 
     public int getFileCount() { return fileCount; }
 
@@ -165,6 +201,11 @@ public final class RDPLPack {
     private Path locate(PackType type, String namespace, String path) { return places.real((own != null && fromOwn.contains(key(type, namespace, path)) ? own : root).resolve(type.getDirectory()).resolve(namespace).resolve(path)); }
 
     public InputStream open(PackType type, String namespace, String path) throws IOException {
+        if (memory != null) {
+            byte[] held = memory.get(key(type, namespace, path));
+            if (held == null) { throw new FileNotFoundException(id(namespace, path)); }
+            return new ByteArrayInputStream(held);
+        }
         if (ported != null) {
             InputStream held = ported.open(type, namespace, path);
             if (held != null) { return held; }
@@ -202,6 +243,7 @@ public final class RDPLPack {
     }
 
     public List<String> packFiles(String folder, String ext) {
+        if (memory != null) { return new ArrayList<>(); }
         Set<String> out = new LinkedHashSet<>();
         for (Path base : own == null ? List.of(root) : List.of(own, root)) {
             Path home = base.resolve(folder);
@@ -218,6 +260,7 @@ public final class RDPLPack {
     }
 
     @Nullable public Path packFile(String fileName) {
+        if (memory != null) { return null; }
         Path versioned = own == null ? null : own.resolve(fileName);
         if (versioned != null && Files.isRegularFile(versioned)) { return versioned; }
         Path file = root.resolve(fileName);

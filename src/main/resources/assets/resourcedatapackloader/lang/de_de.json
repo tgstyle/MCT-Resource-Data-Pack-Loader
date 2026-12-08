@@ -281,6 +281,7 @@
   "rdpl.command.weight": "%s trägt %s von %s, Stufe %s, Tempo %s",
   "rdpl.command.scriptfailed": "Der Befehl /%s ist fehlgeschlagen; das Server-Log nennt das Skript",
   "rdpl.command.dumpregistry": "%s Blöcke und %s Items nach %s geschrieben",
+  "rdpl.command.dumpgenerated": "%s generierte Datei(en) nach %s geschrieben",
   "rdpl.command.dumpfailed": "%s konnte nicht geschrieben werden: %s",
   "rdpl.command.weightoff": "Itemgewichte sind deaktiviert",
   "rdpl.command.weightheld": "%s wiegt jeweils %s, also wiegen %s davon %s (der Gegenstand allein wiegt %s, ein Behälter zählt seinen Inhalt)",

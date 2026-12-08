@@ -112,7 +112,7 @@ En un servidor dedicado, `/rdplserver` hace lo mismo con la copia propia del ser
 | `/rdplserver config prune`              | 3     | Elimina esos archivos                                                                                                                                                                  |
 | `/rdplserver pixelmap <namespace:path>` | 3     | En qué resultó un mapa de píxeles                                                                                                                                                      |
 
-`/rdplserver reload` también recarga ahora los bloqueos de aparición y los bloqueos de recetas.
+`/rdplserver reload` ahora también recarga los bloqueos de aparición y los bloqueos de recetas. `/rdplserver reload` también vuelve a ejecutar los generadores; véase [Generadores](04-crafting-loot-and-trade.md#generadores).
 
 #### Mundo y generación
 

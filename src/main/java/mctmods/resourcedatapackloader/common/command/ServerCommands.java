@@ -50,6 +50,10 @@ public final class ServerCommands {
                     CommandShared.ran(context.getSource(), NAME, "dumpregistry");
                     return RegistryDumpCommand.run(context.getSource());
                 }))
+                .then(Commands.literal("dump").requires(source -> source.hasPermission(CommandShared.OPERATOR)).then(Commands.literal("generated").executes(context -> {
+                    CommandShared.ran(context.getSource(), NAME, "dump generated");
+                    return GeneratorDumpCommand.run(context.getSource());
+                })))
                 .then(CommandIntro.intro(NAME))
                 .then(CommandRaids.raid(NAME))
                 .then(CommandCards.card(NAME))

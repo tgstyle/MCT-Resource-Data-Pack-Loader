@@ -112,7 +112,7 @@
 | `/rdplserver config prune`              | 3    | 刪除這些檔案                                                                                               |
 | `/rdplserver pixelmap <namespace:path>` | 3    | 一張像素圖解析出來的結果                                                                                   |
 
-`/rdplserver reload` 現在也會重新載入生成鎖和配方鎖。
+`/rdplserver reload` 現在也會重新載入生成鎖和配方鎖。它同樣會再次執行生成器，參見[生成器](04-crafting-loot-and-trade.md#生成器)。
 
 #### 世界與生成
 

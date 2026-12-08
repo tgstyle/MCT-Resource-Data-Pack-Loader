@@ -286,6 +286,7 @@
   "rdpl.command.weight": "%s carries %s of %s, tier %s, speed %s",
   "rdpl.command.scriptfailed": "The command /%s failed; the server log names the script",
   "rdpl.command.dumpregistry": "Wrote %s blocks and %s items to %s",
+  "rdpl.command.dumpgenerated": "Wrote %s generated file(s) to %s",
   "rdpl.command.dumpfailed": "Could not write %s: %s",
   "rdpl.command.weightoff": "Item weights are off",
   "rdpl.command.weightheld": "%s weighs %s each, so %s of them weigh %s (the item alone is %s, a container counts its contents)",
