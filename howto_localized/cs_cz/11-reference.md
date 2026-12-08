@@ -113,7 +113,7 @@ Na dedikovaném serveru dělá `/rdplserver` totéž pro vlastní kopii složky 
 | `/rdplserver dump generated`            | 3      | Zapíše každý soubor, který [generátory](04-crafting-loot-and-trade.md#generátory) vytvořily, do `rdpl_generated/` ve složce serveru, a odpoví počtem a cestou |
 | `/rdplserver pixelmap <namespace:path>` | 3      | Co z pixelové mapy vzešlo                                                                                                                                     |
 
-`/rdplserver reload` nyní také znovu načítá zámky spawnu a zámky receptů a znovu spouští [generátory](04-crafting-loot-and-trade.md#generátory).
+`/rdplserver reload` nyní také znovu načítá zámky spawnu, zámky receptů a [pravidla výroby](04-crafting-loot-and-trade.md#pravidla-výroby) a znovu spouští [generátory](04-crafting-loot-and-trade.md#generátory).
 
 #### Svět a generování
 

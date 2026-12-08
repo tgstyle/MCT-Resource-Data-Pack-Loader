@@ -213,7 +213,11 @@ public final class RecipeLoading {
         filter.rdpl$filterSkipped();
     }
 
-    public static void giveTransfers() { if (attached instanceof RecipeManager manager) { RecipeTransfer.apply(manager); } }
+    public static void giveTransfers() {
+        if (!(attached instanceof RecipeManager manager)) { return; }
+        RecipeTransfer.apply(manager);
+        CraftRules.apply(manager);
+    }
 
     public static void onTagsBound() {
         RecipeFacts.bind();

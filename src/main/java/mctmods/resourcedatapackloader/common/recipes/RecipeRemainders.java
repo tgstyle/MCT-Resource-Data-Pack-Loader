@@ -85,6 +85,18 @@ public final class RecipeRemainders {
         }
     }
 
+    static List<Remainder> parse(ResourceLocation key, JsonObject map) {
+        List<Remainder> remainders = new ArrayList<>();
+        for (Map.Entry<String, JsonElement> entry : map.entrySet()) {
+            Remainder remainder = entry.getValue().isJsonPrimitive() ? remainder(key, entry.getKey(), entry.getValue().getAsString()) : null;
+            if (remainder == null) { ContentLog.LOGGER.error("A remainder in {} needs an ingredient and a returns item, skipping it", key); }
+            else { remainders.add(remainder); }
+        }
+        return remainders;
+    }
+
+    static void add(ResourceLocation recipe, List<Remainder> remainders) { BY_RECIPE.computeIfAbsent(recipe, k -> new ArrayList<>()).addAll(remainders); }
+
     private static void read(ResourceLocation key, JsonObject json) {
         if (!json.has(REMAINDER)) { return; }
         if (!json.has("swaps") && !json.has("transfer")) { Json.unknownKeys(json, "the top level", SwapEntry.FILE_KEYS); }
@@ -104,8 +116,11 @@ public final class RecipeRemainders {
 
     @Nullable private static Remainder remainder(ResourceLocation key, JsonObject json) {
         Json.unknownKeys(json, REMAINDER, REMAINDER_KEYS);
-        String ingredient = Json.getString(json, "ingredient", "");
-        ItemStack returns = ContentStacks.parse(key, Json.getString(json, "returns", ""), 1);
+        return remainder(key, Json.getString(json, "ingredient", ""), Json.getString(json, "returns", ""));
+    }
+
+    @Nullable private static Remainder remainder(ResourceLocation key, String ingredient, String returnsText) {
+        ItemStack returns = ContentStacks.parse(key, returnsText, 1);
         if (ingredient.isEmpty() || returns.isEmpty()) { return null; }
         if (!ingredient.startsWith("#")) {
             Item item = ContentStacks.find(key, ingredient);
@@ -117,7 +132,7 @@ public final class RecipeRemainders {
 
     private record Entry(RecipeSelector scope, List<Remainder> remainders) {}
 
-    private record Remainder(@Nullable Item item, @Nullable TagKey<Item> tag, ItemStack returns) {
+    record Remainder(@Nullable Item item, @Nullable TagKey<Item> tag, ItemStack returns) {
         boolean matches(ItemStack used) { return item != null ? used.is(item) : tag != null && used.is(tag); }
     }
 }

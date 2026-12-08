@@ -18,6 +18,7 @@ final class TransferShaped extends ShapedRecipe {
     @Override @Nonnull public ItemStack assemble(@Nonnull CraftingContainer container, @Nonnull RegistryAccess access) {
         ItemStack result = super.assemble(container, access);
         Transfer.carryAll(transfers, container, result);
+        CraftRules.shape(getId(), container, result);
         return result;
     }
 }

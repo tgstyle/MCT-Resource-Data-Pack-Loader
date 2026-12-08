@@ -449,6 +449,37 @@ El nombre del archivo lo eliges tú, solo se lee la carpeta, y varios archivos s
 
 Un jugador sin el logro ve vacía la casilla de resultado de una receta que coincide, en una mesa de crafteo, en la cuadrícula de 2x2 del inventario y cuando el libro de recetas rellena la cuadrícula; quien lo tiene fabrica como siempre. Los hornos, los yunques y los fabricadores automáticos no se retienen. Varios archivos se acumulan, y una receta que coincide con dos archivos necesita ambos logros. Un archivo que no selecciona ninguna receta se omite y el registro lo indica.
 
+## Reglas de fabricación
+
+*fabricación, botín y comercio*
+
+`<namespace>/craft_rules/*.json`
+
+El nombre del archivo lo eliges tú, solo se lee la carpeta, y varios archivos se acumulan. Cambia lo que fabrican las recetas de fabricación con nombre, lo que dejan en la cuadrícula y quién puede fabricarlas, por jugador.
+
+```json
+{
+  "recipes": { "outputs": ["mypack:rune_blade"] },
+  "when": { "tag": "smith", "dimensions": "minecraft:overworld", "advancement": "mypack:forge_found" },
+  "result": { "copy": ["damage", "enchantments"], "from": "minecraft:iron_sword", "count": 1, "set": "{RuneMark:1b}" },
+  "remainders": { "minecraft:stick": "minecraft:coal" },
+  "deny": "Only smiths can craft this",
+  "scriptFile": "scripts/rune_craft.js"
+}
+```
+
+| Clave        | Obligatorio | Valor               | Por defecto | Qué hace                                                                                                                                                                                                                                                                                                                                                                                      |
+| ------------ | ----------- | ------------------- | ----------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `requires`   | no          | lista de cadenas    | ninguno     | Ids de mod, espacios de nombres de pack u opciones `config:` que deben estar presentes, como en cualquier definición                                                                                                                                                                                                                                                                          |
+| `recipes`    | sí          | objeto              | ninguno     | Las recetas de fabricación que cubre la regla, con las mismas claves y `match` que [Eliminación de recetas](#eliminación-de-recetas). Un archivo que no selecciona ninguna receta se omite, y el registro lo indica                                                                                                                                                                           |
+| `when`       | no          | objeto              | ninguno     | Lo que debe cumplir quien fabrica, todas las claves listadas: las mismas condiciones de jugador que [Bloqueos de recetas](#bloqueos-de-recetas) (`tag`, `objective` con `scoreAtLeast`, `gate` y el resto), más `advancement` y `dimensions` (un nombre como `minecraft:the_nether`, o una lista; basta con que cumpla uno)                                                                   |
+| `result`     | no          | objeto              | ninguno     | Cambios en el resultado: `count` (1 o más, nunca por encima del límite de la pila), `copy` (una lista de `damage`, `enchantments`, `name`, `nbt`) con `from` (el ingrediente del que se copian: `armor`, `tool`, `weapon`, `book`, un ítem o una etiqueta `#` de ítem, igual que en `transfer`), y `set` (NBT en forma de texto que se fusiona con el resultado)                              |
+| `remainders` | no          | objeto              | ninguno     | Lo que deja un ingrediente en la cuadrícula: cada clave es un nombre de ítem o una etiqueta `#` de ítem, cada valor el ítem que queda                                                                                                                                                                                                                                                         |
+| `deny`       | no          | texto               | ninguno     | Se muestra encima de la barra rápida a un jugador cuyo `when` falla, como máximo una vez cada 2 segundos por jugador y archivo. `card:<id>` muestra esa carta en su lugar                                                                                                                                                                                                                     |
+| `scriptFile` | no          | `scripts/<name>.js` | ninguno     | Un script que se ejecuta para un jugador que cumple `when`. Recibe `rdpl`, `player`, `result` (una copia de la pila de resultado) e `inputs` (las pilas de la cuadrícula, un array de copias). Si devuelve una pila de ítems, esa pila pasa a ser el resultado; si devuelve `"cancel"`, la casilla de resultado queda vacía, y cualquier otro valor mantiene el resultado y registra un error |
+
+Un jugador que no cumple `when` ve una casilla de resultado vacía para una receta que coincide, en una mesa de crafteo y en la cuadrícula de 2x2 del inventario, y se muestra `deny`; quien la cumple fabrica como de costumbre. Un clic normal y un clic con Mayús dan el mismo resultado, y un cliente vanilla lo ve en la actualización de la casilla. Una receta que ninguna regla selecciona no se toca. `result` solo funciona en las recetas de fabricación normales, con forma o sin forma; en cualquier otra, el registro la nombra y el resultado no se toca, mientras que `when`, `deny`, `remainders` y el script siguen aplicándose. Cuando varias reglas seleccionan una receta, se aplican en el orden de los archivos, y la primera cuyo `when` falla termina la comprobación. La fabricación a través de la cuadrícula propia de otro mod, JEI y la automatización reciben el resultado y los restos cambiados, pero no `when`, `deny` ni el script. Una mesa de fabricación con mod que no usa la actualización habitual de la cuadrícula vanilla también omite `when`, `deny` y el script, así que fabrica la receta para cualquiera. Las reglas se leen cada vez que el servidor carga sus datos: al arrancar, con `/reload` y con `/rdplserver reload`; y la opción `recipes.swaps` de `config` en `false` desactiva la carpeta. El registro lo resume con la línea `Gave N crafting recipe(s) a craft rule`.
+
 ## Generadores
 
 *fabricación, botín y comercio*

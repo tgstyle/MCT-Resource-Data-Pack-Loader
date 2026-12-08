@@ -69,6 +69,7 @@ Esta guía es para las versiones 1.20.1 y 1.21.1. Leen los mismos packs; los poc
 - [Eliminación de recetas](04-crafting-loot-and-trade.md#eliminación-de-recetas)
 - [Intercambio de recetas](04-crafting-loot-and-trade.md#intercambio-de-recetas)
 - [Bloqueos de recetas](04-crafting-loot-and-trade.md#bloqueos-de-recetas)
+- [Reglas de fabricación](04-crafting-loot-and-trade.md#reglas-de-fabricación)
 - [Generadores](04-crafting-loot-and-trade.md#generadores)
 - [Descripciones emergentes](04-crafting-loot-and-trade.md#descripciones-emergentes)
 - [Entradas de idioma condicionales](04-crafting-loot-and-trade.md#entradas-de-idioma-condicionales)

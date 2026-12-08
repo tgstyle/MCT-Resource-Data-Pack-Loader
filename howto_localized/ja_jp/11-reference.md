@@ -113,7 +113,7 @@
 | `/rdplserver dump generated`            | 3      | [ジェネレーター](04-crafting-loot-and-trade.md#ジェネレーター)が作ったすべてのファイルを、サーバーのフォルダーの `rdpl_generated/` に書き出し、件数とパスを返します |
 | `/rdplserver pixelmap <namespace:path>` | 3      | ピクセルマップがどう出力されたかです                                                                                                                                |
 
-`/rdplserver reload` は、スポーンロックとレシピロックも再読み込みし、[ジェネレーター](04-crafting-loot-and-trade.md#ジェネレーター)を再実行するようになりました。
+`/rdplserver reload` は、スポーンロック、レシピロック、[クラフトルール](04-crafting-loot-and-trade.md#クラフトルール)も再読み込みし、[ジェネレーター](04-crafting-loot-and-trade.md#ジェネレーター)を再実行するようになりました。
 
 #### ワールドと生成
 

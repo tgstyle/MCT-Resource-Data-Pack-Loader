@@ -113,7 +113,7 @@ Auf einem dedizierten Server macht `/rdplserver` dasselbe für die Kopie des Ord
 | `/rdplserver dump generated`            | 3     | Schreibt jede Datei, die die [Generatoren](04-crafting-loot-and-trade.md#generatoren) erzeugt haben, nach `rdpl_generated/` im Ordner des Servers, und meldet die Anzahl und den Pfad |
 | `/rdplserver pixelmap <namespace:path>` | 3     | Was aus einer Pixelkarte geworden ist                                                                                                                                                 |
 
-`/rdplserver reload` lädt jetzt auch die Spawn-Sperren und Rezeptsperren neu und führt die [Generatoren](04-crafting-loot-and-trade.md#generatoren) erneut aus.
+`/rdplserver reload` lädt jetzt auch die Spawn-Sperren, Rezeptsperren und [Herstellungsregeln](04-crafting-loot-and-trade.md#herstellungsregeln) neu und führt die [Generatoren](04-crafting-loot-and-trade.md#generatoren) erneut aus.
 
 #### Welt und Generierung
 

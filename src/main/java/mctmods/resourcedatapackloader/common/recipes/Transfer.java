@@ -37,10 +37,19 @@ final class Transfer {
         int extra = find(matrix, source, base);
         if (base < 0 || extra < 0 || result.isEmpty()) { return; }
         ItemStack kept = matrix.getItem(base);
-        ItemStack added = matrix.getItem(extra);
         CompoundTag tag = kept.getTag();
         result.setTag(tag == null ? null : tag.copy());
         if (result.isDamageableItem() && kept.isDamageableItem()) { result.setDamageValue(kept.getDamageValue()); }
+        takeFrom(result, matrix.getItem(extra));
+    }
+
+    void carryFrom(CraftingContainer matrix, ItemStack result) {
+        int extra = find(matrix, source, -1);
+        if (extra < 0 || result.isEmpty()) { return; }
+        takeFrom(result, matrix.getItem(extra));
+    }
+
+    private void takeFrom(ItemStack result, ItemStack added) {
         if (take.contains(NBT)) { mergeTag(result, added); }
         if (take.contains(DAMAGE) && result.isDamageableItem() && added.isDamageableItem()) { result.setDamageValue(added.getDamageValue()); }
         if (take.contains(NAME) && added.hasCustomHoverName()) { result.setHoverName(added.getHoverName()); }

@@ -121,6 +121,7 @@ import mctmods.resourcedatapackloader.common.potions.PotionBehaviors;
 import mctmods.resourcedatapackloader.common.pregen.ContentPristine;
 import mctmods.resourcedatapackloader.common.raids.ContentRaids;
 import mctmods.resourcedatapackloader.common.raids.base.BaseSignals;
+import mctmods.resourcedatapackloader.common.recipes.CraftRules;
 import mctmods.resourcedatapackloader.common.recipes.IRecipeFilter;
 import mctmods.resourcedatapackloader.common.recipes.RecipeDisabled;
 import mctmods.resourcedatapackloader.common.recipes.RecipeLoading;
@@ -734,6 +735,7 @@ public class ModSetup {
         ContentDiet.load();
         ContentHearts.load();
         CardRules.load();
+        CraftRules.checkCards();
         ContentDialogs.load();
         CommandGuards.load();
         PackSchedules.load();

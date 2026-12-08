@@ -1,5 +1,6 @@
 package mctmods.resourcedatapackloader.mixin.world.inventory;
 
+import mctmods.resourcedatapackloader.common.recipes.CraftRules;
 import mctmods.resourcedatapackloader.common.recipes.RecipeLocks;
 
 import net.minecraft.network.protocol.game.ClientboundContainerSetSlotPacket;
@@ -23,10 +24,12 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
         ItemStack output = result.getItem(0);
         if (output.isEmpty()) { return; }
         Recipe<?> recipe = result.getRecipeUsed();
-        if (recipe != null && RecipeLocks.refused(player, recipe, output)) {
-            result.setItem(0, ItemStack.EMPTY);
-            menu.setRemoteSlot(0, ItemStack.EMPTY);
-            serverPlayer.connection.send(new ClientboundContainerSetSlotPacket(menu.containerId, menu.incrementStateId(), 0, ItemStack.EMPTY));
+        if (recipe == null) { return; }
+        ItemStack shown = RecipeLocks.refused(player, recipe, output) ? ItemStack.EMPTY : CraftRules.settle(serverPlayer, recipe, container, output);
+        if (shown != output || CraftRules.ruled(recipe)) {
+            result.setItem(0, shown);
+            menu.setRemoteSlot(0, shown);
+            serverPlayer.connection.send(new ClientboundContainerSetSlotPacket(menu.containerId, menu.incrementStateId(), 0, shown));
         }
     }
 }

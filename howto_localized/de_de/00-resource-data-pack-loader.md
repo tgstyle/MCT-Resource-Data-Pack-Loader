@@ -69,6 +69,7 @@ Dieses Handbuch gilt für die Builds 1.20.1 und 1.21.1. Sie lesen dieselben Pack
 - [Rezept-Entfernungen](04-crafting-loot-and-trade.md#rezept-entfernungen)
 - [Rezepttausch](04-crafting-loot-and-trade.md#rezepttausch)
 - [Rezeptsperren](04-crafting-loot-and-trade.md#rezeptsperren)
+- [Herstellungsregeln](04-crafting-loot-and-trade.md#herstellungsregeln)
 - [Generatoren](04-crafting-loot-and-trade.md#generatoren)
 - [Tooltips](04-crafting-loot-and-trade.md#tooltips)
 - [Bedingte Sprachdateien](04-crafting-loot-and-trade.md#bedingte-sprachdateien)

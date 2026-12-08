@@ -113,7 +113,7 @@ Sur un serveur dédié, `/rdplserver` fait la même chose pour la copie du dossi
 | `/rdplserver dump generated`            | 3      | Écrit chaque fichier créé par les [générateurs](04-crafting-loot-and-trade.md#générateurs) dans `rdpl_generated/` dans le dossier du serveur, et répond avec le nombre et le chemin |
 | `/rdplserver pixelmap <namespace:path>` | 3      | Ce qu'une carte de pixels a donné                                                                                                                                                   |
 
-`/rdplserver reload` recharge désormais aussi les verrous d'apparition et les verrous de recettes, et relance les [générateurs](04-crafting-loot-and-trade.md#générateurs).
+`/rdplserver reload` recharge désormais aussi les verrous d'apparition, les verrous de recettes et les [règles d'artisanat](04-crafting-loot-and-trade.md#règles-dartisanat), et relance les [générateurs](04-crafting-loot-and-trade.md#générateurs).
 
 #### Monde et génération
 

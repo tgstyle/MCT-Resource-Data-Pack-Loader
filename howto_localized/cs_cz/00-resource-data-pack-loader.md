@@ -69,6 +69,7 @@ Tento průvodce platí pro verze 1.20.1 a 1.21.1. Čtou stejné balíčky; těch
 - [Odebrání receptů](04-crafting-loot-and-trade.md#odebrání-receptů)
 - [Výměna receptů](04-crafting-loot-and-trade.md#výměna-receptů)
 - [Zámky receptů](04-crafting-loot-and-trade.md#zámky-receptů)
+- [Pravidla výroby](04-crafting-loot-and-trade.md#pravidla-výroby)
 - [Generátory](04-crafting-loot-and-trade.md#generátory)
 - [Popisky předmětů](04-crafting-loot-and-trade.md#popisky-předmětů)
 - [Podmíněné jazykové soubory](04-crafting-loot-and-trade.md#podmíněné-jazykové-soubory)

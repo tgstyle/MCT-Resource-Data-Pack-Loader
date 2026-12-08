@@ -113,7 +113,7 @@
 | `/rdplserver dump generated`            | 3    | 把[生成器](04-crafting-loot-and-trade.md#生成器)生成的每個檔案寫入伺服器資料夾中的 `rdpl_generated/`，並回覆檔案數量與路徑 |
 | `/rdplserver pixelmap <namespace:path>` | 3    | 一張像素圖解析出來的結果                                                                                                   |
 
-`/rdplserver reload` 現在也會重新載入生成鎖和配方鎖，並再次執行[生成器](04-crafting-loot-and-trade.md#生成器)。
+`/rdplserver reload` 現在也會重新載入生成鎖、配方鎖和[合成規則](04-crafting-loot-and-trade.md#合成規則)，並再次執行[生成器](04-crafting-loot-and-trade.md#生成器)。
 
 #### 世界與生成
 

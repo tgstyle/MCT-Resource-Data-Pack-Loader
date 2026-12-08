@@ -113,7 +113,7 @@ On a dedicated server, `/rdplserver` does the same for the server's own copy of 
 | `/rdplserver dump generated`            | 3     | Writes every file the [generators](04-crafting-loot-and-trade.md#generators) made to `rdpl_generated/` in the server's folder, and replies with the count and the path |
 | `/rdplserver pixelmap <namespace:path>` | 3     | What a pixel map came out as                                                                                                                                           |
 
-`/rdplserver reload` now also reloads spawn locks and recipe locks, and runs the [generators](04-crafting-loot-and-trade.md#generators) again.
+`/rdplserver reload` now also reloads spawn locks, recipe locks and [craft rules](04-crafting-loot-and-trade.md#craft-rules), and runs the [generators](04-crafting-loot-and-trade.md#generators) again.
 
 #### World and generation
 

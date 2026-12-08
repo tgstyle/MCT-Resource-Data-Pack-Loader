@@ -113,7 +113,7 @@ Em um servidor dedicado, `/rdplserver` faz o mesmo pela cópia da pasta do próp
 | `/rdplserver dump generated`            | 3     | Grava cada arquivo criado pelos [geradores](04-crafting-loot-and-trade.md#geradores) em `rdpl_generated/` na pasta do servidor, e responde com a quantidade e o caminho |
 | `/rdplserver pixelmap <namespace:path>` | 3     | No que um mapa de pixels resultou                                                                                                                                       |
 
-`/rdplserver reload` agora também recarrega os bloqueios de spawn e os bloqueios de receitas, e roda os [geradores](04-crafting-loot-and-trade.md#geradores) de novo.
+`/rdplserver reload` agora também recarrega os bloqueios de spawn, os bloqueios de receitas e as [regras de criação](04-crafting-loot-and-trade.md#regras-de-criação), e roda os [geradores](04-crafting-loot-and-trade.md#geradores) de novo.
 
 #### Mundo e geração
 

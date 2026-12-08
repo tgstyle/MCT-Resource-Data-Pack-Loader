@@ -67,11 +67,13 @@ public final class RecipeTransfer {
         Summary.info("recipes.transfer", "Gave " + given + " crafting recipe(s) a transfer");
     }
 
-    @Nullable private static CraftingRecipe wrap(Recipe<?> recipe, List<Transfer> transfers) {
+    @Nullable static CraftingRecipe wrap(Recipe<?> recipe, List<Transfer> transfers) {
         if (recipe.getClass() == ShapedRecipe.class) { return new TransferShaped((ShapedRecipe) recipe, transfers); }
         if (recipe.getClass() == ShapelessRecipe.class) { return new TransferShapeless((ShapelessRecipe) recipe, transfers); }
         return null;
     }
+
+    static boolean wrapped(Recipe<?> recipe) { return recipe instanceof TransferShaped || recipe instanceof TransferShapeless; }
 
     private static List<Transfer> wanted(Recipe<?> recipe) {
         List<Transfer> wanted = new ArrayList<>();
@@ -84,7 +86,7 @@ public final class RecipeTransfer {
         return wanted;
     }
 
-    private static ItemStack result(Recipe<?> recipe) {
+    static ItemStack result(Recipe<?> recipe) {
         try { return recipe.getResultItem(RegistryAccess.EMPTY); }
         catch (RuntimeException needsWorldRegistries) { return ItemStack.EMPTY; }
     }
@@ -111,6 +113,13 @@ public final class RecipeTransfer {
         Set<String> take = new HashSet<>(Json.strings(json, "take"));
         if (from == null || source == null || take.isEmpty() || !PARTS.containsAll(take)) { return null; }
         return new Transfer(from, source, take);
+    }
+
+    @Nullable static Transfer copying(ResourceLocation key, String sourceText, List<String> parts) {
+        Predicate<ItemStack> source = matcher(key, sourceText);
+        Set<String> take = new HashSet<>(parts);
+        if (source == null || take.isEmpty() || !PARTS.containsAll(take)) { return null; }
+        return new Transfer(stack -> true, source, take);
     }
 
     @Nullable private static Predicate<ItemStack> matcher(ResourceLocation key, String text) {
