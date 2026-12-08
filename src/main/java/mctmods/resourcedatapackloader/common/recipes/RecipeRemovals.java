@@ -21,8 +21,8 @@ import net.minecraftforge.registries.IForgeRegistry;
 import net.minecraftforge.registries.IForgeRegistryModifiable;
 
 public final class RecipeRemovals {
-    private static final RecipeSelector SELECTOR = new RecipeSelector();
-    private static final RecipeSelector UNSPARED = new RecipeSelector();
+    private static final List<RecipeSelector> SPARED = new ArrayList<>();
+    private static final List<RecipeSelector> UNSPARED = new ArrayList<>();
     private static final List<String> FILE_KEYS = Stream.concat(Stream.of("requires", "includeScripted"), RecipeSelector.KEYS.stream()).collect(Collectors.toList());
     private static int removed;
 
@@ -31,19 +31,21 @@ public final class RecipeRemovals {
     public static void apply(IForgeRegistry<IRecipe> registry) {
         removed = 0;
         if (!Config.recipes.removals) { return; }
-        SELECTOR.clear();
+        SPARED.clear();
         UNSPARED.clear();
         Json.eachObject(PackManager.RECIPE_REMOVALS, "recipe removal file", (key, json) -> {
             Json.unknownKeys(json, "the top level", FILE_KEYS);
             if (!ContentRegistry.available(json, key)) { return; }
-            (Json.getBoolean(json, "includeScripted", false) ? UNSPARED : SELECTOR).read(key, json);
+            RecipeSelector selector = new RecipeSelector();
+            selector.read(key, json);
+            if (!selector.selectsNothing()) { (Json.getBoolean(json, "includeScripted", false) ? UNSPARED : SPARED).add(selector); }
         });
-        if (SELECTOR.isEmpty() && UNSPARED.isEmpty()) { return; }
-        removed = removeWhere(registry, (key, recipe) -> !RecipeSpared.spares(key) && matches(key, recipe) || UNSPARED.matches(key, recipe)).size();
+        if (SPARED.isEmpty() && UNSPARED.isEmpty()) { return; }
+        removed = removeWhere(registry, (key, recipe) -> !RecipeSpared.spares(key) && selects(SPARED, key, recipe) || selects(UNSPARED, key, recipe)).size();
     }
 
     public static void applyLate() {
-        if (!UNSPARED.isEmpty()) { removed += removeWhere(ForgeRegistries.RECIPES, UNSPARED::matches).size(); }
+        if (!UNSPARED.isEmpty()) { removed += removeWhere(ForgeRegistries.RECIPES, (key, recipe) -> selects(UNSPARED, key, recipe)).size(); }
         if (removed > 0) { Summary.info("recipes.removed", "Removed " + removed + " crafting recipe(s)"); }
     }
 
@@ -70,5 +72,10 @@ public final class RecipeRemovals {
         return modifiable;
     }
 
-    private static boolean matches(ResourceLocation key, IRecipe recipe) { return SELECTOR.matches(key, recipe); }
+    private static boolean selects(List<RecipeSelector> selectors, ResourceLocation key, IRecipe recipe) {
+        for (RecipeSelector selector : selectors) {
+            if (selector.selects(key, recipe)) { return true; }
+        }
+        return false;
+    }
 }

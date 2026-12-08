@@ -16,6 +16,8 @@ import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
+import java.util.stream.Collectors;
+import java.util.stream.Stream;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.item.ItemStack;
 import net.minecraft.item.crafting.IRecipe;
@@ -25,7 +27,7 @@ import net.minecraft.util.text.TextFormatting;
 import net.minecraftforge.fml.common.registry.ForgeRegistries;
 
 public final class RecipeLocks {
-    private static final List<String> LOCK_KEYS = LockCondition.keys("requires", "advancement", "names", "namespaces", "outputs", "regex", "types", "message", "tooltip");
+    private static final List<String> LOCK_KEYS = Stream.concat(LockCondition.keys("requires", "advancement", "message", "tooltip").stream(), RecipeSelector.KEYS.stream()).collect(Collectors.toList());
     private static final List<Lock> LOCKS = new ArrayList<>();
     private static final int TOLD_EVERY = 40;
     private static final TellThrottle TOLD = new TellThrottle(TOLD_EVERY);
@@ -44,10 +46,12 @@ public final class RecipeLocks {
         }
     }
 
-    public static boolean refused(EntityPlayer player, ResourceLocation id, ItemStack result) {
+    public static boolean refused(EntityPlayer player, IRecipe recipe, ItemStack crafted) {
+        ResourceLocation id = recipe.getRegistryName();
+        if (id == null) { return false; }
         boolean refused = false;
         for (Lock lock : LOCKS) {
-            if (!lock.selector.matches(id, result) || !lock.bars(player)) { continue; }
+            if (!lock.selector.selectsCrafted(id, recipe, crafted) || !lock.bars(player)) { continue; }
             if (lock.message.isEmpty()) {
                 refused = true;
                 continue;
@@ -55,7 +59,7 @@ public final class RecipeLocks {
             tell(player, lock);
             return true;
         }
-        return refused || ContentItemLocks.recipeClosed(player, result);
+        return refused || ContentItemLocks.recipeClosed(player, crafted);
     }
 
     public static boolean any() { return !LOCKS.isEmpty() || ContentItemLocks.any(); }
@@ -72,14 +76,14 @@ public final class RecipeLocks {
             ResourceLocation id = recipe.getRegistryName();
             if (id == null) { continue; }
             ItemStack output = recipe.getRecipeOutput();
-            if (barredBy(bars, id, output) || items && ContentItemLocks.recipeClosed(player, output)) { ids.add(id.toString()); }
+            if (barredBy(bars, id, recipe) || items && ContentItemLocks.recipeClosed(player, output)) { ids.add(id.toString()); }
         }
         return ids;
     }
 
-    private static boolean barredBy(List<Lock> bars, ResourceLocation id, ItemStack output) {
+    private static boolean barredBy(List<Lock> bars, ResourceLocation id, IRecipe recipe) {
         for (Lock lock : bars) {
-            if (lock.selector.matches(id, output)) { return true; }
+            if (lock.selector.selects(id, recipe)) { return true; }
         }
         return false;
     }
@@ -87,7 +91,7 @@ public final class RecipeLocks {
     public static List<String> tooltips(ItemStack stack, EntityPlayer player) {
         List<String> lines = new ArrayList<>();
         for (Lock lock : LOCKS) {
-            if (!lock.tooltip.isEmpty() && lock.selector.matchesOutput(stack) && lock.condition.standingFails(player)) { lines.add(lock.tooltip); }
+            if (!lock.tooltip.isEmpty() && lock.selector.selectsResultOf(stack) && lock.condition.standingFails(player)) { lines.add(lock.tooltip); }
         }
         return lines;
     }

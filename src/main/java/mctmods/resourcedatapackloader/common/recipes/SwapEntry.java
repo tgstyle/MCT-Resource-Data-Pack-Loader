@@ -27,7 +27,6 @@ final class SwapEntry {
     static final List<String> FILE_KEYS = Collections.unmodifiableList(Arrays.asList("requires", "swaps", "remainder", "transfer", "recipes", "template", "edit", "scriptFile", "script"));
     private static final List<String> SWAP_KEYS = Collections.unmodifiableList(Arrays.asList("from", "to", "output", "recipes", "except", "types", "paths"));
     private static final List<String> FROM_KEYS = Collections.unmodifiableList(Arrays.asList("names", "namespaces", "oreDict"));
-    private static final List<String> SCOPE_KEYS = Collections.unmodifiableList(Arrays.asList("names", "namespaces", "outputs", "regex", "inputs"));
     private static final PackGeneration GENERATION = new PackGeneration();
     private static final List<SwapEntry> ALL = new ArrayList<>();
     private final ItemSelection from = new ItemSelection("Recipe swap", "replaces");
@@ -63,7 +62,7 @@ final class SwapEntry {
 
     boolean inScope(ResourceLocation key) {
         IRecipe recipe = ForgeRegistries.RECIPES.getValue(key);
-        return (!scoped || scope.matches(key, recipe)) && !except.matches(key, recipe);
+        return (!scoped || scope.selects(key, recipe)) && !except.selects(key, recipe);
     }
 
     Ingredient ingredient(ItemStack[] kept) { return new SwapIngredient(kept, to, ore); }
@@ -140,21 +139,14 @@ final class SwapEntry {
         }
         entry.from.resolve();
         if (!entry.from.any()) { return null; }
-        if (scoped) { entry.readScope(key, json.getAsJsonObject("recipes")); }
+        if (scoped) {
+            Json.unknownKeys(json.getAsJsonObject("recipes"), "recipes", RecipeSelector.KEYS);
+            entry.scope.read(key, json.getAsJsonObject("recipes"));
+        }
         if (json.has("except")) {
-            Json.unknownKeys(json.getAsJsonObject("except"), "except", SCOPE_KEYS);
+            Json.unknownKeys(json.getAsJsonObject("except"), "except", RecipeSelector.KEYS);
             entry.except.read(key, json.getAsJsonObject("except"));
         }
         return entry;
-    }
-
-    private void readScope(ResourceLocation key, JsonObject recipes) {
-        Json.unknownKeys(recipes, "recipes", SCOPE_KEYS);
-        if (recipes.has("outputs")) { ContentLog.LOGGER.error("A swap in {} has outputs in its recipes, which a swap does not read, ignoring it", key); }
-        JsonObject limits = new JsonObject();
-        for (String member : new String[] {"names", "namespaces", "regex", "inputs"}) {
-            if (recipes.has(member)) { limits.add(member, recipes.get(member)); }
-        }
-        scope.read(key, limits);
     }
 }

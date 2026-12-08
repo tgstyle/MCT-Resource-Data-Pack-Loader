@@ -10,7 +10,6 @@ import net.minecraft.inventory.InventoryCrafting;
 import net.minecraft.item.ItemStack;
 import net.minecraft.item.crafting.IRecipe;
 import net.minecraft.network.play.server.SPacketSetSlot;
-import net.minecraft.util.ResourceLocation;
 import net.minecraft.world.World;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
@@ -26,8 +25,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
         ItemStack output = p_192389_4_.getStackInSlot(0);
         if (output.isEmpty()) { return; }
         IRecipe recipe = p_192389_4_.getRecipeUsed();
-        ResourceLocation id = recipe == null ? null : recipe.getRegistryName();
-        if (id != null && RecipeLocks.refused(p_192389_2_, id, output)) {
+        if (recipe != null && RecipeLocks.refused(p_192389_2_, recipe, output)) {
             p_192389_4_.setInventorySlotContents(0, ItemStack.EMPTY);
             ((EntityPlayerMP) p_192389_2_).connection.sendPacket(new SPacketSetSlot(windowId, 0, ItemStack.EMPTY));
         }
