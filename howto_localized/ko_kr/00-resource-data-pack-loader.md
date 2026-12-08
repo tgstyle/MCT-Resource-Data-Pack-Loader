@@ -69,6 +69,7 @@
 - [레시피 제거](04-crafting-loot-and-trade.md#레시피-제거)
 - [레시피 교체](04-crafting-loot-and-trade.md#레시피-교체)
 - [레시피 잠금](04-crafting-loot-and-trade.md#레시피-잠금)
+- [제작 규칙](04-crafting-loot-and-trade.md#제작-규칙)
 - [생성기](04-crafting-loot-and-trade.md#생성기)
 - [툴팁](04-crafting-loot-and-trade.md#툴팁)
 - [언어 게이트](04-crafting-loot-and-trade.md#언어-게이트)

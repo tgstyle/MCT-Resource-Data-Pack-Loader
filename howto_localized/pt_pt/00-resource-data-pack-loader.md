@@ -69,6 +69,7 @@ Este guia é para a versão 26.x, que abrange a 26.1.2, a 26.2 e a 26.3; as trê
 - [Remoções de receitas](04-crafting-loot-and-trade.md#remoções-de-receitas)
 - [Trocas de receitas](04-crafting-loot-and-trade.md#trocas-de-receitas)
 - [Bloqueios de receitas](04-crafting-loot-and-trade.md#bloqueios-de-receitas)
+- [Regras de fabrico](04-crafting-loot-and-trade.md#regras-de-fabrico)
 - [Geradores](04-crafting-loot-and-trade.md#geradores)
 - [Dicas de ferramenta](04-crafting-loot-and-trade.md#dicas-de-ferramenta)
 - [Portas de idioma](04-crafting-loot-and-trade.md#portas-de-idioma)

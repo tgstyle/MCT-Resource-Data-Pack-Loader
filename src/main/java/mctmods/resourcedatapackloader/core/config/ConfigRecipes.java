@@ -20,7 +20,7 @@ public final class ConfigRecipes {
     ConfigRecipes(ModConfigSpec.Builder builder) {
         builder.comment("Recipe files, removals and blocking").push("recipes");
         furnace = builder.comment("True applies furnace/*.json files, which add and remove furnace smelting recipes. False ignores them [Default=true]").define("furnace", true);
-        swaps = builder.comment("True applies recipe_swaps/*.json files, which replace an item with another in the ingredients and results of crafting and cooking recipes. False ignores them [Default=true]").define("swaps", true);
+        swaps = builder.comment("True applies recipe_swaps/*.json and craft_rules/*.json files, which replace an item with another in the ingredients and results of crafting and cooking recipes, and which change what a crafting recipe makes and who may craft it. False ignores them [Default=true]").define("swaps", true);
         removals = builder.comment("True applies recipe_removals/*.json files, which delete crafting recipes by name, namespace or output. False ignores them [Default=true]").define("removals", true);
         skipMissingItems = builder.comment("True skips recipes that use an item which is not registered, instead of letting them fail. The count is logged once. False lets them fail [Default=true]").define("skipMissingItems", true);
         blockRecipes = builder.comment("True removes every crafting recipe, keeping only the mods in recipeWhitelist. Include your pack's namespace to keep its own recipes. False keeps every crafting recipe [Default=false]").define("blockRecipes", false);

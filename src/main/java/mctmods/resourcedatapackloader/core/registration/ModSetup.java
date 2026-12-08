@@ -118,6 +118,7 @@ import mctmods.resourcedatapackloader.common.potions.PotionBehaviors;
 import mctmods.resourcedatapackloader.common.pregen.ContentPristine;
 import mctmods.resourcedatapackloader.common.raids.ContentRaids;
 import mctmods.resourcedatapackloader.common.raids.base.BaseSignals;
+import mctmods.resourcedatapackloader.common.recipes.CraftRules;
 import mctmods.resourcedatapackloader.common.recipes.IRecipeFilter;
 import mctmods.resourcedatapackloader.common.recipes.RecipeDisabled;
 import mctmods.resourcedatapackloader.common.recipes.RecipeLoading;
@@ -460,6 +461,7 @@ public class ModSetup {
         NeoForge.EVENT_BUS.addListener(GateEvents::onCraft);
         NeoForge.EVENT_BUS.addListener((ServerStartedEvent event) -> {
             RecipeLocks.report(event.getServer());
+            CraftRules.checkCards();
             ContentWeights.report(event.getServer());
         });
         NeoForge.EVENT_BUS.addListener(GateEvents::onRightClick);

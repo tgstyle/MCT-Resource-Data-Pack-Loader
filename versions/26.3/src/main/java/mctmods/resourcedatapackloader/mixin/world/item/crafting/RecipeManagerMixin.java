@@ -1,6 +1,7 @@
 package mctmods.resourcedatapackloader.mixin.world.item.crafting;
 
 import mctmods.resourcedatapackloader.common.recipes.BrewingRecipes;
+import mctmods.resourcedatapackloader.common.recipes.CraftRules;
 import mctmods.resourcedatapackloader.common.recipes.FurnaceRecipes;
 import mctmods.resourcedatapackloader.common.recipes.IRecipeFilter;
 import mctmods.resourcedatapackloader.common.recipes.IRecipeRegistries;
@@ -57,6 +58,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
     @Override public void rdpl$filter(boolean late) {
         RecipeRemainders.begin();
         RecipeTransfer.begin();
+        CraftRules.begin();
         ContextMap context = LineCompat.displayContext(rdpl$registries);
         List<RecipeHolder<?>> kept = new ArrayList<>();
         Set<Identifier> named = new HashSet<>();
@@ -67,7 +69,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
             ItemStack result = RecipeLoading.result(holder.value(), context, rdpl$registries);
             if (late ? RecipeLoading.late(id, holder.value(), result) : RecipeLoading.doomed(id, holder.value(), result)) { continue; }
             RecipeRemainders.mark(holder, result);
-            kept.add(RecipeTransfer.wrap(holder, result));
+            kept.add(CraftRules.wrap(RecipeTransfer.wrap(holder, result), result));
             named.add(id);
         }
         if (late) {

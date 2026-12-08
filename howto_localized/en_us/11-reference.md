@@ -433,7 +433,7 @@ A command is stopped when `when` holds, or is not given, and `unless` does not h
 *reference*
 
 - KubeJS and CraftTweaker run after RDPL, so their changes still win.
-- Recipes, loot tables, advancements and functions are the game's own data files here, so `/reload` picks up an edit and `/rdpl reload` a new file.
+- Recipes, loot tables, advancements and functions are the game's own data files here, so `/reload` picks up an edit and `/rdpl reload` a new file. Recipe swaps and craft rules are read with the recipes, so `/reload` picks up a change to them too.
 - A structure that has already generated stays loaded until you leave the world.
 - Filename case matters. If your file's capitalization doesn't match what the game asked for, RDPL still loads it but warns you, because on Linux it wouldn't be found at all.
 - Put a `pack.png` in `rdploader` to give the pack an icon. Without one it shows the RDPL icon.

@@ -69,6 +69,7 @@ Ce guide s'adresse à la version 26.x, qui couvre les 26.1.2, 26.2 et 26.3 ; tou
 - [Suppressions de recettes](04-crafting-loot-and-trade.md#suppressions-de-recettes)
 - [Échanges de recettes](04-crafting-loot-and-trade.md#échanges-de-recettes)
 - [Verrous de recettes](04-crafting-loot-and-trade.md#verrous-de-recettes)
+- [Règles d'artisanat](04-crafting-loot-and-trade.md#règles-dartisanat)
 - [Générateurs](04-crafting-loot-and-trade.md#générateurs)
 - [Infobulles](04-crafting-loot-and-trade.md#infobulles)
 - [Portes de langue](04-crafting-loot-and-trade.md#portes-de-langue)

@@ -76,6 +76,7 @@ public final class RecipeLoading {
         RecipeSwaps.reload();
         RecipeRemainders.reload();
         RecipeTransfer.reload();
+        CraftRules.reload();
         RecipeRewrites.reload();
         RecipeLocks.reload();
         FurnaceRecipes.reload();
@@ -257,6 +258,7 @@ public final class RecipeLoading {
         RecipeSwaps.report();
         RecipeRemainders.report();
         RecipeTransfer.report();
+        CraftRules.report();
         RecipeBlocking.report();
         if (!FurnaceRecipes.resolvedAtLoad()) { return; }
         reportFurnaces();

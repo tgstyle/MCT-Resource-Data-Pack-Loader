@@ -15,6 +15,7 @@ import mctmods.resourcedatapackloader.common.hardness.ContentHardness;
 import mctmods.resourcedatapackloader.common.intro.ContentWorldIntro;
 import mctmods.resourcedatapackloader.common.potions.BrewingRecipes;
 import mctmods.resourcedatapackloader.common.raids.ContentRaids;
+import mctmods.resourcedatapackloader.common.recipes.CraftRules;
 import mctmods.resourcedatapackloader.common.recipes.RecipeDisabled;
 import mctmods.resourcedatapackloader.common.recipes.RecipeLocks;
 import mctmods.resourcedatapackloader.common.sleeping.ContentSleep;
@@ -404,6 +405,7 @@ public final class CommandShared {
         WeightSync.resendAll(server);
         ContentItemLocks.report(server);
         RecipeLocks.report(server);
+        CraftRules.checkCards();
         ContentWeights.report(server);
         ItemLockSync.resendAll(server);
         for (ServerLevel level : server.getAllLevels()) {

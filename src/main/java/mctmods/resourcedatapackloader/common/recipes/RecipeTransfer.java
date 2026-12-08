@@ -117,6 +117,13 @@ public final class RecipeTransfer {
         return new Transfer(from, source, take);
     }
 
+    @Nullable static Transfer copying(Identifier key, String sourceText, List<String> parts) {
+        Predicate<ItemStack> source = matcher(key, sourceText);
+        Set<String> take = new HashSet<>(parts);
+        if (source == null || take.isEmpty() || !PARTS.containsAll(take)) { return null; }
+        return new Transfer(Predicate.not(ItemStack::isEmpty), source, take);
+    }
+
     @Nullable private static Predicate<ItemStack> matcher(Identifier key, String text) {
         return switch (text) {
             case "" -> null;
@@ -138,8 +145,17 @@ public final class RecipeTransfer {
             int base = find(input, from, -1);
             int extra = find(input, source, base);
             if (base < 0 || extra < 0 || result.isEmpty()) { return; }
-            ItemStack added = input.getItem(extra);
             result.applyComponents(input.getItem(base).getComponentsPatch());
+            takeFrom(result, input.getItem(extra));
+        }
+
+        void carryFrom(CraftingInput input, ItemStack result) {
+            int extra = find(input, source, -1);
+            if (extra < 0 || result.isEmpty()) { return; }
+            takeFrom(result, input.getItem(extra));
+        }
+
+        private void takeFrom(ItemStack result, ItemStack added) {
             if (take.contains(NBT)) { mergeData(result, added); }
             if (take.contains(DAMAGE) && result.isDamageableItem() && added.isDamageableItem()) { result.setDamageValue(added.getDamageValue()); }
             Component name = added.get(DataComponents.CUSTOM_NAME);

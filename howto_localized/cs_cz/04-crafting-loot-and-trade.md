@@ -453,6 +453,37 @@ Název souboru si zvolíš sám, čte se jen složka a více souborů se sčít�
 
 Hráč bez pokroku vidí u odpovídajícího receptu prázdný výsledný slot, a to na pracovním stole, v mřížce 2x2 v inventáři i tehdy, když mřížku vyplní kniha receptů; hráč, který pokrok má, vyrábí jako obvykle. Pece, kovadliny a automatické výrobníky se nezadržují. Více souborů se sčítá a recept, který odpovídá dvěma souborům, potřebuje oba pokroky. Soubor, který nevybere žádný recept, se přeskočí a log to uvede.
 
+## Pravidla výroby
+
+*výroba, kořist a obchod*
+
+`<namespace>/craft_rules/*.json`
+
+Název souboru si zvolíš sám, čte se jen složka a více souborů se sčítá. Mění, co pojmenované výrobní recepty vyrobí, co zanechají v mřížce a kdo je smí vyrobit, a to pro každého hráče zvlášť.
+
+```json
+{
+  "recipes": { "outputs": ["mypack:rune_blade"] },
+  "when": { "tag": "smith", "dimensions": "minecraft:overworld", "advancement": "mypack:forge_found" },
+  "result": { "copy": ["damage", "enchantments"], "from": "minecraft:iron_sword", "count": 1, "set": "{RuneMark:1b}" },
+  "remainders": { "minecraft:stick": "minecraft:coal" },
+  "deny": "Only smiths can craft this",
+  "scriptFile": "scripts/rune_craft.js"
+}
+```
+
+| Klíč         | Povinný | Hodnota             | Výchozí | Co dělá                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
+| ------------ | ------- | ------------------- | ------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `requires`   | ne      | seznam řetězců      | žádný   | Id modů, jmenné prostory packu nebo volby `config:`, které musí být přítomny, jako u každé definice                                                                                                                                                                                                                                                                                                                                                                                                               |
+| `recipes`    | ano     | objekt              | žádný   | Výrobní recepty, které pravidlo pokrývá, se stejnými klíči a `match` jako [Odebrání receptů](#odebrání-receptů). Soubor, který nevybere žádný recept, se přeskočí a log to uvede                                                                                                                                                                                                                                                                                                                                  |
+| `when`       | ne      | objekt              | žádný   | Podmínky, které musí výrobce splnit, každý uvedený klíč: podmínky hráče `team`, `notTeam`, `anyTeam`, `tag`, `objective` se `scoreAtLeast`, `scoreOf`, `dietAtLeast` s `dietCount`, `data`, `worn` a `gate`, plus `advancement` a `dimensions` (název jako `minecraft:the_nether`, nebo seznam, stačí kterákoli položka)                                                                                                                                                                                          |
+| `result`     | ne      | objekt              | žádný   | Změny výsledku: `count` (1 nebo víc, nikdy nad limit zásobníku), `copy` (seznam `damage`, `enchantments`, `name`, `nbt`, kde `nbt` jsou vlastní data předmětu) s `from` (ingredience, ze které se kopíruje: `armor`, `tool`, `weapon`, `book`, předmět, nebo `#` tag předmětu, jako u `transfer` v [Výměna receptů](#výměna-receptů)) a `set` (NBT v textové podobě, přeložené na komponenty: neznámé klíče jdou do `custom_data`, které se sloučí s vlastními daty výsledku, a každá jiná komponenta se nahradí) |
+| `remainders` | ne      | objekt              | žádný   | Co ingredience zanechá v mřížce: každý klíč je jméno předmětu nebo `#` tag předmětu, každá hodnota předmět, který po ní zůstane                                                                                                                                                                                                                                                                                                                                                                                   |
+| `deny`       | ne      | text                | žádný   | Zobrazí se nad hotbarem hráči, jehož `when` neplatí, nejvýš jednou za 2 sekundy na hráče a soubor. `card:<id>` místo toho zobrazí tuto kartu                                                                                                                                                                                                                                                                                                                                                                      |
+| `scriptFile` | ne      | `scripts/<name>.js` | žádný   | Skript spuštěný pro hráče, který splňuje `when`. Vidí `rdpl`, `player`, `result` (kopii výsledného zásobníku) a `inputs` (zásobníky z mřížky, pole kopií). Vrátí-li zásobník předmětu, stane se výsledkem; vrátí-li `"cancel"`, výsledný slot zůstane prázdný; cokoli jiného ponechá výsledek a zapíše chybu do logu                                                                                                                                                                                              |
+
+Hráč, který nesplňuje `when`, vidí u odpovídajícího receptu prázdný výsledný slot, na pracovním stole i v mřížce 2x2 v inventáři, a zobrazí se `deny`; hráč, který podmínku splňuje, vyrábí jako obvykle. Recept je obalen, takže běžné kliknutí a shift-klik dají stejný výsledek a vanilla klient to vidí z aktualizace slotu. Pravidlo, které mění výsledek, funguje jen na obyčejných tvarovaných a netvarovaných receptech; u jiného výrobního receptu se jeho `when`, `deny`, skript i `remainders` použijí dál a log recept jmenuje. Recept, který žádné pravidlo nevybere, se nechá být. Vybírá-li více pravidel stejný recept, použijí se v pořadí souborů a první, jehož `when` neplatí, kontrolu ukončí. Výroba v cizí mřížce jiného modu, v JEI a automatizace dostanou změněný výsledek a zbytky, ale žádné `when`, `deny` ani skript. Modifikovaný stůl, který nepoužívá vanilla aktualizaci mřížky, také přeskočí `when`, `deny` a skript, takže recept vyrobí kdokoli. Pravidla se čtou spolu s recepty, takže `/reload` převezme změnu, a `config` `recipes.swaps` nastavené na `false` složku vypne. Log to shrne: `Gave N crafting recipe(s) a craft rule`.
+
 ## Generátory
 
 *výroba, kořist a obchod*

@@ -433,7 +433,7 @@ Příkaz je zastaven, když platí `when`, nebo není zadán, a neplatí `unless
 *reference*
 
 - KubeJS a CraftTweaker běží po RDPL, takže jejich změny stále vyhrávají.
-- Recepty, tabulky kořisti, advancementy a funkce jsou zde vlastní datové soubory hry, takže `/reload` převezme úpravu a `/rdpl reload` nový soubor.
+- Recepty, tabulky kořisti, advancementy a funkce jsou zde vlastní datové soubory hry, takže `/reload` převezme úpravu a `/rdpl reload` nový soubor. Výměny receptů a pravidla výroby se čtou spolu s recepty, takže `/reload` převezme změnu i u nich.
 - Struktura, která už byla vygenerována, zůstává načtená, dokud svět neopustíš.
 - Na velikosti písmen v názvu souboru záleží. Pokud velikost písmen tvého souboru neodpovídá tomu, o co hra žádala, RDPL ho stále načte, ale varuje tě, protože na Linuxu by se vůbec nenašel.
 - Vlož do `rdploader` soubor `pack.png`, aby balíček dostal ikonu. Bez něj se zobrazí ikona RDPL.

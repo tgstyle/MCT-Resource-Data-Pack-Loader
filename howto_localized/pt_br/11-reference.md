@@ -433,7 +433,7 @@ Um comando é parado quando `when` vale, ou não foi dado, e `unless` não vale,
 *referência*
 
 - KubeJS e CraftTweaker rodam depois do RDPL, então as mudanças deles ainda prevalecem.
-- Receitas, tabelas de saque, avanços e funções são aqui os próprios arquivos de dados do jogo, então `/reload` aplica uma edição e `/rdpl reload` um arquivo novo.
+- Receitas, tabelas de saque, avanços e funções são aqui os próprios arquivos de dados do jogo, então `/reload` aplica uma edição e `/rdpl reload` um arquivo novo. As trocas de receitas e as regras de criação são lidas junto com as receitas, então `/reload` pega uma mudança nelas também.
 - Uma estrutura que já foi gerada permanece carregada até você sair do mundo.
 - Maiúsculas e minúsculas no nome do arquivo importam. Se a capitalização do seu arquivo não coincide com o que o jogo pediu, o RDPL ainda o carrega, mas avisa, porque no Linux ele não seria encontrado.
 - Ponha um `pack.png` em `rdploader` para dar um ícone ao pacote. Sem um, ele mostra o ícone do RDPL.

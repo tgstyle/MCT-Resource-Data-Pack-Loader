@@ -433,7 +433,7 @@ Une commande est bloquée quand `when` est vrai, ou absent, et que `unless` n'es
 *référence*
 
 - KubeJS et CraftTweaker s'exécutent après RDPL, donc leurs changements l'emportent toujours.
-- Les recettes, tables de butin, progrès et fonctions sont ici les propres fichiers de données du jeu, donc `/reload` prend en compte une modification et `/rdpl reload` un nouveau fichier.
+- Les recettes, tables de butin, progrès et fonctions sont ici les propres fichiers de données du jeu, donc `/reload` prend en compte une modification et `/rdpl reload` un nouveau fichier. Les échanges de recettes et les règles d'artisanat sont lus avec les recettes, donc `/reload` prend en compte une modification de l'un ou de l'autre.
 - Une structure déjà générée reste chargée jusqu'à ce que vous quittiez le monde.
 - La casse des noms de fichier compte. Si la capitalisation de votre fichier ne correspond pas à ce que le jeu a demandé, RDPL le charge quand même mais vous avertit, car sous Linux il ne serait pas trouvé du tout.
 - Placez un `pack.png` dans `rdploader` pour donner une icône au pack. Sans lui, c'est l'icône de RDPL qui s'affiche.

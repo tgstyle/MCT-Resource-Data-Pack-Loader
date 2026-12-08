@@ -77,6 +77,7 @@ Resource Data Pack Loader（RDPL）會讀取單一資料夾 `rdploader`，並負
 | `<namespace>/item_locks/*.json`              | 玩家取得進度之前，在其清單中隱藏的物品。[物品鎖](04-crafting-loot-and-trade.md#物品鎖)                                                         |
 | `<namespace>/weights/*.json`                 | 物品重量、負重上限與負重階段。[物品重量](04-crafting-loot-and-trade.md#物品重量)                                                               |
 | `<namespace>/recipe_locks/*.json`            | 玩家取得進度之前保持鎖定的配方。[配方鎖](04-crafting-loot-and-trade.md#配方鎖)                                                                 |
+| `<namespace>/craft_rules/*.json`             | 指定的合成配方產出什麼、留下什麼，以及誰可以合成。[合成規則](04-crafting-loot-and-trade.md#合成規則)                                           |
 | `<namespace>/for_each/*.json`                | 從範本寫出資料包檔案的生成器，每個符合的項目寫一次。[生成器](04-crafting-loot-and-trade.md#生成器)                                             |
 | `<namespace>/spawn_locks/*.json`             | 條件滿足之前不會生成的生物。[生成鎖](05-creatures-and-hazards.md#生成鎖)                                                                       |
 | `<namespace>/spawn_swaps/*.json`             | 以其他東西生成的生物，以及旁邊額外的副本。[生成替換](05-creatures-and-hazards.md#生成替換)                                                     |

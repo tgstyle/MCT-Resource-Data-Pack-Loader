@@ -433,7 +433,7 @@ Ein Befehl wird gestoppt, wenn `when` zutrifft oder fehlt, und `unless` nicht zu
 *referenz*
 
 - KubeJS und CraftTweaker laufen nach RDPL, ihre Änderungen gewinnen also weiterhin.
-- Rezepte, Beutetabellen, Fortschritte und Funktionen sind hier die eigenen Datendateien des Spiels, `/reload` nimmt also eine Änderung auf und `/rdpl reload` eine neue Datei.
+- Rezepte, Beutetabellen, Fortschritte und Funktionen sind hier die eigenen Datendateien des Spiels, `/reload` nimmt also eine Änderung auf und `/rdpl reload` eine neue Datei. Rezepttausch und Herstellungsregeln werden mit den Rezepten gelesen, daher nimmt `/reload` auch eine Änderung an ihnen auf.
 - Eine Struktur, die schon generiert wurde, bleibt geladen, bis du die Welt verlässt.
 - Groß- und Kleinschreibung im Dateinamen zählt. Passt die Schreibweise deiner Datei nicht zu dem, wonach das Spiel gefragt hat, lädt RDPL sie trotzdem, warnt dich aber, denn unter Linux würde sie überhaupt nicht gefunden.
 - Leg eine `pack.png` in `rdploader`, um dem Pack ein Symbol zu geben. Ohne eine zeigt es das RDPL-Symbol.

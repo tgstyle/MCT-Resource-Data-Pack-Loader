@@ -69,6 +69,7 @@
 - [Удаление рецептов](04-crafting-loot-and-trade.md#удаление-рецептов)
 - [Замена рецептов](04-crafting-loot-and-trade.md#замена-рецептов)
 - [Блокировка рецептов](04-crafting-loot-and-trade.md#блокировка-рецептов)
+- [Правила крафта](04-crafting-loot-and-trade.md#правила-крафта)
 - [Генераторы](04-crafting-loot-and-trade.md#генераторы)
 - [Подсказки](04-crafting-loot-and-trade.md#подсказки)
 - [Языковые шлюзы](04-crafting-loot-and-trade.md#языковые-шлюзы)

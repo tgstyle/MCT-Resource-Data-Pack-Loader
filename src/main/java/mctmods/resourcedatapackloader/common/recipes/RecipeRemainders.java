@@ -71,6 +71,20 @@ public final class RecipeRemainders {
         }
     }
 
+    static List<Remainder> parse(Identifier key, JsonObject map) {
+        List<Remainder> remainders = new ArrayList<>();
+        for (Map.Entry<String, JsonElement> entry : map.entrySet()) {
+            Remainder remainder = entry.getValue().isJsonPrimitive() ? remainder(key, entry.getKey(), entry.getValue().getAsString()) : null;
+            if (remainder == null) { ContentLog.LOGGER.error("A remainder in {} needs an ingredient and a returns item, skipping it", key); }
+            else { remainders.add(remainder); }
+        }
+        return remainders;
+    }
+
+    static void add(Identifier recipe, List<Remainder> remainders) {
+        if (!remainders.isEmpty()) { BY_RECIPE.merge(recipe, new ArrayList<>(remainders), (known, added) -> { known.addAll(added); return known; }); }
+    }
+
     public static void report() {
         if (!BY_RECIPE.isEmpty()) { Summary.info("recipes.remainders", "Gave " + BY_RECIPE.size() + " crafting recipe(s) their own remainders"); }
     }
@@ -94,8 +108,11 @@ public final class RecipeRemainders {
 
     @Nullable private static Remainder remainder(Identifier key, JsonObject json) {
         Json.unknownKeys(json, "remainder", REMAINDER_KEYS);
-        String ingredient = Json.getString(json, "ingredient", "");
-        ItemStackTemplate returns = ContentStacks.template(key, Json.getString(json, "returns", ""), 1);
+        return remainder(key, Json.getString(json, "ingredient", ""), Json.getString(json, "returns", ""));
+    }
+
+    @Nullable private static Remainder remainder(Identifier key, String ingredient, String returnsText) {
+        ItemStackTemplate returns = ContentStacks.template(key, returnsText, 1);
         if (ingredient.isEmpty() || returns == null) { return null; }
         ItemSelection selection = selection("Recipe remainder", key, ingredient);
         return selection.unnamed() ? null : new Remainder(selection, returns);
@@ -110,5 +127,5 @@ public final class RecipeRemainders {
 
     private record Entry(RecipeSelector scope, List<Remainder> remainders) {}
 
-    private record Remainder(ItemSelection ingredient, ItemStackTemplate returns) {}
+    record Remainder(ItemSelection ingredient, ItemStackTemplate returns) {}
 }
