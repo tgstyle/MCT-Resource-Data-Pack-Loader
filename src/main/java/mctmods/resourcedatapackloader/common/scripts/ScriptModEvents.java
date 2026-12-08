@@ -31,6 +31,7 @@ import net.minecraftforge.fml.common.FMLCommonHandler;
 import net.minecraftforge.fml.common.eventhandler.Event;
 import net.minecraftforge.fml.common.eventhandler.EventPriority;
 import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
+import net.minecraftforge.fml.common.gameevent.PlayerEvent;
 
 public final class ScriptModEvents {
     private static final Map<ScriptEventBus, Map<Class<?>, List<ScriptEventDef>>> BY_CLASS = new EnumMap<>(ScriptEventBus.class);
@@ -145,6 +146,8 @@ public final class ScriptModEvents {
     private static World worldOf(MinecraftServer server, Event event) {
         if (event instanceof EntityEvent) { return ((EntityEvent) event).getEntity().world; }
         if (event instanceof WorldEvent) { return ((WorldEvent) event).getWorld(); }
+        if (event instanceof BlockEvent) { return ((BlockEvent) event).getWorld(); }
+        if (event instanceof PlayerEvent) { return ((PlayerEvent) event).player.world; }
         if (event instanceof EnchantmentLevelSetEvent) { return ((EnchantmentLevelSetEvent) event).getWorld(); }
         EntityPlayer worker = event instanceof AnvilUpdateEvent ? AnvilRules.worker() : null;
         return worker == null ? server.getWorld(0) : worker.world;
@@ -152,6 +155,9 @@ public final class ScriptModEvents {
 
     @Nullable private static Entity actorOf(Event event, World world) {
         if (event instanceof EntityEvent) { return ((EntityEvent) event).getEntity(); }
+        if (event instanceof BlockEvent.BreakEvent) { return ((BlockEvent.BreakEvent) event).getPlayer(); }
+        if (event instanceof BlockEvent.EntityPlaceEvent) { return ((BlockEvent.EntityPlaceEvent) event).getEntity(); }
+        if (event instanceof PlayerEvent) { return ((PlayerEvent) event).player; }
         if (event instanceof AnvilUpdateEvent) { return AnvilRules.worker(); }
         if (!(event instanceof EnchantmentLevelSetEvent)) { return null; }
         BlockPos at = ((EnchantmentLevelSetEvent) event).getPos();
