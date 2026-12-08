@@ -300,25 +300,43 @@ if (id === "minecraft:gold_block" && player.isCreative()) { rdpl.actionbar("Crea
 }
 ```
 
-| 键           | 必需           | 值       | 默认值                                      | 作用                                                                                    |
-| ------------ | -------------- | -------- | ------------------------------------------- | --------------------------------------------------------------------------------------- |
-| `event`      | 是             | 事件类型 | 无                                          | 要监听的事件，见下表                                                                    |
-| `every`      | 否             | 整数，刻 | `1`；`player_tick` 和 `server_tick` 为 `20` | 只在世界时间为其倍数的刻上运行。在脚本运行之前检查。小于 1 的值会记入日志，并跳过该条目 |
-| `filter`     | 否             | 对象     | 全部                                        | 把事件限定为匹配的事件。在脚本运行之前检查，见下方的过滤键                              |
-| `script`     | 二选一         | 文本     | 无                                          | 要运行的内联 JavaScript                                                                 |
-| `scriptFile` | 二选一         | 路径     | 无                                          | `scripts/` 下同一命名空间中、以 `.js` 结尾的路径                                        |
-| `class`      | 仅 `mod_event` | 文本     | 无                                          | `mod_event` 条目所监听的事件类的完整名称。见下文                                        |
+```json
+{
+  "event": "item_use",
+  "filter": { "item": "minecraft:clock" },
+  "when": { "advancement": "mypack:timekeeper", "dimension": "minecraft:overworld" },
+  "runs": "mypack:clock/tell_time",
+  "cancel": true,
+  "deny": "You do not know how to read this yet"
+}
+```
 
-同时设置了 `script` 和 `scriptFile`，或两者都没有的条目会被跳过，并在日志中记录一行错误。
+| 键           | 必需           | 值       | 默认值                                      | 作用                                                                                                                                                                                              |
+| ------------ | -------------- | -------- | ------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `event`      | 是             | 事件类型 | 无                                          | 要监听的事件，见下表                                                                                                                                                                              |
+| `every`      | 否             | 整数，刻 | `1`；`player_tick` 和 `server_tick` 为 `20` | 只在世界时间为其倍数的刻上运行。在脚本运行之前检查。小于 1 的值会记入日志，并跳过该条目                                                                                                           |
+| `filter`     | 否             | 对象     | 全部                                        | 把事件限定为匹配的事件。在脚本运行之前检查，见下方的过滤键                                                                                                                                        |
+| `script`     | 否             | 文本     | 无                                          | 要运行的内联 JavaScript                                                                                                                                                                           |
+| `scriptFile` | 否             | 路径     | 无                                          | `scripts/` 下同一命名空间中、以 `.js` 结尾的路径                                                                                                                                                  |
+| `class`      | 仅 `mod_event` | 文本     | 无                                          | `mod_event` 条目所监听的事件类的完整名称。见下文                                                                                                                                                  |
+| `when`       | 否             | 对象     | 无                                          | 每个其他文件都接受的条件，与对话中的 `when` 相同：`advancement`、`dimension`、带 `objective` 的 `scoreAtLeast`、`team`、`data`、`gate` 等。针对事件的玩家检查；没有玩家的事件永远不会通过 `when`  |
+| `runs`       | 否             | 文本     | 无                                          | 为玩家启动：`mypack:name` 运行一个函数，`card:<id>` 显示卡牌，`dialog:<id>` 打开对话，`command:<line>` 运行一条命令，包括包中的命令。没有玩家时，函数会在事件位置运行；卡牌或对话会在加载时被拒绝 |
+| `cancel`     | 否             | 布尔值   | `false`                                     | 在可以阻止事件的地方阻止它。每种事件是否支持见下表；对无法阻止的事件，该值会被记入日志并忽略                                                                                                      |
+| `deny`       | 否             | 文本     | 无                                          | `when` 未通过时显示给玩家，以消息栏中的一行显示，或以 `card:<id>` 形式显示为卡牌。每个条目最多每两秒显示一次                                                                                      |
+
+同时设置了 `script` 和 `scriptFile` 的条目会被跳过，并在日志中记为错误。条目至少需要 `runs`、`cancel` 和脚本中的一项，否则会被跳过并记入日志。`when` 未通过时，`runs`、`cancel` 和脚本都会被跳过。
 
 过滤键：
 
-| 键          | 值                   | 匹配                                     |
-| ----------- | -------------------- | ---------------------------------------- |
-| `dimension` | 维度 ID，或其列表    | 事件发生的维度                           |
-| `block`     | 方块 ID，或 `#` 形式 | 被放置或破坏的方块                       |
-| `entity`    | 实体 ID              | 事件所涉及的实体                         |
-| `item`      | 物品 ID，或 `#` 形式 | 玩家、攻击者或放置者主手中的物品，见下文 |
+| 键            | 值                   | 匹配                                     |
+| ------------- | -------------------- | ---------------------------------------- |
+| `dimension`   | 维度 ID，或其列表    | 事件发生的维度                           |
+| `block`       | 方块 ID，或 `#` 形式 | 被放置或破坏的方块                       |
+| `entity`      | 实体 ID              | 事件所涉及的实体                         |
+| `item`        | 物品 ID，或 `#` 形式 | 玩家、攻击者或放置者主手中的物品，见下文 |
+| `command`     | 命令名               | 命令名，用于 `command_run`               |
+| `advancement` | 进度 ID              | 进度 ID，用于 `advancement`              |
+| `button`      | `left` 或 `right`    | 鼠标按键，用于 `block_click`             |
 
 由于没有方块的事件永远不会匹配 `block` 过滤器，因此带有 `block` 键的 `entity_hurt`、`entity_spawn`、`entity_despawn` 或 `player_login` 条目永远不会运行。
 
@@ -330,20 +348,35 @@ if (id === "minecraft:gold_block" && player.isCreative()) { rdpl.actionbar("Crea
 
 事件类型：
 
-| 事件               | 触发时机                                                                                           | 脚本获得的值                                                             | `"cancel"` 是否有效    |
-| ------------------ | -------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------ | ---------------------- |
-| `block_place`      | 方块被放置                                                                                         | `rdpl`、`pos`、`state`、`entity`（放置者）                               | 是                     |
-| `block_break`      | 玩家破坏方块                                                                                       | `rdpl`、`pos`、`state`、`player`                                         | 是                     |
-| `entity_hurt`      | 任何生物（包括玩家）即将受到伤害。对该伤害无敌、已死亡，或处于抗火效果下受到火焰伤害的实体不会触发 | `rdpl`、`entity`、`attacker`、`damageType`、`amount`                     | 是                     |
-| `entity_spawn`     | 生物第一次进入世界（不含玩家）                                                                     | `rdpl`、`entity`                                                         | 是，且该实体不会出现   |
-| `entity_despawn`   | 生物消失，或实体变种的计时移除使其消失                                                             | `rdpl`、`entity`                                                         | 否                     |
-| `player_login`     | 玩家加入                                                                                           | `rdpl`、`player`                                                         | 否                     |
-| `player_tick`      | 每 `every` 刻一次，对每名玩家，在该刻之后                                                          | `rdpl`、`player`、`pos`                                                  | 否                     |
-| `server_tick`      | 每 `every` 刻一次，整体运行一次，在该刻之后                                                        | `rdpl`（主世界）、`tick`（世界时间）                                     | 否                     |
-| `dimension_change` | 玩家已抵达另一个维度                                                                               | `rdpl`、`player`、`from`、`to`（维度名称，例如 `minecraft:the_nether`）  | 否                     |
-| `loot_drop`        | 生物已死亡，其掉落物即将出现                                                                       | `rdpl`、`entity`、`attacker`、`damageType`（伤害类型的消息 id）、`drops` | 否                     |
-| `entity_travel`    | 实体即将前往另一个维度                                                                             | `rdpl`、`entity`、`from`、`to`（维度名称，例如 `minecraft:the_nether`）  | 是，实体留在原地       |
-| `mod_event`        | 由 `class` 指定的事件在服务器上触发                                                                | `rdpl`、`event`、`player`                                                | 是，当该事件可以取消时 |
+| 事件                | 触发时机                                                                                           | 脚本获得的值                                                             | `"cancel"` 是否有效    |
+| ------------------- | -------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------ | ---------------------- |
+| `block_place`       | 方块被放置                                                                                         | `rdpl`、`pos`、`state`、`entity`（放置者）                               | 是                     |
+| `block_break`       | 玩家破坏方块                                                                                       | `rdpl`、`pos`、`state`、`player`                                         | 是                     |
+| `entity_hurt`       | 任何生物（包括玩家）即将受到伤害。对该伤害无敌、已死亡，或处于抗火效果下受到火焰伤害的实体不会触发 | `rdpl`、`entity`、`attacker`、`damageType`、`amount`                     | 是                     |
+| `entity_spawn`      | 生物第一次进入世界（不含玩家）                                                                     | `rdpl`、`entity`                                                         | 是，且该实体不会出现   |
+| `entity_despawn`    | 生物消失，或实体变种的计时移除使其消失                                                             | `rdpl`、`entity`                                                         | 否                     |
+| `player_login`      | 玩家加入                                                                                           | `rdpl`、`player`                                                         | 否                     |
+| `player_tick`       | 每 `every` 刻一次，对每名玩家，在该刻之后                                                          | `rdpl`、`player`、`pos`                                                  | 否                     |
+| `server_tick`       | 每 `every` 刻一次，整体运行一次，在该刻之后                                                        | `rdpl`（主世界）、`tick`（世界时间）                                     | 否                     |
+| `dimension_change`  | 玩家已抵达另一个维度                                                                               | `rdpl`、`player`、`from`、`to`（维度名称，例如 `minecraft:the_nether`）  | 否                     |
+| `loot_drop`         | 生物已死亡，其掉落物即将出现                                                                       | `rdpl`、`entity`、`attacker`、`damageType`（伤害类型的消息 id）、`drops` | 否                     |
+| `entity_travel`     | 实体即将前往另一个维度                                                                             | `rdpl`、`entity`、`from`、`to`（维度名称，例如 `minecraft:the_nether`）  | 是，实体留在原地       |
+| `mod_event`         | 由 `class` 指定的事件在服务器上触发                                                                | `rdpl`、`event`、`player`                                                | 是，当该事件可以取消时 |
+| `block_click`       | 玩家左键或右键点击方块（`"cancel"` 会阻止它）                                                      | `rdpl`、`pos`、`state`、`player`、`hand`、`button`                       | 是                     |
+| `entity_interact`   | 玩家右键点击实体（`"cancel"` 会阻止它）                                                            | `rdpl`、`entity`、`player`、`hand`                                       | 是                     |
+| `chat`              | 玩家发送聊天消息。脚本返回文本 `"cancel"` 时取消该消息；返回其他文本则替换该消息                   | `rdpl`、`player`、`message`                                              | 是                     |
+| `command_run`       | 命令即将运行（`"cancel"` 会阻止它）                                                                | `rdpl`、`command`、`args`、`sender`、`player`（由玩家发送时）            | 是                     |
+| `explosion`         | 爆炸即将破坏方块。`"cancel"` 会保留方块；实体仍会受到伤害                                          | `rdpl`、`pos`、`blocks`、`entity`                                        | 是                     |
+| `advancement`       | 玩家获得一个进度                                                                                   | `rdpl`、`player`、`id`                                                   | 否                     |
+| `container_close`   | 玩家关闭一个包中的容器方块                                                                         | `rdpl`、`pos`、`player`、`container`                                     | 否                     |
+| `inventory_change`  | 玩家背包的某个格子发生变化。箱子等窗口打开时，变化会在其关闭时报告                                 | `rdpl`、`player`、`slot`、`item`                                         | 否                     |
+| `server_started`    | 服务器已启动                                                                                       | `rdpl`（主世界）                                                         | 否                     |
+| `server_stopping`   | 服务器即将停止                                                                                     | `rdpl`（主世界）                                                         | 否                     |
+| `level_tick`        | 每 `every` 刻（20）一次，在每个维度中                                                              | `rdpl`、`tick`、`dimension`                                              | 否                     |
+| `block_random_tick` | 方块获得一次随机刻                                                                                 | `rdpl`、`pos`、`state`                                                   | 否                     |
+| `block_fall_start`  | 方块开始下落                                                                                       | `rdpl`、`pos`、`state`、`entity`                                         | 否                     |
+| `block_fall_end`    | 下落的方块落地，并在其落点放置。方块在下落中破碎时不会触发                                         | `rdpl`、`pos`、`state`、`entity`                                         | 否                     |
+| `block_pick`        | 创造模式玩家用中键拾取方块                                                                         | `rdpl`、`pos`、`state`、`item`、`player`                                 | 否                     |
 
 最终值为文本 `"cancel"` 的脚本，会在表中标明有效的地方取消该事件。已被区域规则或其他模组取消的事件永远不会到达脚本。`entity_despawn` 不会因击杀、区块卸载或 `/kill` 而触发。
 
@@ -401,11 +434,11 @@ var P = java("net.minecraft.world.item.Item$Properties");
 registry.register("mypack:script_item", new I(new P().setId(registry.key("mypack:script_item"))));
 ```
 
-| 键           | 必需   | 值         | 默认值 | 作用                                                                                           |
-| ------------ | ------ | ---------- | ------ | ---------------------------------------------------------------------------------------------- |
-| `registry`   | 是     | 注册表名称 | 无     | 要添加到的注册表，例如 `minecraft:item` 或 `minecraft:block`。只能添加到游戏自带的内置注册表中 |
-| `script`     | 二选一 | 文本       | 无     | 要运行的内联 JavaScript                                                                        |
-| `scriptFile` | 二选一 | 路径       | 无     | `scripts/` 下同一命名空间中、以 `.js` 结尾的路径                                               |
+| 键           | 必需 | 值         | 默认值 | 作用                                                                                           |
+| ------------ | ---- | ---------- | ------ | ---------------------------------------------------------------------------------------------- |
+| `registry`   | 是   | 注册表名称 | 无     | 要添加到的注册表，例如 `minecraft:item` 或 `minecraft:block`。只能添加到游戏自带的内置注册表中 |
+| `script`     | 否   | 文本       | 无     | 要运行的内联 JavaScript                                                                        |
+| `scriptFile` | 否   | 路径       | 无     | `scripts/` 下同一命名空间中、以 `.js` 结尾的路径                                               |
 
 脚本只运行一次，即该注册表开始接受注册时运行，此时所有模组都已完成各自的注册。它会获得两个变量，但没有 `rdpl`，因为此时还不存在世界。
 

@@ -32,6 +32,7 @@
         "server.level.ServerLevelMixin",
         "world.entity.EntityMixin",
         "world.entity.item.PrimedTntMixin",
+        "world.entity.item.FallingBlockEntityMixin",
         "world.level.block.TntBlockMixin",
         "world.level.LevelMixin",
         "world.level.block.FallingBlockMixin",

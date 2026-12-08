@@ -1,7 +1,6 @@
 package mctmods.resourcedatapackloader.common.scripts;
 
 import mctmods.resourcedatapackloader.common.pack.definitions.scripts.ScriptEventDef;
-import mctmods.resourcedatapackloader.common.scripts.engine.ScriptEngine;
 import mctmods.resourcedatapackloader.core.util.ContentLog;
 
 import java.lang.reflect.Modifier;
@@ -47,7 +46,7 @@ public final class ScriptModEvents {
     }
 
     public static void accept(Identifier owner, ScriptEventDef def) {
-        String name = def.className;
+        String name = def.className();
         if (name == null || name.isEmpty()) {
             ContentLog.LOGGER.error("{}: a mod_event needs a class, ignoring it", owner);
             return;
@@ -104,8 +103,8 @@ public final class ScriptModEvents {
             long time = level.getGameTime();
             boolean cancelled = false;
             for (ScriptEventDef entry : entries) {
-                if (!entry.due(time) || !entry.filter.matches(level, pos, null, entity, ItemStack.EMPTY)) { continue; }
-                if (ScriptEngine.CANCEL.equals(ScriptEngine.run(entry.script, bindings, true))) { cancelled = true; }
+                if (!entry.due(time) || !entry.filter().matches(level, pos, null, entity, ItemStack.EMPTY)) { continue; }
+                if (ScriptActions.apply(entry, level, pos, bindings, true)) { cancelled = true; }
             }
             if (cancelled && event instanceof ICancellableEvent cancellable) { cancellable.setCanceled(true); }
         }

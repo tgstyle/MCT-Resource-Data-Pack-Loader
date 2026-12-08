@@ -3,6 +3,7 @@ package mctmods.resourcedatapackloader.common.scripts;
 import mctmods.resourcedatapackloader.common.pack.definitions.scripts.ScriptEventDef;
 import mctmods.resourcedatapackloader.common.pack.loading.PackManager;
 import mctmods.resourcedatapackloader.common.scripts.engine.ScriptEngine;
+import mctmods.resourcedatapackloader.common.util.messages.Denials;
 import mctmods.resourcedatapackloader.core.util.Summary;
 import mctmods.resourcedatapackloader.core.util.json.Json;
 
@@ -40,7 +41,7 @@ public final class ScriptEvents {
     private ScriptEvents() {}
 
     static void complete(Map<String, Object> bindings, BlockPos pos, @Nullable Entity entity, ItemStack item, @Nullable Player player) {
-        bindings.putIfAbsent(POS, pos);
+        if (!bindings.containsKey(POS)) { bindings.put(POS, pos); }
         bindings.putIfAbsent(ENTITY, entity);
         bindings.putIfAbsent(ITEM, item);
         bindings.putIfAbsent(PLAYER, entity instanceof Player ? entity : player);
@@ -62,6 +63,15 @@ public final class ScriptEvents {
         if (count > 0) { Summary.info("scripts", "Loaded " + count + " script event(s)"); }
     }
 
+    public static void checkRuns() {
+        for (List<ScriptEventDef> entries : EVENTS.values()) {
+            for (ScriptEventDef entry : entries) {
+                if (entry.runs() != null) { entry.runs().check(entry.id()); }
+                if (entry.deny() != null) { Denials.checkCard("event", entry.id(), entry.deny()); }
+            }
+        }
+    }
+
     public static boolean has(String kind) { return EVENTS.containsKey(kind); }
 
     public static boolean idle(String kind, long time) {
@@ -81,15 +91,15 @@ public final class ScriptEvents {
         boolean cancels = ScriptEventDef.cancellable(kind);
         for (ScriptEventDef entry : entries) {
             if (!entry.due(level.getGameTime())) { continue; }
-            if (!entry.filter.matches(level, pos, state, entity, item) || !entry.filter.matchesRaid(bindings.get(RAID)) || !entry.filter.named(bindings)) { continue; }
-            if (ScriptEngine.CANCEL.equals(ScriptEngine.run(entry.script, bindings, disable)) && cancels) { cancelled = true; }
+            if (!entry.filter().matches(level, pos, state, entity, item) || !entry.filter().matchesRaid(bindings.get(RAID)) || !entry.filter().named(bindings)) { continue; }
+            if (ScriptActions.apply(entry, level, pos, bindings, disable) && cancels) { cancelled = true; }
         }
         return cancelled;
     }
 
     private static void read(Identifier key, JsonObject json) {
         ScriptEventDef def = ScriptEventDef.read(key, json);
-        if (def != null && ScriptEventDef.MOD_EVENT.equals(def.kind)) { ScriptModEvents.accept(key, def); }
-        else if (def != null) { EVENTS.computeIfAbsent(def.kind, _ -> new ArrayList<>()).add(def); }
+        if (def != null && ScriptEventDef.MOD_EVENT.equals(def.kind())) { ScriptModEvents.accept(key, def); }
+        else if (def != null) { EVENTS.computeIfAbsent(def.kind(), _ -> new ArrayList<>()).add(def); }
     }
 }

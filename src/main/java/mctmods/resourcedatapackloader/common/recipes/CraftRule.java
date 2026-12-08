@@ -1,13 +1,10 @@
 package mctmods.resourcedatapackloader.common.recipes;
 
-import mctmods.resourcedatapackloader.common.cards.CardFire;
 import mctmods.resourcedatapackloader.common.cards.CardPlace;
-import mctmods.resourcedatapackloader.common.cards.CardRule;
-import mctmods.resourcedatapackloader.common.cards.CardRules;
 import mctmods.resourcedatapackloader.common.pack.definitions.scripts.ScriptRef;
 import mctmods.resourcedatapackloader.common.stacks.ContentStacks;
 import mctmods.resourcedatapackloader.common.util.entity.LockCondition;
-import mctmods.resourcedatapackloader.common.util.messages.Says;
+import mctmods.resourcedatapackloader.common.util.messages.Denials;
 import mctmods.resourcedatapackloader.core.util.ContentLog;
 import mctmods.resourcedatapackloader.core.util.json.Json;
 
@@ -15,7 +12,6 @@ import com.google.gson.JsonObject;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import java.util.List;
 import javax.annotation.Nullable;
-import net.minecraft.ChatFormatting;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.TagParser;
@@ -29,7 +25,6 @@ final class CraftRule {
     static final List<String> FILE_KEYS = List.of("requires", "recipes", "when", "result", "remainders", "deny", "scriptFile");
     private static final List<String> WHEN_KEYS = LockCondition.keys("advancement", "dimensions");
     private static final List<String> RESULT_KEYS = List.of("count", "copy", "from", "set");
-    private static final String CARD = "card:";
     private static final String KIND = "Craft rule";
     final RecipeSelector selector;
     final List<RecipeRemainders.Remainder> remainders;
@@ -106,17 +101,7 @@ final class CraftRule {
         if (kept != null && added != null) { result.set(DataComponents.CUSTOM_DATA, CustomData.of(kept.copyTag().merge(added.copyTag()))); }
     }
 
-    void checkCard() {
-        if (deny.startsWith(CARD) && CardRules.find(deny.substring(CARD.length())) == null) { ContentLog.LOGGER.error("{} file {} denies with the card {}, which no pack defines, so its deny shows nothing", KIND, id, deny.substring(CARD.length())); }
-    }
+    void checkCard() { Denials.checkCard(KIND, id, deny); }
 
-    void refuse(ServerPlayer player) {
-        if (deny.isEmpty() || !RecipeLocks.due(player, id)) { return; }
-        if (!deny.startsWith(CARD)) {
-            Says.bar(player, "", ChatFormatting.RED, deny);
-            return;
-        }
-        CardRule card = CardRules.find(deny.substring(CARD.length()));
-        if (card != null) { CardFire.show(card, player); }
-    }
+    void refuse(ServerPlayer player) { Denials.show(player, id, deny); }
 }

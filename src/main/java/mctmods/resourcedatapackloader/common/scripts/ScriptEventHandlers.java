@@ -181,7 +181,7 @@ public final class ScriptEventHandlers {
     @SubscribeEvent(priority = EventPriority.LOW) public static void onUseItem(PlayerInteractEvent.RightClickItem event) {
         Player player = event.getEntity();
         if (!ScriptEvents.has(ScriptEventDef.ITEM_USE) || !(player.level() instanceof ServerLevel level) || ItemUseOnce.followsBlockClick(player, event.getHand())) { return; }
-        if (fireWith(ScriptEventDef.ITEM_USE, level, event.getPos(), null, player, event.getItemStack(), player, HAND, event.getHand().name())) { event.setCanceled(true); }
+        if (fireWith(ScriptEventDef.ITEM_USE, level, event.getPos(), null, player, event.getItemStack(), player, ScriptEvents.POS, null, HAND, event.getHand().name())) { event.setCanceled(true); }
     }
 
     @SubscribeEvent(priority = EventPriority.LOW) public static void onUseBlock(PlayerInteractEvent.RightClickBlock event) {
@@ -380,7 +380,7 @@ public final class ScriptEventHandlers {
         fireWith(ScriptEventDef.BOARD_END, level, pos, null, null, ItemStack.EMPTY, null, "board", board, "game", game, "winner", winner, "reason", reason);
     }
 
-    private static boolean fireWith(String kind, ServerLevel level, BlockPos pos, @Nullable BlockState state, @Nullable Entity entity, ItemStack item, @Nullable Player player, Object... extra) {
+    static boolean fireWith(String kind, ServerLevel level, BlockPos pos, @Nullable BlockState state, @Nullable Entity entity, ItemStack item, @Nullable Player player, Object... extra) {
         Map<String, Object> bindings = ScriptEvents.bind(level, player);
         for (int i = 0; i < extra.length; i += 2) { bindings.put((String) extra[i], extra[i + 1]); }
         ScriptEvents.complete(bindings, pos, entity, item, player);
@@ -392,7 +392,7 @@ public final class ScriptEventHandlers {
         return hand == null ? held(placer) : player.getItemInHand(hand);
     }
 
-    private static ItemStack held(@Nullable Entity entity) { return entity instanceof LivingEntity living ? living.getMainHandItem() : ItemStack.EMPTY; }
+    static ItemStack held(@Nullable Entity entity) { return entity instanceof LivingEntity living ? living.getMainHandItem() : ItemStack.EMPTY; }
 
     private record PendingHarvest(ResourceKey<Level> dimension, BlockPos pos, long tick, ScriptHarvest harvest) {}
 

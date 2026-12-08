@@ -96,6 +96,17 @@ public final class ScriptEngine {
         return null;
     }
 
+    @Nullable
+    public static String text(@Nullable ScriptRef ref, Map<String, Object> bindings) {
+        if (ref == null) { return null; }
+        Outcome outcome = execute(ref, bindings, false, false);
+        if (outcome.verdict != null) { return CANCEL; }
+        Object value = outcome.result instanceof Wrapper wrapper ? wrapper.unwrap() : outcome.result;
+        if (value instanceof CharSequence) { return value.toString(); }
+        if (!outcome.failed && value != null && !Undefined.isUndefined(value) && mayLog(sourceName(ref))) { ContentLog.LOGGER.error("Script {} returned neither text nor \"cancel\", so the result is kept", sourceName(ref)); }
+        return null;
+    }
+
     private record Outcome(@Nullable String verdict, @Nullable Object result, boolean failed) {
         private Outcome(@Nullable Object result, boolean failed) { this(ScriptEngine.verdict(result), result, failed); }
     }
