@@ -274,6 +274,7 @@
   "rdpl.command.datarefused": "%s foi recusado para %s, veja o registro do servidor",
   "rdpl.command.noraid": "Nenhuma invasão se chama %s",
   "rdpl.command.dumpregistry": "%s blocos e %s itens gravados em %s",
+  "rdpl.command.dumpgenerated": "%s arquivos gerados gravados em %s",
   "rdpl.command.dumpfailed": "Não foi possível gravar %s: %s",
   "rdpl.command.raidbusy": "A invasão %s não pode começar ali, já há outra em andamento por perto",
   "rdpl.command.raidnotarget": "A invasão %s não encontrou nenhum alvo invadível para %s",

@@ -69,6 +69,7 @@ This guide is for the 26.x build, covering 26.1.2, 26.2 and 26.3; all three read
 - [Recipe removals](04-crafting-loot-and-trade.md#recipe-removals)
 - [Recipe swaps](04-crafting-loot-and-trade.md#recipe-swaps)
 - [Recipe locks](04-crafting-loot-and-trade.md#recipe-locks)
+- [Generators](04-crafting-loot-and-trade.md#generators)
 - [Tooltips](04-crafting-loot-and-trade.md#tooltips)
 - [Language gates](04-crafting-loot-and-trade.md#language-gates)
 - [Potions, potion types and brewing](04-crafting-loot-and-trade.md#potions-potion-types-and-brewing)

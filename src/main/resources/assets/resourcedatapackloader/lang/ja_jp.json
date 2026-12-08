@@ -277,6 +277,7 @@
   "rdpl.command.noraid": "%s という名前の襲撃はありません",
   "rdpl.command.scriptfailed": "コマンド /%s は失敗しました。スクリプト名はサーバーログに記録されています",
   "rdpl.command.dumpregistry": "ブロック %s 件とアイテム %s 件を %s に書き出しました",
+  "rdpl.command.dumpgenerated": "生成ファイル %s 件を %s に書き出しました",
   "rdpl.command.dumpfailed": "%s を書き込めませんでした: %s",
   "rdpl.command.raidlisted": "襲撃 %s（%s の対象）、ディメンション %s、座標 %s, %s, %s、%s / %s 波目",
   "rdpl.command.raidnone": "襲撃は進行していません",

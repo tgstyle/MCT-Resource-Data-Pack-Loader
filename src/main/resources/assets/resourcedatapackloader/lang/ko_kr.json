@@ -308,6 +308,7 @@
   "rdpl.command.datarefused": "%s(%s)이(가) 거부되었습니다. 서버 로그를 확인하세요",
   "rdpl.command.noraid": "%s(이)라는 습격이 없습니다",
   "rdpl.command.dumpregistry": "블록 %s개와 아이템 %s개를 %s에 기록했습니다",
+  "rdpl.command.dumpgenerated": "생성된 파일 %s개를 %s에 기록했습니다",
   "rdpl.command.dumpfailed": "%s을(를) 쓸 수 없습니다: %s",
   "rdpl.command.raidbusy": "습격 %s을(를) 그곳에서 시작할 수 없습니다. 근처에서 다른 습격이 이미 진행 중입니다",
   "rdpl.command.raidnotarget": "습격 %s은(는) %s에 대해 습격할 수 있는 대상을 찾지 못했습니다",

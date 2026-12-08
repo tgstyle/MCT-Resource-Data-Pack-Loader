@@ -284,6 +284,7 @@
   "rdpl.command.datarefused": "%s відхилено для %s, подробиці в журналі сервера",
   "rdpl.command.noraid": "Немає набігу з назвою %s",
   "rdpl.command.dumpregistry": "Записано блоків: %s, предметів: %s, у файл %s",
+  "rdpl.command.dumpgenerated": "Записано згенерованих файлів: %s, у папку %s",
   "rdpl.command.dumpfailed": "Не вдалося записати %s: %s",
   "rdpl.command.raidbusy": "Набіг %s не може початися там: поблизу вже триває інший",
   "rdpl.command.raidnotarget": "Набіг %s не знайшов цілі для %s",

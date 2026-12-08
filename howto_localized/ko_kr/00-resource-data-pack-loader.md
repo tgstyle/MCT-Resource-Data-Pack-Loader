@@ -69,6 +69,7 @@
 - [레시피 제거](04-crafting-loot-and-trade.md#레시피-제거)
 - [레시피 교체](04-crafting-loot-and-trade.md#레시피-교체)
 - [레시피 잠금](04-crafting-loot-and-trade.md#레시피-잠금)
+- [생성기](04-crafting-loot-and-trade.md#생성기)
 - [툴팁](04-crafting-loot-and-trade.md#툴팁)
 - [언어 게이트](04-crafting-loot-and-trade.md#언어-게이트)
 - [물약, 물약 유형, 양조](04-crafting-loot-and-trade.md#물약-물약-유형-양조)

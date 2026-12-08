@@ -272,6 +272,7 @@
   "rdpl.command.noraid": "Kein Überfall heißt %s",
   "rdpl.command.scriptfailed": "Der Befehl /%s ist fehlgeschlagen; das Server-Log nennt das Skript",
   "rdpl.command.dumpregistry": "%s Blöcke und %s Items nach %s geschrieben",
+  "rdpl.command.dumpgenerated": "%s generierte Datei(en) nach %s geschrieben",
   "rdpl.command.dumpfailed": "%s konnte nicht geschrieben werden: %s",
   "rdpl.command.raidlisted": "Überfall %s auf ein Ziel vom Typ %s in Dimension %s bei %s, %s, %s, Welle %s von %s",
   "rdpl.command.raidnone": "Es läuft kein Überfall",

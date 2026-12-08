@@ -271,6 +271,7 @@
   "rdpl.command.datarefused": "%s отклонено для %s, подробности в журнале сервера",
   "rdpl.command.noraid": "Набега с названием %s нет",
   "rdpl.command.dumpregistry": "Записано блоков: %s, предметов: %s, в файл %s",
+  "rdpl.command.dumpgenerated": "Записано сгенерированных файлов: %s, в папку %s",
   "rdpl.command.dumpfailed": "Не удалось записать %s: %s",
   "rdpl.command.raidlisted": "Набег %s на цель %s в измерении %s в точке %s, %s, %s, волна %s из %s",
   "rdpl.command.raidnone": "Набег сейчас не идёт",

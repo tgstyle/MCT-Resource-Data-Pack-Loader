@@ -10,6 +10,7 @@ import mctmods.resourcedatapackloader.common.cards.CardPlace;
 import mctmods.resourcedatapackloader.common.cards.CardRules;
 import mctmods.resourcedatapackloader.common.enchantments.ContentEnchanting;
 import mctmods.resourcedatapackloader.common.gates.ContentGates;
+import mctmods.resourcedatapackloader.common.generators.Generators;
 import mctmods.resourcedatapackloader.common.hardness.ContentHardness;
 import mctmods.resourcedatapackloader.common.intro.ContentWorldIntro;
 import mctmods.resourcedatapackloader.common.potions.BrewingRecipes;
@@ -345,6 +346,7 @@ public final class CommandShared {
         LangGates.logActive();
         BrewingRecipes.reload();
         ContentOverrides.reload();
+        Generators.rerun();
         OwnershipSettings.reload();
         ClaimSettings.reload();
         ContentWeights.load();

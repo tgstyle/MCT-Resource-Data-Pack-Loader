@@ -1,0 +1,120 @@
+package mctmods.resourcedatapackloader.common.generators;
+
+import mctmods.resourcedatapackloader.core.util.ContentLog;
+
+import com.google.gson.JsonElement;
+import com.google.gson.JsonObject;
+import java.util.ArrayList;
+import java.util.Collection;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.TreeSet;
+import java.util.regex.Pattern;
+import java.util.regex.PatternSyntaxException;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.resources.Identifier;
+
+public final class GeneratorSelect {
+    private static final String TAG_PREFIX = "#";
+    private static final String NAMESPACE_ALL = ":*";
+    private static final Pattern LITERAL = Pattern.compile("[a-z0-9_.\\-/:]+");
+
+    private GeneratorSelect() {}
+
+    public static List<Map<String, String>> matches(GeneratorFile file, Map<Identifier, List<Identifier>> tags) {
+        Map<String, Map<String, String>> found = new LinkedHashMap<>();
+        if (file.kind() == GeneratorFile.Kind.VALUES) { values(file, found); }
+        else if (file.kind() != GeneratorFile.Kind.RECIPES) {
+            for (String entry : file.entries()) { entry(file, entry.trim(), tags, found); }
+        }
+        if (found.isEmpty()) { ContentLog.LOGGER.info("Generator {}: {} matched 0", file.id(), file.selector()); }
+        return new ArrayList<>(found.values());
+    }
+
+    private static void values(GeneratorFile file, Map<String, Map<String, String>> found) {
+        if (!file.selector().isJsonArray()) {
+            ContentLog.LOGGER.error("Generator {}: 'values' must be a list of objects, skipping it", file.id());
+            return;
+        }
+        int index = 0;
+        for (JsonElement value : file.selector().getAsJsonArray()) {
+            if (value.isJsonObject()) {
+                Map<String, String> fields = new LinkedHashMap<>();
+                flatten("", value.getAsJsonObject(), fields);
+                found.put(String.valueOf(index), fields);
+            }
+            else { ContentLog.LOGGER.warn("Generator {}: 'values' entry {} is not an object, skipping it", file.id(), index); }
+            index++;
+        }
+    }
+
+    private static void flatten(String prefix, JsonObject object, Map<String, String> fields) {
+        for (Map.Entry<String, JsonElement> entry : object.entrySet()) {
+            String name = prefix + entry.getKey();
+            JsonElement value = entry.getValue();
+            if (value.isJsonObject()) { flatten(name + ".", value.getAsJsonObject(), fields); }
+            else if (value.isJsonPrimitive()) { fields.put(name, value.getAsString()); }
+        }
+    }
+
+    private static void entry(GeneratorFile file, String entry, Map<Identifier, List<Identifier>> tags, Map<String, Map<String, String>> found) {
+        if (entry.isEmpty()) { return; }
+        if (entry.startsWith(TAG_PREFIX)) { tag(file, entry.substring(TAG_PREFIX.length()), tags, found); }
+        else if (entry.endsWith(NAMESPACE_ALL)) {
+            String namespace = entry.substring(0, entry.length() - 1);
+            for (Identifier key : keys(file)) {
+                if (key.toString().startsWith(namespace)) { add(found, key); }
+            }
+        }
+        else if (LITERAL.matcher(entry).matches()) {
+            Identifier key = Identifier.tryParse(entry);
+            if (key == null) { ContentLog.LOGGER.error("Generator {}: '{}' is not a valid id, skipping it", file.id(), entry); }
+            else { add(found, key); }
+        }
+        else { regex(file, entry, found); }
+    }
+
+    private static void regex(GeneratorFile file, String entry, Map<String, Map<String, String>> found) {
+        Pattern pattern;
+        try { pattern = Pattern.compile(entry); }
+        catch (PatternSyntaxException ex) {
+            ContentLog.LOGGER.error("Generator {}: '{}' is neither an id nor a valid regex: {}", file.id(), entry, ex.getDescription());
+            return;
+        }
+        for (Identifier key : keys(file)) {
+            if (pattern.matcher(key.toString()).matches()) { add(found, key); }
+        }
+    }
+
+    private static void tag(GeneratorFile file, String name, Map<Identifier, List<Identifier>> tags, Map<String, Map<String, String>> found) {
+        if (file.kind() != GeneratorFile.Kind.ITEMS) {
+            ContentLog.LOGGER.error("Generator {}: '#{}' is an item tag and cannot select {}, skipping it", file.id(), name, file.kind().key);
+            return;
+        }
+        Identifier tag = Identifier.tryParse(name);
+        int items = 0;
+        for (Identifier key : tag == null ? List.<Identifier>of() : tags.getOrDefault(tag, List.of())) {
+            add(found, key);
+            items++;
+        }
+        ContentLog.LOGGER.info("Generator tag #{} matched {} item(s)", name, items);
+    }
+
+    private static Collection<Identifier> keys(GeneratorFile file) {
+        return switch (file.kind()) {
+            case ITEMS -> new TreeSet<>(BuiltInRegistries.ITEM.keySet());
+            case BLOCKS -> new TreeSet<>(BuiltInRegistries.BLOCK.keySet());
+            default -> new TreeSet<>(BuiltInRegistries.ENTITY_TYPE.keySet());
+        };
+    }
+
+    private static void add(Map<String, Map<String, String>> found, Identifier key) {
+        Map<String, String> fields = new LinkedHashMap<>();
+        fields.put("id", key.toString());
+        fields.put("namespace", key.getNamespace());
+        fields.put("path", key.getPath());
+        fields.put("name", key.getPath());
+        found.put(key.toString(), fields);
+    }
+}

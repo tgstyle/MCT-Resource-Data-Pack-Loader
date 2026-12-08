@@ -48,6 +48,7 @@ public final class ServerCommands {
                         })))
                 .then(CommandIntro.intro(NAME))
                 .then(RegistryDumpCommand.dump(NAME))
+                .then(GeneratorDumpCommand.dump(NAME))
                 .then(CommandRaids.raid(NAME))
                 .then(OwnershipCommand.ownership(NAME))
                 .then(ClaimCommand.claim(NAME))

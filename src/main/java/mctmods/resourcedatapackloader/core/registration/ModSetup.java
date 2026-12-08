@@ -72,6 +72,7 @@ import mctmods.resourcedatapackloader.common.gates.GateEvents;
 import mctmods.resourcedatapackloader.common.gates.GateLoot;
 import mctmods.resourcedatapackloader.common.gates.GateSync;
 import mctmods.resourcedatapackloader.common.gates.VanillaPortalLink;
+import mctmods.resourcedatapackloader.common.generators.Generators;
 import mctmods.resourcedatapackloader.common.hardness.ContentHardness;
 import mctmods.resourcedatapackloader.common.hardness.ContentHarvests;
 import mctmods.resourcedatapackloader.common.hearts.ContentHearts;
@@ -203,6 +204,7 @@ public class ModSetup {
         LineCompat.registerConfig(container, Config.SPEC);
         ContentLog.LOGGER.setDebug(Config.worldgen.worldgenDebug());
         PackFinder.ensureScanned();
+        Generators.registry();
         ContentRegistry.load();
         ContentCurioSlots.load();
         ContentFtbTeams.install();
@@ -613,6 +615,7 @@ public class ModSetup {
 
     private static void onCommonSetup(FMLCommonSetupEvent event) {
         PackFinder.ensureScanned();
+        Generators.assets();
         PackManager.get().warnAboutDisabledFeatures();
         event.enqueueWork(() -> { ContentRegistry.resolveStacks(); ContentRegistry.resolveFluidReactions(); ContentEnvironments.settle(); });
         Set<String> missing = PackRequirements.required();

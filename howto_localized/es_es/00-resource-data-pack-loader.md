@@ -69,6 +69,7 @@ Esta guía es para la versión 26.x, que abarca 26.1.2, 26.2 y 26.3; las tres le
 - [Eliminación de recetas](04-crafting-loot-and-trade.md#eliminación-de-recetas)
 - [Intercambio de recetas](04-crafting-loot-and-trade.md#intercambio-de-recetas)
 - [Bloqueos de recetas](04-crafting-loot-and-trade.md#bloqueos-de-recetas)
+- [Generadores](04-crafting-loot-and-trade.md#generadores)
 - [Descripciones emergentes](04-crafting-loot-and-trade.md#descripciones-emergentes)
 - [Puertas de idioma](04-crafting-loot-and-trade.md#puertas-de-idioma)
 - [Pociones, tipos de poción y elaboración](04-crafting-loot-and-trade.md#pociones-tipos-de-poción-y-elaboración)

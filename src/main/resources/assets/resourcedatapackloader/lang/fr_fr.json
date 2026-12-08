@@ -277,6 +277,7 @@
   "rdpl.command.noraid": "Aucun raid ne s'appelle %s",
   "rdpl.command.scriptfailed": "La commande /%s a échoué ; le journal du serveur indique le script",
   "rdpl.command.dumpregistry": "%s blocs et %s objets écrits dans %s",
+  "rdpl.command.dumpgenerated": "%s fichier(s) généré(s) écrit(s) dans %s",
   "rdpl.command.dumpfailed": "Impossible d'écrire %s : %s",
   "rdpl.command.raidlisted": "Raid %s sur une cible de type %s dans la dimension %s en %s, %s, %s, vague %s sur %s",
   "rdpl.command.raidnone": "Aucun raid en cours",

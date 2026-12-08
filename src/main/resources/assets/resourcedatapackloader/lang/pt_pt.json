@@ -269,6 +269,7 @@
   "rdpl.command.datarefused": "%s foi recusado para %s, consulte o registo do servidor",
   "rdpl.command.noraid": "Nenhuma invasão se chama %s",
   "rdpl.command.dumpregistry": "%s blocos e %s itens escritos em %s",
+  "rdpl.command.dumpgenerated": "%s ficheiros gerados escritos em %s",
   "rdpl.command.dumpfailed": "Não foi possível escrever %s: %s",
   "rdpl.command.raidbusy": "A invasão %s não pode começar ali, já está outra em curso nas proximidades",
   "rdpl.command.raidnotarget": "A invasão %s não encontrou nenhum alvo invadível para %s",

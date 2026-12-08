@@ -72,7 +72,7 @@ public final class RecipeSwaps {
         tagStore = store;
     }
 
-    static Map<Identifier, List<Identifier>> builtTags() {
+    public static Map<Identifier, List<Identifier>> builtTags() {
         Map<Identifier, List<Identifier>> store = tagStore;
         return store == null ? Map.of() : store;
     }

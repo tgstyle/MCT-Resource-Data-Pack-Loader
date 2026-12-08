@@ -453,6 +453,92 @@ Le nom du fichier est à vous de choisir, seul le dossier est lu, et plusieurs f
 
 Un joueur sans le progrès voit une case de résultat vide pour une recette concernée, dans une table d'artisanat, dans la grille 2x2 de l'inventaire et quand le livre de recettes remplit la grille ; celui qui l'a fabrique comme d'habitude. Les fours, les enclumes et les fabricants automatiques ne sont pas retenus. Plusieurs fichiers se cumulent, et une recette qui correspond à deux fichiers exige les deux progrès. Un fichier qui ne sélectionne aucune recette est ignoré, et le journal le signale.
 
+## Générateurs
+
+*artisanat, butin et commerce*
+
+`<namespace>/for_each/*.json`
+
+Le nom du fichier est à votre choix, seul le dossier est lu, et plusieurs fichiers se cumulent. Un générateur écrit des fichiers du pack à partir d'un modèle, une fois pour chaque objet, bloc, entité, valeur ou recette qu'il correspond, donc une famille de lingots demande un fichier au lieu d'une douzaine. Le premier exemple crée un objet poussière, sa recette et ses modèles pour deux lingots. Le second crée une recette à partir de chaque recette que le sélecteur trouve.
+
+```json
+{
+  "for_each": { "items": ["minecraft:iron_ingot", "minecraft:gold_ingot"], "as": "ingot" },
+  "files": {
+    "data/mypack/items/{ingot.path}_dust.json": {
+      "variants": { "{ingot.path}_dust": { "tags": ["mypack:dusts"] } }
+    },
+    "data/mypack/recipe/{ingot.path}_to_dust.json": {
+      "type": "minecraft:crafting_shapeless",
+      "ingredients": ["{ingot.id}"],
+      "result": { "id": "mypack:{ingot.path}_dust", "count": 1 }
+    },
+    "assets/mypack/models/item/{ingot.path}_dust.json": {
+      "parent": "minecraft:item/generated",
+      "textures": { "layer0": "minecraft:item/{ingot.path}" }
+    },
+    "assets/mypack/items/{ingot.path}_dust.json": {
+      "model": { "type": "minecraft:model", "model": "mypack:item/{ingot.path}_dust" }
+    }
+  }
+}
+```
+
+```json
+{
+  "for_each": { "recipes": { "names": ["minecraft:iron_ingot_from_iron_block"] }, "as": "r" },
+  "files": {
+    "data/mypack/recipe/{r.name}_twice.json": {
+      "type": "minecraft:crafting_shapeless",
+      "ingredients": ["{r.ingredient}", "{r.ingredient}"],
+      "result": { "id": "minecraft:diamond", "count": 1 }
+    }
+  }
+}
+```
+
+| Clé                                      | Requis | Valeur               | Défaut | Rôle                                                                                                                                                                                         |
+| ---------------------------------------- | ------ | -------------------- | ------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `requires`                               | non    | liste de textes      | aucun  | Identifiants de mod, espaces de noms de pack ou options `config:` qui doivent être présents, comme dans toute définition                                                                     |
+| `for_each`                               | oui    | objet                | aucun  | Ce sur quoi boucler, avec exactement un des `items`, `blocks`, `entities`, `values` ou `recipes`, et `as`, le préfixe des espaces réservés                                                   |
+| `for_each.items`, `.blocks`, `.entities` | non    | liste de textes      | aucun  | Les identifiants à faire correspondre. Chaque entrée est un identifiant, une expression régulière, `namespace:*`, ou pour les objets `#namespace:tag` pour une balise d'objet                |
+| `for_each.values`                        | non    | liste d'objets       | aucun  | Une correspondance par objet. `{as.<key>}` lit cette clé de l'objet, avec des points pour les clés imbriquées                                                                                |
+| `for_each.recipes`                       | non    | sélecteur de recette | aucun  | Sélectionne les recettes avec les mêmes clés que les suppressions de recettes et les verrous de recettes. Un sélecteur ne sélectionne jamais une recette qu'un générateur a créée            |
+| `for_each.as`                            | oui    | texte                | aucun  | Le préfixe des espaces réservés, `ingot` dans `{ingot.id}`                                                                                                                                   |
+| `files`                                  | oui    | objet                | aucun  | Chaque clé est un chemin complet dans le pack, `data/<namespace>/<dossier>/<nom>.json` ou `assets/<namespace>/<dossier>/<nom>.json`, et chaque valeur est le modèle JSON écrit à cet endroit |
+| `scriptFile`                             | non    | chemin               | aucun  | Pas encore lu. Le journal le dit et la clé est ignorée                                                                                                                                       |
+
+Les espaces réservés sont remplis dans chaque valeur de texte et chaque clé d'objet, donc ils fonctionnent dans les chemins de fichiers comme dans les noms à l'intérieur d'un modèle.
+
+| Espace réservé                                                 | Disponible pour        | Ce qu'il contient                                                                                                                             |
+| -------------------------------------------------------------- | ---------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
+| `{as.id}`                                                      | objets, blocs, entités | L'identifiant complet, `minecraft:iron_ingot`                                                                                                 |
+| `{as.namespace}`, `{as.path}`                                  | objets, blocs, entités | Les deux moitiés de l'identifiant                                                                                                             |
+| `{as.name}`                                                    | objets, blocs, entités | La partie nom de l'identifiant                                                                                                                |
+| `{as.<key>}`                                                   | valeurs                | Cette clé de l'objet, avec des points pour les clés imbriquées                                                                                |
+| `{r.name}`, `{r.id}`, `{r.namespace}`, `{r.path}`, `{r.group}` | recettes               | Le nom de la recette, son identifiant, les deux moitiés de l'identifiant, et son groupe. Ici `r` désigne votre `as`                           |
+| `{r.result.id}`, `{r.result.count}`                            | recettes               | Le résultat de la recette                                                                                                                     |
+| `{r.ingredient}`, `{r.ingredients.N}`                          | recettes               | Le premier ingrédient, et l'ingrédient numéro `N`, tel qu'écrit dans la recette : un identifiant d'objet, ou `#namespace:tag` pour une balise |
+
+Un espace réservé inconnu ignore cette correspondance avec une erreur dans le journal qui le nomme ; les autres correspondances sont tout de même écrites. Une recette dont l'ingrédient est une liste de plusieurs objets laisse ce champ de côté, donc un modèle qui l'utilise ignore cette recette.
+
+Les générateurs tournent en quatre passes, dans cet ordre :
+
+| Passe    | Ce qu'elle exécute                                                                                                                                                                                                                       |
+| -------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| registre | Générateurs qui correspondent par identifiant, expression régulière ou `values` et qui écrivent n'importe quoi sous `data/`. C'est la seule passe qui peut écrire des fichiers `items/` ou `blocks/`. Elle s'exécute au démarrage du jeu |
+| balises  | Générateurs avec un sélecteur `#`. Ils voient les balises d'objets du rechargement de données en cours, balises du pack incluses                                                                                                         |
+| recettes | Générateurs avec `for_each.recipes`. Ils voient chaque recette du rechargement de données en cours, après la passe des balises                                                                                                           |
+| assets   | Générateurs dont tous les fichiers sont sous `assets/`. Ils s'exécutent côté client seulement, après que chaque mod s'est enregistré                                                                                                     |
+
+Un générateur de balises ou de recettes qui écrit `items/` ou `blocks/` est rejeté en entier. Une expression régulière ou `namespace:*` dans un générateur qui crée des objets ou des blocs ne voit que les identifiants vanilla, car les définitions d'objets se chargent avant que les autres mods enregistrent les leurs ; nommez donc les identifiants d'un autre mod dans une liste. Un générateur d'assets seul voit les identifiants de tous les mods.
+
+Les recettes des passes de balises et de recettes sont ajoutées directement aux recettes du rechargement qui les exécute, donc les suppressions, échanges et verrous les voient. Tout autre fichier écrit par ces deux passes (une balise, une table de butin) rejoint les fichiers générés et prend effet au rechargement suivant. Tout type de recette est permis, puisque chaque recette est du JSON.
+
+Les fichiers générés agissent comme des fichiers de pack ordinaires pour les suppressions, les échanges, les verrous et le reste. Un fichier que le pack fournit à la main sous le même chemin l'emporte, et le journal le dit. `/rdplserver dump generated` écrit chaque fichier généré dans `rdpl_generated/` du dossier du serveur, ce qui est le moyen le plus rapide de vérifier un modèle.
+
+`/rdplserver reload` relance les générateurs. Une modification de la sortie dans `items/` ou `blocks/` demande un redémarrage, et la ligne de journal `Generators reload: <n> file(s) differ from startup, restart needed` indique combien de fichiers. Le reste des données et les assets se rechargent à chaud. Deux lignes dans `logs/rdpl.log` montrent ce qui a tourné : `Generators <pass> pass: <n> file(s) from <m> generator(s), <k> skipped` et `Generators <file id>: for_each.recipes matched <n>`.
+
 ## Infobulles
 
 *objets, blocs et enchantements*

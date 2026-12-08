@@ -66,7 +66,7 @@ public final class RecipeFiles {
         if (!listed.isEmpty()) {
             Resource anchor = listed.values().iterator().next();
             for (Map.Entry<Identifier, JsonElement> entry : kept.entrySet()) {
-                if (CompressedRecipes.ids().contains(entry.getKey()) && !read.containsKey(entry.getKey())) { result.put(FILES.idToFile(entry.getKey()), rewritten(anchor, entry.getValue())); }
+                if ((CompressedRecipes.ids().contains(entry.getKey()) || GeneratedRecipes.added(entry.getKey())) && !read.containsKey(entry.getKey())) { result.put(FILES.idToFile(entry.getKey()), rewritten(anchor, entry.getValue())); }
             }
         }
         return result;

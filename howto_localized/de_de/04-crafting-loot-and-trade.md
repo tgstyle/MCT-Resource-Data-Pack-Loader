@@ -453,6 +453,92 @@ Der Dateiname ist deine Wahl, gelesen wird nur der Ordner, und mehrere Dateien a
 
 Ein Spieler ohne den Fortschritt sieht bei einem passenden Rezept einen leeren Ergebnisplatz, an der Werkbank, im 2x2-Raster des Inventars und wenn das Rezeptbuch das Raster füllt; wer ihn hat, craftet wie gewohnt. Öfen, Ambosse und automatische Crafter werden nicht zurückgehalten. Mehrere Dateien addieren sich, und ein Rezept, das auf zwei Dateien passt, braucht beide Fortschritte. Eine Datei, die kein Rezept auswählt, wird übersprungen, und das Log sagt es.
 
+## Generatoren
+
+*herstellung, beute und handel*
+
+`<namespace>/for_each/*.json`
+
+Der Dateiname ist deine Wahl, gelesen wird nur der Ordner, und mehrere Dateien addieren sich. Ein Generator schreibt Pack-Dateien aus einer Vorlage, einmal für jedes Item, jeden Block, jede Entität, jeden Wert oder jedes Rezept, auf das er passt, sodass eine Familie von Barren eine Datei statt einem Dutzend braucht. Das erste Beispiel macht ein Staub-Item, sein Rezept und seine Modelle für zwei Barren. Das zweite macht ein Rezept aus jedem Rezept, das die Auswahl findet.
+
+```json
+{
+  "for_each": { "items": ["minecraft:iron_ingot", "minecraft:gold_ingot"], "as": "ingot" },
+  "files": {
+    "data/mypack/items/{ingot.path}_dust.json": {
+      "variants": { "{ingot.path}_dust": { "tags": ["mypack:dusts"] } }
+    },
+    "data/mypack/recipe/{ingot.path}_to_dust.json": {
+      "type": "minecraft:crafting_shapeless",
+      "ingredients": ["{ingot.id}"],
+      "result": { "id": "mypack:{ingot.path}_dust", "count": 1 }
+    },
+    "assets/mypack/models/item/{ingot.path}_dust.json": {
+      "parent": "minecraft:item/generated",
+      "textures": { "layer0": "minecraft:item/{ingot.path}" }
+    },
+    "assets/mypack/items/{ingot.path}_dust.json": {
+      "model": { "type": "minecraft:model", "model": "mypack:item/{ingot.path}_dust" }
+    }
+  }
+}
+```
+
+```json
+{
+  "for_each": { "recipes": { "names": ["minecraft:iron_ingot_from_iron_block"] }, "as": "r" },
+  "files": {
+    "data/mypack/recipe/{r.name}_twice.json": {
+      "type": "minecraft:crafting_shapeless",
+      "ingredients": ["{r.ingredient}", "{r.ingredient}"],
+      "result": { "id": "minecraft:diamond", "count": 1 }
+    }
+  }
+}
+```
+
+| Schlüssel                                | Pflicht | Wert                    | Standard | Was er macht                                                                                                                                                                                     |
+| ---------------------------------------- | ------- | ----------------------- | -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `requires`                               | nein    | Liste von Zeichenketten | keine    | Mod-IDs, Pack-Namespaces oder `config:`-Optionen, die vorhanden sein müssen, wie bei jeder Definition                                                                                            |
+| `for_each`                               | ja      | Objekt                  | keine    | Was durchlaufen wird, mit genau einem von `items`, `blocks`, `entities`, `values` oder `recipes`, und `as`, dem Präfix der Platzhalter                                                           |
+| `for_each.items`, `.blocks`, `.entities` | nein    | Liste von Text          | keine    | Die IDs, auf die passt. Jeder Eintrag ist eine ID, ein regulärer Ausdruck, `namespace:*` oder bei Items `#namespace:tag` für einen Item-Tag                                                      |
+| `for_each.values`                        | nein    | Liste von Objekten      | keine    | Ein Treffer pro Objekt. `{as.<key>}` liest diesen Schlüssel des Objekts, mit Punkten für verschachtelte Schlüssel                                                                                |
+| `for_each.recipes`                       | nein    | Rezeptauswahl           | keine    | Wählt Rezepte mit denselben Schlüsseln wie Rezept-Entfernungen und Rezeptsperren. Eine Auswahl wählt nie ein Rezept, das ein Generator gemacht hat                                               |
+| `for_each.as`                            | ja      | Text                    | keine    | Das Präfix der Platzhalter, `ingot` in `{ingot.id}`                                                                                                                                              |
+| `files`                                  | ja      | Objekt                  | keine    | Jeder Schlüssel ist ein voller Pack-Pfad, `data/<namespace>/<folder>/<name>.json` oder `assets/<namespace>/<folder>/<name>.json`, und jeder Wert ist die JSON-Vorlage, die dort geschrieben wird |
+| `scriptFile`                             | nein    | Pfad                    | keine    | Noch nicht gelesen. Das Log sagt es, und der Schlüssel wird ignoriert                                                                                                                            |
+
+Platzhalter werden in jedem Textwert und jedem Objektschlüssel gefüllt, sodass sie in Dateipfaden und in Namen innerhalb einer Vorlage funktionieren.
+
+| Platzhalter                                                    | Verfügbar für            | Was er enthält                                                                                                      |
+| -------------------------------------------------------------- | ------------------------ | ------------------------------------------------------------------------------------------------------------------- |
+| `{as.id}`                                                      | Items, Blöcke, Entitäten | Die volle ID, `minecraft:iron_ingot`                                                                                |
+| `{as.namespace}`, `{as.path}`                                  | Items, Blöcke, Entitäten | Die beiden Hälften der ID                                                                                           |
+| `{as.name}`                                                    | Items, Blöcke, Entitäten | Der Namensteil der ID                                                                                               |
+| `{as.<key>}`                                                   | Werte                    | Dieser Schlüssel des Objekts, mit Punkten für verschachtelte Schlüssel                                              |
+| `{r.name}`, `{r.id}`, `{r.namespace}`, `{r.path}`, `{r.group}` | Rezepte                  | Der Name des Rezepts, seine ID, die beiden Hälften der ID und seine Gruppe. Hier steht `r` für dein `as`            |
+| `{r.result.id}`, `{r.result.count}`                            | Rezepte                  | Das Ergebnis des Rezepts                                                                                            |
+| `{r.ingredient}`, `{r.ingredients.N}`                          | Rezepte                  | Die erste Zutat und Zutat Nummer `N`, so wie sie im Rezept steht: eine Item-ID, oder `#namespace:tag` für einen Tag |
+
+Ein unbekannter Platzhalter überspringt diesen Treffer mit einem Logeintrag, der ihn nennt; die übrigen Treffer werden trotzdem geschrieben. Ein Rezept, dessen Zutat eine Liste mehrerer Items ist, lässt dieses Feld aus, sodass eine Vorlage, die es benutzt, dieses Rezept überspringt.
+
+Generatoren laufen in vier Durchgängen, in dieser Reihenfolge:
+
+| Durchgang | Was er ausführt                                                                                                                                                                                                                       |
+| --------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| registry  | Generatoren, die über ID, regulären Ausdruck oder `values` passen und irgendetwas unter `data/` schreiben. Dies ist der einzige Durchgang, der Dateien in `items/` oder `blocks/` schreiben darf. Er läuft, während das Spiel startet |
+| tags      | Generatoren mit einer `#`-Auswahl. Sie sehen die Item-Tags des laufenden Daten-Reloads, einschließlich der Pack-Tags                                                                                                                  |
+| recipes   | Generatoren mit `for_each.recipes`. Sie sehen jedes Rezept des laufenden Daten-Reloads, nach dem Tags-Durchgang                                                                                                                       |
+| assets    | Generatoren, deren Dateien alle unter `assets/` liegen. Sie laufen nur auf dem Client, nachdem jeder Mod registriert hat                                                                                                              |
+
+Ein Tags- oder Rezept-Generator, der `items/` oder `blocks/` schreibt, wird ganz abgelehnt. Ein regulärer Ausdruck oder `namespace:*` in einem Generator, der Items oder Blöcke macht, sieht nur Vanilla-IDs, weil Item-Definitionen geladen werden, bevor andere Mods ihre registrieren; nenne IDs anderer Mods daher in einer Liste. Ein reiner Asset-Generator sieht die IDs jedes Mods.
+
+Rezepte aus den Tags- und Rezept-Durchgängen werden direkt den Rezepten des Reloads hinzugefügt, der sie ausführt, sodass Entfernungen, Tausch und Sperren sie sehen. Jede andere Datei, die diese beiden Durchgänge schreiben (ein Tag oder eine Beutetabelle), wird Teil der erzeugten Dateien und wirkt beim nächsten Reload. Jeder Rezepttyp ist erlaubt, da jedes Rezept JSON ist.
+
+Erzeugte Dateien wirken wie gewöhnliche Pack-Dateien für Entfernungen, Tausch, Sperren und alles Übrige. Eine Datei, die das Pack unter demselben Pfad von Hand mitliefert, gewinnt, und das Log sagt es. `/rdplserver dump generated` schreibt jede erzeugte Datei nach `rdpl_generated/` im Serverordner, der schnellste Weg, eine Vorlage zu prüfen.
+
+`/rdplserver reload` führt die Generatoren erneut aus. Eine Änderung der Ausgabe in `items/` oder `blocks/` braucht einen Neustart, und die Logzeile `Generators reload: <n> file(s) differ from startup, restart needed` sagt, wie viele Dateien es sind. Andere Daten und die Assets laden live neu. Zwei Zeilen in `logs/rdpl.log` zeigen, was lief: `Generators <pass> pass: <n> file(s) from <m> generator(s), <k> skipped` und `Generators <file id>: for_each.recipes matched <n>`.
+
 ## Tooltips
 
 *items, blöcke und verzauberungen*

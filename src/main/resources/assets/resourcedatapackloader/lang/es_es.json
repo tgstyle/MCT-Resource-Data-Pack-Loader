@@ -289,6 +289,7 @@
   "rdpl.command.datarefused": "%s fue rechazado para %s, consulta el registro del servidor",
   "rdpl.command.noraid": "Ninguna incursión se llama %s",
   "rdpl.command.dumpregistry": "Se escribieron %s bloques y %s ítems en %s",
+  "rdpl.command.dumpgenerated": "Se escribieron %s archivos generados en %s",
   "rdpl.command.dumpfailed": "No se pudo escribir %s: %s",
   "rdpl.command.raidbusy": "La incursión %s no puede empezar ahí, ya hay otra en curso cerca",
   "rdpl.command.raidnotarget": "La incursión %s no encuentra ningún objetivo atacable para %s",

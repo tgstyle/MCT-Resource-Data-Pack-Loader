@@ -278,6 +278,7 @@
   "rdpl.command.noraid": "No raid is named %s",
   "rdpl.command.scriptfailed": "The command /%s failed; the server log names the script",
   "rdpl.command.dumpregistry": "Wrote %s blocks and %s items to %s",
+  "rdpl.command.dumpgenerated": "Wrote %s generated file(s) to %s",
   "rdpl.command.dumpfailed": "Could not write %s: %s",
   "rdpl.command.raidlisted": "Raid %s on a %s target in dimension %s at %s, %s, %s, wave %s of %s",
   "rdpl.command.raidnone": "No raid is underway",

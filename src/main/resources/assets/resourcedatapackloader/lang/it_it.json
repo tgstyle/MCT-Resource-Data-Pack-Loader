@@ -293,6 +293,7 @@
   "rdpl.command.datarefused": "%s è stato rifiutato per %s, controlla il log del server",
   "rdpl.command.noraid": "Nessuna incursione si chiama %s",
   "rdpl.command.dumpregistry": "Scritti %s blocchi e %s oggetti in %s",
+  "rdpl.command.dumpgenerated": "Scritti %s file generati in %s",
   "rdpl.command.dumpfailed": "Impossibile scrivere %s: %s",
   "rdpl.command.raidlisted": "L'incursione %s su un bersaglio di tipo %s nella dimensione %s in %s, %s, %s, ondata %s di %s",
   "rdpl.command.raidnone": "Nessuna incursione è in corso",

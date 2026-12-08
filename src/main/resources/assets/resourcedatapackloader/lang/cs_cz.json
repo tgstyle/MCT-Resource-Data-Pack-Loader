@@ -277,6 +277,7 @@
   "rdpl.command.noraid": "Žádný nájezd nemá název %s",
   "rdpl.command.scriptfailed": "Příkaz /%s selhal; název skriptu je v logu serveru",
   "rdpl.command.dumpregistry": "Zapsáno %s bloků a %s předmětů do %s",
+  "rdpl.command.dumpgenerated": "Zapsáno %s vygenerovaných souborů do %s",
   "rdpl.command.dumpfailed": "Nelze zapsat %s: %s",
   "rdpl.command.raidlisted": "Nájezd %s na cíl typu %s v dimenzi %s na %s, %s, %s, vlna %s z %s",
   "rdpl.command.raidnone": "Žádný nájezd neprobíhá",

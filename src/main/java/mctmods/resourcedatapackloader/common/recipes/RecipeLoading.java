@@ -2,6 +2,7 @@ package mctmods.resourcedatapackloader.common.recipes;
 
 import mctmods.resourcedatapackloader.common.blocks.compress.CompressedRecipes;
 import mctmods.resourcedatapackloader.common.pack.io.RDPLResourcePack;
+import mctmods.resourcedatapackloader.common.generators.Generators;
 import mctmods.resourcedatapackloader.common.pack.loading.PackManager;
 import mctmods.resourcedatapackloader.common.stacks.ContentStacks;
 import mctmods.resourcedatapackloader.common.util.ContentDisabled;
@@ -90,6 +91,7 @@ public final class RecipeLoading {
         removedDisabled = 0;
         skipped = 0;
         keepOriginals(recipes, manager, conditions, parse);
+        GeneratedRecipes.begin(recipes, parse);
         boolean skipMissing = Config.recipes.skipMissingItems();
         Iterator<Map.Entry<Identifier, JsonElement>> iterator = recipes.entrySet().iterator();
         while (iterator.hasNext()) {
@@ -222,6 +224,7 @@ public final class RecipeLoading {
     private static boolean spared(Identifier id) { return !LOADED.contains(id) || SCRIPTED.contains(id.getNamespace().toLowerCase(Locale.ROOT)); }
 
     public static void afterReload(IRecipeFilter filter) {
+        Generators.publish();
         if (!rebuilt) {
             ContentLog.LOGGER.info("The recipe pass did not run inside RecipeManager.apply (another mod took the method over), running it after the reload instead");
             attach(filter);

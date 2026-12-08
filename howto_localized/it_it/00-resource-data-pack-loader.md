@@ -69,6 +69,7 @@ Questa guida è per la build 26.x, che copre 26.1.2, 26.2 e 26.3; tutte e tre le
 - [Eliminazioni di ricette](04-crafting-loot-and-trade.md#eliminazioni-di-ricette)
 - [Scambi di ricette](04-crafting-loot-and-trade.md#scambi-di-ricette)
 - [Blocchi delle ricette](04-crafting-loot-and-trade.md#blocchi-delle-ricette)
+- [Generatori](04-crafting-loot-and-trade.md#generatori)
 - [Descrizioni comando](04-crafting-loot-and-trade.md#descrizioni-comando)
 - [Porte linguistiche](04-crafting-loot-and-trade.md#porte-linguistiche)
 - [Pozioni, tipi di pozione e preparazione](04-crafting-loot-and-trade.md#pozioni-tipi-di-pozione-e-preparazione)

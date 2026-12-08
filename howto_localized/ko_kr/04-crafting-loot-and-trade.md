@@ -453,6 +453,92 @@
 
 발전 과제가 없는 플레이어는 일치하는 레시피의 결과 칸이 비어 보입니다. 제작대, 인벤토리의 2x2 격자, 레시피 책이 격자를 채울 때 모두 마찬가지입니다. 발전 과제를 가진 플레이어는 평소처럼 제작합니다. 화로, 모루, 자동 제작기는 막지 않습니다. 여러 파일은 겹쳐 적용되며, 두 파일에 일치하는 레시피에는 두 발전 과제가 모두 필요합니다. 레시피를 하나도 고르지 못하는 파일은 건너뛰며 로그에 기록됩니다.
 
+## 생성기
+
+*제작, 전리품, 거래*
+
+`<namespace>/for_each/*.json`
+
+파일 이름은 자유롭게 정할 수 있고, 읽히는 것은 폴더뿐이며, 여러 파일이 겹쳐 적용됩니다. 생성기는 템플릿으로 팩 파일을 씁니다. 일치하는 아이템, 블록, 엔티티, 값, 레시피마다 한 번씩 쓰므로, 주괴 한 계열 전체에 파일 열 개 대신 하나면 됩니다. 첫 번째 예는 더스트 아이템과 그 레시피, 그리고 주괴 두 개의 모델을 만듭니다. 두 번째 예는 선택자가 찾은 레시피마다 레시피를 하나씩 만듭니다.
+
+```json
+{
+  "for_each": { "items": ["minecraft:iron_ingot", "minecraft:gold_ingot"], "as": "ingot" },
+  "files": {
+    "data/mypack/items/{ingot.path}_dust.json": {
+      "variants": { "{ingot.path}_dust": { "tags": ["mypack:dusts"] } }
+    },
+    "data/mypack/recipe/{ingot.path}_to_dust.json": {
+      "type": "minecraft:crafting_shapeless",
+      "ingredients": ["{ingot.id}"],
+      "result": { "id": "mypack:{ingot.path}_dust", "count": 1 }
+    },
+    "assets/mypack/models/item/{ingot.path}_dust.json": {
+      "parent": "minecraft:item/generated",
+      "textures": { "layer0": "minecraft:item/{ingot.path}" }
+    },
+    "assets/mypack/items/{ingot.path}_dust.json": {
+      "model": { "type": "minecraft:model", "model": "mypack:item/{ingot.path}_dust" }
+    }
+  }
+}
+```
+
+```json
+{
+  "for_each": { "recipes": { "names": ["minecraft:iron_ingot_from_iron_block"] }, "as": "r" },
+  "files": {
+    "data/mypack/recipe/{r.name}_twice.json": {
+      "type": "minecraft:crafting_shapeless",
+      "ingredients": ["{r.ingredient}", "{r.ingredient}"],
+      "result": { "id": "minecraft:diamond", "count": 1 }
+    }
+  }
+}
+```
+
+| 키                                       | 필수   | 값            | 기본값 | 설명                                                                                                                                                                 |
+| ---------------------------------------- | ------ | ------------- | ------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `requires`                               | 아니요 | 문자열 목록   | 없음   | 모든 정의에서처럼, 반드시 있어야 하는 모드 ID, 팩 네임스페이스 또는 `config:` 옵션                                                                                   |
+| `for_each`                               | 예     | 객체          | 없음   | 순회할 대상입니다. `items`, `blocks`, `entities`, `values`, `recipes` 중 정확히 하나와, 플레이스홀더의 접두사인 `as`를 함께 씁니다                                   |
+| `for_each.items`, `.blocks`, `.entities` | 아니요 | 텍스트 목록   | 없음   | 일치시킬 id입니다. 각 항목은 id, 정규 표현식, `namespace:*`, 또는 아이템의 경우 `#namespace:tag`(아이템 태그)입니다                                                  |
+| `for_each.values`                        | 아니요 | 객체 목록     | 없음   | 객체마다 일치 하나씩입니다. `{as.<key>}`는 그 객체의 키를 읽으며, 중첩된 키는 점으로 구분합니다                                                                      |
+| `for_each.recipes`                       | 아니요 | 레시피 선택자 | 없음   | [레시피 제거](#레시피-제거)와 [레시피 잠금](#레시피-잠금)과 같은 키로 레시피를 고릅니다. 선택자는 생성기가 만든 레시피를 고르지 않습니다                             |
+| `for_each.as`                            | 예     | 텍스트        | 없음   | 플레이스홀더의 접두사입니다. `{ingot.id}`에서는 `ingot`입니다                                                                                                        |
+| `files`                                  | 예     | 객체          | 없음   | 각 키는 `data/<namespace>/<folder>/<name>.json` 또는 `assets/<namespace>/<folder>/<name>.json` 형태의 팩 전체 경로이고, 각 값은 그 경로에 기록되는 JSON 템플릿입니다 |
+| `scriptFile`                             | 아니요 | 경로          | 없음   | 아직 읽지 않습니다. 로그에 그렇게 표시되고 이 키는 무시됩니다                                                                                                        |
+
+플레이스홀더는 모든 문자열 값과 모든 객체 키에서 채워지므로, 파일 경로와 템플릿 안의 이름에서도 똑같이 동작합니다.
+
+| 플레이스홀더                                                   | 사용 대상            | 담고 있는 값                                                                                                |
+| -------------------------------------------------------------- | -------------------- | ----------------------------------------------------------------------------------------------------------- |
+| `{as.id}`                                                      | 아이템, 블록, 엔티티 | 전체 id, `minecraft:iron_ingot`                                                                             |
+| `{as.namespace}`, `{as.path}`                                  | 아이템, 블록, 엔티티 | id의 두 부분                                                                                                |
+| `{as.name}`                                                    | 아이템, 블록, 엔티티 | id의 이름 부분                                                                                              |
+| `{as.<key>}`                                                   | 값                   | 그 객체의 키이며, 중첩된 키는 점으로 구분합니다                                                             |
+| `{r.name}`, `{r.id}`, `{r.namespace}`, `{r.path}`, `{r.group}` | 레시피               | 레시피의 이름, id, id의 두 부분, 그리고 그룹입니다. 여기서 `r`은 `as`를 뜻합니다                            |
+| `{r.result.id}`, `{r.result.count}`                            | recipes              | 레시피의 결과입니다                                                                                         |
+| `{r.ingredient}`, `{r.ingredients.N}`                          | recipes              | 첫 번째 재료와 `N`번째 재료입니다. 레시피에 적힌 그대로이며, 아이템 id 또는 태그라면 `#namespace:tag`입니다 |
+
+알 수 없는 플레이스홀더는 그 일치를 건너뛰고, 이름을 밝힌 오류를 로그에 남깁니다. 나머지 일치는 계속 기록됩니다. 재료가 여러 아이템의 목록인 레시피는 그 항목이 빠지므로, 이를 쓰는 템플릿은 그 레시피를 건너뜁니다.
+
+생성기는 다음 네 단계를 이 순서대로 실행합니다.
+
+| 단계     | 실행하는 것                                                                                                                                                                     |
+| -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| registry | id, 정규 표현식 또는 `values`로 일치하고 `data/` 아래에 무엇이든 쓰는 생성기입니다. `items/`나 `blocks/` 파일을 쓸 수 있는 단계는 이것뿐입니다. 게임이 시작되는 동안 실행됩니다 |
+| tags     | `#` 선택자를 가진 생성기입니다. 실행 중인 데이터 다시 불러오기의 아이템 태그를 보며, 팩의 태그도 포함됩니다                                                                     |
+| recipes  | `for_each.recipes`를 가진 생성기입니다. 실행 중인 데이터 다시 불러오기의 모든 레시피를 보며, 태그 단계 이후에 실행됩니다                                                        |
+| assets   | 파일이 모두 `assets/` 아래에 있는 생성기입니다. 클라이언트에서만 실행되며, 모든 모드가 등록한 뒤에 실행됩니다                                                                   |
+
+`items/`나 `blocks/`를 쓰는 tags 또는 recipes 생성기는 통째로 거부됩니다. 아이템이나 블록을 만드는 생성기의 정규 표현식이나 `namespace:*`는 바닐라 id만 봅니다. 아이템 정의는 다른 모드가 자기 id를 등록하기 전에 불러오기 때문입니다. 그러므로 다른 모드의 id는 목록에 적어 지정하십시오. 에셋 전용 생성기는 모든 모드의 id를 볼 수 있습니다.
+
+tags와 recipes 단계가 만든 레시피는 그것을 실행하는 데이터 다시 불러오기의 레시피에 바로 추가되므로, 레시피 제거, 교체, 잠금이 이를 봅니다. 그 두 단계가 쓰는 다른 파일(태그나 전리품 테이블 등)은 생성 파일에 합쳐지며, 다음 다시 불러오기에서 적용됩니다. 레시피는 모두 JSON이므로 모든 종류의 레시피가 허용됩니다.
+
+생성된 파일은 제거, 교체, 잠금 등에서 일반 팩 파일과 똑같이 동작합니다. 같은 경로에 팩이 직접 제공한 파일이 있으면 그 파일이 이기며, 로그에 그렇게 적힙니다. `/rdplserver dump generated`는 생성된 모든 파일을 서버 폴더의 `rdpl_generated/`에 씁니다. 템플릿을 확인하는 가장 빠른 방법입니다.
+
+`/rdplserver reload`는 생성기를 다시 실행합니다. `items/`나 `blocks/`의 출력을 바꾸면 재시작이 필요하며, 로그 줄 `Generators reload: <n> file(s) differ from startup, restart needed`가 그 파일 수를 알려 줍니다. 그 밖의 데이터와 에셋은 즉시 다시 불러옵니다. `logs/rdpl.log`의 두 줄은 무엇이 실행되었는지 보여 줍니다. `Generators <pass> pass: <n> file(s) from <m> generator(s), <k> skipped`와 `Generators <file id>: for_each.recipes matched <n>`입니다.
+
 ## 툴팁
 
 *아이템, 블록, 마법 부여*

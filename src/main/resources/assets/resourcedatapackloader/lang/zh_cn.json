@@ -277,6 +277,7 @@
   "rdpl.command.noraid": "没有名为 %s 的袭击",
   "rdpl.command.scriptfailed": "命令 /%s 执行失败；服务器日志中注明了对应脚本",
   "rdpl.command.dumpregistry": "已将 %s 个方块和 %s 个物品写入 %s",
+  "rdpl.command.dumpgenerated": "已将 %s 个生成文件写入 %s",
   "rdpl.command.dumpfailed": "无法写入 %s：%s",
   "rdpl.command.raidlisted": "袭击 %s，目标为 %s，位于维度 %s 的 %s, %s, %s，第 %s / %s 波",
   "rdpl.command.raidnone": "当前没有进行中的袭击",
