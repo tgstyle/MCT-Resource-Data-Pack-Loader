@@ -330,6 +330,8 @@ if (id === "minecraft:gold_block" && player.isCreative()) { rdpl.actionbar("Crea
 | `script`     | 아니요        | 텍스트      | 없음                                      | 실행할 인라인 JavaScript입니다                                                                                                                                                                                                                                                  |
 | `scriptFile` | 아니요        | 경로        | 없음                                      | 같은 네임스페이스의 `scripts/` 아래 경로이며 `.js`로 끝납니다                                                                                                                                                                                                                   |
 | `class`      | `mod_event`만 | 텍스트      | 없음                                      | `mod_event` 항목이 듣는 이벤트 클래스의 전체 이름입니다. 아래를 보세요                                                                                                                                                                                                          |
+| `bus`        | `mod_event`만 | 텍스트      | `forge`                                   | 클래스가 발행되는 이벤트 버스입니다. 이 버전에서는 `forge`만 받습니다                                                                                                                                                                                                           |
+| `subclasses` | `mod_event`만 | 참/거짓     | `false`                                   | `true`이면 `class`를 상속한 모든 이벤트 클래스에 대해서도 항목을 실행합니다                                                                                                                                                                                                     |
 | `when`       | 아니요        | 객체        | 없음                                      | 다른 파일이 받는 조건과 같으며, 대화의 `when`과 같습니다: `advancement`, `dimension`, `objective`가 있는 `scoreAtLeast`, `team`, `data`, `gate` 등입니다. 이벤트의 플레이어에 대해 확인하며, 플레이어가 없는 이벤트는 `when`을 결코 통과하지 못합니다                           |
 | `runs`       | 아니요        | 텍스트      | 없음                                      | 플레이어를 대상으로 시작합니다: `mypack:name`은 함수를 실행하고, `card:<id>`는 카드를 보여 주고, `dialog:<id>`는 대화를 열고, `command:<line>`은 명령을 실행합니다. 팩 명령도 포함합니다. 플레이어가 없으면 함수는 이벤트 위치에서 실행되며, 카드나 대화는 로드할 때 거부됩니다 |
 | `cancel`     | 아니요        | 참/거짓     | `false`                                   | 가능한 곳에서 이벤트를 멈춥니다. 아래 이벤트별로 나열하며, 멈출 수 없는 이벤트에서는 로그에 남기고 무시합니다                                                                                                                                                                   |
@@ -421,13 +423,17 @@ if (id === "minecraft:gold_block" && player.isCreative()) { rdpl.actionbar("Crea
 
 스크립트는 한 번의 죽음에 최대 32개의 스택을 추가할 수 있습니다. 더 추가하면 `A loot_drop script can add at most 32 stacks` 오류로 스크립트가 멈춥니다. 알 수 없는 아이템이거나 개수가 1보다 작으면 `Unknown item`으로 멈춥니다.
 
-`mod_event`는 스크립트가 다른 모드의 이벤트나 게임 자체의 이벤트를 듣게 합니다. 그 이벤트의 전체 클래스 이름을 `class`에 씁니다. 정확히 그 클래스만 인정되며, 그것을 상속한 이벤트는 스크립트를 실행하지 않습니다. 스크립트는 `rdpl`, `event`(이벤트 객체), `player`(이벤트와 관련된 플레이어, 없으면 `null`)를 받습니다. `every`와 다른 키는 다른 이벤트와 같이 작동합니다. `"cancel"` 결과는 그 이벤트를 취소할 수 있을 때 취소합니다.
+`mod_event`는 스크립트가 다른 모드의 이벤트나 게임 자체의 이벤트를 듣게 합니다. 그 이벤트의 전체 클래스 이름을 `class`에 씁니다. `subclasses`가 `true`가 아니라면 정확히 그 클래스만 인정되며, `true`이면 `class`를 상속한 어떤 클래스의 이벤트도 스크립트를 실행합니다. 그 경우 로그 줄은 `, and every event that extends it`로 끝납니다. 스크립트는 `rdpl`, `event`(이벤트 객체), `player`(이벤트와 관련된 플레이어, 없으면 `null`)를 받습니다. `every`와 다른 키는 다른 이벤트와 같이 작동합니다. `"cancel"` 결과는 그 이벤트를 취소할 수 있을 때 취소합니다.
 
 다음의 경우 항목은 무시되며, 로그에 이유가 남습니다:
 
 - `class`가 없을 때(`a mod_event needs a class`)
 - 그런 클래스가 없을 때(`the class <name> was not found`)
 - 들을 수 있는 이벤트 클래스가 아닐 때(`the class <name> is not a Forge event`)
+- `bus`가 알 수 없는 버스일 때: `the bus <bus> is not known, use one of forge, ignoring it`.
+- 클래스가 추상이고 `subclasses`가 `true`가 아닐 때: `the class <name> is abstract, so Forge never posts it; add "subclasses": true, ignoring it`.
+
+스크립트가 들을 수 있는 이벤트는 모두 `forge` 버스에서 발행됩니다. 모드 버스에서 발행되는 클래스(`IModBusEvent`를 구현하며, 예를 들어 `ModConfigEvent$Loading`)는 게임 로드 중, 팩을 읽기 전에 실행되므로, 로그에 `<name> is posted on the mod bus, never on the forge bus, so this entry never runs` 경고가 남습니다. 유지되는 항목은 모두 `mod_event hears <name> on the forge bus` 줄을 로그에 남겨, 각 항목이 무엇을 듣는지 보여 줍니다.
 
 `mod_event` 스크립트는 서버 스레드에서만 실행됩니다. 이벤트의 엔티티나 월드가 있으면 그 월드에서, 둘 다 없으면 오버월드에서 실행됩니다. 스크립트 자신이 일으킨 같은 클래스의 이벤트는 스크립트를 다시 실행하지 않습니다.
 

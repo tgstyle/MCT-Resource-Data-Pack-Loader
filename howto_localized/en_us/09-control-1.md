@@ -330,6 +330,8 @@ Name the files anything you like. RDPL reads every file in the folder, and the e
 | `script`     | no               | text          | none                                          | Inline JavaScript to run                                                                                                                                                                                                                                              |
 | `scriptFile` | no               | path          | none                                          | A path under `scripts/` in the same namespace, ending in `.js`                                                                                                                                                                                                        |
 | `class`      | `mod_event` only | text          | none                                          | The full name of the event class a `mod_event` entry listens for. See below                                                                                                                                                                                           |
+| `bus`        | `mod_event` only | text          | `forge`                                       | The event bus the class is posted on. Only `forge` is accepted on this version                                                                                                                                                                                        |
+| `subclasses` | `mod_event` only | boolean       | `false`                                       | `true` also runs the entry for every event class that extends `class`                                                                                                                                                                                                 |
 | `when`       | no               | object        | none                                          | The conditions every other file takes, as in a dialog's `when`: `advancement`, `dimension`, `scoreAtLeast` with `objective`, `team`, `data`, `gate` and the rest. Checked for the player of the event; an event with no player never passes a `when`                  |
 | `runs`       | no               | text          | none                                          | Started for the player: `mypack:name` runs a function, `card:<id>` shows a card, `dialog:<id>` opens a dialog, `command:<line>` runs a command, a pack command included. Without a player, a function runs at the event position; a card or dialog is refused at load |
 | `cancel`     | no               | bool          | `false`                                       | Stops the event where it can be stopped. Listed per event below; on one that cannot be stopped it is logged and ignored                                                                                                                                               |
@@ -421,13 +423,17 @@ If a script of a newer kind (`player_tick`, `server_tick`, `dimension_change`, `
 
 A script may add at most 32 stacks per death. Adding more stops the script with the error `A loot_drop script can add at most 32 stacks`. An unknown item or a count below 1 stops it with `Unknown item`.
 
-`mod_event` lets a script listen to an event of another mod, or to one of the game's own events. Put the event's full class name in `class`. Only that exact class counts: an event that extends it does not fire the script. The script gets `rdpl`, `event` (the event object) and `player` (the player the event is about, or `null`). `every` and the other keys work as for any event. A `"cancel"` result cancels the event when that event can be canceled.
+`mod_event` lets a script listen to an event of another mod, or to one of the game's own events. Put the event's full class name in `class`. Only that exact class counts unless `subclasses` is `true`. With it, an event of any class that extends `class` fires the script too, and the log line ends with `, and every event that extends it`. The script gets `rdpl`, `event` (the event object) and `player` (the player the event is about, or `null`). `every` and the other keys work as for any event. A `"cancel"` result cancels the event when that event can be canceled.
 
 The entry is ignored, and the log says why, in these cases:
 
 - `class` is missing (`a mod_event needs a class`).
 - No such class exists (`the class <name> was not found`).
 - The class is not an event class that can be listened for (`the class <name> is not a Forge event`).
+- `bus` names no known bus: `the bus <bus> is not known, use one of forge, ignoring it`.
+- The class is abstract and `subclasses` is not `true`: `the class <name> is abstract, so Forge never posts it; add "subclasses": true, ignoring it`.
+
+Every event a script can hear is posted on the `forge` bus. A class posted on the mod bus (one that implements `IModBusEvent`, such as `ModConfigEvent$Loading`) fires while the game loads, before packs are read, so the log warns `<name> is posted on the mod bus, never on the forge bus, so this entry never runs`. Every entry that is kept logs the line `mod_event hears <name> on the forge bus`, so the log shows what each entry listens to.
 
 A `mod_event` script runs on the server thread only. It runs in the world of the event's entity or world, or in the overworld when the event has neither. An event of the same class that the script itself causes does not run it again.
 
