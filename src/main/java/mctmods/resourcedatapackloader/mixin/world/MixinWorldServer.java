@@ -17,6 +17,7 @@ import mctmods.resourcedatapackloader.common.rubic.world.interfaces.IRubicWorldI
 import mctmods.resourcedatapackloader.common.rubic.world.interfaces.IRubicWorldProvider;
 import mctmods.resourcedatapackloader.common.rubic.world.interfaces.IRubicWorldServer;
 import mctmods.resourcedatapackloader.common.rubic.world.interfaces.IWorldEntitySpawner;
+import mctmods.resourcedatapackloader.common.scripts.ScriptWorldEvents;
 import mctmods.resourcedatapackloader.common.util.ticks.CubeSplitTickList;
 import mctmods.resourcedatapackloader.common.util.ticks.CubeSplitTickSet;
 import mctmods.resourcedatapackloader.common.util.world.Coords;
@@ -104,6 +105,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
     }
 
     @WrapOperation(method = "updateBlocks", at = @At(value = "INVOKE", target = "Lnet/minecraft/block/Block;randomTick(Lnet/minecraft/world/World;Lnet/minecraft/util/math/BlockPos;Lnet/minecraft/block/state/IBlockState;Ljava/util/Random;)V")) private void rdpl$treeRandomTick(Block block, World worldIn, BlockPos pos, IBlockState state, Random random, Operation<Void> original) {
+        ScriptWorldEvents.randomTicked(worldIn, pos, state);
         if (!ContentTreeEvents.randomTick((WorldServer) (Object) this, pos, state, random)) { original.call(block, worldIn, pos, state, random); }
     }
 
@@ -282,6 +284,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
         this.profiler.startSection("randomTick");
         if (block.getTickRandomly()) {
             BlockPos pos = new BlockPos(localX + chunkBlockX, localY + ebs.getYLocation(), localZ + chunkBlockZ);
+            ScriptWorldEvents.randomTicked((World) (Object) this, pos, state);
             if (!ContentTreeEvents.randomTick((WorldServer) (Object) this, pos, state, this.rand)) { block.randomTick((World) (Object) this, pos, state, this.rand); }
         }
         this.profiler.endSection();

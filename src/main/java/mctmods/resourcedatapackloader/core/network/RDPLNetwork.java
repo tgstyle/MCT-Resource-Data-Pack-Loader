@@ -103,6 +103,7 @@ public final class RDPLNetwork {
         registerMessage(ClaimAskMessage.Handler.class, ClaimAskMessage.class);
         registerClient(() -> ClientClaims.Handler.class, ClaimMessage.class);
         registerClient(() -> HoldView.BarHandler.class, BarMessage.class);
+        registerMessage(PickBlockMessage.Handler.class, PickBlockMessage.class);
     }
 
     private static <REQ extends IMessage> void registerClient(Supplier<Class<? extends IMessageHandler<REQ, IMessage>>> client, Class<REQ> messageClass) {
@@ -201,4 +202,6 @@ public final class RDPLNetwork {
     public static void sendClaim(EntityPlayerMP player, BlockPos pos, String owner) { sendTo(new ClaimMessage(pos, owner), player); }
 
     public static void askClaim(BlockPos pos) { toServer(new ClaimAskMessage(pos)); }
+
+    public static void pickBlock(BlockPos pos) { toServer(new PickBlockMessage(pos)); }
 }

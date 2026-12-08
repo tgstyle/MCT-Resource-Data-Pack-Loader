@@ -237,7 +237,7 @@ public final class ScriptEventHandlers {
     @SubscribeEvent(priority = EventPriority.LOW) public static void onUseItem(PlayerInteractEvent.RightClickItem event) {
         EntityPlayer player = event.getEntityPlayer();
         if (!ScriptEvents.has(ITEM_USE) || player.world.isRemote || ItemUseOnce.followsBlockClick(player, event.getHand())) { return; }
-        if (fireWith(ITEM_USE, player.world, event.getPos(), null, player, event.getItemStack(), player, HAND, event.getHand().name())) { event.setCanceled(true); }
+        if (fireWith(ITEM_USE, player.world, event.getPos(), null, player, event.getItemStack(), player, ScriptEvents.POS, null, HAND, event.getHand().name())) { event.setCanceled(true); }
     }
 
     @SubscribeEvent(priority = EventPriority.LOW) public static void onUseBlock(PlayerInteractEvent.RightClickBlock event) {
@@ -496,14 +496,14 @@ public final class ScriptEventHandlers {
         fireWith(BOARD_END, world, pos, null, null, ItemStack.EMPTY, null, "board", board, "game", game, "winner", winner, "reason", reason);
     }
 
-    private static boolean fireWith(String kind, World world, BlockPos pos, @Nullable IBlockState state, @Nullable Entity entity, ItemStack item, @Nullable EntityPlayer player, Object... extra) {
+    static boolean fireWith(String kind, World world, BlockPos pos, @Nullable IBlockState state, @Nullable Entity entity, ItemStack item, @Nullable EntityPlayer player, Object... extra) {
         Map<String, Object> bindings = ScriptEvents.bind((WorldServer) world, player);
         for (int i = 0; i < extra.length; i += 2) { bindings.put((String) extra[i], extra[i + 1]); }
         ScriptEvents.complete(bindings, pos, entity, item, player);
         return ScriptEvents.fire(kind, world, pos, state, entity, item, bindings);
     }
 
-    private static ItemStack held(@Nullable Entity entity) { return entity instanceof EntityLivingBase ? ((EntityLivingBase) entity).getHeldItemMainhand() : ItemStack.EMPTY; }
+    static ItemStack held(@Nullable Entity entity) { return entity instanceof EntityLivingBase ? ((EntityLivingBase) entity).getHeldItemMainhand() : ItemStack.EMPTY; }
 
     private static final class PendingHarvest {
         private final World world;

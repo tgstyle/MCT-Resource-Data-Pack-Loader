@@ -3,8 +3,8 @@ package mctmods.resourcedatapackloader.common.recipes;
 import mctmods.resourcedatapackloader.common.itemlocks.ContentItemLocks;
 import mctmods.resourcedatapackloader.common.pack.loading.ContentRegistry;
 import mctmods.resourcedatapackloader.common.pack.loading.PackManager;
-import mctmods.resourcedatapackloader.common.util.TellThrottle;
 import mctmods.resourcedatapackloader.common.util.entity.LockCondition;
+import mctmods.resourcedatapackloader.common.util.messages.Denials;
 import mctmods.resourcedatapackloader.common.util.messages.Says;
 import mctmods.resourcedatapackloader.core.util.ContentLog;
 import mctmods.resourcedatapackloader.core.util.Summary;
@@ -28,8 +28,6 @@ import net.minecraftforge.fml.common.registry.ForgeRegistries;
 public final class RecipeLocks {
     private static final List<String> LOCK_KEYS = Stream.concat(LockCondition.keys("requires", "advancement", "message", "tooltip").stream(), RecipeSelector.KEYS.stream()).collect(Collectors.toList());
     private static final List<Lock> LOCKS = new ArrayList<>();
-    private static final int TOLD_EVERY = 40;
-    private static final TellThrottle TOLD = new TellThrottle(TOLD_EVERY);
 
     private RecipeLocks() {}
 
@@ -95,16 +93,8 @@ public final class RecipeLocks {
         return lines;
     }
 
-    static boolean due(EntityPlayer player, String id) {
-        long now = player.world.getTotalWorldTime();
-        String who = player.getName() + "|" + id;
-        if (!TOLD.ready(who, now)) { return false; }
-        TOLD.mark(who, now);
-        return true;
-    }
-
     private static void tell(EntityPlayer player, Lock lock) {
-        if (due(player, lock.id)) { Says.bar(player, "", TextFormatting.RED, lock.message); }
+        if (Denials.due(player, lock.id)) { Says.bar(player, "", TextFormatting.RED, lock.message); }
     }
 
     private static void read(ResourceLocation key, JsonObject json) {

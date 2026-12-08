@@ -148,9 +148,12 @@ import mctmods.resourcedatapackloader.common.scoring.ContentTeams;
 import mctmods.resourcedatapackloader.common.scoring.ScoringState;
 import mctmods.resourcedatapackloader.common.scripts.ScriptEventHandlers;
 import mctmods.resourcedatapackloader.common.scripts.ScriptEvents;
+import mctmods.resourcedatapackloader.common.scripts.ScriptInputEvents;
 import mctmods.resourcedatapackloader.common.scripts.ScriptModEvents;
+import mctmods.resourcedatapackloader.common.scripts.ScriptPlayerEvents;
 import mctmods.resourcedatapackloader.common.scripts.ScriptRegistries;
 import mctmods.resourcedatapackloader.common.scripts.ScriptScheduler;
+import mctmods.resourcedatapackloader.common.scripts.ScriptWorldEvents;
 import mctmods.resourcedatapackloader.common.sleeping.ContentSleep;
 import mctmods.resourcedatapackloader.common.sleeping.ContentSleepingBags;
 import mctmods.resourcedatapackloader.common.trades.ContentTradeGate;
@@ -330,6 +333,9 @@ public class ModSetup {
         ScriptEvents.load();
         MinecraftForge.EVENT_BUS.register(ScriptEventHandlers.class);
         MinecraftForge.EVENT_BUS.register(ScriptModEvents.class);
+        MinecraftForge.EVENT_BUS.register(ScriptInputEvents.class);
+        MinecraftForge.EVENT_BUS.register(ScriptWorldEvents.class);
+        MinecraftForge.EVENT_BUS.register(ScriptPlayerEvents.class);
         MinecraftForge.EVENT_BUS.register(ScriptScheduler.class);
         MinecraftForge.EVENT_BUS.register(ZoneGuard.class);
         MinecraftForge.EVENT_BUS.register(ZoneFly.class);
@@ -366,6 +372,7 @@ public class ModSetup {
         CardRules.load();
         CraftRules.checkCards();
         ContentDialogs.load();
+        ScriptEvents.checkRuns();
         MinecraftForge.EVENT_BUS.register(DialogEvents.class);
         MinecraftForge.EVENT_BUS.register(CardEvents.class);
         MinecraftForge.EVENT_BUS.register(CardScan.class);
@@ -500,9 +507,13 @@ public class ModSetup {
         RecipeLocks.report(server);
         ContentWeights.report(server);
         FunctionOverrides.serverStarted(server);
+        ScriptWorldEvents.serverStarted(server);
     }
 
-    public static void onServerStopping() { WorldgenSetup.serverStopping(); }
+    public static void onServerStopping() {
+        ScriptWorldEvents.serverStopping(FMLCommonHandler.instance().getMinecraftServerInstance());
+        WorldgenSetup.serverStopping();
+    }
 
     public static void onIdMapping() { ContentCompressables.mapOrphanMetas(); }
 

@@ -1,14 +1,11 @@
 package mctmods.resourcedatapackloader.common.recipes;
 
 import mctmods.resourcedatapackloader.common.blocks.ContentStates;
-import mctmods.resourcedatapackloader.common.cards.CardFire;
 import mctmods.resourcedatapackloader.common.cards.CardPlace;
-import mctmods.resourcedatapackloader.common.cards.CardRule;
-import mctmods.resourcedatapackloader.common.cards.CardRules;
 import mctmods.resourcedatapackloader.common.pack.definitions.scripts.ScriptRef;
 import mctmods.resourcedatapackloader.common.util.entity.LockCondition;
 import mctmods.resourcedatapackloader.common.util.entity.Standing;
-import mctmods.resourcedatapackloader.common.util.messages.Says;
+import mctmods.resourcedatapackloader.common.util.messages.Denials;
 import mctmods.resourcedatapackloader.core.util.ContentLog;
 import mctmods.resourcedatapackloader.core.util.json.Json;
 
@@ -18,18 +15,15 @@ import java.util.Collections;
 import java.util.List;
 import javax.annotation.Nullable;
 import net.minecraft.entity.player.EntityPlayer;
-import net.minecraft.entity.player.EntityPlayerMP;
 import net.minecraft.inventory.IInventory;
 import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.util.ResourceLocation;
-import net.minecraft.util.text.TextFormatting;
 
 final class CraftRule {
     static final List<String> FILE_KEYS = Collections.unmodifiableList(Arrays.asList("requires", "recipes", "when", "result", "remainders", "deny", "scriptFile"));
     private static final List<String> WHEN_KEYS = LockCondition.keys("advancement", "dimensions");
     private static final List<String> RESULT_KEYS = Collections.unmodifiableList(Arrays.asList("count", "copy", "from", "set"));
-    private static final String CARD = "card:";
     private static final String KIND = "Craft rule";
 
     final RecipeSelector selector;
@@ -94,17 +88,7 @@ final class CraftRule {
         if (count > 0) { result.setCount(Math.min(count, result.getMaxStackSize())); }
     }
 
-    void checkCard() {
-        if (deny.startsWith(CARD) && CardRules.find(deny.substring(CARD.length())) == null) { ContentLog.LOGGER.error("{} file {} denies with the card {}, which no pack defines, so its deny shows nothing", KIND, id, deny.substring(CARD.length())); }
-    }
+    void checkCard() { Denials.checkCard(KIND, id, deny); }
 
-    void refuse(EntityPlayer player) {
-        if (deny.isEmpty() || !RecipeLocks.due(player, id)) { return; }
-        if (!deny.startsWith(CARD)) {
-            Says.bar(player, "", TextFormatting.RED, deny);
-            return;
-        }
-        CardRule card = CardRules.find(deny.substring(CARD.length()));
-        if (card != null && player instanceof EntityPlayerMP) { CardFire.show(card, (EntityPlayerMP) player); }
-    }
+    void refuse(EntityPlayer player) { Denials.show(player, id, deny); }
 }

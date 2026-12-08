@@ -315,17 +315,32 @@ if (id === "minecraft:gold_block" && player.isCreative()) { rdpl.actionbar("Crea
 }
 ```
 
-| 键           | 必需           | 值         | 默认值                                      | 作用                                                                                    |
-| ------------ | -------------- | ---------- | ------------------------------------------- | --------------------------------------------------------------------------------------- |
-| `requires`   | 否             | 字符串列表 | 无                                          | 必须存在的模组 ID、资源包命名空间或 `config:` 选项，与任何定义中的写法相同              |
-| `event`      | 是             | 事件类型   | 无                                          | 要监听的事件，见下表                                                                    |
-| `every`      | 否             | 整数，刻   | `1`；`player_tick` 和 `server_tick` 为 `20` | 只在世界时间为其倍数的刻上运行。在脚本运行之前检查。小于 1 的值会记入日志，并跳过该条目 |
-| `filter`     | 否             | 对象       | 全部                                        | 把事件限定为匹配的事件。在脚本运行之前检查，见下方的过滤键                              |
-| `script`     | 二选一         | 文本       | 无                                          | 要运行的内联 JavaScript                                                                 |
-| `scriptFile` | 二选一         | 路径       | 无                                          | `scripts/` 下同一命名空间中、以 `.js` 结尾的路径                                        |
-| `class`      | 仅 `mod_event` | 文本       | 无                                          | `mod_event` 条目所监听的事件类的完整名称。见下文                                        |
+```json
+{
+  "event": "item_use",
+  "filter": { "item": "minecraft:clock" },
+  "when": { "advancement": "mypack:timekeeper", "dimension": "minecraft:overworld" },
+  "runs": "mypack:clock/tell_time",
+  "cancel": true,
+  "deny": "You do not know how to read this yet"
+}
+```
 
-同时设置了 `script` 和 `scriptFile`，或两者都没有的条目会被跳过，并在日志中记录一行错误。
+| 键           | 必需           | 值         | 默认值                                      | 作用                                                                                                                                                                                              |
+| ------------ | -------------- | ---------- | ------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `requires`   | 否             | 字符串列表 | 无                                          | 必须存在的模组 ID、资源包命名空间或 `config:` 选项，与任何定义中的写法相同                                                                                                                        |
+| `event`      | 是             | 事件类型   | 无                                          | 要监听的事件，见下表                                                                                                                                                                              |
+| `every`      | 否             | 整数，刻   | `1`；`player_tick` 和 `server_tick` 为 `20` | 只在世界时间为其倍数的刻上运行。在脚本运行之前检查。小于 1 的值会记入日志，并跳过该条目                                                                                                           |
+| `filter`     | 否             | 对象       | 全部                                        | 把事件限定为匹配的事件。在脚本运行之前检查，见下方的过滤键                                                                                                                                        |
+| `script`     | 否             | 文本       | 无                                          | 要运行的内联 JavaScript                                                                                                                                                                           |
+| `scriptFile` | 否             | 路径       | 无                                          | `scripts/` 下同一命名空间中、以 `.js` 结尾的路径                                                                                                                                                  |
+| `class`      | 仅 `mod_event` | 文本       | 无                                          | `mod_event` 条目所监听的事件类的完整名称。见下文                                                                                                                                                  |
+| `when`       | 否             | 对象       | 无                                          | 每个其他文件都接受的条件，与对话中的 `when` 相同：`advancement`、`dimension`、带 `objective` 的 `scoreAtLeast`、`team`、`data`、`gate` 等。针对事件的玩家检查；没有玩家的事件永远不会通过 `when`  |
+| `runs`       | 否             | 文本       | 无                                          | 为玩家启动：`mypack:name` 运行一个函数，`card:<id>` 显示卡牌，`dialog:<id>` 打开对话，`command:<line>` 运行一条命令，包括包中的命令。没有玩家时，函数会在事件位置运行；卡牌或对话会在加载时被拒绝 |
+| `cancel`     | 否             | 布尔值     | `false`                                     | 在可以阻止事件的地方阻止它。每种事件是否支持见下表；对无法阻止的事件，该值会被记入日志并忽略                                                                                                      |
+| `deny`       | 否             | 文本       | 无                                          | `when` 未通过时显示给玩家，以消息栏中的一行显示，或以 `card:<id>` 形式显示为卡牌。每个条目最多每两秒显示一次                                                                                      |
+
+同时设置了 `script` 和 `scriptFile` 的条目会被跳过，并在日志中记为错误。条目至少需要 `runs`、`cancel` 和脚本中的一项，否则会被跳过并记入日志。`when` 未通过时，`runs`、`cancel` 和脚本都会被跳过。
 
 过滤键：
 
@@ -339,6 +354,9 @@ if (id === "minecraft:gold_block" && player.isCreative()) { rdpl.actionbar("Crea
 | `raid`        | 袭击 ID，或其列表      | 事件所涉及的袭击，用于 `raid_start`、`raid_wave` 和 `raid_end`。不带命名空间的名称使用包文件的命名空间 |
 | `caveRegions` | 洞穴区域键，或其列表   | 事件所在位置的洞穴区域。不带命名空间的键使用包文件的命名空间                                           |
 | `game`        | 游戏文件名，或其列表   | 事件所涉及的棋盘游戏，用于 `board_move` 和 `board_end`，写法与游戏文件名相同，例如 `chess`             |
+| `command`     | 命令名                 | 命令名，用于 `command_run`                                                                             |
+| `advancement` | 进度 ID                | 进度 ID，用于 `advancement`                                                                            |
+| `button`      | `left` 或 `right`      | 鼠标按键，用于 `block_click`                                                                           |
 
 没有方块的事件永远不会匹配 `block` 过滤器，因此带有 `block` 键的 `entity_hurt`、`entity_spawn`、`entity_despawn` 或 `player_login` 条目永远不会运行。
 
@@ -400,7 +418,22 @@ if (id === "minecraft:gold_block" && player.isCreative()) { rdpl.actionbar("Crea
 | `entity_death`       | 除玩家以外的活体实体正在死亡                                                                                                                                                  | `rdpl`, `entity`, `attacker`, `damageType`                                                                            | 否                     |
 | `entity_phase`       | 实体变种进入另一个生命阶段或回到基础，见阶段。不会为玩家触发                                                                                                                  | `rdpl`, `entity`, `from`, `to`（阶段编号，`0` 为基础）                                                                | 否                     |
 | `block_interact`     | 玩家右键点击方块                                                                                                                                                              | `rdpl`, `pos`, `state`, `player`, `facing`, `hand`                                                                    | 是                     |
-| `item_use`           | 玩家手持物品在空中或方块上右键。点击方块时，可能先为方块触发一次，再为物品触发一次                                                                                            | `rdpl`, `pos`, `player`, `item`, `hand`，点击方块时还有 `state`                                                       | 是                     |
+| `item_use`           | 玩家手持物品在空中或方块上右键。点击方块时，可能先为方块触发一次，再为物品触发一次                                                                                            | `rdpl`, `pos`（点击空中时为 null）, `player`, `item`, `hand`，点击方块时还有 `state`                                  | 是                     |
+| `block_click`        | 玩家左键或右键点击方块（`"cancel"` 会阻止它）                                                                                                                                 | `rdpl`、`pos`、`state`、`player`、`hand`、`button`                                                                    | 是                     |
+| `entity_interact`    | 玩家右键点击实体（`"cancel"` 会阻止它）                                                                                                                                       | `rdpl`、`entity`、`player`、`hand`                                                                                    | 是                     |
+| `chat`               | 玩家发送聊天消息。脚本返回文本 `"cancel"` 时取消该消息；返回其他文本则替换该消息                                                                                              | `rdpl`、`player`、`message`                                                                                           | 是                     |
+| `command_run`        | 命令即将运行（`"cancel"` 会阻止它）                                                                                                                                           | `rdpl`、`command`、`args`、`sender`、`player`（由玩家发送时）                                                         | 是                     |
+| `explosion`          | 爆炸即将破坏方块。`"cancel"` 会保留方块；实体仍会受到伤害                                                                                                                     | `rdpl`、`pos`、`blocks`、`entity`                                                                                     | 是                     |
+| `advancement`        | 玩家获得一个进度                                                                                                                                                              | `rdpl`、`player`、`id`                                                                                                | 否                     |
+| `container_close`    | 玩家关闭一个包中的容器方块                                                                                                                                                    | `rdpl`、`pos`、`player`、`container`                                                                                  | 否                     |
+| `inventory_change`   | 玩家背包的某个格子发生变化。箱子等窗口打开时，变化会在其关闭时报告                                                                                                            | `rdpl`、`player`、`slot`、`item`                                                                                      | 否                     |
+| `server_started`     | 服务器已启动                                                                                                                                                                  | `rdpl`（主世界）                                                                                                      | 否                     |
+| `server_stopping`    | 服务器即将停止                                                                                                                                                                | `rdpl`（主世界）                                                                                                      | 否                     |
+| `level_tick`         | 每 `every` 刻（20）一次，在每个维度中                                                                                                                                         | `rdpl`、`tick`、`dimension`                                                                                           | 否                     |
+| `block_random_tick`  | 方块获得一次随机刻                                                                                                                                                            | `rdpl`、`pos`、`state`                                                                                                | 否                     |
+| `block_fall_start`   | 方块开始下落                                                                                                                                                                  | `rdpl`、`pos`、`state`、`entity`                                                                                      | 否                     |
+| `block_fall_end`     | 下落的方块落地，并在其落点放置。方块在下落中破碎时不会触发                                                                                                                    | `rdpl`、`pos`、`state`、`entity`                                                                                      | 否                     |
+| `block_pick`         | 创造模式玩家用中键拾取方块                                                                                                                                                    | `rdpl`、`pos`、`state`、`item`、`player`                                                                              | 否                     |
 | `item_consume`       | 玩家用完一个物品，如进食或饮用                                                                                                                                                | `rdpl`, `player`, `item`                                                                                              | 否                     |
 | `item_craft`         | 玩家从合成格或熔炉中取出合成或冶炼的物品                                                                                                                                      | `rdpl`, `player`, `item`, `source`（`"craft"` 或 `"smelt"`）                                                          | 否                     |
 | `item_pickup`        | 玩家拾取掉落的物品                                                                                                                                                            | `rdpl`, `player`, `item`                                                                                              | 否                     |
@@ -443,7 +476,7 @@ if (id === "minecraft:gold_block" && player.isCreative()) { rdpl.actionbar("Crea
 - `player_tick` 和 `server_tick` 默认每 20 刻运行一次，除非 `every` 另有设定。
 - `server_tick` 为整个服务器运行一次，使用主世界的时钟，没有玩家。
 
-新增类型（`player_tick`、`server_tick`、`dimension_change`、`loot_drop`、`entity_travel`、`mod_event`）的脚本若失败或超过时间限制，会被关闭直到下次重新加载，日志中会写明 `Script <name> is turned off until the next reload`。旧类型的脚本则继续运行。
+新增类型之一的脚本若失败或超过时间限制，会被关闭直到下次重新加载，日志中会写明 `Script <name> is turned off until the next reload`。其他事件的脚本则继续运行。
 
 新增的类型：
 

@@ -4,6 +4,7 @@ import mctmods.resourcedatapackloader.client.gui.GuiGameModeSwitcher;
 import mctmods.resourcedatapackloader.client.util.ContentDimensionRulesClient;
 import mctmods.resourcedatapackloader.client.util.PackListClient;
 import mctmods.resourcedatapackloader.core.config.Config;
+import mctmods.resourcedatapackloader.core.network.RDPLNetwork;
 
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
@@ -18,6 +19,7 @@ import net.minecraft.client.multiplayer.WorldClient;
 import net.minecraft.client.resources.IReloadableResourceManager;
 import net.minecraft.client.resources.IResourcePack;
 import net.minecraft.server.integrated.IntegratedServer;
+import net.minecraft.util.math.RayTraceResult;
 import net.minecraft.util.text.TextComponentTranslation;
 import net.minecraft.world.WorldProvider;
 import org.lwjgl.input.Keyboard;
@@ -35,6 +37,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
     @Shadow public EntityPlayerSP player;
     @Shadow public GuiIngame ingameGUI;
     @Shadow public WorldClient world;
+    @Shadow public RayTraceResult objectMouseOver;
 
     @Shadow public abstract void displayGuiScreen(@Nullable GuiScreen guiScreenIn);
 
@@ -61,4 +64,9 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
     @Inject(method = "refreshResources()V", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/settings/GameSettings;saveOptions()V")) private void rdpl$keepFallback(CallbackInfo ci) { PackListClient.keepFallback(); }
 
     @WrapOperation(method = "getAmbientMusicType", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/WorldProvider;getMusicType()Lnet/minecraft/client/audio/MusicTicker$MusicType;", remap = false)) private MusicTicker.MusicType rdpl$existingMusic(WorldProvider provider, Operation<MusicTicker.MusicType> original) { return ContentDimensionRulesClient.existingMusic(world, original.call(provider)); }
+
+    @Inject(method = "middleClickMouse", at = @At(value = "INVOKE", target = "Lnet/minecraftforge/common/ForgeHooks;onPickBlock(Lnet/minecraft/util/math/RayTraceResult;Lnet/minecraft/entity/player/EntityPlayer;Lnet/minecraft/world/World;)Z", shift = At.Shift.AFTER, remap = false)) private void rdpl$sendPick(CallbackInfo ci) {
+        if (objectMouseOver.typeOfHit != RayTraceResult.Type.BLOCK || !player.capabilities.isCreativeMode) { return; }
+        RDPLNetwork.pickBlock(objectMouseOver.getBlockPos());
+    }
 }

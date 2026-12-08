@@ -2,7 +2,6 @@ package mctmods.resourcedatapackloader.common.scripts;
 
 import mctmods.resourcedatapackloader.common.anvils.AnvilRules;
 import mctmods.resourcedatapackloader.common.pack.definitions.scripts.ScriptEventDef;
-import mctmods.resourcedatapackloader.common.scripts.engine.ScriptEngine;
 import mctmods.resourcedatapackloader.core.util.ContentLog;
 
 import java.lang.reflect.Modifier;
@@ -85,7 +84,7 @@ public final class ScriptModEvents {
             boolean cancelled = false;
             for (ScriptEventDef entry : entries) {
                 if (!entry.due(time) || !entry.filter.matches(world, pos, dimension, null, entity, ItemStack.EMPTY)) { continue; }
-                if (ScriptEngine.CANCEL.equals(ScriptEngine.run(entry.script, bindings, true))) { cancelled = true; }
+                if (ScriptActions.apply(entry, world, pos, bindings, true)) { cancelled = true; }
             }
             if (cancelled && event.isCancelable()) { event.setCanceled(true); }
         } finally { RUNNING.remove(event.getClass()); }

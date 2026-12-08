@@ -3,6 +3,7 @@ package mctmods.resourcedatapackloader.common.scripts;
 import mctmods.resourcedatapackloader.common.pack.definitions.scripts.ScriptEventDef;
 import mctmods.resourcedatapackloader.common.pack.loading.PackManager;
 import mctmods.resourcedatapackloader.common.scripts.engine.ScriptEngine;
+import mctmods.resourcedatapackloader.common.util.messages.Denials;
 import mctmods.resourcedatapackloader.core.util.Summary;
 import mctmods.resourcedatapackloader.core.util.json.Json;
 
@@ -47,7 +48,7 @@ public final class ScriptEvents {
     }
 
     static void complete(Map<String, Object> bindings, BlockPos pos, @Nullable Entity entity, ItemStack item, @Nullable EntityPlayer player) {
-        bindings.putIfAbsent(POS, pos);
+        if (!bindings.containsKey(POS)) { bindings.put(POS, pos); }
         bindings.putIfAbsent(ENTITY, entity);
         bindings.putIfAbsent(ITEM, item);
         bindings.putIfAbsent(PLAYER, entity instanceof EntityPlayer ? entity : player);
@@ -61,6 +62,15 @@ public final class ScriptEvents {
         int count = 0;
         for (List<ScriptEventDef> entries : EVENTS.values()) { count += entries.size(); }
         Summary.loaded("scripts", count, "script event(s)");
+    }
+
+    public static void checkRuns() {
+        for (List<ScriptEventDef> entries : EVENTS.values()) {
+            for (ScriptEventDef entry : entries) {
+                if (entry.runs != null) { entry.runs.check(entry.id); }
+                if (entry.deny != null) { Denials.checkCard("event", entry.id, entry.deny); }
+            }
+        }
     }
 
     public static boolean has(String kind) { return EVENTS.containsKey(kind); }
@@ -84,7 +94,7 @@ public final class ScriptEvents {
         for (ScriptEventDef entry : entries) {
             if (!entry.due(world.getTotalWorldTime())) { continue; }
             if (!entry.filter.matches(world, pos, dimension, state, entity, item) || !entry.filter.matchesRaid(bindings.get(RAID)) || !entry.filter.named(bindings)) { continue; }
-            if (ScriptEngine.CANCEL.equals(ScriptEngine.run(entry.script, bindings, disable)) && cancels) { cancelled = true; }
+            if (ScriptActions.apply(entry, world, pos, bindings, disable) && cancels) { cancelled = true; }
         }
         return cancelled;
     }
