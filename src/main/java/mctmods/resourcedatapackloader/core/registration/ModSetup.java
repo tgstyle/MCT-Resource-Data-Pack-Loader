@@ -332,7 +332,7 @@ public class ModSetup {
         MinecraftForge.EVENT_BUS.register(CommandGuards.class);
         ScriptEvents.load();
         MinecraftForge.EVENT_BUS.register(ScriptEventHandlers.class);
-        MinecraftForge.EVENT_BUS.register(ScriptModEvents.class);
+        ScriptModEvents.register();
         MinecraftForge.EVENT_BUS.register(ScriptInputEvents.class);
         MinecraftForge.EVENT_BUS.register(ScriptWorldEvents.class);
         MinecraftForge.EVENT_BUS.register(ScriptPlayerEvents.class);

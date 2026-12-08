@@ -335,6 +335,8 @@ if (id === "minecraft:gold_block" && player.isCreative()) { rdpl.actionbar("Crea
 | `script`     | 否               | 文字     | 無                                          | 要執行的內嵌 JavaScript                                                                                                                                                                      |
 | `scriptFile` | 否               | 路徑     | 無                                          | `scripts/` 下同一命名空間中的路徑，以 `.js` 結尾                                                                                                                                             |
 | `class`      | 僅限 `mod_event` | 文字     | 無                                          | `mod_event` 項目所監聽的事件類別完整名稱，見下方                                                                                                                                             |
+| `bus`        | 僅限 `mod_event` | 文字     | `forge`                                     | 類別所發佈的事件匯流排：`forge`、`terrain_gen` 或 `ore_gen`，見下方                                                                                                                          |
+| `subclasses` | 僅限 `mod_event` | 布林值   | `false`                                     | `true` 時，項目也會為每個延伸 `class` 的事件類別執行                                                                                                                                         |
 | `when`       | 否               | 物件     | 無                                          | 其他檔案所採用的條件，與對話的 `when` 相同：`advancement`、`dimension`、搭配 `objective` 的 `scoreAtLeast`、`team`、`data`、`gate` 等。檢查的是事件的玩家；沒有玩家的事件永遠不會通過 `when` |
 | `runs`       | 否               | 文字     | 無                                          | 為玩家啟動：`mypack:name` 執行函式，`card:<id>` 顯示卡片，`dialog:<id>` 開啟對話，`command:<line>` 執行指令，包括資料包指令。沒有玩家時，函式會在事件位置執行；卡片或對話則會在載入時被拒絕  |
 | `cancel`     | 否               | 布林值   | `false`                                     | 在可以阻止的地方停止事件。各事件是否支援見下表；對無法阻止的事件，會寫入日誌並忽略                                                                                                           |
@@ -550,8 +552,12 @@ if (id === "minecraft:gold_block" && player.isCreative()) { rdpl.actionbar("Crea
 - 缺少 `class`：`a mod_event needs a class`。
 - 類別不存在：`the class <name> was not found`。
 - 類別不是可監聽的 Forge 事件：`the class <name> is not a Forge event`。
+- `bus` 指定了未知的匯流排：`the bus <bus> is not known, use one of forge, terrain_gen, ore_gen, ignoring it`。
+- 類別為抽象類別且 `subclasses` 不是 `true`：`the class <name> is abstract, so Forge never posts it; add "subclasses": true, ignoring it`。
 
-只有該確切的類別才算數：繼承它的事件不會觸發腳本。腳本只在伺服器執行緒上執行，位於事件實體或世界所在的世界中；若事件兩者皆無，則在主世界中執行。由腳本本身引發的同類別事件不會再次執行它。腳本會取得 `rdpl`、`event`（事件物件）與 `player`（事件相關的玩家，若無則為 `null`）。對於鐵砧更新（`net.minecraftforge.event.AnvilUpdateEvent`），`player` 是鐵砧旁的玩家，腳本在該玩家所在的維度執行。對於附魔等級事件（`net.minecraftforge.event.enchanting.EnchantmentLevelSetEvent`），腳本在附魔台所在的維度執行，`pos` 是附魔台，`player` 是距離附魔台 8 格內最近的玩家，若無則為 `null`。`mod_event` 的 `filter` 接受 `dimension`，以及事件所關於實體的 `rank`。`every` 與其他鍵的作用與任何事件相同。`"cancel"` 的結果會取消該事件（若該事件可以取消）。
+Forge 大多數事件都發佈在預設的 `forge` 匯流排上。部分位於 `net.minecraftforge.event.terraingen` 下的世界生成事件有各自的匯流排。在 `terrain_gen` 上的有：`InitNoiseGensEvent`、`InitMapGenEvent`、`PopulateChunkEvent$Populate`、`DecorateBiomeEvent$Decorate`、`SaplingGrowTreeEvent`、`WorldTypeEvent$BiomeSize`、`WorldTypeEvent$InitBiomeGens`、`BiomeEvent$GetVillageBlockID` 與 `BiomeEvent$CreateDecorator`。在 `ore_gen` 上的有：`OreGenEvent$Pre`、`OreGenEvent$Post` 與 `OreGenEvent$GenerateMinable`。同一套件中的其他事件，例如 `PopulateChunkEvent$Pre` 與 `DecorateBiomeEvent$Post`，仍留在 `forge` 上。若項目的類別所發佈的匯流排與其 `bus` 不同，該項目會被保留，日誌會警告 `<name> is posted on the <its bus> bus, never on the <bus> bus, so this entry never runs; set "bus": "<its bus>"`。每個保留的項目都會記錄一行 `mod_event hears <name> on the <bus> bus`，讓日誌顯示各項目所監聽的匯流排。
+
+只有該確切的類別才算數，除非 `subclasses` 為 `true`。設定後，延伸 `class` 的任何類別之事件也會觸發腳本，且日誌行的結尾會加上 `, and every event that extends it`。腳本只在伺服器執行緒上執行，位於事件實體或世界所在的世界中；若事件兩者皆無，則在主世界中執行。由腳本本身引發的同類別事件不會再次執行它。腳本會取得 `rdpl`、`event`（事件物件）與 `player`（事件相關的玩家，若無則為 `null`）。對於鐵砧更新（`net.minecraftforge.event.AnvilUpdateEvent`），`player` 是鐵砧旁的玩家，腳本在該玩家所在的維度執行。對於附魔等級事件（`net.minecraftforge.event.enchanting.EnchantmentLevelSetEvent`），腳本在附魔台所在的維度執行，`pos` 是附魔台，`player` 是距離附魔台 8 格內最近的玩家，若無則為 `null`。`mod_event` 的 `filter` 接受 `dimension`，以及事件所關於實體的 `rank`。`every` 與其他鍵的作用與任何事件相同。`"cancel"` 的結果會取消該事件（若該事件可以取消）。
 
 ### 登錄表腳本
 
