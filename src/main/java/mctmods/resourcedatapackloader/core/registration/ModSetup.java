@@ -143,8 +143,11 @@ import mctmods.resourcedatapackloader.common.scoring.ContentTeams;
 import mctmods.resourcedatapackloader.common.scoring.ScoringState;
 import mctmods.resourcedatapackloader.common.scripts.ScriptEventHandlers;
 import mctmods.resourcedatapackloader.common.scripts.ScriptEvents;
+import mctmods.resourcedatapackloader.common.scripts.ScriptInputEvents;
+import mctmods.resourcedatapackloader.common.scripts.ScriptPlayerEvents;
 import mctmods.resourcedatapackloader.common.scripts.ScriptRegistries;
 import mctmods.resourcedatapackloader.common.scripts.ScriptScheduler;
+import mctmods.resourcedatapackloader.common.scripts.ScriptWorldEvents;
 import mctmods.resourcedatapackloader.common.sleeping.ContentSleep;
 import mctmods.resourcedatapackloader.common.sleeping.ContentSleepingBags;
 import mctmods.resourcedatapackloader.common.soulbound.SoulboundDeath;
@@ -200,6 +203,7 @@ import net.neoforged.neoforge.event.server.ServerAboutToStartEvent;
 import net.neoforged.neoforge.event.server.ServerStartedEvent;
 import net.neoforged.neoforge.event.server.ServerStartingEvent;
 import net.neoforged.neoforge.event.server.ServerStoppedEvent;
+import net.neoforged.neoforge.event.server.ServerStoppingEvent;
 import net.neoforged.neoforge.event.tick.EntityTickEvent;
 import net.neoforged.neoforge.event.tick.ServerTickEvent;
 
@@ -297,6 +301,9 @@ public class ModSetup {
         NeoForge.EVENT_BUS.register(CommandGuards.class);
         NeoForge.EVENT_BUS.register(SyncDataEvents.class);
         NeoForge.EVENT_BUS.register(ScriptEventHandlers.class);
+        NeoForge.EVENT_BUS.register(ScriptInputEvents.class);
+        NeoForge.EVENT_BUS.register(ScriptWorldEvents.class);
+        NeoForge.EVENT_BUS.register(ScriptPlayerEvents.class);
         NeoForge.EVENT_BUS.register(ScriptScheduler.class);
         RespawnEvents.register();
         NeoForge.EVENT_BUS.addListener(ModSetup::onServerStarting);
@@ -453,6 +460,7 @@ public class ModSetup {
         NeoForge.EVENT_BUS.addListener((ServerStartedEvent event) -> {
             RecipeLocks.report(event.getServer());
             ContentWeights.report(event.getServer());
+            ScriptWorldEvents.serverStarted(event.getServer());
         });
         NeoForge.EVENT_BUS.addListener(GateEvents::onTravel);
         NeoForge.EVENT_BUS.addListener(GateEvents::onKill);
@@ -588,6 +596,7 @@ public class ModSetup {
         NeoForge.EVENT_BUS.addListener(ContentEntities::onEnderTeleport);
         NeoForge.EVENT_BUS.addListener(ContentEntities::onJump);
         NeoForge.EVENT_BUS.addListener(ContentEntityTicks::onEntityTick);
+        NeoForge.EVENT_BUS.addListener(EventPriority.HIGH, (ServerStoppingEvent event) -> ScriptWorldEvents.serverStopping(event.getServer()));
         NeoForge.EVENT_BUS.addListener(ModSetup::onServerStopped);
         if (FMLEnvironment.dist == Dist.CLIENT) { ClientSetup.register(modBus); }
     }
@@ -708,6 +717,7 @@ public class ModSetup {
         ZoneRules.load();
         PackSchedules.load();
         ScriptEvents.load();
+        ScriptEvents.checkRuns();
         PackOptionsWorld.beforeWorldsLoad(event.getServer());
         ContentPristine.beforeWorldsLoad(event.getServer());
         StructureSetup.beginCity();

@@ -37,6 +37,7 @@ import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 import javax.annotation.Nullable;
+import net.minecraft.core.BlockPos;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
@@ -86,6 +87,7 @@ public final class RDPLNetwork {
         registrar.playToServer(SetSpawnMessage.TYPE, SetSpawnMessage.CODEC, (message, context) -> { if (context.player() instanceof ServerPlayer player) { ContentSleep.setSpawnHere(player); } });
         registrar.playToClient(RecipeLocksMessage.TYPE, RecipeLocksMessage.CODEC, (message, context) -> { if (FMLEnvironment.dist == Dist.CLIENT) { ClientRecipeLocks.receive(message.barred()); } });
         registrar.playToServer(PouchRenameMessage.TYPE, PouchRenameMessage.CODEC, (message, context) -> { if (context.player() instanceof ServerPlayer player) { PouchRenameMessage.apply(player, message.name()); } });
+        registrar.playToServer(PickBlockMessage.TYPE, PickBlockMessage.CODEC, (message, context) -> { if (context.player() instanceof ServerPlayer player) { PickBlockMessage.apply(player, message.pos()); } });
         registrar.playToClient(ShadowHandMessage.TYPE, ShadowHandMessage.CODEC, (message, context) -> { if (FMLEnvironment.dist == Dist.CLIENT) { ShadowHandOverlay.show(message.texture(), message.ticks()); } });
     }
 
@@ -96,6 +98,8 @@ public final class RDPLNetwork {
     public static void portwayFilter(String text) { PacketDistributor.sendToServer(new PortwayFilterMessage(text)); }
 
     public static void renamePouch(String name) { PacketDistributor.sendToServer(new PouchRenameMessage(name)); }
+
+    public static void pickBlock(BlockPos pos) { PacketDistributor.sendToServer(new PickBlockMessage(pos)); }
 
     private static boolean send(ServerPlayer player, CustomPacketPayload payload) {
         if (!player.connection.hasChannel(payload.type())) { return false; }

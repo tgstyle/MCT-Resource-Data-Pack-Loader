@@ -36,6 +36,7 @@ import mctmods.resourcedatapackloader.client.util.ContentClient;
 import mctmods.resourcedatapackloader.client.util.ContentHardnessCheck;
 import mctmods.resourcedatapackloader.client.util.FaceCacheReset;
 import mctmods.resourcedatapackloader.client.util.HeldSounds;
+import mctmods.resourcedatapackloader.client.util.PickBlockKey;
 import mctmods.resourcedatapackloader.client.util.PouchKey;
 import mctmods.resourcedatapackloader.client.util.ToastFilter;
 import mctmods.resourcedatapackloader.common.anvils.AnvilCosts;
@@ -74,6 +75,7 @@ public class ClientSetup {
         NeoForge.EVENT_BUS.addListener(ShadowHandOverlay::onClientTick);
         NeoForge.EVENT_BUS.addListener(ShadowHandOverlay::onHud);
         NeoForge.EVENT_BUS.addListener(ClientPotionSprint::onInput);
+        NeoForge.EVENT_BUS.addListener(EventPriority.LOWEST, PickBlockKey::onPick);
         NeoForge.EVENT_BUS.addListener(ClientCommands::register);
         NeoForge.EVENT_BUS.addListener(ToastFilter::onToastAdd);
         NeoForge.EVENT_BUS.addListener(ContentDimensionAmbience::onSelectMusic);

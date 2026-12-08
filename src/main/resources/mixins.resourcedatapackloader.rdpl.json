@@ -34,6 +34,7 @@
         "world.level.LevelMixin",
         "world.level.dimension.DimensionTypeMixin",
         "world.level.block.FallingBlockMixin",
+        "world.entity.item.FallingBlockEntityMixin",
         "world.level.block.FireBlockMixin",
         "world.level.biome.MultiNoiseBiomeSourceMixin",
         "tags.TagLoaderMixin",
