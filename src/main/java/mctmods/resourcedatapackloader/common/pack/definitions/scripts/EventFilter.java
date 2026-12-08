@@ -45,8 +45,11 @@ public final class EventFilter {
     public static final String PORTWAY = "portway";
     public static final String CONTAINER = "container";
     public static final String GAME = "game";
-    private static final List<String> NAMED = List.of(GATE, PORTAL, PORTWAY, CONTAINER, GAME);
-    private static final Set<String> KEYS = new HashSet<>(Arrays.asList(DIMENSION, BLOCK, ENTITY, ITEM, RANK, BIOMES, CAVE_REGIONS, RAID, GATE, PORTAL, PORTWAY, CONTAINER, GAME));
+    public static final String COMMAND = "command";
+    public static final String ADVANCEMENT = "advancement";
+    public static final String BUTTON = "button";
+    private static final List<String> NAMED = List.of(GATE, PORTAL, PORTWAY, CONTAINER, GAME, COMMAND, ADVANCEMENT, BUTTON);
+    private static final Set<String> KEYS = new HashSet<>(Arrays.asList(DIMENSION, BLOCK, ENTITY, ITEM, RANK, BIOMES, CAVE_REGIONS, RAID, GATE, PORTAL, PORTWAY, CONTAINER, GAME, COMMAND, ADVANCEMENT, BUTTON));
     public static final EventFilter ALL = new EventFilter(Collections.emptyList(), null, null, null, Collections.emptyList(), Collections.emptyList(), Collections.emptyList(), Collections.emptyList(), Collections.emptyMap());
     private final Map<String, List<String>> named;
     private final List<String> dimensions;

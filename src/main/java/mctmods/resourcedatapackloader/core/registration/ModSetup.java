@@ -143,9 +143,12 @@ import mctmods.resourcedatapackloader.common.scoring.ContentTeams;
 import mctmods.resourcedatapackloader.common.scoring.ScoringState;
 import mctmods.resourcedatapackloader.common.scripts.ScriptEventHandlers;
 import mctmods.resourcedatapackloader.common.scripts.ScriptEvents;
+import mctmods.resourcedatapackloader.common.scripts.ScriptInputEvents;
 import mctmods.resourcedatapackloader.common.scripts.ScriptModEvents;
+import mctmods.resourcedatapackloader.common.scripts.ScriptPlayerEvents;
 import mctmods.resourcedatapackloader.common.scripts.ScriptRegistries;
 import mctmods.resourcedatapackloader.common.scripts.ScriptScheduler;
+import mctmods.resourcedatapackloader.common.scripts.ScriptWorldEvents;
 import mctmods.resourcedatapackloader.common.sleeping.ContentSleep;
 import mctmods.resourcedatapackloader.common.sleeping.ContentSleepingBags;
 import mctmods.resourcedatapackloader.common.syncdata.SyncData;
@@ -197,6 +200,7 @@ import net.minecraftforge.event.entity.living.LivingEntityUseItemEvent;
 import net.minecraftforge.event.entity.living.LivingEvent;
 import net.minecraftforge.event.server.ServerAboutToStartEvent;
 import net.minecraftforge.event.server.ServerStoppedEvent;
+import net.minecraftforge.event.server.ServerStoppingEvent;
 import net.minecraftforge.eventbus.api.Event;
 import net.minecraftforge.eventbus.api.EventPriority;
 import net.minecraftforge.eventbus.api.IEventBus;
@@ -225,6 +229,9 @@ public class ModSetup {
         ScriptEvents.load();
         MinecraftForge.EVENT_BUS.register(ScriptEventHandlers.class);
         MinecraftForge.EVENT_BUS.addListener(EventPriority.LOW, false, Event.class, ScriptModEvents::onAny);
+        MinecraftForge.EVENT_BUS.register(ScriptInputEvents.class);
+        MinecraftForge.EVENT_BUS.register(ScriptWorldEvents.class);
+        MinecraftForge.EVENT_BUS.register(ScriptPlayerEvents.class);
         MinecraftForge.EVENT_BUS.register(ScriptScheduler.class);
         modBus.addListener(EventPriority.LOWEST, ScriptRegistries::onRegister);
         ContentWorldTemplates.load();
@@ -457,7 +464,9 @@ public class ModSetup {
         MinecraftForge.EVENT_BUS.addListener((ServerStartedEvent event) -> {
             RecipeLocks.report(event.getServer());
             ContentWeights.report(event.getServer());
+            ScriptWorldEvents.serverStarted(event.getServer());
         });
+        MinecraftForge.EVENT_BUS.addListener((ServerStoppingEvent event) -> ScriptWorldEvents.serverStopping(event.getServer()));
         MinecraftForge.EVENT_BUS.addListener((ServerStartedEvent event) -> PackSchedules.restart());
         MinecraftForge.EVENT_BUS.addListener(PackSchedules::onTick);
         MinecraftForge.EVENT_BUS.addListener(ZoneGuard::onBreak);
@@ -740,6 +749,7 @@ public class ModSetup {
         CommandGuards.load();
         PackSchedules.load();
         ScriptEvents.load();
+        ScriptEvents.checkRuns();
         PackOptionsWorld.beforeWorldsLoad(event.getServer());
         ContentPristine.beforeWorldsLoad(event.getServer());
         StructureSetup.beginCity();

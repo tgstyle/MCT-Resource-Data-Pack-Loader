@@ -38,6 +38,7 @@ import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 import javax.annotation.Nullable;
+import net.minecraft.core.BlockPos;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraftforge.api.distmarker.Dist;
@@ -114,6 +115,10 @@ public final class RDPLNetwork {
         }).add();
         channel.messageBuilder(ShadowHandMessage.class, 26, NetworkDirection.PLAY_TO_CLIENT).encoder(ShadowHandMessage::write).decoder(ShadowHandMessage::read).consumerMainThread((message, context) -> { if (FMLEnvironment.dist == Dist.CLIENT) { ShadowHandOverlay.show(message.texture(), message.ticks()); } }).add();
         channel.messageBuilder(BarMessage.class, 27, NetworkDirection.PLAY_TO_CLIENT).encoder(BarMessage::write).decoder(BarMessage::read).consumerMainThread((message, context) -> { if (FMLEnvironment.dist == Dist.CLIENT) { HoldView.bar(message.said()); } }).add();
+        channel.messageBuilder(PickBlockMessage.class, 28, NetworkDirection.PLAY_TO_SERVER).encoder(PickBlockMessage::write).decoder(PickBlockMessage::read).consumerMainThread((message, context) -> {
+            ServerPlayer player = context.get().getSender();
+            if (player != null) { PickBlockMessage.apply(player, message.pos()); }
+        }).add();
     }
 
     public static boolean sendSyncData(ServerPlayer player, SyncDataMessage message) { return !Config.content.vanillaClients() && toPlayer(player, message); }
@@ -129,6 +134,8 @@ public final class RDPLNetwork {
     public static void portwayFilter(String text) { if (channel != null) { channel.sendToServer(new PortwayFilterMessage(text)); } }
 
     public static void renamePouch(String name) { if (channel != null) { channel.sendToServer(new PouchRenameMessage(name)); } }
+
+    public static void pickBlock(BlockPos pos) { if (channel != null) { channel.sendToServer(new PickBlockMessage(pos)); } }
 
     private static <MSG> boolean toPlayer(ServerPlayer player, MSG message) {
         if (channel == null || !reaches(player)) { return false; }

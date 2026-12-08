@@ -22,6 +22,7 @@ import mctmods.resourcedatapackloader.client.renderer.sky.ContentSeasonTint;
 import mctmods.resourcedatapackloader.client.renderer.sky.ContentSkyGates;
 import mctmods.resourcedatapackloader.client.renderer.sky.SeamSkyRenderer;
 import mctmods.resourcedatapackloader.client.util.ChatHistoryKeeper;
+import mctmods.resourcedatapackloader.client.util.ClientBlockPick;
 import mctmods.resourcedatapackloader.client.util.ClientCommands;
 import mctmods.resourcedatapackloader.client.util.ClientDiet;
 import mctmods.resourcedatapackloader.client.util.ClientItemLocks;
@@ -71,6 +72,7 @@ public class ClientSetup {
         MinecraftForge.EVENT_BUS.addListener(ShadowHandOverlay::onClientTick);
         MinecraftForge.EVENT_BUS.addListener(ShadowHandOverlay::onHud);
         MinecraftForge.EVENT_BUS.addListener(ClientPotionSprint::onInput);
+        MinecraftForge.EVENT_BUS.addListener(ClientBlockPick::onInput);
         MinecraftForge.EVENT_BUS.addListener(EnchantmentEvents::clientTick);
         MinecraftForge.EVENT_BUS.addListener(ClientCommands::register);
         MinecraftForge.EVENT_BUS.addListener(ContentWorldScreen::onScreenInit);

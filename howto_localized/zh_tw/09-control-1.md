@@ -299,28 +299,44 @@ if (id === "Block{minecraft:gold_block}" && player.isCreative()) { rdpl.actionba
   "filter": { "block": "#ftb:trophies" },
   "scriptFile": "scripts/trophy_altar.js"
 }
+```json
+{
+  "event": "item_use",
+  "filter": { "item": "minecraft:clock" },
+  "when": { "advancement": "mypack:timekeeper", "dimension": "minecraft:overworld" },
+  "runs": "mypack:clock/tell_time",
+  "cancel": true,
+  "deny": "You do not know how to read this yet"
+}
 ```
 
-| 鍵           | 必需             | 值       | 預設值                                      | 作用                                                                                |
-| ------------ | ---------------- | -------- | ------------------------------------------- | ----------------------------------------------------------------------------------- |
-| `event`      | 是               | 事件種類 | 無                                          | 要監聽的事件，見下表                                                                |
-| `every`      | 否               | 整數，刻 | `1`；`player_tick` 與 `server_tick` 為 `20` | 只在世界時間為此數值倍數的刻執行。在腳本執行前檢查。小於 1 時會寫入日誌並略過該項目 |
-| `filter`     | 否               | 物件     | 全部                                        | 把事件限定為符合的事件。在腳本執行之前檢查，見下方的篩選鍵                          |
-| `script`     | 二選一           | 文字     | 無                                          | 要執行的內嵌 JavaScript                                                             |
-| `scriptFile` | 二選一           | 路徑     | 無                                          | `scripts/` 下同一命名空間中、以 `.js` 結尾的路徑                                    |
-| `class`      | 僅限 `mod_event` | 文字     | 無                                          | `mod_event` 項目所監聽的事件類別完整名稱，見下方                                    |
+| 鍵           | 必需             | 值       | 預設值                                      | 作用                                                                                                                                                                                         |
+| ------------ | ---------------- | -------- | ------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `event`      | 是               | 事件種類 | 無                                          | 要監聽的事件，見下表                                                                                                                                                                         |
+| `every`      | 否               | 整數，刻 | `1`；`player_tick` 與 `server_tick` 為 `20` | 只在世界時間為此數值倍數的刻執行。在腳本執行前檢查。小於 1 時會寫入日誌並略過該項目                                                                                                          |
+| `filter`     | 否               | 物件     | 全部                                        | 把事件限定為符合的事件。在腳本執行之前檢查，見下方的篩選鍵                                                                                                                                   |
+| `script`     | 否               | 文字     | 無                                          | 要執行的內嵌 JavaScript                                                                                                                                                                      |
+| `scriptFile` | 否               | 路徑     | 無                                          | `scripts/` 下同一命名空間中、以 `.js` 結尾的路徑                                                                                                                                             |
+| `class`      | 僅限 `mod_event` | 文字     | 無                                          | `mod_event` 項目所監聽的事件類別完整名稱，見下方                                                                                                                                             |
+| `when`       | 否               | 物件     | 無                                          | 其他檔案所採用的條件，與對話的 `when` 相同：`advancement`、`dimension`、搭配 `objective` 的 `scoreAtLeast`、`team`、`data`、`gate` 等。檢查的是事件的玩家；沒有玩家的事件永遠不會通過 `when` |
+| `runs`       | 否               | 文字     | 無                                          | 為玩家啟動：`mypack:name` 執行函式，`card:<id>` 顯示卡片，`dialog:<id>` 開啟對話，`command:<line>` 執行指令，包括資料包指令。沒有玩家時，函式會在事件位置執行；卡片或對話則會在載入時被拒絕  |
+| `cancel`     | 否               | 布林值   | `false`                                     | 在可以阻止的地方停止事件。各事件是否支援見下表；對無法阻止的事件，會寫入日誌並忽略                                                                                                           |
+| `deny`       | 否               | 文字     | 無                                          | 當 `when` 不通過時顯示給玩家，以訊息列的一行顯示，或以 `card:<id>` 的形式顯示為卡片。每個項目最多每兩秒顯示一次                                                                              |
 
-同時設定了 `script` 和 `scriptFile`，或兩者都沒有的項目會被跳過，並在日誌中記錄一行錯誤。
+同時有 `script` 與 `scriptFile` 的項目會被跳過，並記錄為錯誤。項目至少需要 `runs`、`cancel` 與腳本其中之一，否則會被跳過並記錄。`when` 不通過時，`runs`、`cancel` 與腳本都會被略過。
 
 篩選鍵：
 
-| 鍵          | 值                   | 符合                                                                                   |
-| ----------- | -------------------- | -------------------------------------------------------------------------------------- |
-| `dimension` | 維度 ID，或其清單    | 事件發生的維度                                                                         |
-| `block`     | 方塊 ID，或 `#` 形式 | 被放置或破壞的方塊                                                                     |
-| `entity`    | 實體 ID              | 事件所涉及的實體                                                                       |
-| `item`      | 物品 ID，或 `#` 形式 | 玩家、攻擊者或放置者主手中的物品，見下文                                               |
-| `game`      | 遊戲檔名，或其清單   | 事件所涉及的桌上遊戲，用於 `board_move` 與 `board_end`，寫法與遊戲檔相同，例如 `chess` |
+| 鍵            | 值                   | 符合                                                                                   |
+| ------------- | -------------------- | -------------------------------------------------------------------------------------- |
+| `dimension`   | 維度 ID，或其清單    | 事件發生的維度                                                                         |
+| `block`       | 方塊 ID，或 `#` 形式 | 被放置或破壞的方塊                                                                     |
+| `entity`      | 實體 ID              | 事件所涉及的實體                                                                       |
+| `item`        | 物品 ID，或 `#` 形式 | 玩家、攻擊者或放置者主手中的物品，見下文                                               |
+| `game`        | 遊戲檔名，或其清單   | 事件所涉及的桌上遊戲，用於 `board_move` 與 `board_end`，寫法與遊戲檔相同，例如 `chess` |
+| `command`     | 指令名稱             | 指令名稱，用於 `command_run`                                                           |
+| `advancement` | 進度 ID              | 進度 ID，用於 `advancement`                                                            |
+| `button`      | `left` 或 `right`    | 滑鼠按鍵，用於 `block_click`                                                           |
 
 沒有方塊的事件永遠不會符合 `block` 篩選器。因此，帶有 `block` 鍵的 `entity_hurt`、`entity_spawn`、`entity_despawn` 或 `player_login` 項目永遠不會執行。
 
@@ -332,20 +348,35 @@ if (id === "Block{minecraft:gold_block}" && player.isCreative()) { rdpl.actionba
 
 事件種類：
 
-| 事件               | 觸發時機                                                                             | 腳本取得的值                                                             | `"cancel"` 是否有效    |
-| ------------------ | ------------------------------------------------------------------------------------ | ------------------------------------------------------------------------ | ---------------------- |
-| `block_place`      | 方塊被放置                                                                           | `rdpl`、`pos`、`state`、`entity`（放置者）                               | 是                     |
-| `block_break`      | 玩家破壞方塊                                                                         | `rdpl`、`pos`、`state`、`player`                                         | 是                     |
-| `entity_hurt`      | 任何生物（包括玩家）即將受到傷害；對該傷害無敵、已死亡，或對火焰傷害有抗性的實體除外 | `rdpl`、`entity`、`attacker`、`damageType`、`amount`                     | 是                     |
-| `entity_spawn`     | 生物第一次進入世界（不含玩家）                                                       | `rdpl`、`entity`                                                         | 是，且該實體不會出現   |
-| `entity_despawn`   | 生物消失，或實體變體的計時移除使其消失                                               | `rdpl`、`entity`                                                         | 否                     |
-| `player_login`     | 玩家加入                                                                             | `rdpl`、`player`                                                         | 否                     |
-| `player_tick`      | 每 `every` 刻一次，對每位玩家，於該刻之後                                            | `rdpl`、`player`、`pos`                                                  | 否                     |
-| `server_tick`      | 每 `every` 刻一次，對伺服器執行一次，於該刻之後                                      | `rdpl`（主世界）、`tick`（世界時間）                                     | 否                     |
-| `dimension_change` | 玩家已抵達另一個維度                                                                 | `rdpl`、`player`、`from`、`to`（維度名稱，例如 `minecraft:the_nether`）  | 否                     |
-| `loot_drop`        | 生物已死亡，其掉落物即將出現                                                         | `rdpl`、`entity`、`attacker`、`damageType`（傷害類型的訊息 id）、`drops` | 否                     |
-| `entity_travel`    | 實體即將前往另一個維度                                                               | `rdpl`、`entity`、`from`、`to`（維度名稱，例如 `minecraft:the_nether`）  | 是，實體留在原地       |
-| `mod_event`        | 由 `class` 指定的事件在伺服器上觸發                                                  | `rdpl`、`event`、`player`                                                | 是，當該事件可以取消時 |
+| 事件                | 觸發時機                                                                              | 腳本取得的值                                                             | `"cancel"` 是否有效    |
+| ------------------- | ------------------------------------------------------------------------------------- | ------------------------------------------------------------------------ | ---------------------- |
+| `block_place`       | 方塊被放置                                                                            | `rdpl`、`pos`、`state`、`entity`（放置者）                               | 是                     |
+| `block_break`       | 玩家破壞方塊                                                                          | `rdpl`、`pos`、`state`、`player`                                         | 是                     |
+| `entity_hurt`       | 任何生物（包括玩家）即將受到傷害；對該傷害無敵、已死亡，或對火焰傷害有抗性的實體除外  | `rdpl`、`entity`、`attacker`、`damageType`、`amount`                     | 是                     |
+| `entity_spawn`      | 生物第一次進入世界（不含玩家）                                                        | `rdpl`、`entity`                                                         | 是，且該實體不會出現   |
+| `entity_despawn`    | 生物消失，或實體變體的計時移除使其消失                                                | `rdpl`、`entity`                                                         | 否                     |
+| `player_login`      | 玩家加入                                                                              | `rdpl`、`player`                                                         | 否                     |
+| `player_tick`       | 每 `every` 刻一次，對每位玩家，於該刻之後                                             | `rdpl`、`player`、`pos`                                                  | 否                     |
+| `server_tick`       | 每 `every` 刻一次，對伺服器執行一次，於該刻之後                                       | `rdpl`（主世界）、`tick`（世界時間）                                     | 否                     |
+| `dimension_change`  | 玩家已抵達另一個維度                                                                  | `rdpl`、`player`、`from`、`to`（維度名稱，例如 `minecraft:the_nether`）  | 否                     |
+| `loot_drop`         | 生物已死亡，其掉落物即將出現                                                          | `rdpl`、`entity`、`attacker`、`damageType`（傷害類型的訊息 id）、`drops` | 否                     |
+| `entity_travel`     | 實體即將前往另一個維度                                                                | `rdpl`、`entity`、`from`、`to`（維度名稱，例如 `minecraft:the_nether`）  | 是，實體留在原地       |
+| `mod_event`         | 由 `class` 指定的事件在伺服器上觸發                                                   | `rdpl`、`event`、`player`                                                | 是，當該事件可以取消時 |
+| `block_click`       | 玩家左鍵或右鍵點擊方塊（`"cancel"` 會阻止點擊）                                       | `rdpl`、`pos`、`state`、`player`、`hand`、`button`                       | 是                     |
+| `entity_interact`   | 玩家右鍵點擊實體（`"cancel"` 會阻止點擊）                                             | `rdpl`、`entity`、`player`、`hand`                                       | 是                     |
+| `chat`              | 玩家發送聊天訊息。腳本若回傳文字 `"cancel"`，會取消該訊息；回傳其他文字則會取代該訊息 | `rdpl`、`player`、`message`                                              | 是                     |
+| `command_run`       | 指令即將執行（`"cancel"` 會讓其停止）                                                 | `rdpl`、`command`、`args`、`sender`、`player`（由玩家發出時）            | 是                     |
+| `explosion`         | 爆炸即將破壞方塊。`"cancel"` 會保留方塊，實體仍會受到傷害                             | `rdpl`、`pos`、`blocks`、`entity`                                        | 是                     |
+| `advancement`       | 玩家獲得進度                                                                          | `rdpl`、`player`、`id`                                                   | 否                     |
+| `container_close`   | 玩家關閉資料包的容器方塊                                                              | `rdpl`、`pos`、`player`、`container`                                     | 否                     |
+| `inventory_change`  | 玩家物品欄的某個格子發生變化。開啟箱子等視窗時，變化會在視窗關閉時回報                | `rdpl`、`player`、`slot`、`item`                                         | 否                     |
+| `server_started`    | 伺服器已啟動                                                                          | `rdpl`（主世界）                                                         | 否                     |
+| `server_stopping`   | 伺服器即將停止                                                                        | `rdpl`（主世界）                                                         | 否                     |
+| `level_tick`        | 每 `every` 刻（20）一次，於每個維度                                                   | `rdpl`、`tick`、`dimension`                                              | 否                     |
+| `block_random_tick` | 方塊獲得一次隨機刻                                                                    | `rdpl`、`pos`、`state`                                                   | 否                     |
+| `block_fall_start`  | 方塊開始掉落                                                                          | `rdpl`、`pos`、`state`、`entity`                                         | 否                     |
+| `block_fall_end`    | 掉落的方塊落地，並放置在其落點。方塊改為破壞時不會觸發                                | `rdpl`、`pos`、`state`、`entity`                                         | 否                     |
+| `block_pick`        | 創造模式的玩家以中鍵選取方塊                                                          | `rdpl`、`pos`、`state`、`item`、`player`                                 | 否                     |
 
 最終值為文字 `"cancel"` 的腳本，會在表中標明有效的地方取消該事件。已被區域規則或其他模組取消的事件永遠不會到達腳本。`entity_despawn` 不會因擊殺、區塊卸載或 `/kill` 而觸發。
 
