@@ -19,6 +19,8 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.regex.Pattern;
+import java.util.regex.PatternSyntaxException;
 import javax.annotation.Nullable;
 import net.minecraft.core.Holder;
 import net.minecraft.core.HolderLookup;
@@ -40,7 +42,9 @@ public final class ContentTooltips {
     private static final String ADVANCEMENT = "advancement";
     private static final List<String> WHEN_KEYS = List.of(DATA, "worn", HOLDS, ADVANCEMENT);
     private static final List<String> FILE_KEYS = List.of("items", "enchantments");
-    private static final List<String> ITEM_KEYS = List.of("item", POTION, "lines", SHIFT, POSITION, REPLACE, "when");
+    private static final String CLEAR = "clear";
+    private static final String REGEX = "regex";
+    private static final List<String> ITEM_KEYS = List.of("item", POTION, "lines", SHIFT, POSITION, REPLACE, "when", CLEAR, REGEX);
     private static final List<String> ENCHANTMENT_KEYS = List.of("enchantment", "lines", SHIFT, POSITION, REPLACE, "when");
     private static final List<Entry> ITEMS = new ArrayList<>();
     private static final Map<Identifier, List<Rule>> ENCHANTMENTS = new HashMap<>();
@@ -59,7 +63,17 @@ public final class ContentTooltips {
         return none;
     }
 
-    @Nullable private static Rule rule(Identifier key, JsonObject entry, String kind, List<String> lines) {
+    @Nullable private static Pattern regex(Identifier key, JsonObject entry) {
+        String pattern = Json.getString(entry, REGEX, "");
+        if (pattern.isEmpty()) { return null; }
+        try { return Pattern.compile(pattern); }
+        catch (PatternSyntaxException e) {
+            ContentLog.LOGGER.error("An items entry in {} for item '{}' has the regex '{}', which is not a valid pattern, ignoring the regex", key, Json.getString(entry, "item", ""), pattern);
+            return null;
+        }
+    }
+
+    @Nullable private static Rule rule(Identifier key, JsonObject entry, String kind, List<String> lines, boolean clear, @Nullable Pattern regex) {
         boolean shift = Json.getBoolean(entry, SHIFT, false);
         boolean replace = Json.getBoolean(entry, REPLACE, false);
         int position = Json.getInt(entry, POSITION, NO_POSITION);
@@ -67,7 +81,7 @@ public final class ContentTooltips {
             ContentLog.LOGGER.error("An {} entry in {} has position {}, which is not a whole number of 0 or more, skipping it", kind, key, position);
             return null;
         }
-        if (replace && position == NO_POSITION) {
+        if (replace && position == NO_POSITION && regex == null) {
             ContentLog.LOGGER.error("An {} entry in {} sets replace without position, so its lines are added at the end", kind, key);
             replace = false;
         }
@@ -90,7 +104,7 @@ public final class ContentTooltips {
         }
         List<Line> parsed = new ArrayList<>();
         for (String raw : lines) { parsed.add(new Line(key, raw)); }
-        return new Rule(parsed, shift, position, replace, data, WornCheck.parse(when, key, "Tooltip"), holds, Json.text(when, ADVANCEMENT, ""));
+        return new Rule(parsed, shift, position, replace, data, WornCheck.parse(when, key, "Tooltip"), holds, Json.text(when, ADVANCEMENT, ""), clear, regex);
     }
 
     private static void read(Identifier key, JsonObject json) {
@@ -98,7 +112,9 @@ public final class ContentTooltips {
         for (JsonObject entry : Json.objectsOrSkip(Json.getJsonArray(json, "items", new JsonArray()), "An items entry in {} is not an object, skipping it", key)) {
             Json.unknownKeys(entry, "items", ITEM_KEYS);
             List<String> lines = Json.strings(entry, "lines");
-            if (lines.isEmpty()) {
+            boolean clear = Json.getBoolean(entry, CLEAR, false);
+            Pattern regex = regex(key, entry);
+            if (lines.isEmpty() && !clear && regex == null) {
                 ContentLog.LOGGER.error("An items entry in {} has no lines, skipping it", key);
                 continue;
             }
@@ -109,7 +125,7 @@ public final class ContentTooltips {
                 ContentLog.LOGGER.error("An items entry in {} names the potion '{}', which is not a known potion type, skipping it", key, named);
                 continue;
             }
-            Rule rule = match == null ? null : rule(key, entry, "items", lines);
+            Rule rule = match == null ? null : rule(key, entry, "items", lines, clear, regex);
             if (rule != null) { ITEMS.add(new Entry(match, potion, rule)); }
         }
         for (JsonObject entry : Json.objectsOrSkip(Json.getJsonArray(json, "enchantments", new JsonArray()), "An enchantments entry in {} is not an object, skipping it", key)) {
@@ -121,7 +137,7 @@ public final class ContentTooltips {
                 ContentLog.LOGGER.error("An enchantments entry in {} needs an enchantment id and at least one line, skipping '{}'", key, name);
                 continue;
             }
-            Rule rule = rule(key, entry, "enchantments", lines);
+            Rule rule = rule(key, entry, "enchantments", lines, false, null);
             if (rule != null) { ENCHANTMENTS.computeIfAbsent(enchantment, ignored -> new ArrayList<>()).add(rule); }
         }
     }
@@ -166,7 +182,9 @@ public final class ContentTooltips {
         }
     }
 
-    public record Rule(List<Line> lines, boolean shift, int position, boolean replace, List<DataCheck> data, WornCheck worn, ItemStack holds, String advancement) {}
+    public record Rule(List<Line> lines, boolean shift, int position, boolean replace, List<DataCheck> data, WornCheck worn, ItemStack holds, String advancement, boolean clear, @Nullable Pattern regex) {
+        public boolean trims() { return clear || regex != null; }
+    }
 
     private record Entry(ItemMatch match, @Nullable Holder<Potion> potion, Rule rule) {}
 }

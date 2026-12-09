@@ -34,8 +34,11 @@ import net.neoforged.neoforge.transfer.fluid.FluidUtil;
 public final class ItemSelection {
     private final String kind;
     private final String verb;
+    private static final String TAB_PREFIX = "@tab:";
     private final Set<String> names = new LinkedHashSet<>();
     private final Set<String> prefixes = new LinkedHashSet<>();
+    private final Set<Identifier> tabs = new LinkedHashSet<>();
+    @Nullable private volatile Set<String> tabItems;
     private final Set<Identifier> tags = new LinkedHashSet<>();
     private final Set<String> fluids = new LinkedHashSet<>();
 
@@ -47,6 +50,8 @@ public final class ItemSelection {
     public void clear() {
         names.clear();
         prefixes.clear();
+        tabs.clear();
+        tabItems = null;
         tags.clear();
         fluids.clear();
     }
@@ -67,19 +72,43 @@ public final class ItemSelection {
     public void readNames(Iterable<String> raw, Identifier key) {
         for (String name : raw) {
             String trimmed = Settings.lower(name);
-            if (trimmed.startsWith("#")) { tag(trimmed, key); }
+            if (trimmed.startsWith(TAB_PREFIX)) { tab(trimmed.substring(TAB_PREFIX.length()), key); }
+            else if (trimmed.startsWith("#")) { tag(trimmed, key); }
             else if (trimmed.indexOf(':') < 0) { ContentLog.LOGGER.error("Name '{}' in {} needs a namespace, such as minecraft:iron_ingot, skipping it", name, key); }
             else if (trimmed.endsWith("*")) { prefixes.add(trimmed.substring(0, trimmed.length() - 1)); }
             else { names.add(trimmed); }
         }
     }
 
+    private void tab(String tab, Identifier key) {
+        String trimmed = Settings.lower(tab);
+        if (trimmed.isEmpty()) { return; }
+        Identifier location = Identifier.tryParse(trimmed.indexOf(':') < 0 ? "minecraft:" + trimmed : trimmed);
+        if (location == null) { ContentLog.LOGGER.error("Creative tab '{}' in {} is not a valid name, skipping it", tab, key); }
+        else { tabs.add(location); }
+    }
+
+    private Set<String> tabItems() {
+        Set<String> held = tabItems;
+        if (held != null) { return held; }
+        Set<String> ids = new LinkedHashSet<>();
+        for (Identifier tab : tabs) {
+            Set<Identifier> found = TabItems.items(tab);
+            if (found == null) { ContentLog.LOGGER.error("{} selector @tab:{} names no known creative tab (known tabs: {}), so it {} nothing", kind, tab, TabItems.known(), verb); }
+            else { for (Identifier id : found) { ids.add(id.toString()); } }
+        }
+        tabItems = ids;
+        return ids;
+    }
+
     public static boolean isPrefixName(String name) { return Settings.lower(name).endsWith("*") && Settings.lower(name).split(":").length == 2; }
 
-    public boolean unnamed() { return names.isEmpty() && prefixes.isEmpty() && tags.isEmpty() && fluids.isEmpty(); }
+    public boolean unnamed() { return names.isEmpty() && tabs.isEmpty() && prefixes.isEmpty() && tags.isEmpty() && fluids.isEmpty(); }
 
     public void write(FriendlyByteBuf buf) {
-        StringListCodec.write(List.copyOf(names), buf);
+        Set<String> sent = new LinkedHashSet<>(names);
+        if (!tabs.isEmpty()) { sent.addAll(tabItems()); }
+        StringListCodec.write(List.copyOf(sent), buf);
         StringListCodec.write(List.copyOf(prefixes), buf);
         StringListCodec.write(tags.stream().map(Identifier::toString).toList(), buf);
         StringListCodec.write(List.copyOf(fluids), buf);
@@ -187,7 +216,7 @@ public final class ItemSelection {
 
     private boolean named(Identifier id) {
         String name = id.toString();
-        if (names.contains(name)) { return true; }
+        if (names.contains(name) || !tabs.isEmpty() && tabItems().contains(name)) { return true; }
         for (String prefix : prefixes) {
             if (name.startsWith(prefix)) { return true; }
         }

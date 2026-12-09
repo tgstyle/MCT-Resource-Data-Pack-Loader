@@ -109,6 +109,7 @@
         "world.level.block.LeavesBlockMixin",
         "world.level.block.DirtPathBlockMixin",
         "world.level.block.FireBlockMixin",
+        "world.level.block.piston.PistonBaseBlockMixin",
         "server.network.ServerGamePacketListenerImplMixin",
         "server.dedicated.DedicatedServerMixin",
         "server.dedicated.WorldDimensionDataMixin"

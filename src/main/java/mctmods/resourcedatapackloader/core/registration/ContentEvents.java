@@ -35,6 +35,7 @@ import mctmods.resourcedatapackloader.common.trades.ContentVillagers;
 import mctmods.resourcedatapackloader.common.types.ContentBlockTypes;
 import mctmods.resourcedatapackloader.common.types.ContentItemTypes;
 import mctmods.resourcedatapackloader.common.util.worldgen.LegacyTerrainShape;
+import mctmods.resourcedatapackloader.common.worldgen.biome.ContentBiomeControl;
 import mctmods.resourcedatapackloader.common.worldgen.biome.ContentBiomes;
 import mctmods.resourcedatapackloader.common.worldgen.biome.ContentListBiomes;
 import mctmods.resourcedatapackloader.common.worldgen.carver.ContentCaveRegions;
@@ -44,6 +45,7 @@ import mctmods.resourcedatapackloader.common.worldgen.feature.ContentOreControl;
 import mctmods.resourcedatapackloader.common.worldgen.feature.tree.ContentTreeStore;
 import mctmods.resourcedatapackloader.common.worldgen.placement.ContentChunkTokens;
 import mctmods.resourcedatapackloader.common.worldgen.placement.ContentGeneratorControl;
+import mctmods.resourcedatapackloader.common.worldgen.placement.SeaLevelFilter;
 import mctmods.resourcedatapackloader.common.worldgen.placement.ContentWorldgen;
 import mctmods.resourcedatapackloader.common.worldgen.structure.ContentStructureControl;
 import mctmods.resourcedatapackloader.common.worldgen.structure.city.ContentCity;
@@ -112,6 +114,7 @@ public final class ContentEvents {
 
     public static void onRegister(RegisterEvent event) {
         ContentFeatureTypes.register(event);
+        event.register(Registries.PLACEMENT_MODIFIER_TYPE, helper -> helper.register(id(SeaLevelFilter.ID), SeaLevelFilter.TYPE));
         event.register(Registries.DENSITY_FUNCTION_TYPE, helper -> {
             helper.register(id(ContentSkyLand.FUNCTION), ContentSkyLandFunction.CODEC);
             helper.register(id(LegacyTerrainShape.NOISE_FUNCTION), ContentLegacyNoiseFunction.CODEC);
@@ -261,6 +264,7 @@ public final class ContentEvents {
         ContentEntityTypes.generate();
         ContentExposures.generate();
         ContentBiomes.generate();
+        ContentBiomeControl.generate();
         ContentCaveRegions.generate();
         ContentEnchantments.generate();
         ContentOreControl.generate();

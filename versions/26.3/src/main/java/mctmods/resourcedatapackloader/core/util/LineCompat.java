@@ -5,6 +5,7 @@ import mctmods.resourcedatapackloader.common.fuels.ContentFuels;
 import mctmods.resourcedatapackloader.common.loot.CompressedFuelProvider;
 import mctmods.resourcedatapackloader.common.recipes.IRecipeRegistries;
 import mctmods.resourcedatapackloader.common.types.ContentTypes;
+import mctmods.resourcedatapackloader.common.util.loot.LootOps;
 import mctmods.resourcedatapackloader.common.util.loot.LootUp;
 import mctmods.resourcedatapackloader.common.util.worldgen.WorldgenUp;
 import mctmods.resourcedatapackloader.core.config.ConfigCore;
@@ -258,6 +259,13 @@ public final class LineCompat {
         });
     }
 
+    public static RegistryOps<JsonElement> lootEncodeOps(LootTableLoadEvent event) {
+        HolderGetter.Provider registries = event.getRegistries();
+        return RegistryOps.create(JsonOps.INSTANCE, new RegistryOps.RegistryInfoLookup() {
+            @Override @Nonnull public <T> Optional<HolderGetter<T>> lookup(@Nonnull ResourceKey<? extends Registry<? extends T>> registryKey) { return registries.<T>lookup(registryKey).map(getter -> getter instanceof HolderLookup.RegistryLookup<T> lookup ? LootOps.unwrap(lookup) : getter); }
+        });
+    }
+
     public static RegistryOps<JsonElement> worldgenOps() { return RegistryOps.create(JsonOps.INSTANCE, VanillaRegistries.createWorldLookup()); }
 
     public static ContextMap displayContext(HolderLookup.Provider registries) { return ContextMap.builder().set(SlotDisplayContext.REGISTRIES, registries instanceof RegistryAccess access ? access : null).buildAndValidate(SlotDisplayContext.CONTEXT); }
@@ -371,6 +379,7 @@ public final class LineCompat {
     public static JsonObject worldgenOut(String path, JsonObject json) {
         if (path.startsWith(NOISE_SETTINGS)) { return veinsBeforeDeepStone(WorldgenUp.noiseSettings(json)); }
         if (path.startsWith(FEATURES + "/") || path.startsWith(CARVERS)) { return WorldgenUp.configured(json); }
+        if (path.startsWith("worldgen/placed_feature/") || path.startsWith("neoforge/biome_modifier/")) { return WorldgenUp.ported(json, _ -> {}); }
         return json;
     }
 

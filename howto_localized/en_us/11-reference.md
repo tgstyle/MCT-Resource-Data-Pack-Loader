@@ -30,6 +30,8 @@ These are the names the parser accepts wherever the tables above say "one of the
 
 **Tints.** `biome`, `none`, or a six digit hex color. Colors anywhere in a definition are hex, with or without a leading `#`.
 
+**Item selectors.** Wherever a list takes item names (a disable or lock file, a recipe file's `inputs`, a tooltip list), `"@tab:<id>"` stands for every item in the creative tab with that id, such as `"@tab:building_blocks"` or `"@tab:minecraft:tools_and_utilities"`. No namespace means `minecraft`. An unknown tab logs one error that names the selector and the known tabs, and selects nothing.
+
 **Behaviors** for `behavesAs`. `till`, `path`, `bush`, `animals`.
 
 **Plant types** for `plantTypes`. `plains`, `desert`, `beach`, `cave`, `water`, `nether`, `crop`. 1.20.1 only; 1.21.1 reads the key and ignores it.
@@ -47,6 +49,24 @@ These are the names the parser accepts wherever the tables above say "one of the
 **Damage types** for an entity variant's `immuneTo`, in any case and with or without underscores. The 1.12.2 names, each covering what it covered there: `inFire` (a campfire too), `onFire` (a fireball nobody shot too), `lava`, `hotFloor`, `inWall` (the world border too), `cramming`, `drown`, `starve`, `cactus`, `fall`, `flyIntoWall`, `outOfWorld` (`/kill` too), `generic`, `magic`, `indirectMagic`, `wither`, `anvil`, `fallingBlock`, `dragonBreath`, `fireworks`, `lightningBolt`, `thorns`, `arrow`, `fireball`, `thrown`, `mob` for a creature's blow, a llama's spit, a shulker's bullet or a wither's skull, `player` for a player's blow, `explosion` for a blast nobody set off, such as a bed, and `explosion.player` for a blast a creature or a player set off, a creeper or lit TNT. This version's own damage has names as well: `fire` for either kind of burning, `lightning`, `void`, `freeze`, `dryOut` and `sweetBerry`. Anything else is read as a damage type id, `minecraft:sonic_boom` or a mod's own.
 
 **Sound names** for an entity variant's `sounds`, a lockbox's `openSound` and a portal's `sound`: any registered sound event, the game's, a mod's or one a pack adds through `sounds`. A 1.12.2 name is read as the name that sound has now, so `entity.endermen.scream` plays `entity.enderman.scream`, `block.cloth.step` plays `block.wool.step`, `entity.small_slime.squish` plays `entity.slime.squish_small` and `record.cat` plays `music_disc.cat`. The four parrot imitations this version dropped, of the enderman, polar bear, wolf and zombie pigman, play nothing.
+
+### Biome list entries
+
+*value lists*
+
+Every entry of `biomeNames`, `biomeWhitelist` and `flatBedrockBiomes` is a plain name or one of these objects.
+
+```json
+["minecraft:badlands", "#minecraft:is_ocean", {"regex": ".*ocean.*"}, {"and": [{"regex": ".*ocean.*"}, {"or": ["#minecraft:is_deep_ocean", "minecraft:cold_ocean"]}]}]
+```
+
+| Form                     | Matches                                                                               |
+| ------------------------ | ------------------------------------------------------------------------------------- |
+| `"name"`                 | A friendly name or a full registry name                                               |
+| `"#tag"`                 | Biomes in a biome tag, such as `#minecraft:is_ocean`, or a biome type word, `#ocean`  |
+| `{"regex": "<pattern>"}` | Biomes whose full registry name, such as `minecraft:ocean`, matches the whole pattern |
+| `{"and": [<entries>]}`   | Biomes every entry inside matches                                                     |
+| `{"or": [<entries>]}`    | Biomes at least one entry inside matches                                              |
 
 ## Folder list
 

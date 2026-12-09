@@ -6,6 +6,7 @@ import mctmods.resourcedatapackloader.common.pack.io.GeneratedResources;
 import mctmods.resourcedatapackloader.common.pack.loading.WorldgenFiles;
 import mctmods.resourcedatapackloader.common.potions.BrewingTable;
 import mctmods.resourcedatapackloader.common.potions.ContentPotions;
+import mctmods.resourcedatapackloader.common.util.loot.LootOps;
 import mctmods.resourcedatapackloader.common.util.worldgen.LegacyTerrainShape;
 import mctmods.resourcedatapackloader.common.worldgen.surface.ContentCraters;
 
@@ -230,6 +231,8 @@ public final class LineCompat {
     @Nullable public static <T> T param(LootContext context, ContextKey<T> key) { return context.getOptionalParameter(key); }
 
     public static RegistryOps<JsonElement> lootOps(LootTableLoadEvent event) { return RegistryOps.create(JsonOps.INSTANCE, event.getRegistries()); }
+
+    public static RegistryOps<JsonElement> lootEncodeOps(LootTableLoadEvent event) { return RegistryOps.create(JsonOps.INSTANCE, LootOps.direct(event.getRegistries())); }
 
     public static RegistryOps<JsonElement> worldgenOps() { return RegistryOps.create(JsonOps.INSTANCE, VanillaRegistries.createLookup()); }
 

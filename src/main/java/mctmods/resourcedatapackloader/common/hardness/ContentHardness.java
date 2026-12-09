@@ -16,6 +16,7 @@ import mctmods.resourcedatapackloader.common.util.ContentDisabled;
 import mctmods.resourcedatapackloader.common.util.dimension.PlaceScope;
 import mctmods.resourcedatapackloader.common.util.entity.Advancements;
 import mctmods.resourcedatapackloader.common.util.entity.Standing;
+import mctmods.resourcedatapackloader.common.util.world.LoadedChunks;
 import mctmods.resourcedatapackloader.common.util.worldgen.PackGeneration;
 import mctmods.resourcedatapackloader.common.worldgen.feature.shape.ContentField;
 import mctmods.resourcedatapackloader.common.worldgen.placement.ContentChunkTokens;
@@ -45,7 +46,6 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.MinecraftServer;
-import net.minecraft.server.level.ChunkHolder;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.Mth;
@@ -359,9 +359,7 @@ public final class ContentHardness {
         int swapped = 0;
         int chunks = 0;
         for (ServerLevel level : server.getAllLevels()) {
-            for (ChunkHolder holder : level.getChunkSource().chunkMap.visibleChunkMap.values()) {
-                LevelChunk chunk = level.getChunkSource().getChunkNow(holder.getPos().x(), holder.getPos().z());
-                if (chunk == null) { continue; }
+            for (LevelChunk chunk : LoadedChunks.in(level)) {
                 swapped += swap(level, chunk, def);
                 ContentChunkTokens.add(chunk, swapToken(def));
                 chunks++;

@@ -99,6 +99,15 @@ public final class PackManager {
     public static final String WEIGHTS = "weights";
     public static final String DISABLED = "disabled";
     public static final String TAG_COPIES = "tag_copies";
+    public static final String STARTING_ITEMS = "starting_items";
+    public static final String GRASS_SEEDS = "grass_seeds";
+    public static final String DISPENSER_BEHAVIORS = "dispenser_behaviors";
+    public static final String ITEM_IN_FLUID = "item_in_fluid";
+    public static final String BURN_CONVERSIONS = "burn_conversions";
+    public static final String PISTON_CONVERSIONS = "piston_conversions";
+    public static final String EXPLOSION_CONVERSIONS = "explosion_conversions";
+    public static final String COMPOSTABLES = "compostables";
+    public static final String WANDERING_TRADERS = "wandering_traders";
     public static final String FURNACE = "furnace";
     public static final String LOOT_INJECTIONS = "loot_injections";
     public static final String LOOT_REMOVALS = "loot_removals";

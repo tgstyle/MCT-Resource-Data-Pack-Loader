@@ -3,10 +3,16 @@ package mctmods.resourcedatapackloader.common.util.worldgen;
 import mctmods.resourcedatapackloader.common.generated.ContentFormats;
 import mctmods.resourcedatapackloader.common.pack.definitions.worlds.BiomeDef;
 import mctmods.resourcedatapackloader.common.worldgen.biome.ContentBiomes;
+import mctmods.resourcedatapackloader.common.pack.loading.WorldgenFiles;
 import mctmods.resourcedatapackloader.core.config.Settings;
+import mctmods.resourcedatapackloader.core.util.GameData;
 import mctmods.resourcedatapackloader.core.util.concurrent.Registered;
+import mctmods.resourcedatapackloader.core.util.json.Json;
 import mctmods.resourcedatapackloader.core.util.text.Lang;
 
+import com.google.gson.JsonArray;
+import com.google.gson.JsonElement;
+import com.google.gson.JsonObject;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.LinkedHashSet;
@@ -69,6 +75,24 @@ public final class BiomeNames {
     @Nullable public static TagKey<Biome> tagged(String named) {
         Identifier id = Registered.tagId(named);
         return id == null ? null : TagKey.create(Registries.BIOME, id);
+    }
+
+    public static Set<String> tagMembers(Identifier tag) { return collect(tag, new LinkedHashSet<>()); }
+
+    private static Set<String> collect(Identifier tag, Set<Identifier> visited) {
+        Set<String> found = new LinkedHashSet<>();
+        if (!visited.add(tag)) { return found; }
+        JsonObject json = GameData.json(WorldgenFiles.id(ContentFormats.BIOME_TAGS, tag));
+        if (json == null) { return found; }
+        for (JsonElement element : Json.getJsonArray(json, "values", new JsonArray())) {
+            String value = element.isJsonObject() ? Json.getString(element.getAsJsonObject(), "id", "") : element.getAsString();
+            if (value.startsWith("#")) {
+                Identifier nested = Identifier.tryParse(value.substring(1));
+                if (nested != null) { found.addAll(collect(nested, visited)); }
+            }
+            else if (!value.isEmpty()) { found.add(value); }
+        }
+        return found;
     }
 
     private static String shownName(Identifier biome) {

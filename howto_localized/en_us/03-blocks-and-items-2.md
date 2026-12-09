@@ -322,6 +322,16 @@ The path names the target: everything after `overrides/` is the namespace and na
 
 Everywhere else, a pack replaces a file or adds one. An override does neither: it changes the properties of a block, item or potion type that already exists, vanilla or modded, without touching any of its files. The path names the target, so `overrides/minecraft/stone.json` changes `minecraft:stone`, and `overrides/tconstruct/<name>.json` changes that mod's block the same way.
 
+An override file can take a selector in place of a path: `"items": [...]` or `"blocks": [...]`, either one. With a selector the path no longer names the target, it only names the file. Item keys then reach every selected item, and block keys every selected block. Selector entries are item or block names, `ns:*`, `#tag` and `@tab:<name>`. `effects` stays path only and is ignored with an error in a selector file. `weight` keys on each item's own id, so it works with selectors too.
+
+```json
+{
+  "items": ["mypack:*", "minecraft:iron_sword"],
+  "fireResistant": true,
+  "rarity": "rare"
+}
+```
+
 Every key, shown at once. A real file writes only the ones it needs.
 
 ```json
@@ -337,6 +347,10 @@ Every key, shown at once. A real file writes only the ones it needs.
   "harvestToolLevel": 2,
   "flammability": 5,
   "fireSpread": 5,
+  "randomTick": { "becomes": "minecraft:obsidian", "chance": 0.05 },
+  "collision": false,
+  "speedFactor": 0.4,
+  "jumpFactor": 1.8,
   "maxStackSize": 16,
   "maxDamage": 250,
   "containerItem": "minecraft:bucket",
@@ -360,16 +374,20 @@ Every key, shown at once. A real file writes only the ones it needs.
 
 Every key is optional and a file changes only what it names, so a file at `overrides/minecraft/stone.json` holding `hardness`, `light` and `soundType` alone makes stone mine almost instantly, glow, and sound like glass. One file carries block, item and potion keys together. These apply when the target is a block:
 
-| Key            | Value                                        | What it does                                                                                                                                                                                                                |
-| -------------- | -------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `hardness`     | float                                        | Mining time, the same figure a block definition takes. Without `resistance` it also raises the blast resistance to at least the same figure, as 1.12.2 does                                                                 |
-| `resistance`   | float                                        | Blast resistance as 1.12.2 reads it: the block keeps three fifths of the figure, so `10` gives stone's `6`                                                                                                                  |
-| `slipperiness` | float                                        | `0.6` is ordinary ground, `0.98` is ice                                                                                                                                                                                     |
-| `light`        | `0` to `15`                                  | Light given off                                                                                                                                                                                                             |
-| `lightOpacity` | `0` to `15`                                  | How much light the block stops                                                                                                                                                                                              |
-| `soundType`    | one of the sound types                       | Step, place and break sounds                                                                                                                                                                                                |
-| `harvestTool`  | `pickaxe`, `axe`, `shovel`, `hoe` or `sword` | What mines it fast, written into the tool tags; `harvestToolLevel`, default `0`, sets the tier: 1 stone, 2 iron, 3 diamond, 4 and above netherite. Whether the block drops without the right tool stays as the block has it |
-| `flammability` | int                                          | How readily it burns away; `fireSpread`, default `5`, how readily fire reaches it                                                                                                                                           |
+| Key            | Value                                        | What it does                                                                                                                                                                                                                                  |
+| -------------- | -------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `hardness`     | float                                        | Mining time, the same figure a block definition takes. Without `resistance` it also raises the blast resistance to at least the same figure, as 1.12.2 does                                                                                   |
+| `resistance`   | float                                        | Blast resistance as 1.12.2 reads it: the block keeps three fifths of the figure, so `10` gives stone's `6`                                                                                                                                    |
+| `slipperiness` | float                                        | `0.6` is ordinary ground, `0.98` is ice                                                                                                                                                                                                       |
+| `light`        | `0` to `15`                                  | Light given off                                                                                                                                                                                                                               |
+| `lightOpacity` | `0` to `15`                                  | How much light the block stops                                                                                                                                                                                                                |
+| `soundType`    | one of the sound types                       | Step, place and break sounds                                                                                                                                                                                                                  |
+| `harvestTool`  | `pickaxe`, `axe`, `shovel`, `hoe` or `sword` | What mines it fast, written into the tool tags; `harvestToolLevel`, default `0`, sets the tier: 1 stone, 2 iron, 3 diamond, 4 and above netherite. Whether the block drops without the right tool stays as the block has it                   |
+| `flammability` | int                                          | How readily it burns away; `fireSpread`, default `5`, how readily fire reaches it                                                                                                                                                             |
+| `randomTick`   | object                                       | The block turns into another block on its random tick, with the same `becomes`, `chance` and `sound` as a block definition's [`randomTick`](03-blocks-and-items-1.md#file-keys). The block's own random tick, if it has one, still runs first |
+| `collision`    | `false` or six numbers, 0 to 1               | Replaces what entities bump into, written like a block definition's [`collision`](03-blocks-and-items-1.md#file-keys). `false` lets them walk through. Works on blocks that build their own boxes, such as fences, stairs and panes           |
+| `speedFactor`  | number, 0 or more                            | Each tick an entity spends on the block, its speed is multiplied by this, as a block definition's [`speedFactor`](03-blocks-and-items-1.md#file-keys). Replaces the block's own, such as soul sand's                                          |
+| `jumpFactor`   | number, 0 or more                            | Multiplies the jump of a mob or player jumping off the block, as a block definition's [`jumpFactor`](03-blocks-and-items-1.md#file-keys). Replaces the block's own, such as honey's                                                           |
 
 ### Item properties
 
@@ -383,14 +401,19 @@ An item can be given a tool rule with `tool`, so `overrides/minecraft/iron_picka
 }
 ```
 
-| Key             | Value            | What it does                                                                                                                                                                                                                                                                                                                       |
-| --------------- | ---------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `tool`          | object           | Adds a tool rule in front of the item's existing ones: it mines the blocks under the block tag `minesWith` at `speed` and counts as the right tool for their drops. What the item already mined stays as it was, along with its other tool settings (damage per block, default speed). Both keys are needed and the tag must exist |
-| `maxStackSize`  | `1` to `64`      | Stack size                                                                                                                                                                                                                                                                                                                         |
-| `maxDamage`     | int              | Durability                                                                                                                                                                                                                                                                                                                         |
-| `containerItem` | item name        | Left behind in the crafting grid, the way a bucket is                                                                                                                                                                                                                                                                              |
-| `food`          | object           | Makes the item edible, see below                                                                                                                                                                                                                                                                                                   |
-| `weight`        | number from 0 up | Carried weight of one of this item (for a block, of its item), in the weights files' unit. Beats every weights file entry. See [Item weights](04-crafting-loot-and-trade.md#item-weights)                                                                                                                                          |
+| Key             | Value                                  | What it does                                                                                                                                                                                                                                                                                                                       |
+| --------------- | -------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `tool`          | object                                 | Adds a tool rule in front of the item's existing ones: it mines the blocks under the block tag `minesWith` at `speed` and counts as the right tool for their drops. What the item already mined stays as it was, along with its other tool settings (damage per block, default speed). Both keys are needed and the tag must exist |
+| `maxStackSize`  | `1` to `64`                            | Stack size                                                                                                                                                                                                                                                                                                                         |
+| `maxDamage`     | int                                    | Durability                                                                                                                                                                                                                                                                                                                         |
+| `containerItem` | item name                              | Left behind in the crafting grid, the way a bucket is                                                                                                                                                                                                                                                                              |
+| `food`          | object                                 | Makes the item edible, see below                                                                                                                                                                                                                                                                                                   |
+| `weight`        | number from 0 up                       | Carried weight of one of this item (for a block, of its item), in the weights files' unit. Beats every weights file entry. See [Item weights](04-crafting-loot-and-trade.md#item-weights)                                                                                                                                          |
+| `fireResistant` | `true` or `false`                      | The dropped item does not burn in fire or lava. `false` removes fire damage resistance. Replaces the item's value for this one key                                                                                                                                                                                                 |
+| `rarity`        | `common`, `uncommon`, `rare` or `epic` | Replaces the item's rarity for this one key. It beats every variant's own `rarity`. An unknown name logs an error and the item becomes `common`                                                                                                                                                                                    |
+| `attributes`    | object                                 | Replaces the pack item's `attributes` for this one key. Takes the same forms as an item file: `{"attackDamage": 4}`, or the long form with `amount`, `operation` (`0` to `2`) and `slot` (`mainhand`, `offhand`, `feet`, `legs`, `chest` or `head`). With no slot, the item's natural slot is used                                 |
+| `repair`        | `false`, or an item id, `#tag` or `*`  | Replaces the pack item's `repair` for this one key. `false` removes the repairable component, so anvil repair is refused. Any other item id, `#tag` or `*` sets it. `true` or an empty string logs an error and leaves repair alone                                                                                                |
+| `components`    | object                                 | Item components by id, written the way a derived item's `components` are, such as `{"minecraft:max_stack_size": 16}`. A `null` value removes the component. It applies after the other item keys, so it wins over them. A component that does not exist or does not decode logs an error and is left out                           |
 
 A name that is both a block and an item, and every placeable block's item is, takes both groups from one file:
 
@@ -440,6 +463,8 @@ A target another mod owns should carry that mod in `requires`, so the file is sk
 ```
 
 Overrides are live. The original values are remembered before the first change, so disabling the pack and running `/rdplserver reload` snaps everything back to what it was, no restart needed; the same happens on every world entry. One file per target: when two packs override the same thing, the later pack's file replaces the earlier one whole, and the log says so.
+
+That includes `randomTick`: a rule added or removed by a reload takes effect at once, in chunks already loaded as well as new ones.
 
 Two limits worth knowing. A block or item whose own code computes a property ignores the field behind it, so the override applies but changes nothing; vanilla only does this for stairs' blast resistance, but mods are free to do it anywhere. And made-edible items only work on items with no right-click behavior of their own: an item that already does something when used keeps doing that.
 
@@ -604,6 +629,65 @@ Turn on `worldgenDebug` and every hardness group is checked against its baked mo
 *hardness groups*
 
 Only a player's own mining is changed. Machines that break blocks read the block's hardness directly and are not affected. Blocks a player places are rolled the same as any other, since the roll belongs to the place rather than to the block, and a block carried elsewhere takes on whatever its new place says.
+
+## Compostables
+
+*blocks and items*
+
+`<namespace>/compostables/*.json`
+
+The file's path names it in the log and nothing else reads it, so several files stack.
+
+Changes which items a composter takes and how likely each one is to raise the level. A pack adds its own items or takes vanilla's out. The loader writes the result as the `neoforge:compostables` data map, so the composter and villagers read it the way they read any data map.
+
+```json
+{
+  "add": [
+    { "item": "mypack:husk", "chance": 0.65 },
+    { "item": "#minecraft:flowers", "chance": 0.65 }
+  ],
+  "remove": ["minecraft:poisonous_potato"],
+  "requires": ["mypack"]
+}
+```
+
+| Key            | Type           | Default | What it does                                                                                                                                           |
+| -------------- | -------------- | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `add`          | list           | none    | Items to make compostable. Each entry is an object with the keys below.                                                                                |
+| `add[].item`   | item id or tag | none    | The item as `namespace:name`, or an item tag as `#namespace:name`. An unknown item logs one line naming the file and the id, and the entry is skipped. |
+| `add[].chance` | number         | none    | The chance from 0 to 1 that one item raises the composter a level. An entry with no chance, or one outside 0 to 1, logs a line and is skipped.         |
+| `remove`       | list of items  | none    | Items or `#` tags to take out of the table, vanilla's included. An unknown item logs a line and is skipped.                                            |
+| `requires`     | list           | none    | Pack ids that must all be loaded for the file to apply.                                                                                                |
+
+When two entries name the same item, the one read last wins. A load logs `Loaded N compostable(s) and M compostable removal(s)`. Taking a file out takes its entries out the next time the packs are read.
+
+## Seeds from grass
+
+*blocks and items*
+
+`<namespace>/grass_seeds/*.json`
+
+The file's path names it in the log and nothing else reads it, so several files stack.
+
+Changes the seeds that breaking grass can drop. A pack adds its own seed to the list or takes a vanilla one out. The loader edits the `minecraft:blocks/short_grass` and `minecraft:blocks/tall_grass` loot tables: where a table drops wheat seeds, it now picks one seed from a weighted list, with the table's own chance, fortune bonus and explosion rules still applied to the pick.
+
+```json
+{
+  "add": [ { "item": "mypack:rice", "weight": 10 } ],
+  "remove": ["minecraft:wheat_seeds"],
+  "requires": ["mypack"]
+}
+```
+
+| Key            | Type             | Default | What it does                                                                                                                    |
+| -------------- | ---------------- | ------- | ------------------------------------------------------------------------------------------------------------------------------- |
+| `add`          | list             | none    | Seeds to add. Each entry is an object with the keys below.                                                                      |
+| `add[].item`   | item id          | none    | The seed item, as `namespace:name`. An unknown item logs one line naming the file and the id, and the entry is skipped.         |
+| `add[].weight` | number           | `10`    | How likely the seed is against the others in the list. Vanilla wheat seeds weigh 10. Never below 1.                             |
+| `remove`       | list of item ids | none    | Seed items to take out of the list. Only wheat seeds are in it to begin with; a `remove` that matches nothing logs that it did. |
+| `requires`     | list             | none    | Pack ids that must all be loaded for the file to apply.                                                                         |
+
+Every file's removals run first, then every file's additions, so a seed removed in one file and added in another is present. The tables are rebuilt from the game's own each time they load, so taking a pack out restores wheat seeds. A load logs `Loaded N grass seed(s)`.
 
 ---
 

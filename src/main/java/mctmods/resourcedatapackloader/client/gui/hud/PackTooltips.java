@@ -28,6 +28,8 @@ import mctmods.resourcedatapackloader.core.config.Config;
 import it.unimi.dsi.fastutil.objects.Object2IntMap;
 import java.util.List;
 import java.util.Locale;
+import java.util.Objects;
+import java.util.regex.Pattern;
 import javax.annotation.Nullable;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
@@ -259,7 +261,35 @@ public final class PackTooltips {
         describe(stack.getOrDefault(DataComponents.ENCHANTMENTS, ItemEnchantments.EMPTY), stack, access, tooltip);
         describe(stack.getOrDefault(DataComponents.STORED_ENCHANTMENTS, ItemEnchantments.EMPTY), stack, access, tooltip);
         for (ContentTooltips.Rule rule : ContentTooltips.forItem(stack)) {
-            if (shown(rule)) { place(tooltip, rule, stack, access, 1, tooltip.size()); }
+            if (!rule.trims() && shown(rule)) { place(tooltip, rule, stack, access, 1, tooltip.size()); }
         }
+    }
+
+    public static void onTooltipLast(ItemTooltipEvent event) {
+        if (ContentTooltips.none()) { return; }
+        ItemStack stack = event.getItemStack();
+        List<Component> tooltip = event.getToolTip();
+        HolderLookup.Provider access = event.getContext().registries();
+        for (ContentTooltips.Rule rule : ContentTooltips.forItem(stack)) {
+            if (rule.trims() && shown(rule) && trim(tooltip, rule, stack, access)) { place(tooltip, rule, stack, access, 1, tooltip.size()); }
+        }
+    }
+
+    private static boolean trim(List<Component> tooltip, ContentTooltips.Rule rule, ItemStack stack, @Nullable HolderLookup.Provider access) {
+        if (rule.clear() && tooltip.size() > 1) { tooltip.subList(1, tooltip.size()).clear(); }
+        Pattern regex = rule.regex();
+        if (regex == null) { return true; }
+        int first = -1;
+        for (int at = tooltip.size() - 1; at > 0; at--) {
+            String text = tooltip.get(at).getString();
+            if (regex.matcher(Objects.requireNonNullElse(ChatFormatting.stripFormatting(text), text)).find()) {
+                tooltip.remove(at);
+                first = at;
+            }
+        }
+        if (!rule.replace()) { return true; }
+        if (first < 0) { return false; }
+        for (ContentTooltips.Line line : rule.lines()) { tooltip.add(first++, line(line, stack, access)); }
+        return false;
     }
 }

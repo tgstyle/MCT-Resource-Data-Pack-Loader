@@ -10,6 +10,7 @@ import mctmods.resourcedatapackloader.common.util.ItemMatch;
 import mctmods.resourcedatapackloader.common.util.PlayerLogout;
 import mctmods.resourcedatapackloader.common.util.entity.PlayerPersisted;
 import mctmods.resourcedatapackloader.common.util.plant.DynamicTrees;
+import mctmods.resourcedatapackloader.common.util.ticks.IOwnTick;
 import mctmods.resourcedatapackloader.common.worldgen.feature.tree.ContentTreeEvents;
 import mctmods.resourcedatapackloader.common.worldgen.feature.tree.ContentTreeStore;
 import mctmods.resourcedatapackloader.core.util.ContentLog;
@@ -343,7 +344,7 @@ public final class ContentSneakGrow {
 
     private static boolean tick(ServerLevel level, BlockPos pos, BlockState state, int ticks) {
         Block block = state.getBlock();
-        if (!state.isRandomlyTicking()) { return false; }
+        if (!IOwnTick.ticksOnItsOwn(state)) { return false; }
         for (int index = 0; index < ticks; index++) {
             BlockState now = level.getBlockState(pos);
             if (now.getBlock() != block) { break; }

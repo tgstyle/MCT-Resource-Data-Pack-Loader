@@ -14,6 +14,7 @@ import mctmods.resourcedatapackloader.common.pack.loading.PackManager;
 import mctmods.resourcedatapackloader.common.scripts.ScriptEventHandlers;
 import mctmods.resourcedatapackloader.common.sounds.ContentSounds;
 import mctmods.resourcedatapackloader.common.stacks.ContentStacks;
+import mctmods.resourcedatapackloader.common.util.ItemSelection;
 import mctmods.resourcedatapackloader.common.util.entity.Standing;
 import mctmods.resourcedatapackloader.core.config.Config;
 import mctmods.resourcedatapackloader.core.util.Compat;
@@ -68,7 +69,7 @@ public final class ContentVillagers {
     private static final List<String> VILLAGER_KEYS = List.of("careers", "texture", "zombieTexture", "jobSite", "workSound", "requires");
     private static final List<String> TRADE_FILE_KEYS = List.of("trades", "clear");
     private static final List<String> TRADE_KEYS = List.of("level", "sell", "buy", "buySecondary", "profession", "career", "maxUses", "xp", "requires", "advancement", "scoreAtLeast", "dietAtLeast", "dietCount", "tag", "notTeam", "anyTeam", "scoreOf", "team", "objective", "priceScale", "dimensions", "environments", "seasons");
-    private static final List<String> CLEAR_KEYS = List.of("profession", "career", "level", "requires");
+    private static final List<String> CLEAR_KEYS = List.of("profession", "career", "level", "requires", "sells", "buys");
     private static final List<String> STACK_KEYS = List.of("item", "min", "max", "nbt");
     private static final List<String> SCALE_KEYS = List.of("objective", "perPoint", "min", "max");
     private static final byte[] PLAIN_SKIN = Base64.getDecoder().decode("iVBORw0KGgoAAAANSUhEUgAAAEAAAABACAYAAACqaXHeAAAAJ0lEQVR42u3BAQ0AAADCoPdPbQ43oAAAAAAAAAAAAAAAAAAAAIB3A0BAAAGveg7oAAAAAElFTkSuQmCC");
@@ -167,7 +168,9 @@ public final class ContentVillagers {
             }
         }
         List<String> requires = Json.strings(entry, "requires");
-        for (String target : clearTargets(key, profession, Json.getString(entry, "career", "").trim())) { CLEARS.add(new TradeClearDef(key, target, level, requires)); }
+        List<String> sells = Json.strings(entry, "sells");
+        List<String> buys = Json.strings(entry, "buys");
+        for (String target : clearTargets(key, profession, Json.getString(entry, "career", "").trim())) { CLEARS.add(new TradeClearDef(key, target, level, requires, sells, buys)); }
     }
 
     private static List<String> clearTargets(Identifier key, String profession, String career) {
@@ -387,18 +390,22 @@ public final class ContentVillagers {
 
     private static Set<Identifier> clearedSets(Map<Identifier, List<String>> tags) {
         Set<Identifier> replaced = new LinkedHashSet<>();
+        Set<Identifier> based = new HashSet<>();
         for (TradeClearDef def : CLEARS) {
             if (!ContentRegistry.available(def.requires(), def.key())) { continue; }
             Identifier named = professionId(def.profession());
             VillagerProfession profession = named == null ? null : Registered.find(BuiltInRegistries.VILLAGER_PROFESSION, named);
             if (profession == null) { continue; }
+            ItemSelection sells = ContentTradeFilter.selector(def.key(), "sells", def.sells());
+            ItemSelection buys = ContentTradeFilter.selector(def.key(), "buys", def.buys());
+            if (sells == null && !def.sells().isEmpty() || buys == null && !def.buys().isEmpty()) { continue; }
             int first = def.level() == TradeClearDef.ALL_LEVELS ? 1 : def.level();
             int last = def.level() == TradeClearDef.ALL_LEVELS ? HIGHEST_LEVEL : def.level();
             for (int level = first; level <= last; level++) {
                 ResourceKey<TradeSet> set = profession.getTrades(level);
                 if (set == null) { continue; }
                 replaced.add(set.identifier());
-                tags.computeIfAbsent(set.identifier(), _ -> new ArrayList<>());
+                ContentTradeFilter.apply(set.identifier(), tags.computeIfAbsent(set.identifier(), _ -> new ArrayList<>()), based, sells, buys);
             }
         }
         if (!replaced.isEmpty()) { Summary.info("content_trade_clears", "Cleared " + replaced.size() + " villager trade list(s) of vanilla and mod trades"); }
