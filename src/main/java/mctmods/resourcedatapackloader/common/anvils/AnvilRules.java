@@ -1,5 +1,6 @@
 package mctmods.resourcedatapackloader.common.anvils;
 
+import mctmods.resourcedatapackloader.common.items.ItemModifiers;
 import mctmods.resourcedatapackloader.common.pack.definitions.items.ItemNeed;
 import mctmods.resourcedatapackloader.common.pack.loading.parsers.ContentParserItemNeeds;
 import mctmods.resourcedatapackloader.common.util.ItemMatch;
@@ -91,17 +92,25 @@ public final class AnvilRules {
     }
 
     static void apply(AnvilUpdateEvent event) {
-        if (RULES.isEmpty() || event.getPlayer() == null || event.getLeft().isEmpty() || event.getRight().isEmpty()) { return; }
-        Entry entry = ItemMatch.pick(RULES, Entry::match, event.getLeft());
-        if (entry == null) { return; }
-        if (entry.needs() != null && event.getPlayer() instanceof ServerPlayer server && !entry.needs().met(server)) { return; }
-        AnvilMath.Worked worked = AnvilMath.work(event.getLeft(), event.getRight(), event.getName(), event.getPlayer(), entry.rule());
+        if (event.getPlayer() == null || event.getLeft().isEmpty() || event.getRight().isEmpty()) { return; }
+        AnvilMath.Rule rule = rule(event);
+        if (rule == null) { return; }
+        AnvilMath.Worked worked = AnvilMath.work(event.getLeft(), event.getRight(), event.getName(), event.getPlayer(), rule);
         if (worked.output().isEmpty()) {
             REFUSED.set(worked.cost());
             event.setCanceled(true);
             return;
         }
         offer(event, worked.output(), worked.cost(), worked.material());
+    }
+
+    @Nullable private static AnvilMath.Rule rule(AnvilUpdateEvent event) {
+        AnvilMath.Rule keyed = ItemModifiers.repairRule(event.getLeft().getItem());
+        if (keyed != null) { return keyed; }
+        Entry entry = RULES.isEmpty() ? null : ItemMatch.pick(RULES, Entry::match, event.getLeft());
+        if (entry == null) { return null; }
+        if (entry.needs() != null && event.getPlayer() instanceof ServerPlayer server && !entry.needs().met(server)) { return null; }
+        return entry.rule();
     }
 
     public static void offer(AnvilUpdateEvent event, ItemStack output, int cost, int material) {

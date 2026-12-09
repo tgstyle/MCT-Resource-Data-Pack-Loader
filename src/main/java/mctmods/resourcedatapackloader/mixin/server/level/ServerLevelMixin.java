@@ -1,5 +1,6 @@
 package mctmods.resourcedatapackloader.mixin.server.level;
 
+import mctmods.resourcedatapackloader.common.blocks.ContentOverrides;
 import mctmods.resourcedatapackloader.common.blocks.ContentPairedDoors;
 import mctmods.resourcedatapackloader.common.blocks.fluid.VanillaFluidRules;
 import mctmods.resourcedatapackloader.common.dimension.ContentDimensions;
@@ -17,6 +18,7 @@ import mctmods.resourcedatapackloader.common.rules.ContentRuleSwitch;
 import mctmods.resourcedatapackloader.common.rules.ContentSpawnChunks;
 import mctmods.resourcedatapackloader.common.scripts.ScriptWorldEvents;
 import mctmods.resourcedatapackloader.common.sleeping.ContentSleep;
+import mctmods.resourcedatapackloader.common.util.ticks.IOwnTick;
 import mctmods.resourcedatapackloader.common.worldgen.surface.ContentTerrain;
 import mctmods.resourcedatapackloader.core.network.RDPLNetwork;
 
@@ -114,7 +116,8 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
     @Redirect(method = "tickChunk(Lnet/minecraft/world/level/chunk/LevelChunk;I)V", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/level/block/state/BlockState;randomTick(Lnet/minecraft/server/level/ServerLevel;Lnet/minecraft/core/BlockPos;Lnet/minecraft/util/RandomSource;)V")) private void rdpl$randomTicked(BlockState state, ServerLevel level, BlockPos pos, RandomSource random) {
         ScriptWorldEvents.randomTicked(level, pos, state);
-        state.randomTick(level, pos, random);
+        if (IOwnTick.ticksOnItsOwn(state)) { state.randomTick(level, pos, random); }
+        ContentOverrides.randomTick(level, pos, state.getBlock(), random);
     }
 
     @Inject(method = "tickNonPassenger", at = @At("HEAD"), cancellable = true) private void rdpl$standStillWhileLandIsMade(Entity p_entity, CallbackInfo ci) { if (ContentPregen.busy() || ContentEntityTicks.frozen(p_entity)) { ci.cancel(); } }

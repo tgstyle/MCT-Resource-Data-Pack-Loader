@@ -4,6 +4,7 @@ import mctmods.resourcedatapackloader.common.dimension.ContentEnvironments;
 import mctmods.resourcedatapackloader.common.pack.definitions.sky.RuleSwitchDef;
 import mctmods.resourcedatapackloader.common.pack.definitions.sky.SnowRuleDef;
 import mctmods.resourcedatapackloader.common.rules.ContentGrowSwitch;
+import mctmods.resourcedatapackloader.common.util.world.LoadedChunks;
 import mctmods.resourcedatapackloader.core.util.ContentLog;
 
 import java.util.ArrayList;
@@ -11,7 +12,6 @@ import java.util.Collection;
 import java.util.List;
 import net.minecraft.core.BlockPos;
 import net.minecraft.resources.ResourceLocation;
-import net.minecraft.server.level.ChunkHolder;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.level.ChunkPos;
@@ -21,6 +21,7 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.IceBlock;
 import net.minecraft.world.level.block.SnowLayerBlock;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.chunk.LevelChunk;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.registries.ForgeRegistries;
@@ -85,9 +86,9 @@ public final class ContentSeasonSnow {
         if (most <= 0.0F) { return; }
         float gate = most / SnowRuleDef.MELT_MOST;
         List<BlockPos> tops = new ArrayList<>();
-        for (ChunkHolder holder : level.getChunkSource().chunkMap.getChunks()) {
-            if (level.getRandom().nextFloat() >= gate || level.getChunkSource().getChunkNow(holder.getPos().x, holder.getPos().z) == null) { continue; }
-            ChunkPos at = holder.getPos();
+        for (LevelChunk chunk : LoadedChunks.in(level)) {
+            if (level.getRandom().nextFloat() >= gate) { continue; }
+            ChunkPos at = chunk.getPos();
             int column = level.getRandom().nextInt(256);
             BlockPos top = level.getHeightmapPos(Heightmap.Types.MOTION_BLOCKING, new BlockPos(at.getMinBlockX() + (column & 15), level.getMinBuildHeight(), at.getMinBlockZ() + (column >> 4)));
             SnowRuleDef snow = ContentEnvironments.snow(level, top);

@@ -10,12 +10,15 @@ import mctmods.resourcedatapackloader.core.util.Summary;
 import mctmods.resourcedatapackloader.core.util.concurrent.Registered;
 import mctmods.resourcedatapackloader.core.util.json.Json;
 
+import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import javax.annotation.Nullable;
 import net.minecraft.core.NonNullList;
 import net.minecraft.core.registries.Registries;
@@ -31,9 +34,10 @@ public final class RecipeRemainders {
     private static final String REMAINDER = "remainder";
     private static final String RECIPES = "recipes";
     private static final String KIND = "Recipe remainder";
-    private static final List<String> REMAINDER_KEYS = List.of("ingredient", "returns");
+    private static final List<String> REMAINDER_KEYS = List.of("ingredient", "returns", "slot");
     private static final List<Entry> ENTRIES = new ArrayList<>();
     private static final Map<ResourceLocation, List<Remainder>> BY_RECIPE = new HashMap<>();
+    private static final Set<String> OUTSIDE = new HashSet<>();
     private static final PackGeneration GENERATION = new PackGeneration();
 
     private RecipeRemainders() {}
@@ -73,10 +77,14 @@ public final class RecipeRemainders {
     public static void leaveReturns(ResourceLocation id, CraftingContainer container, NonNullList<ItemStack> left) {
         List<Remainder> remainders = BY_RECIPE.get(id);
         if (remainders == null) { return; }
+        for (Remainder remainder : remainders) {
+            if (remainder.slot() >= left.size() && OUTSIDE.add(remainder.rule() + "/" + remainder.slot() + "/" + left.size())) { ContentLog.LOGGER.error("{} names grid slot {} but this crafting grid has {} slots (0 to {}, the crafting inventory's own slot index), ignoring that remainder", remainder.rule(), remainder.slot(), left.size(), left.size() - 1); }
+        }
         for (int slot = 0; slot < left.size(); slot++) {
             ItemStack used = container.getItem(slot);
             if (used.isEmpty()) { continue; }
             for (Remainder remainder : remainders) {
+                if (remainder.slot() >= 0 && remainder.slot() != slot) { continue; }
                 if (remainder.matches(used)) {
                     left.set(slot, remainder.returns().copy());
                     break;
@@ -85,10 +93,23 @@ public final class RecipeRemainders {
         }
     }
 
-    static List<Remainder> parse(ResourceLocation key, JsonObject map) {
+    static List<Remainder> parse(ResourceLocation key, @Nullable JsonElement element) {
         List<Remainder> remainders = new ArrayList<>();
-        for (Map.Entry<String, JsonElement> entry : map.entrySet()) {
-            Remainder remainder = entry.getValue().isJsonPrimitive() ? remainder(key, entry.getKey(), entry.getValue().getAsString()) : null;
+        if (element == null) { return remainders; }
+        if (element.isJsonArray()) { return fromArray(key, element.getAsJsonArray()); }
+        if (!element.isJsonObject()) { return remainders; }
+        for (Map.Entry<String, JsonElement> entry : element.getAsJsonObject().entrySet()) {
+            Remainder remainder = entry.getValue().isJsonPrimitive() ? remainder(key, entry.getKey(), entry.getValue().getAsString(), -1) : null;
+            if (remainder == null) { ContentLog.LOGGER.error("A remainder in {} needs an ingredient and a returns item, skipping it", key); }
+            else { remainders.add(remainder); }
+        }
+        return remainders;
+    }
+
+    private static List<Remainder> fromArray(ResourceLocation key, JsonArray array) {
+        List<Remainder> remainders = new ArrayList<>();
+        for (JsonElement element : array) {
+            Remainder remainder = element.isJsonObject() ? remainder(key, element.getAsJsonObject()) : null;
             if (remainder == null) { ContentLog.LOGGER.error("A remainder in {} needs an ingredient and a returns item, skipping it", key); }
             else { remainders.add(remainder); }
         }
@@ -102,12 +123,7 @@ public final class RecipeRemainders {
         if (!json.has("swaps") && !json.has("transfer")) { Json.unknownKeys(json, "the top level", SwapEntry.FILE_KEYS); }
         if (!ContentRegistry.available(json, key)) { return; }
         if (RecipeSelector.lacksRecipes(KIND, key, json)) { return; }
-        List<Remainder> remainders = new ArrayList<>();
-        for (JsonElement element : Json.getJsonArray(json, REMAINDER)) {
-            Remainder remainder = element.isJsonObject() ? remainder(key, element.getAsJsonObject()) : null;
-            if (remainder == null) { ContentLog.LOGGER.error("A remainder in {} needs an ingredient and a returns item, skipping it", key); }
-            else { remainders.add(remainder); }
-        }
+        List<Remainder> remainders = fromArray(key, Json.getJsonArray(json, REMAINDER));
         if (remainders.isEmpty()) { return; }
         Json.unknownKeys(json.getAsJsonObject(RECIPES), RECIPES, RecipeSelector.KEYS);
         RecipeSelector scope = RecipeSelector.scopeOf(KIND, key, json.getAsJsonObject(RECIPES));
@@ -116,23 +132,28 @@ public final class RecipeRemainders {
 
     @Nullable private static Remainder remainder(ResourceLocation key, JsonObject json) {
         Json.unknownKeys(json, REMAINDER, REMAINDER_KEYS);
-        return remainder(key, Json.getString(json, "ingredient", ""), Json.getString(json, "returns", ""));
+        int slot = json.has("slot") ? Json.getInt(json, "slot", -1) : -1;
+        if (json.has("slot") && slot < 0) {
+            ContentLog.LOGGER.error("A remainder in {} has the slot {}, which is not a grid index of 0 or more", key, json.get("slot"));
+            return null;
+        }
+        return remainder(key, Json.getString(json, "ingredient", ""), Json.getString(json, "returns", ""), slot);
     }
 
-    @Nullable private static Remainder remainder(ResourceLocation key, String ingredient, String returnsText) {
+    @Nullable private static Remainder remainder(ResourceLocation key, String ingredient, String returnsText, int slot) {
         ItemStack returns = ContentStacks.parse(key, returnsText, 1);
         if (ingredient.isEmpty() || returns.isEmpty()) { return null; }
         if (!ingredient.startsWith("#")) {
             Item item = ContentStacks.find(key, ingredient);
-            return item == null ? null : new Remainder(item, null, returns);
+            return item == null ? null : new Remainder(key.toString(), item, null, returns, slot);
         }
         ResourceLocation tag = Registered.tagId(ingredient);
-        return tag == null ? null : new Remainder(null, TagKey.create(Registries.ITEM, tag), returns);
+        return tag == null ? null : new Remainder(key.toString(), null, TagKey.create(Registries.ITEM, tag), returns, slot);
     }
 
     private record Entry(RecipeSelector scope, List<Remainder> remainders) {}
 
-    record Remainder(@Nullable Item item, @Nullable TagKey<Item> tag, ItemStack returns) {
+    record Remainder(String rule, @Nullable Item item, @Nullable TagKey<Item> tag, ItemStack returns, int slot) {
         boolean matches(ItemStack used) { return item != null ? used.is(item) : tag != null && used.is(tag); }
     }
 }

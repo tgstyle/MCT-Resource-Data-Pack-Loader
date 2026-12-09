@@ -40,6 +40,7 @@ public final class ContentWorn {
     private static final int LENGTH = 40;
     private static final String SLOT_NAME = "rdpl:worn:";
     private static final String ARMOR_NAME = "rdpl:wornarmor:";
+    private static final String KNOCKBACK_NAME = "rdpl:wornknockback:";
     private static final EquipmentSlot[] ARMOR = {EquipmentSlot.FEET, EquipmentSlot.LEGS, EquipmentSlot.CHEST, EquipmentSlot.HEAD};
     private static final Set<UUID> SHRUNK = new HashSet<>();
     private static Map<Item, Held> worn;
@@ -56,6 +57,11 @@ public final class ContentWorn {
     public static Multimap<Attribute, AttributeModifier> armorModifiers(ItemDef def) {
         Multimap<Attribute, AttributeModifier> made = HashMultimap.create();
         for (Entry entry : entries(def.key(), def, ARMOR_NAME)) { made.put(entry.attribute(), entry.modifier()); }
+        if (def.wear() != null && def.wear().knockbackResistance() > 0.0F) {
+            String name = KNOCKBACK_NAME + def.key();
+            UUID id = UUID.nameUUIDFromBytes(name.getBytes(StandardCharsets.UTF_8));
+            made.put(Attributes.KNOCKBACK_RESISTANCE, new AttributeModifier(id, name, def.wear().knockbackResistance(), AttributeModifier.Operation.ADDITION));
+        }
         return made;
     }
 

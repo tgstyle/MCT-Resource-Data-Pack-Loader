@@ -14,6 +14,7 @@ import mctmods.resourcedatapackloader.common.pack.loading.PackManager;
 import mctmods.resourcedatapackloader.common.scripts.ScriptEventHandlers;
 import mctmods.resourcedatapackloader.common.sounds.ContentSounds;
 import mctmods.resourcedatapackloader.common.stacks.ContentStacks;
+import mctmods.resourcedatapackloader.common.util.ItemSelection;
 import mctmods.resourcedatapackloader.common.util.entity.Standing;
 import mctmods.resourcedatapackloader.core.config.Config;
 import mctmods.resourcedatapackloader.core.util.ContentLog;
@@ -65,7 +66,7 @@ public final class ContentVillagers {
     private static final List<String> VILLAGER_KEYS = List.of("careers", "texture", "zombieTexture", "jobSite", "workSound", "requires");
     private static final List<String> TRADE_FILE_KEYS = List.of("trades", "clear");
     private static final List<String> TRADE_KEYS = List.of("level", "sell", "buy", "buySecondary", "profession", "career", "maxUses", "xp", "requires", "advancement", "scoreAtLeast", "dietAtLeast", "dietCount", "tag", "notTeam", "anyTeam", "scoreOf", "team", "objective", "priceScale", "dimensions", "environments", "seasons");
-    private static final List<String> CLEAR_KEYS = List.of("profession", "career", "level", "requires");
+    private static final List<String> CLEAR_KEYS = List.of("profession", "career", "level", "requires", "sells", "buys");
     private static final List<String> STACK_KEYS = List.of("item", "min", "max", "nbt");
     private static final List<String> SCALE_KEYS = List.of("objective", "perPoint", "min", "max");
     private static final byte[] PLAIN_SKIN = Base64.getDecoder().decode("iVBORw0KGgoAAAANSUhEUgAAAEAAAABACAYAAACqaXHeAAAAJ0lEQVR42u3BAQ0AAADCoPdPbQ43oAAAAAAAAAAAAAAAAAAAAIB3A0BAAAGveg7oAAAAAElFTkSuQmCC");
@@ -159,7 +160,9 @@ public final class ContentVillagers {
             return;
         }
         List<String> requires = Json.strings(entry, "requires");
-        for (String target : clearTargets(key, profession, Json.getString(entry, "career", "").trim())) { CLEARS.add(new TradeClearDef(key, target, level, requires)); }
+        List<String> sells = Json.strings(entry, "sells");
+        List<String> buys = Json.strings(entry, "buys");
+        for (String target : clearTargets(key, profession, Json.getString(entry, "career", "").trim())) { CLEARS.add(new TradeClearDef(key, target, level, requires, sells, buys)); }
     }
 
     private static List<String> clearTargets(ResourceLocation key, String profession, String career) {
@@ -349,15 +352,16 @@ public final class ContentVillagers {
         int removed = 0;
         for (TradeClearDef def : CLEARS) {
             if (!profession.toString().equals(def.profession()) || !ContentRegistry.available(def.requires(), def.key())) { continue; }
+            ItemSelection sells = ContentTradeFilter.selector(def.key(), "sells", def.sells());
+            ItemSelection buys = ContentTradeFilter.selector(def.key(), "buys", def.buys());
+            if (sells == null && !def.sells().isEmpty() || buys == null && !def.buys().isEmpty()) { continue; }
             for (int level = 1; level <= HIGHEST_LEVEL; level++) {
                 if (def.level() != TradeClearDef.ALL_LEVELS && def.level() != level) { continue; }
                 List<VillagerTrades.ItemListing> listings = event.getTrades().get(level);
-                if (listings == null) { continue; }
-                removed += listings.size();
-                listings.clear();
+                if (listings != null) { removed += ContentTradeFilter.apply(listings, sells, buys); }
             }
         }
-        if (removed > 0) { Summary.info("content_trade_clears." + profession, "Cleared " + removed + " villager trade(s) from " + profession); }
+        if (removed > 0) { Summary.info("content_trade_clears." + profession, "Cleared " + removed + " villager trade list(s) from packs"); }
     }
 
     @Nullable public static ContentTrade listing(TradeDef def) {

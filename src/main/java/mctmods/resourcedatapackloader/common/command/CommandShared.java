@@ -2,6 +2,8 @@ package mctmods.resourcedatapackloader.common.command;
 
 import mctmods.resourcedatapackloader.common.affixes.ContentAffixes;
 import mctmods.resourcedatapackloader.common.anvils.ContentAnvils;
+import mctmods.resourcedatapackloader.common.blocks.ContentCompostables;
+import mctmods.resourcedatapackloader.common.blocks.ContentGrassSeeds;
 import mctmods.resourcedatapackloader.common.blocks.ContentOverrides;
 import mctmods.resourcedatapackloader.common.blocks.fluid.VanillaFluidRules;
 import mctmods.resourcedatapackloader.common.board.ContentBoards;
@@ -343,6 +345,8 @@ public final class CommandShared {
         LangGates.logActive();
         BrewingRecipes.reload();
         ContentOverrides.reload();
+        ContentCompostables.generate();
+        ContentGrassSeeds.generate();
         Generators.rerun();
         OwnershipSettings.reload();
         ClaimSettings.reload();

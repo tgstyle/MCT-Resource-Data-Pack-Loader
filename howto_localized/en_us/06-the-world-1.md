@@ -216,6 +216,28 @@ A spawn entry takes `entity` (required), `type` (`creature`, one of `monster`, `
 
 `spawnRates` is about hostile mobs only, and nothing else. It takes four keys and no others: `surfaceDay` and `surfaceNight` for where the sky can be seen, `undergroundDay` and `undergroundNight` for where it cannot. Each is a multiplier on how often a hostile mob is allowed to appear, `1` is the ordinary rate, `0` stops them entirely, below 1 turns some attempts down, and above 1 lets through attempts the game would otherwise have refused, so `2` is twice as many. A key left out means the biome does not decide, and the global setting for that time and place is used instead. Anything else written here is not a key and is ignored, so a rate named after a creature type does nothing at all.
 
+### Editing an existing biome
+
+*biomes*
+
+A biome file named for a biome that already exists, such as `minecraft/biomes/plains.json` for `minecraft:plains`, does not define a new biome. It changes the one that exists. Any existing biome can be edited, another mod's included. A file named for a biome of `minecraft` or of a loaded mod that does not exist is logged and ignored.
+
+```json
+{
+  "spawns": [
+    { "entity": "minecraft:ghast", "type": "monster", "weight": 5, "min": 1, "max": 2 }
+  ],
+  "decoration": { "trees": 0 }
+}
+```
+
+| Key          | Required | Value           | Default   | What it does                                                                                                                                                                                                                      |
+| ------------ | -------- | --------------- | --------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `spawns`     | no       | list of objects | none      | Entries added to the biome's spawn lists. What the biome already spawns stays, and `keepDefaultSpawns` has no effect here. An entry lands in its entity's own category, whatever `type` says                                      |
+| `decoration` | no       | object          | as it was | Only `trees` applies, and only as `0`, which removes the biome's tree features. Every other count has no form on this line and is logged and ignored. `pumpkins`, `desertwells`, `ice`, `fossils` and `rocks` are for a new biome |
+
+Every other key is for a new biome and is logged and ignored here.
+
 ### Where it generates
 
 *biomes*

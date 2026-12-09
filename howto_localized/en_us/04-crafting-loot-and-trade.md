@@ -26,7 +26,7 @@ Takes blocks and items out of play without unregistering them, so worlds keep th
 
 | Key              | Required | Value                        | Default | What it does                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
 | ---------------- | -------- | ---------------------------- | ------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `names`          | no       | list of block and item names | none    | What is disabled. A name ending in `*` matches every name that starts with the rest                                                                                                                                                                                                                                                                                                                                                                                                    |
+| `names`          | no       | list of block and item names | none    | What is disabled. A name ending in `*` matches every name that starts with the rest. `"@tab:building_blocks"` matches every item in that creative tab, written with the tab's id after `@tab:` (no namespace means `minecraft`); an unknown tab logs an error that lists the known tabs and matches nothing                                                                                                                                                                            |
 | `namespaces`     | no       | list of mod ids              | none    | Every block and item of the mod                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
 | `tags`           | no       | list of tag names            | none    | Every item in the item tag and every block in the block tag of that name, and both tags are left empty. A leading `#` is allowed                                                                                                                                                                                                                                                                                                                                                       |
 | `hideOnly`       | no       | `true` or `false`            | `false` | `true` makes this file hide what it lists in JEI only. Those blocks and items stay craftable, placeable and usable                                                                                                                                                                                                                                                                                                                                                                     |
@@ -70,7 +70,7 @@ The file name is yours to choose, only the folder is read, and several files sta
 | Key           | Required | Value              | Default | What it does                                                                                                                                                                                                     |
 | ------------- | -------- | ------------------ | ------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `advancement` | yes      | `namespace:path`   | none    | The advancement a player must have earned before these items show for them. A file without one stays locked for everyone, and so does one naming an advancement no pack defines; the log says so at server start |
-| `names`       | no       | list of item names | none    | What is locked. A name ending in `*` matches every name that starts with the rest                                                                                                                                |
+| `names`       | no       | list of item names | none    | What is locked. A name ending in `*` matches every name that starts with the rest. `"@tab:building_blocks"` matches every item in that creative tab, as in a disable file                                        |
 | `namespaces`  | no       | list of mod ids    | none    | Every item of the mod                                                                                                                                                                                            |
 | `tags`        | no       | list of item tags  | none    | Every item in the tag                                                                                                                                                                                            |
 | `requires`    | no       | list of mod ids    | none    | The file is skipped unless every one is loaded. `config:` and `file:` entries work as they do everywhere else                                                                                                    |
@@ -261,7 +261,7 @@ With `match` set to `all`, the listed `types` are the types the other keys are j
 | `names`           | no       | list               | none    | Recipe names to remove. A trailing `*` matches every name starting with that text                                                                                                                                                                                                                                                                                                                                |
 | `namespaces`      | no       | list               | none    | Every recipe of these namespaces                                                                                                                                                                                                                                                                                                                                                                                 |
 | `outputs`         | no       | list of item names | none    | Every recipe that crafts one of these items. A name starting with `#` is an item tag and matches every recipe whose result is in it                                                                                                                                                                                                                                                                              |
-| `inputs`          | no       | list of item names | none    | Every recipe with an ingredient that one of these items fits. A name starting with `#` is an item tag                                                                                                                                                                                                                                                                                                            |
+| `inputs`          | no       | list of item names | none    | Every recipe with an ingredient that one of these items fits. A name starting with `#` is an item tag. `"@tab:building_blocks"` stands for every item in that creative tab (`outputs` does not take it)                                                                                                                                                                                                          |
 | `regex`           | no       | list of text       | none    | A Java regular expression that matches any part of the recipe name (found, not a full match; anchor it with `^` and `$`), such as `minecraft:oak_.*`                                                                                                                                                                                                                                                             |
 | `types`           | no       | list               | none    | Recipe type ids, such as `minecraft:smelting`, never the serializer id such as `minecraft:crafting_shaped`. Every recipe of these types goes, whichever mod registered the type. A trailing `*` matches every type that starts with the text before it, so `create:*` is every Create type and `*` alone is every type. With `match` set to `all`, the listed `types` are the types the other keys are judged on |
 | `groups`          | no       | list of text       | none    | Every recipe whose `group` string is one of these                                                                                                                                                                                                                                                                                                                                                                |
@@ -439,7 +439,7 @@ The file name is yours to choose, only the folder is read, and several files sta
 | `names`                     | no       | list               | none    | Recipe names to hold back. A trailing `*` matches every name starting with that text, such as `thermalfoundation:*`                                                                                                                                                                                                                                                                          |
 | `namespaces`                | no       | list               | none    | Every recipe of these namespaces                                                                                                                                                                                                                                                                                                                                                             |
 | `outputs`                   | no       | list of item names | none    | Every recipe that crafts one of these items. A name starting with `#` is an item tag and matches every recipe whose result is in it                                                                                                                                                                                                                                                          |
-| `inputs`                    | no       | list of item names | none    | Every recipe with an ingredient that one of these items fits. A name starting with `#` is an item tag                                                                                                                                                                                                                                                                                        |
+| `inputs`                    | no       | list of item names | none    | Every recipe with an ingredient that one of these items fits. A name starting with `#` is an item tag. `"@tab:building_blocks"` stands for every item in that creative tab                                                                                                                                                                                                                   |
 | `groups`                    | no       | list of text       | none    | Every recipe whose `group` string is one of these                                                                                                                                                                                                                                                                                                                                            |
 | `regex`                     | no       | list of text       | none    | A Java regular expression that matches any part of the recipe name (found, not a full match; anchor it with `^` and `$`)                                                                                                                                                                                                                                                                     |
 | `types`                     | no       | list               | none    | Recipe type ids, such as `minecraft:smelting`, with a trailing `*` for a prefix, as in [Recipe removals](#recipe-removals)                                                                                                                                                                                                                                                                   |
@@ -577,6 +577,9 @@ The file name is yours to choose, only the folder is read, and several files sta
 ```json
 {
   "items": [
+    { "item": "mypack:relic", "clear": true, "lines": ["Nothing is known about it."] },
+    { "item": "minecraft:diamond_sword", "regex": "^Attack Damage", "replace": true, "lines": ["Cuts anything."] },
+    { "item": "minecraft:iron_sword", "regex": "Durability" },
     { "item": "mypack:ruby", "lines": ["tooltip.mypack.ruby", "Found deep underground. Stage {data:quest.stage|0}."], "when": { "data": { "name": "quest.stage", "atLeast": 1 } } }
   ],
   "enchantments": [
@@ -592,15 +595,19 @@ The file name is yours to choose, only the folder is read, and several files sta
 
 An entry in `items` or `enchantments` takes these keys.
 
-| Key           | Required | Value            | Default | What it does                                                                                                                                                                                                                                                                                                                                                       |
-| ------------- | -------- | ---------------- | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `item`        | yes      | item name        | none    | The item, or the item of a block                                                                                                                                                                                                                                                                                                                                   |
-| `enchantment` | yes      | enchantment name | none    | The enchantment that gets the lines                                                                                                                                                                                                                                                                                                                                |
-| `lines`       | yes      | list of text     | none    | Lang keys or plain text, shown in order                                                                                                                                                                                                                                                                                                                            |
-| `shift`       | no       | boolean          | `false` | `true`: the lines show only while the player holds Shift, so an item can carry a short hint and the rest on demand. `false`: they always show                                                                                                                                                                                                                      |
-| `position`    | no       | int, 0 or more   | none    | Where the lines go. `0` puts them directly under the item's name, or directly under the enchantment's name for an enchantment entry; `1` puts them one line further down. A number past the end of the tooltip adds them at the end. Left out, item lines go last and enchantment lines go right after the name. A negative number is logged and the entry skipped |
-| `replace`     | no       | boolean          | `false` | `true`: the first of the entry's lines takes the place of the line that is already at `position`, and any further lines are added after it. `false`: the lines are added without removing anything. Needs `position`: without it the log says so and the lines are added at the end. Nothing is replaced when `position` is past the end of the tooltip            |
-| `when`        | no       | object           | none    | Shows the lines only while the checks hold. Only `data` is read, one check or a list, as in [Synced data](05-creatures-and-hazards.md#synced-data); any other key is logged and the entry is skipped                                                                                                                                                               |
+| Key           | Required | Value            | Default | What it does                                                                                                                                                                                                                                                                                                                                                                                                  |
+| ------------- | -------- | ---------------- | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `item`        | yes      | item name        | none    | The item, or the item of a block                                                                                                                                                                                                                                                                                                                                                                              |
+| `enchantment` | yes      | enchantment name | none    | The enchantment that gets the lines                                                                                                                                                                                                                                                                                                                                                                           |
+| `lines`       | yes      | list of text     | none    | Lang keys or plain text, shown in order. An `items` entry with `clear` or `regex` may leave it out                                                                                                                                                                                                                                                                                                            |
+| `shift`       | no       | boolean          | `false` | `true`: the lines show only while the player holds Shift, so an item can carry a short hint and the rest on demand. `false`: they always show                                                                                                                                                                                                                                                                 |
+| `position`    | no       | int, 0 or more   | none    | Where the lines go. `0` puts them directly under the item's name, or directly under the enchantment's name for an enchantment entry; `1` puts them one line further down. A number past the end of the tooltip adds them at the end. Left out, item lines go last and enchantment lines go right after the name. A negative number is logged and the entry skipped                                            |
+| `replace`     | no       | boolean          | `false` | `true`: the first of the entry's lines takes the place of the line that is already at `position`, and any further lines are added after it. `false`: the lines are added without removing anything. Needs `position`: without it the log says so and the lines are added at the end. Nothing is replaced when `position` is past the end of the tooltip                                                       |
+| `when`        | no       | object           | none    | Shows the lines only while the checks hold. Only `data` is read, one check or a list, as in [Synced data](05-creatures-and-hazards.md#synced-data); any other key is logged and the entry is skipped                                                                                                                                                                                                          |
+| `clear`       | no       | boolean          | `false` | An `items` entry only. `true`: every line of the tooltip but the item's name is dropped first, then the entry's lines are added as usual                                                                                                                                                                                                                                                                      |
+| `regex`       | no       | text             | none    | An `items` entry only. A regular expression (Java syntax). Every line it finds a match in is dropped, never the item's name. With `replace` set to `true` the entry's lines take the place of the first matching line instead, and nothing is added when no line matches. `position` is not needed with `regex`. An invalid pattern is logged with the file, the item and the pattern, and the key is ignored |
+
+**Clearing and matching.** `lines` may be left out of an `items` entry that has `clear` or `regex`. Existing lines are matched with their formatting codes stripped, so `regex` sees `Attack Damage`, never `+7 Attack Damage` in color, and the pattern may match anywhere in the line. The list holds every line, attribute and enchantment lines included. An entry with `clear` or `regex` runs after every other handler on the client has run at normal priority or higher, so it also removes lines other mods add that way, and the pack's own lines: weight, diet, lock, affix and socket lines, and the lines of other entries for the same item. The entry's own lines are added after the drop. Other entries keep their place as before. A mod that adds its lines at the lowest priority may run after this, and its lines stay. `clear` and `regex` work only on a client that has the pack, and not with `vanillaClients` on.
 
 A line can show a synced value with `{data:name|fallback}`. The client reads synced values the server sent it, so a client without the mod, or a server with `vanillaClients` on, never shows an entry with `when`, and shows the fallback in a line.
 
@@ -1397,6 +1404,145 @@ A door that stands beside another door, with the hinges mirrored, moves with it.
 
 Two doors pair when the partner stands directly beside the door, has the mirrored hinge and the same facing, is covered by the same rule, is in the same open state the door was in before the change, and can be opened by hand the same way. A door that cannot be opened by hand, such as the iron door, pairs only with another of that kind and follows redstone and mobs, but a hand click never moves one. A redstone signal on either door moves both, and a partner that redstone holds powered is never closed by its pair. Anything that is not a player click and not redstone counts as a mob change, and the partner follows it only when `mobs` is true. A click moves the partner only when the player may use both doors under the claim rules, and a redstone or mob change moves it only when both doors have the same claim owner. Fake players never move a pair, and trapdoors and fence gates are not included. A load logs `Loaded N paired door rule(s)`, and a file that names no registered block and no valid tag logs an error line and is ignored.
 
+## Piston conversions
+
+*crafting, loot and trade*
+
+`<namespace>/piston_conversions/*.json`
+
+The file name is yours to choose, only the folder is read, and several files stack.
+
+Turns a block into another one when a piston pushes it: the block moves one step and lands as the new block. A file holds one object or a list of objects, one per block.
+
+```json
+[
+  { "block": "minecraft:cobblestone", "becomes": "minecraft:stone" },
+  { "block": { "block": "minecraft:oak_log", "properties": { "axis": "x" } }, "becomes": "minecraft:stripped_oak_log[axis=x]" },
+  { "block": "mypack:raw_clay", "becomes": "mypack:pressed_clay", "requires": ["mypack"] }
+]
+```
+
+| Key        | Required | Value                                             | Default | What it does                                                                                                                                                                                                                                                                     |
+| ---------- | -------- | ------------------------------------------------- | ------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `block`    | yes      | block id, or object with `block` and `properties` | none    | The block a push converts. An id covers every state of that block; an object with `properties` covers only the states with those values. An unknown block logs a line and skips the entry. A 1.12.2 `namespace:name:meta` id logs a warning and covers every state of the block. |
+| `becomes`  | yes      | block id, with `[property=value,...]` if needed   | none    | What the block lands as; properties not named keep the block's defaults. An unknown block, or none, logs a line and skips the entry.                                                                                                                                             |
+| `requires` | no       | list of strings                                   | none    | Mod ids, pack namespaces or `config:` options that must be present, as elsewhere.                                                                                                                                                                                                |
+
+Only a push converts: a sticky piston pulling a block back leaves it as it is. A rule with `properties` wins over a rule for the whole block, and when two entries name the same block or state, the one read last wins. Blocks the piston breaks instead of moving, such as flowers, and items it shoves along are not converted. The block shows its new look while it moves, and a world saved in the middle of a push keeps the new block. On a server whose players do not have the pack, they see the old block move and the new one once it lands. Every reload starts from no rules, so taking a file out stops the conversion. A load logs `Loaded N piston conversion(s)`, where N counts each whole block and each single block state the rules cover.
+
+## Item conversions in the world
+
+*crafting, loot and trade*
+
+`<namespace>/item_in_fluid/*.json`, `<namespace>/burn_conversions/*.json`
+
+The file's path names it in the log and nothing else reads it, so several files stack.
+
+A dropped item turns into another item, either after lying in a fluid for a while or the moment it catches fire. Each file holds one conversion.
+
+An `item_in_fluid` file:
+
+```json
+{ "item": "minecraft:sand", "fluid": "water", "becomes": { "item": "minecraft:clay_ball", "count": 2 }, "ticks": 40 }
+```
+
+A `burn_conversions` file:
+
+```json
+{ "item": "minecraft:oak_log", "becomes": { "item": "minecraft:charcoal" }, "requires": ["mypack"] }
+```
+
+| Key        | Type       | Default | What it does                                                                                                                                                                                                             |
+| ---------- | ---------- | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `item`     | item id    | none    | The dropped item that converts, as `namespace:name`. An unknown item logs one line naming the file and the id, and the file is skipped.                                                                                  |
+| `fluid`    | fluid name | none    | `item_in_fluid` only, required. The fluid the item must lie in: `water`, `lava`, another mod's fluid name or its block's id. Still and flowing fluid count alike. A name that matches no placeable fluid skips the file. |
+| `ticks`    | number     | `20`    | `item_in_fluid` only. How many game ticks (20 a second) the item must stay in the fluid. Leaving the fluid starts the count over.                                                                                        |
+| `becomes`  | object     | none    | Required. What the item turns into, with the keys below.                                                                                                                                                                 |
+| `requires` | list       | none    | Mod ids, pack namespaces or `config:` options that must be present, as elsewhere.                                                                                                                                        |
+
+| `becomes` key | Type    | Default | What it does                                                                               |
+| ------------- | ------- | ------- | ------------------------------------------------------------------------------------------ |
+| `item`        | item id | none    | The result, as `namespace:name`, with NBT after it if needed, such as `mod:sword{Tier:2}`. |
+| `count`       | number  | `1`     | How many results each input item gives.                                                    |
+
+Every item in a dropped stack converts: 16 sand with `count` 2 give 32 clay balls. The result takes the dropped item's place, and whatever does not fit in one stack drops beside it as more stacks. When two files convert the same item (in the same fluid), the first one read wins.
+
+A burn conversion happens on any fire damage: lava, a fire block, a burning fluid, or an item already on fire. The result does not burn. It lies in the lava or fire unharmed until it is picked up or despawns; it stays unharmed by fire even after a save and reload. An item fire cannot hurt (a fire-resistant one, such as netherite gear) never burn-converts, since neither lava nor a fire block damages it.
+
+Lava destroys an item within a couple of ticks, so an `item_in_fluid` file for `lava` needs `ticks` 1, a fire-resistant input, or a burn conversion instead.
+
+The time an item has spent in a fluid is saved with it. Both folders are read again on every reload. A load logs `Loaded N item in fluid conversion(s)` and `Loaded N burn conversion(s)` for each folder that holds any.
+
+## Dispenser behaviors
+
+*crafting, loot and trade*
+
+`<namespace>/dispenser_behaviors/*.json`
+
+The file's path names it in the log and nothing else reads it, so several files stack.
+
+Decides what a dispenser does with an item. A file holds one object or a list of objects, one per item.
+
+```json
+[
+  { "item": "mypack:bomb", "action": "shoot", "entity": "mypack:bomb", "speed": 1.4, "inaccuracy": 2.0 },
+  { "item": "mypack:sapling_pod", "action": "place", "block": "minecraft:oak_sapling" },
+  { "item": "mypack:dust", "action": "none", "requires": ["mypack"] }
+]
+```
+
+| Key          | Type      | Default              | What it does                                                                                                                                         |
+| ------------ | --------- | -------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `item`       | item id   | none                 | The item the dispenser handles, as `namespace:name`. An unknown item logs one line naming the file and the id, and the entry is skipped.             |
+| `action`     | text      | none                 | One of the actions below. An unknown one logs a line naming the file and skips the entry.                                                            |
+| `block`      | block id  | the item's own block | `place` only. The block put in front of the dispenser, as `namespace:name`, with `[property=value,...]` if needed. An unknown block skips the entry. |
+| `entity`     | entity id | none                 | `shoot` only, required. The entity spawned in front of the dispenser. An unknown id, or none, skips the entry.                                       |
+| `speed`      | number    | `1.1`                | `shoot` only. How fast the entity leaves the dispenser.                                                                                              |
+| `inaccuracy` | number    | `6.0`                | `shoot` only. How far the shot may stray from straight ahead. `0` flies straight.                                                                    |
+| `requires`   | list      | none                 | Mod ids, pack namespaces or `config:` options that must be present, as elsewhere.                                                                    |
+
+| Action  | What the dispenser does                                                                                                                                                       |
+| ------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `drop`  | Spits one item out, as vanilla does for an item it has no behavior for.                                                                                                       |
+| `place` | Puts the block in front of it if that spot is replaceable, such as air, and uses one item. Otherwise it drops the item.                                                       |
+| `shoot` | Spawns the entity in front of it, moving along the way the dispenser faces, and uses one item.                                                                                |
+| `fluid` | Places the fluid the item holds in front of it, like a filled bucket, and leaves the emptied container in the slot. With no fluid, or no replaceable spot, it drops the item. |
+| `none`  | Does nothing and keeps the stack. The dispenser plays its failed click.                                                                                                       |
+
+The entry replaces whatever behavior the item had, including a pack item's own. Every reload puts the game's behaviors back first, so taking a file out restores them. A load logs `Loaded N dispenser behavior(s)`.
+
+## Explosion conversions
+
+*crafting, loot and trade*
+
+`<namespace>/explosion_conversions/*.json`
+
+The file's path names it in the log and nothing else reads it, so several files stack.
+
+Turns a block or a dropped item into another one when an explosion catches it. A file holds one object or a list of objects, each with either a `block` or an `item`.
+
+```json
+[
+  { "block": "minecraft:stone", "becomes": "minecraft:cobblestone" },
+  { "block": { "block": "minecraft:oak_log", "properties": { "axis": "x" } }, "becomes": "minecraft:stripped_oak_log[axis=x]" },
+  { "item": "minecraft:raw_iron", "becomes": { "item": "minecraft:iron_ingot", "count": 2 }, "requires": ["mypack"] }
+]
+```
+
+| Key        | Type                                              | Default | What it does                                                                                                                                                                                                                                  |
+| ---------- | ------------------------------------------------- | ------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `block`    | block id, or object with `block` and `properties` | none    | A block the explosion would break. An id covers every state of that block; an object with `properties` covers only the states with those values. An unknown block logs a line and skips the entry. Give either `block` or `item`, never both. |
+| `item`     | item id                                           | none    | A dropped item the explosion catches, as `namespace:name`. An unknown item logs a line and skips the entry.                                                                                                                                   |
+| `becomes`  | block id/object                                   | none    | Required. For a `block`, the block that stays in its place, as `namespace:name`, with `[property=value,...]` if needed. For an `item`, an object with the keys below.                                                                         |
+| `requires` | list                                              | none    | Mod ids, pack namespaces or `config:` options that must be present, as elsewhere.                                                                                                                                                             |
+
+| `becomes` key | Type    | Default | What it does                                                         |
+| ------------- | ------- | ------- | -------------------------------------------------------------------- |
+| `item`        | item id | none    | The result, as `namespace:name`, with extra data after it if needed. |
+| `count`       | number  | `1`     | How many results each input item gives.                              |
+
+A converted block is not broken and drops nothing: it becomes the new block where it stood. A rule with `properties` wins over a rule for the whole block, and when two entries name the same block or state, the one read last wins. A converted item takes the dropped item's place and the blast does not hurt it. Every item in a stack converts, and whatever does not fit in one stack drops beside it as more stacks. When two entries name the same item, the first one read wins. Only explosions on the server convert. Every reload starts from no rules, so taking a file out stops the conversion. A load logs `Loaded N explosion conversion(s)`.
+
 ## Loot removals
 
 *crafting, loot and trade*
@@ -1716,18 +1862,24 @@ A file can also remove trades before it adds its own.
 {
   "clear": [
     { "profession": "minecraft:farmer", "career": "fisherman", "level": 1 },
-    { "profession": "minecraft:librarian", "requires": ["mypack"] }
+    { "profession": "minecraft:librarian", "requires": ["mypack"] },
+    { "profession": "minecraft:farmer", "career": "farmer", "sells": "minecraft:bread" },
+    { "profession": "minecraft:farmer", "buys": ["minecraft:wheat", "#minecraft:crops"] }
   ]
 }
 ```
 
-| Key                  | Required | Value                              | Default | What it does                                                                        |
-| -------------------- | -------- | ---------------------------------- | ------- | ----------------------------------------------------------------------------------- |
-| `clear`              | no       | list                               | none    | Entries that remove trades, beside or instead of `trades`                           |
-| `clear[].profession` | yes      | profession name                    |         | Whose trades to remove. A vanilla 1.12.2 name is read too                           |
-| `clear[].career`     | no       | career name                        | all     | Limits a 1.12.2 profession to one career                                            |
-| `clear[].level`      | no       | int                                | all     | Which tier to empty, `1` to `5`. Any other number logs an error and skips the entry |
-| `clear[].requires`   | no       | list of mod ids or pack namespaces | none    | The entry is skipped unless all are present                                         |
+| Key                  | Required | Value                              | Default | What it does                                                                                            |
+| -------------------- | -------- | ---------------------------------- | ------- | ------------------------------------------------------------------------------------------------------- |
+| `clear`              | no       | list                               | none    | Entries that remove trades, beside or instead of `trades`                                               |
+| `clear[].profession` | yes      | profession name                    |         | Whose trades to remove. A vanilla 1.12.2 name is read too                                               |
+| `clear[].career`     | no       | career name                        | all     | Limits a 1.12.2 profession to one career                                                                |
+| `clear[].level`      | no       | int                                | all     | Which tier to empty, `1` to `5`. Any other number logs an error and skips the entry                     |
+| `clear[].requires`   | no       | list of mod ids or pack namespaces | none    | The entry is skipped unless all are present                                                             |
+| `clear[].sells`      | no       | item selectors                     | none    | Removes only the trades whose result item matches; the career's other trades stay                       |
+| `clear[].buys`       | no       | item selectors                     | none    | Removes only the trades with a price item matching in either price slot; the career's other trades stay |
+
+`sells` and `buys` take a name or a list of them: `mod:item`, `mod:*` for a whole mod, `#tag` and `@tab:Label`. With both, a trade must match both to go. A clear with `sells` or `buys` removes the matching trades from the lists the profession already has, within the `level` you give, and leaves the rest. A selector that matches no item logs one line naming the file and the selector, and that entry removes nothing.
 
 Clearing removes the trades vanilla and other mods gave, after every mod has added its own and before your pack's. A 1.12.2 profession without a career covers every profession its careers became, so `minecraft:farmer` clears the farmer, fisherman, shepherd and fletcher. Villagers that already hold trades keep them. Clearing level 1 with nothing added leaves a villager that cannot trade. Pack trades now come after other mods' at the same level.
 
@@ -1764,6 +1916,49 @@ A trade can also depend on the player who opens the window. A player who fails a
 | `priceScale`                | no       | object             | none     | Multiplies the `buy` count by `clamp(1 + score * perPoint, min, max)`, rounded, at least 1 and at most the stack size. `objective` and `perPoint` are required, `min` defaults to `0.0` and `max` to `10.0`, and a player with no score counts as 0 |
 
 `priceScale` changes `buy` only, never `buySecondary`, and the scaled cost still gets the game's own demand and reputation adjustments on top. The game tells a conditional trade apart from the villager's other trades by its profession and its items (`buy`, `buySecondary` and `sell`), so give it items that no other trade of that profession uses. Two pack trades with the same items: the later one is skipped and logged. Villagers whose trades were already generated keep them.
+
+---
+
+## Wandering trader
+
+*crafting, loot and trade*
+
+`<namespace>/wandering_traders/*.json`
+
+The file name is yours to choose, only the folder is read, and several files stack.
+
+The wandering trader has two trade pools, a generic one and a rare one. A file adds trades to either, and can remove trades first, the way a villager trades file does.
+
+```json
+{
+  "clear": [
+    { "sells": "minecraft:sea_pickle" },
+    { "rare": true, "buys": "minecraft:emerald" }
+  ],
+  "trades": [
+    { "sell": { "item": "minecraft:diamond" }, "buy": { "item": "minecraft:emerald", "min": 8, "max": 12 }, "maxUses": 4, "rare": true },
+    { "sell": { "item": "minecraft:bread", "min": 2 }, "buy": { "item": "minecraft:wheat", "min": 6 } }
+  ]
+}
+```
+
+| Key                     | Required | Value          | Default | What it does                                                               |
+| ----------------------- | -------- | -------------- | ------- | -------------------------------------------------------------------------- |
+| `trades`                | no       | list           | none    | Trades added to the wandering trader                                       |
+| `trades[].sell`         | yes      | stack          |         | What the trader gives: `item`, `min`, `max`, `nbt`, as in a villager trade |
+| `trades[].buy`          | yes      | stack          |         | The first price item, written like `sell`                                  |
+| `trades[].buySecondary` | no       | stack          | none    | The second price item, written like `sell`                                 |
+| `trades[].maxUses`      | no       | int            | `12`    | Times it can be used before locking                                        |
+| `trades[].xp`           | no       | int            | `2`     | Experience the player earns per trade                                      |
+| `trades[].rare`         | no       | boolean        | `false` | `true`: the trade joins the rare pool; `false`: the generic pool           |
+| `trades[].requires`     | no       | list of mods   | none    | The trade is skipped unless all are loaded                                 |
+| `clear`                 | no       | list           | none    | Entries that remove trades, beside or instead of `trades`                  |
+| `clear[].rare`          | no       | boolean        | both    | `true`: only the rare pool; `false`: only the generic pool; left out: both |
+| `clear[].requires`      | no       | list of mods   | none    | The entry is skipped unless all are present                                |
+| `clear[].sells`         | no       | item selectors | none    | Removes only the trades whose result item matches; the rest stay           |
+| `clear[].buys`          | no       | item selectors | none    | Removes only the trades with a price item matching in either price slot    |
+
+Clearing removes the trades vanilla and other mods gave, after every mod has added its own and before your pack's. `sells` and `buys` take a name or a list of them, as in a villager clear, and a selector that matches no item logs one line and that entry removes nothing. Villager conditions such as `advancement` or `team` do not apply to a wandering trader. The game cannot pick a rare trade from an empty pool, so when the clears would leave the rare pool empty and no rare trade is added, the rare trades stay and one error line names the files. The generic pool may be left empty.
 
 ---
 

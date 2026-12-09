@@ -1,6 +1,7 @@
 package mctmods.resourcedatapackloader.common.recipes;
 
 import mctmods.resourcedatapackloader.common.stacks.ContentStacks;
+import mctmods.resourcedatapackloader.common.util.ItemSelection;
 import mctmods.resourcedatapackloader.core.util.ContentLog;
 import mctmods.resourcedatapackloader.core.util.concurrent.Registered;
 import mctmods.resourcedatapackloader.core.util.json.Json;
@@ -47,8 +48,8 @@ final class RecipeSelector {
     private final Set<String> spacePrefixes = new LinkedHashSet<>();
     private final Set<Pattern> patterns = new LinkedHashSet<>();
     private final RecipeTypeFilter types = new RecipeTypeFilter();
-    private final Set<ResourceLocation> inItems = new LinkedHashSet<>();
-    private final Set<ResourceLocation> inTags = new LinkedHashSet<>();
+    private final ItemSelection inputs = new ItemSelection("Recipe selector input", "matches");
+    @Nullable private Set<ResourceLocation> inputIds;
     private final Set<ResourceLocation> outItems = new LinkedHashSet<>();
     private final Set<ResourceLocation> outTags = new LinkedHashSet<>();
     private final Set<String> groups = new LinkedHashSet<>();
@@ -82,9 +83,9 @@ final class RecipeSelector {
         return null;
     }
 
-    boolean selectsNothing() { return names.isEmpty() && namePrefixes.isEmpty() && spacePrefixes.isEmpty() && patterns.isEmpty() && types.isEmpty() && inItems.isEmpty() && inTags.isEmpty() && outItems.isEmpty() && outTags.isEmpty() && groups.isEmpty(); }
+    boolean selectsNothing() { return names.isEmpty() && namePrefixes.isEmpty() && spacePrefixes.isEmpty() && patterns.isEmpty() && types.isEmpty() && inputs.unnamed() && outItems.isEmpty() && outTags.isEmpty() && groups.isEmpty(); }
 
-    boolean deferred() { return !outTags.isEmpty() || !inItems.isEmpty() || !inTags.isEmpty(); }
+    boolean deferred() { return !outTags.isEmpty() || !inputs.unnamed(); }
 
     void read(ResourceLocation key, JsonObject json) {
         for (JsonElement element : array(json, NAMES)) {
@@ -96,7 +97,8 @@ final class RecipeSelector {
         for (String regex : Json.strings(json, REGEX)) { readPattern(key, regex); }
         types.read(key, json);
         readItems(key, Json.strings(json, OUTPUTS), outItems, outTags);
-        readItems(key, Json.strings(json, INPUTS), inItems, inTags);
+        inputs.readNames(Json.strings(json, INPUTS), key);
+        inputs.unknown();
         groups.addAll(Json.strings(json, GROUPS));
         for (String judged : JUDGED) {
             if (!Json.strings(json, judged).isEmpty()) { listed.add(judged); }
@@ -199,8 +201,8 @@ final class RecipeSelector {
                 case NAMESPACES -> spaceHit(id);
                 case REGEX -> regexHit(id);
                 case TYPES -> facts.typeHits(types);
-                case INPUTS -> sideHits(true, facts);
-                case OUTPUTS -> sideHits(false, facts);
+                case INPUTS -> inputHits(facts);
+                case OUTPUTS -> outputHits(facts);
                 default -> grouped(facts);
             };
         } catch (RuntimeException ex) {
@@ -214,9 +216,15 @@ final class RecipeSelector {
         return group != null && !group.isEmpty() && groups.contains(group);
     }
 
-    private boolean sideHits(boolean input, RecipeFacts facts) {
-        Set<ResourceLocation> wantItems = input ? inItems : outItems;
-        Set<ResourceLocation> wantTags = input ? inTags : outTags;
+    private boolean inputHits(RecipeFacts facts) {
+        if (inputs.unnamed()) { return false; }
+        if (inputIds == null) { inputIds = inputs.items(); }
+        return sideHits(true, facts, inputIds, inputs.tags());
+    }
+
+    private boolean outputHits(RecipeFacts facts) { return sideHits(false, facts, outItems, outTags); }
+
+    private boolean sideHits(boolean input, RecipeFacts facts, Set<ResourceLocation> wantItems, Set<ResourceLocation> wantTags) {
         if (wantItems.isEmpty() && wantTags.isEmpty()) { return false; }
         RecipeFacts read = facts;
         if (unreadable(input, read)) {

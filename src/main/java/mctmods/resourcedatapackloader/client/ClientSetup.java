@@ -108,6 +108,7 @@ public class ClientSetup {
         MinecraftForge.EVENT_BUS.addListener(HoldView::onHud);
         MinecraftForge.EVENT_BUS.addListener(ProspectTooltip::onTooltip);
         MinecraftForge.EVENT_BUS.addListener(PackTooltips::onTooltip);
+        MinecraftForge.EVENT_BUS.addListener(EventPriority.LOWEST, PackTooltips::onTooltipLast);
         MinecraftForge.EVENT_BUS.addListener((TickEvent.ClientTickEvent event) -> { if (event.phase == TickEvent.Phase.END) { HoldView.tick(); } });
         MinecraftForge.EVENT_BUS.addListener(ClientItemLocks::onTags);
         MinecraftForge.EVENT_BUS.addListener(ClientWeights::onTick);

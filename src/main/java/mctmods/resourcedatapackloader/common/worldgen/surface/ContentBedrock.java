@@ -4,6 +4,7 @@ import mctmods.resourcedatapackloader.common.cards.CardPlace;
 import mctmods.resourcedatapackloader.common.pack.loading.ContentControl;
 import mctmods.resourcedatapackloader.common.util.dimension.DimensionValues;
 import mctmods.resourcedatapackloader.common.util.world.BlockFlags;
+import mctmods.resourcedatapackloader.common.util.worldgen.BiomeFilter;
 import mctmods.resourcedatapackloader.common.util.worldgen.BiomeNames;
 import mctmods.resourcedatapackloader.common.util.worldgen.TemplateMemo;
 import mctmods.resourcedatapackloader.common.util.worldgen.WorldgenJson;
@@ -42,7 +43,7 @@ public final class ContentBedrock {
     private static final String BEDROCK_ROOF = "bedrock_roof";
     private static final TemplateMemo<Rules> RULES = new TemplateMemo<>();
 
-    private record Rules(List<String> biomeNames, List<TagKey<Biome>> biomeTypes, Map<String, String> fillers, @Nullable String configured) {}
+    private record Rules(List<BiomeFilter> biomeNames, List<TagKey<Biome>> biomeTypes, Map<String, String> fillers, @Nullable String configured) {}
 
     private ContentBedrock() {}
 
@@ -70,12 +71,12 @@ public final class ContentBedrock {
             if (roof) { flat = WorldgenJson.condition(WorldgenJson.yAbove(WorldgenJson.anchor("below_top", layers - 1)), bedrock); }
             else { flat = WorldgenJson.condition(WorldgenJson.not(WorldgenJson.yAbove(WorldgenJson.anchor("above_bottom", layers))), bedrock); }
             if (filler != null) { flat = WorldgenJson.sequence(List.of(flat, WorldgenJson.condition(Json.getJsonObject(entry, "if_true").deepCopy(), WorldgenJson.block(filler)))); }
-            List<String> biomes = bedrockBiomes();
+            List<BiomeFilter> biomes = bedrockBiomes();
             if (biomes.isEmpty()) {
                 sequence.set(index, flat);
                 continue;
             }
-            JsonObject inBiomes = WorldgenJson.biomeIs(BiomeNames.ids(biomes));
+            JsonObject inBiomes = WorldgenJson.biomeIs(BiomeFilter.ids(biomes, BiomeFilter.registered()).stream().map(ResourceLocation::toString).toList());
             JsonObject outside = WorldgenJson.not(inBiomes);
             boolean blacklist = biomesAreBlacklist();
             sequence.set(index, WorldgenJson.sequence(List.of(WorldgenJson.condition(blacklist ? outside : inBiomes, flat), WorldgenJson.condition(blacklist ? inBiomes : outside, entry))));
@@ -111,9 +112,9 @@ public final class ContentBedrock {
 
     private static Rules rules() { return RULES.get(ContentBedrock::readRules); }
 
-    private static Rules readRules() { return new Rules(ContentControl.list(ContentControl.BEDROCK, "flatBedrockBiomes", Config.worldgen.flatBedrockBiomes()), readBiomeTypes(), readFillers(), readConfigured()); }
+    private static Rules readRules() { return new Rules(BiomeFilter.read(ContentControl.sourceName(), "flatBedrockBiomes", ContentControl.biomeList(ContentControl.BEDROCK, "flatBedrockBiomes", Config.worldgen.flatBedrockBiomes()), false), readBiomeTypes(), readFillers(), readConfigured()); }
 
-    private static List<String> bedrockBiomes() { return rules().biomeNames(); }
+    private static List<BiomeFilter> bedrockBiomes() { return rules().biomeNames(); }
 
     private static List<TagKey<Biome>> bedrockBiomeTypes() { return rules().biomeTypes(); }
 
@@ -172,7 +173,7 @@ public final class ContentBedrock {
         BlockState filler = chosen != null ? chosen.defaultBlockState() : server.getChunkSource().getGenerator() instanceof NoiseBasedChunkGenerator noise ? noise.generatorSettings().value().defaultBlock() : Blocks.STONE.defaultBlockState();
         BlockState bedrock = Blocks.BEDROCK.defaultBlockState();
         int layers = layers();
-        List<String> names = bedrockBiomes();
+        List<BiomeFilter> names = bedrockBiomes();
         List<TagKey<Biome>> types = bedrockBiomeTypes();
         boolean filtered = !names.isEmpty() || !types.isEmpty();
         boolean blacklist = biomesAreBlacklist();
@@ -199,9 +200,9 @@ public final class ContentBedrock {
         return true;
     }
 
-    private static boolean bedrockBiome(Holder<Biome> biome, List<String> names, List<TagKey<Biome>> types) {
+    private static boolean bedrockBiome(Holder<Biome> biome, List<BiomeFilter> names, List<TagKey<Biome>> types) {
         ResourceLocation id = biome.unwrapKey().map(ResourceKey::location).orElse(null);
-        if (id != null && BiomeNames.named(id, names)) { return true; }
+        if (id != null && BiomeFilter.any(names, id)) { return true; }
         for (TagKey<Biome> type : types) {
             if (biome.is(type)) { return true; }
         }

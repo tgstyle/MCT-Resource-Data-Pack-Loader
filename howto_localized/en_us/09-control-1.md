@@ -104,6 +104,24 @@ seen.set("visits", visits);
 rdpl.actionbar("Shrine pack: visit " + visits + (rdpl.hasStage("shrine_blessed") ? ", blessed" : ", not blessed"));
 ```
 
+A pack that only wants to hand a player items on joining needs no event entry. A file in `starting_items/` gives its items when a player logs in:
+
+```json
+{
+  "items": [
+    { "item": "minecraft:bread", "count": 4 }
+  ],
+  "once": true
+}
+```
+
+| Key     | Type    | Default | Meaning                                                                                                                                      |
+| ------- | ------- | ------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
+| `items` | list    | none    | The stacks to give. Each entry has an `item` (such as `minecraft:bread`, with extra data as elsewhere) and a `count` of 1 or more, default 1 |
+| `once`  | boolean | `true`  | `true`: each player gets the items on the first login after the file appears, and never again. `false`: every login gives them               |
+
+The once flag is kept per player under the pack and file name, so a file added later gives its items to players who already joined. What does not fit in the inventory drops at the player's feet. An entry with no item or an unknown item is logged with the file name and the entry, and skipped.
+
 `rdpl.schedule` runs a function later. `scripts/altar_placed.js` runs when a player places a gold block in the overworld. It uses the world's data, the player's data and a team's data, spawns a sheep, and shows a second action bar message five seconds later:
 
 ```json
@@ -688,6 +706,57 @@ Every setting below is read through its group, so the group's `control` key deci
 | `biomeNamesAreBlacklist`           | boolean         | `true`                    | `true`: the names in `biomeNames` are blocked. `false`: only those names generate                                                                                                                                                                                                                                                         |
 | `blockBiomeDimensions`             | list            | `["minecraft:overworld"]` | The dimensions biome blocking applies to. Empty means every one                                                                                                                                                                                                                                                                           |
 | `blockBiomeDimensionsAreBlacklist` | boolean         | `false`                   | `true`: blocking skips the dimensions listed. `false`: it applies only to them                                                                                                                                                                                                                                                            |
+
+`biomeNames`, `biomeWhitelist` and `flatBedrockBiomes` also take pattern and combined entries beside plain names. This blocks the badlands and every biome whose registry name ends in `ocean`, and every biome with `ocean` in its name that is either the deep ocean or the cold ocean:
+
+```json
+{
+  "settings": {
+    "biomeNames": [
+      "minecraft:badlands",
+      {"regex": "minecraft:.*ocean"},
+      {"and": [{"regex": ".*ocean.*"}, {"or": ["minecraft:deep_ocean", "minecraft:cold_ocean"]}]}
+    ],
+    "biomeNamesAreBlacklist": true
+  }
+}
+```
+
+| Entry                    | Matches                                                                                                                                                   |
+| ------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `"name"`                 | A friendly name or a full registry name, in any letter case                                                                                               |
+| `"#tag"`                 | Biomes in a biome tag such as `#minecraft:is_ocean`, or a biome type word such as `#ocean`. Not in `biomeWhitelist`                                       |
+| `{"regex": "<pattern>"}` | Biomes whose full registry name, such as `minecraft:deep_ocean`, matches the whole pattern. In `biomeWhitelist` the entry tests the biome, not its mod id |
+| `{"and": [<entries>]}`   | Biomes that every entry inside matches                                                                                                                    |
+| `{"or": [<entries>]}`    | Biomes that at least one entry inside matches                                                                                                             |
+
+An entry inside `and` or `or` is a plain name or another object. A pattern that is not valid regex is logged with the file, the list and the pattern, and its entry is ignored. A pattern that matches no registered biome is logged too. See the reference page for the whole table.
+
+#### Features and lakes by biome
+
+*what each group does*
+
+**A biome entry can drop world features and add a lake.** The `biomes` object inside `settings` takes an entry per biome, named by its id or a friendly name. `remove_features` lists features that stop generating in the biomes the entry names. `lakes` adds a lake of a chosen block in them.
+
+```json
+{
+  "settings": {
+    "biomes": {
+      "minecraft:plains": {
+        "remove_features": ["minecraft:trees_plains", "minecraft:flower_plains"],
+        "lakes": { "block": "minecraft:lava", "chance": 6 }
+      }
+    }
+  }
+}
+```
+
+| Key               | Type         | Default | What it does                                                                                                                                                                                           |
+| ----------------- | ------------ | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `remove_features` | list of ids  | none    | Placed features that stop generating in the biomes the entry names, by id such as `minecraft:trees_plains`. An id no placed feature of the game, a mod or a pack answers to is logged once and ignored |
+| `lakes`           | object       | none    | Adds a lake of `block` in the biomes the entry names, as a placed feature of its own. A lava lake sits underground, a lake of any other block on the surface                                           |
+| `lakes.block`     | block id     | none    | The block the lake is filled with, `minecraft:water`, `minecraft:lava` or any other block. Required                                                                                                    |
+| `lakes.chance`    | whole number | `4`     | One chunk in this many gets a lake. `1` is every chunk. A value that is not a whole number of 1 or more is logged and `4` is used                                                                      |
 
 ### Generators
 
@@ -1392,7 +1461,7 @@ A single-track trunk has no second track to give the other spur, so a link whose
 | `flatBedrockDimensions`             | list                      | `["minecraft:overworld"]`                                                                | The dimensions to flatten in, by id. Empty means every one. A dimension another mod defines in a dimension file works by id too; one made in code logs a warning and is left alone                                                     |
 | `flatBedrockDimensionsAreBlacklist` | boolean                   | `false`                                                                                  | `true`: flattening skips the dimensions listed. `false`: it applies only to them                                                                                                                                                       |
 | `bedrockLayers`                     | int, 1 to 5               | `1`                                                                                      | How many layers of bedrock are left                                                                                                                                                                                                    |
-| `flatBedrockBiomes`                 | list of biome names       | empty                                                                                    | The biomes to flatten in, by friendly or registry name. Empty means every biome                                                                                                                                                        |
+| `flatBedrockBiomes`                 | list of biome names       | empty                                                                                    | The biomes to flatten in, by friendly or registry name, or a pattern or combined entry (see Biome list entries in the reference). Empty means every biome                                                                              |
 | `flatBedrockBiomesAreBlacklist`     | boolean                   | `false`                                                                                  | `true`: flattening skips the biomes listed. `false`: it applies only to them                                                                                                                                                           |
 | `flatBedrockRoof`                   | boolean                   | `false`                                                                                  | `true`: flattens the bedrock ceiling too, where a dimension has one, such as the Nether roof. `false`: the ceiling is left as it is                                                                                                    |
 | `flatBedrockFiller`                 | block                     | empty                                                                                    | What replaces the bedrock that is taken away. Empty picks per dimension: stone, netherrack, end stone                                                                                                                                  |

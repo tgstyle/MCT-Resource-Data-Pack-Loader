@@ -19,6 +19,8 @@ public final class ContentParserBows {
 
     private ContentParserBows() {}
 
+    static boolean isBow(String type) { return TYPE.equals(type); }
+
     @Nullable static BowDef bow(ResourceLocation key, String type, JsonObject json) {
         if (!TYPE.equals(type)) {
             List<String> stray = new ArrayList<>();

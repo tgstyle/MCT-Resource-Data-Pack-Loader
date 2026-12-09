@@ -30,6 +30,8 @@ import mctmods.resourcedatapackloader.core.config.Config;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Objects;
+import java.util.regex.Pattern;
 import javax.annotation.Nullable;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
@@ -174,6 +176,33 @@ public final class PackTooltips {
         affixes(event.getItemStack(), event.getToolTip());
     }
 
+    public static void onTooltipLast(ItemTooltipEvent event) {
+        if (ContentTooltips.none()) { return; }
+        ItemStack stack = event.getItemStack();
+        List<Component> tooltip = event.getToolTip();
+        for (ContentTooltips.Rule rule : ContentTooltips.forItem(stack)) {
+            if (rule.trims() && shown(rule) && trim(tooltip, rule, stack)) { place(tooltip, rule, stack, 1, tooltip.size()); }
+        }
+    }
+
+    private static boolean trim(List<Component> tooltip, ContentTooltips.Rule rule, ItemStack stack) {
+        if (rule.clear && tooltip.size() > 1) { tooltip.subList(1, tooltip.size()).clear(); }
+        Pattern regex = rule.regex;
+        if (regex == null) { return true; }
+        int first = -1;
+        for (int at = tooltip.size() - 1; at > 0; at--) {
+            String text = tooltip.get(at).getString();
+            if (regex.matcher(Objects.requireNonNullElse(ChatFormatting.stripFormatting(text), text)).find()) {
+                tooltip.remove(at);
+                first = at;
+            }
+        }
+        if (!rule.replace) { return true; }
+        if (first < 0) { return false; }
+        for (ContentTooltips.Line line : rule.lines) { tooltip.add(first++, line(line, stack)); }
+        return false;
+    }
+
     private static void lines(ItemTooltipEvent event) {
         if (ContentTooltips.none()) { return; }
         List<Component> tooltip = event.getToolTip();
@@ -192,7 +221,7 @@ public final class PackTooltips {
             }
         }
         for (ContentTooltips.Rule rule : ContentTooltips.forItem(event.getItemStack())) {
-            if (shown(rule)) { place(tooltip, rule, event.getItemStack(), 1, tooltip.size()); }
+            if (!rule.trims() && shown(rule)) { place(tooltip, rule, event.getItemStack(), 1, tooltip.size()); }
         }
     }
 

@@ -75,6 +75,7 @@ public final class ContentItemTypes {
             type = BASIC;
         }
         Item.Properties properties = new Item.Properties().stacksTo(variant.maxSize()).rarity(ContentTypes.rarity(variant.rarity(), variant.id()));
+        if (def.traits() != null) { def.traits().on(properties); }
         return switch (type) {
             case FOOD -> {
                 MobEffectInstance effect = ContentEffects.parse(variant.id(), variant.potion());

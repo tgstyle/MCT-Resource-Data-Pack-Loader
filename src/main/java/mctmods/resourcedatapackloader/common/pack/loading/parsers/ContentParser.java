@@ -152,7 +152,8 @@ public final class ContentParser {
                 Json.clamped(json, "enchantPower", 0.0F, 0.0F, BlockDef.MAX_ENCHANT_POWER),
                 ContentParserEffects.contact(json, key.toString()),
                 ContentParserEffects.particles(json, key.toString()),
-                ContentParserEffects.randomTick(json, key.toString()));
+                ContentParserEffects.randomTick(json, key.toString()),
+                ContentParserMovement.movement(json, key.toString()));
     }
 
     private static String renderLayer(ResourceLocation key, JsonObject json) {
@@ -396,7 +397,8 @@ public final class ContentParser {
                 Json.getString(json, "splash", ""),
                 Json.getString(json, "lingering", ""),
                 ContentParserWear.wear(key, Settings.lower(Json.getString(json, "type", DEFAULT_TYPE)), json),
-                ContentParserBows.bow(key, Settings.lower(Json.getString(json, "type", DEFAULT_TYPE)), json), null);
+                ContentParserBows.bow(key, Settings.lower(Json.getString(json, "type", DEFAULT_TYPE)), json), null, ContentParserItemKeys.traits(key, json),
+                ContentParserItemKeys.modifiers(key, Settings.lower(Json.getString(json, "type", DEFAULT_TYPE)), json));
     }
 
     @Nullable public static FluidDef fluid(ResourceLocation key, String contents) {
