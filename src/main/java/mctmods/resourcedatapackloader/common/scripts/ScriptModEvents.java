@@ -28,8 +28,10 @@ import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.AnvilUpdateEvent;
 import net.neoforged.neoforge.event.enchanting.EnchantmentLevelSetEvent;
 import net.neoforged.neoforge.event.entity.EntityEvent;
+import net.neoforged.neoforge.event.entity.player.ItemEntityPickupEvent;
 import net.neoforged.neoforge.event.level.BlockEvent;
 import net.neoforged.neoforge.event.level.LevelEvent;
+import net.neoforged.neoforge.event.level.block.BreakBlockEvent;
 import net.neoforged.neoforge.server.ServerLifecycleHooks;
 
 public final class ScriptModEvents {
@@ -144,12 +146,17 @@ public final class ScriptModEvents {
     private static Object levelOf(MinecraftServer server, Event event) {
         if (event instanceof EntityEvent entityEvent) { return entityEvent.getEntity().level(); }
         if (event instanceof LevelEvent levelEvent) { return levelEvent.getLevel(); }
+        if (event instanceof BlockEvent blockEvent) { return blockEvent.getLevel(); }
+        if (event instanceof ItemEntityPickupEvent pickup) { return pickup.getPlayer().level(); }
         if (event instanceof EnchantmentLevelSetEvent enchanting) { return enchanting.getLevel(); }
         return event instanceof AnvilUpdateEvent anvil ? anvil.getPlayer().level() : server.overworld();
     }
 
     @Nullable private static Entity actorOf(Event event, ServerLevel level) {
         if (event instanceof EntityEvent entityEvent) { return entityEvent.getEntity(); }
+        if (event instanceof BreakBlockEvent breaking) { return breaking.getPlayer(); }
+        if (event instanceof BlockEvent.EntityPlaceEvent placed) { return placed.getEntity(); }
+        if (event instanceof ItemEntityPickupEvent pickup) { return pickup.getPlayer(); }
         if (event instanceof AnvilUpdateEvent anvil) { return anvil.getPlayer(); }
         if (!(event instanceof EnchantmentLevelSetEvent enchanting)) { return null; }
         BlockPos at = enchanting.getPos();
