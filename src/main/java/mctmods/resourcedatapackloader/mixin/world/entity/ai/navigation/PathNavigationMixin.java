@@ -40,7 +40,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
         rdpl$shortcutTick = tick;
     }
 
-    @Redirect(method = "doStuckDetection", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/entity/Mob;getSpeed()F", ordinal = 0)) private float rdpl$stuckTest(Mob asked) { return ContentEntities.def(asked) == null ? asked.getSpeed() : 1.0F; }
+    @Redirect(method = "doStuckDetection", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/entity/Mob;getSpeed()F", ordinal = 0)) private float rdpl$stuckTest(Mob asked) { return ContentEntities.isVariant(asked) ? 1.0F : asked.getSpeed(); }
 
-    @Redirect(method = "doStuckDetection", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/entity/Mob;getSpeed()F", ordinal = 1)) private float rdpl$stuckReach(Mob asked) { return ContentEntities.def(asked) == null ? asked.getSpeed() : rdpl$STILL_SPEED; }
+    @Redirect(method = "doStuckDetection", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/entity/Mob;getSpeed()F", ordinal = 1)) private float rdpl$stuckReach(Mob asked) { return ContentEntities.isVariant(asked) ? rdpl$STILL_SPEED : asked.getSpeed(); }
 }

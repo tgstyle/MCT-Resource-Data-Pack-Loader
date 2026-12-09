@@ -49,6 +49,7 @@ import mctmods.resourcedatapackloader.common.enchantments.EnchantmentEvents;
 import mctmods.resourcedatapackloader.common.enchantments.TableLapis;
 import mctmods.resourcedatapackloader.common.entities.ContentBreeding;
 import mctmods.resourcedatapackloader.common.entities.ContentEntities;
+import mctmods.resourcedatapackloader.common.entities.ContentEntityOverrides;
 import mctmods.resourcedatapackloader.common.entities.ContentEntityTypes;
 import mctmods.resourcedatapackloader.common.entities.EntityStorage;
 import mctmods.resourcedatapackloader.common.entities.HurtRules;
@@ -150,6 +151,7 @@ import mctmods.resourcedatapackloader.common.scoring.ContentScoring;
 import mctmods.resourcedatapackloader.common.syncdata.SyncDataEvents;
 import mctmods.resourcedatapackloader.common.scoring.ContentTeams;
 import mctmods.resourcedatapackloader.common.scoring.ScoringState;
+import mctmods.resourcedatapackloader.common.scripts.ScriptEntityEvents;
 import mctmods.resourcedatapackloader.common.scripts.ScriptEventHandlers;
 import mctmods.resourcedatapackloader.common.scripts.ScriptEvents;
 import mctmods.resourcedatapackloader.common.scripts.ScriptInputEvents;
@@ -227,6 +229,7 @@ public class ModSetup {
         ContentRegistry.load();
         ContentCurioSlots.load();
         ContentEntities.load();
+        ContentEntityOverrides.reload();
         SpawnLocks.load();
         SpawnSwaps.load();
         HurtRules.load();
@@ -320,6 +323,7 @@ public class ModSetup {
         NeoForge.EVENT_BUS.register(ScriptEventHandlers.class);
         NeoForge.EVENT_BUS.register(ScriptInputEvents.class);
         NeoForge.EVENT_BUS.register(ScriptWorldEvents.class);
+        NeoForge.EVENT_BUS.register(ScriptEntityEvents.class);
         NeoForge.EVENT_BUS.register(ScriptPlayerEvents.class);
         NeoForge.EVENT_BUS.register(ScriptScheduler.class);
         RespawnEvents.register();
@@ -682,6 +686,7 @@ public class ModSetup {
                     if (ContentRanks.stealing()) { NeoForge.EVENT_BUS.addListener(EventPriority.LOWEST, RankSteal::onOpen); }
                 }
                 ContentOverrides.reload();
+                ContentEntityOverrides.reload();
             });
             return;
         }
@@ -721,6 +726,7 @@ public class ModSetup {
         ContentFuels.load();
         ContentRanks.load();
         ContentOverrides.reload();
+        ContentEntityOverrides.reload();
         ContentCompostables.generate();
         ContentLeafDecay.refresh();
         OwnershipSettings.reload();
