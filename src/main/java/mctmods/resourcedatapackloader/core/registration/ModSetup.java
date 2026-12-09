@@ -107,6 +107,7 @@ import mctmods.resourcedatapackloader.common.loot.LootInjections;
 import mctmods.resourcedatapackloader.common.loot.LootRemovals;
 import mctmods.resourcedatapackloader.common.loot.MobDrops;
 import mctmods.resourcedatapackloader.common.loot.PlayerLoot;
+import mctmods.resourcedatapackloader.common.loot.compat.ToggleTooltipsFunction;
 import mctmods.resourcedatapackloader.common.soulbound.SoulboundDeath;
 import mctmods.resourcedatapackloader.common.ownership.DissolvePass;
 import mctmods.resourcedatapackloader.common.ownership.OwnershipEvents;
@@ -624,6 +625,7 @@ public class ModSetup {
         modBus.addListener(ModSetup::onAddPackFinders);
         BurstParticles.REGISTER.register(modBus);
         LootFunctions.REGISTER.register(modBus);
+        ToggleTooltipsFunction.REGISTER.register(modBus);
         WorldgenSetup.registerTrees(modBus);
         BlockDrops.REGISTER.register(modBus);
         LootConditions.REGISTER.register(modBus);

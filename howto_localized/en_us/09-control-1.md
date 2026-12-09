@@ -167,6 +167,20 @@ for (var i = drops.size() - 1; i >= 0; i--) {
 drops.add("minecraft:emerald", 1);
 ```
 
+A `loot_roll` script works on any loot table's result, not only a mob's. This one adds an emerald to every roll of the pack's chest table, `data/shrine/loot_tables/chests/vault.json`, from the script `data/shrine/scripts/vault_roll.js`:
+
+```json
+{
+  "event": "loot_roll",
+  "filter": { "table": "shrine:chests/vault" },
+  "scriptFile": "scripts/vault_roll.js"
+}
+```
+
+```js
+drops.add("minecraft:emerald", 1);
+```
+
 The loop counts down so that removing a stack does not shift the stacks it has not checked yet.
 
 A registry script adds an item while the game loads. Its entry is in `scripts/registries/`, not `scripts/events/`:
@@ -281,7 +295,9 @@ Plain values:
 | `from`, `to` | `dimension_change`, `entity_travel` | Dimension names, such as `minecraft:overworld` and `minecraft:the_nether`              |
 | `tick`       | `server_tick`                       | The overworld's game time                                                              |
 | `event`      | `mod_event`                         | The event object of the class named in `class`; its readable methods work              |
-| `drops`      | `loot_drop`                         | The drop list, see below the event kinds table                                         |
+| `drops`      | `loot_drop`, `loot_roll`            | The drop list, see below the event kinds table                                         |
+| `table`      | `loot_roll`                         | The id of the loot table that was rolled, such as `minecraft:chests/simple_dungeon`    |
+| `targetType` | `loot_roll`                         | What the table is for, taken from the start of its path, see below                     |
 
 `rdpl.level` is the server world. `rdpl.level.getBlockState(pos)` gives a block state, and `rdpl.level.getGameTime()` gives the game time.
 
@@ -382,6 +398,7 @@ Event kinds:
 | `server_tick`       | Every `every` ticks, once, after the tick                                                                                                           | `rdpl` (the overworld), `tick` (the world time)                                    | No                                    |
 | `dimension_change`  | A player has arrived in another dimension                                                                                                           | `rdpl`, `player`, `from`, `to` (dimension names such as `minecraft:the_nether`)    | No                                    |
 | `loot_drop`         | A mob has died and its drops are about to appear                                                                                                    | `rdpl`, `entity`, `attacker`, `damageType` (the damage type's message id), `drops` | No                                    |
+| `loot_roll`         | A loot table is rolled and its drops are about to appear, for a chest, block, mob, fishing catch, gift, barter or dig. `"cancel"` clears them       | `rdpl`, `pos`, `entity`, `player`, `drops`, `table`, `targetType`                  | Yes, and it clears the drops          |
 | `entity_travel`     | An entity is about to go to another dimension                                                                                                       | `rdpl`, `entity`, `from`, `to` (dimension names such as `minecraft:the_nether`)    | Yes, and the entity stays where it is |
 | `mod_event`         | The event named by `class` fires on the server                                                                                                      | `rdpl`, `event`, `player`                                                          | Yes, when that event can be canceled  |
 | `block_click`       | A player left or right clicks a block (`"cancel"` stops it)                                                                                         | `rdpl`, `pos`, `state`, `player`, `hand`, `button`                                 | Yes                                   |
@@ -406,6 +423,7 @@ The newer kinds read only some filter keys:
 
 - `player_tick` and `dimension_change` read `dimension` and `item`.
 - `loot_drop` and `entity_travel` read `dimension`, `entity` and `item`.
+- `loot_roll` reads `dimension`, `entity`, `table` and `targetType`.
 - `server_tick` and `mod_event` read no filter keys.
 
 If the filter has a key the event does not read, the entry is skipped and the log says `the <event> event does not read the filter key '<key>', skipping the entry`.
@@ -414,6 +432,9 @@ Notes on the filter keys and timing:
 
 - `entity` takes entity ids, the kinds `#monster`, `#creature`, `#ambient` and `#water_creature`, and entity type tags with a namespace, such as `#minecraft:skeletons`.
 - In `loot_drop`, `entity` is the mob that died and `item` is what its killer holds. In `entity_travel`, `entity` is the traveler.
+- `loot_roll` fires once for each roll of a loot table, after the drops of disabled items and the entries a loot removal strips are gone. It fires for every table rolled through the game's loot table call, a mob's death table included, so a mob death fires both `loot_drop` and `loot_roll`. `entity` is the mob the table belongs to, and is empty for a chest. `player` is the player who killed the mob or opened the chest, and is empty when no player caused the roll. `pos` is the mob's position, else the player's, else the world origin.
+- `table` and `targetType` take one value or a list. `table` matches the full id (`shrine:chests/vault`) or the id without its namespace (`chests/vault`).
+- A `loot_roll` script does not fire again for a roll its own commands cause.
 - `player_tick` and `server_tick` run every 20 ticks unless `every` says otherwise.
 - `server_tick` runs once per interval for the whole server, on the overworld's clock, and has no player.
 
@@ -428,6 +449,10 @@ In a `loot_drop` script, `drops` is the list of what the mob drops:
 - `drops.add(item, count)` adds a stack that appears where the mob died.
 
 A script can add at most 32 stacks per death. Adding more throws an error with the message `A loot_drop script can add at most 32 stacks`. An unknown item or a count below 1 throws an error with the message `Unknown item`. Both stop the script like any other script error.
+
+`drops`, in `loot_roll`, is the list the table rolled, and it has the same methods. The 32 stack limit is per roll, and the error reads `A loot_roll script can add at most 32 stacks`.
+
+`targetType` is `chest`, `block`, `entity`, `fishing`, `gift`, `barter` or `archaeology`, taken from the start of the rolled table's path. A table with any other path has the type `other`.
 
 `mod_event` lets a script listen to an event of another mod, or one of the game's own, by its class name. Put the full class name in `class`. RDPL logs the problem and ignores the entry in these cases:
 

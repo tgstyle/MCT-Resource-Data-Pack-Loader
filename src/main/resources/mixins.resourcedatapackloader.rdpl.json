@@ -34,6 +34,7 @@
         "world.level.block.FallingBlockMixin",
         "world.level.biome.MultiNoiseBiomeSourceMixin",
         "tags.TagLoaderMixin",
+        "advancements.critereon.EntityPredicateMixin",
         "world.level.storage.PrimaryLevelDataMixin",
         "server.players.PlayerListMixin",
         "world.level.biome.TheEndBiomeSourceMixin",
