@@ -35,20 +35,25 @@ import net.minecraft.world.entity.EntitySelector;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.NeutralMob;
 import net.minecraft.world.entity.PathfinderMob;
 import net.minecraft.world.entity.TamableAnimal;
 import net.minecraft.world.entity.ai.goal.AvoidEntityGoal;
 import net.minecraft.world.entity.ai.goal.BegGoal;
 import net.minecraft.world.entity.ai.goal.BreakDoorGoal;
+import net.minecraft.world.entity.ai.goal.BreathAirGoal;
 import net.minecraft.world.entity.ai.goal.BreedGoal;
 import net.minecraft.world.entity.ai.goal.CatSitOnBlockGoal;
+import net.minecraft.world.entity.ai.goal.ClimbOnTopOfPowderSnowGoal;
 import net.minecraft.world.entity.ai.goal.EatBlockGoal;
 import net.minecraft.world.entity.ai.goal.FleeSunGoal;
 import net.minecraft.world.entity.ai.goal.FloatGoal;
+import net.minecraft.world.entity.ai.goal.FollowBoatGoal;
 import net.minecraft.world.entity.ai.goal.FollowMobGoal;
 import net.minecraft.world.entity.ai.goal.FollowOwnerGoal;
 import net.minecraft.world.entity.ai.goal.FollowParentGoal;
 import net.minecraft.world.entity.ai.goal.Goal;
+import net.minecraft.world.entity.ai.goal.GolemRandomStrollInVillageGoal;
 import net.minecraft.world.entity.ai.goal.GoalSelector;
 import net.minecraft.world.entity.ai.goal.InteractGoal;
 import net.minecraft.world.entity.ai.goal.LandOnOwnersShoulderGoal;
@@ -57,6 +62,7 @@ import net.minecraft.world.entity.ai.goal.LlamaFollowCaravanGoal;
 import net.minecraft.world.entity.ai.goal.LookAtPlayerGoal;
 import net.minecraft.world.entity.ai.goal.LookAtTradingPlayerGoal;
 import net.minecraft.world.entity.ai.goal.MeleeAttackGoal;
+import net.minecraft.world.entity.ai.goal.MoveBackToVillageGoal;
 import net.minecraft.world.entity.ai.goal.MoveThroughVillageGoal;
 import net.minecraft.world.entity.ai.goal.MoveTowardsRestrictionGoal;
 import net.minecraft.world.entity.ai.goal.MoveTowardsTargetGoal;
@@ -67,13 +73,17 @@ import net.minecraft.world.entity.ai.goal.PanicGoal;
 import net.minecraft.world.entity.ai.goal.RandomLookAroundGoal;
 import net.minecraft.world.entity.ai.goal.RandomStrollGoal;
 import net.minecraft.world.entity.ai.goal.RangedAttackGoal;
+import net.minecraft.world.entity.ai.goal.RandomSwimmingGoal;
 import net.minecraft.world.entity.ai.goal.RangedBowAttackGoal;
+import net.minecraft.world.entity.ai.goal.RemoveBlockGoal;
 import net.minecraft.world.entity.ai.goal.RestrictSunGoal;
 import net.minecraft.world.entity.ai.goal.RunAroundLikeCrazyGoal;
 import net.minecraft.world.entity.ai.goal.SitWhenOrderedToGoal;
 import net.minecraft.world.entity.ai.goal.SwellGoal;
 import net.minecraft.world.entity.ai.goal.TemptGoal;
 import net.minecraft.world.entity.ai.goal.TradeWithPlayerGoal;
+import net.minecraft.world.entity.ai.goal.TryFindWaterGoal;
+import net.minecraft.world.entity.ai.goal.UseItemGoal;
 import net.minecraft.world.entity.ai.goal.WaterAvoidingRandomFlyingGoal;
 import net.minecraft.world.entity.ai.goal.WaterAvoidingRandomStrollGoal;
 import net.minecraft.world.entity.ai.goal.ZombieAttackGoal;
@@ -83,6 +93,7 @@ import net.minecraft.world.entity.ai.goal.target.NearestAttackableTargetGoal;
 import net.minecraft.world.entity.ai.goal.target.NonTameRandomTargetGoal;
 import net.minecraft.world.entity.ai.goal.target.OwnerHurtByTargetGoal;
 import net.minecraft.world.entity.ai.goal.target.OwnerHurtTargetGoal;
+import net.minecraft.world.entity.ai.goal.target.ResetUniversalAngerTargetGoal;
 import net.minecraft.world.entity.animal.Animal;
 import net.minecraft.world.entity.animal.Cat;
 import net.minecraft.world.entity.animal.FlyingAnimal;
@@ -102,8 +113,10 @@ import net.minecraft.world.entity.monster.Zombie;
 import net.minecraft.world.entity.npc.AbstractVillager;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.Ingredient;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Blocks;
 
 public final class ContentTasks {
     private static final Map<String, Kind> KINDS = new LinkedHashMap<>();
@@ -118,6 +131,7 @@ public final class ContentTasks {
     private static final int NEAREST_CHANCE = 10;
     private static final String UNUSED_SHOOTS = "{} has shoots but no attackRanged task to fire it, so it never shoots; add {\"task\": \"attackRanged\", \"priority\": 1}";
     private static final List<String> TASK_KEYS = List.of("task", "priority", "speed", "nearSpeed", "distance", "near", "chance", "leap", "cooldown", "entity", "items", "sight", "nearby", "help", "memory", "close", "nocturnal", "scared");
+    private static final String CLEAR = "*";
 
     private ContentTasks() {}
 
@@ -149,7 +163,9 @@ public final class ContentTasks {
         });
         task("beg", Wolf.class, "a wolf", BegGoal.class, (m, t, d) -> new BegGoal((Wolf) m, t.distance(8.0F)));
         task("breakDoor", Mob.class, ANY_NAME, BreakDoorGoal.class, (m, t, d) -> MobAbilities.breakDoor(m));
+        task("breathAir", PathfinderMob.class, WALKER, BreathAirGoal.class, (m, t, d) -> new BreathAirGoal((PathfinderMob) m));
         task("climbLadder", PathfinderMob.class, WALKER, ClimbLadderGoal.class, (m, t, d) -> new ClimbLadderGoal((PathfinderMob) m, t.speed(1.0D), t.distance(8.0F)));
+        task("climbOnPowderedSnow", Mob.class, ANY_NAME, ClimbOnTopOfPowderSnowGoal.class, (m, t, d) -> new ClimbOnTopOfPowderSnowGoal(m, m.level()));
         task("creeperSwell", Creeper.class, "a creeper", SwellGoal.class, (m, t, d) -> new SwellGoal((Creeper) m));
         target("defendVillage", IronGolem.class, "an iron golem", DefendVillageTargetGoal.class, (m, t, d) -> new DefendVillageTargetGoal((IronGolem) m));
         task("eatGrass", Mob.class, ANY_NAME, EatBlockGoal.class, (m, t, d) -> new EatBlockGoal(m));
@@ -160,6 +176,7 @@ public final class ContentTasks {
         target("findEntityNearestPlayer", Mob.class, ANY_NAME, NearestAttackableTargetGoal.class, (m, t, d) -> new NearestAttackableTargetGoal<>(m, Player.class, 0, true, false, ContentEntities::fairGame));
         task("fleeSun", PathfinderMob.class, WALKER, FleeSunGoal.class, (m, t, d) -> new FleeSunGoal((PathfinderMob) m, t.speed(1.0D)));
         task("follow", Mob.class, ANY_NAME, FollowMobGoal.class, (m, t, d) -> new FollowMobGoal(m, t.speed(1.0D), t.near(3.0F), t.distance(7.0F)));
+        task("followBoat", PathfinderMob.class, WALKER, FollowBoatGoal.class, (m, t, d) -> new FollowBoatGoal((PathfinderMob) m));
         task("followOwner", TamableAnimal.class, TAME, FollowOwnerGoal.class, (m, t, d) -> new FollowOwnerGoal((TamableAnimal) m, t.speed(1.0D), t.near(10.0F), t.distance(2.0F), false));
         task("followOwnerFlying", TamableAnimal.class, TAME, FollowOwnerGoal.class, (m, t, d) -> new FollowOwnerGoal((TamableAnimal) m, t.speed(1.0D), t.near(5.0F), t.distance(1.0F), true));
         task("followParent", Animal.class, "an animal", FollowParentGoal.class, (m, t, d) -> new FollowParentGoal((Animal) m, t.speed(1.1D)));
@@ -183,6 +200,7 @@ public final class ContentTasks {
             }
             return new BreedGoal((Animal) m, t.speed(1.0D), partner.asSubclass(Animal.class));
         });
+        task("moveBackToVillage", PathfinderMob.class, WALKER, MoveBackToVillageGoal.class, (m, t, d) -> new MoveBackToVillageGoal((PathfinderMob) m, t.speed(0.6D), false));
         task("moveThroughVillage", PathfinderMob.class, WALKER, MoveThroughVillageGoal.class, (m, t, d) -> new MoveThroughVillageGoal((PathfinderMob) m, t.speed(1.0D), t.nocturnal(), 4, () -> false));
         task("moveTowardsRestriction", PathfinderMob.class, WALKER, MoveTowardsRestrictionGoal.class, (m, t, d) -> new MoveTowardsRestrictionGoal((PathfinderMob) m, t.speed(1.0D)));
         task("moveTowardsTarget", PathfinderMob.class, WALKER, MoveTowardsTargetGoal.class, (m, t, d) -> new MoveTowardsTargetGoal((PathfinderMob) m, t.speed(0.9D), t.distance(32.0F)));
@@ -196,11 +214,15 @@ public final class ContentTasks {
         target("ownerHurtByTarget", TamableAnimal.class, TAME, OwnerHurtByTargetGoal.class, (m, t, d) -> new OwnerHurtByTargetGoal((TamableAnimal) m));
         target("ownerHurtTarget", TamableAnimal.class, TAME, OwnerHurtTargetGoal.class, (m, t, d) -> new OwnerHurtTargetGoal((TamableAnimal) m));
         task("panic", PathfinderMob.class, WALKER, PanicGoal.class, (m, t, d) -> new PanicGoal((PathfinderMob) m, t.speed(1.4D)));
+        task("randomSwimming", PathfinderMob.class, WALKER, RandomSwimmingGoal.class, (m, t, d) -> new RandomSwimmingGoal((PathfinderMob) m, t.speed(1.0D), t.chance() == null ? 10 : Math.max(1, Math.round(t.chance()))));
+        task("removeBlock", PathfinderMob.class, WALKER, RemoveBlockGoal.class, (m, t, d) -> new RemoveBlockGoal(Blocks.TURTLE_EGG, (PathfinderMob) m, t.speed(1.0D), Math.max(1, Math.round(t.distance(3.0F)))));
+        target("resetUniversalAnger", NeutralMob.class, "a mob that can be angered, like a wolf, bee or iron golem", ResetUniversalAngerTargetGoal.class, (m, t, d) -> angerReset(m, t.help()));
         task("restrictSun", PathfinderMob.class, WALKER, RestrictSunGoal.class, (m, t, d) -> new RestrictSunGoal((PathfinderMob) m));
         task("rideBoat", PathfinderMob.class, WALKER, RideBoatGoal.class, (m, t, d) -> new RideBoatGoal((PathfinderMob) m, t.speed(1.0D), t.distance(12.0F)));
         task("runAroundLikeCrazy", AbstractHorse.class, "a horse, donkey, mule or llama", RunAroundLikeCrazyGoal.class, (m, t, d) -> new RunAroundLikeCrazyGoal((AbstractHorse) m, t.speed(1.2D)));
         task("sit", TamableAnimal.class, TAME, SitWhenOrderedToGoal.class, (m, t, d) -> new SitWhenOrderedToGoal((TamableAnimal) m));
         task("skeletonRiders", SkeletonHorse.class, "a skeleton horse", SkeletonTrapGoal.class, (m, t, d) -> new SkeletonTrapGoal((SkeletonHorse) m));
+        task("strollThroughVillage", PathfinderMob.class, WALKER, GolemRandomStrollInVillageGoal.class, (m, t, d) -> new GolemRandomStrollInVillageGoal((PathfinderMob) m, t.speed(0.6D)));
         task("swimming", Mob.class, ANY_NAME, FloatGoal.class, (m, t, d) -> new FloatGoal(m));
         target("targetNonTamed", TamableAnimal.class, TAME, NonTameRandomTargetGoal.class, (m, t, d) -> {
             Class<? extends LivingEntity> sought = selected(t, d, m.level());
@@ -212,6 +234,8 @@ public final class ContentTasks {
             return wanted == null ? null : new TemptGoal((PathfinderMob) m, t.speed(1.2D), Ingredient.of(wanted.toArray(Item[]::new)), t.scared());
         });
         task("tradePlayer", AbstractVillager.class, "a villager", TradeWithPlayerGoal.class, (m, t, d) -> new TradeWithPlayerGoal((AbstractVillager) m));
+        task("tryFindWater", PathfinderMob.class, WALKER, TryFindWaterGoal.class, (m, t, d) -> new TryFindWaterGoal((PathfinderMob) m));
+        task("useItem", Mob.class, ANY_NAME, UseItemGoal.class, ContentTasks::useItem);
         task("wander", PathfinderMob.class, WALKER, RandomStrollGoal.class, (m, t, d) -> t.chance() == null ? new RandomStrollGoal((PathfinderMob) m, t.speed(1.0D)) : new RandomStrollGoal((PathfinderMob) m, t.speed(1.0D), Math.max(1, Math.round(t.chance()))));
         task("wanderAvoidWater", PathfinderMob.class, WALKER, WaterAvoidingRandomStrollGoal.class, (m, t, d) -> t.chance() == null ? new WaterAvoidingRandomStrollGoal((PathfinderMob) m, t.speed(1.0D)) : new WaterAvoidingRandomStrollGoal((PathfinderMob) m, t.speed(1.0D), t.chance()));
         task("wanderAvoidWaterFlying", PathfinderMob.class, WALKER, WaterAvoidingRandomFlyingGoal.class, (m, t, d) -> new WaterAvoidingRandomFlyingGoal((PathfinderMob) m, t.speed(1.0D)));
@@ -243,6 +267,22 @@ public final class ContentTasks {
         return new RangedBowAttackGoal((Monster) mob, task.speed(RANGED_SPEED), task.cooldown(RANGED_COOLDOWN), task.distance(RANGED_DISTANCE));
     }
 
+    @SuppressWarnings("unchecked") private static <T extends Mob & NeutralMob> Goal angerReset(Mob mob, boolean alertOthers) { return new ResetUniversalAngerTargetGoal<>((T) mob, alertOthers); }
+
+    @Nullable private static Goal useItem(Mob mob, TaskDef task, String owner) {
+        if (task.items().isEmpty()) {
+            ContentLog.LOGGER.error("{} asks to use an item without saying which, add \"items\"", owner);
+            return null;
+        }
+        Item item = ContentStacks.item(ContentParser.location(task.items().get(0)));
+        if (item == null) {
+            ContentLog.LOGGER.error("{} would use '{}', which is not a registered item", owner, task.items().get(0));
+            return null;
+        }
+        ItemStack stack = new ItemStack(item);
+        return new UseItemGoal<>(mob, stack, null, task.nocturnal() ? found -> found.level().isNight() : found -> found.level().isDay());
+    }
+
     public static String names() {
         List<String> names = new ArrayList<>();
         for (Kind kind : KINDS.values()) { if (kind.type() != null) { names.add(kind.name()); } }
@@ -270,7 +310,12 @@ public final class ContentTasks {
                     ContentLog.LOGGER.error("{} lists the task '{}' as a bare name; a task to add is an object with \"task\" and \"priority\", a task to drop is its name after a '-'", owner, text);
                     continue;
                 }
-                Kind kind = known(owner, text.substring(1));
+                String removed = text.substring(1);
+                if (CLEAR.equals(removed)) {
+                    tasks.add(0, TaskDef.removal(CLEAR));
+                    continue;
+                }
+                Kind kind = known(owner, removed);
                 if (kind != null) { tasks.add(TaskDef.removal(kind.name())); }
                 continue;
             }
@@ -322,6 +367,13 @@ public final class ContentTasks {
     public static void apply(Mob mob, String owner, List<TaskDef> asked) {
         if (asked.isEmpty()) { return; }
         StringBuilder taken = new StringBuilder();
+        for (TaskDef task : asked) {
+            if (task.remove() && CLEAR.equals(task.name())) {
+                Goals.remove(mob.goalSelector, goal -> true);
+                Goals.remove(mob.targetSelector, goal -> true);
+                taken.append(" -").append(CLEAR);
+            }
+        }
         for (TaskDef task : asked) {
             Kind kind = KINDS.get(task.name().toLowerCase(Locale.ROOT));
             if (kind == null) { continue; }

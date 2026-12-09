@@ -459,63 +459,73 @@
 
 「清單」欄說明任務放在哪裡。`tasks` 是生物所做的事；`targets` 是它如何挑選要追擊的對象。沒有對應攻擊的目標任務，本身不會有任何作用。
 
-| 任務                      | 需求             | 清單      | 讀取                                       | 作用                                                                 |
-| ------------------------- | ---------------- | --------- | ------------------------------------------ | -------------------------------------------------------------------- |
-| `attackMelee`             | 會步行的生物     | `tasks`   | `speed`、`memory`                          | 走到目標身邊並攻擊它                                                 |
-| `attackRanged`            | 會射擊的基礎     | `tasks`   | `speed`、`cooldown`、`distance`            | 保持距離，並射出其基礎所射的東西                                     |
-| `attackRangedBow`         | 會射擊的怪物     | `tasks`   | `speed`、`cooldown`、`distance`            | 骷髏的弓戰：側移、拉弓並射出                                         |
-| `avoidEntity`             | 會步行的生物     | `tasks`   | `entity`、`distance`、`speed`、`nearSpeed` | 指定實體進入 `distance` 範圍內時，從它身旁逃開                       |
-| `beg`                     | 狼               | `tasks`   | `distance`                                 | 向拿著食物的玩家乞討                                                 |
-| `breakDoor`               | 任何基礎         | `tasks`   |                                            | 在困難難度下，破壞擋路的木門                                         |
-| `creeperSwell`            | 苦力怕           | `tasks`   |                                            | 嘶嘶作響，並在目標旁邊爆炸                                           |
-| `defendVillage`           | 鐵傀儡           | `targets` |                                            | 追擊攻擊村民的任何對象                                               |
-| `eatGrass`                | 任何基礎         | `tasks`   |                                            | 吃草，與綿羊相同                                                     |
-| `findEntityNearest`       | 任何基礎         | `targets` | `entity`                                   | 像史萊姆或惡魂一樣，鎖定最近的指定實體                               |
-| `findEntityNearestPlayer` | 任何基礎         | `targets` |                                            | 鎖定它能到達的最近玩家                                               |
-| `fleeSun`                 | 會步行的生物     | `tasks`   | `speed`                                    | 太陽照射時尋找陰影                                                   |
-| `follow`                  | 任何基礎         | `tasks`   | `speed`、`near`、`distance`                | 跟隨同類的其他生物                                                   |
-| `followGolem`             | 村民             | `tasks`   |                                            | 跟隨拿著罌粟花的鐵傀儡                                               |
-| `followOwner`             | 可馴服的基礎     | `tasks`   | `speed`、`near`、`distance`                | 跟隨主人，落後太遠時會傳送到主人身邊                                 |
-| `followOwnerFlying`       | 可馴服的基礎     | `tasks`   | `speed`、`near`、`distance`                | 相同，但會飛行                                                       |
-| `followParent`            | 動物             | `tasks`   | `speed`                                    | 幼體會緊跟著同類的成體                                               |
-| `harvestFarmland`         | 村民             | `tasks`   | `speed`                                    | 收成成熟的作物並重新種植                                             |
-| `hurtByTarget`            | 會步行的生物     | `targets` | `help`                                     | 反擊傷害它的任何對象                                                 |
-| `landOnOwnersShoulder`    | 鸚鵡             | `tasks`   |                                            | 停在主人的肩膀上                                                     |
-| `leapAtTarget`            | 任何基礎         | `tasks`   | `leap`                                     | 從近處朝目標撲躍過去                                                 |
-| `llamaFollowCaravan`      | 羊駝             | `tasks`   | `speed`                                    | 跟在被牽引的羊駝後面排成隊                                           |
-| `lookAtTradePlayer`       | 村民             | `tasks`   |                                            | 面向正在與它交易的玩家                                               |
-| `lookAtVillager`          | 鐵傀儡           | `tasks`   |                                            | 不時拿著罌粟花遞給村民，並注視著村民                                 |
-| `lookIdle`                | 任何基礎         | `tasks`   |                                            | 不時四處張望                                                         |
-| `mate`                    | 動物             | `tasks`   | `speed`, `entity`                          | 發情時，與同種生物或 `entity` 所指定的生物交配                       |
-| `moveIndoors`             | 會步行的生物     | `tasks`   |                                            | 入夜時進入村莊的房屋內                                               |
-| `moveThroughVillage`      | 會步行的生物     | `tasks`   | `speed`, `nocturnal`                       | 沿村莊的小徑，從一扇門走到另一扇門                                   |
-| `moveTowardsRestriction`  | 會步行的生物     | `tasks`   | `speed`                                    | 走遠時會朝它的歸屬點走回去                                           |
-| `moveTowardsTarget`       | 會步行的生物     | `tasks`   | `speed`, `distance`                        | 朝遠處的目標靠近                                                     |
-| `nearestAttackableTarget` | 會步行的生物     | `targets` | `entity`, `sight`, `nearby`                | 鎖定所指定實體中最近的那一個                                         |
-| `ocelotAttack`            | 任何基礎         | `tasks`   |                                            | 貓的潛伏與撲擊                                                       |
-| `ocelotSit`               | 貓               | `tasks`   | `speed`                                    | 坐在箱子、床與點亮的熔爐上。馴服的豹貓已改為貓，因此這裡使用貓的基礎 |
-| `openDoor`                | 任何基礎         | `tasks`   | `close`                                    | 開啟它走過的木門                                                     |
-| `ownerHurtByTarget`       | 可馴服的基礎     | `targets` |                                            | 追擊傷害其主人的任何對象                                             |
-| `ownerHurtTarget`         | 可馴服的基礎     | `targets` |                                            | 追擊其主人攻擊過的任何對象                                           |
-| `panic`                   | 會步行的生物     | `tasks`   | `speed`                                    | 受傷或著火時奔逃                                                     |
-| `play`                    | 村民             | `tasks`   | `speed`                                    | 孩童之間玩追逐遊戲                                                   |
-| `restrictOpenDoor`        | 會步行的生物     | `tasks`   |                                            | 夜間留在村莊的門內                                                   |
-| `restrictSun`             | 會步行的生物     | `tasks`   |                                            | 白天待在陰影處                                                       |
-| `runAroundLikeCrazy`      | 馬、驢、騾或羊駝 | `tasks`   | `speed`                                    | 對尚未信任的騎乘者猛烈騰躍                                           |
-| `sit`                     | 可馴服的基礎     | `tasks`   |                                            | 聽從指令時坐下                                                       |
-| `skeletonRiders`          | 骷髏馬           | `tasks`   |                                            | 玩家靠近時召來骷髏騎手，即陷阱馬                                     |
-| `swimming`                | 任何基礎         | `tasks`   |                                            | 讓頭部保持在水面之上                                                 |
-| `targetNonTamed`          | 可馴服的基礎     | `targets` | `entity`, `sight`                          | 在尚未被馴服時，鎖定所指定的實體                                     |
-| `tempt`                   | 會步行的生物     | `tasks`   | `items`, `speed`, `scared`                 | 跟隨手上拿著 `items` 其中之一的玩家                                  |
-| `tradePlayer`             | 村民             | `tasks`   |                                            | 交易時站著不動                                                       |
-| `villagerInteract`        | 村民             | `tasks`   |                                            | 與其他村民閒聊                                                       |
-| `villagerMate`            | 村民             | `tasks`   |                                            | 村莊有空間時會繁殖                                                   |
-| `wander`                  | 會步行的生物     | `tasks`   | `speed`, `chance`                          | 四處閒逛                                                             |
-| `wanderAvoidWater`        | 會步行的生物     | `tasks`   | `speed`, `chance`                          | 閒逛，並避開水域                                                     |
-| `wanderAvoidWaterFlying`  | 會步行的生物     | `tasks`   | `speed`                                    | 在空中閒逛，並棲息於樹上                                             |
-| `watchClosest`            | 任何基礎         | `tasks`   | `entity`, `distance`, `chance`             | 望向所指定實體中最近的一個，若未指定則望向玩家                       |
-| `watchClosest2`           | 任何基礎         | `tasks`   | `entity`, `distance`, `chance`             | 相同，但在其他任務執行時仍持續進行                                   |
-| `zombieAttack`            | 殭屍             | `tasks`   | `speed`, `memory`                          | 殭屍的攻擊，雙臂高舉                                                 |
+| 任務                      | 需求             | 清單      | 讀取                                       | 作用                                                                  |
+| ------------------------- | ---------------- | --------- | ------------------------------------------ | --------------------------------------------------------------------- |
+| `attackMelee`             | 會步行的生物     | `tasks`   | `speed`、`memory`                          | 走到目標身邊並攻擊它                                                  |
+| `attackRanged`            | 會射擊的基礎     | `tasks`   | `speed`、`cooldown`、`distance`            | 保持距離，並射出其基礎所射的東西                                      |
+| `attackRangedBow`         | 會射擊的怪物     | `tasks`   | `speed`、`cooldown`、`distance`            | 骷髏的弓戰：側移、拉弓並射出                                          |
+| `avoidEntity`             | 會步行的生物     | `tasks`   | `entity`、`distance`、`speed`、`nearSpeed` | 指定實體進入 `distance` 範圍內時，從它身旁逃開                        |
+| `beg`                     | 狼               | `tasks`   | `distance`                                 | 向拿著食物的玩家乞討                                                  |
+| `breakDoor`               | 任何基礎         | `tasks`   |                                            | 在困難難度下，破壞擋路的木門                                          |
+| `breathAir`               | 會尋路的生物     | `tasks`   |                                            | 氣息不足時，前往有空氣的地方                                          |
+| `climbOnPowderedSnow`     | 任何基礎         | `tasks`   |                                            | 爬上細雪而不是陷進去                                                  |
+| `creeperSwell`            | 苦力怕           | `tasks`   |                                            | 嘶嘶作響，並在目標旁邊爆炸                                            |
+| `defendVillage`           | 鐵傀儡           | `targets` |                                            | 追擊攻擊村民的任何對象                                                |
+| `eatGrass`                | 任何基礎         | `tasks`   |                                            | 吃草，與綿羊相同                                                      |
+| `findEntityNearest`       | 任何基礎         | `targets` | `entity`                                   | 像史萊姆或惡魂一樣，鎖定最近的指定實體                                |
+| `findEntityNearestPlayer` | 任何基礎         | `targets` |                                            | 鎖定它能到達的最近玩家                                                |
+| `fleeSun`                 | 會步行的生物     | `tasks`   | `speed`                                    | 太陽照射時尋找陰影                                                    |
+| `follow`                  | 任何基礎         | `tasks`   | `speed`、`near`、`distance`                | 跟隨同類的其他生物                                                    |
+| `followBoat`              | 會尋路的生物     | `tasks`   |                                            | 跟隨在附近漂浮的船                                                    |
+| `followGolem`             | 村民             | `tasks`   |                                            | 跟隨拿著罌粟花的鐵傀儡                                                |
+| `followOwner`             | 可馴服的基礎     | `tasks`   | `speed`、`near`、`distance`                | 跟隨主人，落後太遠時會傳送到主人身邊                                  |
+| `followOwnerFlying`       | 可馴服的基礎     | `tasks`   | `speed`、`near`、`distance`                | 相同，但會飛行                                                        |
+| `followParent`            | 動物             | `tasks`   | `speed`                                    | 幼體會緊跟著同類的成體                                                |
+| `harvestFarmland`         | 村民             | `tasks`   | `speed`                                    | 收成成熟的作物並重新種植                                              |
+| `hurtByTarget`            | 會步行的生物     | `targets` | `help`                                     | 反擊傷害它的任何對象                                                  |
+| `landOnOwnersShoulder`    | 鸚鵡             | `tasks`   |                                            | 停在主人的肩膀上                                                      |
+| `leapAtTarget`            | 任何基礎         | `tasks`   | `leap`                                     | 從近處朝目標撲躍過去                                                  |
+| `llamaFollowCaravan`      | 羊駝             | `tasks`   | `speed`                                    | 跟在被牽引的羊駝後面排成隊                                            |
+| `lookAtTradePlayer`       | 村民             | `tasks`   |                                            | 面向正在與它交易的玩家                                                |
+| `lookAtVillager`          | 鐵傀儡           | `tasks`   |                                            | 不時拿著罌粟花遞給村民，並注視著村民                                  |
+| `lookIdle`                | 任何基礎         | `tasks`   |                                            | 不時四處張望                                                          |
+| `mate`                    | 動物             | `tasks`   | `speed`, `entity`                          | 發情時，與同種生物或 `entity` 所指定的生物交配                        |
+| `moveBackToVillage`       | 任何基礎         | `tasks`   | `speed`                                    | 偏離村莊時，走回村莊內                                                |
+| `moveIndoors`             | 會步行的生物     | `tasks`   |                                            | 入夜時進入村莊的房屋內                                                |
+| `moveThroughVillage`      | 會步行的生物     | `tasks`   | `speed`, `nocturnal`                       | 沿村莊的小徑，從一扇門走到另一扇門                                    |
+| `moveTowardsRestriction`  | 會步行的生物     | `tasks`   | `speed`                                    | 走遠時會朝它的歸屬點走回去                                            |
+| `moveTowardsTarget`       | 會步行的生物     | `tasks`   | `speed`, `distance`                        | 朝遠處的目標靠近                                                      |
+| `nearestAttackableTarget` | 會步行的生物     | `targets` | `entity`, `sight`, `nearby`                | 鎖定所指定實體中最近的那一個                                          |
+| `ocelotAttack`            | 任何基礎         | `tasks`   |                                            | 貓的潛伏與撲擊                                                        |
+| `ocelotSit`               | 貓               | `tasks`   | `speed`                                    | 坐在箱子、床與點亮的熔爐上。馴服的豹貓已改為貓，因此這裡使用貓的基礎  |
+| `openDoor`                | 任何基礎         | `tasks`   | `close`                                    | 開啟它走過的木門                                                      |
+| `ownerHurtByTarget`       | 可馴服的基礎     | `targets` |                                            | 追擊傷害其主人的任何對象                                              |
+| `ownerHurtTarget`         | 可馴服的基礎     | `targets` |                                            | 追擊其主人攻擊過的任何對象                                            |
+| `panic`                   | 會步行的生物     | `tasks`   | `speed`                                    | 受傷或著火時奔逃                                                      |
+| `play`                    | 村民             | `tasks`   | `speed`                                    | 孩童之間玩追逐遊戲                                                    |
+| `randomSwimming`          | 任何基礎         | `tasks`   | `speed`, `chance`                          | 游到水中的隨機地點；`chance` 為間隔                                   |
+| `removeBlock`             | 任何基礎         | `tasks`   | `speed`, `distance`                        | 破壞附近的海龜蛋；`distance` 為垂直搜尋範圍                           |
+| `resetUniversalAnger`     | 中立生物         | `targets` | `help`                                     | 以惹怒它的對象為目標；`help` 會通知同類的生物                         |
+| `restrictOpenDoor`        | 會步行的生物     | `tasks`   |                                            | 夜間留在村莊的門內                                                    |
+| `restrictSun`             | 會步行的生物     | `tasks`   |                                            | 白天待在陰影處                                                        |
+| `runAroundLikeCrazy`      | 馬、驢、騾或羊駝 | `tasks`   | `speed`                                    | 對尚未信任的騎乘者猛烈騰躍                                            |
+| `sit`                     | 可馴服的基礎     | `tasks`   |                                            | 聽從指令時坐下                                                        |
+| `skeletonRiders`          | 骷髏馬           | `tasks`   |                                            | 玩家靠近時召來骷髏騎手，即陷阱馬                                      |
+| `strollThroughVillage`    | 任何基礎         | `tasks`   | `speed`                                    | 沿著村莊的小徑漫步                                                    |
+| `swimming`                | 任何基礎         | `tasks`   |                                            | 讓頭部保持在水面之上                                                  |
+| `targetNonTamed`          | 可馴服的基礎     | `targets` | `entity`, `sight`                          | 在尚未被馴服時，鎖定所指定的實體                                      |
+| `tempt`                   | 會步行的生物     | `tasks`   | `items`, `speed`, `scared`                 | 跟隨手上拿著 `items` 其中之一的玩家                                   |
+| `tradePlayer`             | 村民             | `tasks`   |                                            | 交易時站著不動                                                        |
+| `tryFindWater`            | 會尋路的生物     | `tasks`   |                                            | 尋找水域以返回                                                        |
+| `useItem`                 | 任何基礎         | `tasks`   | `items`, `nocturnal`                       | 使用 `items` 中的第一項；`nocturnal` 為真時在夜間使用，否則在白天使用 |
+| `villagerInteract`        | 村民             | `tasks`   |                                            | 與其他村民閒聊                                                        |
+| `villagerMate`            | 村民             | `tasks`   |                                            | 村莊有空間時會繁殖                                                    |
+| `wander`                  | 會步行的生物     | `tasks`   | `speed`, `chance`                          | 四處閒逛                                                              |
+| `wanderAvoidWater`        | 會步行的生物     | `tasks`   | `speed`, `chance`                          | 閒逛，並避開水域                                                      |
+| `wanderAvoidWaterFlying`  | 會步行的生物     | `tasks`   | `speed`                                    | 在空中閒逛，並棲息於樹上                                              |
+| `watchClosest`            | 任何基礎         | `tasks`   | `entity`, `distance`, `chance`             | 望向所指定實體中最近的一個，若未指定則望向玩家                        |
+| `watchClosest2`           | 任何基礎         | `tasks`   | `entity`, `distance`, `chance`             | 相同，但在其他任務執行時仍持續進行                                    |
+| `zombieAttack`            | 殭屍             | `tasks`   | `speed`, `memory`                          | 殭屍的攻擊，雙臂高舉                                                  |
 
 ### 生成與消失
 
@@ -1023,6 +1033,46 @@ Ad Astra 火箭的變體可以改變其等級、燃料槽、貨物與酬載。�
 | `cargo`           | no       | list of filter entries | none              | 貨物格接受的物品。沒有此項時，接受任何物品。其項目與 [`storage`](#儲存) 相同，搭配 `item` 或 `tag` 與 `max`；`oreDict` 項目會被略過並發出警告，因此請指定標籤 |
 | `requiredPayload` | no       | list                   | none              | 火箭發射前貨物中必須具備的內容。每個項目為一個 `item` 或 `tag`，加上 `count`，預設為 `1`。在具備之前，火箭會留在地面，乘客會被告知缺少什麼                    |
 | `payload`         | no       | list                   | none              | 新製作的火箭物品所攜帶的內容，於首次放置時載入貨物格。每個項目為一個 `item` 與 `count`，預設為 `1`。被撿起再放置的火箭不會再次載入                            |
+
+## 更改既有的生物
+
+*生物與危險*
+
+實體覆寫會更改遊戲或其他模組已經有的生物，而不會把它們變成變體。它是位於 `data/<namespace>/entity_overrides/<name>.json` 的一個檔案，`entities` 列出它套用的生物。範例：
+
+```json
+{
+  "entities": ["minecraft:zombie", "@somemod", "/minecraft:.*skeleton/"],
+  "attributes": { "max_health": 30 },
+  "tasks": {
+    "remove": ["breakDoor"],
+    "add": [ { "task": "avoidEntity", "priority": 3, "entity": "minecraft:wolf", "distance": 8 } ]
+  },
+  "sounds": { "ambient": "minecraft:entity.cat.ambient" },
+  "silent": false,
+  "spawns": {
+    "add": [ { "biomeTypes": ["FOREST"], "creatureType": "monster", "weight": 20, "min": 1, "max": 3 } ],
+    "remove": ["minecraft:desert"]
+  }
+}
+```
+
+| 鍵                                                                                                                                                                                                                                                                                                                                                                                                      | 必填 | 值                             | 作用                                                                                                                                                                                                                         |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---- | ------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `entities`                                                                                                                                                                                                                                                                                                                                                                                              | 是   | 識別碼清單                     | 覆寫套用的生物。每個項目可以是完整識別碼、不含命名空間的名稱（視為 `minecraft:`）、代表某模組所有生物的 `@modid`，或是以 `/regex/` 比對完整識別碼的規則。同一清單可以混用這些寫法。不接受隊伍、標籤與種類選取器              |
+| `requires`                                                                                                                                                                                                                                                                                                                                                                                              | 否   | 模組 ID 或資料包命名空間的清單 | 除非全部都存在，否則略過此覆寫                                                                                                                                                                                               |
+| `attributes`                                                                                                                                                                                                                                                                                                                                                                                            | 否   | 物件                           | 設定生物屬性的變體鍵，例如 `max_health`。`max_health`、`maxHealth` 與 `generic.maxHealth` 都可以用                                                                                                                           |
+| `tasks`                                                                                                                                                                                                                                                                                                                                                                                                 | 否   | 物件                           | `remove`：任務名稱清單，其中 `*` 會先清除所有任務與目標任務。`add`：任務物件清單，與實體變體任務表中的寫法相同                                                                                                               |
+| `sounds`                                                                                                                                                                                                                                                                                                                                                                                                | 否   | 物件                           | 依事件設定的音效，與實體變體 `sounds` 下的寫法相同                                                                                                                                                                           |
+| `silent`、`glowing`、`invisible`、`fireproof`、`invulnerable`、`noAI`、`leftHanded`、`persistent`、`name`、`showName`、`scale`、`immuneTo`、`ignoresEffects`、`jumpMultiplier`、`fallDamage`、`hitFire`、`teleports`、`leashable`、`steerable`、`effects`、`equipment`、`absorption`、`hurtResistance`、`stepHeight`、`knockback`、`climbs`、`pathPriorities`、`despawns`、`despawnAfter`、`experience` | 否   | 與變體相同                     | 各自的意義與實體變體上相同                                                                                                                                                                                                   |
+| `spawns.add`                                                                                                                                                                                                                                                                                                                                                                                            | 否   | 生成項目清單                   | 加入生物的生成。項目接受生成項目的鍵，外加 `biomes` 與 `biomeTypes`。`biomes` 中的 `#tag` 會指定生態域標籤，在此有效。新增生成需要確切的實體識別碼。`seasons` 與 `dimensions` 不受支援：含有其中任一鍵的項目會記錄錯誤並略過 |
+| `spawns.remove`                                                                                                                                                                                                                                                                                                                                                                                         | 否   | 生態域識別碼或名稱清單         | 這些生態域中的生成會被拿掉，並且在套用任何 `add` 之前執行                                                                                                                                                                    |
+
+其他變體鍵，例如 `becomes`、`phases`、`baby`、`texture`、`lootTable` 與 `picksUpLoot`，會被拒絕並報錯，該檔案不會套用。
+
+同一生物有多個檔案時，依檔名順序套用。較後的屬性與旗標會覆蓋較前的，任務依列出的順序執行，而所有檔案的生成會累加。資料包自己的變體永遠不會被實體覆寫更改；請改為修改該變體自己的檔案。關閉物品與方塊覆寫的設定開關，也會同時關閉實體覆寫。
+
+重新載入後，世界中已有的生物會保留它們被給予的設定，直到它們下次載入為止。生成的新增與移除不會因 `/rdplserver reload` 而改變：它們要在伺服器重新啟動後才生效，其餘的鍵則照常重新載入。
 
 ## 生物等級
 

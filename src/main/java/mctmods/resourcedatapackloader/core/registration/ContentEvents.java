@@ -12,6 +12,7 @@ import mctmods.resourcedatapackloader.common.containers.ContentContainers;
 import mctmods.resourcedatapackloader.common.dimension.ContentDimensions;
 import mctmods.resourcedatapackloader.common.enchantments.ContentEnchantments;
 import mctmods.resourcedatapackloader.common.entities.ContentEntityTypes;
+import mctmods.resourcedatapackloader.common.entities.spawning.ContentEntityOverrideSpawns;
 import mctmods.resourcedatapackloader.common.entities.spawning.ContentEntitySpawns;
 import mctmods.resourcedatapackloader.common.exposures.ContentExposures;
 import mctmods.resourcedatapackloader.common.generated.ContentGenerated;
@@ -130,6 +131,7 @@ public final class ContentEvents {
             helper.register(id(ContentOreControl.ID), ContentOreControl.CODEC);
             helper.register(id(ContentOptionFeatures.ID), ContentOptionFeatures.CODEC);
             helper.register(id(ContentEntitySpawns.ID), ContentEntitySpawns.CODEC);
+            helper.register(id(ContentEntityOverrideSpawns.ID), ContentEntityOverrideSpawns.CODEC);
         });
         event.register(Registries.CHUNK_GENERATOR, helper -> helper.register(id(ContentFlatSource.ID), ContentFlatSource.CODEC));
         event.register(Registries.BIOME_SOURCE, helper -> helper.register(id(ContentListBiomes.ID), ContentListBiomes.CODEC));

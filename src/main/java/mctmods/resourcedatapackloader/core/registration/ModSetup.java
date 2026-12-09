@@ -48,6 +48,7 @@ import mctmods.resourcedatapackloader.common.enchantments.EnchantmentEvents;
 import mctmods.resourcedatapackloader.common.enchantments.TableLapis;
 import mctmods.resourcedatapackloader.common.entities.ContentEntities;
 import mctmods.resourcedatapackloader.common.entities.ContentBreeding;
+import mctmods.resourcedatapackloader.common.entities.ContentEntityOverrides;
 import mctmods.resourcedatapackloader.common.entities.ContentEntityTypes;
 import mctmods.resourcedatapackloader.common.entities.EntityStorage;
 import mctmods.resourcedatapackloader.common.entities.HurtRules;
@@ -150,6 +151,7 @@ import mctmods.resourcedatapackloader.common.schedules.PackSchedules;
 import mctmods.resourcedatapackloader.common.scoring.ContentScoring;
 import mctmods.resourcedatapackloader.common.scoring.ContentTeams;
 import mctmods.resourcedatapackloader.common.scoring.ScoringState;
+import mctmods.resourcedatapackloader.common.scripts.ScriptEntityEvents;
 import mctmods.resourcedatapackloader.common.scripts.ScriptEventHandlers;
 import mctmods.resourcedatapackloader.common.scripts.ScriptEvents;
 import mctmods.resourcedatapackloader.common.scripts.ScriptInputEvents;
@@ -233,6 +235,7 @@ public class ModSetup {
         ContentRegistry.load();
         ContentCurioSlots.load();
         ContentEntities.load();
+        ContentEntityOverrides.reload();
         SpawnLocks.load();
         SpawnSwaps.load();
         HurtRules.load();
@@ -243,6 +246,7 @@ public class ModSetup {
         MinecraftForge.EVENT_BUS.addListener(EventPriority.LOW, false, Event.class, ScriptModEvents::onAny);
         MinecraftForge.EVENT_BUS.register(ScriptInputEvents.class);
         MinecraftForge.EVENT_BUS.register(ScriptWorldEvents.class);
+        MinecraftForge.EVENT_BUS.register(ScriptEntityEvents.class);
         MinecraftForge.EVENT_BUS.register(ScriptPlayerEvents.class);
         MinecraftForge.EVENT_BUS.register(ScriptScheduler.class);
         modBus.addListener(EventPriority.LOWEST, ScriptRegistries::onRegister);
@@ -716,6 +720,7 @@ public class ModSetup {
                     if (ContentRanks.stealing()) { MinecraftForge.EVENT_BUS.addListener(EventPriority.LOWEST, RankSteal::onOpen); }
                 }
                 ContentOverrides.reload();
+                ContentEntityOverrides.reload();
                 ContentWeights.load();
             });
             return;
@@ -753,6 +758,7 @@ public class ModSetup {
         ContentFuels.load();
         ContentRanks.load();
         ContentOverrides.reload();
+        ContentEntityOverrides.reload();
         ContentCompostables.generate();
         ContentGrassSeeds.generate();
         ContentLeafDecay.refresh();

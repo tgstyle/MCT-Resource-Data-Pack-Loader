@@ -43,7 +43,7 @@ public final class PackReport {
         clientSide(off, !Config.content.loadOff(), "content.load", PackManager.WORLDTEMPLATES, PackManager.SYNCDATA);
         collect(off, Config.content.fluidRules(), "content.fluidRules", PackManager.JSON, PackManager.FLUID_RULES);
         collect(off, Config.recipes.swaps(), "recipes.swaps", PackManager.JSON, PackManager.RECIPE_SWAPS, PackManager.CRAFT_RULES);
-        collect(off, Config.content.overrides(), "content.overrides", PackManager.JSON, PackManager.OVERRIDES);
+        collect(off, Config.content.overrides(), "content.overrides", PackManager.JSON, PackManager.OVERRIDES, PackManager.ENTITY_OVERRIDES);
         collect(off, Config.content.weights(), "content.weights", PackManager.JSON, PackManager.WEIGHTS);
         for (String folder : PackFolders.SWITCHABLE) {
             if (PackFolders.off(folder)) { because(off, false, "content.foldersOff lists " + folder, PackManager.JSON, folder); }

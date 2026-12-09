@@ -1,6 +1,7 @@
 package mctmods.resourcedatapackloader.common.entities.behavior;
 
 import mctmods.resourcedatapackloader.common.entities.ContentEntities;
+import mctmods.resourcedatapackloader.common.entities.ContentEntityOverrides;
 import mctmods.resourcedatapackloader.common.entities.ai.SwimmingMoveControl;
 import mctmods.resourcedatapackloader.common.pack.definitions.entities.EntityVariantDef;
 import mctmods.resourcedatapackloader.common.trades.ContentVillagers;
@@ -57,7 +58,7 @@ public final class ContentEntityApply {
         CompoundTag data = entity.getPersistentData();
         boolean first = !data.getBoolean(DRESSED);
         data.putBoolean(DRESSED, true);
-        if (first && !def.name().isEmpty() && !entity.hasCustomName()) {
+        if (first && ContentEntityOverrides.sets(def, "name") && !def.name().isEmpty() && !entity.hasCustomName()) {
             entity.setCustomName(Component.literal(def.name()));
             entity.setCustomNameVisible(def.showName());
         }
@@ -67,28 +68,28 @@ public final class ContentEntityApply {
         if (def.flags().invulnerable()) { entity.setInvulnerable(true); }
         if (!(entity instanceof LivingEntity living)) { return; }
         if (first) {
-            if (def.absorption() > 0.0F) { living.setAbsorptionAmount(def.absorption()); }
-            effects(living, def.effects(), def.key());
+            if (ContentEntityOverrides.sets(def, "absorption") && def.absorption() > 0.0F) { living.setAbsorptionAmount(def.absorption()); }
+            if (ContentEntityOverrides.sets(def, "effects")) { effects(living, def.effects(), def.key()); }
         }
-        attributes(living, def, first);
-        if (def.physics().stepHeight() >= 0.0F) { living.setMaxUpStep(def.physics().stepHeight()); }
+        if (ContentEntityOverrides.sets(def, "attributes")) { attributes(living, def, first); }
+        if (ContentEntityOverrides.sets(def, "stepHeight") && def.physics().stepHeight() >= 0.0F) { living.setMaxUpStep(def.physics().stepHeight()); }
         stands(living, def);
         if (!(entity instanceof Mob mob)) { return; }
         if (first) {
-            MobGear.fixed(mob, def.equipment(), def.dropChance(), def.key().toString());
+            if (ContentEntityOverrides.sets(def, "equipment")) { MobGear.fixed(mob, def.equipment(), def.dropChance(), def.key().toString()); }
             if (def.baby() > 0.0F && rolledYoung(mob, def)) { child(mob); }
             if (mob instanceof Villager villager && !def.profession().isEmpty()) { profession(villager, def); }
         }
         if (def.flags().persistent()) { mob.setPersistenceRequired(); }
         if (def.flags().noAI()) { mob.setNoAi(true); }
         if (def.flags().leftHanded()) { mob.setLeftHanded(true); }
-        mob.setCanPickUpLoot(def.flags().picksUpLoot());
-        if (def.physics().climbs() != null) { climber(mob, def.physics().climbs()); }
-        if (def.combat().ownBlast()) { blast(mob, def.combat()); }
-        navigation(mob, def);
-        priorities(mob, def);
-        ContentEntityBehavior.behavior(mob, def);
-        ContentTasks.apply(mob, def);
+        if (ContentEntityOverrides.sets(def, "picksUpLoot")) { mob.setCanPickUpLoot(def.flags().picksUpLoot()); }
+        if (ContentEntityOverrides.sets(def, "climbs") && def.physics().climbs() != null) { climber(mob, def.physics().climbs()); }
+        if (ContentEntityOverrides.sets(def, "blast") && def.combat().ownBlast()) { blast(mob, def.combat()); }
+        if (ContentEntityOverrides.sets(def, "navigation")) { navigation(mob, def); }
+        if (ContentEntityOverrides.sets(def, "pathPriorities")) { priorities(mob, def); }
+        if (ContentEntityOverrides.sets(def, "hostile")) { ContentEntityBehavior.behavior(mob, def); }
+        if (ContentEntityOverrides.tasksDue(mob, def)) { ContentTasks.apply(mob, def); }
     }
 
     private static void stands(LivingEntity living, EntityVariantDef def) {

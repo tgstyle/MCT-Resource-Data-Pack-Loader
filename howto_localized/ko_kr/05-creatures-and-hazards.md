@@ -467,6 +467,8 @@
 | `avoidEntity`             | 걸어 다니는 생물           | `tasks`   | `entity`, `distance`, `speed`, `nearSpeed` | `distance` 안에 들어오면 지정한 엔티티에게서 도망칩니다                                        |
 | `beg`                     | 늑대                       | `tasks`   | `distance`                                 | 음식을 내미는 플레이어에게 구걸합니다                                                          |
 | `breakDoor`               | 모든 기반                  | `tasks`   |                                            | 어려움 난이도에서 길을 막는 나무 문을 부숩니다                                                 |
+| `breathAir`               | 길 찾기를 하는 몹          | `tasks`   |                                            | 숨이 부족해지면 공기가 있는 곳으로 향합니다                                                    |
+| `climbOnPowderedSnow`     | 모든 기반                  | `tasks`   |                                            | 가루눈에 빠지는 대신 그 위로 올라갑니다                                                        |
 | `creeperSwell`            | 크리퍼                     | `tasks`   |                                            | 쉿 소리를 내며 대상 곁에서 부풀어 터집니다                                                     |
 | `defendVillage`           | 철 골렘                    | `targets` |                                            | 주민을 공격한 자를 쫓습니다                                                                    |
 | `eatGrass`                | 모든 기반                  | `tasks`   |                                            | 양처럼 풀을 뜯어 먹습니다                                                                      |
@@ -474,6 +476,7 @@
 | `findEntityNearestPlayer` | 모든 기반                  | `targets` |                                            | 닿을 수 있는 가장 가까운 플레이어를 대상으로 삼습니다                                          |
 | `fleeSun`                 | 걸어 다니는 생물           | `tasks`   | `speed`                                    | 햇빛을 받으면 그늘을 찾습니다                                                                  |
 | `follow`                  | 모든 기반                  | `tasks`   | `speed`, `near`, `distance`                | 같은 종류의 다른 생물을 따라다닙니다                                                           |
+| `followBoat`              | 길 찾기를 하는 몹          | `tasks`   |                                            | 가까이 떠 있는 보트를 따라갑니다                                                               |
 | `followGolem`             | 주민                       | `tasks`   |                                            | 양귀비를 내미는 철 골렘을 따라갑니다                                                           |
 | `followOwner`             | 길들일 수 있는 기반        | `tasks`   | `speed`, `near`, `distance`                | 주인을 따라다니며, 많이 뒤처지면 주인 쪽으로 순간이동합니다                                    |
 | `followOwnerFlying`       | 길들일 수 있는 기반        | `tasks`   | `speed`, `near`, `distance`                | 같지만 날아서 따라갑니다                                                                       |
@@ -487,6 +490,7 @@
 | `lookAtVillager`          | 철 골렘                    | `tasks`   |                                            | 가끔 양귀비를 주민에게 내밀고 그쪽을 바라봅니다                                                |
 | `lookIdle`                | 모든 기반                  | `tasks`   |                                            | 가끔 주변을 둘러봅니다                                                                         |
 | `mate`                    | 동물                       | `tasks`   | `speed`, `entity`                          | 사랑에 빠지면 같은 종류 또는 지정한 `entity`와 번식합니다                                      |
+| `moveBackToVillage`       | 모든 기반                  | `tasks`   | `speed`                                    | 마을을 벗어나면 걸어서 마을 안으로 되돌아갑니다                                                |
 | `moveIndoors`             | 걸어 다니는 생물           | `tasks`   |                                            | 밤이 되면 마을 집 안으로 들어갑니다                                                            |
 | `moveThroughVillage`      | 걸어 다니는 생물           | `tasks`   | `speed`, `nocturnal`                       | 마을 길을 따라 문에서 문으로 걸어 다닙니다                                                     |
 | `moveTowardsRestriction`  | 걸어 다니는 생물           | `tasks`   | `speed`                                    | 벗어나면 자신의 거처 자리 쪽으로 되돌아갑니다                                                  |
@@ -499,15 +503,21 @@
 | `ownerHurtTarget`         | 길들일 수 있는 기반        | `targets` |                                            | 주인이 때린 것을 쫓습니다                                                                      |
 | `panic`                   | 걸어 다니는 생물           | `tasks`   | `speed`                                    | 다치거나 불이 붙으면 달아납니다                                                                |
 | `play`                    | 주민                       | `tasks`   | `speed`                                    | 아이들이 서로 술래잡기를 합니다                                                                |
+| `randomSwimming`          | 모든 기반                  | `tasks`   | `speed`, `chance`                          | 물속의 임의의 지점까지 헤엄칩니다. `chance`는 간격입니다                                       |
+| `removeBlock`             | 모든 기반                  | `tasks`   | `speed`, `distance`                        | 근처의 거북 알을 부숩니다. `distance`는 세로 탐색 범위입니다                                   |
+| `resetUniversalAnger`     | 중립 몹                    | `targets` | `help`                                     | 자신을 화나게 한 대상을 노립니다. `help`는 같은 종류의 다른 몹에게 알립니다                    |
 | `restrictOpenDoor`        | 걸어 다니는 생물           | `tasks`   |                                            | 밤에는 마을 문 안에 머뭅니다                                                                   |
 | `restrictSun`             | 걸어 다니는 생물           | `tasks`   |                                            | 낮에는 그늘에 머뭅니다                                                                         |
 | `runAroundLikeCrazy`      | 말, 당나귀, 노새 또는 라마 | `tasks`   | `speed`                                    | 아직 믿지 못하는 탑승자를 떨어뜨리려 날뜁니다                                                  |
 | `sit`                     | 길들일 수 있는 기반        | `tasks`   |                                            | 명령을 받으면 앉습니다                                                                         |
 | `skeletonRiders`          | 스켈레톤 말                | `tasks`   |                                            | 플레이어가 가까이 오면 함정 말인 스켈레톤 기수들을 불러옵니다                                  |
+| `strollThroughVillage`    | 모든 기반                  | `tasks`   | `speed`                                    | 마을 길을 따라 산책합니다                                                                      |
 | `swimming`                | 모든 기반                  | `tasks`   |                                            | 머리를 물 위에 유지합니다                                                                      |
 | `targetNonTamed`          | 길들일 수 있는 기반        | `targets` | `entity`, `sight`                          | 아직 길들이지 않은 동안 지정한 엔티티를 대상으로 삼습니다                                      |
 | `tempt`                   | 걸어 다니는 생물           | `tasks`   | `items`, `speed`, `scared`                 | `items` 중 하나를 내미는 플레이어를 따라갑니다                                                 |
 | `tradePlayer`             | 주민                       | `tasks`   |                                            | 거래하는 동안 가만히 서 있습니다                                                               |
+| `tryFindWater`            | 길 찾기를 하는 몹          | `tasks`   |                                            | 되돌아갈 물을 찾습니다                                                                         |
+| `useItem`                 | 모든 기반                  | `tasks`   | `items`, `nocturnal`                       | `items` 중 첫 번째 것을 쓰며, `nocturnal`이 참이면 밤에, 아니면 낮에 씁니다                    |
 | `villagerInteract`        | 주민                       | `tasks`   |                                            | 다른 주민들과 대화합니다                                                                       |
 | `villagerMate`            | 주민                       | `tasks`   |                                            | 마을에 자리가 있으면 번식합니다                                                                |
 | `wander`                  | 걸어 다니는 생물           | `tasks`   | `speed`, `chance`                          | 여기저기 배회합니다                                                                            |
@@ -1023,6 +1033,46 @@ Ad Astra 로켓의 변형은 등급, 연료 탱크, 화물, 페이로드를 바�
 | `cargo`           | 아니요 | 필터 항목 목록 | 없음           | 화물 슬롯이 받는 것입니다. 없으면 무엇이든 받습니다. 항목은 [`storage`](#저장소)와 같으며 `item` 또는 `tag`와 `max`를 씁니다. `oreDict` 항목은 경고와 함께 건너뛰므로 태그를 적으십시오           |
 | `requiredPayload` | 아니요 | 목록           | 없음           | 로켓이 발사되기 전에 화물에 있어야 하는 것입니다. 각 항목은 `item` 또는 `tag`와 `count`(기본값 `1`)입니다. 그것이 들어 있을 때까지 로켓은 발사되지 않으며, 탑승자에게 무엇이 빠졌는지 알려 줍니다 |
 | `payload`         | 아니요 | 목록           | 없음           | 새로 만든 로켓 아이템이 지니고 있다가 처음 설치될 때 화물에 실리는 것입니다. 각 항목은 `item`과 `count`(기본값 `1`)입니다. 주워서 다시 설치한 로켓에는 다시 실리지 않습니다                       |
+
+## 기존 몹 바꾸기
+
+*생물과 위험 요소*
+
+엔티티 재정의는 게임이나 다른 모드가 이미 가진 몹을 변형으로 따로 만들지 않고 바꿉니다. 파일은 `data/<namespace>/entity_overrides/<name>.json`에 있으며, `entities`가 적용할 몹을 정합니다. 예:
+
+```json
+{
+  "entities": ["minecraft:zombie", "@somemod", "/minecraft:.*skeleton/"],
+  "attributes": { "max_health": 30 },
+  "tasks": {
+    "remove": ["breakDoor"],
+    "add": [ { "task": "avoidEntity", "priority": 3, "entity": "minecraft:wolf", "distance": 8 } ]
+  },
+  "sounds": { "ambient": "minecraft:entity.cat.ambient" },
+  "silent": false,
+  "spawns": {
+    "add": [ { "biomeTypes": ["FOREST"], "creatureType": "monster", "weight": 20, "min": 1, "max": 3 } ],
+    "remove": ["minecraft:desert"]
+  }
+}
+```
+
+| 키                                                                                                                                                                                                                                                                                                                                                                                                      | 필수   | 값                                  | 설명                                                                                                                                                                                                                                                                                                |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------ | ----------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `entities`                                                                                                                                                                                                                                                                                                                                                                                              | 예     | ID의 목록                           | 재정의를 적용할 몹입니다. 각 항목은 전체 ID, `minecraft:`로 간주하는 이름만 쓴 것, 모드의 모든 몹을 뜻하는 `@modid`, 또는 전체 ID에 맞춰 보는 `/regex/`입니다. 한 목록에 섞어 쓸 수 있습니다. 팀, 태그, 종류 선택자는 받지 않습니다                                                                 |
+| `requires`                                                                                                                                                                                                                                                                                                                                                                                              | 아니요 | 모드 ID 또는 팩 네임스페이스의 목록 | 모두 있을 때만 재정의가 적용되며, 하나라도 없으면 빠집니다                                                                                                                                                                                                                                          |
+| `attributes`                                                                                                                                                                                                                                                                                                                                                                                            | 아니요 | 객체                                | 몹의 속성을 정하는 변형 키입니다. 예를 들어 `max_health`가 있습니다. `max_health`, `maxHealth`, `generic.maxHealth` 모두 동작합니다                                                                                                                                                                 |
+| `tasks`                                                                                                                                                                                                                                                                                                                                                                                                 | 아니요 | 객체                                | `remove`: 작업 이름의 목록이며, `*`는 먼저 모든 작업과 대상 작업을 지웁니다. `add`: 작업 객체의 목록으로, 엔티티 변형의 작업 표와 같습니다                                                                                                                                                          |
+| `sounds`                                                                                                                                                                                                                                                                                                                                                                                                | 아니요 | 객체                                | 이벤트별 소리입니다. 엔티티 변형의 sounds 아래와 같습니다                                                                                                                                                                                                                                           |
+| `silent`, `glowing`, `invisible`, `fireproof`, `invulnerable`, `noAI`, `leftHanded`, `persistent`, `name`, `showName`, `scale`, `immuneTo`, `ignoresEffects`, `jumpMultiplier`, `fallDamage`, `hitFire`, `teleports`, `leashable`, `steerable`, `effects`, `equipment`, `absorption`, `hurtResistance`, `stepHeight`, `knockback`, `climbs`, `pathPriorities`, `despawns`, `despawnAfter`, `experience` | 아니요 | 변형에서와 같음                     | 각각 엔티티 변형에서와 같은 뜻입니다                                                                                                                                                                                                                                                                |
+| `spawns.add`                                                                                                                                                                                                                                                                                                                                                                                            | 아니요 | 스폰 항목의 목록                    | 몹의 스폰에 더합니다. 스폰 항목의 키에 `biomes`와 `biomeTypes`를 더한 것을 받습니다. `biomes`의 `#tag`는 바이옴 태그를 가리키며 여기서 유효합니다. 스폰을 추가하려면 정확한 엔티티 ID가 필요합니다. `seasons`와 `dimensions`는 지원하지 않으며, 둘 중 하나가 있는 항목은 오류를 기록하고 건너뜁니다 |
+| `spawns.remove`                                                                                                                                                                                                                                                                                                                                                                                         | 아니요 | 바이옴 ID 또는 이름의 목록          | 이 바이옴들의 스폰을 빼며, `add`를 적용하기 전에 처리됩니다                                                                                                                                                                                                                                         |
+
+그 밖의 변형 키, 예를 들어 `becomes`, `phases`, `baby`, `texture`, `lootTable`, `picksUpLoot`는 오류로 거부되며 파일은 적용되지 않습니다.
+
+같은 몹을 이름으로 가리키는 여러 파일은 파일 이름 순서대로 적용됩니다. 나중 속성과 플래그가 이기고, 작업은 적힌 순서대로 실행되며, 스폰은 모든 파일의 것이 더해집니다. 팩 자체의 변형은 엔티티 재정의로 바뀌지 않습니다. 대신 그 변형의 파일을 직접 고치세요. 아이템과 블록 재정의를 끄는 설정 스위치는 엔티티 재정의도 끕니다.
+
+`/rdplserver reload` 뒤에도 월드에 이미 있는 몹은 다음에 로드될 때까지 받은 것을 그대로 유지합니다. 스폰 추가와 제거는 `/rdplserver reload`로 바뀌지 않고 서버를 다시 시작해야 적용되며, 나머지 키는 평소처럼 다시 로드됩니다.
 
 ## 몹 등급
 

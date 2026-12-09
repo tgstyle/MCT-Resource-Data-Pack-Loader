@@ -40,7 +40,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
     @Redirect(method = { "hurt", "handleEntityEvent" }, at = @At(value = "INVOKE", target = "Lnet/minecraft/world/entity/LivingEntity;getDeathSound()Lnet/minecraft/sounds/SoundEvent;")) private SoundEvent rdpl$deathSound(LivingEntity self) { return ContentEntities.sound(self, ContentEntities.DEATH, this::getDeathSound); }
 
-    @Redirect(method = "die(Lnet/minecraft/world/damagesource/DamageSource;)V", at = @At(value = "INVOKE", target = "Lorg/slf4j/Logger;info(Ljava/lang/String;Ljava/lang/Object;Ljava/lang/Object;)V", remap = false)) private void rdpl$namedDeathLog(Logger logger, String format, Object entity, Object message) { if (rdpl$def() == null) { logger.info(format, entity, message); } }
+    @Redirect(method = "die(Lnet/minecraft/world/damagesource/DamageSource;)V", at = @At(value = "INVOKE", target = "Lorg/slf4j/Logger;info(Ljava/lang/String;Ljava/lang/Object;Ljava/lang/Object;)V", remap = false)) private void rdpl$namedDeathLog(Logger logger, String format, Object entity, Object message) { if (!ContentEntities.isVariant((LivingEntity) (Object) this)) { logger.info(format, entity, message); } }
 
     @Inject(method = "getSoundVolume", at = @At("RETURN"), cancellable = true) private void rdpl$soundVolume(CallbackInfoReturnable<Float> cir) {
         EntityVariantDef def = rdpl$def();
@@ -52,10 +52,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
         if (def != null && def.sounds().pitch() != 1.0F) { cir.setReturnValue(cir.getReturnValueF() * def.sounds().pitch()); }
     }
 
-    @Inject(method = "getWaterSlowDown", at = @At("RETURN"), cancellable = true) private void rdpl$waterSlowDown(CallbackInfoReturnable<Float> cir) {
-        EntityVariantDef def = rdpl$def();
-        if (def != null) { cir.setReturnValue(def.physics().waterSlowdown()); }
-    }
+    @Inject(method = "getWaterSlowDown", at = @At("RETURN"), cancellable = true) private void rdpl$waterSlowDown(CallbackInfoReturnable<Float> cir) { cir.setReturnValue(ContentEntities.waterSlowdown((LivingEntity) (Object) this, cir.getReturnValueF())); }
 
     @Inject(method = "getMobType", at = @At("HEAD"), cancellable = true) private void rdpl$mobType(CallbackInfoReturnable<MobType> cir) {
         MobType type = ContentEntities.mobType((LivingEntity) (Object) this);

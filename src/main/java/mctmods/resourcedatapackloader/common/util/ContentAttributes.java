@@ -66,5 +66,5 @@ public final class ContentAttributes {
         else { instance.addTransientModifier(modifier); }
     }
 
-    private static String key(String name) { return name.toLowerCase(Locale.ROOT); }
+    private static String key(String name) { return name.replace("_", "").toLowerCase(Locale.ROOT); }
 }
