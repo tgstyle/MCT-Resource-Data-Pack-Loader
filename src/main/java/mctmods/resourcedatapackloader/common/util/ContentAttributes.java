@@ -66,5 +66,5 @@ public final class ContentAttributes {
 
     private static void unknown(String name, Object context) { ContentLog.LOGGER.error("Unknown attribute '{}' in {}, skipping that modifier", name, context); }
 
-    private static String key(String name) { return name.toLowerCase(Locale.ROOT); }
+    private static String key(String name) { return name.replace("_", "").toLowerCase(Locale.ROOT); }
 }

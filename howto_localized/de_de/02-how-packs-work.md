@@ -171,6 +171,7 @@ Die Vorlage registriert sich nie, während `jacks_ore` mit Material, Sound, Werk
 - **Blockdrops**: dem Drop eines beliebigen Blocks beim Abbau durch einen Spieler etwas hinzufügen oder ihn ersetzen
 - **Zuchtnahrung**: Nahrung hinzufügen, auf der ein Tier sich paart und bei manchen Tieren folgt, siehe [Zuchtnahrung](04-crafting-loot-and-trade.md#zuchtnahrung)
 - **Eigenschaften vorhandener Blöcke, Items und Tränke**: Härte, Licht, Stapelgrößen, Essbarkeit für alles, die Effekte eines Tranks, siehe [Eigenschaften überschreiben](03-blocks-and-items-2.md#eigenschaften-überschreiben)
+- **Vorhandene Mobs**: Attribute, Tasks, Sounds, Flags und Spawns eines Mobs, den das Spiel oder ein Mod bereits hat, siehe [Einen vorhandenen Mob ändern](05-creatures-and-hazards-1.md#einen-vorhandenen-mob-ändern)
 - **Ore-Dictionary-Namen, Ofenrezepte, Brenndauern, Kreativtabs und Sound-Events**
 
 Jeder dieser Ordner hat in der Config außerdem einen Schalter, sodass ein Modpack einen auf `false` setzen kann, ohne die Packs anzufassen:

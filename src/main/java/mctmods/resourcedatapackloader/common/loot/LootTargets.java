@@ -1,16 +1,15 @@
 package mctmods.resourcedatapackloader.common.loot;
 
+import mctmods.resourcedatapackloader.common.util.IdTargets;
 import mctmods.resourcedatapackloader.core.util.ContentLog;
 
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
-import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
 import java.util.Locale;
-import java.util.regex.Pattern;
-import java.util.regex.PatternSyntaxException;
+import java.util.Objects;
 import javax.annotation.Nullable;
 import net.minecraft.util.ResourceLocation;
 
@@ -19,31 +18,16 @@ public final class LootTargets {
     public static final String TARGET_TYPE = "targetType";
     private static final List<String> TYPES = Collections.unmodifiableList(Arrays.asList("chest", "block", "entity", "fishing", "gift", "barter", "archaeology"));
     private static final List<String> MISSING_TYPES = Collections.unmodifiableList(Arrays.asList("gift", "barter", "archaeology"));
-    private final List<ResourceLocation> ids = new ArrayList<>();
-    private final List<String> namespaces = new ArrayList<>();
-    private final List<Pattern> patterns = new ArrayList<>();
+    private final IdTargets words;
     private final String type;
-    private final String key;
 
-    private LootTargets(List<String> words, String type) {
-        for (String word : words) {
-            if (word.startsWith("@")) { this.namespaces.add(word.substring(1)); }
-            else if (word.length() > 1 && word.startsWith("/") && word.endsWith("/")) { this.patterns.add(Pattern.compile(word.substring(1, word.length() - 1))); }
-            else { this.ids.add(new ResourceLocation(word)); }
-        }
+    private LootTargets(@Nullable IdTargets words, String type) {
+        this.words = words;
         this.type = type;
-        this.key = words + "|" + type;
     }
 
     @Nullable public static LootTargets read(JsonObject json, ResourceLocation file, String kind) {
-        List<String> words = new ArrayList<>();
-        if (json.has(TARGET)) {
-            JsonElement target = json.get(TARGET);
-            if (target.isJsonArray()) {
-                for (JsonElement element : target.getAsJsonArray()) { addWord(words, element, file, kind); }
-            }
-            else { addWord(words, target, file, kind); }
-        }
+        IdTargets words = IdTargets.read(json.get(TARGET), file, kind);
         String type = null;
         if (json.has(TARGET_TYPE)) {
             JsonElement element = json.get(TARGET_TYPE);
@@ -54,40 +38,16 @@ public final class LootTargets {
             }
             if (MISSING_TYPES.contains(type)) { ContentLog.LOGGER.warn("{} {} has targetType '{}', which this Minecraft version has no loot tables for, so it matches nothing", kind, file, type); }
         }
-        if (words.isEmpty() && type == null) {
+        if (words == null && type == null) {
             ContentLog.LOGGER.error("{} {} has no usable target table or targetType, ignoring it", kind, file);
             return null;
         }
         return new LootTargets(words, type);
     }
 
-    private static void addWord(List<String> words, JsonElement element, ResourceLocation file, String kind) {
-        String word = element.isJsonPrimitive() ? element.getAsString().trim() : "";
-        if (word.isEmpty() || word.equals("@")) {
-            ContentLog.LOGGER.error("{} {} has a target '{}' that is not a table id, @namespace or /regex/, skipping it", kind, file, element);
-            return;
-        }
-        if (word.length() > 1 && word.startsWith("/") && word.endsWith("/")) {
-            try {
-                Pattern.compile(word.substring(1, word.length() - 1));
-            }
-            catch (PatternSyntaxException ex) {
-                ContentLog.LOGGER.error("{} {} has target {} with a bad regex ({}), skipping it", kind, file, word, ex.getDescription());
-                return;
-            }
-        }
-        words.add(word);
-    }
-
     public boolean matches(ResourceLocation name) {
         if (type != null && !typeMatches(name.getPath())) { return false; }
-        if (ids.isEmpty() && namespaces.isEmpty() && patterns.isEmpty()) { return true; }
-        if (ids.contains(name) || namespaces.contains(name.getNamespace())) { return true; }
-        String full = name.toString();
-        for (Pattern pattern : patterns) {
-            if (pattern.matcher(full).matches()) { return true; }
-        }
-        return false;
+        return words == null || words.matches(name);
     }
 
     private boolean typeMatches(String path) {
@@ -100,7 +60,7 @@ public final class LootTargets {
         }
     }
 
-    @Override public boolean equals(Object other) { return other instanceof LootTargets && ((LootTargets) other).key.equals(key); }
+    @Override public boolean equals(Object other) { return other instanceof LootTargets && Objects.equals(((LootTargets) other).words, words) && Objects.equals(((LootTargets) other).type, type); }
 
-    @Override public int hashCode() { return key.hashCode(); }
+    @Override public int hashCode() { return Objects.hash(words, type); }
 }

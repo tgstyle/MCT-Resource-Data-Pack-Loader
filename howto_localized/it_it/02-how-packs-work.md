@@ -171,6 +171,7 @@ Il modello non si registra mai, mentre `jacks_ore` si registra con il materiale,
 - **Drop dei blocchi**, aggiungi o sostituisci ciò che un blocco rilascia quando un giocatore lo rompe
 - **Cibi per l'allevamento**, aggiungi cibi con cui un animale si accoppia e, per alcuni animali, che segue, vedi [Cibi per l'allevamento](04-crafting-loot-and-trade.md#cibi-per-lallevamento)
 - **Proprietà di blocchi, oggetti e pozioni esistenti**, durezza, luce, dimensioni delle pile, cibo su qualsiasi cosa, effetti di una pozione, vedi [Override delle proprietà](03-blocks-and-items-2.md#override-delle-proprietà)
+- **Mob esistenti**, attributi, compiti, suoni, flag e spawn di un mob che il gioco o un mod ha già, vedi [Modificare un mob esistente](05-creatures-and-hazards-1.md#modificare-un-mob-esistente)
 - **Nomi nel dizionario dei minerali, ricette di fornace, tempi di combustione, schede creative ed eventi sonori**
 
 Ognuna di queste cartelle ha anche un interruttore nella configurazione, così un modpack può impostarne uno su `false` senza toccare i pack:

@@ -171,6 +171,7 @@ Rodič může být čistá šablona, která nikdy nevstoupí do hry, protože d�
 - **Dropy z bloků**, přidej k tomu, co libovolný blok dropne po rozbití hráčem, nebo to nahraď
 - **Jídla pro množení**, přidej jídla, na která se zvíře množí, a u některých zvířat i to, za kým chodí, viz [Jídla pro množení](04-crafting-loot-and-trade.md#krmiva-k-rozmnožování)
 - **Vlastnosti existujících bloků, předmětů a lektvarů**, tvrdost, světlo, velikosti stacků, jídlo na čemkoli, efekty lektvaru, viz [Přepsání vlastností](03-blocks-and-items-2.md#přepsání-vlastností)
+- **Existující moby**, atributy, úkoly, zvuky, příznaky a spawny moba, který hra nebo mód už má, viz [Úprava existujícího moba](05-creatures-and-hazards-1.md#úprava-existujícího-moba)
 - **Názvy ze slovníku rud, recepty pro pec, doby hoření paliv, karty kreativního režimu a zvukové události**
 
 Každá z těchto složek má také přepínač v konfiguraci, takže modpack může jednu nastavit na `false`, aniž by sahal na balíčky:

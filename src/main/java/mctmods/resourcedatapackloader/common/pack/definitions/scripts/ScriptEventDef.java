@@ -97,8 +97,10 @@ public final class ScriptEventDef {
     public static final String BLOCK_FALL_START = "block_fall_start";
     public static final String BLOCK_FALL_END = "block_fall_end";
     public static final String BLOCK_PICK = "block_pick";
-    private static final List<String> ADDED_KINDS = Collections.unmodifiableList(Arrays.asList(BLOCK_CLICK, ENTITY_INTERACT, CHAT, COMMAND_RUN, EXPLOSION, ADVANCEMENT, CONTAINER_CLOSE, INVENTORY_CHANGE, SERVER_STARTED, SERVER_STOPPING, LEVEL_TICK, BLOCK_RANDOM_TICK, BLOCK_FALL_START, BLOCK_FALL_END, BLOCK_PICK, LOOT_ROLL));
-    private static final Set<String> NO_PLAYER_KINDS = new HashSet<>(Arrays.asList(SERVER_TICK, LEVEL_TICK, SERVER_STARTED, SERVER_STOPPING, BLOCK_RANDOM_TICK, BLOCK_FALL_START, BLOCK_FALL_END, EXPLOSION, MAP_RESET, PREGEN_DONE, ROUND_START, ROUND_END, ENVIRONMENT_CHANGE));
+    public static final String ENTITY_TICK = "entity_tick";
+    public static final String PROJECTILE_HIT = "projectile_hit";
+    private static final List<String> ADDED_KINDS = Collections.unmodifiableList(Arrays.asList(BLOCK_CLICK, ENTITY_INTERACT, CHAT, COMMAND_RUN, EXPLOSION, ADVANCEMENT, CONTAINER_CLOSE, INVENTORY_CHANGE, SERVER_STARTED, SERVER_STOPPING, LEVEL_TICK, BLOCK_RANDOM_TICK, BLOCK_FALL_START, BLOCK_FALL_END, BLOCK_PICK, LOOT_ROLL, ENTITY_TICK, PROJECTILE_HIT));
+    private static final Set<String> NO_PLAYER_KINDS = new HashSet<>(Arrays.asList(SERVER_TICK, LEVEL_TICK, SERVER_STARTED, SERVER_STOPPING, BLOCK_RANDOM_TICK, BLOCK_FALL_START, BLOCK_FALL_END, EXPLOSION, MAP_RESET, PREGEN_DONE, ROUND_START, ROUND_END, ENVIRONMENT_CHANGE, ENTITY_TICK));
     private static final Set<String> KINDS = new HashSet<>(Arrays.asList(BLOCK_PLACE, BLOCK_BREAK, ENTITY_HURT, ENTITY_SPAWN, ENTITY_DESPAWN, PLAYER_LOGIN,
         PLAYER_TICK, SERVER_TICK, DIMENSION_CHANGE, LOOT_DROP, ENTITY_TRAVEL, MOD_EVENT, MAP_RESET, PREGEN_DONE, GATE_OPEN, CARD_SHOW, PLAYER_LOGOUT, PLAYER_RESPAWN, PLAYER_DEATH, ENTITY_DEATH, ENTITY_PHASE, BLOCK_INTERACT,
         STRUCTURE_PLACE, STRUCTURE_RESPAWN, ENVIRONMENT_CHANGE, ITEM_USE, ITEM_CONSUME, ITEM_CRAFT, ITEM_PICKUP, ITEM_TOSS, BLOCK_HARVEST, TRADE, WEIGHT_TIER, FIREWORK_BURST, BELL_RING, ORDER_DONE,
@@ -109,7 +111,7 @@ public final class ScriptEventDef {
         MAP_RESET, PREGEN_DONE, GATE_OPEN, CARD_SHOW, PLAYER_LOGOUT, PLAYER_RESPAWN, PLAYER_DEATH, ENTITY_DEATH, ENTITY_PHASE, BLOCK_INTERACT, STRUCTURE_PLACE, STRUCTURE_RESPAWN, ENVIRONMENT_CHANGE,
         ITEM_USE, ITEM_CONSUME, ITEM_CRAFT, ITEM_PICKUP, ITEM_TOSS, BLOCK_HARVEST, TRADE, WEIGHT_TIER, FIREWORK_BURST, BELL_RING, ORDER_DONE,
         HEARTS_CHANGE, PLAYER_DOWNED, PLAYER_REVIVED, EXPOSURE_LEVEL, RAID_START, RAID_WAVE, RAID_END, DIALOG_PICK, DIALOG_END, ROCKET_LAUNCH, ROCKET_LAND, PORTAL_LIT, PORTAL_TRAVEL, GATE_UNLOCK, GATE_REFUSED, PORTWAY_ACTIVATE, PORTWAY_TRAVEL, CONTAINER_OPEN, ROUND_START, ROUND_END, TEAM_JOIN, TEAM_LEAVE, INTRO_DONE, DICE_ROLL, BOARD_MOVE, BOARD_END));
-    private static final Set<String> PLAIN_KINDS = new HashSet<>(Arrays.asList(PORTAL_LIT, PORTAL_TRAVEL, PORTWAY_ACTIVATE, CONTAINER_OPEN, BOARD_MOVE, BOARD_END, BLOCK_PICK, ADVANCEMENT, CONTAINER_CLOSE, INVENTORY_CHANGE, LEVEL_TICK, SERVER_STARTED, SERVER_STOPPING, BLOCK_RANDOM_TICK, BLOCK_FALL_START, BLOCK_FALL_END, PLAYER_LOGOUT, PLAYER_RESPAWN));
+    private static final Set<String> PLAIN_KINDS = new HashSet<>(Arrays.asList(PORTAL_LIT, PORTAL_TRAVEL, PORTWAY_ACTIVATE, CONTAINER_OPEN, BOARD_MOVE, BOARD_END, BLOCK_PICK, ADVANCEMENT, CONTAINER_CLOSE, INVENTORY_CHANGE, LEVEL_TICK, SERVER_STARTED, SERVER_STOPPING, BLOCK_RANDOM_TICK, BLOCK_FALL_START, BLOCK_FALL_END, PLAYER_LOGOUT, PLAYER_RESPAWN, ENTITY_TICK));
 
     static {
         KINDS.addAll(ADDED_KINDS);
@@ -157,7 +159,7 @@ public final class ScriptEventDef {
 
     public static boolean cancellable(String kind) { return !PLAIN_KINDS.contains(kind); }
 
-    private static int defaultEvery(String kind) { return PLAYER_TICK.equals(kind) || SERVER_TICK.equals(kind) || LEVEL_TICK.equals(kind) ? 20 : 1; }
+    private static int defaultEvery(String kind) { return PLAYER_TICK.equals(kind) || SERVER_TICK.equals(kind) || LEVEL_TICK.equals(kind) || ENTITY_TICK.equals(kind) ? 20 : 1; }
 
     private static Set<String> named(String key) { return new HashSet<>(Arrays.asList(EventFilter.DIMENSION, EventFilter.ENTITY, EventFilter.ITEM, EventFilter.RANK, EventFilter.BIOMES, EventFilter.CAVE_REGIONS, key)); }
 
@@ -236,6 +238,7 @@ public final class ScriptEventDef {
             case COMMAND_RUN:
                 return new HashSet<>(Arrays.asList(EventFilter.DIMENSION, EventFilter.COMMAND));
             case EXPLOSION:
+            case ENTITY_TICK:
                 return new HashSet<>(Arrays.asList(EventFilter.DIMENSION, EventFilter.ENTITY, EventFilter.BIOMES, EventFilter.CAVE_REGIONS));
             case ADVANCEMENT:
                 return new HashSet<>(Arrays.asList(EventFilter.DIMENSION, EventFilter.ADVANCEMENT));
@@ -249,6 +252,8 @@ public final class ScriptEventDef {
                 return new HashSet<>(Arrays.asList(EventFilter.DIMENSION, EventFilter.BLOCK, EventFilter.ITEM, EventFilter.BIOMES));
             case LOOT_ROLL:
                 return new HashSet<>(Arrays.asList(EventFilter.DIMENSION, EventFilter.ENTITY, EventFilter.TABLE, EventFilter.TARGET_TYPE));
+            case PROJECTILE_HIT:
+                return new HashSet<>(Arrays.asList(EventFilter.DIMENSION, EventFilter.ENTITY, EventFilter.BIOMES));
             case SERVER_TICK:
             case SERVER_STARTED:
             case SERVER_STOPPING:

@@ -43,6 +43,7 @@ import mctmods.resourcedatapackloader.common.enchantments.ContentEnchanting;
 import mctmods.resourcedatapackloader.common.enchantments.TableLapis;
 import mctmods.resourcedatapackloader.common.entities.ContentBreeding;
 import mctmods.resourcedatapackloader.common.entities.ContentEntities;
+import mctmods.resourcedatapackloader.common.entities.ContentEntityOverrides;
 import mctmods.resourcedatapackloader.common.entities.ContentEntityTypes;
 import mctmods.resourcedatapackloader.common.entities.EntityStorage;
 import mctmods.resourcedatapackloader.common.entities.HurtRules;
@@ -163,6 +164,7 @@ import mctmods.resourcedatapackloader.common.scripts.ScriptModEvents;
 import mctmods.resourcedatapackloader.common.scripts.ScriptPlayerEvents;
 import mctmods.resourcedatapackloader.common.scripts.ScriptRegistries;
 import mctmods.resourcedatapackloader.common.scripts.ScriptScheduler;
+import mctmods.resourcedatapackloader.common.scripts.ScriptEntityEvents;
 import mctmods.resourcedatapackloader.common.scripts.ScriptWorldEvents;
 import mctmods.resourcedatapackloader.common.sleeping.ContentSleep;
 import mctmods.resourcedatapackloader.common.sleeping.ContentSleepingBags;
@@ -357,6 +359,7 @@ public class ModSetup {
         ScriptModEvents.register();
         MinecraftForge.EVENT_BUS.register(ScriptInputEvents.class);
         MinecraftForge.EVENT_BUS.register(ScriptWorldEvents.class);
+        MinecraftForge.EVENT_BUS.register(ScriptEntityEvents.class);
         MinecraftForge.EVENT_BUS.register(ScriptPlayerEvents.class);
         MinecraftForge.EVENT_BUS.register(ScriptScheduler.class);
         MinecraftForge.EVENT_BUS.register(ZoneGuard.class);
@@ -368,8 +371,8 @@ public class ModSetup {
         MinecraftForge.EVENT_BUS.register(MobDrops.class);
         ContentDiet.load();
         MinecraftForge.EVENT_BUS.register(ContentDiet.class);
+        MinecraftForge.EVENT_BUS.register(ContentEntities.class);
         if (ContentEntities.load()) {
-            MinecraftForge.EVENT_BUS.register(ContentEntities.class);
             MinecraftForge.EVENT_BUS.register(ContentMobExperience.class);
             MinecraftForge.EVENT_BUS.register(ContentBlink.class);
             MinecraftForge.EVENT_BUS.register(EntityStorage.class);
@@ -416,6 +419,7 @@ public class ModSetup {
         }
         registerWhen(ContentHardness::load, ContentHardness.class);
         ContentOverrides.reload();
+        ContentEntityOverrides.reload();
         registerIf(MinecraftForge.EVENT_BUS, ItemModifiers.repairs(), ContentAnvils.class);
         MinecraftForge.EVENT_BUS.register(ItemTraits.class);
         WorldgenSetup.replacements();
@@ -492,6 +496,7 @@ public class ModSetup {
         RecipeDisabled.furnace();
         BrewingRecipes.reload();
         ContentOverrides.reload();
+        ContentEntityOverrides.reload();
         OwnershipSettings.reload();
         ClaimSettings.reload();
         ContentWeights.load();

@@ -170,6 +170,7 @@ O modelo nunca é registado, enquanto `jacks_ore` é registado com o material, o
 - **Itens vinculados à alma**, mantêm os itens marcados após a morte e o renascimento
 - **Itens largados por blocos**, acrescentam ou substituem o que qualquer bloco larga quando um jogador o parte
 - **Propriedades de blocos, itens e poções existentes**, dureza, luz, tamanhos de pilha, comida em qualquer item, os efeitos de uma poção, ver [Substituições de propriedades](03-blocks-and-items-2.md#substituições-de-propriedades)
+- **Mobs existentes**, atributos, tarefas, sons, marcas e spawns de um mob que o jogo ou um mod já tem, ver [Alterar um mob existente](05-creatures-and-hazards-1.md#alterar-um-mob-existente)
 - **Nomes do dicionário de minérios, receitas de fornalha, tempos de queima de combustível, separadores criativos e eventos de som**
 
 Cada uma destas pastas tem também um interruptor na config, para que um modpack possa pôr uma como `false` sem tocar nos pacotes:

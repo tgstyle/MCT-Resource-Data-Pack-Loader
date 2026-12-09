@@ -171,6 +171,7 @@ The template never registers, while `jacks_ore` registers with the template's ma
 - **Block drops**, add to or replace what any block drops when a player breaks it
 - **Breeding foods**, add foods an animal breeds on, and for some animals follows, see [Breeding foods](04-crafting-loot-and-trade.md#breeding-foods)
 - **Properties of existing blocks, items and potions**, hardness, light, stack sizes, food on anything, a potion's effects, see [Property overrides](03-blocks-and-items-2.md#property-overrides)
+- **Existing mobs**, attributes, tasks, sounds, flags and spawns of a mob the game or a mod already has, see [Changing an existing mob](05-creatures-and-hazards-1.md#changing-an-existing-mob)
 - **Ore dictionary names, furnace recipes, fuel burn times, creative tabs and sound events**
 
 Each of these folders also has a switch in the config, so a modpack can set one to `false` without touching the packs:

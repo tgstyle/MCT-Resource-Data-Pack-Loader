@@ -271,7 +271,7 @@ if (id === "minecraft:gold_block" && player.isCreative()) { rdpl.actionbar("Crea
 | `amount`     | `entity_hurt`                                         | 傷害值，為數字                                                                                                             |
 | `from`, `to` | `dimension_change`、`entity_travel`、`portway_travel` | 維度編號，主世界為 `0`，地獄為 `-1`，終界為 `1`。對 `portway_travel` 而言，兩者為傳送通道的方塊 ID，物品傳送時 `from` 為空 |
 | `from`, `to` | `entity_phase`                                        | 階段編號，`0` 為基礎階段，`1` 為第一階段                                                                                   |
-| `tick`       | `server_tick`                                         | 主世界的世界時間                                                                                                           |
+| `tick`       | `server_tick`、`entity_tick`                          | 世界時間，`server_tick` 取主世界的時間                                                                                     |
 | `event`      | `mod_event`                                           | 由 `class` 指定之類別的事件物件；其可讀方法可以使用                                                                        |
 | `drops`      | `loot_drop`、`loot_roll`、`block_break`               | 掉落物清單，見事件種類表下方                                                                                               |
 | `hurt`       | `entity_hurt`                                         | 傷害物件，見事件種類表下方                                                                                                 |
@@ -290,6 +290,10 @@ if (id === "minecraft:gold_block" && player.isCreative()) { rdpl.actionbar("Crea
 | `table`      | `loot_roll`                                           | 被擲出的戰利品表 ID，例如 `minecraft:chests/simple_dungeon`                                                                |
 | `targetType` | `loot_roll`                                           | 戰利品表的用途：`chest`、`block`、`entity`、`fishing` 或 `other`，依路徑開頭決定                                           |
 | `card`       | `card_show`                                           | 卡牌規則的鍵                                                                                                               |
+| `dimension`  | `entity_tick`                                         | 實體所在的維度編號，`0` 為主世界                                                                                           |
+| `shooter`    | `projectile_hit`                                      | 射出拋射物的實體，沒有時為 `null`                                                                                          |
+| `target`     | `projectile_hit`                                      | 拋射物擊中的實體，擊中方塊時為 `null`                                                                                      |
+| `hit`        | `projectile_hit`                                      | `"entity"` 或 `"block"`，拋射物擊中的是什麼                                                                                |
 | `facing`     | `block_interact`、物品腳本                            | 以文字表示的面向：`down`、`up`、`north`、`south`、`west` 或 `east`                                                         |
 
 `rdpl.level` 是伺服器的世界。`rdpl.level.getBlockState(pos)` 會取得方塊狀態，`rdpl.level.getTotalWorldTime()` 會取得世界時間，`rdpl.level.getMoonPhase()` 會取得月相，值為 0 到 7，`0` 為滿月，`4` 為新月，與生成條件中 `moonPhases` 所用的數字相同。
@@ -449,6 +453,8 @@ if (id === "minecraft:gold_block" && player.isCreative()) { rdpl.actionbar("Crea
 | `player_death`       | 玩家正在死亡                                                                                                                                                                              | `rdpl`、`entity`、`attacker`、`damageType`                                                                              | 否                     |
 | `entity_death`       | 玩家以外的活體實體正在死亡                                                                                                                                                                | `rdpl`、`entity`、`attacker`、`damageType`                                                                              | 否                     |
 | `entity_phase`       | 實體變體進入另一個生命階段或回到基礎，見階段。不會為玩家觸發                                                                                                                              | `rdpl`、`entity`、`from`、`to`（階段編號，基礎為 `0`）                                                                  | 否                     |
+| `entity_tick`        | 每 `every` 刻（20 刻）為每個已載入的非玩家實體觸發一次。篩選：`entity`、`dimension`、`biomes`、`caveRegions`                                                                              | `rdpl`、`entity`、`pos`、`tick`、`dimension`                                                                            | 否                     |
+| `projectile_hit`     | 箭矢、火球或投擲物擊中實體或方塊。`entity` 是拋射物本身，因此 `entity` 篩選鍵會指定它，例如 `minecraft:arrow`。篩選：`entity`、`dimension`、`biomes`                                      | `rdpl`、`entity`（拋射物）、`shooter`、`target`、`hit`（`"entity"` 或 `"block"`）、`pos`、`player`（由玩家射出時）      | 是，且撞擊停止         |
 | `block_interact`     | 玩家右鍵點擊方塊                                                                                                                                                                          | `rdpl`、`pos`、`state`、`player`、`facing`、`hand`                                                                      | 是                     |
 | `item_use`           | 玩家手持物品在空中或對方塊右鍵使用。點擊方塊時，可能先為方塊觸發一次，再為物品觸發一次                                                                                                    | `rdpl`、`pos`（空中點擊時為 `null`）、`player`、`item`、`hand`，點擊方塊時另有 `state`                                  | 是                     |
 | `block_click`        | 玩家左鍵或右鍵點擊方塊（`"cancel"` 會阻止點擊）                                                                                                                                           | `rdpl`、`pos`、`state`、`player`、`hand`、`button`                                                                      | 是                     |
@@ -493,6 +499,7 @@ if (id === "minecraft:gold_block" && player.isCreative()) { rdpl.actionbar("Crea
 - `loot_roll` 會讀取 `dimension`、`entity`、`table` 與 `targetType`。
 - `block_interact` 與 `block_harvest` 會讀取所有鍵。
 - `bell_ring` 會讀取 `dimension` 與 `block`。
+- `entity_tick` 會讀取 `dimension`、`entity`、`biomes` 與 `caveRegions`；`projectile_hit` 會讀取 `dimension`、`entity` 與 `biomes`，其中 `entity` 指的是拋射物。
 - `structure_place` 與 `structure_respawn` 會讀取 `dimension`、`biomes` 與 `caveRegions`；`environment_change` 會讀取 `dimension`。
 - `biomes` 與 `caveRegions` 也會被上面所有讀取 `dimension` 的種類讀取，`mod_event` 除外。
 - `mod_event` 會讀取 `dimension` 與 `rank`。

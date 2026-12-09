@@ -171,6 +171,7 @@ O modelo nunca é registrado, enquanto `jacks_ore` é registrado com o material,
 - **Drops de blocos**, acrescente ou substitua o que qualquer bloco solta quando um jogador o quebra
 - **Alimentos de reprodução**, adicione alimentos com que um animal se reproduz e, em alguns animais, que ele segue; veja [Alimentos de reprodução](04-crafting-loot-and-trade.md#alimentos-de-reprodução)
 - **Propriedades de blocos, itens e poções existentes**, dureza, luz, tamanhos de pilha, comida em qualquer coisa, os efeitos de uma poção, veja [Substituições de propriedades](03-blocks-and-items-2.md#substituições-de-propriedades)
+- **Mobs existentes**, atributos, tarefas, sons, flags e spawns de um mob que o jogo ou um mod já tem, veja [Alterando um mob existente](05-creatures-and-hazards-1.md#alterando-um-mob-existente)
 - **Nomes do dicionário de minérios, receitas de fornalha, tempos de queima de combustíveis, abas criativas e eventos de som**
 
 Cada uma dessas pastas também tem um interruptor na config, para que um modpack possa definir uma como `false` sem mexer nos pacotes:

@@ -171,6 +171,7 @@ Le modèle ne s'enregistre jamais, tandis que `jacks_ore` s'enregistre avec le m
 - **Butins des blocs**, ajouter à ce que laisse n'importe quel bloc lorsqu'un joueur le casse, ou le remplacer
 - **Aliments de reproduction**, ajouter des aliments sur lesquels un animal se reproduit et, pour certains animaux, qu'il suit, voir [Aliments de reproduction](04-crafting-loot-and-trade.md#aliments-de-reproduction)
 - **Propriétés des blocs, objets et potions existants**, dureté, lumière, tailles de pile, nourriture sur n'importe quoi, les effets d'une potion, voir [Surcharges de propriétés](03-blocks-and-items-2.md#surcharges-de-propriétés)
+- **Mobs existants**, attributs, tâches, sons, indicateurs et apparitions d'un mob que le jeu ou un mod possède déjà, voir [Modifier un mob existant](05-creatures-and-hazards-1.md#modifier-un-mob-existant)
 - **Noms du dictionnaire des minerais, recettes de fourneau, durées de combustion, onglets créatifs et événements sonores**
 
 Chacun de ces dossiers a aussi un interrupteur dans la configuration, afin qu'un modpack puisse en mettre un à `false` sans toucher aux packs :

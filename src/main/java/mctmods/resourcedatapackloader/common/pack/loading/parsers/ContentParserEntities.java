@@ -4,6 +4,7 @@ import mctmods.resourcedatapackloader.common.entities.behavior.ContentTasks;
 import mctmods.resourcedatapackloader.common.pack.definitions.containers.FilterDef;
 import mctmods.resourcedatapackloader.common.pack.definitions.containers.StorageDef;
 import mctmods.resourcedatapackloader.common.pack.definitions.entities.BossBarDef;
+import mctmods.resourcedatapackloader.common.pack.definitions.entities.EntityOverrideDef;
 import mctmods.resourcedatapackloader.common.pack.definitions.entities.EntityVariantDef;
 import mctmods.resourcedatapackloader.common.pack.definitions.entities.PhaseDef;
 import mctmods.resourcedatapackloader.common.pack.definitions.entities.ShadowHandDef;
@@ -12,6 +13,7 @@ import mctmods.resourcedatapackloader.common.pack.definitions.entities.SpawnGate
 import mctmods.resourcedatapackloader.common.pack.definitions.sky.RocketDef;
 import mctmods.resourcedatapackloader.common.types.ContentTypes;
 import mctmods.resourcedatapackloader.common.util.ContentAttributes;
+import mctmods.resourcedatapackloader.common.util.IdTargets;
 import mctmods.resourcedatapackloader.common.util.messages.BossBars;
 import mctmods.resourcedatapackloader.core.config.Settings;
 import mctmods.resourcedatapackloader.core.util.ContentLog;
@@ -39,6 +41,7 @@ import net.minecraft.util.ResourceLocation;
 
 public final class ContentParserEntities {
     private static final List<String> ENTITY_KEYS = Collections.unmodifiableList(Arrays.asList("entity", "attributes", "tintParts", "spawns", "sounds", "effects", "pathPriorities", "egg", "bossBar", "name", "texture", "lootTable", "profession", "career", "baby", "keepsBaseBaby", "becomes", "immuneTo", "jumpMultiplier", "fallDamage", "hitEffects", "ignoresEffects", "soundVolume", "soundPitch", "waterSlowdown", "experience", "maxFallHeight", "absorption", "creatureAttribute", "breathesUnderwater", "swims", "amphibious", "despawns", "despawnAfter", "leash", "noAI", "leftHanded", "fireproof", "invulnerable", "glowing", "invisible", "dropChance", "scale", "angryScale", "leashable", "steerable", "width", "height", "trackingRange", "trackingFrequency", "trackVelocity", "hostile", "passive", "ignoresSpawnRules", "targets", "persistent", "silent", "picksUpLoot", "hideArmor", "hideHeld", "tint", "showName", "explodes", "throws", "throwReload", "throwRetreat", "throwAmmo", "throwPower", "throwArc", "explosionPower", "explosionFuse", "explosionFire", "equipment", "biomes", "biomeTypes", "requires", "charges", "pounces", "sniffs", "sleepsByDay", "home", "fleesWhenHurt", "patrols", "swoops", "gusts", "gustPower", "threatLeast", "threatHostile", "tasks", "shoots", "attackReach", "hurtResistance", "stepHeight", "hitFire", "climbs", "teleports", "knockback", "digs", "bright", "collectsExperience", "walks", "throwReturns", "fleesLight", "followsPlayers", "teleportsWhenHit", "pulls", "pullReload", "pullPower", "pullItem", "shadowHand", "galacticraft", "storage", "phases", "dialog", "dimensions", "structures", "radius", "timeFrom", "timeTo", "dayAtLeast", "environments", "moonPhases", "advancement", "scoreAtLeast", "dietAtLeast", "dietCount", "team", "objective", "seasons", "data", "gate", "claim"));
+    private static final Set<String> OVERRIDE_KEYS = Collections.unmodifiableSet(new LinkedHashSet<>(Arrays.asList("attributes", "tasks", "spawns", "sounds", "requires", "silent", "glowing", "invisible", "fireproof", "invulnerable", "noAI", "leftHanded", "persistent", "name", "showName", "scale", "immuneTo", "ignoresEffects", "jumpMultiplier", "fallDamage", "hitFire", "teleports", "leashable", "steerable", "effects", "equipment", "absorption", "hurtResistance", "stepHeight", "knockback", "climbs", "pathPriorities", "despawns", "despawnAfter", "experience")));
     private static final List<String> SOUNDS_KEYS = Collections.unmodifiableList(Arrays.asList("ambient", "hurt", "death", "target", "explode", "targetVaries", "throw"));
     private static final List<String> EGG_KEYS = Collections.unmodifiableList(Arrays.asList("primary", "secondary"));
     private static final List<String> EFFECT_KEYS = Collections.unmodifiableList(Arrays.asList("potion", "amplifier"));
@@ -89,6 +92,106 @@ public final class ContentParserEntities {
             ContentLog.LOGGER.error("Entity variant {} names no entity to copy, ignoring it", key);
             return null;
         }
+        return read(key, json, new ResourceLocation(base));
+    }
+
+    @Nullable public static EntityOverrideDef entityOverride(ResourceLocation key, JsonObject contents) {
+        IdTargets targets = IdTargets.read(selectors(key, contents.get("entities")), key, "Entity override");
+        if (targets == null) {
+            ContentLog.LOGGER.error("Entity override {} names no entity it can match under entities, ignoring it", key);
+            return null;
+        }
+        JsonObject json = new JsonObject();
+        Set<String> present = new LinkedHashSet<>();
+        for (Map.Entry<String, JsonElement> entry : contents.entrySet()) {
+            String member = entry.getKey();
+            if ("entities".equals(member)) { continue; }
+            if (ENTITY_KEYS.contains(member) && !OVERRIDE_KEYS.contains(member)) { ContentLog.LOGGER.error("Entity override {} sets '{}', which an override cannot change, ignoring it", key, member); }
+            else if (!ENTITY_KEYS.contains(member)) { ContentLog.LOGGER.warn("Entity override {} has an unknown key '{}', ignoring it", key, member); }
+            else if (!"tasks".equals(member) && !"spawns".equals(member)) {
+                json.add(member, entry.getValue());
+                present.add(member);
+            }
+        }
+        JsonObject tasks = overrideObject(key, contents, "tasks");
+        if (tasks != null) {
+            json.add("tasks", taskList(key, tasks));
+            present.add("tasks");
+        }
+        List<EntityOverrideDef.SpawnAdd> adds = new ArrayList<>();
+        List<String> removes = new ArrayList<>();
+        List<ResourceLocation> exact = exactIds(selectors(key, contents.get("entities")));
+        JsonObject spawns = overrideObject(key, contents, "spawns");
+        if (spawns != null) {
+            Json.unknownKeys(spawns, "spawns", Arrays.asList("add", "remove"));
+            removes.addAll(strings(spawns, "remove"));
+            JsonArray added = Json.getJsonArray(spawns, "add", new JsonArray());
+            if (added.size() > 0 && exact.isEmpty()) { ContentLog.LOGGER.error("Entity override {}: spawn add needs entity ids, so its entities must be exact ids with no @modid or regex; the adds are dropped", key); }
+            else { spawnAdds(key, added, adds); }
+            present.add("spawns");
+        }
+        EntityVariantDef variant = read(key, json, new ResourceLocation("minecraft:pig"));
+        return new EntityOverrideDef(key, targets, variant, present, adds, removes, exact);
+    }
+
+    @Nullable private static JsonElement selectors(ResourceLocation key, @Nullable JsonElement element) {
+        if (element == null) { return null; }
+        JsonArray kept = new JsonArray();
+        List<JsonElement> words = new ArrayList<>();
+        if (element.isJsonArray()) { for (JsonElement each : element.getAsJsonArray()) { words.add(each); } }
+        else { words.add(element); }
+        for (JsonElement word : words) {
+            String text = word.isJsonPrimitive() ? word.getAsString().trim() : "";
+            if (text.startsWith("#") || text.startsWith("team:") || text.startsWith("tag:")) { ContentLog.LOGGER.error("Entity override {} lists '{}', but an override takes entity ids, @modid and /regex/ only, skipping it", key, text); }
+            else { kept.add(word); }
+        }
+        return kept;
+    }
+
+    private static List<ResourceLocation> exactIds(@Nullable JsonElement selected) {
+        List<ResourceLocation> ids = new ArrayList<>();
+        if (selected == null) { return ids; }
+        for (JsonElement word : selected.getAsJsonArray()) {
+            String text = word.isJsonPrimitive() ? word.getAsString().trim() : "";
+            if (text.isEmpty() || text.startsWith("@") || text.startsWith("/") && text.endsWith("/") && text.length() > 1) { return new ArrayList<>(); }
+            ids.add(new ResourceLocation(text));
+        }
+        return ids;
+    }
+
+    @Nullable private static JsonObject overrideObject(ResourceLocation key, JsonObject contents, String member) {
+        if (!contents.has(member)) { return null; }
+        JsonObject found = Json.objectOrNull(contents, member);
+        if (found == null) { ContentLog.LOGGER.error("Entity override {} sets {} to something that is not an object, ignoring it", key, member); }
+        return found;
+    }
+
+    private static JsonArray taskList(ResourceLocation key, JsonObject tasks) {
+        Json.unknownKeys(tasks, "tasks", Arrays.asList("add", "remove"));
+        JsonArray list = new JsonArray();
+        List<String> removed = strings(tasks, "remove");
+        if (removed.contains("*")) { list.add("-*"); }
+        for (String name : removed) { if (!"*".equals(name)) { list.add("-" + name); } }
+        for (JsonObject entry : Json.objectsOrSkip(Json.getJsonArray(tasks, "add", new JsonArray()), "A tasks add entry in {} is not an object, skipping it", key)) { list.add(entry); }
+        return list;
+    }
+
+    private static void spawnAdds(ResourceLocation key, JsonArray added, List<EntityOverrideDef.SpawnAdd> adds) {
+        for (JsonObject entry : Json.objectsOrSkip(added, "A spawn add entry in {} is not an object, skipping it", key)) {
+            JsonObject wrapper = new JsonObject();
+            JsonArray single = new JsonArray();
+            single.add(entry);
+            wrapper.add("spawns", single);
+            List<String> biomes = new ArrayList<>();
+            for (String biome : strings(entry, "biomes")) {
+                if (biome.startsWith("#")) { ContentLog.LOGGER.error("Entity override {} lists the biome tag '{}', but 1.12.2 has no biome tags, so use biomeTypes; skipping it", key, biome); }
+                else { biomes.add(biome); }
+            }
+            for (SpawnEntryDef def : ContentParser.spawns(key, wrapper, "creatureType", false)) { adds.add(new EntityOverrideDef.SpawnAdd(def, biomes, strings(entry, "biomeTypes"))); }
+        }
+    }
+
+    private static EntityVariantDef read(ResourceLocation key, JsonObject json, ResourceLocation base) {
         Map<String, Double> attributes = numbers(key, json, "attributes", "attribute", JsonElement::getAsDouble);
         List<String> tintParts = new ArrayList<>();
         for (String part : strings(json, "tintParts")) { tintParts.add(Settings.lower(part)); }
@@ -102,7 +205,7 @@ public final class ContentParserEntities {
         if (egg != null) { Json.unknownKeys(egg, "egg", EGG_KEYS); }
         BossBarDef bar = BossBars.read("Entity variant " + key, json);
         boolean wantsEgg = !json.has("egg") || egg != null || Json.getBoolean(json, "egg", true);
-        return new EntityVariantDef(key, new ResourceLocation(base),
+        return new EntityVariantDef(key, base,
                 Json.getString(json, "name", ""),
                 Json.getString(json, "texture", ""),
                 Json.getString(json, "lootTable", ""),

@@ -171,6 +171,7 @@ La plantilla nunca se registra, mientras que `jacks_ore` se registra con el mate
 - **Drops de bloques**, añade o sustituye lo que suelta cualquier bloque cuando un jugador lo rompe
 - **Alimentos de cría**, añade alimentos con los que se reproduce un animal y, en algunos animales, a los que sigue, véase [Alimentos de cría](04-crafting-loot-and-trade.md#alimentos-de-cría)
 - **Propiedades de bloques, ítems y pociones existentes**, dureza, luz, tamaños de pila, comida en cualquier cosa, los efectos de una poción, consulta [Sobrescritura de propiedades](03-blocks-and-items-2.md#sobrescritura-de-propiedades)
+- **Mobs existentes**, atributos, tareas, sonidos, banderas y apariciones de un mob que el juego o un mod ya tiene, véase [Cambiar un mob existente](05-creatures-and-hazards-1.md#cambiar-un-mob-existente)
 - **Nombres del diccionario de minerales, recetas de horno, tiempos de combustión, pestañas creativas y eventos de sonido**
 
 Cada una de estas carpetas tiene además un interruptor en la configuración, de modo que un modpack puede poner una en `false` sin tocar los packs:

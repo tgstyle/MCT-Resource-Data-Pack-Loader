@@ -1,6 +1,7 @@
 package mctmods.resourcedatapackloader.common.entities.behavior;
 
 import mctmods.resourcedatapackloader.common.entities.ContentEntities;
+import mctmods.resourcedatapackloader.common.entities.ContentEntityOverrides;
 import mctmods.resourcedatapackloader.common.entities.ai.SwimmingMoveHelper;
 import mctmods.resourcedatapackloader.common.pack.definitions.entities.EntityVariantDef;
 import mctmods.resourcedatapackloader.common.util.ContentAttributes;
@@ -57,7 +58,7 @@ public final class ContentEntityApply {
     private ContentEntityApply() {}
 
     public static void apply(Entity entity, EntityVariantDef def) {
-        if (!def.name.isEmpty() && !entity.hasCustomName()) {
+        if (ContentEntityOverrides.sets(def, "name") && !def.name.isEmpty() && !entity.hasCustomName()) {
             entity.setCustomNameTag(def.name);
             entity.setAlwaysRenderNameTag(def.showName);
         }
@@ -66,10 +67,10 @@ public final class ContentEntityApply {
         if (def.invisible) { entity.setInvisible(true); }
         if (def.fireproof) { entity.isImmuneToFire = true; }
         if (def.invulnerable) { entity.setEntityInvulnerable(true); }
-        resize(entity, def.scale);
+        if (ContentEntityOverrides.sets(def, "scale")) { resize(entity, def.scale); }
         if (!(entity instanceof EntityLivingBase)) { return; }
         EntityLivingBase alive = (EntityLivingBase) entity;
-        attributes(alive, def);
+        if (ContentEntityOverrides.sets(def, "attributes")) { attributes(alive, def); }
         body(alive, def);
         if (def.absorption > 0.0F) { alive.setAbsorptionAmount(def.absorption); }
         effects(alive, def.effects, def.registryName);
@@ -88,11 +89,11 @@ public final class ContentEntityApply {
         if (def.persistent) { living.enablePersistence(); }
         if (def.noAI) { living.setNoAI(true); }
         if (def.leftHanded) { living.setLeftHanded(true); }
-        living.setCanPickUpLoot(def.picksUpLoot);
-        priorities(living, def);
-        MobGear.fixed(living, def.equipment, def.dropChance, "Entity variant " + def.registryName);
-        ContentEntityBehavior.behavior(living, def);
-        ContentTasks.apply(living, def);
+        if (ContentEntityOverrides.sets(def, "picksUpLoot")) { living.setCanPickUpLoot(def.picksUpLoot); }
+        if (ContentEntityOverrides.sets(def, "pathPriorities")) { priorities(living, def); }
+        if (ContentEntityOverrides.sets(def, "equipment")) { MobGear.fixed(living, def.equipment, def.dropChance, "Entity variant " + def.registryName); }
+        if (ContentEntityOverrides.sets(def, "hostile")) { ContentEntityBehavior.behavior(living, def); }
+        if (ContentEntityOverrides.tasksDue(living, def)) { ContentTasks.apply(living, def); }
     }
 
     private static void attributes(EntityLivingBase living, EntityVariantDef def) {

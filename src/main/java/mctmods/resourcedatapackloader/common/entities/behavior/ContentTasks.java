@@ -121,6 +121,9 @@ public final class ContentTasks {
     private static final String ANIMAL = "an animal";
     private static final List<String> TASK_KEYS = Collections.unmodifiableList(Arrays.asList("task", "priority", "speed", "nearSpeed", "distance", "near", "chance", "leap", "cooldown", "entity", "items",
             "sight", "nearby", "help", "memory", "close", "nocturnal", "scared"));
+    private static final String CLEAR = "*";
+    private static final Set<String> ABSENT = Collections.unmodifiableSet(new HashSet<>(Arrays.asList("breathAir", "removeBlock", "followBoat", "moveBackToVillage", "randomSwimming", "strollThroughVillage",
+            "tryFindWater", "useItem", "climbOnPowderedSnow", "resetUniversalAnger")));
     private static final double RANGED_SPEED = 1.0D;
     private static final int RANGED_COOLDOWN = 20;
     private static final float RANGED_DISTANCE = 15.0F;
@@ -273,8 +276,13 @@ public final class ContentTasks {
                     ContentLog.LOGGER.error("{} lists the task '{}' as a bare name; a task to add is an object with \"task\" and \"priority\", a task to drop is its name after a '-'", owner, text);
                     continue;
                 }
-                Kind kind = known(owner, text.substring(1));
-                if (kind != null) { tasks.add(new TaskDef(kind.name, true, 0, null, null, null, null, null, null, null, Collections.emptyList(), Collections.emptyList(), true, false, false, false, false, false, false, null)); }
+                String removed = text.substring(1);
+                if (CLEAR.equals(removed)) {
+                    tasks.add(0, removal(CLEAR));
+                    continue;
+                }
+                Kind kind = known(owner, removed);
+                if (kind != null) { tasks.add(removal(kind.name)); }
                 continue;
             }
             if (!element.isJsonObject()) {
@@ -303,6 +311,8 @@ public final class ContentTasks {
         return tasks;
     }
 
+    private static TaskDef removal(String name) { return new TaskDef(name, true, 0, null, null, null, null, null, null, null, Collections.emptyList(), Collections.emptyList(), true, false, false, false, false, false, false, null); }
+
     private static List<String> entities(String owner, JsonObject entry) {
         List<String> found = entry.has("entity") ? MobStats.list(owner, "entity", entry.get("entity")) : null;
         return found == null ? Collections.emptyList() : found;
@@ -310,6 +320,10 @@ public final class ContentTasks {
 
     @Nullable private static Kind known(String owner, String name) {
         Kind kind = KINDS.get(Settings.lower(name));
+        if (kind == null && ABSENT.contains(name)) {
+            ContentLog.LOGGER.onceWarn("Task {} has no goal in 1.12.2, skipping it", name);
+            return null;
+        }
         if (kind == null) { ContentLog.LOGGER.error("{} names the task '{}', which is not one of {}", owner, name, names()); }
         return kind;
     }
@@ -328,6 +342,13 @@ public final class ContentTasks {
     public static void apply(EntityLiving living, String owner, List<TaskDef> asked) {
         if (asked.isEmpty()) { return; }
         StringBuilder taken = ContentLog.LOGGER.debugEnabled() ? new StringBuilder() : null;
+        for (TaskDef task : asked) {
+            if (task.remove && CLEAR.equals(task.name)) {
+                AiTasks.clear(living.tasks);
+                AiTasks.clear(living.targetTasks);
+                if (taken != null) { taken.append(" -").append(CLEAR); }
+            }
+        }
         for (TaskDef task : asked) {
             Kind kind = KINDS.get(task.name.toLowerCase(Locale.ROOT));
             if (kind == null) { continue; }

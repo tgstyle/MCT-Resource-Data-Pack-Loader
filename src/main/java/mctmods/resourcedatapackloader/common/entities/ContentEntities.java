@@ -104,7 +104,10 @@ public final class ContentEntities {
         return !DEFS.isEmpty();
     }
 
-    @Nullable public static EntityVariantDef variantOf(Entity entity) { return BY_CLASS.get(entity.getClass()); }
+    @Nullable public static EntityVariantDef variantOf(Entity entity) {
+        EntityVariantDef def = BY_CLASS.get(entity.getClass());
+        return def != null ? def : ContentEntityOverrides.of(entity);
+    }
 
     public static Collection<EntityVariantDef> variants() { return DEFS.values(); }
 
@@ -121,7 +124,7 @@ public final class ContentEntities {
 
     public static float baseBabyChance(Entity entity, float chance) {
         EntityVariantDef def = variantOf(entity);
-        return def == null || def.keepsBaseBaby ? chance : 0.0F;
+        return def != null && ContentEntityOverrides.sets(def, "keepsBaseBaby") && !def.keepsBaseBaby ? 0.0F : chance;
     }
 
     @Nullable public static ResourceLocation lootTable(Entity entity) {
@@ -392,7 +395,7 @@ public final class ContentEntities {
 
     public static float waterSlowdown(Entity entity, float original) {
         EntityVariantDef def = variantOf(entity);
-        return def == null ? original : def.waterSlowdown;
+        return def != null && ContentEntityOverrides.sets(def, "waterSlowdown") ? def.waterSlowdown : original;
     }
 
     public static int experience(Entity entity, int original) {
