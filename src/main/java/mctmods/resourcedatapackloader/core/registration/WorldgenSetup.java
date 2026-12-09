@@ -58,7 +58,7 @@ public class WorldgenSetup {
     }
 
     public static void biomeListeners() {
-        ModSetup.registerIf(MinecraftForge.EVENT_BUS, ContentBiomeControl.enabled(), ContentBiomeControl.class);
+        ModSetup.registerIf(MinecraftForge.EVENT_BUS, ContentBiomeControl.listening(), ContentBiomeControl.class);
     }
 
     public static void worldTypeListeners() {

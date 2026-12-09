@@ -1,15 +1,23 @@
 package mctmods.resourcedatapackloader.common.blocks;
 
 import mctmods.resourcedatapackloader.common.blocks.shield.ShieldIndexes;
+import mctmods.resourcedatapackloader.common.items.ItemModifiers;
+import mctmods.resourcedatapackloader.common.items.ItemTraits;
 import mctmods.resourcedatapackloader.common.pack.definitions.blocks.OverrideDef;
 import mctmods.resourcedatapackloader.common.pack.definitions.effects.PotionEffectDef;
 import mctmods.resourcedatapackloader.common.pack.loading.ContentRegistry;
 import mctmods.resourcedatapackloader.common.pack.loading.PackManager;
 import mctmods.resourcedatapackloader.common.pack.loading.parsers.ContentParser;
+import mctmods.resourcedatapackloader.common.pack.loading.parsers.ContentParserEffects;
+import mctmods.resourcedatapackloader.common.pack.loading.parsers.ContentParserItemKeys;
+import mctmods.resourcedatapackloader.common.pack.loading.parsers.ContentParserMovement;
 import mctmods.resourcedatapackloader.common.pack.loading.parsers.ContentParserShields;
 import mctmods.resourcedatapackloader.common.pack.loading.parsers.ContentParserWeights;
 import mctmods.resourcedatapackloader.common.stacks.ContentStacks;
 import mctmods.resourcedatapackloader.common.types.ContentTypes;
+import mctmods.resourcedatapackloader.common.util.ItemSelection;
+import mctmods.resourcedatapackloader.common.util.ticks.RandomBecomes;
+import mctmods.resourcedatapackloader.common.util.ticks.TickCounts;
 import mctmods.resourcedatapackloader.common.util.worldgen.PackGeneration;
 import mctmods.resourcedatapackloader.common.weights.ContentWeights;
 import mctmods.resourcedatapackloader.core.config.Config;
@@ -22,12 +30,17 @@ import com.google.common.collect.ImmutableList;
 import com.google.gson.JsonObject;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Collection;
 import java.util.Collections;
+import java.util.HashSet;
 import java.util.IdentityHashMap;
 import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Random;
+import java.util.Set;
 import javax.annotation.Nullable;
 import net.minecraft.block.Block;
 import net.minecraft.block.BlockFire;
@@ -41,7 +54,9 @@ import net.minecraft.potion.Potion;
 import net.minecraft.potion.PotionEffect;
 import net.minecraft.potion.PotionType;
 import net.minecraft.util.ResourceLocation;
+import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.MathHelper;
+import net.minecraft.world.World;
 import net.minecraftforge.fml.common.registry.ForgeRegistries;
 
 public final class ContentOverrides {
@@ -52,22 +67,39 @@ public final class ContentOverrides {
     private static final Map<Item, FoodSnapshot> FOODS = new IdentityHashMap<>();
     private static final Map<PotionType, ImmutableList<PotionEffect>> TYPES = new IdentityHashMap<>();
     private static final Map<Item, OverrideDef.FoodDef> EDIBLE = new IdentityHashMap<>();
+    private static final Map<Block, OverrideDef> RANDOM_TICKS = new IdentityHashMap<>();
     private static final PackGeneration GENERATION = new PackGeneration();
-    private static final List<String> OVERRIDE_KEYS = Collections.unmodifiableList(Arrays.asList("hardness", "resistance", "slipperiness", "light", "lightOpacity", "soundType", "harvestTool", "harvestToolLevel", "flammability", "fireSpread", "maxStackSize", "maxDamage", "containerItem", "effects", "food", "requires", "weight", "blocksSpawns", "blocksWeather"));
+    private static final List<String> OVERRIDE_KEYS = Collections.unmodifiableList(Arrays.asList("hardness", "resistance", "slipperiness", "light", "lightOpacity", "soundType", "harvestTool", "harvestToolLevel", "flammability", "fireSpread", "maxStackSize", "maxDamage", "containerItem", "effects", "food", "requires", "weight", "blocksSpawns", "blocksWeather", "items", "blocks", "fireResistant", "rarity", "attributes", "repair", "randomTick", "collision", "speedFactor", "jumpFactor"));
     private static final List<String> FOOD_KEYS = Collections.unmodifiableList(Arrays.asList("heal", "saturation", "alwaysEdible", "effects"));
 
     private ContentOverrides() {}
 
     @Nullable public static OverrideDef.FoodDef edible(Item item) { return EDIBLE.isEmpty() ? null : EDIBLE.get(item); }
 
+    public static void randomTick(World world, BlockPos pos, Block block, Random random) {
+        if (RANDOM_TICKS.isEmpty()) { return; }
+        OverrideDef def = RANDOM_TICKS.get(block);
+        if (def == null || world.getBlockState(pos).getBlock() != block) { return; }
+        RandomBecomes.tick(world, pos, random, def.randomTick, def.source);
+    }
+
+    public static boolean ticksOnItsOwn(Block block) {
+        if (RANDOM_TICKS.isEmpty()) { return true; }
+        BlockSnapshot snapshot = BLOCKS.get(block);
+        return snapshot == null || snapshot.tickRandomly;
+    }
+
     public static void reload() {
         if (!GENERATION.stale()) { return; }
+        Set<Block> ticked = new HashSet<>(RANDOM_TICKS.keySet());
         restoreAll();
         DEFS.clear();
         EDIBLE.clear();
         ContentWeights.clearOverrides();
         if (Config.content.overrides) { applyAll(); }
+        BlockMovement.publish();
         ShieldIndexes.rebuild();
+        if (!ticked.equals(RANDOM_TICKS.keySet())) { TickCounts.recountLoaded(); }
     }
 
     private static void applyAll() {
@@ -118,18 +150,25 @@ public final class ContentOverrides {
                 Json.strings(json, "requires"),
                 ContentParserWeights.weight(json, source),
                 ContentParserShields.spawns(json, source),
-                ContentParserShields.weather(json));
+                ContentParserShields.weather(json),
+                json.has("items") ? Json.strings(json, "items") : null,
+                json.has("blocks") ? Json.strings(json, "blocks") : null,
+                ContentParserItemKeys.traits(source, json),
+                ContentParserItemKeys.modifiers(source, "", json),
+                ContentParserEffects.randomTick(json, source.toString()),
+                ContentParserMovement.movement(json, source.toString()));
         if (!def.touchesBlock() && !def.touchesItem() && !def.touchesPotionType()) {
             ContentLog.LOGGER.error("Override file {} changes nothing it knows how to change, ignoring it", source);
             return null;
         }
+        if (def.selects() && def.touchesPotionType()) { ContentLog.LOGGER.error("Override file {} picks its targets with items or blocks, so its effects, which only a potion type named by the file path takes, are ignored", source); }
         return def;
     }
 
     private static boolean apply(OverrideDef def) {
-        boolean block = def.touchesBlock() && applyBlock(def);
-        boolean item = def.touchesItem() && applyItem(def);
-        boolean type = def.touchesPotionType() && applyPotionType(def);
+        boolean block = def.touchesBlock() && applyBlocks(def);
+        boolean item = def.touchesItem() && applyItems(def);
+        boolean type = def.touchesPotionType() && !def.selects() && applyPotionType(def);
         if (!block && !item && !type) {
             ContentLog.LOGGER.error("Override {} found nothing named {} it could change. Check the name and whether the mod that owns it is installed", def.source, def.target);
             return false;
@@ -137,9 +176,44 @@ public final class ContentOverrides {
         return true;
     }
 
-    private static boolean applyBlock(OverrideDef def) {
-        Block block = Registries.find(ForgeRegistries.BLOCKS, def.target);
-        if (block == null) { return false; }
+    private static boolean applyBlocks(OverrideDef def) {
+        List<Block> blocks = blocks(def);
+        for (Block block : blocks) { applyBlock(def, block); }
+        return !blocks.isEmpty();
+    }
+
+    private static boolean applyItems(OverrideDef def) {
+        Collection<Item> items = items(def);
+        for (Item item : items) { applyItem(def, item); }
+        return !items.isEmpty();
+    }
+
+    private static List<Block> blocks(OverrideDef def) {
+        if (!def.selects()) {
+            Block block = Registries.find(ForgeRegistries.BLOCKS, def.target);
+            return block == null ? Collections.emptyList() : Collections.singletonList(block);
+        }
+        if (def.blocks == null) { return Collections.emptyList(); }
+        ItemSelection selection = ItemSelection.fromText("Override " + def.source, def.source, def.blocks);
+        List<Block> found = new ArrayList<>();
+        for (Block block : ForgeRegistries.BLOCKS) {
+            if (selection.matches(block)) { found.add(block); }
+        }
+        return found;
+    }
+
+    private static Collection<Item> items(OverrideDef def) {
+        if (!def.selects()) {
+            Item item = Registries.find(ForgeRegistries.ITEMS, def.target);
+            return item == null ? Collections.emptyList() : Collections.singletonList(item);
+        }
+        if (def.items == null) { return Collections.emptyList(); }
+        Set<Item> found = new LinkedHashSet<>();
+        ItemSelection.fromText("Override " + def.source, def.source, def.items).eachStack(stack -> found.add(stack.getItem()));
+        return found;
+    }
+
+    private static void applyBlock(OverrideDef def, Block block) {
         BLOCKS.computeIfAbsent(block, BlockSnapshot::of);
         if (def.hardness != null) { block.setHardness(def.hardness); }
         if (def.resistance != null) { block.setResistance(def.resistance); }
@@ -153,14 +227,16 @@ public final class ContentOverrides {
             fire().setFireInfo(block, def.fireSpread, def.flammability);
         }
         if (def.blocksSpawns != null || def.blocksWeather != null) { ShieldIndexes.override(block, def.blocksSpawns, def.blocksWeather); }
-        return true;
+        if (def.randomTick != null) {
+            block.setTickRandomly(true);
+            RANDOM_TICKS.put(block, def);
+        }
+        if (def.movement != null) { BlockMovement.override(block, def.movement); }
     }
 
     private static BlockFire fire() { return Objects.requireNonNull(Blocks.FIRE); }
 
-    private static boolean applyItem(OverrideDef def) {
-        Item item = Registries.find(ForgeRegistries.ITEMS, def.target);
-        if (item == null) { return false; }
+    private static void applyItem(OverrideDef def, Item item) {
         ITEMS.computeIfAbsent(item, ItemSnapshot::of);
         if (def.maxStackSize != null) { item.setMaxStackSize(MathHelper.clamp(def.maxStackSize, 1, 64)); }
         if (def.maxDamage != null) { item.setMaxDamage(Math.max(0, def.maxDamage)); }
@@ -170,8 +246,9 @@ public final class ContentOverrides {
             else { item.setContainerItem(container.getItem()); }
         }
         if (def.food != null) { applyFood(def, def.food, item); }
-        if (def.weight >= 0) { ContentWeights.override(def.target, def.weight); }
-        return true;
+        if (def.weight >= 0) { ContentWeights.override(Objects.requireNonNull(item.getRegistryName()), def.weight); }
+        if (def.traits != null) { ItemTraits.override(item, def.traits); }
+        if (def.modifiers != null) { ItemModifiers.override(item, def.modifiers); }
     }
 
     private static void applyFood(OverrideDef def, OverrideDef.FoodDef food, Item item) {
@@ -217,7 +294,11 @@ public final class ContentOverrides {
         ITEMS.clear();
         FOODS.clear();
         TYPES.clear();
+        RANDOM_TICKS.clear();
         ShieldIndexes.clearOverrides();
+        ItemTraits.clearOverrides();
+        ItemModifiers.clearOverrides();
+        BlockMovement.clearOverrides();
     }
 
     @Nullable private static List<PotionEffectDef> effects(ResourceLocation source, JsonObject json) {
@@ -253,8 +334,9 @@ public final class ContentOverrides {
         private final String[] harvestTools;
         private final int[] harvestLevels;
         private final List<IBlockState> states;
+        private final boolean tickRandomly;
 
-        private BlockSnapshot(float hardness, float resistance, float slipperiness, int light, int lightOpacity, SoundType soundType, String[] harvestTools, int[] harvestLevels, List<IBlockState> states) {
+        private BlockSnapshot(float hardness, float resistance, float slipperiness, int light, int lightOpacity, SoundType soundType, String[] harvestTools, int[] harvestLevels, List<IBlockState> states, boolean tickRandomly) {
             this.hardness = hardness;
             this.resistance = resistance;
             this.slipperiness = slipperiness;
@@ -264,6 +346,7 @@ public final class ContentOverrides {
             this.harvestTools = harvestTools;
             this.harvestLevels = harvestLevels;
             this.states = states;
+            this.tickRandomly = tickRandomly;
         }
 
         @SuppressWarnings("deprecation") static BlockSnapshot of(Block block) {
@@ -274,7 +357,7 @@ public final class ContentOverrides {
                 tools[i] = block.getHarvestTool(states.get(i));
                 levels[i] = block.getHarvestLevel(states.get(i));
             }
-            return new BlockSnapshot(block.blockHardness, block.blockResistance, block.slipperiness, block.lightValue, block.lightOpacity, block.blockSoundType, tools, levels, states);
+            return new BlockSnapshot(block.blockHardness, block.blockResistance, block.slipperiness, block.lightValue, block.lightOpacity, block.blockSoundType, tools, levels, states, block.getTickRandomly());
         }
 
         void restore(Block block) {
@@ -285,6 +368,7 @@ public final class ContentOverrides {
             block.setLightOpacity(lightOpacity);
             block.blockSoundType = soundType;
             for (int i = 0; i < states.size(); i++) { block.setHarvestLevel(harvestTools[i], harvestLevels[i], states.get(i)); }
+            block.setTickRandomly(tickRandomly);
         }
     }
 

@@ -15,9 +15,11 @@ import net.minecraft.util.ResourceLocation;
 
 public final class ContentParserBows {
     private static final String TYPE = "bow";
-    private static final List<String> BOW_KEYS = Collections.unmodifiableList(Arrays.asList("durability", "repair", "damage", "velocity", "drawTime", "inaccuracy", "ammo"));
+    private static final List<String> BOW_KEYS = Collections.unmodifiableList(Arrays.asList("durability", "damage", "velocity", "drawTime", "inaccuracy", "ammo"));
 
     private ContentParserBows() {}
+
+    static boolean isBow(String type) { return TYPE.equals(type); }
 
     @Nullable static BowDef bow(ResourceLocation key, String type, JsonObject json) {
         if (!TYPE.equals(type)) {
@@ -30,7 +32,7 @@ public final class ContentParserBows {
         }
         List<String> ammo = new ArrayList<>();
         for (String id : Json.strings(json, "ammo")) { ammo.add(IdNames.namespaced(id.trim())); }
-        String repair = Json.getString(json, "repair", "").trim();
+        String repair = json.has("repair") && Json.isString(json.get("repair")) ? json.get("repair").getAsString().trim() : "";
         boolean ore = IdNames.isTag(repair);
         return new BowDef(Json.atLeast(json, "durability", 384, 0),
                 Json.atLeast(json, "damage", 1.0F, 0.0F),

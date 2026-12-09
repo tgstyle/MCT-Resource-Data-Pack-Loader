@@ -30,6 +30,8 @@ These are the names the parser accepts wherever the tables above say "one of the
 
 **Tints.** `biome`, `none`, or a six digit hex color. Colors anywhere in a definition are hex, with or without a leading `#`.
 
+**Item selectors.** Wherever a list takes item names (a disable or lock file, a recipe file's `inputs`, a tooltip list), `"@tab:<label>"` stands for every item in the creative tab with that label, such as `"@tab:buildingBlocks"` or `"@tab:tools"`. The label is case sensitive. An unknown label logs one error that names the selector and the known labels, and selects nothing.
+
 **Behaviors** for `behavesAs`. `till`, `path`, `bush`, `animals`.
 
 **Plant types** for `plantTypes`. `plains`, `desert`, `beach`, `cave`, `water`, `nether`, `crop`.
@@ -41,6 +43,23 @@ These are the names the parser accepts wherever the tables above say "one of the
 **Roles** for a world template's `roles`. `ocean`, `river`, `beach`, `mushroom`, `swamp`, `hills`, `mountain`, `jungle`, `forest`, `savanna`, `sandy`, `mesa`, `snowy`, `wasteland`, `plains`, `water`. Each names a biome that fills that role once blocking has removed the ones that would have.
 
 **Ore types** for `oreTypes`. `COAL`, `IRON`, `GOLD`, `REDSTONE`, `DIAMOND`, `LAPIS`, `EMERALD`, `QUARTZ`, `DIRT`, `GRAVEL`, `DIORITE`, `GRANITE`, `ANDESITE`, `SILVERFISH`, `CUSTOM`.
+
+### Biome list entries
+
+*value lists*
+
+Every entry of `biomeNames`, `biomeWhitelist` and `flatBedrockBiomes` is a plain name or one of these objects.
+
+```json
+["minecraft:mesa", {"regex": ".*ocean.*"}, {"and": [{"regex": ".*ocean.*"}, {"or": ["#COLD", "minecraft:deep_ocean"]}]}]
+```
+
+| Form                     | Matches                                                                               |
+| ------------------------ | ------------------------------------------------------------------------------------- |
+| `"name"`                 | A friendly name, a full registry name, a bare path or a `#` dictionary type           |
+| `{"regex": "<pattern>"}` | Biomes whose full registry name, such as `minecraft:ocean`, matches the whole pattern |
+| `{"and": [<entries>]}`   | Biomes every entry inside matches                                                     |
+| `{"or": [<entries>]}`    | Biomes at least one entry inside matches                                              |
 
 ### World settings
 

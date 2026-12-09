@@ -74,6 +74,90 @@
 
 `blockBiomes` と `biomeWhitelist` はMod単位で、`biomeNames` と `biomeNamesAreBlacklist` は名前単位で働きます。阻止されたバイオームは完成したバイオームマップ上で置き換えられます。海、キノコ島、荒野の亜種、ジャングル、丘、岸はModが編集できるリストの外で選ばれるため、これが手を加える唯一の方法です。すべてのバイオームを阻止すると、オーバーワールドは自動的にボイドワールドになります。`blockBiomeDimensions` はこれらすべてを特定のディメンションに限定し（空の場合はすべてが対象です）、`blockBiomeDimensionsAreBlacklist` はそのリストを除外リストに変えます。
 
+`biomeNames`、`biomeWhitelist`、`flatBedrockBiomes` は、通常の名前のほかに、パターンや組み合わせの項目も取れます。次の例は、メサ、`ocean` で終わる名前のすべてのバイオーム、そして名前に `ocean` を含み、かつ寒冷または深海であるすべてのバイオームを止めます。
+
+```json
+{
+  "settings": {
+    "biomeNames": [
+      "minecraft:mesa",
+      {"regex": "minecraft:.*ocean"},
+      {"and": [{"regex": ".*ocean.*"}, {"or": ["#COLD", "minecraft:deep_ocean"]}]}
+    ],
+    "biomeNamesAreBlacklist": true
+  }
+}
+```
+
+| 項目                     | 一致するもの                                                                                                                                                          |
+| ------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `{"regex": "<pattern>"}` | 完全なレジストリ名（`minecraft:deep_ocean` など）が、パターン全体に一致するバイオーム。`biomeWhitelist` では、この項目はModのIDではなくバイオームそのものを判定します |
+| `{"and": [<項目>]}`      | 中に入れたすべての項目に一致するバイオーム                                                                                                                            |
+| `{"or": [<項目>]}`       | 中に入れた項目の少なくとも1つに一致するバイオーム                                                                                                                     |
+
+`and` または `or` の中の項目は、通常の名前か、上記の形のいずれかのオブジェクトです。正規表現として不正なパターンは、ファイル、リスト、パターンとともにログに出て、その項目は無視されます。登録されたバイオームに一致しないパターンもログに出ます。表の全体は、リファレンスのページを参照してください。
+
+#### バイオームごとの地物と湖
+
+*各グループの働き*
+
+**バイオームの項目は、ワールドの地物を取り除き、湖を加えられます。** `settings` の中の `biomes` オブジェクトは、バイオームごとに項目を取ります。その項目は、ID、`plains` のような素のパス、わかりやすい名前、または `#SANDY` のような `#` のバイオームの種類で指定します。`remove_features` は、その項目が指定するバイオームで生成を止める地物を並べます。`lakes` は、指定したブロックの湖をそれらのバイオームに加えます。
+
+```json
+{
+  "settings": {
+    "biomes": {
+      "minecraft:plains": {
+        "remove_features": ["minecraft:lake_water", "minecraft:tree"],
+        "lakes": { "block": "minecraft:lava", "chance": 6 }
+      },
+      "#SANDY": {
+        "remove_features": ["minecraft:cactus", "minecraft:desert_well"]
+      }
+    }
+  }
+}
+```
+
+| キー              | 型           | デフォルト | 働き                                                                                                                                                                                              |
+| ----------------- | ------------ | ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `remove_features` | IDのリスト   | なし       | 項目が指定するバイオームで、生成がキャンセルされる地物。下の表にないIDは、既知のIDを並べて一度だけログに出され、無視されます                                                                      |
+| `lakes`           | オブジェクト | なし       | 地物の生成が終わったときに、バニラの湖の生成器で、`block` の湖をそれらのバイオームに加えます。村のあるチャンクには作られません（バニラの水の湖と同じです）                                        |
+| `lakes.block`     | ブロックID   | なし       | 湖を満たすブロック。`minecraft:water`、`minecraft:lava`、そのほかのブロックです。必須                                                                                                             |
+| `lakes.chance`    | 整数         | `4`        | このチャンクの数ごとに1つに湖ができます。バニラの `waterLakeChance` と同じです。`1` ならすべてのチャンクに作られます。湖は、ランダムな場所での1回の試行で、湖を置く余地がない試行は何も置きません |
+
+| 地物のID                      | 生成が止まるもの               |
+| ----------------------------- | ------------------------------ |
+| `minecraft:tree`              | 木                             |
+| `minecraft:flower`            | 花                             |
+| `minecraft:grass`             | 背の高い草とシダ               |
+| `minecraft:dead_bush`         | 枯れた低木                     |
+| `minecraft:mushroom`          | キノコ                         |
+| `minecraft:big_mushroom`      | 巨大キノコ                     |
+| `minecraft:reed`              | サトウキビ                     |
+| `minecraft:cactus`            | サボテン                       |
+| `minecraft:sand`              | 砂のパッチ                     |
+| `minecraft:gravel`            | 砂利のパッチ                   |
+| `minecraft:clay`              | 粘土のパッチ                   |
+| `minecraft:lily_pad`          | スイレン                       |
+| `minecraft:pumpkin`           | カボチャのパッチ               |
+| `minecraft:desert_well`       | 砂漠の井戸                     |
+| `minecraft:ice_spike`         | 氷の柱                         |
+| `minecraft:fossil`            | 化石                           |
+| `minecraft:forest_rock`       | 苔むした岩                     |
+| `minecraft:lake_water`        | 水の湖                         |
+| `minecraft:lake_lava`         | 溶岩の湖                       |
+| `minecraft:dungeon`           | ダンジョン                     |
+| `minecraft:animals`           | チャンクと一緒に生成される動物 |
+| `minecraft:freeze`            | 地表の氷と雪の層               |
+| `minecraft:nether_fire`       | ネザーの炎                     |
+| `minecraft:nether_glowstone`  | ネザーのグロウストーンの塊     |
+| `minecraft:nether_lava`       | ネザーの溶岩                   |
+| `minecraft:nether_lava_small` | 小さなネザーの溶岩だまり       |
+| `minecraft:nether_magma`      | ネザーのマグマ                 |
+
+地物は、チャンクを生成する際の1点のバイオームで判定されるため、バイオームの境界にあるチャンクは、その1つのバイオームに丸ごと従います。`minecraft:lake_water` と `minecraft:lake_lava` は、ワールド生成器が自分で作る湖を止めますが、`lakes` が加える湖は残ります。
+
 ### ジェネレーター
 
 *各グループの役割*

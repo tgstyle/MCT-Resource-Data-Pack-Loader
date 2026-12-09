@@ -124,11 +124,13 @@ public final class ContentSetup {
     }
 
     public static void apply(Block block, String creativeTab) {
+        ContentTabs.declare(block, creativeTab);
         CreativeTabs tab = tab(creativeTab, () -> new ItemStack(block));
         if (tab != null) { block.setCreativeTab(tab); }
     }
 
     public static void apply(Item item, String creativeTab) {
+        ContentTabs.declare(item, creativeTab);
         CreativeTabs tab = tab(creativeTab, () -> new ItemStack(item));
         if (tab != null) { item.setCreativeTab(tab); }
     }

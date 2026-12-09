@@ -30,6 +30,8 @@
 
 **色調。** `biome`、`none`，或六位數的十六進位顏色。定義中任何地方的顏色都是十六進位，前面可以有或沒有 `#`。
 
+**物品選擇器。** 凡是清單接受物品名稱的地方（停用或鎖定檔案、配方檔案的 `inputs`、工具提示清單），`"@tab:<label>"` 代表創造模式分頁中該標籤的每個物品，例如 `"@tab:buildingBlocks"` 或 `"@tab:tools"`。標籤區分大小寫。無法辨識的標籤會記錄一行錯誤，列出選擇器與已知的標籤，且不選中任何物品。
+
 **行為**，用於 `behavesAs`。`till`、`path`、`bush`、`animals`。
 
 **植物類型**，用於 `plantTypes`。`plains`、`desert`、`beach`、`cave`、`water`、`nether`、`crop`。
@@ -41,6 +43,23 @@
 **角色**，用於世界範本的 `roles`。`ocean`、`river`、`beach`、`mushroom`、`swamp`、`hills`、`mountain`、`jungle`、`forest`、`savanna`、`sandy`、`mesa`、`snowy`、`wasteland`、`plains`、`water`。每一個都指名一個擔任該角色的生態域，在封鎖移除了原本會擔任該角色的生態域之後才補上。
 
 **礦石類型**，用於 `oreTypes`。`COAL`、`IRON`、`GOLD`、`REDSTONE`、`DIAMOND`、`LAPIS`、`EMERALD`、`QUARTZ`、`DIRT`、`GRAVEL`、`DIORITE`、`GRANITE`、`ANDESITE`、`SILVERFISH`、`CUSTOM`。
+
+### 生態域清單項目
+
+*值清單*
+
+`biomeNames`、`biomeWhitelist` 與 `flatBedrockBiomes` 的每個項目都是純名稱或以下其中一種物件。
+
+```json
+["minecraft:mesa", {"regex": ".*ocean.*"}, {"and": [{"regex": ".*ocean.*"}, {"or": ["#COLD", "minecraft:deep_ocean"]}]}]
+```
+
+| 形式                     | 符合                                                         |
+| ------------------------ | ------------------------------------------------------------ |
+| `"name"`                 | 友善名稱、完整登錄名稱、裸路徑或 `#` 字典類型                |
+| `{"regex": "<pattern>"}` | 完整登錄名稱（例如 `minecraft:ocean`）與整個模式相符的生態域 |
+| `{"and": [<entries>]}`   | 內含的每個項目都符合的生態域                                 |
+| `{"or": [<entries>]}`    | 內含的項目至少一個符合的生態域                               |
 
 ### 世界設定
 

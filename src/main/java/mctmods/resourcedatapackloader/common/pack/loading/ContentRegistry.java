@@ -15,6 +15,7 @@ import mctmods.resourcedatapackloader.common.blocks.wood.ContentLogBlock;
 import mctmods.resourcedatapackloader.common.containers.ContentContainerUpgrades;
 import mctmods.resourcedatapackloader.common.entities.ContentEntityTypes;
 import mctmods.resourcedatapackloader.common.fireworks.ContentFireworks;
+import mctmods.resourcedatapackloader.common.items.ItemKeys;
 import mctmods.resourcedatapackloader.common.items.derived.DerivedItems;
 import mctmods.resourcedatapackloader.common.pack.definitions.PackOptions;
 import mctmods.resourcedatapackloader.common.pack.definitions.blocks.BlockDef;
@@ -345,6 +346,7 @@ public final class ContentRegistry {
                     event.getRegistry().register(item);
                     ITEMS_BY_NAME.put(key, item);
                     if (def.firework != null) { ContentFireworks.index(item, def.firework); }
+                    ItemKeys.index(item, def);
                 }
             });
         }

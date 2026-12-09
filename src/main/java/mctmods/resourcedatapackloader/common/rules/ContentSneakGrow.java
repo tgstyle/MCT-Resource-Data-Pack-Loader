@@ -1,6 +1,7 @@
 package mctmods.resourcedatapackloader.common.rules;
 
 import mctmods.resourcedatapackloader.ResourceDataPackLoader;
+import mctmods.resourcedatapackloader.common.blocks.ContentOverrides;
 import mctmods.resourcedatapackloader.common.dimension.ContentEnvironments;
 import mctmods.resourcedatapackloader.common.pack.definitions.blocks.BlockMatch;
 import mctmods.resourcedatapackloader.common.pack.definitions.blocks.GrowSwitchDef;
@@ -333,7 +334,7 @@ public final class ContentSneakGrow {
 
     private static boolean tick(WorldServer world, BlockPos pos, IBlockState state, int ticks) {
         Block block = state.getBlock();
-        if (!block.getTickRandomly()) { return false; }
+        if (!block.getTickRandomly() || !ContentOverrides.ticksOnItsOwn(block)) { return false; }
         RandomTicks.run(world, pos, block, ticks, (at, now) -> ContentTreeEvents.sneak(world, at, now, false));
         return true;
     }

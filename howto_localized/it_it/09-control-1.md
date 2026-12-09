@@ -98,6 +98,24 @@ seen.set("visits", visits);
 rdpl.actionbar("Shrine pack: visit " + visits + (rdpl.hasStage("shrine_blessed") ? ", blessed" : ", not blessed"));
 ```
 
+Un pack che vuole soltanto consegnare degli oggetti a un giocatore che entra non ha bisogno di una voce di evento. Un file in `starting_items/` dà i suoi oggetti quando un giocatore accede:
+
+```json
+{
+  "items": [
+    { "item": "minecraft:bread", "count": 4 }
+  ],
+  "once": true
+}
+```
+
+| Chiave  | Tipo     | Predefinito | Significato                                                                                                                             |
+| ------- | -------- | ----------- | --------------------------------------------------------------------------------------------------------------------------------------- |
+| `items` | elenco   | nessuno     | Le pile da dare. Ogni voce ha un `item` (come `minecraft:bread`, con un meta o NBT come altrove) e un `count` da 1 in su, predefinito 1 |
+| `once`  | booleano | `true`      | `true`: ogni giocatore riceve gli oggetti al primo accesso dopo la comparsa del file, e mai più. `false`: ogni accesso li dà            |
+
+Il flag `once` è conservato per giocatore sotto il nome del pack e del file, quindi un file aggiunto più tardi dà i suoi oggetti anche ai giocatori che sono già entrati. Ciò che non entra nell'inventario cade ai piedi del giocatore. Una voce senza `item` o con un `item` sconosciuto viene registrata nel log con il nome del file e la voce, e saltata.
+
 `rdpl.schedule` esegue una funzione più tardi. `scripts/altar_placed.js` viene eseguito quando un giocatore piazza un blocco d'oro nell'overworld, legge e scrive i dati del mondo, i dati del giocatore e quelli di una squadra, fa comparire una pecora e mostra un secondo messaggio sulla barra delle azioni cinque secondi dopo:
 
 ```json

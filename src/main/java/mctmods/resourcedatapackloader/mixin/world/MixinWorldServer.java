@@ -1,5 +1,6 @@
 package mctmods.resourcedatapackloader.mixin.world;
 
+import mctmods.resourcedatapackloader.common.blocks.ContentOverrides;
 import mctmods.resourcedatapackloader.common.blocks.fluid.VanillaFluidRules;
 import mctmods.resourcedatapackloader.common.environment.ContentWeather;
 import mctmods.resourcedatapackloader.common.rubic.lighting.LightingManager;
@@ -104,9 +105,10 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
         finally { rdpl$immediateTickDepth--; }
     }
 
-    @WrapOperation(method = "updateBlocks", at = @At(value = "INVOKE", target = "Lnet/minecraft/block/Block;randomTick(Lnet/minecraft/world/World;Lnet/minecraft/util/math/BlockPos;Lnet/minecraft/block/state/IBlockState;Ljava/util/Random;)V")) private void rdpl$treeRandomTick(Block block, World worldIn, BlockPos pos, IBlockState state, Random random, Operation<Void> original) {
+    @WrapOperation(method = "updateBlocks", at = @At(value = "INVOKE", target = "Lnet/minecraft/block/Block;randomTick(Lnet/minecraft/world/World;Lnet/minecraft/util/math/BlockPos;Lnet/minecraft/block/state/IBlockState;Ljava/util/Random;)V")) private void rdpl$randomTick(Block block, World worldIn, BlockPos pos, IBlockState state, Random random, Operation<Void> original) {
         ScriptWorldEvents.randomTicked(worldIn, pos, state);
-        if (!ContentTreeEvents.randomTick((WorldServer) (Object) this, pos, state, random)) { original.call(block, worldIn, pos, state, random); }
+        if (ContentOverrides.ticksOnItsOwn(block) && !ContentTreeEvents.randomTick((WorldServer) (Object) this, pos, state, random)) { original.call(block, worldIn, pos, state, random); }
+        ContentOverrides.randomTick(worldIn, pos, block, random);
     }
 
     @Inject(method = "getPendingBlockUpdates(Lnet/minecraft/world/gen/structure/StructureBoundingBox;Z)Ljava/util/List;", at = @At("HEAD"), cancellable = true) private void rdpl$answerFromTheIndex(StructureBoundingBox structureBB, boolean remove, CallbackInfoReturnable<List<NextTickListEntry>> cir) {
@@ -285,7 +287,8 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
         if (block.getTickRandomly()) {
             BlockPos pos = new BlockPos(localX + chunkBlockX, localY + ebs.getYLocation(), localZ + chunkBlockZ);
             ScriptWorldEvents.randomTicked((World) (Object) this, pos, state);
-            if (!ContentTreeEvents.randomTick((WorldServer) (Object) this, pos, state, this.rand)) { block.randomTick((World) (Object) this, pos, state, this.rand); }
+            if (ContentOverrides.ticksOnItsOwn(block) && !ContentTreeEvents.randomTick((WorldServer) (Object) this, pos, state, this.rand)) { block.randomTick((World) (Object) this, pos, state, this.rand); }
+            ContentOverrides.randomTick((World) (Object) this, pos, block, this.rand);
         }
         this.profiler.endSection();
     }

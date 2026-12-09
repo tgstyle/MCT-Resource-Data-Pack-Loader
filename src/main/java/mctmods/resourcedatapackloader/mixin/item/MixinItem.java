@@ -1,6 +1,7 @@
 package mctmods.resourcedatapackloader.mixin.item;
 
 import mctmods.resourcedatapackloader.common.blocks.ContentOverrides;
+import mctmods.resourcedatapackloader.common.items.ItemTraits;
 import mctmods.resourcedatapackloader.common.pack.definitions.blocks.OverrideDef;
 import mctmods.resourcedatapackloader.common.pack.definitions.effects.PotionEffectDef;
 import mctmods.resourcedatapackloader.common.util.entity.PotionEffects;
@@ -11,6 +12,7 @@ import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.entity.player.EntityPlayerMP;
 import net.minecraft.init.SoundEvents;
 import net.minecraft.item.EnumAction;
+import net.minecraft.item.EnumRarity;
 import net.minecraft.item.Item;
 import net.minecraft.item.ItemStack;
 import net.minecraft.potion.PotionEffect;
@@ -21,6 +23,7 @@ import net.minecraft.util.EnumActionResult;
 import net.minecraft.util.EnumHand;
 import net.minecraft.util.SoundCategory;
 import net.minecraft.world.World;
+import net.minecraftforge.common.IRarity;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
@@ -63,5 +66,10 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
         if (player instanceof EntityPlayerMP) { CriteriaTriggers.CONSUME_ITEM.trigger((EntityPlayerMP) player, stack); }
         stack.shrink(1);
         cir.setReturnValue(stack);
+    }
+
+    @Inject(method = "getForgeRarity", at = @At("HEAD"), cancellable = true, remap = false) private void rdpl$rarity(ItemStack stack, CallbackInfoReturnable<IRarity> cir) {
+        EnumRarity rarity = ItemTraits.rarity((Item) (Object) this);
+        if (rarity != null) { cir.setReturnValue(rarity); }
     }
 }

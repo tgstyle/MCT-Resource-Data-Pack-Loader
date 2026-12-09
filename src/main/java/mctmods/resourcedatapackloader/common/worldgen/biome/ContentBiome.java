@@ -7,14 +7,17 @@ import mctmods.resourcedatapackloader.common.pack.definitions.worlds.BiomeDef;
 import mctmods.resourcedatapackloader.common.types.ContentTypes;
 import mctmods.resourcedatapackloader.core.util.ContentLog;
 
+import java.util.Arrays;
 import java.util.EnumMap;
-import java.util.List;
+import java.util.HashSet;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
 import javax.annotation.Nullable;
 import net.minecraft.block.state.IBlockState;
 import net.minecraft.entity.EntityLiving;
 import net.minecraft.entity.EnumCreatureType;
+import net.minecraft.util.ResourceLocation;
 import net.minecraft.util.math.MathHelper;
 import net.minecraft.world.biome.Biome;
 import net.minecraft.world.biome.BiomeDecorator;
@@ -42,6 +45,7 @@ public class ContentBiome extends Biome {
     private static final String ICE = "ice";
     private static final String FOSSILS = "fossils";
     private static final String ROCKS = "rocks";
+    private static final Set<String> OWN_ONLY = new HashSet<>(Arrays.asList(PUMPKINS, DESERTWELLS, ICE, FOSSILS, ROCKS));
     private static final Map<DecorateBiomeEvent.Decorate.EventType, String> SUPPRESSED = suppressed();
     @Nullable private final IBlockState stoneState;
     private final BiomeDef def;
@@ -58,7 +62,7 @@ public class ContentBiome extends Biome {
         if (filler != null) { this.fillerBlock = filler; }
         this.stoneState = def.stoneBlock.isEmpty() ? null : block(def.stoneBlock);
         if (!def.keepDefaultSpawns) { clearSpawns(); }
-        decorate(this.decorator, def.decoration);
+        decorate(this.decorator, def.decoration, def.registryName);
     }
 
     private static BiomeProperties properties(BiomeDef def) {
@@ -76,7 +80,15 @@ public class ContentBiome extends Biome {
 
     public BiomeDef getDef() { return def; }
 
-    public void resolveSpawns() { for (SpawnEntryDef entry : def.spawns) { addSpawn(entry); } }
+    public void resolveSpawns() { for (SpawnEntryDef entry : def.spawns) { addSpawn(this, def.registryName, entry); } }
+
+    public static void edit(Biome biome, BiomeDef def) {
+        for (SpawnEntryDef entry : def.spawns) { addSpawn(biome, def.registryName, entry); }
+        for (String key : def.decoration.keySet()) {
+            if (OWN_ONLY.contains(key.toLowerCase(Locale.ROOT))) { ContentLog.LOGGER.error("Biome file {} edits the existing biome {}, so its decoration '{}' (which belongs to a new biome) is ignored", def.registryName, def.registryName, key); }
+        }
+        decorate(biome.decorator, def.decoration, def.registryName);
+    }
 
     private void clearSpawns() {
         spawnableMonsterList.clear();
@@ -85,32 +97,20 @@ public class ContentBiome extends Biome {
         spawnableCaveCreatureList.clear();
     }
 
-    private void addSpawn(SpawnEntryDef entry) {
-        Class<? extends EntityLiving> type = SpawnEntryDef.living("Biome", def.registryName, entry.entity);
+    private static void addSpawn(Biome biome, ResourceLocation name, SpawnEntryDef entry) {
+        Class<? extends EntityLiving> type = SpawnEntryDef.living("Biome", name, entry.entity);
         if (type == null) { return; }
-        List<SpawnListEntry> list = listFor(entry.creatureType);
-        if (list == null) {
-            ContentLog.LOGGER.error("Spawn entry in biome {} has creature type '{}', which is not one of monster, creature, ambient or water", def.registryName, entry.creatureType);
+        EnumCreatureType creatureType = SpawnEntryDef.creatureType(entry.creatureType);
+        if (creatureType == null) {
+            ContentLog.LOGGER.error("Spawn entry in biome {} has creature type '{}', which is not one of monster, creature, ambient or water", name, entry.creatureType);
             return;
         }
-        list.add(new SpawnListEntry(type, entry.weight, entry.min, entry.max));
-    }
-
-    @Nullable private List<SpawnListEntry> listFor(String creatureType) {
-        EnumCreatureType type = SpawnEntryDef.creatureType(creatureType);
-        if (type == null) { return null; }
-        switch (type) {
-            case MONSTER: return spawnableMonsterList;
-            case CREATURE: return spawnableCreatureList;
-            case WATER_CREATURE: return spawnableWaterCreatureList;
-            case AMBIENT: return spawnableCaveCreatureList;
-            default: return null;
-        }
+        biome.getSpawnableList(creatureType).add(new SpawnListEntry(type, entry.weight, entry.min, entry.max));
     }
 
     @Nullable private IBlockState block(String name) { return ContentStates.parse(name, def.registryName); }
 
-    public void applyDecoration(BiomeDecorator target) { decorate(target, def.decoration); }
+    public void applyDecoration(BiomeDecorator target) { decorate(target, def.decoration, def.registryName); }
 
     public boolean suppresses(DecorateBiomeEvent.Decorate.EventType type) {
         String key = SUPPRESSED.get(type);
@@ -121,9 +121,9 @@ public class ContentBiome extends Biome {
 
     @Nullable public IBlockState getStoneState() { return stoneState; }
 
-    private void decorate(BiomeDecorator decorator, Map<String, Integer> values) {
+    private static void decorate(BiomeDecorator decorator, Map<String, Integer> values, ResourceLocation name) {
         for (Map.Entry<String, Integer> entry : values.entrySet()) {
-            if (!apply(decorator, entry.getKey(), entry.getValue())) { ContentLog.LOGGER.error("Biome {} sets decoration '{}', which is not a known setting", def.registryName, entry.getKey()); }
+            if (!apply(decorator, entry.getKey(), entry.getValue())) { ContentLog.LOGGER.error("Biome {} sets decoration '{}', which is not a known setting", name, entry.getKey()); }
         }
     }
 

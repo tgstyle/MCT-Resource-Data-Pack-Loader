@@ -195,6 +195,28 @@ Ein Spawn-Eintrag nimmt `entity` (Pflicht), `type` (`creature`, einer der [Kreat
 
 Bei `spawnRates` geht es ausschließlich um feindliche Mobs, um sonst nichts. Es nimmt vier Schlüssel und keine anderen: `surfaceDay` und `surfaceNight` für Orte, an denen der Himmel zu sehen ist, `undergroundDay` und `undergroundNight` für Orte, an denen er es nicht ist. Jeder ist ein Faktor darauf, wie oft ein feindlicher Mob erscheinen darf: `1` ist die gewöhnliche Rate, `0` unterbindet sie ganz, unter 1 weist einen Teil der Versuche ab, und über 1 lässt Versuche durch, die das Spiel sonst abgelehnt hätte, `2` sind also doppelt so viele. Ein weggelassener Schlüssel heißt, dass das Biom nicht entscheidet, und es gilt die globale Einstellung für diese Zeit und diesen Ort. Alles andere, was hier steht, ist kein Schlüssel und wird ignoriert – eine Rate, die nach einem Kreaturtyp benannt ist, tut also überhaupt nichts.
 
+### Ein bestehendes Biom bearbeiten
+
+*biome*
+
+Eine Biom-Datei, deren Name ein bereits registriertes Biom nennt, etwa `minecraft/biomes/plains.json` für `minecraft:plains`, definiert kein neues Biom, sondern ändert das bestehende. Jedes registrierte Biom lässt sich bearbeiten, auch das eines anderen Mods. Eine Datei für ein nicht registriertes Biom von `minecraft` oder einem geladenen Mod wird ins Log geschrieben und ignoriert.
+
+```json
+{
+  "spawns": [
+    { "entity": "minecraft:ghast", "type": "monster", "weight": 5, "min": 1, "max": 2 }
+  ],
+  "decoration": { "trees": 0 }
+}
+```
+
+| Schlüssel    | Pflicht | Wert               | Standard   | Was er macht                                                                                                                                                                                                                                                              |
+| ------------ | ------- | ------------------ | ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `spawns`     | nein    | Liste von Objekten | keine      | Einträge, die zu den Spawn-Listen des Bioms hinzukommen. Was das Biom schon spawnt, bleibt, und `keepDefaultSpawns` wirkt hier nicht                                                                                                                                      |
+| `decoration` | nein    | Objekt             | wie bisher | Setzt die Zahlen pro Chunk, die es nennt, mit denselben Namen wie bei einem neuen Biom. Eine nicht genannte Zahl behält ihren Wert. `pumpkins`, `desertwells`, `ice`, `fossils` und `rocks` gehören zu einem neuen Biom und werden hier ins Log geschrieben und ignoriert |
+
+Alle anderen Schlüssel gehören zu einem neuen Biom und werden hier ins Log geschrieben und ignoriert.
+
 ### Wo es generiert
 
 *biome*

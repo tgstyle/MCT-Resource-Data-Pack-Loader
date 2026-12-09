@@ -172,7 +172,8 @@ public final class ContentParser {
                 Json.clamped(json, "enchantPower", 0.0F, 0.0F, BlockDef.MAX_ENCHANT_POWER),
                 ContentParserEffects.contact(json, key.toString()),
                 ContentParserEffects.particles(json, key.toString()),
-                ContentParserEffects.randomTick(json, key.toString()));
+                ContentParserEffects.randomTick(json, key.toString()),
+                ContentParserMovement.movement(json, key.toString()));
     }
 
     @Nullable private static BellDef bell(JsonObject json) {
@@ -398,7 +399,7 @@ public final class ContentParser {
                 ContentParserItemNeeds.needs(key, json),
                 Json.getString(json, "splash", ""),
                 Json.getString(json, "lingering", ""),
-                ContentParserWear.wear(key, type, json), ContentParserBows.bow(key, type, json));
+                ContentParserWear.wear(key, type, json), ContentParserBows.bow(key, type, json), ContentParserItemKeys.traits(key, json), ContentParserItemKeys.modifiers(key, type, json));
     }
 
     @Nullable public static FluidDef fluid(ResourceLocation key, String contents) {

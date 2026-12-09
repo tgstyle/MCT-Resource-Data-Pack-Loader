@@ -16,7 +16,7 @@ import java.util.List;
 import javax.annotation.Nullable;
 import net.minecraft.util.EnumParticleTypes;
 
-final class ContentParserEffects {
+public final class ContentParserEffects {
     private static final List<String> CONTACT_KEYS = Collections.unmodifiableList(Arrays.asList("amount", "damageType", "every", "skipsFireImmune", "sneakSafe"));
     private static final List<String> PARTICLE_KEYS = Collections.unmodifiableList(Arrays.asList("type", "chance", "count", "spread"));
     private static final List<String> RANDOM_TICK_KEYS = Collections.unmodifiableList(Arrays.asList("becomes", "chance", "sound"));
@@ -38,7 +38,7 @@ final class ContentParserEffects {
                 Json.atLeast(held, "every", 20, 1), Json.getBoolean(held, "skipsFireImmune", true), Json.getBoolean(held, "sneakSafe", false));
     }
 
-    @Nullable static RandomBecomesDef randomTick(JsonObject json, String owner) {
+    @Nullable public static RandomBecomesDef randomTick(JsonObject json, String owner) {
         if (!json.has("randomTick")) { return null; }
         JsonObject held = Json.objectOrNull(json, "randomTick");
         if (held == null) {

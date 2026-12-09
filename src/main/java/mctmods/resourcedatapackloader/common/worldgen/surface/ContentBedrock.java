@@ -5,7 +5,7 @@ import mctmods.resourcedatapackloader.common.dimension.ContentDimensions;
 import mctmods.resourcedatapackloader.common.pack.definitions.worlds.DimensionDef;
 import mctmods.resourcedatapackloader.common.pack.loading.ContentControl;
 import mctmods.resourcedatapackloader.common.util.world.BlockFlags;
-import mctmods.resourcedatapackloader.common.util.worldgen.BiomeNames;
+import mctmods.resourcedatapackloader.common.util.worldgen.BiomeFilter;
 import mctmods.resourcedatapackloader.common.util.worldgen.TemplateMemo;
 import mctmods.resourcedatapackloader.core.config.Config;
 import mctmods.resourcedatapackloader.core.config.Settings;
@@ -37,7 +37,7 @@ public final class ContentBedrock {
 
     private static final class Rules {
         final Set<Integer> dimensions = new HashSet<>();
-        final Set<String> biomeNames = Settings.lower(ContentControl.list(ContentControl.BEDROCK, "flatBedrockBiomes", Config.worldgen.flatBedrockBiomes));
+        final List<BiomeFilter> biomeNames = BiomeFilter.read(ContentControl.sourceName(), "flatBedrockBiomes", ContentControl.biomeList(ContentControl.BEDROCK, "flatBedrockBiomes", Config.worldgen.flatBedrockBiomes), false);
         final List<BiomeDictionary.Type> biomeTypes = new ArrayList<>();
         final Map<Integer, IBlockState> byDimension = new HashMap<>();
         @Nullable final IBlockState configured;
@@ -132,7 +132,7 @@ public final class ContentBedrock {
     private static boolean biomeSkipped(World world, BlockPos.MutableBlockPos pos, int x, int z, Rules rules, boolean blacklist) { return Listing.blocks(matches(rules, world.getBiome(pos.setPos(x, 0, z))), blacklist); }
 
     private static boolean matches(Rules rules, Biome biome) {
-        if (BiomeNames.named(biome, rules.biomeNames)) { return true; }
+        if (BiomeFilter.any(rules.biomeNames, biome)) { return true; }
         for (BiomeDictionary.Type type : rules.biomeTypes) {
             if (BiomeDictionary.hasType(biome, type)) { return true; }
         }

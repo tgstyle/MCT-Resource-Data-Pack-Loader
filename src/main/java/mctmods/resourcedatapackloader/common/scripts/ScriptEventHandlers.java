@@ -1,6 +1,7 @@
 package mctmods.resourcedatapackloader.common.scripts;
 
 import mctmods.resourcedatapackloader.common.carry.ContentCarry;
+import mctmods.resourcedatapackloader.common.items.StartingItems;
 import mctmods.resourcedatapackloader.common.util.ItemUseOnce;
 
 import java.util.ArrayList;
@@ -171,6 +172,7 @@ public final class ScriptEventHandlers {
 
     @SubscribeEvent(priority = EventPriority.LOW) public static void onLogin(PlayerEvent.PlayerLoggedInEvent event) {
         EntityPlayer player = event.player;
+        if (!player.world.isRemote) { StartingItems.give(player); }
         if (!ScriptEvents.has(PLAYER_LOGIN) || player.world.isRemote) { return; }
         fireWith(PLAYER_LOGIN, player.world, player.getPosition(), null, player, held(player), player, ScriptEvents.PLAYER, player);
     }

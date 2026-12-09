@@ -30,6 +30,8 @@
 
 **着色。** `biome`、`none`，或六位十六进制颜色。定义中任何地方的颜色都是十六进制，开头的 `#` 可有可无。
 
+**物品选择器。** 凡列表接受物品名称的地方（禁用或锁定文件、配方文件的 `inputs`、提示列表），`"@tab:<label>"` 代表该标签页标签对应的创造模式标签页中的每个物品，例如 `"@tab:buildingBlocks"` 或 `"@tab:tools"`。标签区分大小写。未知标签会输出一条错误，列出所选择器和已知标签，且不选中任何内容。
+
 **行为**，用于 `behavesAs`。`till`、`path`、`bush`、`animals`。
 
 **植物类型**，用于 `plantTypes`。`plains`、`desert`、`beach`、`cave`、`water`、`nether`、`crop`。
@@ -41,6 +43,23 @@
 **角色**，用于世界模板的 `roles`。`ocean`、`river`、`beach`、`mushroom`、`swamp`、`hills`、`mountain`、`jungle`、`forest`、`savanna`、`sandy`、`mesa`、`snowy`、`wasteland`、`plains`、`water`。每个名称指的是在屏蔽移除了本来会填补该角色的生物群系之后，仍然填补该角色的一个生物群系。
 
 **矿石类型**，用于 `oreTypes`。`COAL`、`IRON`、`GOLD`、`REDSTONE`、`DIAMOND`、`LAPIS`、`EMERALD`、`QUARTZ`、`DIRT`、`GRAVEL`、`DIORITE`、`GRANITE`、`ANDESITE`、`SILVERFISH`、`CUSTOM`。
+
+### 生物群系列表条目
+
+*值列表*
+
+`biomeNames`、`biomeWhitelist` 和 `flatBedrockBiomes` 的每个条目都是普通名称，或下列对象之一。
+
+```json
+["minecraft:mesa", {"regex": ".*ocean.*"}, {"and": [{"regex": ".*ocean.*"}, {"or": ["#COLD", "minecraft:deep_ocean"]}]}]
+```
+
+| 形式                  | 匹配                                                       |
+| --------------------- | ---------------------------------------------------------- |
+| `"name"`              | 友好名称、完整注册名、裸路径或 `#` 字典类型                |
+| `{"regex": "<模式>"}` | 完整注册名（如 `minecraft:ocean`）整体匹配该模式的生物群系 |
+| `{"and": [<条目>]}`   | 其中每个条目都匹配的生物群系                               |
+| `{"or": [<条目>]}`    | 其中至少一个条目匹配的生物群系                             |
 
 ### 世界设置
 

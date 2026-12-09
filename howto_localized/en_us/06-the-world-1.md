@@ -195,6 +195,28 @@ A spawn entry takes `entity` (required), `type` (`creature`, one of the [creatur
 
 `spawnRates` is about hostile mobs only, and nothing else. It takes four keys and no others: `surfaceDay` and `surfaceNight` for where the sky can be seen, `undergroundDay` and `undergroundNight` for where it cannot. Each is a multiplier on how often a hostile mob is allowed to appear, `1` is the ordinary rate, `0` stops them entirely, below 1 turns some attempts down, and above 1 lets through attempts the game would otherwise have refused, so `2` is twice as many. A key left out means the biome does not decide, and the global setting for that time and place is used instead. Anything else written here is not a key and is ignored, so a rate named after a creature type does nothing at all.
 
+### Editing an existing biome
+
+*biomes*
+
+A biome file named for a biome that is already registered, such as `minecraft/biomes/plains.json` for `minecraft:plains`, does not define a new biome. It changes the one that exists. Any registered biome can be edited, another mod's included. A file named for an unregistered biome of `minecraft` or of a loaded mod is logged and ignored.
+
+```json
+{
+  "spawns": [
+    { "entity": "minecraft:ghast", "type": "monster", "weight": 5, "min": 1, "max": 2 }
+  ],
+  "decoration": { "trees": 0 }
+}
+```
+
+| Key          | Required | Value           | Default   | What it does                                                                                                                                                                                                                      |
+| ------------ | -------- | --------------- | --------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `spawns`     | no       | list of objects | none      | Entries added to the biome's spawn lists. What the biome already spawns stays, and `keepDefaultSpawns` has no effect here                                                                                                         |
+| `decoration` | no       | object          | as it was | Sets the per-chunk counts it names, with the same names as for a new biome. A count it does not name keeps its value. `pumpkins`, `desertwells`, `ice`, `fossils` and `rocks` are for a new biome and are logged and ignored here |
+
+Every other key is for a new biome and is logged and ignored here.
+
 ### Where it generates
 
 *biomes*

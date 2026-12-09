@@ -74,6 +74,90 @@
 
 `blockBiomes` a `biomeWhitelist` pracují podle módu a `biomeNames` s `biomeNamesAreBlacklist` podle názvu. Blokované biomy se nahradí na hotové mapě biomů, což je jediný způsob, jak se dostat k oceánům, houbovým ostrovům, variantám mesy, džungli, kopcům a pobřeží, protože ty se vybírají mimo seznamy, které mód může upravovat. Zablokuj každý biom a Overworld se sám stane prázdným světem. `blockBiomeDimensions` omezuje vše na určité dimenze, přičemž prázdný seznam znamená všechny, a `blockBiomeDimensionsAreBlacklist` z tohoto seznamu udělá vyloučení.
 
+`biomeNames`, `biomeWhitelist` a `flatBedrockBiomes` přijímají vedle prostých názvů i položky se vzorem a složené položky. Tohle zablokuje mesu, každý biom, jehož název končí na `ocean`, a každý biom s `ocean` v názvu, který je buď studený, nebo hluboký oceán:
+
+```json
+{
+  "settings": {
+    "biomeNames": [
+      "minecraft:mesa",
+      {"regex": "minecraft:.*ocean"},
+      {"and": [{"regex": ".*ocean.*"}, {"or": ["#COLD", "minecraft:deep_ocean"]}]}
+    ],
+    "biomeNamesAreBlacklist": true
+  }
+}
+```
+
+| Položka                  | Odpovídá                                                                                                                                           |
+| ------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `{"regex": "<pattern>"}` | Biomy, jejichž celý registrový název, například `minecraft:deep_ocean`, odpovídá celému vzoru. V `biomeWhitelist` položka testuje biom, ne id módu |
+| `{"and": [<položky>]}`   | Biomy, kterým odpovídá každá položka uvnitř                                                                                                        |
+| `{"or": [<položky>]}`    | Biomy, kterým odpovídá aspoň jedna položka uvnitř                                                                                                  |
+
+Položka uvnitř `and` nebo `or` je prostý název ve shora uvedených tvarech, nebo jiný objekt. Vzor, který není platný regulární výraz, se zaloguje se souborem, seznamem a vzorem a jeho položka se ignoruje. Vzor, který neodpovídá žádnému zaregistrovanému biomu, se zaloguje také. Celou tabulku najdeš na referenční stránce.
+
+#### Prvky a jezera podle bioma
+
+*co dělá každá skupina*
+
+**Položka bioma může vyřadit prvky světa a přidat jezero.** Objekt `biomes` uvnitř `settings` přijímá položku pro každý biom, pojmenovanou jeho id, holou cestou jako `plains`, přátelským názvem, nebo typem bioma `#`, jako `#SANDY`. `remove_features` jmenuje prvky, které se v těchto biomech přestanou generovat. `lakes` přidá jezero zvoleného bloku v biomech položky.
+
+```json
+{
+  "settings": {
+    "biomes": {
+      "minecraft:plains": {
+        "remove_features": ["minecraft:lake_water", "minecraft:tree"],
+        "lakes": { "block": "minecraft:lava", "chance": 6 }
+      },
+      "#SANDY": {
+        "remove_features": ["minecraft:cactus", "minecraft:desert_well"]
+      }
+    }
+  }
+}
+```
+
+| Klíč              | Typ        | Výchozí | Co dělá                                                                                                                                                                                |
+| ----------------- | ---------- | ------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `remove_features` | seznam id  | žádný   | Prvky, jejichž generování se v biomech položky zruší. Id, které není v tabulce níže, se zaloguje jednou se známými id a ignoruje                                                       |
+| `lakes`           | objekt     | žádný   | Přidá jezero z `block` v biomech položky, umístěné vanilla generátorem jezer, když se dokončí populace chunku. Chunk s vesnicí žádné nedostane, jako u vanilla vodních jezer           |
+| `lakes.block`     | id bloku   | žádný   | Blok, kterým se jezero naplní: `minecraft:water`, `minecraft:lava` nebo jiný blok. Povinné                                                                                             |
+| `lakes.chance`    | celé číslo | `4`     | Jeden chunk z tolika dostane jezero, jako vanilla `waterLakeChance`. `1` znamená každý chunk. Každé jezero je jeden pokus na náhodném místě a pokus, který nenajde místo, nic nepoloží |
+
+| Id prvku                      | Co přestane generovat        |
+| ----------------------------- | ---------------------------- |
+| `minecraft:tree`              | Stromy                       |
+| `minecraft:flower`            | Květiny                      |
+| `minecraft:grass`             | Vysoká tráva a kapradí       |
+| `minecraft:dead_bush`         | Suché keře                   |
+| `minecraft:mushroom`          | Houby                        |
+| `minecraft:big_mushroom`      | Obří houby                   |
+| `minecraft:reed`              | Cukrová třtina               |
+| `minecraft:cactus`            | Kaktusy                      |
+| `minecraft:sand`              | Písčité skvrny               |
+| `minecraft:gravel`            | Štěrkové skvrny              |
+| `minecraft:clay`              | Jílové skvrny                |
+| `minecraft:lily_pad`          | Lekníny                      |
+| `minecraft:pumpkin`           | Dýňová pole                  |
+| `minecraft:desert_well`       | Pouštní studny               |
+| `minecraft:ice_spike`         | Ledové rampouchy             |
+| `minecraft:fossil`            | Fosílie                      |
+| `minecraft:forest_rock`       | Mechové balvany              |
+| `minecraft:lake_water`        | Vodní jezera                 |
+| `minecraft:lake_lava`         | Lávová jezera                |
+| `minecraft:dungeon`           | Dungeony                     |
+| `minecraft:animals`           | Zvířata spawnovaná s chunkem |
+| `minecraft:freeze`            | Povrchový led a vrstvy sněhu |
+| `minecraft:nether_fire`       | Oheň v Netheru               |
+| `minecraft:nether_glowstone`  | Shluky glowstonu v Netheru   |
+| `minecraft:nether_lava`       | Láva v Netheru               |
+| `minecraft:nether_lava_small` | Malé lávové kapsy v Netheru  |
+| `minecraft:nether_magma`      | Magma v Netheru              |
+
+Prvek se posuzuje podle bioma v jednom bodě populovaného chunku, takže chunk na hranici biomů se řídí celý jediným biomem. `minecraft:lake_water` a `minecraft:lake_lava` zastaví jezera, která svět generuje sám, a ponechají ta, která přidá `lakes`.
+
 ### Generátory
 
 *co dělá která skupina*

@@ -98,6 +98,24 @@ seen.set("visits", visits);
 rdpl.actionbar("Shrine pack: visit " + visits + (rdpl.hasStage("shrine_blessed") ? ", blessed" : ", not blessed"));
 ```
 
+Un pack qui veut seulement remettre des objets à un joueur à sa connexion n'a besoin d'aucune entrée d'événement. Un fichier dans `starting_items/` donne ses objets à la connexion d'un joueur :
+
+```json
+{
+  "items": [
+    { "item": "minecraft:bread", "count": 4 }
+  ],
+  "once": true
+}
+```
+
+| Clé     | Type    | Défaut | Signification                                                                                                                                              |
+| ------- | ------- | ------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `items` | liste   | aucun  | Les piles à donner. Chaque entrée a un `item` (comme `minecraft:bread`, avec une meta ou un NBT comme ailleurs) et un `count` d'au moins 1, `1` par défaut |
+| `once`  | booléen | `true` | `true` : chaque joueur reçoit les objets à la première connexion après l'apparition du fichier, et jamais plus. `false` : chaque connexion les donne       |
+
+Le drapeau `once` est conservé par joueur, sous le nom du pack et du fichier, donc un fichier ajouté plus tard donne ses objets aux joueurs déjà venus. Ce qui ne tient pas dans l'inventaire tombe aux pieds du joueur. Une entrée sans objet, ou avec un objet inconnu, est signalée dans le journal avec le nom du fichier et l'entrée, puis ignorée.
+
 `rdpl.schedule` exécute une fonction plus tard. `scripts/altar_placed.js` s'exécute quand un joueur pose un bloc d'or dans la Surface ; il lit et écrit les données du monde, celles du joueur et celles d'une équipe, fait apparaître un mouton, et affiche un second message dans la barre d'action cinq secondes plus tard :
 
 ```json

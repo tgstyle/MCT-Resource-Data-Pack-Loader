@@ -1,8 +1,10 @@
 package mctmods.resourcedatapackloader.mixin.block;
 
+import mctmods.resourcedatapackloader.common.blocks.PistonConversions;
 import mctmods.resourcedatapackloader.common.util.worldgen.GenHeights;
 import mctmods.resourcedatapackloader.core.integration.CompatHandler;
 
+import com.llamalad7.mixinextras.sugar.Local;
 import net.minecraft.block.BlockPistonBase;
 import net.minecraft.block.state.IBlockState;
 import net.minecraft.util.EnumFacing;
@@ -11,6 +13,7 @@ import net.minecraft.world.World;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Group;
+import org.spongepowered.asm.mixin.injection.ModifyArg;
 import org.spongepowered.asm.mixin.injection.Redirect;
 
 @Mixin(BlockPistonBase.class) public class MixinBlockPistonBaseHeightFix {
@@ -25,4 +28,6 @@ import org.spongepowered.asm.mixin.injection.Redirect;
         if (posArg.getY() == top) { return worldIn.getHeight() - 1; }
         return 1;
     }
+
+    @ModifyArg(method = "doMove(Lnet/minecraft/world/World;Lnet/minecraft/util/math/BlockPos;Lnet/minecraft/util/EnumFacing;Z)Z", at = @At(value = "INVOKE", target = "Lnet/minecraft/block/BlockPistonMoving;createTilePiston(Lnet/minecraft/block/state/IBlockState;Lnet/minecraft/util/EnumFacing;ZZ)Lnet/minecraft/tileentity/TileEntity;", ordinal = 0), index = 0) private IBlockState rdpl$convertPushed(IBlockState state, @Local(argsOnly = true) World world, @Local(argsOnly = true) boolean extending) { return extending ? PistonConversions.pushed(world, state) : state; }
 }

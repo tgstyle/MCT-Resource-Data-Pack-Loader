@@ -30,6 +30,8 @@ Toto jsou názvy, které parser přijímá všude, kde tabulky výše říkají 
 
 **Odstíny.** `biome`, `none` nebo šestimístná hexadecimální barva. Barvy kdekoli v definici jsou hexadecimální, s úvodním `#` nebo bez něj.
 
+**Výběry předmětů.** Všude, kde seznam přijímá názvy předmětů (soubor zákazů nebo zámků, `inputs` souboru receptů, seznam popisku), `"@tab:<label>"` znamená každý předmět v kreativním panelu s tímto názvem, například `"@tab:buildingBlocks"` nebo `"@tab:tools"`. Název rozlišuje velká a malá písmena. Neznámý název zaloguje jednu chybu, která pojmenuje výběr a známé názvy, a nevybere nic.
+
 **Chování** pro `behavesAs`. `till`, `path`, `bush`, `animals`.
 
 **Typy rostlin** pro `plantTypes`. `plains`, `desert`, `beach`, `cave`, `water`, `nether`, `crop`.
@@ -41,6 +43,23 @@ Toto jsou názvy, které parser přijímá všude, kde tabulky výše říkají 
 **Role** pro `roles` šablony světa. `ocean`, `river`, `beach`, `mushroom`, `swamp`, `hills`, `mountain`, `jungle`, `forest`, `savanna`, `sandy`, `mesa`, `snowy`, `wasteland`, `plains`, `water`. Každá pojmenovává biom, který tuto roli vyplní poté, co blokování odstranilo ty, které by to jinak udělaly.
 
 **Typy rud** pro `oreTypes`. `COAL`, `IRON`, `GOLD`, `REDSTONE`, `DIAMOND`, `LAPIS`, `EMERALD`, `QUARTZ`, `DIRT`, `GRAVEL`, `DIORITE`, `GRANITE`, `ANDESITE`, `SILVERFISH`, `CUSTOM`.
+
+### Položky seznamu biomů
+
+*seznamy hodnot*
+
+Každá položka `biomeNames`, `biomeWhitelist` a `flatBedrockBiomes` je prostý název, nebo jeden z těchto objektů.
+
+```json
+["minecraft:mesa", {"regex": ".*ocean.*"}, {"and": [{"regex": ".*ocean.*"}, {"or": ["#COLD", "minecraft:deep_ocean"]}]}]
+```
+
+| Tvar                     | Odpovídá                                                                                 |
+| ------------------------ | ---------------------------------------------------------------------------------------- |
+| `"name"`                 | Přátelský název, celý registrový název, holá cesta nebo typ `#` ze slovníku              |
+| `{"regex": "<pattern>"}` | Biomy, jejichž celý registrový název, například `minecraft:ocean`, odpovídá celému vzoru |
+| `{"and": [<položky>]}`   | Biomy, kterým odpovídá každá položka uvnitř                                              |
+| `{"or": [<položky>]}`    | Biomy, kterým odpovídá aspoň jedna položka uvnitř                                        |
 
 ### Nastavení světa
 

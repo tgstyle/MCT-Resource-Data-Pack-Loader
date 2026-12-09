@@ -30,6 +30,8 @@ Ce sont les noms que l'analyseur accepte partout où les tableaux ci-dessus parl
 
 **Teintes.** `biome`, `none`, ou une couleur hexadécimale à six chiffres. Les couleurs, partout dans une définition, sont en hexadécimal, avec ou sans `#` initial.
 
+**Sélecteurs d'objets.** Partout où une liste prend des noms d'objets (un fichier de désactivation ou de verrouillage, `inputs` d'un fichier de recette, une liste d'infobulle), `"@tab:<label>"` désigne chaque objet de l'onglet créatif portant ce libellé, comme `"@tab:buildingBlocks"` ou `"@tab:tools"`. Le libellé est sensible à la casse. Un libellé inconnu écrit une erreur dans le journal qui nomme le sélecteur et les libellés connus, et ne sélectionne rien.
+
 **Comportements** pour `behavesAs`. `till`, `path`, `bush`, `animals`.
 
 **Types de plante** pour `plantTypes`. `plains`, `desert`, `beach`, `cave`, `water`, `nether`, `crop`.
@@ -41,6 +43,23 @@ Ce sont les noms que l'analyseur accepte partout où les tableaux ci-dessus parl
 **Rôles** pour les `roles` d'un modèle de monde. `ocean`, `river`, `beach`, `mushroom`, `swamp`, `hills`, `mountain`, `jungle`, `forest`, `savanna`, `sandy`, `mesa`, `snowy`, `wasteland`, `plains`, `water`. Chacun désigne un biome qui remplit ce rôle une fois que le blocage a retiré ceux qui l'auraient fait.
 
 **Types de minerai** pour `oreTypes`. `COAL`, `IRON`, `GOLD`, `REDSTONE`, `DIAMOND`, `LAPIS`, `EMERALD`, `QUARTZ`, `DIRT`, `GRAVEL`, `DIORITE`, `GRANITE`, `ANDESITE`, `SILVERFISH`, `CUSTOM`.
+
+### Entrées de liste de biomes
+
+*listes de valeurs*
+
+Chaque entrée de `biomeNames`, `biomeWhitelist` et `flatBedrockBiomes` est un nom simple ou l'un de ces objets.
+
+```json
+["minecraft:mesa", {"regex": ".*ocean.*"}, {"and": [{"regex": ".*ocean.*"}, {"or": ["#COLD", "minecraft:deep_ocean"]}]}]
+```
+
+| Forme                    | Correspond à                                                                                    |
+| ------------------------ | ----------------------------------------------------------------------------------------------- |
+| `"nom"`                  | Un nom convivial, un nom de registre complet, un chemin nu ou un type de dictionnaire `#`       |
+| `{"regex": "<pattern>"}` | Les biomes dont le nom de registre complet, comme `minecraft:ocean`, correspond à tout le motif |
+| `{"and": [<entrées>]}`   | Les biomes auxquels correspondent toutes les entrées incluses                                   |
+| `{"or": [<entrées>]}`    | Les biomes auxquels correspond au moins une entrée incluse                                      |
 
 ### Réglages du monde
 

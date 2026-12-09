@@ -56,12 +56,14 @@ public final class ItemDef {
     @Nullable public final WearDef wear;
     @Nullable public final BowDef bow;
     @Nullable public final DerivedDef derived;
+    @Nullable public final ItemTraitsDef traits;
+    @Nullable public final ItemModifiersDef modifiers;
     @Nullable public final ItemNeed needs;
     public final String splash;
     public final String lingering;
     private ItemStack resolvedContainer = ItemStack.EMPTY;
 
-    public ItemDef(ResourceLocation registryName, String type, String creativeTab, boolean alwaysEdible, Map<Integer, ItemVariant> byMeta, List<ItemVariant> visible, List<String> requires, int useDuration, boolean eat, String container, String material, String toolClass, String slot, String crop, String soil, List<String> potionTypes, float attackSpeed, int cooldown, @Nullable ContainerDef holds, String rocket, String rolls, String rollStore, boolean passesTurn, LocatorDef locator, String bauble, List<PotionEffectDef> wornEffects, List<AttributeDef> wornAttributes, @Nullable WeaponDef weapon, @Nullable PortwayItemDef portway, boolean sleepingBag, @Nullable ContainerUpgradeDef upgrade, int weight, @Nullable FireworkDef firework, @Nullable SeasonClockDef seasonClock, String runs, @Nullable ScriptRef script, @Nullable RecordDef record, @Nullable ItemNeed needs, String splash, String lingering, @Nullable WearDef wear, @Nullable BowDef bow) {
+    public ItemDef(ResourceLocation registryName, String type, String creativeTab, boolean alwaysEdible, Map<Integer, ItemVariant> byMeta, List<ItemVariant> visible, List<String> requires, int useDuration, boolean eat, String container, String material, String toolClass, String slot, String crop, String soil, List<String> potionTypes, float attackSpeed, int cooldown, @Nullable ContainerDef holds, String rocket, String rolls, String rollStore, boolean passesTurn, LocatorDef locator, String bauble, List<PotionEffectDef> wornEffects, List<AttributeDef> wornAttributes, @Nullable WeaponDef weapon, @Nullable PortwayItemDef portway, boolean sleepingBag, @Nullable ContainerUpgradeDef upgrade, int weight, @Nullable FireworkDef firework, @Nullable SeasonClockDef seasonClock, String runs, @Nullable ScriptRef script, @Nullable RecordDef record, @Nullable ItemNeed needs, String splash, String lingering, @Nullable WearDef wear, @Nullable BowDef bow, @Nullable ItemTraitsDef traits, @Nullable ItemModifiersDef modifiers) {
         this.splash = splash;
         this.lingering = lingering;
         this.needs = needs;
@@ -106,6 +108,8 @@ public final class ItemDef {
         this.wear = wear;
         this.bow = bow;
         this.derived = null;
+        this.traits = traits;
+        this.modifiers = modifiers;
     }
 
     private ItemDef(ResourceLocation registryName, String creativeTab, List<String> requires, String bauble, List<PotionEffectDef> wornEffects, List<AttributeDef> wornAttributes, @Nullable WeaponDef weapon, int weight, int cooldown, @Nullable FireworkDef firework, String runs, @Nullable ScriptRef script, @Nullable ItemNeed needs, @Nullable DerivedDef derived) {
@@ -153,6 +157,8 @@ public final class ItemDef {
         this.wear = null;
         this.bow = null;
         this.derived = derived;
+        this.traits = null;
+        this.modifiers = null;
     }
 
     public static ItemDef derived(ResourceLocation registryName, String creativeTab, List<String> requires, String bauble, List<PotionEffectDef> wornEffects, List<AttributeDef> wornAttributes, @Nullable WeaponDef weapon, int weight, int cooldown, @Nullable FireworkDef firework, String runs, @Nullable ScriptRef script, @Nullable ItemNeed needs, DerivedDef derived) {

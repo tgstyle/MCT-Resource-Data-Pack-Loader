@@ -195,6 +195,28 @@ Položka spawnu přijímá `entity` (povinné), `type` (`creature`, jeden z [typ
 
 `spawnRates` se týká jen nepřátelských mobů a ničeho jiného. Přijímá čtyři klíče a žádné další: `surfaceDay` a `surfaceNight` pro místa, kde je vidět nebe, `undergroundDay` a `undergroundNight` pro místa, kde ne. Každý je násobitelem toho, jak často se smí nepřátelský mob objevit: `1` je běžná četnost, `0` je zastaví úplně, hodnota pod 1 některé pokusy utlumí a hodnota nad 1 pustí pokusy, které by hra jinak odmítla, takže `2` znamená dvakrát tolik. Vynechaný klíč znamená, že biom nerozhoduje, a použije se globální nastavení pro daný čas a místo. Cokoli jiného zde zapsaného není klíč a ignoruje se, takže četnost pojmenovaná podle typu tvora nedělá vůbec nic.
 
+### Úprava existujícího bioma
+
+*biomy*
+
+Soubor biomu pojmenovaný podle bioma, který je už zaregistrovaný, například `minecraft/biomes/plains.json` pro `minecraft:plains`, nedefinuje nový biom. Mění ten existující. Upravit lze kterýkoli zaregistrovaný biom, i z jiného modu. Soubor pojmenovaný pro nezaregistrovaný biom z `minecraft` nebo z načteného modu se zaloguje a ignoruje.
+
+```json
+{
+  "spawns": [
+    { "entity": "minecraft:ghast", "type": "monster", "weight": 5, "min": 1, "max": 2 }
+  ],
+  "decoration": { "trees": 0 }
+}
+```
+
+| Klíč         | Povinné | Hodnota        | Výchozí  | Co dělá                                                                                                                                                                                                                               |
+| ------------ | ------- | -------------- | -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `spawns`     | ne      | seznam objektů | žádný    | Položky přidané do seznamů spawnů bioma. Co biom už spawnuje, zůstane, a `keepDefaultSpawns` tu nemá vliv                                                                                                                             |
+| `decoration` | ne      | objekt         | jak bylo | Nastaví počty na chunk, které jmenuje, se stejnými názvy jako u nového bioma. Počet, který neuvede, si ponechá svou hodnotu. `pumpkins`, `desertwells`, `ice`, `fossils` a `rocks` patří k novému biomu a tady se zalogují a ignorují |
+
+Každý jiný klíč patří k novému biomu a tady se zaloguje a ignoruje.
+
 ### Kde se generuje
 
 *biomy*

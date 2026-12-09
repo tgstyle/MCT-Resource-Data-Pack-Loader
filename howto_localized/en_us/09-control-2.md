@@ -74,6 +74,90 @@
 
 `blockBiomes` and `biomeWhitelist` work by mod, and `biomeNames` with `biomeNamesAreBlacklist` by name. Blocked biomes are replaced on the finished biome map, which is the only way to reach oceans, mushroom islands, mesa variants, jungle, hills and shores, those are chosen outside the lists a mod can edit. Block every biome and the overworld becomes a void world by itself. `blockBiomeDimensions` limits all of it to certain dimensions, empty meaning every one, and `blockBiomeDimensionsAreBlacklist` turns that list into an exclusion.
 
+`biomeNames`, `biomeWhitelist` and `flatBedrockBiomes` also take pattern and combined entries beside plain names. This blocks the mesa, every biome whose name ends in `ocean`, and every biome with `ocean` in its name that is either cold or the deep ocean:
+
+```json
+{
+  "settings": {
+    "biomeNames": [
+      "minecraft:mesa",
+      {"regex": "minecraft:.*ocean"},
+      {"and": [{"regex": ".*ocean.*"}, {"or": ["#COLD", "minecraft:deep_ocean"]}]}
+    ],
+    "biomeNamesAreBlacklist": true
+  }
+}
+```
+
+| Entry                    | Matches                                                                                                                                                   |
+| ------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `{"regex": "<pattern>"}` | Biomes whose full registry name, such as `minecraft:deep_ocean`, matches the whole pattern. In `biomeWhitelist` the entry tests the biome, not its mod id |
+| `{"and": [<entries>]}`   | Biomes that every entry inside matches                                                                                                                    |
+| `{"or": [<entries>]}`    | Biomes that at least one entry inside matches                                                                                                             |
+
+An entry inside `and` or `or` is a plain name, in the forms above, or another object. A pattern that is not valid regex is logged with the file, the list and the pattern, and its entry is ignored. A pattern that matches no registered biome is logged too. See the reference page for the whole table.
+
+#### Features and lakes by biome
+
+*what each group does*
+
+**A biome entry can drop world features and add a lake.** The `biomes` object inside `settings` takes an entry per biome, named by its id, a bare path such as `plains`, a friendly name, or a `#` biome type such as `#SANDY`. `remove_features` lists features that stop generating in the biomes the entry names. `lakes` adds a lake of a chosen block in them.
+
+```json
+{
+  "settings": {
+    "biomes": {
+      "minecraft:plains": {
+        "remove_features": ["minecraft:lake_water", "minecraft:tree"],
+        "lakes": { "block": "minecraft:lava", "chance": 6 }
+      },
+      "#SANDY": {
+        "remove_features": ["minecraft:cactus", "minecraft:desert_well"]
+      }
+    }
+  }
+}
+```
+
+| Key               | Type         | Default | What it does                                                                                                                                                                                         |
+| ----------------- | ------------ | ------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `remove_features` | list of ids  | none    | Features whose generation is cancelled in the biomes the entry names. An id that is not in the table below is logged once with the known ids and ignored                                             |
+| `lakes`           | object       | none    | Adds a lake of `block` in the biomes the entry names, placed by the vanilla lake generator when the chunk's population finishes. A chunk with a village in it gets none, as with vanilla water lakes |
+| `lakes.block`     | block id     | none    | The block the lake is filled with, `minecraft:water`, `minecraft:lava` or any other block. Required                                                                                                  |
+| `lakes.chance`    | whole number | `4`     | One chunk in this many gets a lake, like vanilla's `waterLakeChance`. `1` is every chunk. Each lake is one try at a random spot, and a try that finds no room for a lake places nothing              |
+
+| Feature id                    | What stops generating          |
+| ----------------------------- | ------------------------------ |
+| `minecraft:tree`              | Trees                          |
+| `minecraft:flower`            | Flowers                        |
+| `minecraft:grass`             | Tall grass and ferns           |
+| `minecraft:dead_bush`         | Dead bushes                    |
+| `minecraft:mushroom`          | Mushrooms                      |
+| `minecraft:big_mushroom`      | Huge mushrooms                 |
+| `minecraft:reed`              | Sugar cane                     |
+| `minecraft:cactus`            | Cacti                          |
+| `minecraft:sand`              | Sand patches                   |
+| `minecraft:gravel`            | Gravel patches                 |
+| `minecraft:clay`              | Clay patches                   |
+| `minecraft:lily_pad`          | Lily pads                      |
+| `minecraft:pumpkin`           | Pumpkin patches                |
+| `minecraft:desert_well`       | Desert wells                   |
+| `minecraft:ice_spike`         | Ice spikes                     |
+| `minecraft:fossil`            | Fossils                        |
+| `minecraft:forest_rock`       | Mossy boulders                 |
+| `minecraft:lake_water`        | Water lakes                    |
+| `minecraft:lake_lava`         | Lava lakes                     |
+| `minecraft:dungeon`           | Dungeons                       |
+| `minecraft:animals`           | Animals spawned with the chunk |
+| `minecraft:freeze`            | Surface ice and snow layers    |
+| `minecraft:nether_fire`       | Nether fire                    |
+| `minecraft:nether_glowstone`  | Nether glowstone clusters      |
+| `minecraft:nether_lava`       | Nether lava                    |
+| `minecraft:nether_lava_small` | Small nether lava pockets      |
+| `minecraft:nether_magma`      | Nether magma                   |
+
+A feature is judged by the biome at one point of the chunk being populated, so a chunk on a biome border follows that one biome as a whole. `minecraft:lake_water` and `minecraft:lake_lava` stop the lakes the world generator makes by itself and leave the ones `lakes` adds.
+
 ### Generators
 
 *what each group does*

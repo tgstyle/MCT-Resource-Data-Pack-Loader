@@ -195,6 +195,28 @@ Una entrada de aparición admite `entity` (obligatoria), `type` (`creature`, uno
 
 `spawnRates` se refiere solo a los mobs hostiles, y a nada más. Admite cuatro claves y ninguna otra: `surfaceDay` y `surfaceNight` para donde se ve el cielo, `undergroundDay` y `undergroundNight` para donde no. Cada una es un multiplicador de la frecuencia con la que se permite que aparezca un mob hostil: `1` es la tasa normal, `0` los detiene por completo, por debajo de 1 se descartan algunos intentos, y por encima de 1 se dejan pasar intentos que el juego habría rechazado, así que `2` es el doble. Una clave omitida significa que el bioma no decide, y se usa en su lugar el ajuste global para ese momento y ese lugar. Cualquier otra cosa escrita aquí no es una clave y se ignora, así que una tasa con el nombre de un tipo de criatura no hace absolutamente nada.
 
+### Editar un bioma existente
+
+*biomas*
+
+Un archivo de bioma con el nombre de un bioma que ya está registrado, como `minecraft/biomes/plains.json` para `minecraft:plains`, no define un bioma nuevo. Cambia el que existe. Se puede editar cualquier bioma registrado, incluido el de otro mod. Un archivo con el nombre de un bioma no registrado de `minecraft` o de un mod cargado se registra en el log y se ignora.
+
+```json
+{
+  "spawns": [
+    { "entity": "minecraft:ghast", "type": "monster", "weight": 5, "min": 1, "max": 2 }
+  ],
+  "decoration": { "trees": 0 }
+}
+```
+
+| Clave        | Obligatorio | Valor            | Por defecto | Qué hace                                                                                                                                                                                                                                                 |
+| ------------ | ----------- | ---------------- | ----------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `spawns`     | no          | lista de objetos | ninguno     | Entradas que se añaden a las listas de aparición del bioma. Lo que el bioma ya hace aparecer se mantiene, y `keepDefaultSpawns` no tiene efecto aquí                                                                                                     |
+| `decoration` | no          | objeto           | como estaba | Fija los recuentos por fragmento que nombra, con los mismos nombres que para un bioma nuevo. Un recuento que no nombra conserva su valor. `pumpkins`, `desertwells`, `ice`, `fossils` y `rocks` son para un bioma nuevo y se registran y se ignoran aquí |
+
+Cualquier otra clave es para un bioma nuevo y se registra en el log y se ignora aquí.
+
 ### Dónde se genera
 
 *biomas*

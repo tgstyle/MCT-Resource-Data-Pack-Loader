@@ -28,6 +28,7 @@ final class ContentParserWear {
         boolean armor = type.equals(ARMOR);
         boolean fallImmune = Json.getBoolean(json, "fallImmune", false);
         float resistance = Json.ranged(json, "explosionResistance", 0.0F, 0.0F, 1.0F, owner);
+        float knockback = Json.ranged(json, "knockbackResistance", 0.0F, 0.0F, 1.0F, owner);
         double radius = 0.0D;
         double strength = 0.0D;
         if (json.has("attractItems")) {
@@ -47,12 +48,16 @@ final class ContentParserWear {
             ContentLog.LOGGER.error("{} sets explosionResistance but is not an armor item, so the key is ignored", owner);
             resistance = 0.0F;
         }
+        if (!armor && knockback > 0.0F) {
+            ContentLog.LOGGER.error("{} sets knockbackResistance but is not an armor item, so the key is ignored", owner);
+            knockback = 0.0F;
+        }
         if (fallImmune && ContentToolTypes.slot(Json.getString(json, "slot", ""), key) != EntityEquipmentSlot.FEET) {
             ContentLog.LOGGER.error("{} sets fallImmune but is not worn on the feet, so the key is ignored", owner);
             fallImmune = false;
         }
         ResourceLocation heldSound = Json.location(json, "heldSound");
-        if (!fallImmune && resistance == 0.0F && strength == 0.0D && heldSound == null) { return null; }
-        return new WearDef(fallImmune, resistance, radius, strength, heldSound);
+        if (!fallImmune && resistance == 0.0F && knockback == 0.0F && strength == 0.0D && heldSound == null) { return null; }
+        return new WearDef(fallImmune, resistance, knockback, radius, strength, heldSound);
     }
 }

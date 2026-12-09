@@ -98,6 +98,24 @@ seen.set("visits", visits);
 rdpl.actionbar("Shrine pack: visit " + visits + (rdpl.hasStage("shrine_blessed") ? ", blessed" : ", not blessed"));
 ```
 
+Balíček, který chce hráči jen předat předměty při připojení, žádnou položku události nepotřebuje. Soubor ve složce `starting_items/` dá své předměty, když se hráč přihlásí:
+
+```json
+{
+  "items": [
+    { "item": "minecraft:bread", "count": 4 }
+  ],
+  "once": true
+}
+```
+
+| Klíč    | Typ             | Výchozí | Význam                                                                                                                                   |
+| ------- | --------------- | ------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
+| `items` | seznam          | žádný   | Stacky k předání. Každá položka má `item` (například `minecraft:bread`, s metou nebo NBT jako jinde) a `count` 1 nebo víc, výchozí 1     |
+| `once`  | logická hodnota | `true`  | `true`: každý hráč dostane předměty při prvním přihlášení po tom, co se soubor objeví, a nikdy znovu. `false`: každé přihlášení je předá |
+
+Příznak `once` se drží pro každého hráče pod názvem balíčku a souboru, takže soubor přidaný později předá předměty i hráčům, kteří se už připojili. Co se nevejde do inventáře, spadne hráči k nohám. Položka bez předmětu nebo s neznámým předmětem se zaloguje s názvem souboru a položkou a přeskočí se.
+
 `rdpl.schedule` spustí funkci později. `scripts/altar_placed.js` běží, když hráč položí zlatý blok v overworldu. Čte a zapisuje data světa, data hráče a data týmu, přivolá ovci a o pět sekund později ukáže druhou zprávu na akční liště:
 
 ```json

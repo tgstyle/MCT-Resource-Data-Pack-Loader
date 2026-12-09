@@ -74,6 +74,90 @@
 
 `blockBiomes`와 `biomeWhitelist`는 모드 단위로, `biomeNames`와 `biomeNamesAreBlacklist`는 이름 단위로 작동합니다. 차단된 생물 군계는 완성된 생물 군계 지도에서 교체되며, 바다, 버섯 섬, 메사 변종, 정글, 언덕, 해안은 모드가 편집할 수 있는 목록 밖에서 선택되므로 이것이 그 생물 군계들을 막을 수 있는 유일한 방법입니다. 모든 생물 군계를 차단하면 오버월드는 저절로 공허 월드가 됩니다. `blockBiomeDimensions`는 이 모든 것을 특정 차원으로 제한하며 비어 있으면 모든 차원입니다. `blockBiomeDimensionsAreBlacklist`는 그 목록을 제외 목록으로 바꿉니다.
 
+`biomeNames`, `biomeWhitelist`, `flatBedrockBiomes`도 일반 이름 외에 패턴과 조합 항목을 받습니다. 아래 예시는 메사를 차단하고, 이름이 `ocean`으로 끝나는 모든 생물 군계와, 이름에 `ocean`이 들어 있으면서 춥거나 심해인 생물 군계를 차단합니다.
+
+```json
+{
+  "settings": {
+    "biomeNames": [
+      "minecraft:mesa",
+      {"regex": "minecraft:.*ocean"},
+      {"and": [{"regex": ".*ocean.*"}, {"or": ["#COLD", "minecraft:deep_ocean"]}]}
+    ],
+    "biomeNamesAreBlacklist": true
+  }
+}
+```
+
+| 항목                  | 맞는 대상                                                                                                                                                        |
+| --------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `{"regex": "<패턴>"}` | 전체 레지스트리 이름(예: `minecraft:deep_ocean`)이 패턴 전체와 맞는 생물 군계입니다. `biomeWhitelist`에서 이 항목은 모드 id가 아니라 생물 군계 자체를 검사합니다 |
+| `{"and": [<항목>]}`   | 안에 든 모든 항목과 맞는 생물 군계입니다                                                                                                                         |
+| `{"or": [<항목>]}`    | 안에 든 항목 중 하나 이상과 맞는 생물 군계입니다                                                                                                                 |
+
+`and`나 `or` 안의 항목은 위 형식의 일반 이름이거나 다른 객체입니다. 올바르지 않은 정규 표현식은 파일, 목록, 패턴과 함께 로그에 남기고 그 항목을 무시합니다. 등록된 생물 군계와 맞지 않는 패턴도 로그에 남깁니다. 전체 표는 참조 문서를 보세요.
+
+#### 생물 군계별 지형지물과 호수
+
+*각 그룹이 하는 일*
+
+**생물 군계 항목은 월드 지형지물을 뺄 수 있고 호수를 더할 수 있습니다.** `settings` 안의 `biomes` 객체는 생물 군계마다 항목을 받으며, 항목 이름은 `minecraft:plains`, 경로만 적은 `plains`, 친근한 이름, 또는 `#SANDY` 같은 `#` 생물 군계 유형입니다. `remove_features`는 그 항목이 가리키는 생물 군계에서 생성을 멈출 지형지물의 목록입니다. `lakes`는 그 생물 군계에 선택한 블록으로 된 호수를 더합니다.
+
+```json
+{
+  "settings": {
+    "biomes": {
+      "minecraft:plains": {
+        "remove_features": ["minecraft:lake_water", "minecraft:tree"],
+        "lakes": { "block": "minecraft:lava", "chance": 6 }
+      },
+      "#SANDY": {
+        "remove_features": ["minecraft:cactus", "minecraft:desert_well"]
+      }
+    }
+  }
+}
+```
+
+| 키                | 타입    | 기본값 | 역할                                                                                                                                                                                                      |
+| ----------------- | ------- | ------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `remove_features` | id 목록 | 없음   | 항목이 가리키는 생물 군계에서 생성을 취소할 지형지물입니다. 아래 표에 없는 id는 알려진 id 목록과 함께 한 번 로그에 남기고 무시합니다                                                                      |
+| `lakes`           | 객체    | 없음   | `block`으로 된 호수를 그 생물 군계에 더합니다. 청크의 채우기가 끝날 때 바닐라 호수 생성기가 배치합니다. 마을이 있는 청크에는 호수가 생기지 않으며, 바닐라 물 호수와 같습니다                              |
+| `lakes.block`     | 블록 id | 없음   | 호수를 채울 블록으로, `minecraft:water`, `minecraft:lava` 또는 다른 블록입니다. 필수입니다                                                                                                                |
+| `lakes.chance`    | 정수    | `4`    | 이 개수의 청크마다 하나에 호수가 생깁니다. 바닐라의 `waterLakeChance`와 같습니다. `1`이면 모든 청크입니다. 호수 하나는 무작위 장소 하나에 대한 시도이며, 호수를 놓을 자리가 없으면 아무것도 놓지 않습니다 |
+
+| 지형지물 id                   | 생성이 멈추는 것          |
+| ----------------------------- | ------------------------- |
+| `minecraft:tree`              | 나무                      |
+| `minecraft:flower`            | 꽃                        |
+| `minecraft:grass`             | 키 큰 풀과 고사리         |
+| `minecraft:dead_bush`         | 마른 덤불                 |
+| `minecraft:mushroom`          | 버섯                      |
+| `minecraft:big_mushroom`      | 거대 버섯                 |
+| `minecraft:reed`              | 사탕수수                  |
+| `minecraft:cactus`            | 선인장                    |
+| `minecraft:sand`              | 모래 덩어리               |
+| `minecraft:gravel`            | 자갈 덩어리               |
+| `minecraft:clay`              | 점토 덩어리               |
+| `minecraft:lily_pad`          | 수련                      |
+| `minecraft:pumpkin`           | 호박 덩어리               |
+| `minecraft:desert_well`       | 사막 우물                 |
+| `minecraft:ice_spike`         | 얼음 가시                 |
+| `minecraft:fossil`            | 화석                      |
+| `minecraft:forest_rock`       | 이끼 낀 바위              |
+| `minecraft:lake_water`        | 물 호수                   |
+| `minecraft:lake_lava`         | 용암 호수                 |
+| `minecraft:dungeon`           | 던전                      |
+| `minecraft:animals`           | 청크와 함께 생성되는 동물 |
+| `minecraft:freeze`            | 지표면의 얼음과 눈 층     |
+| `minecraft:nether_fire`       | 네더의 불                 |
+| `minecraft:nether_glowstone`  | 네더 발광석 덩어리        |
+| `minecraft:nether_lava`       | 네더 용암                 |
+| `minecraft:nether_lava_small` | 작은 네더 용암 웅덩이     |
+| `minecraft:nether_magma`      | 네더 마그마               |
+
+지형지물은 생성 중인 청크의 한 지점에 있는 생물 군계로 판단하므로, 생물 군계 경계에 걸친 청크는 그 한 생물 군계를 따라 전체가 정해집니다. `minecraft:lake_water`와 `minecraft:lake_lava`는 월드 생성기가 스스로 만드는 호수를 막고, `lakes`가 더한 호수는 그대로 남깁니다.
+
 ### 생성기
 
 *그룹별 역할*

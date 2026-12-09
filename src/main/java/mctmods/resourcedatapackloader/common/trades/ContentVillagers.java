@@ -11,6 +11,7 @@ import mctmods.resourcedatapackloader.common.pack.loading.ContentRegistry;
 import mctmods.resourcedatapackloader.common.pack.loading.PackManager;
 import mctmods.resourcedatapackloader.common.scripts.ScriptEventHandlers;
 import mctmods.resourcedatapackloader.common.stacks.ContentStacks;
+import mctmods.resourcedatapackloader.common.util.ItemSelection;
 import mctmods.resourcedatapackloader.common.util.entity.Standing;
 import mctmods.resourcedatapackloader.core.config.Config;
 import mctmods.resourcedatapackloader.core.util.ContentLog;
@@ -43,7 +44,7 @@ public final class ContentVillagers {
     private static final List<String> VILLAGER_KEYS = Collections.unmodifiableList(Arrays.asList("careers", "texture", "zombieTexture", "requires"));
     private static final List<String> TRADE_FILE_KEYS = Collections.unmodifiableList(Arrays.asList("trades", "clear"));
     private static final List<String> TRADE_KEYS = Collections.unmodifiableList(Arrays.asList("level", "sell", "buy", "buySecondary", "profession", "career", "maxUses", "requires", "advancement", "scoreAtLeast", "dietAtLeast", "dietCount", "tag", "notTeam", "anyTeam", "scoreOf", "team", "objective", "priceScale", "dimensions", "environments", "seasons"));
-    private static final List<String> CLEAR_KEYS = Collections.unmodifiableList(Arrays.asList("profession", "career", "level", "requires"));
+    private static final List<String> CLEAR_KEYS = Collections.unmodifiableList(Arrays.asList("profession", "career", "level", "requires", "sells", "buys"));
     private static final List<String> STACK_KEYS = Collections.unmodifiableList(Arrays.asList("item", "min", "max", "nbt"));
     private static final List<String> SCALE_KEYS = Collections.unmodifiableList(Arrays.asList("objective", "perPoint", "min", "max"));
     private static final int MAX_CAREERS = 32;
@@ -124,7 +125,7 @@ public final class ContentVillagers {
         }
         Integer level = level(key, entry, "A clear", TradeClearDef.ALL_LEVELS);
         if (level == null) { return null; }
-        return new TradeClearDef(key, profession, Json.getString(entry, "career", "").trim(), level, strings(entry, "requires"));
+        return new TradeClearDef(key, profession, Json.getString(entry, "career", "").trim(), level, strings(entry, "requires"), strings(entry, "sells"), strings(entry, "buys"));
     }
 
     @Nullable private static Integer level(ResourceLocation key, JsonObject entry, String what, int fallback) {
@@ -262,25 +263,38 @@ public final class ContentVillagers {
             if (!ContentRegistry.available(def.requires, def.key)) { continue; }
             VillagerRegistry.VillagerProfession profession = profession(def.key, "Clear", def.profession);
             if (profession == null) { continue; }
+            ItemSelection sells = selector(def, "sells", def.sells);
+            ItemSelection buys = selector(def, "buys", def.buys);
+            if (sells == null && !def.sells.isEmpty() || buys == null && !def.buys.isEmpty()) { continue; }
             boolean found = false;
             for (VillagerRegistry.VillagerCareer career : careers(profession)) {
                 if (!def.career.isEmpty() && !career.getName().equals(def.career)) { continue; }
                 found = true;
-                count += clearLevels(trades, career, def.level);
+                count += clearLevels(trades, career, def.level, sells, buys);
             }
             if (!found) { ContentLog.LOGGER.error("Clear in {} names career '{}' of profession '{}', which has no such career", def.key, def.career, def.profession); }
         }
         if (count > 0) { Summary.info("content_trade_clears", "Cleared " + count + " villager trade list(s) from packs"); }
     }
 
-    @SuppressWarnings("unchecked") private static int clearLevels(Field trades, VillagerRegistry.VillagerCareer career, int level) {
+    @Nullable private static ItemSelection selector(TradeClearDef def, String name, List<String> texts) {
+        if (texts.isEmpty()) { return null; }
+        ItemSelection selection = ItemSelection.fromText("Clear " + name, def.key, texts);
+        if (selection.any()) { return selection; }
+        ContentLog.LOGGER.error("Clear in {} has {} selector {} that matches no item, skipping the clear", def.key, name, texts);
+        return null;
+    }
+
+    @SuppressWarnings("unchecked") private static int clearLevels(Field trades, VillagerRegistry.VillagerCareer career, int level, @Nullable ItemSelection sells, @Nullable ItemSelection buys) {
         try {
             List<List<EntityVillager.ITradeList>> levels = (List<List<EntityVillager.ITradeList>>) trades.get(career);
             int count = 0;
             for (int index = 0; index < levels.size(); index++) {
                 if (level != TradeClearDef.ALL_LEVELS && index != level - 1) { continue; }
-                count += levels.get(index).size();
-                levels.get(index).clear();
+                List<EntityVillager.ITradeList> lists = levels.get(index);
+                count += lists.size();
+                if (sells == null && buys == null) { lists.clear(); }
+                else { lists.replaceAll(inner -> new ContentTradeFilter(inner, sells, buys)); }
             }
             return count;
         } catch (IllegalAccessException e) {

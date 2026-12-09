@@ -74,6 +74,90 @@
 
 `blockBiomes` e `biomeWhitelist` funcionam por mod, e `biomeNames` com `biomeNamesAreBlacklist` por nome. Os biomas bloqueados são substituídos no mapa de biomas já pronto, que é a única forma de alcançar oceanos, ilhas de cogumelo, variantes de mesa, selva, colinas e costas, que são escolhidos fora das listas que um mod pode editar. Bloqueie todo bioma e o overworld vira um mundo vazio por conta própria. `blockBiomeDimensions` limita tudo isso a certas dimensões, vazio significando todas, e `blockBiomeDimensionsAreBlacklist` transforma essa lista em uma exclusão.
 
+`biomeNames`, `biomeWhitelist` e `flatBedrockBiomes` também aceitam entradas com padrão e entradas combinadas, além de nomes simples. Isto bloqueia o bioma mesa, todo bioma cujo nome termina em `ocean`, e todo bioma com `ocean` no nome que seja frio ou o Oceano Profundo:
+
+```json
+{
+  "settings": {
+    "biomeNames": [
+      "minecraft:mesa",
+      {"regex": "minecraft:.*ocean"},
+      {"and": [{"regex": ".*ocean.*"}, {"or": ["#COLD", "minecraft:deep_ocean"]}]}
+    ],
+    "biomeNamesAreBlacklist": true
+  }
+}
+```
+
+| Entrada                  | Casa com                                                                                                                                                     |
+| ------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `{"regex": "<pattern>"}` | Biomas cujo nome completo do registro, como `minecraft:deep_ocean`, casa com o padrão inteiro. Em `biomeWhitelist`, a entrada testa o bioma, não o id do mod |
+| `{"and": [<entries>]}`   | Biomas que todas as entradas dentro dele casam                                                                                                               |
+| `{"or": [<entries>]}`    | Biomas que pelo menos uma entrada dentro dele casa                                                                                                           |
+
+Uma entrada dentro de `and` ou `or` é um nome simples, nas formas acima, ou outro objeto. Um padrão que não é uma regex válida é registrado no log com o arquivo, a lista e o padrão, e a entrada é ignorada. Um padrão que não casa com nenhum bioma registrado também é registrado no log. Veja a página de referência para a tabela completa.
+
+#### Recursos e lagos por bioma
+
+*o que cada grupo faz*
+
+**Uma entrada de bioma pode remover recursos do mundo e adicionar um lago.** O objeto `biomes` dentro de `settings` aceita uma entrada por bioma, nomeada pelo seu id, por um caminho simples como `plains`, por um nome amigável, ou por um tipo de bioma `#` como `#SANDY`. `remove_features` lista os recursos que deixam de gerar nos biomas que a entrada nomeia. `lakes` adiciona um lago de um bloco escolhido nesses biomas.
+
+```json
+{
+  "settings": {
+    "biomes": {
+      "minecraft:plains": {
+        "remove_features": ["minecraft:lake_water", "minecraft:tree"],
+        "lakes": { "block": "minecraft:lava", "chance": 6 }
+      },
+      "#SANDY": {
+        "remove_features": ["minecraft:cactus", "minecraft:desert_well"]
+      }
+    }
+  }
+}
+```
+
+| Chave             | Tipo           | Padrão | O que faz                                                                                                                                                                                                                           |
+| ----------------- | -------------- | ------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `remove_features` | lista de ids   | nenhum | Recursos cuja geração é cancelada nos biomas que a entrada nomeia. Um id que não está na tabela abaixo é registrado no log uma vez, com os ids conhecidos, e ignorado                                                               |
+| `lakes`           | objeto         | nenhum | Adiciona um lago de `block` nos biomas que a entrada nomeia, posto pelo gerador de lagos do vanilla quando a população do chunk termina. Um chunk com uma vila nele não ganha nenhum, como acontece com os lagos de água do vanilla |
+| `lakes.block`     | id de bloco    | nenhum | O bloco que enche o lago: `minecraft:water`, `minecraft:lava` ou qualquer outro bloco. Obrigatório                                                                                                                                  |
+| `lakes.chance`    | número inteiro | `4`    | Um chunk em cada tantos ganha um lago, como o `waterLakeChance` do vanilla. `1` é todo chunk. Cada lago é uma tentativa em um ponto aleatório, e uma tentativa que não acha espaço para o lago não põe nada                         |
+
+| Id do recurso                 | O que para de gerar                  |
+| ----------------------------- | ------------------------------------ |
+| `minecraft:tree`              | Árvores                              |
+| `minecraft:flower`            | Flores                               |
+| `minecraft:grass`             | Grama alta e samambaias              |
+| `minecraft:dead_bush`         | Arbustos mortos                      |
+| `minecraft:mushroom`          | Cogumelos                            |
+| `minecraft:big_mushroom`      | Cogumelos gigantes                   |
+| `minecraft:reed`              | Cana-de-açúcar                       |
+| `minecraft:cactus`            | Cactos                               |
+| `minecraft:sand`              | Manchas de areia                     |
+| `minecraft:gravel`            | Manchas de cascalho                  |
+| `minecraft:clay`              | Manchas de argila                    |
+| `minecraft:lily_pad`          | Vitórias-régias                      |
+| `minecraft:pumpkin`           | Manchas de abóbora                   |
+| `minecraft:desert_well`       | Poços do deserto                     |
+| `minecraft:ice_spike`         | Picos de gelo                        |
+| `minecraft:fossil`            | Fósseis                              |
+| `minecraft:forest_rock`       | Pedregulhos musgosos                 |
+| `minecraft:lake_water`        | Lagos de água                        |
+| `minecraft:lake_lava`         | Lagos de lava                        |
+| `minecraft:dungeon`           | Masmorras                            |
+| `minecraft:animals`           | Animais criados com o chunk          |
+| `minecraft:freeze`            | Camadas de gelo e neve na superfície |
+| `minecraft:nether_fire`       | Fogo do Nether                       |
+| `minecraft:nether_glowstone`  | Aglomerados de glowstone do Nether   |
+| `minecraft:nether_lava`       | Lava do Nether                       |
+| `minecraft:nether_lava_small` | Pequenas bolsas de lava do Nether    |
+| `minecraft:nether_magma`      | Magma do Nether                      |
+
+Um recurso é julgado pelo bioma em um ponto do chunk que está sendo populado, então um chunk na borda de um bioma segue esse bioma inteiro. `minecraft:lake_water` e `minecraft:lake_lava` param os lagos que o gerador do mundo faz sozinho e deixam os que `lakes` adiciona.
+
 ### Geradores
 
 *o que cada grupo faz*

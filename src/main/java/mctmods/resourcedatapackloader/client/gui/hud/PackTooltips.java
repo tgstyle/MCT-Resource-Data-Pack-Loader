@@ -33,6 +33,7 @@ import mctmods.resourcedatapackloader.core.util.Registries;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.regex.Pattern;
 import javax.annotation.Nullable;
 import net.minecraft.block.Block;
 import net.minecraft.client.Minecraft;
@@ -53,6 +54,7 @@ import net.minecraft.world.World;
 import net.minecraftforge.common.IPlantable;
 import net.minecraftforge.common.util.Constants;
 import net.minecraftforge.event.entity.player.ItemTooltipEvent;
+import net.minecraftforge.fml.common.eventhandler.EventPriority;
 import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
 import net.minecraftforge.fml.relauncher.Side;
 import net.minecraftforge.fml.relauncher.SideOnly;
@@ -184,6 +186,15 @@ import net.minecraftforge.fml.relauncher.SideOnly;
         if (pack) { affixes(stack, tooltip); }
     }
 
+    @SubscribeEvent(priority = EventPriority.LOWEST) public static void onTooltipLast(ItemTooltipEvent event) {
+        if (ContentTooltips.none()) { return; }
+        ItemStack stack = event.getItemStack();
+        List<String> tooltip = event.getToolTip();
+        for (ContentTooltips.Rule rule : ContentTooltips.forItem(stack)) {
+            if (rule.trims() && shown(rule) && trim(tooltip, rule, stack)) { place(tooltip, rule, stack, 1, tooltip.size()); }
+        }
+    }
+
     private static void rules(ItemStack stack, List<String> tooltip) {
         for (Map.Entry<Enchantment, Integer> entry : EnchantmentHelper.getEnchantments(stack).entrySet()) {
             List<ContentTooltips.Rule> rules = ContentTooltips.forEnchantment(entry.getKey());
@@ -200,8 +211,26 @@ import net.minecraftforge.fml.relauncher.SideOnly;
             }
         }
         for (ContentTooltips.Rule rule : ContentTooltips.forItem(stack)) {
-            if (shown(rule)) { place(tooltip, rule, stack, 1, tooltip.size()); }
+            if (!rule.trims() && shown(rule)) { place(tooltip, rule, stack, 1, tooltip.size()); }
         }
+    }
+
+    private static boolean trim(List<String> tooltip, ContentTooltips.Rule rule, ItemStack stack) {
+        if (rule.clear && tooltip.size() > 1) { tooltip.subList(1, tooltip.size()).clear(); }
+        Pattern regex = rule.regex;
+        if (regex == null) { return true; }
+        int first = -1;
+        for (int at = tooltip.size() - 1; at > 0; at--) {
+            String plain = TextFormatting.getTextWithoutFormattingCodes(tooltip.get(at));
+            if (plain != null && regex.matcher(plain).find()) {
+                tooltip.remove(at);
+                first = at;
+            }
+        }
+        if (!rule.replace) { return true; }
+        if (first < 0) { return false; }
+        for (ContentTooltips.Line line : rule.lines) { tooltip.add(first++, line(line, stack)); }
+        return false;
     }
 
     private static boolean shown(ContentTooltips.Rule rule) { return (!rule.shift || GuiScreen.isShiftKeyDown()) && (rule.data.isEmpty() || DataCheck.met(rule.data, DataReader.client())) && with(rule, Minecraft.getMinecraft().player); }

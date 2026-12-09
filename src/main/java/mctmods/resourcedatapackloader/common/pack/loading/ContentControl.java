@@ -84,7 +84,7 @@ public final class ContentControl {
     private static final String OFF = "off";
     private static final Set<String> WARNED = new LinkedHashSet<>();
     private static final Set<String> KNOWN = new LinkedHashSet<>(Arrays.asList(
-            "ambientCap", "bedrockLayers", "biomeNames", "biomeNamesAreBlacklist", "biomeWhitelist",
+            "remove_features", "lakes", "ambientCap", "bedrockLayers", "biomeNames", "biomeNamesAreBlacklist", "biomeWhitelist",
             "biomeTemperatureCenterY", "biomeTemperatureHeightFactor", "biomeTemperatureScaleMaxY",
             "blockBiomeDimensions", "blockBiomeDimensionsAreBlacklist", "blockBiomes", "blockFurnaceRecipes",
             "blockGeneratorDimensions", "blockGeneratorDimensionsAreBlacklist", "blockOres", "blockRecipes",
@@ -239,6 +239,16 @@ public final class ContentControl {
         return sections != null && sections.has(named) && sections.get(named).isJsonObject();
     }
 
+    public static Map<String, JsonObject> biomeEntries() {
+        Map<String, JsonObject> found = new LinkedHashMap<>();
+        JsonObject sections = packDecides(BIOMES) ? biomeSections() : null;
+        if (sections == null) { return found; }
+        for (Map.Entry<String, JsonElement> section : sections.entrySet()) {
+            if (section.getValue().isJsonObject()) { found.put(section.getKey(), section.getValue().getAsJsonObject()); }
+        }
+        return found;
+    }
+
     @Nullable private static JsonElement biomeSetting(String group, String key, @Nullable String section) {
         if (section == null || !packDecides(group)) { return null; }
         String at = section + "/" + key;
@@ -267,14 +277,27 @@ public final class ContentControl {
         JsonElement value = setting(group, key);
         if (value == null) { return fallback; }
         if (!value.isJsonArray()) { return rejected(key, "a list of text values", fallback); }
-        return textArray(value.getAsJsonArray(), key, "a list of text values", fallback);
+        return textArray(value.getAsJsonArray(), key, "a list of text values", fallback, false);
     }
 
-    private static String[] textArray(JsonArray array, String key, String expected, String[] fallback) {
+    public static String[] biomeList(String group, String key, String[] fallback) {
+        JsonElement value = setting(group, key);
+        if (value == null) { return fallback; }
+        if (!value.isJsonArray()) { return rejected(key, "a list of biome names and regex, and or or objects", fallback); }
+        return textArray(value.getAsJsonArray(), key, "a list of biome names and regex, and or or objects", fallback, true);
+    }
+
+    public static String sourceName() {
+        WorldTemplateDef template = ContentWorldTemplates.active();
+        return template == null || template.settings == null ? "The config" : "World template " + template.getKey();
+    }
+
+    private static String[] textArray(JsonArray array, String key, String expected, String[] fallback, boolean objects) {
         List<String> found = new ArrayList<>();
         for (JsonElement entry : array) {
-            if (!entry.isJsonPrimitive()) { return rejected(key, expected, fallback); }
-            found.add(entry.getAsString());
+            if (objects && entry.isJsonObject()) { found.add(entry.toString()); }
+            else if (entry.isJsonPrimitive()) { found.add(entry.getAsString()); }
+            else { return rejected(key, expected, fallback); }
         }
         return found.toArray(new String[0]);
     }
@@ -286,7 +309,7 @@ public final class ContentControl {
         if (value == null) { return fallback; }
         if (value.isJsonPrimitive()) { return new String[] {value.getAsString()}; }
         if (!value.isJsonArray()) { return rejected(key, "a text value or a list of them", fallback); }
-        return textArray(value.getAsJsonArray(), key, "a text value or a list of them", fallback);
+        return textArray(value.getAsJsonArray(), key, "a text value or a list of them", fallback, false);
     }
 
     public static int[] numbers(String group, String key, int[] fallback) {

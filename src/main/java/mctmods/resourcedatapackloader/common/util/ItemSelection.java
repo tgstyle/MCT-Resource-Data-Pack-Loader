@@ -1,5 +1,6 @@
 package mctmods.resourcedatapackloader.common.util;
 
+import mctmods.resourcedatapackloader.common.tabs.ContentTabs;
 import mctmods.resourcedatapackloader.core.config.Settings;
 import mctmods.resourcedatapackloader.core.util.ContentLog;
 import mctmods.resourcedatapackloader.core.util.json.Json;
@@ -30,9 +31,11 @@ import net.minecraftforge.fml.common.registry.ForgeRegistries;
 import net.minecraftforge.oredict.OreDictionary;
 
 public final class ItemSelection {
+    private static final String TAB_PREFIX = "@tab:";
     private final String kind;
     private final String verb;
     private final Set<String> names = new LinkedHashSet<>();
+    private final Set<String> tabs = new LinkedHashSet<>();
     private final Set<String> prefixes = new LinkedHashSet<>();
     private final Map<String, Set<Integer>> namedMetas = new LinkedHashMap<>();
     private final Set<String> oreNames = new LinkedHashSet<>();
@@ -49,6 +52,7 @@ public final class ItemSelection {
 
     public void clear() {
         names.clear();
+        tabs.clear();
         prefixes.clear();
         namedMetas.clear();
         oreNames.clear();
@@ -83,6 +87,11 @@ public final class ItemSelection {
 
     public void readNames(Iterable<String> raw, ResourceLocation key) {
         for (String each : raw) {
+            if (each.startsWith(TAB_PREFIX)) {
+                String label = each.substring(TAB_PREFIX.length()).trim();
+                if (!label.isEmpty()) { tabs.add(label); }
+                continue;
+            }
             String name = Settings.lower(each);
             if (!name.isEmpty()) { name(key, name); }
         }
@@ -97,7 +106,7 @@ public final class ItemSelection {
 
     public static boolean isPrefixName(String name) { return Settings.lower(name).endsWith("*") && Settings.lower(name).split(":").length == 2; }
 
-    public boolean unnamed() { return names.isEmpty() && prefixes.isEmpty() && namedMetas.isEmpty() && oreNames.isEmpty() && fluidNames.isEmpty(); }
+    public boolean unnamed() { return names.isEmpty() && tabs.isEmpty() && prefixes.isEmpty() && namedMetas.isEmpty() && oreNames.isEmpty() && fluidNames.isEmpty(); }
 
     public boolean any() { return !items.isEmpty() || !metas.isEmpty() || !blocks.isEmpty() || !fluids.isEmpty(); }
 
@@ -139,7 +148,7 @@ public final class ItemSelection {
             ResourceLocation id = item.getRegistryName();
             if (id == null || item == Items.AIR) { continue; }
             String name = id.toString();
-            if (named(name, found)) { item(item); }
+            if (named(name, found) || inTab(item)) { item(item); }
             Set<Integer> named = namedMetas.get(name);
             if (named == null) { continue; }
             found.add(name);
@@ -167,6 +176,12 @@ public final class ItemSelection {
             if (FluidRegistry.isFluidRegistered(fluid)) { fluids.add(fluid); }
             else { ContentLog.LOGGER.error("{} fluid '{}' is not a registered fluid, so it {} nothing", kind, fluid, verb); }
         }
+        if (!tabs.isEmpty()) {
+            Set<String> known = ContentTabs.knownLabels();
+            for (String tab : tabs) {
+                if (!known.contains(tab)) { ContentLog.LOGGER.error("{} selector @tab:{} names no known creative tab (known tabs: {}), so it {} nothing", kind, tab, known, verb); }
+            }
+        }
         for (String name : names) {
             if (!found.contains(name)) { ContentLog.LOGGER.error("{} name {} is no registered block or item, so it {} nothing", kind, name, verb); }
         }
@@ -193,6 +208,14 @@ public final class ItemSelection {
         }
         if (name.endsWith("*")) { prefixes.add(name.substring(0, name.length() - 1)); }
         else { names.add(name); }
+    }
+
+    private boolean inTab(Item item) {
+        if (tabs.isEmpty()) { return false; }
+        for (String label : ContentTabs.labels(item)) {
+            if (tabs.contains(label)) { return true; }
+        }
+        return false;
     }
 
     private boolean named(String name, Set<String> found) {

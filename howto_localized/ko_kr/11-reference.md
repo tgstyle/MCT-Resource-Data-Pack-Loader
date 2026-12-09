@@ -30,6 +30,8 @@
 
 **색조.** `biome`, `none`, 또는 여섯 자리 16진수 색상. 정의 안의 모든 색상은 16진수이며, 앞의 `#`는 있어도 없어도 됩니다.
 
+**아이템 선택자.** 아이템 이름을 받는 곳(비활성화나 잠금 파일, 레시피 파일의 `inputs`, 툴팁 목록)이면 어디서든 `"@tab:<label>"`은 그 라벨의 크리에이티브 탭에 있는 모든 아이템을 뜻합니다. 예: `"@tab:buildingBlocks"`, `"@tab:tools"`. 라벨은 대소문자를 구분합니다. 알 수 없는 라벨은 선택자 이름과 알려진 라벨을 적은 오류 한 줄을 남기고 아무것도 고르지 않습니다.
+
 **동작.** `behavesAs`에 씁니다. `till`, `path`, `bush`, `animals`.
 
 **식물 유형.** `plantTypes`에 씁니다. `plains`, `desert`, `beach`, `cave`, `water`, `nether`, `crop`.
@@ -41,6 +43,23 @@
 **역할.** 월드 템플릿의 `roles`에 씁니다. `ocean`, `river`, `beach`, `mushroom`, `swamp`, `hills`, `mountain`, `jungle`, `forest`, `savanna`, `sandy`, `mesa`, `snowy`, `wasteland`, `plains`, `water`. 각각은 차단이 그런 생물 군계를 제거한 뒤에도 그 역할을 채우는 생물 군계를 가리킵니다.
 
 **광석 유형.** `oreTypes`에 씁니다. `COAL`, `IRON`, `GOLD`, `REDSTONE`, `DIAMOND`, `LAPIS`, `EMERALD`, `QUARTZ`, `DIRT`, `GRAVEL`, `DIORITE`, `GRANITE`, `ANDESITE`, `SILVERFISH`, `CUSTOM`.
+
+### 생물 군계 목록 항목
+
+*값 목록*
+
+`biomeNames`, `biomeWhitelist`, `flatBedrockBiomes`의 모든 항목은 일반 이름이거나 아래 객체 중 하나입니다.
+
+```json
+["minecraft:mesa", {"regex": ".*ocean.*"}, {"and": [{"regex": ".*ocean.*"}, {"or": ["#COLD", "minecraft:deep_ocean"]}]}]
+```
+
+| 형식                  | 맞는 대상                                                                      |
+| --------------------- | ------------------------------------------------------------------------------ |
+| `"이름"`              | 친근한 이름, 전체 레지스트리 이름, 경로만 적은 이름 또는 `#` 사전 유형입니다   |
+| `{"regex": "<패턴>"}` | 전체 레지스트리 이름(예: `minecraft:ocean`)이 패턴 전체와 맞는 생물 군계입니다 |
+| `{"and": [<항목>]}`   | 안에 든 모든 항목과 맞는 생물 군계입니다                                       |
+| `{"or": [<항목>]}`    | 안에 든 항목 중 하나 이상과 맞는 생물 군계입니다                               |
 
 ### 월드 설정
 

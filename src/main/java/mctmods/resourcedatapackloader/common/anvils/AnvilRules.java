@@ -1,5 +1,6 @@
 package mctmods.resourcedatapackloader.common.anvils;
 
+import mctmods.resourcedatapackloader.common.items.ItemModifiers;
 import mctmods.resourcedatapackloader.common.pack.definitions.items.ItemNeed;
 import mctmods.resourcedatapackloader.common.pack.loading.parsers.ContentParserItemNeeds;
 import mctmods.resourcedatapackloader.common.util.ItemMatch;
@@ -110,17 +111,24 @@ public final class AnvilRules {
 
     static void apply(AnvilUpdateEvent event) {
         EntityPlayer player = WORKER.get();
-        if (RULES.isEmpty() || player == null || event.getLeft().isEmpty() || event.getRight().isEmpty()) { return; }
-        Entry entry = ItemMatch.pick(RULES, each -> each.match, event.getLeft());
-        if (entry == null) { return; }
-        if (entry.needs != null && !entry.needs.met(player)) { return; }
-        AnvilMath.Worked worked = AnvilMath.work(event.getLeft(), event.getRight(), event.getName(), player, entry.rule);
+        if (player == null || event.getLeft().isEmpty() || event.getRight().isEmpty()) { return; }
+        AnvilMath.Rule rule = rule(event.getLeft(), player);
+        if (rule == null) { return; }
+        AnvilMath.Worked worked = AnvilMath.work(event.getLeft(), event.getRight(), event.getName(), player, rule);
         if (worked.output.isEmpty()) {
             REFUSED.set(worked.cost);
             event.setCanceled(true);
             return;
         }
         offer(event, worked.output, worked.cost, worked.material);
+    }
+
+    @Nullable private static AnvilMath.Rule rule(ItemStack left, EntityPlayer player) {
+        AnvilMath.Rule keyed = ItemModifiers.repairRule(left.getItem());
+        if (keyed != null) { return keyed; }
+        Entry entry = RULES.isEmpty() ? null : ItemMatch.pick(RULES, each -> each.match, left);
+        if (entry == null || (entry.needs != null && !entry.needs.met(player))) { return null; }
+        return entry.rule;
     }
 
     public static void offer(AnvilUpdateEvent event, ItemStack output, int cost, int material) {

@@ -21,6 +21,8 @@ import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.regex.Pattern;
+import java.util.regex.PatternSyntaxException;
 import javax.annotation.Nullable;
 import net.minecraft.enchantment.Enchantment;
 import net.minecraft.item.ItemStack;
@@ -34,13 +36,15 @@ public final class ContentTooltips {
     private static final String SHIFT = "shift";
     private static final String POSITION = "position";
     private static final String REPLACE = "replace";
+    private static final String CLEAR = "clear";
+    private static final String REGEX = "regex";
     private static final String POTION = "potion";
     private static final String DATA = "data";
     private static final String HOLDS = "holds";
     private static final String ADVANCEMENT = "advancement";
     private static final List<String> WHEN_KEYS = Collections.unmodifiableList(Arrays.asList(DATA, "worn", HOLDS, ADVANCEMENT));
     private static final List<String> FILE_KEYS = Collections.unmodifiableList(Arrays.asList("items", "enchantments"));
-    private static final List<String> ITEM_KEYS = Collections.unmodifiableList(Arrays.asList("item", POTION, "lines", SHIFT, POSITION, REPLACE, "when"));
+    private static final List<String> ITEM_KEYS = Collections.unmodifiableList(Arrays.asList("item", POTION, "lines", SHIFT, POSITION, REPLACE, "when", CLEAR, REGEX));
     private static final List<String> ENCHANTMENT_KEYS = Collections.unmodifiableList(Arrays.asList("enchantment", "lines", SHIFT, POSITION, REPLACE, "when"));
     private static final List<Entry> ITEMS = new ArrayList<>();
     private static final Map<Enchantment, List<Rule>> ENCHANTMENTS = new HashMap<>();
@@ -62,7 +66,17 @@ public final class ContentTooltips {
 
     private static boolean wanted() { return !ITEMS.isEmpty() || !ENCHANTMENTS.isEmpty(); }
 
-    @Nullable private static Rule rule(ResourceLocation key, JsonObject entry, String kind, List<String> lines) {
+    @Nullable private static Pattern regex(ResourceLocation key, JsonObject entry) {
+        String pattern = Json.getString(entry, REGEX, "");
+        if (pattern.isEmpty()) { return null; }
+        try { return Pattern.compile(pattern); }
+        catch (PatternSyntaxException e) {
+            ContentLog.LOGGER.error("An items entry in {} for item '{}' has the regex '{}', which is not a valid pattern, ignoring the regex", key, Json.getString(entry, "item", ""), pattern);
+            return null;
+        }
+    }
+
+    @Nullable private static Rule rule(ResourceLocation key, JsonObject entry, String kind, List<String> lines, boolean clear, @Nullable Pattern regex) {
         boolean shift = Json.getBoolean(entry, SHIFT, false);
         boolean replace = Json.getBoolean(entry, REPLACE, false);
         int position = Json.getInt(entry, POSITION, NO_POSITION);
@@ -70,7 +84,7 @@ public final class ContentTooltips {
             ContentLog.LOGGER.error("An {} entry in {} has position {}, which is not a whole number of 0 or more, skipping it", kind, key, position);
             return null;
         }
-        if (replace && position == NO_POSITION) {
+        if (replace && position == NO_POSITION && regex == null) {
             ContentLog.LOGGER.error("An {} entry in {} sets replace without position, so its lines are added at the end", kind, key);
             replace = false;
         }
@@ -93,7 +107,7 @@ public final class ContentTooltips {
         }
         List<Line> parsed = new ArrayList<>();
         for (String raw : lines) { parsed.add(new Line(key, raw)); }
-        return new Rule(parsed, shift, position, replace, data, WornCheck.parse(when, key, "Tooltip"), holds, Json.trimmed(when, ADVANCEMENT, ""));
+        return new Rule(parsed, shift, position, replace, data, WornCheck.parse(when, key, "Tooltip"), holds, Json.trimmed(when, ADVANCEMENT, ""), clear, regex);
     }
 
     private static void read(ResourceLocation key, JsonObject json) {
@@ -101,7 +115,9 @@ public final class ContentTooltips {
         for (JsonObject entry : Json.objectsOrSkip(Json.getJsonArray(json, "items", new JsonArray()), "An items entry in {} is not an object, skipping it", key)) {
             Json.unknownKeys(entry, "items", ITEM_KEYS);
             List<String> lines = Json.strings(entry, "lines");
-            if (lines.isEmpty()) {
+            boolean clear = Json.getBoolean(entry, CLEAR, false);
+            Pattern regex = regex(key, entry);
+            if (lines.isEmpty() && !clear && regex == null) {
                 ContentLog.LOGGER.error("An items entry in {} has no lines, skipping it", key);
                 continue;
             }
@@ -112,7 +128,7 @@ public final class ContentTooltips {
                 ContentLog.LOGGER.error("An items entry in {} names the potion '{}', which is not a known potion type, skipping it", key, named);
                 continue;
             }
-            Rule rule = match == null ? null : rule(key, entry, "items", lines);
+            Rule rule = match == null ? null : rule(key, entry, "items", lines, clear, regex);
             if (rule != null) { ITEMS.add(new Entry(match, potion, rule)); }
         }
         for (JsonObject entry : Json.objectsOrSkip(Json.getJsonArray(json, "enchantments", new JsonArray()), "An enchantments entry in {} is not an object, skipping it", key)) {
@@ -124,7 +140,7 @@ public final class ContentTooltips {
                 ContentLog.LOGGER.error("An enchantments entry in {} needs a known enchantment and at least one line, skipping '{}'", key, name);
                 continue;
             }
-            Rule rule = rule(key, entry, "enchantments", lines);
+            Rule rule = rule(key, entry, "enchantments", lines, false, null);
             if (rule != null) { ENCHANTMENTS.computeIfAbsent(enchantment, ignored -> new ArrayList<>()).add(rule); }
         }
     }
@@ -173,8 +189,14 @@ public final class ContentTooltips {
         public final WornCheck worn;
         public final ItemStack holds;
         public final String advancement;
+        public final boolean clear;
+        @Nullable public final Pattern regex;
 
-        private Rule(List<Line> lines, boolean shift, int position, boolean replace, List<DataCheck> data, WornCheck worn, ItemStack holds, String advancement) {
+        public boolean trims() { return clear || regex != null; }
+
+        private Rule(List<Line> lines, boolean shift, int position, boolean replace, List<DataCheck> data, WornCheck worn, ItemStack holds, String advancement, boolean clear, @Nullable Pattern regex) {
+            this.clear = clear;
+            this.regex = regex;
             this.data = data;
             this.worn = worn;
             this.holds = holds;

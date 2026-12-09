@@ -98,6 +98,24 @@ seen.set("visits", visits);
 rdpl.actionbar("Shrine pack: visit " + visits + (rdpl.hasStage("shrine_blessed") ? ", blessed" : ", not blessed"));
 ```
 
+A pack that only wants to hand a player items on joining needs no event entry. A file in `starting_items/` gives its items when a player logs in:
+
+```json
+{
+  "items": [
+    { "item": "minecraft:bread", "count": 4 }
+  ],
+  "once": true
+}
+```
+
+| Key     | Type    | Default | Meaning                                                                                                                                         |
+| ------- | ------- | ------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
+| `items` | list    | none    | The stacks to give. Each entry has an `item` (such as `minecraft:bread`, with a meta or NBT as elsewhere) and a `count` of 1 or more, default 1 |
+| `once`  | boolean | `true`  | `true`: each player gets the items on the first login after the file appears, and never again. `false`: every login gives them                  |
+
+The once flag is kept per player under the pack and file name, so a file added later gives its items to players who already joined. What does not fit in the inventory drops at the player's feet. An entry with no item or an unknown item is logged with the file name and the entry, and skipped.
+
 `rdpl.schedule` runs a function later. `scripts/altar_placed.js` runs when a player places a gold block in the overworld. It reads and writes the world's data, the player's data and a team's data, spawns a sheep, and shows a second action bar message five seconds later:
 
 ```json

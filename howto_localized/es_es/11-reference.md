@@ -30,6 +30,8 @@ Estos son los nombres que acepta el analizador dondequiera que las tablas de arr
 
 **Tintes.** `biome`, `none`, o un color hexadecimal de seis dígitos. Los colores en cualquier parte de una definición son hexadecimales, con o sin un `#` inicial.
 
+**Selectores de ítem.** Donde una lista admite nombres de ítem (un archivo de desactivación o de bloqueo, el `inputs` de un archivo de recetas, una lista de tooltip), `"@tab:<label>"` representa a todos los ítems de la pestaña creativa con esa etiqueta, como `"@tab:buildingBlocks"` o `"@tab:tools"`. La etiqueta distingue mayúsculas. Una etiqueta desconocida registra un error que nombra el selector y las etiquetas conocidas, y no selecciona nada.
+
 **Comportamientos** para `behavesAs`. `till`, `path`, `bush`, `animals`.
 
 **Tipos de planta** para `plantTypes`. `plains`, `desert`, `beach`, `cave`, `water`, `nether`, `crop`.
@@ -41,6 +43,23 @@ Estos son los nombres que acepta el analizador dondequiera que las tablas de arr
 **Roles** para los `roles` de una plantilla de mundo. `ocean`, `river`, `beach`, `mushroom`, `swamp`, `hills`, `mountain`, `jungle`, `forest`, `savanna`, `sandy`, `mesa`, `snowy`, `wasteland`, `plains`, `water`. Cada uno nombra un bioma que cumple ese papel una vez que el bloqueo ha eliminado los que lo habrían hecho.
 
 **Tipos de mineral** para `oreTypes`. `COAL`, `IRON`, `GOLD`, `REDSTONE`, `DIAMOND`, `LAPIS`, `EMERALD`, `QUARTZ`, `DIRT`, `GRAVEL`, `DIORITE`, `GRANITE`, `ANDESITE`, `SILVERFISH`, `CUSTOM`.
+
+### Entradas de lista de biomas
+
+*listas de valores*
+
+Cada entrada de `biomeNames`, `biomeWhitelist` y `flatBedrockBiomes` es un nombre simple o uno de estos objetos.
+
+```json
+["minecraft:mesa", {"regex": ".*ocean.*"}, {"and": [{"regex": ".*ocean.*"}, {"or": ["#COLD", "minecraft:deep_ocean"]}]}]
+```
+
+| Forma                   | Coincide con                                                                                       |
+| ----------------------- | -------------------------------------------------------------------------------------------------- |
+| `"name"`                | Un nombre amigable, un nombre completo del registro, una ruta sin más o un tipo de diccionario `#` |
+| `{"regex": "<patrón>"}` | Biomas cuyo nombre completo del registro, como `minecraft:ocean`, coincide con todo el patrón      |
+| `{"and": [<entradas>]}` | Biomas que coinciden con todas las entradas que contiene                                           |
+| `{"or": [<entradas>]}`  | Biomas que coinciden con al menos una de las entradas que contiene                                 |
 
 ### Ajustes del mundo
 

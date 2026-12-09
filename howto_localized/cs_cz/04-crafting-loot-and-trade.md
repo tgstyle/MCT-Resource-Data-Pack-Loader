@@ -25,17 +25,17 @@ Vyřadí bloky a předměty ze hry, aniž by je odregistrovalo, takže světy si
 }
 ```
 
-| Klíč             | Povinný | Hodnota                       | Výchozí | Co dělá                                                                                                                                                                                                                                                                                                                                                                                                                |
-| ---------------- | ------- | ----------------------------- | ------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `names`          | ne      | seznam názvů bloků a předmětů | žádný   | Co se zakazuje. Metadata jako třetí část, `"thermalfoundation:material:128"`, zakáže právě ten jeden předmět a `:*` všechna metadata. Název končící `*` odpovídá každému názvu, který začíná zbytkem                                                                                                                                                                                                                   |
-| `namespaces`     | ne      | seznam ID módů                | žádný   | Každý blok a předmět daného módu                                                                                                                                                                                                                                                                                                                                                                                       |
-| `oreDict`        | ne      | seznam názvů slovníku rud     | žádný   | Každý předmět zapsaný pod daným názvem, a název zůstane prázdný                                                                                                                                                                                                                                                                                                                                                        |
-| `hideOnly`       | ne      | `true` nebo `false`           | `false` | `true` způsobí, že soubor skryje to, co uvádí, jen v JEI a HEI. Tyto bloky a předměty zůstanou craftitelné, pokládatelné a použitelné                                                                                                                                                                                                                                                                                  |
-| `untag`          | ne      | seznam názvů bloků a předmětů | žádný   | Odebere uvedené předměty ze všech názvů slovníku rud najednou. Na rozdíl od zakázaných zůstanou ve hře. Názvy se píší stejně jako u `names`                                                                                                                                                                                                                                                                            |
-| `hideCategories` | ne      | seznam id kategorií JEI       | žádný   | Kategorie receptů JEI, které se skryjí, podle id, jaké JEI kategorii přiřadí, například `minecraft.smelting` pro pecní recepty. Každá uvedená kategorie zmizí z JEI a HEI i se svými recepty. Čte se ze všech souborů bez ohledu na `hideOnly` a pro samotnou hru nic nemění. Id, které žádný načtený plugin nezaregistroval, se zapíše do logu jako chyba a kategorie se ukáže jako dřív. Bez JEI nebo HEI nedělá nic |
-| `fluids`         | ne      | seznam názvů tekutin          | žádné   | Každý předmět, který drží některou z těchto tekutin, například naplněné vědro, nádrž nebo kanystr, je zakázán jako položka v seznamu: nelze ho použít, položit ani sebrat a tekutinu z něj nelze vylít. Názvy jsou názvy tekutin z 1.12.2, například `lava`; ten, který není registrovanou tekutinou, se zapíše do logu jako chyba                                                                                     |
-| `dimensions`     | ne      | seznam dimenzí                | žádné   | Omezí, co soubor zakazuje pro použití, pokládání, sbírání a čištění, na tyto dimenze, a to podle id, například `-1`, nebo podle názvu, například `the_nether`. Recepty, kořist a obchody zůstávají zakázané všude. Soubor bez tohoto klíče zakazuje všude                                                                                                                                                              |
-| `requires`       | ne      | seznam ID módů                | žádný   | Soubor se přeskočí, pokud nejsou načteny všechny. Položky `config:` a `file:` fungují stejně jako všude jinde                                                                                                                                                                                                                                                                                                          |
+| Klíč             | Povinný | Hodnota                       | Výchozí | Co dělá                                                                                                                                                                                                                                                                                                                                                                                                                       |
+| ---------------- | ------- | ----------------------------- | ------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `names`          | ne      | seznam názvů bloků a předmětů | žádný   | Co se zakazuje. Metadata jako třetí část, `"thermalfoundation:material:128"`, zakáže právě ten jeden předmět a `:*` všechna metadata. Název končící `*` odpovídá každému názvu, který začíná zbytkem. `"@tab:buildingBlocks"` odpovídá každému předmětu v daném kreativním panelu. Za `@tab:` se píše název panelu přesně, s velkými a malými písmeny; neznámý název zaloguje chybu se seznamem známých názvů a nezachytí nic |
+| `namespaces`     | ne      | seznam ID módů                | žádný   | Každý blok a předmět daného módu                                                                                                                                                                                                                                                                                                                                                                                              |
+| `oreDict`        | ne      | seznam názvů slovníku rud     | žádný   | Každý předmět zapsaný pod daným názvem, a název zůstane prázdný                                                                                                                                                                                                                                                                                                                                                               |
+| `hideOnly`       | ne      | `true` nebo `false`           | `false` | `true` způsobí, že soubor skryje to, co uvádí, jen v JEI a HEI. Tyto bloky a předměty zůstanou craftitelné, pokládatelné a použitelné                                                                                                                                                                                                                                                                                         |
+| `untag`          | ne      | seznam názvů bloků a předmětů | žádný   | Odebere uvedené předměty ze všech názvů slovníku rud najednou. Na rozdíl od zakázaných zůstanou ve hře. Názvy se píší stejně jako u `names`                                                                                                                                                                                                                                                                                   |
+| `hideCategories` | ne      | seznam id kategorií JEI       | žádný   | Kategorie receptů JEI, které se skryjí, podle id, jaké JEI kategorii přiřadí, například `minecraft.smelting` pro pecní recepty. Každá uvedená kategorie zmizí z JEI a HEI i se svými recepty. Čte se ze všech souborů bez ohledu na `hideOnly` a pro samotnou hru nic nemění. Id, které žádný načtený plugin nezaregistroval, se zapíše do logu jako chyba a kategorie se ukáže jako dřív. Bez JEI nebo HEI nedělá nic        |
+| `fluids`         | ne      | seznam názvů tekutin          | žádné   | Každý předmět, který drží některou z těchto tekutin, například naplněné vědro, nádrž nebo kanystr, je zakázán jako položka v seznamu: nelze ho použít, položit ani sebrat a tekutinu z něj nelze vylít. Názvy jsou názvy tekutin z 1.12.2, například `lava`; ten, který není registrovanou tekutinou, se zapíše do logu jako chyba                                                                                            |
+| `dimensions`     | ne      | seznam dimenzí                | žádné   | Omezí, co soubor zakazuje pro použití, pokládání, sbírání a čištění, na tyto dimenze, a to podle id, například `-1`, nebo podle názvu, například `the_nether`. Recepty, kořist a obchody zůstávají zakázané všude. Soubor bez tohoto klíče zakazuje všude                                                                                                                                                                     |
+| `requires`       | ne      | seznam ID módů                | žádný   | Soubor se přeskočí, pokud nejsou načteny všechny. Položky `config:` a `file:` fungují stejně jako všude jinde                                                                                                                                                                                                                                                                                                                 |
 
 Zakázaný blok nebo předmět:
 
@@ -84,7 +84,7 @@ Název souboru si zvolíš sám, čte se jen složka a více souborů se sčít�
 | `data`                                                                                                  | ne      | objekt nebo seznam objektů | žádný   | Kontroly synchronizovaných dat, které musí hráč splnit, zapsané jako `data` u brány spawnu. Každá kontrola musí platit                                                                                                                                                                                         |
 | `worn`                                                                                                  | ne      | název předmětu             | žádný   | Předmět, který musí hráč nosit ve slotu brnění, nebo ve slotu Baubles, když je Baubles nainstalován                                                                                                                                                                                                            |
 | `gate`                                                                                                  | ne      | id brány                   | žádný   | [Brána](06-the-world-2.md#brány), kterou musí hráč mít odemčenou. Brána, kterou nic nedefinuje, se nikdy neotevře                                                                                                                                                                                              |
-| `names`                                                                                                 | ne      | seznam názvů předmětů      | žádný   | Co se zamyká. Metadata jako třetí část, `"thermalfoundation:material:128"`, zamknou právě ten jeden předmět a `:*` všechna metadata. Název končící `*` odpovídá každému názvu, který začíná zbytkem                                                                                                            |
+| `names`                                                                                                 | ne      | seznam názvů předmětů      | žádný   | Co se zamyká. Metadata jako třetí část, `"thermalfoundation:material:128"`, zamknou právě ten jeden předmět a `:*` všechna metadata. Název končící `*` odpovídá každému názvu, který začíná zbytkem. `"@tab:buildingBlocks"` odpovídá každému předmětu v daném kreativním panelu, stejně jako v souboru zákazů |
 | `namespaces`                                                                                            | ne      | seznam ID módů             | žádný   | Každý předmět daného módu                                                                                                                                                                                                                                                                                      |
 | `oreDict`                                                                                               | ne      | seznam názvů slovníku rud  | žádný   | Každý předmět zapsaný pod daným názvem                                                                                                                                                                                                                                                                         |
 | `fluids`                                                                                                | ne      | seznam názvů tekutin       | žádný   | Každý předmět, který drží některou z těchto tekutin, například naplněné vědro nebo nádrž. Názvy jsou názvy tekutin z 1.12.2, například `lava`                                                                                                                                                                  |
@@ -256,6 +256,14 @@ S `match` nastaveným na `all` soubor odebere jen recepty, které splňují kaž
 }
 ```
 
+Položka v `inputs` může být také `@tab:` a název kreativního panelu, který znamená každý předmět v daném panelu (`outputs` to nepřijímá). Tento soubor odebere každý recept, který používá předmět z panelu stavebních bloků:
+
+```json
+{
+  "inputs": ["@tab:buildingBlocks"]
+}
+```
+
 | Klíč              | Povinné | Hodnota               | Výchozí | Co dělá                                                                                                                                                                                                                                               |
 | ----------------- | ------- | --------------------- | ------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `requires`        | ne      | seznam řetězců        | žádný   | Id modů, jmenné prostory packu nebo volby `config:`, které musí být přítomny, jako u každé definice                                                                                                                                                   |
@@ -304,17 +312,17 @@ Soubor, který nastavuje zbytky místo výměn:
 {
   "recipes": { "names": ["minecraft:mushroom_stew"] },
   "remainder": [
-    { "ingredient": "minecraft:potion", "returns": "minecraft:glass_bottle" }
+    { "ingredient": "minecraft:potion", "returns": "minecraft:glass_bottle", "slot": 2 }
   ]
 }
 ```
 
-| Klíč        | Povinné | Hodnota        | Výchozí | Co dělá                                                                                                                                                                                                                                                                                                                                                                    |
-| ----------- | ------- | -------------- | ------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `requires`  | ne      | seznam id módů | žádný   | Soubor se načte, jen když jsou načteny všechny tyto módy                                                                                                                                                                                                                                                                                                                   |
-| `swaps`     | ano     | seznam         | žádný   | Výměny, provedené v pořadí                                                                                                                                                                                                                                                                                                                                                 |
-| `remainder` | ne      | seznam         | žádný   | Soubor s `remainder` a objektem `recipes` a bez `swaps` nastaví, co pojmenované výrobní recepty nechají v mřížce: každá položka má `ingredient` (název předmětu nebo jméno oredict začínající `#`) a předmět `returns`. Každá spotřebovaná `ingredient` nechá místo toho, co tam zůstalo dřív, `returns`. `recipes` přijímá výběry z [Odebrání receptů](#odebrání-receptů) |
-| `transfer`  | ne      | objekt         | žádný   | Soubor s `transfer` a objektem `recipes` a bez `swaps` nechá pojmenované výrobní recepty nést data z mřížky na výsledek, jak je popsáno níže pod Transfer                                                                                                                                                                                                                  |
+| Klíč        | Povinné | Hodnota        | Výchozí | Co dělá                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
+| ----------- | ------- | -------------- | ------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `requires`  | ne      | seznam id módů | žádný   | Soubor se načte, jen když jsou načteny všechny tyto módy                                                                                                                                                                                                                                                                                                                                                                                                                               |
+| `swaps`     | ano     | seznam         | žádný   | Výměny, provedené v pořadí                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
+| `remainder` | ne      | seznam         | žádný   | Soubor s `remainder` a objektem `recipes` a bez `swaps` nastaví, co pojmenované výrobní recepty nechají v mřížce: každá položka má `ingredient` (název předmětu nebo jméno oredict začínající `#`) a předmět `returns`, a volitelně `slot` (index mřížky od 0, jak je popsán u Pravidel výroby; bez něj se počítají všechny sloty). Každá spotřebovaná `ingredient` nechá místo toho, co tam zůstalo dřív, `returns`. `recipes` přijímá výběry z [Odebrání receptů](#odebrání-receptů) |
+| `transfer`  | ne      | objekt         | žádný   | Soubor s `transfer` a objektem `recipes` a bez `swaps` nechá pojmenované výrobní recepty nést data z mřížky na výsledek, jak je popsáno níže pod Transfer                                                                                                                                                                                                                                                                                                                              |
 
 Položky pod klíčem `swaps`:
 
@@ -428,21 +436,24 @@ Název souboru si zvolíš sám, čte se jen složka a více souborů se sčít�
   "recipes": { "outputs": ["mypack:rune_blade"] },
   "when": { "tag": "smith", "dimensions": "minecraft:overworld", "advancement": "mypack:forge_found" },
   "result": { "copy": ["damage", "enchantments"], "from": "minecraft:iron_sword", "count": 1, "set": "{RuneMark:1b}" },
-  "remainders": { "minecraft:stick": "minecraft:coal" },
+  "remainders": [
+    { "ingredient": "minecraft:stick", "returns": "minecraft:coal" },
+    { "ingredient": "minecraft:water_bucket", "returns": "minecraft:bucket", "slot": 1 }
+  ],
   "deny": "Only smiths can craft this",
   "scriptFile": "scripts/rune_craft.js"
 }
 ```
 
-| Klíč         | Povinný | Hodnota             | Výchozí | Co dělá                                                                                                                                                                                                                                                                                                                  |
-| ------------ | ------- | ------------------- | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `requires`   | ne      | seznam řetězců      | žádný   | Id modů, jmenné prostory packu nebo volby `config:`, které musí být přítomny, jako u každé definice                                                                                                                                                                                                                      |
-| `recipes`    | ano     | objekt              | žádný   | Výrobní recepty, které pravidlo pokrývá, se stejnými klíči a `match` jako [Odebrání receptů](#odebrání-receptů). Soubor, který nevybere žádný recept, se přeskočí a log to uvede                                                                                                                                         |
-| `when`       | ne      | objekt              | žádný   | Podmínky, které musí výrobce splnit, každý uvedený klíč: stejné podmínky hráče jako u [Zámků receptů](#zámky-receptů) (`tag`, `objective` se `scoreAtLeast`, `gate` a ostatní), plus `advancement` a `dimensions` (název jako `minecraft:the_nether`, nebo seznam, stačí kterákoli položka)                              |
-| `result`     | ne      | objekt              | žádný   | Změny výsledku: `count` (1 nebo víc, nikdy nad limit zásobníku), `copy` (seznam `damage`, `enchantments`, `name`, `nbt`) s `from` (ingredience, ze které se kopíruje: `armor`, `tool`, `weapon`, `book`, předmět, nebo jméno oredict začínající `#`, jako u přenosu) a `set` (NBT v textové podobě sloučené do výsledku) |
-| `remainders` | ne      | objekt              | žádný   | Co ingredience zanechá v mřížce: každý klíč je jméno předmětu nebo jméno oredict začínající `#`, každá hodnota předmět, který po ní zůstane                                                                                                                                                                              |
-| `deny`       | ne      | text                | žádný   | Zobrazí se nad hotbarem hráči, jehož `when` neplatí, nejvýš jednou za 2 sekundy na hráče a soubor. `card:<id>` místo toho zobrazí tuto kartu                                                                                                                                                                             |
-| `scriptFile` | ne      | `scripts/<name>.js` | žádný   | Skript spuštěný pro hráče, který splňuje `when`. Vidí `rdpl`, `player`, `result` (kopii výsledného zásobníku) a `inputs` (zásobníky z mřížky, pole kopií). Vrátí-li zásobník předmětu, stane se výsledkem; vrátí-li `"cancel"`, výsledný slot zůstane prázdný; cokoli jiného ponechá výsledek a zapíše chybu do logu     |
+| Klíč         | Povinný | Hodnota             | Výchozí | Co dělá                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
+| ------------ | ------- | ------------------- | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `requires`   | ne      | seznam řetězců      | žádný   | Id modů, jmenné prostory packu nebo volby `config:`, které musí být přítomny, jako u každé definice                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
+| `recipes`    | ano     | objekt              | žádný   | Výrobní recepty, které pravidlo pokrývá, se stejnými klíči a `match` jako [Odebrání receptů](#odebrání-receptů). Soubor, který nevybere žádný recept, se přeskočí a log to uvede                                                                                                                                                                                                                                                                                                                                                                                               |
+| `when`       | ne      | objekt              | žádný   | Podmínky, které musí výrobce splnit, každý uvedený klíč: stejné podmínky hráče jako u [Zámků receptů](#zámky-receptů) (`tag`, `objective` se `scoreAtLeast`, `gate` a ostatní), plus `advancement` a `dimensions` (název jako `minecraft:the_nether`, nebo seznam, stačí kterákoli položka)                                                                                                                                                                                                                                                                                    |
+| `result`     | ne      | objekt              | žádný   | Změny výsledku: `count` (1 nebo víc, nikdy nad limit zásobníku), `copy` (seznam `damage`, `enchantments`, `name`, `nbt`) s `from` (ingredience, ze které se kopíruje: `armor`, `tool`, `weapon`, `book`, předmět, nebo jméno oredict začínající `#`, jako u přenosu) a `set` (NBT v textové podobě sloučené do výsledku)                                                                                                                                                                                                                                                       |
+| `remainders` | ne      | objekt nebo seznam  | žádný   | Co ingredience zanechá v mřížce: každý klíč je jméno předmětu nebo jméno oredict začínající `#`, každá hodnota předmět, který po ní zůstane, nebo seznam položek s `ingredient`, `returns` a volitelným `slot`. `slot` je index mřížky od 0, řádek po řádku, vlastní index slotu výrobního inventáře: 0 až 8 ve výrobním stole a 0 až 3 v mřížce 2x2 v inventáři, takže slot 5 tam neexistuje. Položka pak platí jen pro ten slot. Bez `slot` platí pro každý slot. Slot mimo mřížku, ve které se vyrábí, zaloguje jeden řádek s pravidlem a slotem a tato položka se ignoruje |
+| `deny`       | ne      | text                | žádný   | Zobrazí se nad hotbarem hráči, jehož `when` neplatí, nejvýš jednou za 2 sekundy na hráče a soubor. `card:<id>` místo toho zobrazí tuto kartu                                                                                                                                                                                                                                                                                                                                                                                                                                   |
+| `scriptFile` | ne      | `scripts/<name>.js` | žádný   | Skript spuštěný pro hráče, který splňuje `when`. Vidí `rdpl`, `player`, `result` (kopii výsledného zásobníku) a `inputs` (zásobníky z mřížky, pole kopií). Vrátí-li zásobník předmětu, stane se výsledkem; vrátí-li `"cancel"`, výsledný slot zůstane prázdný; cokoli jiného ponechá výsledek a zapíše chybu do logu                                                                                                                                                                                                                                                           |
 
 Hráč, který nesplňuje `when`, vidí u odpovídajícího receptu prázdný výsledný slot, na pracovním stole i v mřížce 2x2 v inventáři, a zobrazí se `deny`; hráč, který podmínku splňuje, vyrábí jako obvykle. Recept je obalen, takže běžné kliknutí a shift-klik dají stejný výsledek a vanilla klient to vidí z aktualizace slotu. Recept, který žádné pravidlo nevybere, se nechá být. Vybírá-li více pravidel stejný recept, použijí se v pořadí souborů a první, jehož `when` neplatí, kontrolu ukončí. Výroba v cizí mřížce jiného modu, v JEI a automatizace dostanou změněný výsledek a zbytky, ale žádné `when`, `deny` ani skript. Modifikovaný stůl, který nepoužívá vanilla aktualizaci mřížky, také přeskočí `when`, `deny` a skript, takže recept vyrobí kdokoli. Pravidla se čtou, zatímco hra při startu sestavuje recepty, takže změna potřebuje restart, a `config` `recipes.swaps` nastavené na `false` složku vypne. Log to shrne: `Gave N crafting recipe(s) a craft rule`.
 
@@ -547,7 +558,10 @@ Název souboru si zvolíš sám, čte se jen složka a více souborů se sčít�
     { "item": "mypack:ruby:1", "lines": ["tooltip.mypack.ruby", "Found deep underground. Stage {data:quest.stage|0}."], "when": { "data": { "name": "quest.stage", "atLeast": 1 } } },
     { "item": "mypack:ruby_ring", "lines": ["Hums while you wear the crown."], "when": { "worn": "mypack:crown", "holds": "minecraft:diamond", "advancement": "mypack:quest/ring" } },
     { "item": "#gemRuby", "lines": ["A cut ruby of any mod."] },
-    { "item": "minecraft:potion", "potion": "minecraft:healing", "lines": ["Smells of copper and honey."] }
+    { "item": "minecraft:potion", "potion": "minecraft:healing", "lines": ["Smells of copper and honey."] },
+    { "item": "mypack:relic", "clear": true, "lines": ["Nothing is known about it."] },
+    { "item": "minecraft:diamond_sword", "regex": "^Attack Damage", "replace": true, "lines": ["Cuts anything."] },
+    { "item": "minecraft:iron_sword", "regex": "Durability" }
   ],
   "enchantments": [
     { "enchantment": "minecraft:sharpness", "lines": ["Extra damage to every mob."] }
@@ -567,11 +581,15 @@ Záznam v `items` nebo `enchantments` přijímá tyto klíče.
 | `item`        | ano     | název předmětu         | žádný   | Předmět, nebo předmět bloku. `:meta` za názvem vybere jednu variantu, `:*` všechny, `#name` odpovídá každému předmětu s tímto názvem slovníku rud a `*` každému předmětu. Jen položka v `items` ho bere a přesnější položka nikdy neskryje obecnou: každá odpovídající položka přidá své řádky                                                                                                                                                                                                       |
 | `potion`      | ne      | název typu lektvaru    | žádný   | Jen položka v `items`: řádky se ukážou jen na zásobníku tohoto typu lektvaru, například `minecraft:strong_healing` nebo `minecraft:water`, takže jedna lahvička, splash nebo lingering předmět může nést řádky podle typu. Když se vynechá, položka odpovídá všemu, na co odpovídá její `item`. Název, který není typem lektvaru, položku přeskočí a zapíše do logu                                                                                                                                  |
 | `enchantment` | ano     | název kouzla           | žádný   | Kouzlo, které řádky dostane                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
-| `lines`       | ano     | seznam textů           | žádný   | Klíče jazyka nebo prostý text, v tomto pořadí                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
+| `lines`       | ano     | seznam textů           | žádný   | Klíče jazyka nebo prostý text, v tomto pořadí. Položka `items` s `clear` nebo `regex` může tento klíč vynechat                                                                                                                                                                                                                                                                                                                                                                                       |
 | `shift`       | ne      | logická hodnota        | `false` | `true`: řádky se ukážou jen dokud hráč drží Shift, takže předmět může nést krátkou nápovědu a zbytek na požádání. `false`: vždy se ukazují                                                                                                                                                                                                                                                                                                                                                           |
 | `position`    | ne      | celé číslo, 0 nebo víc | žádný   | Kam řádky půjdou. `0` je dá přímo pod název předmětu, nebo přímo pod název kouzla u záznamu kouzla; `1` o řádek níž. Číslo za koncem popisku je přidá na konec. Když chybí, řádky předmětu jdou na konec a řádky kouzla hned za název. Záporné číslo se zapíše do logu a záznam se přeskočí                                                                                                                                                                                                          |
 | `replace`     | ne      | logická hodnota        | `false` | `true`: první řádek záznamu nahradí řádek, který už je na `position`, a další řádky se přidají za něj. `false`: řádky se přidají bez odebrání čehokoli. Potřebuje `position`: bez něj to log řekne a řádky se přidají na konec. Když je `position` za koncem popisku, nic se nenahradí                                                                                                                                                                                                               |
 | `when`        | ne      | objekt                 | žádný   | Ukáže řádky jen dokud platí kontroly. `data`: jedna kontrola nebo seznam, jako v [Synchronizovaná data](05-creatures-and-hazards-1.md#synchronizovaná-data). `worn`: předmět, který hledající hráč nosí ve slotu brnění nebo, s Baubles, ve slotu baublu. `holds`: předmět v jedné z rukou. `advancement`: id pokroku, který hráč splnil. Každý uvedený klíč musí platit a předmět u `worn` nebo `holds` bere `:meta` a `:*` jako `item`. Jakýkoli jiný klíč se zapíše do logu a položka se přeskočí |
+| `clear`       | ne      | logická hodnota        | `false` | Jen položka v `items`. `true`: každý řádek popisku kromě jména předmětu se nejdřív zahodí, potom se přidají řádky položky jako obvykle                                                                                                                                                                                                                                                                                                                                                               |
+| `regex`       | ne      | text                   | žádný   | Jen položka v `items`. Regulární výraz Javy. Každý řádek, v němž najde shodu, se zahodí, jméno předmětu nikdy. S `replace` nastaveným na `true` řádky položky místo toho nahradí první odpovídající řádek a když žádný neodpovídá, nic se nepřidá. U `regex` není `position` potřeba. Neplatný vzor se zaloguje se souborem, předmětem a vzorem a klíč se ignoruje                                                                                                                                   |
+
+**Vymazání a shoda.** `lines` může u položky `items` s `clear` nebo `regex` chybět. Stávající řádky se porovnávají bez formátovacích kódů, takže `regex` vidí `Attack Damage`, nikdy `§9+7 Attack Damage`, a vzor se může shodnout kdekoli v řádku. Položka s `clear` nebo `regex` běží po všech ostatních obslužných funkcích na klientovi, které běžely s normální nebo vyšší prioritou, takže odstraní i řádky, které přidají jiné módy, a řádky balíčku: řádky hmotnosti, stravy, zámku, afixů a patic a řádky ostatních položek pro tentýž předmět. Řádky položky se přidají až po zahození. Ostatní položky si zachovají místo jako dřív. Mod, který přidává své řádky s nejnižší prioritou, může běžet až potom, a jeho řádky zůstanou. `clear` a `regex` fungují jen na klientovi, který má balíček, a ne se zapnutým `vanillaClients`.
 
 **Hodnoty z předmětu.** Řádek může ukázat hodnotu uloženou v prohlíženém předmětu. `{nbt:path}` se nahradí hodnotou nalezenou na té cestě v tagu předmětu a `{item:path}` dělá totéž na 1.12.2. Cesta se píše jako názvy oddělené tečkami a část, která je celé číslo, vybere to místo v seznamu, počítáno od 0. Funguje to v klíčích jazyka i v prostém textu.
 
@@ -1463,6 +1481,147 @@ Dveře, které stojí vedle jiných dveří se zrcadlově otočenými panty, se 
 
 Dvoje dveře se spárují, když protějšek stojí přímo vedle dveří, má zrcadlově otočené závěsy a stejnou orientaci, pokrývá ho stejné pravidlo, je ve stejném stavu otevření, v jakém byly dveře před změnou, a dá se otevřít rukou stejným způsobem. Železné dveře se párují se železnými dveřmi a řídí se redstonem a moby, ale kliknutí rukou je nikdy nepohne. Redstonový signál na kterýchkoli dveřích pohne oběma a protějšek, který redstone drží napájený, jeho dvojice nikdy nezavře. Cokoli, co není kliknutí hráče ani redstone, se na 1.12.2 počítá jako změna moba a protějšek ji sleduje jen tehdy, když je `mobs` pravda. Kliknutí pohne protějškem jen tehdy, když hráč smí použít oboje dveře podle pravidel claimů, a změna redstonem nebo mobem ho pohne jen tehdy, když oboje dveře patří stejnému vlastníkovi claimu. Protějšek stojící v zóně, jejíž seznam `opens` tyto dveře odmítá, se nepohne, ať změnil první dveře kdokoli. Protějšek, který se pohne jako první, vyvolá skriptovou událost `block_interact` pro svou pozici a skript, který ji zruší, nechá protějšek být. Falešní hráči pár nikdy nepohnou a padací dvířka a branky nejsou zahrnuty. Načtení zapíše `Loaded N paired door rule(s)` a soubor, který nepojmenuje žádný zaregistrovaný blok, zapíše chybový řádek a je přeskočen. Na 1.12.2 klíč `tag` neexistuje; štítky jsou od 1.20.1 výš.
 
+## Chování dispenzerů
+
+*výroba, kořist a obchod*
+
+`<namespace>/dispenser_behaviors/*.json`
+
+Název souboru se objeví jen v logu a nic jiného ho nečte, takže více souborů se skládá.
+
+Určuje, co dispenzer udělá s předmětem. Soubor drží jeden objekt nebo seznam objektů, jeden na předmět.
+
+```json
+[
+  { "item": "mypack:bomb", "action": "shoot", "entity": "mypack:bomb", "speed": 1.4, "inaccuracy": 2.0 },
+  { "item": "mypack:sapling_pod", "action": "place", "block": "minecraft:sapling:1" },
+  { "item": "mypack:dust", "action": "none", "requires": ["mypack"] }
+]
+```
+
+| Klíč         | Typ         | Výchozí       | Co dělá                                                                                                                                       |
+| ------------ | ----------- | ------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
+| `item`       | id předmětu | žádný         | Předmět, který dispenzer zpracovává, jako `namespace:name`. Neznámý předmět zaloguje jeden řádek s názvem souboru a id a položka se přeskočí. |
+| `action`     | text        | žádný         | Jedna z akcí níže. Neznámá zaloguje řádek s názvem souboru a položka se přeskočí.                                                             |
+| `block`      | id bloku    | blok předmětu | Jen `place`. Blok, který se položí před dispenzer, jako `namespace:name` nebo `namespace:name:meta`. Neznámý blok položku přeskočí.           |
+| `entity`     | id entity   | žádný         | Jen `shoot`, povinné. Entita, která se vyvolá před dispenzerem. Neznámé id, nebo žádné, položku přeskočí.                                     |
+| `speed`      | číslo       | `1.1`         | Jen `shoot`. Jak rychle entita z dispenzeru odletí.                                                                                           |
+| `inaccuracy` | číslo       | `6.0`         | Jen `shoot`. Jak daleko se výstřel může odchýlit od přímého směru. `0` letí rovně.                                                            |
+| `requires`   | seznam      | žádný         | Id balíčků, které musí být všechny načtené, aby položka platila.                                                                              |
+
+| Akce    | Co dispenzer udělá                                                                                                                                               |
+| ------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `drop`  | Vyhodí jeden předmět ven, jako to vanilla dělá u předmětu, pro který nemá chování.                                                                               |
+| `place` | Položí blok před sebe, pokud je to místo nahraditelné, například vzduch, a spotřebuje jeden předmět. Jinak předmět vyhodí.                                       |
+| `shoot` | Vyvolá entitu před sebou, která letí ve směru, kam dispenzer míří, a spotřebuje jeden předmět.                                                                   |
+| `fluid` | Položí před sebe tekutinu, kterou předmět drží, jako plné vědro, a vyprázdněný obal zůstane ve slotu. Bez tekutiny nebo bez nahraditelného místa předmět vyhodí. |
+| `none`  | Nedělá nic a stack si ponechá. Dispenzer přehraje zvuk neúspěšného kliknutí.                                                                                     |
+
+Položka nahradí jakékoli chování, které předmět měl, včetně vlastního chování předmětu z balíčku. Každé znovunačtení nejdřív vrátí herní chování, takže vyjmutí souboru ho obnoví.
+
+## Přeměny pístem
+
+*výroba, kořist a obchod*
+
+`<namespace>/piston_conversions/*.json`
+
+Název souboru se objeví jen v logu a nic jiného ho nečte, takže více souborů se skládá.
+
+Promění blok v jiný, když ho píst vtlačí: blok se posune o jeden krok a usadí se jako nový blok. Soubor drží jeden objekt nebo seznam objektů, jeden na blok.
+
+```json
+[
+  { "block": "minecraft:cobblestone", "becomes": "minecraft:stone" },
+  { "block": "minecraft:stone:1", "becomes": "minecraft:stone:2" },
+  { "block": "mypack:raw_clay", "becomes": "mypack:pressed_clay", "requires": ["mypack"] }
+]
+```
+
+| Klíč       | Typ      | Výchozí | Co dělá                                                                                                                                                          |
+| ---------- | -------- | ------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `block`    | id bloku | žádný   | Blok, který vtlačení přemění. `namespace:name` pokryje každý druh toho bloku; `namespace:name:meta` jen tu metu. Neznámý blok zaloguje řádek a položku přeskočí. |
+| `becomes`  | id bloku | žádný   | Na co se blok promění, jako `namespace:name` nebo `namespace:name:meta`. Povinné; neznámý blok nebo žádný zaloguje řádek a položku přeskočí.                     |
+| `requires` | seznam   | žádný   | Id balíčků, které musí být všechny načtené, aby položka platila.                                                                                                 |
+
+Přeměnu spustí jen vtlačení: lepivý píst, který blok vtahuje zpět, ho nechá, jak je. Pravidlo s metou má přednost před pravidlem pro celý blok, a když dvě položky jmenují stejný blok, vyhrává ta přečtená jako poslední. Bloky, které píst rozbije místo posunutí, jako květiny, a předměty, které odsune, se nepřemění. Blok ukazuje svůj nový vzhled už během pohybu a svět uložený uprostřed vtlačení si nový blok ponechá. Na serveru, jehož hráči balíček nemají, vidí starý blok, jak se pohybuje, a nový, až dosedne. Každé znovunačtení začíná bez pravidel, takže vyjmutí souboru přeměnu zastaví. Načtení zaloguje `Loaded N piston conversion(s)`.
+
+## Přeměny předmětů ve světě
+
+*výroba, kořist a obchod*
+
+`<namespace>/item_in_fluid/*.json`, `<namespace>/burn_conversions/*.json`
+
+Název souboru se objeví jen v logu a nic jiného ho nečte, takže více souborů se skládá.
+
+Vypadlý předmět se promění v jiný předmět: buď po chvíli ležení v tekutině, nebo ve chvíli, kdy se vznítí. Každý soubor drží jednu přeměnu.
+
+Soubor `item_in_fluid`:
+
+```json
+{ "item": "minecraft:sand", "fluid": "water", "becomes": { "item": "minecraft:clay_ball", "count": 2 }, "ticks": 40 }
+```
+
+Soubor `burn_conversions`:
+
+```json
+{ "item": "minecraft:log:*", "becomes": { "item": "minecraft:coal:1" }, "requires": ["mypack"] }
+```
+
+| Klíč       | Typ            | Výchozí | Co dělá                                                                                                                                                                                                                                |
+| ---------- | -------------- | ------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `item`     | id předmětu    | žádný   | Vypadlý předmět, který se přemění, jako `namespace:name`, `namespace:name:meta` nebo `namespace:name:*` pro každou metu. Neznámý předmět zaloguje řádek s názvem souboru a id a soubor se přeskočí.                                    |
+| `fluid`    | název tekutiny | žádný   | Jen `item_in_fluid`, povinné. Tekutina, v níž musí předmět ležet: `water`, `lava`, název tekutiny z Forge nebo id jejího bloku. Platí stojící i tekoucí tekutina. Název, který neodpovídá žádné položitelné tekutině, soubor přeskočí. |
+| `ticks`    | číslo          | `20`    | Jen `item_in_fluid`. Kolik herních ticků (20 za sekundu) musí předmět v tekutině strávit. Opuštění tekutiny začne počítání znovu.                                                                                                      |
+| `becomes`  | objekt         | žádný   | Povinné. Na co se předmět promění, s klíči níže.                                                                                                                                                                                       |
+| `requires` | seznam         | žádný   | Id balíčků, které musí být všechny načtené, aby soubor platil.                                                                                                                                                                         |
+
+| Klíč v `becomes` | Typ         | Výchozí | Co dělá                                                                                                         |
+| ---------------- | ----------- | ------- | --------------------------------------------------------------------------------------------------------------- |
+| `item`           | id předmětu | žádný   | Výsledek, jako `namespace:name` nebo `namespace:name:meta`, s NBT ve složených závorkách za ním, je-li potřeba. |
+| `count`          | číslo       | `1`     | Kolik výsledků dá každý vstupní předmět.                                                                        |
+
+Každý předmět ve vypadlém stacku se promění: 16 písku s `count` 2 dá 32 hliněných kuliček. Výsledek zabere místo vypadlého předmětu a co se nevejde do jednoho stacku, vypadne vedle jako další stacky. Když dva soubory přeměňují tentýž předmět (ve stejné tekutině), vyhrává ten přečtený jako první.
+
+Přeměna hořením nastane při každém poškození ohněm: lávou, ohnivým blokem, hořící tekutinou nebo předmětem, který už hoří. Výsledek nehoří. Leží v lávě nebo ohni nepoškozen, dokud ho někdo nesebere nebo nezmizí, nebo dokud se jeho chunk neuvolní; potom hoří jako každý jiný předmět. Předmět, kterému oheň neublíží (ten s `fireResistant`), se přeměňuje jen v ohnivém bloku, protože ho láva nepoškodí.
+
+Láva zničí předmět do dvou ticků, takže soubor `item_in_fluid` pro `lava` potřebuje `ticks` 1, vstup s `fireResistant`, nebo místo něj přeměnu hořením.
+
+Čas strávený v tekutině se neukládá: předmět, jehož chunk se uvolní dřív, než se přemění, začne počítat znovu. Obě složky se čtou znovu při každém znovunačtení.
+
+## Přeměny výbuchem
+
+*výroba, kořist a obchod*
+
+`<namespace>/explosion_conversions/*.json`
+
+Název souboru se objeví jen v logu a nic jiného ho nečte, takže více souborů se skládá.
+
+Promění blok nebo vypadlý předmět v jiný, když ho výbuch zasáhne. Soubor drží jeden objekt nebo seznam objektů, každý s buď `block`, nebo `item`.
+
+```json
+[
+  { "block": "minecraft:stone", "becomes": "minecraft:cobblestone" },
+  { "block": "minecraft:stone:1", "becomes": "minecraft:stone:2" },
+  { "item": "minecraft:iron_ore", "becomes": { "item": "minecraft:iron_ingot", "count": 2 }, "requires": ["mypack"] }
+]
+```
+
+| Klíč       | Typ                   | Výchozí | Co dělá                                                                                                                                                                                                       |
+| ---------- | --------------------- | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `block`    | id bloku              | žádný   | Blok, který by výbuch rozbil. `namespace:name` pokryje každý druh toho bloku; `namespace:name:meta` jen tu metu. Neznámý blok zaloguje řádek a položku přeskočí. Zadej buď `block`, nebo `item`, nikdy obojí. |
+| `item`     | id předmětu           | žádný   | Vypadlý předmět, který výbuch zachytí, jako `namespace:name`, `namespace:name:meta` nebo `namespace:name:*` pro každou metu. Neznámý předmět zaloguje řádek a položku přeskočí.                               |
+| `becomes`  | id bloku, nebo objekt | žádný   | Povinné. U `block` blok, který zůstane na svém místě, jako `namespace:name` nebo `namespace:name:meta`. U `item` objekt s klíči níže.                                                                         |
+| `requires` | seznam                | žádný   | Id balíčků, které musí být všechny načtené, aby položka platila.                                                                                                                                              |
+
+| Klíč v `becomes` | Typ         | Výchozí | Co dělá                                                                                                         |
+| ---------------- | ----------- | ------- | --------------------------------------------------------------------------------------------------------------- |
+| `item`           | id předmětu | žádný   | Výsledek, jako `namespace:name` nebo `namespace:name:meta`, s NBT ve složených závorkách za ním, je-li potřeba. |
+| `count`          | číslo       | `1`     | Kolik výsledků dá každý vstupní předmět.                                                                        |
+
+Přeměněný blok se nerozbije a nic nevypadne: zůstane na místě jako nový blok. Pravidlo s metou má přednost před pravidlem pro celý blok, a když dvě položky jmenují stejný blok, vyhrává ta přečtená jako poslední. Přeměněný předmět zabere místo vypadlého předmětu a výbuch mu neublíží. Každý předmět ve stacku se přemění a co se nevejde do jednoho stacku, vypadne vedle jako další stacky. Když dvě položky jmenují stejný předmět, vyhrává první přečtená. Přeměny se spouštějí jen na serveru. Každé znovunačtení začíná bez pravidel, takže vyjmutí souboru přeměnu zastaví. Načtení zaloguje `Loaded N explosion conversion(s)`.
+
+---
+
 ## Odstranění z kořisti
 
 *výroba, kořist a obchod*
@@ -1857,18 +2016,24 @@ Pole `clear` vedle `trades` odstraní obchody, které kariéra už má. Soubor m
 {
   "clear": [
     { "profession": "minecraft:farmer", "career": "farmer", "level": 1 },
-    { "profession": "minecraft:librarian", "requires": ["mypack:library"] }
+    { "profession": "minecraft:librarian", "requires": ["mypack:library"] },
+    { "profession": "minecraft:farmer", "career": "farmer", "sells": "minecraft:bread" },
+    { "profession": "minecraft:farmer", "buys": ["minecraft:wheat", "#cropPumpkin"] }
   ]
 }
 ```
 
-| Klíč                 | Povinný | Hodnota        | Výchozí | Co dělá                                                                     |
-| -------------------- | ------- | -------------- | ------- | --------------------------------------------------------------------------- |
-| `clear`              | ne      | pole           | žádné   | Kariéry, které se mají vyprázdnit, každá jako objekt                        |
-| `clear[].profession` | ano     | název povolání |         | Čí obchody odstranit                                                        |
-| `clear[].career`     | ne      | název kariéry  | vše     | Která kariéra v něm; když se vynechá, všechny kariéry povolání              |
-| `clear[].level`      | ne      | `1` až `5`     | vše     | Který stupeň obchodů vyprázdnit; když se vynechá, všechny stupně            |
-| `clear[].requires`   | ne      | seznam modů    | žádný   | Položka platí jen tehdy, když jsou tyto mody načtené, jako `requires` jinde |
+| Klíč                 | Povinný | Hodnota            | Výchozí | Co dělá                                                                                                                 |
+| -------------------- | ------- | ------------------ | ------- | ----------------------------------------------------------------------------------------------------------------------- |
+| `clear`              | ne      | pole               | žádné   | Kariéry, které se mají vyprázdnit, každá jako objekt                                                                    |
+| `clear[].profession` | ano     | název povolání     |         | Čí obchody odstranit                                                                                                    |
+| `clear[].career`     | ne      | název kariéry      | vše     | Která kariéra v něm; když se vynechá, všechny kariéry povolání                                                          |
+| `clear[].level`      | ne      | `1` až `5`         | vše     | Který stupeň obchodů vyprázdnit; když se vynechá, všechny stupně                                                        |
+| `clear[].requires`   | ne      | seznam modů        | žádný   | Položka platí jen tehdy, když jsou tyto mody načtené, jako `requires` jinde                                             |
+| `clear[].sells`      | ne      | selektory předmětů | žádný   | Odstraní jen obchody, jejichž výsledný předmět odpovídá; ostatní obchody kariéry zůstanou                               |
+| `clear[].buys`       | ne      | selektory předmětů | žádný   | Odstraní jen obchody, v nichž cenový předmět odpovídá v kterémkoli ze dvou slotů ceny; ostatní obchody kariéry zůstanou |
+
+`sells` a `buys` berou jméno nebo seznam jmen: `mod:item`, `mod:item:meta`, `mod:*` pro celý mod, `#oredictname` a `@tab:Label`. Když jsou uvedeny obě, obchod musí odpovídat oběma, aby zmizel. Vyprázdnění s `sells` nebo `buys` odstraní odpovídající obchody ze seznamů, které kariéra už má, v rámci `level` a `career`, které uvedeš, a zbytek nechá. Výběr, který neodpovídá žádnému předmětu, zaloguje jeden řádek s názvem souboru a výběrem a tato položka neodstraní nic.
 
 Vyprázdnění odstraní obchody, které kariéře dal základ hry a ostatní mody, až když každý mod přidá své vlastní, a dřív, než se přidá kterýkoli obchod z tvého balíčku. Obchody, které mod přidá později, při startu serveru, se nevyprázdní. Vesničané, kteří už obchody mají, si je ponechají. Vyprázdnění stupně 1 bez něčeho přidaného nechá vesničana, který nemůže obchodovat. Obchody balíčku nyní přicházejí až za obchody ostatních modů na stejném stupni.
 

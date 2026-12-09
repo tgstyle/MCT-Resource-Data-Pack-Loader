@@ -30,6 +30,8 @@
 
 **色合い。** `biome`、`none`、または6桁の16進カラー。定義内のどこでも、色は16進数で、先頭の`#`は付けても付けなくてもかまいません。
 
+**アイテムセレクター。** アイテム名を取るリスト（無効化やロックのファイル、レシピファイルの `inputs`、ツールチップのリスト）では、どこでも `"@tab:<ラベル>"` が、そのラベルのクリエイティブタブにあるすべてのアイテムを表します。例: `"@tab:buildingBlocks"` や `"@tab:tools"`。ラベルは大文字と小文字を区別します。不明なラベルは、セレクターと既知のラベルを並べた1行のエラーをログに出し、何も選びません。
+
 **挙動**（`behavesAs`用）。`till`、`path`、`bush`、`animals`。
 
 **植物の種類**（`plantTypes`用）。`plains`、`desert`、`beach`、`cave`、`water`、`nether`、`crop`。
@@ -41,6 +43,23 @@
 **役割**（ワールドテンプレートの`roles`用）。`ocean`、`river`、`beach`、`mushroom`、`swamp`、`hills`、`mountain`、`jungle`、`forest`、`savanna`、`sandy`、`mesa`、`snowy`、`wasteland`、`plains`、`water`。それぞれ、ブロックによってそのバイオームが取り除かれた後に、その役割を埋めるバイオームを指します。
 
 **鉱石の種類**（`oreTypes`用）。`COAL`、`IRON`、`GOLD`、`REDSTONE`、`DIAMOND`、`LAPIS`、`EMERALD`、`QUARTZ`、`DIRT`、`GRAVEL`、`DIORITE`、`GRANITE`、`ANDESITE`、`SILVERFISH`、`CUSTOM`。
+
+### バイオームのリストの項目
+
+*値の一覧*
+
+`biomeNames`、`biomeWhitelist`、`flatBedrockBiomes` の各項目は、素の名前か、次のオブジェクトのどれかです。
+
+```json
+["minecraft:mesa", {"regex": ".*ocean.*"}, {"and": [{"regex": ".*ocean.*"}, {"or": ["#COLD", "minecraft:deep_ocean"]}]}]
+```
+
+| 形                       | 一致するもの                                                                     |
+| ------------------------ | -------------------------------------------------------------------------------- |
+| `"name"`                 | わかりやすい名前、完全なレジストリ名、素のパス、または `#` の辞書の種類          |
+| `{"regex": "<pattern>"}` | 完全なレジストリ名（`minecraft:ocean` など）が、パターン全体に一致するバイオーム |
+| `{"and": [<項目>]}`      | 中に入れたすべての項目に一致するバイオーム                                       |
+| `{"or": [<項目>]}`       | 中に入れた項目の少なくとも1つに一致するバイオーム                                |
 
 ### ワールド設定
 

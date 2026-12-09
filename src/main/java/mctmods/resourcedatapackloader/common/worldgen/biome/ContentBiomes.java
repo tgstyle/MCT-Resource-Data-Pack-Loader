@@ -52,7 +52,11 @@ public final class ContentBiomes {
             "keepDefaultSpawns", "spawns", "requires", "skyStone", "skyIslands", "skyThickness", "craters", "inherits"));
     private static final List<String> PLACEMENT_KEYS = Collections.unmodifiableList(Arrays.asList("climate", "weight", "playerSpawn", "villages", "villageSpawn", "strongholds"));
     private static final List<String> SPAWN_KEYS = Collections.unmodifiableList(Arrays.asList("entity", "type", "weight", "min", "max"));
+    private static final String VANILLA = "minecraft";
+    private static final List<String> EDIT_KEYS = Collections.unmodifiableList(Arrays.asList("id", "spawns", "decoration", "requires", "inherits"));
     private static final Map<ResourceLocation, BiomeDef> DEFS = new LinkedHashMap<>();
+    private static final Map<ResourceLocation, List<String>> NEW_FORM_KEYS = new LinkedHashMap<>();
+    private static final List<BiomeDef> EDITS = new ArrayList<>();
     private static final List<ContentBiome> REGISTERED = new ArrayList<>();
     private static boolean loaded;
 
@@ -114,6 +118,11 @@ public final class ContentBiomes {
         JsonObject json = Json.object(key, contents, "biome file");
         if (json == null) { return; }
         Json.unknownKeys(json, "the top level", BIOME_KEYS);
+        List<String> newFormKeys = new ArrayList<>();
+        for (Map.Entry<String, JsonElement> written : json.entrySet()) {
+            if (BIOME_KEYS.contains(written.getKey()) && !EDIT_KEYS.contains(written.getKey())) { newFormKeys.add(written.getKey()); }
+        }
+        NEW_FORM_KEYS.put(key, newFormKeys);
         List<SpawnEntryDef> spawns = new ArrayList<>();
         if (json.has("spawns")) {
             for (JsonObject entry : Json.objectsOrSkip(Json.getJsonArray(json, "spawns"), "A spawn entry in {} is not an object, skipping it", key)) {
@@ -212,7 +221,11 @@ public final class ContentBiomes {
         for (BiomeDef def : DEFS.values()) {
             if (!ContentRegistry.available(def.requires, def.registryName)) { continue; }
             if (ForgeRegistries.BIOMES.containsKey(def.registryName)) {
-                ContentLog.LOGGER.debug("Biome {} is already registered, leaving it alone", def.registryName);
+                EDITS.add(def);
+                continue;
+            }
+            if (VANILLA.equals(def.registryName.getNamespace()) || Loader.isModLoaded(def.registryName.getNamespace())) {
+                ContentLog.LOGGER.error("Biome file {} names the biome {}, which is not registered, so the file is ignored", def.registryName, def.registryName);
                 continue;
             }
             ModContainer previous = Loader.instance().activeModContainer();
@@ -254,7 +267,18 @@ public final class ContentBiomes {
         }
     }
 
-    public static void resolveSpawns() { for (ContentBiome biome : REGISTERED) { biome.resolveSpawns(); } }
+    public static void resolveSpawns() {
+        for (ContentBiome biome : REGISTERED) { biome.resolveSpawns(); }
+        for (BiomeDef def : EDITS) {
+            Biome biome = ForgeRegistries.BIOMES.getValue(def.registryName);
+            if (biome == null) { continue; }
+            for (String ignored : NEW_FORM_KEYS.getOrDefault(def.registryName, Collections.emptyList())) {
+                ContentLog.LOGGER.error("Biome file {} edits the existing biome {}, so its key '{}' (which belongs to a new biome) is ignored. Only spawns and decoration apply", def.registryName, def.registryName, ignored);
+            }
+            ContentBiome.edit(biome, def);
+            ContentLog.LOGGER.debug("Biome {} edited by a pack: {} spawn(s), {} decoration setting(s)", def.registryName, def.spawns.size(), def.decoration.size());
+        }
+    }
 
     public static void applyPlacement() {
         int placed = 0;

@@ -1,6 +1,8 @@
 package mctmods.resourcedatapackloader.common.pack.definitions.blocks;
 
 import mctmods.resourcedatapackloader.common.pack.definitions.effects.PotionEffectDef;
+import mctmods.resourcedatapackloader.common.pack.definitions.items.ItemModifiersDef;
+import mctmods.resourcedatapackloader.common.pack.definitions.items.ItemTraitsDef;
 
 import java.util.List;
 import javax.annotation.Nullable;
@@ -28,8 +30,14 @@ public final class OverrideDef {
     public final int weight;
     @Nullable public final SpawnShieldDef blocksSpawns;
     @Nullable public final WeatherShieldDef blocksWeather;
+    @Nullable public final List<String> items;
+    @Nullable public final List<String> blocks;
+    @Nullable public final ItemTraitsDef traits;
+    @Nullable public final ItemModifiersDef modifiers;
+    @Nullable public final RandomBecomesDef randomTick;
+    @Nullable public final BlockMovementDef movement;
 
-    public OverrideDef(ResourceLocation target, ResourceLocation source, @Nullable Float hardness, @Nullable Float resistance, @Nullable Float slipperiness, @Nullable Integer light, @Nullable Integer lightOpacity, @Nullable String soundType, @Nullable String harvestTool, int harvestToolLevel, @Nullable Integer flammability, int fireSpread, @Nullable Integer maxStackSize, @Nullable Integer maxDamage, @Nullable String containerItem, @Nullable List<PotionEffectDef> effects, @Nullable FoodDef food, List<String> requires, int weight, @Nullable SpawnShieldDef blocksSpawns, @Nullable WeatherShieldDef blocksWeather) {
+    public OverrideDef(ResourceLocation target, ResourceLocation source, @Nullable Float hardness, @Nullable Float resistance, @Nullable Float slipperiness, @Nullable Integer light, @Nullable Integer lightOpacity, @Nullable String soundType, @Nullable String harvestTool, int harvestToolLevel, @Nullable Integer flammability, int fireSpread, @Nullable Integer maxStackSize, @Nullable Integer maxDamage, @Nullable String containerItem, @Nullable List<PotionEffectDef> effects, @Nullable FoodDef food, List<String> requires, int weight, @Nullable SpawnShieldDef blocksSpawns, @Nullable WeatherShieldDef blocksWeather, @Nullable List<String> items, @Nullable List<String> blocks, @Nullable ItemTraitsDef traits, @Nullable ItemModifiersDef modifiers, @Nullable RandomBecomesDef randomTick, @Nullable BlockMovementDef movement) {
         this.target = target;
         this.source = source;
         this.hardness = hardness;
@@ -51,11 +59,19 @@ public final class OverrideDef {
         this.weight = weight;
         this.blocksSpawns = blocksSpawns;
         this.blocksWeather = blocksWeather;
+        this.items = items;
+        this.blocks = blocks;
+        this.traits = traits;
+        this.modifiers = modifiers;
+        this.randomTick = randomTick;
+        this.movement = movement;
     }
 
-    public boolean touchesBlock() { return hardness != null || resistance != null || slipperiness != null || light != null || lightOpacity != null || soundType != null || harvestTool != null || flammability != null || blocksSpawns != null || blocksWeather != null; }
+    public boolean touchesBlock() { return hardness != null || resistance != null || slipperiness != null || light != null || lightOpacity != null || soundType != null || harvestTool != null || flammability != null || blocksSpawns != null || blocksWeather != null || randomTick != null || movement != null; }
 
-    public boolean touchesItem() { return maxStackSize != null || maxDamage != null || containerItem != null || food != null || weight >= 0; }
+    public boolean touchesItem() { return maxStackSize != null || maxDamage != null || containerItem != null || food != null || weight >= 0 || traits != null || modifiers != null; }
+
+    public boolean selects() { return items != null || blocks != null; }
 
     public boolean touchesPotionType() { return effects != null; }
 

@@ -195,6 +195,28 @@ Uma entrada de spawn recebe `entity` (obrigatória), `type` (`creature`, um dos 
 
 `spawnRates` trata apenas de mobs hostis, e de mais nada. Ele recebe quatro chaves e nenhuma outra: `surfaceDay` e `surfaceNight` para onde o céu pode ser visto, `undergroundDay` e `undergroundNight` para onde não pode. Cada uma é um multiplicador de com que frequência um mob hostil pode aparecer: `1` é a taxa normal, `0` os impede por completo, abaixo de 1 reduz algumas tentativas, e acima de 1 deixa passar tentativas que o jogo de outra forma teria recusado, então `2` é o dobro. Uma chave omitida significa que o bioma não decide, e a configuração global para aquele momento e lugar é usada no lugar. Qualquer outra coisa escrita aqui não é uma chave e é ignorada, então uma taxa com o nome de um tipo de criatura não faz absolutamente nada.
 
+### Editando um bioma existente
+
+*biomas*
+
+Um arquivo de bioma nomeado para um bioma já registrado, como `minecraft/biomes/plains.json` para `minecraft:plains`, não define um bioma novo. Ele altera o que já existe. Qualquer bioma registrado pode ser editado, inclusive o de outro mod. Um arquivo nomeado para um bioma não registrado do `minecraft` ou de um mod carregado é registrado no log e ignorado.
+
+```json
+{
+  "spawns": [
+    { "entity": "minecraft:ghast", "type": "monster", "weight": 5, "min": 1, "max": 2 }
+  ],
+  "decoration": { "trees": 0 }
+}
+```
+
+| Chave        | Obrigatória | Valor            | Padrão      | O que faz                                                                                                                                                                                                                                                  |
+| ------------ | ----------- | ---------------- | ----------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `spawns`     | não         | lista de objetos | nenhum      | Entradas acrescentadas às listas de spawn do bioma. O que o bioma já spawna continua, e `keepDefaultSpawns` não tem efeito aqui                                                                                                                            |
+| `decoration` | não         | objeto           | como estava | Define as contagens por chunk que ele nomeia, com os mesmos nomes de um bioma novo. Uma contagem que ele não nomeia mantém o valor. `pumpkins`, `desertwells`, `ice`, `fossils` e `rocks` são para um bioma novo e são registrados no log e ignorados aqui |
+
+Toda outra chave é para um bioma novo e é registrada no log e ignorada aqui.
+
 ### Onde gera
 
 *biomas*

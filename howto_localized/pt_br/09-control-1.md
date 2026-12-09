@@ -98,6 +98,24 @@ seen.set("visits", visits);
 rdpl.actionbar("Shrine pack: visit " + visits + (rdpl.hasStage("shrine_blessed") ? ", blessed" : ", not blessed"));
 ```
 
+Um pacote que só quer entregar itens a um jogador ao entrar não precisa de entrada de evento. Um arquivo em `starting_items/` entrega os itens quando um jogador entra no jogo:
+
+```json
+{
+  "items": [
+    { "item": "minecraft:bread", "count": 4 }
+  ],
+  "once": true
+}
+```
+
+| Chave   | Tipo     | Padrão | Significado                                                                                                                                           |
+| ------- | -------- | ------ | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `items` | lista    | nenhum | As pilhas a entregar. Cada entrada tem um `item` (como `minecraft:bread`, com meta ou NBT como em outros lugares) e um `count` de 1 ou mais, padrão 1 |
+| `once`  | booleano | `true` | `true`: cada jogador recebe os itens no primeiro login depois que o arquivo aparece, e nunca mais. `false`: todo login entrega os itens               |
+
+A flag `once` é guardada por jogador, sob o nome do pacote e do arquivo, então um arquivo acrescentado depois entrega os itens a jogadores que já entraram. O que não cabe no inventário cai aos pés do jogador. Uma entrada sem item, ou com um item desconhecido, é registrada no log com o nome do arquivo e a entrada, e ignorada.
+
 `rdpl.schedule` roda uma função depois. `scripts/altar_placed.js` roda quando um jogador coloca um bloco de ouro no overworld, lê e grava os dados do mundo, do jogador e de uma equipe, gera uma ovelha e mostra uma segunda mensagem na barra de ação cinco segundos depois:
 
 ```json

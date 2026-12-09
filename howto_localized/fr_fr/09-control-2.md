@@ -74,6 +74,90 @@
 
 `blockBiomes` et `biomeWhitelist` fonctionnent par mod, et `biomeNames` avec `biomeNamesAreBlacklist` par nom. Les biomes bloqués sont remplacés sur la carte de biomes terminée, ce qui est la seule façon d'atteindre les océans, les îles de champignons, les variantes de mesa, la jungle, les collines et les rivages, car ils sont choisis en dehors des listes qu'un mod peut modifier. Bloquez tous les biomes et l'Overworld devient de lui-même un monde du vide. `blockBiomeDimensions` limite le tout à certaines dimensions, vide signifiant chacune d'elles, et `blockBiomeDimensionsAreBlacklist` transforme cette liste en exclusion.
 
+`biomeNames`, `biomeWhitelist` et `flatBedrockBiomes` acceptent aussi, à côté des noms simples, des entrées à motif et des entrées combinées. Ceci bloque le biome Mésa, chaque biome dont le nom se termine par `ocean`, et chaque biome dont le nom contient `ocean` et qui est soit froid, soit l'océan profond :
+
+```json
+{
+  "settings": {
+    "biomeNames": [
+      "minecraft:mesa",
+      {"regex": "minecraft:.*ocean"},
+      {"and": [{"regex": ".*ocean.*"}, {"or": ["#COLD", "minecraft:deep_ocean"]}]}
+    ],
+    "biomeNamesAreBlacklist": true
+  }
+}
+```
+
+| Entrée                   | Correspond à                                                                                                                                                          |
+| ------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `{"regex": "<pattern>"}` | Les biomes dont le nom de registre complet, comme `minecraft:deep_ocean`, correspond à tout le motif. Dans `biomeWhitelist`, l'entrée teste le biome, pas l'id du mod |
+| `{"and": [<entrées>]}`   | Les biomes auxquels correspondent toutes les entrées incluses                                                                                                         |
+| `{"or": [<entrées>]}`    | Les biomes auxquels correspond au moins une des entrées incluses                                                                                                      |
+
+Une entrée dans `and` ou `or` est un nom simple, sous les formes ci-dessus, ou un autre objet. Un motif qui n'est pas une expression régulière valide est signalé dans le journal avec le fichier, la liste et le motif, et son entrée est ignorée. Un motif qui ne correspond à aucun biome enregistré est signalé lui aussi. Voir la page de référence pour le tableau complet.
+
+#### Fonctionnalités et lacs par biome
+
+*ce que fait chaque groupe*
+
+**Une entrée de biome peut retirer des fonctionnalités du monde et ajouter un lac.** Le bloc `biomes` à l'intérieur de `settings` prend une entrée par biome, nommée par son id, un chemin nu comme `plains`, un nom convivial, ou un type de biome `#` comme `#SANDY`. `remove_features` liste les fonctionnalités qui cessent d'être générées dans les biomes nommés par l'entrée. `lakes` ajoute un lac fait d'un bloc choisi dans ces biomes.
+
+```json
+{
+  "settings": {
+    "biomes": {
+      "minecraft:plains": {
+        "remove_features": ["minecraft:lake_water", "minecraft:tree"],
+        "lakes": { "block": "minecraft:lava", "chance": 6 }
+      },
+      "#SANDY": {
+        "remove_features": ["minecraft:cactus", "minecraft:desert_well"]
+      }
+    }
+  }
+}
+```
+
+| Clé               | Type          | Défaut | Ce qu'elle fait                                                                                                                                                                                                                     |
+| ----------------- | ------------- | ------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `remove_features` | liste d'ids   | aucun  | Fonctionnalités dont la génération est annulée dans les biomes nommés par l'entrée. Un id absent du tableau ci-dessous est signalé une fois dans le journal avec les ids connus, et ignoré                                          |
+| `lakes`           | objet         | aucun  | Ajoute un lac de `block` dans les biomes nommés par l'entrée, posé par le générateur de lacs vanilla quand le peuplement du chunk se termine. Un chunk qui contient un village n'en reçoit aucun, comme pour les lacs d'eau vanilla |
+| `lakes.block`     | id de bloc    | aucun  | Le bloc dont le lac est rempli, `minecraft:water`, `minecraft:lava` ou tout autre bloc. Obligatoire                                                                                                                                 |
+| `lakes.chance`    | nombre entier | `4`    | Un chunk sur ce nombre reçoit un lac, comme `waterLakeChance` dans vanilla. `1` signifie chaque chunk. Chaque lac est un essai à un endroit au hasard, et un essai qui ne trouve pas de place ne pose rien                          |
+
+| Id de fonctionnalité          | Ce qui cesse d'être généré                  |
+| ----------------------------- | ------------------------------------------- |
+| `minecraft:tree`              | Les arbres                                  |
+| `minecraft:flower`            | Les fleurs                                  |
+| `minecraft:grass`             | Les herbes hautes et les fougères           |
+| `minecraft:dead_bush`         | Les buissons morts                          |
+| `minecraft:mushroom`          | Les champignons                             |
+| `minecraft:big_mushroom`      | Les champignons géants                      |
+| `minecraft:reed`              | La canne à sucre                            |
+| `minecraft:cactus`            | Les cactus                                  |
+| `minecraft:sand`              | Les plaques de sable                        |
+| `minecraft:gravel`            | Les plaques de gravier                      |
+| `minecraft:clay`              | Les plaques d'argile                        |
+| `minecraft:lily_pad`          | Les nénuphars                               |
+| `minecraft:pumpkin`           | Les plaques de citrouilles                  |
+| `minecraft:desert_well`       | Les puits du désert                         |
+| `minecraft:ice_spike`         | Les pics de glace                           |
+| `minecraft:fossil`            | Les fossiles                                |
+| `minecraft:forest_rock`       | Les rochers moussus                         |
+| `minecraft:lake_water`        | Les lacs d'eau                              |
+| `minecraft:lake_lava`         | Les lacs de lave                            |
+| `minecraft:dungeon`           | Les donjons                                 |
+| `minecraft:animals`           | Les animaux apparus avec le chunk           |
+| `minecraft:freeze`            | Les couches de glace et de neige en surface |
+| `minecraft:nether_fire`       | Le feu du Nether                            |
+| `minecraft:nether_glowstone`  | Les grappes de glowstone du Nether          |
+| `minecraft:nether_lava`       | La lave du Nether                           |
+| `minecraft:nether_lava_small` | Les petites poches de lave du Nether        |
+| `minecraft:nether_magma`      | Le magma du Nether                          |
+
+Une fonctionnalité est jugée d'après le biome en un point du chunk en cours de peuplement, donc un chunk à la frontière de deux biomes suit ce seul biome en entier. `minecraft:lake_water` et `minecraft:lake_lava` arrêtent les lacs que le générateur du monde crée lui-même, et laissent ceux qu'ajoute `lakes`.
+
 ### Générateurs
 
 *ce que fait chaque groupe*

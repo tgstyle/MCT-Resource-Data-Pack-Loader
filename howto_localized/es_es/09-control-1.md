@@ -98,6 +98,24 @@ seen.set("visits", visits);
 rdpl.actionbar("Shrine pack: visit " + visits + (rdpl.hasStage("shrine_blessed") ? ", blessed" : ", not blessed"));
 ```
 
+Un pack que solo quiere entregar ítems a un jugador al entrar no necesita ninguna entrada de evento. Un archivo en `starting_items/` da sus ítems cuando un jugador inicia sesión:
+
+```json
+{
+  "items": [
+    { "item": "minecraft:bread", "count": 4 }
+  ],
+  "once": true
+}
+```
+
+| Clave   | Tipo     | Por defecto | Significado                                                                                                                                                |
+| ------- | -------- | ----------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `items` | lista    | ninguno     | Las pilas que dar. Cada entrada tiene un `item` (como `minecraft:bread`, con meta o NBT como en otros sitios) y un `count` de 1 o más, por defecto 1       |
+| `once`  | booleano | `true`      | `true`: cada jugador recibe los ítems en el primer inicio de sesión después de que aparezca el archivo, y nunca más. `false`: cada inicio de sesión los da |
+
+La marca de una sola vez se guarda por jugador bajo el nombre del pack y del archivo, así que un archivo añadido después da sus ítems a los jugadores que ya entraron. Lo que no cabe en el inventario cae a los pies del jugador. Una entrada sin ítem o con un ítem desconocido se registra en el log con el nombre del archivo y la entrada, y se omite.
+
 `rdpl.schedule` ejecuta una función más tarde. `scripts/altar_placed.js` se ejecuta cuando un jugador coloca un bloque de oro en el Overworld. Lee y escribe los datos del mundo, los del jugador y los de un equipo, invoca una oveja y muestra un segundo mensaje en la barra de acción cinco segundos después:
 
 ```json

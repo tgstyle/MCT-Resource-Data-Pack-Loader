@@ -74,6 +74,90 @@
 
 `blockBiomes` 與 `biomeWhitelist` 依模組運作，`biomeNames` 搭配 `biomeNamesAreBlacklist` 則依名稱運作。被阻擋的生態域會在完成的生態域地圖上被替換，這是唯一能處理海洋、蘑菇島、惡地變種、叢林、丘陵與海岸的方式，因為它們是在模組可編輯的清單之外選定的。阻擋所有生態域後，主世界會自行變成虛空世界。`blockBiomeDimensions` 將這一切限制在特定維度，留空表示所有維度，而 `blockBiomeDimensionsAreBlacklist` 會把該清單變成排除清單。
 
+`biomeNames`、`biomeWhitelist` 與 `flatBedrockBiomes` 除了純名稱外，也接受模式與組合項目。以下會阻擋惡地、所有名稱以 `ocean` 結尾的生態域，以及名稱中含 `ocean` 且屬於寒冷或深海的生態域：
+
+```json
+{
+  "settings": {
+    "biomeNames": [
+      "minecraft:mesa",
+      {"regex": "minecraft:.*ocean"},
+      {"and": [{"regex": ".*ocean.*"}, {"or": ["#COLD", "minecraft:deep_ocean"]}]}
+    ],
+    "biomeNamesAreBlacklist": true
+  }
+}
+```
+
+| 項目                     | 符合                                                                                                                               |
+| ------------------------ | ---------------------------------------------------------------------------------------------------------------------------------- |
+| `{"regex": "<pattern>"}` | 完整登錄名稱（例如 `minecraft:deep_ocean`）與整個模式相符的生態域。在 `biomeWhitelist` 中，此項目比對的是生態域本身，而非其模組 id |
+| `{"and": [<entries>]}`   | 內含的每個項目都符合的生態域                                                                                                       |
+| `{"or": [<entries>]}`    | 內含的項目至少一個符合的生態域                                                                                                     |
+
+`and` 或 `or` 內的項目可以是純名稱（以上述形式），也可以是另一個物件。不是有效正規表示式的模式會連同檔案、清單與模式一起記錄，該項目會被忽略。不符合任何已登錄生態域的模式也會被記錄。完整表格見參考頁。
+
+#### 依生態域的地物與湖泊
+
+*各群組的作用*
+
+**生態域項目可以移除世界地物，並加入湖泊。** `settings` 中的 `biomes` 物件可以為每個生態域設定一個項目，以其 id、像 `plains` 這樣的裸路徑、友善名稱，或 `#SANDY` 這樣的 `#` 生態域類型命名。`remove_features` 列出在該項目所指定的生態域中停止生成的地物。`lakes` 會在這些生態域中加入一座由選定方塊構成的湖泊。
+
+```json
+{
+  "settings": {
+    "biomes": {
+      "minecraft:plains": {
+        "remove_features": ["minecraft:lake_water", "minecraft:tree"],
+        "lakes": { "block": "minecraft:lava", "chance": 6 }
+      },
+      "#SANDY": {
+        "remove_features": ["minecraft:cactus", "minecraft:desert_well"]
+      }
+    }
+  }
+}
+```
+
+| 鍵                | 類型    | 預設值 | 作用                                                                                                                                                |
+| ----------------- | ------- | ------ | --------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `remove_features` | id 清單 | 無     | 在該項目所指定的生態域中，取消其生成的地物。不在下方表格中的 id 會記錄一次，附上已知的 id，並被忽略                                                 |
+| `lakes`           | 物件    | 無     | 在這些生態域中加入一座由 `block` 填充的湖泊，於區塊的群落生成結束時由原版湖泊生成器放置。有村莊的區塊不會生成湖泊，與原版的水湖相同                 |
+| `lakes.block`     | 方塊 id | 無     | 湖泊填充的方塊，可以是 `minecraft:water`、`minecraft:lava` 或其他任何方塊。必填                                                                     |
+| `lakes.chance`    | 整數    | `4`    | 每這麼多個區塊會有一座湖泊，與原版的 `waterLakeChance` 相同。`1` 表示每個區塊都有。每座湖泊是對隨機位置的一次嘗試，找不到空間的嘗試則不放置任何東西 |
+
+| 地物 id                       | 停止生成的內容   |
+| ----------------------------- | ---------------- |
+| `minecraft:tree`              | 樹木             |
+| `minecraft:flower`            | 花               |
+| `minecraft:grass`             | 高草與蕨         |
+| `minecraft:dead_bush`         | 枯灌木           |
+| `minecraft:mushroom`          | 蘑菇             |
+| `minecraft:big_mushroom`      | 巨型蘑菇         |
+| `minecraft:reed`              | 甘蔗             |
+| `minecraft:cactus`            | 仙人掌           |
+| `minecraft:sand`              | 沙塊             |
+| `minecraft:gravel`            | 砂礫塊           |
+| `minecraft:clay`              | 黏土塊           |
+| `minecraft:lily_pad`          | 睡蓮             |
+| `minecraft:pumpkin`           | 南瓜塊           |
+| `minecraft:desert_well`       | 沙漠水井         |
+| `minecraft:ice_spike`         | 冰刺             |
+| `minecraft:fossil`            | 化石             |
+| `minecraft:forest_rock`       | 苔石塊           |
+| `minecraft:lake_water`        | 水湖             |
+| `minecraft:lake_lava`         | 岩漿湖           |
+| `minecraft:dungeon`           | 地牢             |
+| `minecraft:animals`           | 隨區塊生成的動物 |
+| `minecraft:freeze`            | 地表冰與雪層     |
+| `minecraft:nether_fire`       | 下界火焰         |
+| `minecraft:nether_glowstone`  | 下界螢石簇       |
+| `minecraft:nether_lava`       | 下界岩漿         |
+| `minecraft:nether_lava_small` | 小型下界岩漿池   |
+| `minecraft:nether_magma`      | 下界岩漿塊       |
+
+地物是依群落被生成時區塊內某一點的生態域來判定，因此位於生態域交界處的區塊會整體跟隨那一個生態域。`minecraft:lake_water` 與 `minecraft:lake_lava` 會停止世界生成器自己產生的湖泊，但不影響 `lakes` 加入的湖泊。
+
 ### 生成器
 
 *各群組的作用*

@@ -74,6 +74,90 @@
 
 `blockBiomes` 和 `biomeWhitelist` 按模组起作用，`biomeNames` 与 `biomeNamesAreBlacklist` 则按名称起作用。被阻止的生物群系会在完成的生物群系地图上被替换，这是干预海洋、蘑菇岛、恶地变种、丛林、丘陵和海岸的唯一办法，它们是在模组可以编辑的列表之外选定的。把所有生物群系都阻止，主世界就会自行变成虚空世界。`blockBiomeDimensions` 把这一切限制在特定维度，留空表示所有维度，而 `blockBiomeDimensionsAreBlacklist` 把该列表变成排除项。
 
+`biomeNames`、`biomeWhitelist` 和 `flatBedrockBiomes` 除了普通名称外，还接受模式和组合条目。下例会屏蔽恶地，屏蔽所有名称以 `ocean` 结尾的生物群系，以及名称中含有 `ocean` 且属于寒冷或深海的生物群系：
+
+```json
+{
+  "settings": {
+    "biomeNames": [
+      "minecraft:mesa",
+      {"regex": "minecraft:.*ocean"},
+      {"and": [{"regex": ".*ocean.*"}, {"or": ["#COLD", "minecraft:deep_ocean"]}]}
+    ],
+    "biomeNamesAreBlacklist": true
+  }
+}
+```
+
+| 条目                  | 匹配                                                                                                                                   |
+| --------------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
+| `{"regex": "<模式>"}` | 完整注册名（如 `minecraft:deep_ocean`）整体匹配该模式的生物群系。在 `biomeWhitelist` 中，此条目测试的是生物群系本身，而不是它的模组 id |
+| `{"and": [<条目>]}`   | 其中每个条目都匹配的生物群系                                                                                                           |
+| `{"or": [<条目>]}`    | 其中至少一个条目匹配的生物群系                                                                                                         |
+
+`and` 或 `or` 中的条目可以是上述形式的普通名称，也可以是另一个对象。无效的正则表达式会连同文件、列表和模式一起记入日志，其条目被忽略。不匹配任何已注册生物群系的模式同样会记入日志。完整表格见参考页。
+
+#### 按生物群系设置地物与湖泊
+
+*各分组的作用*
+
+**生物群系条目可以移除世界地物并添加湖泊。** `settings` 中的 `biomes` 对象为每个生物群系提供一个条目，按其 id 命名，可以是 `plains` 这样的裸路径、友好名称，或 `#SANDY` 这样的 `#` 生物群系类型。`remove_features` 列出在该条目所指定的生物群系中停止生成的地物。`lakes` 会在这些生物群系中添加一个由指定方块构成的湖泊。
+
+```json
+{
+  "settings": {
+    "biomes": {
+      "minecraft:plains": {
+        "remove_features": ["minecraft:lake_water", "minecraft:tree"],
+        "lakes": { "block": "minecraft:lava", "chance": 6 }
+      },
+      "#SANDY": {
+        "remove_features": ["minecraft:cactus", "minecraft:desert_well"]
+      }
+    }
+  }
+}
+```
+
+| 键                | 类型    | 默认值 | 作用                                                                                                                                                              |
+| ----------------- | ------- | ------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `remove_features` | id 列表 | 无     | 在该条目所指定的生物群系中取消生成的地物。不在下表中的 id 会连同已知的 id 一起记入日志一次，并被忽略                                                              |
+| `lakes`           | 对象    | 无     | 在该条目所指定的生物群系中添加一个由 `block` 构成的湖泊，由原版湖泊生成器在区块填充完成时放置。区块中有村庄则不生成，与原版水湖相同                               |
+| `lakes.block`     | 方块 id | 无     | 湖泊所填充的方块，可以是 `minecraft:water`、`minecraft:lava` 或任何其他方块。必填                                                                                 |
+| `lakes.chance`    | 整数    | `4`    | 每这么多个区块中有一个区块生成湖泊，与原版的 `waterLakeChance` 相同。`1` 表示每个区块都生成。每个湖泊是对一个随机位置的一次尝试，找不到空间的尝试不会放置任何东西 |
+
+| 地物 id                       | 停止生成的内容   |
+| ----------------------------- | ---------------- |
+| `minecraft:tree`              | 树木             |
+| `minecraft:flower`            | 花               |
+| `minecraft:grass`             | 高草与蕨         |
+| `minecraft:dead_bush`         | 枯灌木           |
+| `minecraft:mushroom`          | 蘑菇             |
+| `minecraft:big_mushroom`      | 巨型蘑菇         |
+| `minecraft:reed`              | 甘蔗             |
+| `minecraft:cactus`            | 仙人掌           |
+| `minecraft:sand`              | 沙块             |
+| `minecraft:gravel`            | 沙砾块           |
+| `minecraft:clay`              | 黏土块           |
+| `minecraft:lily_pad`          | 睡莲             |
+| `minecraft:pumpkin`           | 南瓜丛           |
+| `minecraft:desert_well`       | 沙漠井           |
+| `minecraft:ice_spike`         | 冰刺             |
+| `minecraft:fossil`            | 化石             |
+| `minecraft:forest_rock`       | 苔石巨砾         |
+| `minecraft:lake_water`        | 水湖             |
+| `minecraft:lake_lava`         | 岩浆湖           |
+| `minecraft:dungeon`           | 地牢             |
+| `minecraft:animals`           | 随区块生成的动物 |
+| `minecraft:freeze`            | 地表冰层与积雪层 |
+| `minecraft:nether_fire`       | 下界火           |
+| `minecraft:nether_glowstone`  | 下界荧石簇       |
+| `minecraft:nether_lava`       | 下界岩浆         |
+| `minecraft:nether_lava_small` | 小型下界岩浆池   |
+| `minecraft:nether_magma`      | 下界岩浆块       |
+
+地物是依据被填充的区块中某一点所在的生物群系来判断的，因此位于生物群系边界上的区块会整体跟随那一个生物群系。`minecraft:lake_water` 和 `minecraft:lake_lava` 会停止世界生成器自行生成的湖泊，但保留由 `lakes` 添加的湖泊。
+
 ### 生成器
 
 *各分组的作用*

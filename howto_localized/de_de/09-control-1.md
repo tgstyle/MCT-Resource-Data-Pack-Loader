@@ -98,6 +98,24 @@ seen.set("visits", visits);
 rdpl.actionbar("Shrine pack: visit " + visits + (rdpl.hasStage("shrine_blessed") ? ", blessed" : ", not blessed"));
 ```
 
+Ein Pack, das Spielern nur beim Beitritt Items geben will, braucht keinen Ereignis-Eintrag. Eine Datei in `starting_items/` gibt ihre Items, sobald ein Spieler sich anmeldet:
+
+```json
+{
+  "items": [
+    { "item": "minecraft:bread", "count": 4 }
+  ],
+  "once": true
+}
+```
+
+| Schlüssel | Typ           | Standard | Bedeutung                                                                                                                                              |
+| --------- | ------------- | -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `items`   | Liste         | keine    | Die Stapel, die gegeben werden. Jeder Eintrag hat ein `item` (etwa `minecraft:bread`, mit Meta oder NBT wie überall) und eine `count` ab 1, Standard 1 |
+| `once`    | Wahrheitswert | `true`   | `true`: Jeder Spieler bekommt die Items bei der ersten Anmeldung, nachdem die Datei erscheint, und nie wieder. `false`: Jede Anmeldung gibt sie        |
+
+Der Once-Schalter wird pro Spieler unter Pack- und Dateiname gespeichert, daher bekommen Spieler, die schon beigetreten sind, die Items einer später hinzugefügten Datei ebenfalls. Was im Inventar keinen Platz findet, fällt dem Spieler vor die Füße. Ein Eintrag ohne Item oder mit einem unbekannten Item wird mit Dateiname und Eintrag ins Log geschrieben und übersprungen.
+
 `rdpl.schedule` führt eine Funktion später aus. `scripts/altar_placed.js` läuft, wenn ein Spieler einen Goldblock in der Oberwelt platziert, nutzt die Daten der Welt, die des Spielers und die eines Teams, erzeugt ein Schaf und zeigt fünf Sekunden später eine zweite Aktionsleisten-Nachricht:
 
 ```json

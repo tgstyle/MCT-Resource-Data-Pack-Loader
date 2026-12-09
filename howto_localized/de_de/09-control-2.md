@@ -74,6 +74,90 @@
 
 `blockBiomes` und `biomeWhitelist` arbeiten nach Mod, `biomeNames` mit `biomeNamesAreBlacklist` nach Namen. Blockierte Biome werden auf der fertigen Biomkarte ersetzt, und nur so kommt man an Ozeane, Pilzinseln, Mesa-Varianten, Dschungel, Hügel und Küsten heran: Die werden außerhalb der Listen ausgewählt, die ein Mod bearbeiten kann. Blockiere jedes Biom, und die Oberwelt wird von selbst zur Void-Welt. `blockBiomeDimensions` beschränkt das Ganze auf bestimmte Dimensionen – leer heißt jede –, und `blockBiomeDimensionsAreBlacklist` macht aus dieser Liste einen Ausschluss.
 
+`biomeNames`, `biomeWhitelist` und `flatBedrockBiomes` nehmen neben einfachen Namen auch Muster- und kombinierte Einträge. Das blockiert die Mesa, jedes Biom, dessen Name auf `ocean` endet, und jedes Biom mit `ocean` im Namen, das kalt oder der Tiefsee ist:
+
+```json
+{
+  "settings": {
+    "biomeNames": [
+      "minecraft:mesa",
+      {"regex": "minecraft:.*ocean"},
+      {"and": [{"regex": ".*ocean.*"}, {"or": ["#COLD", "minecraft:deep_ocean"]}]}
+    ],
+    "biomeNamesAreBlacklist": true
+  }
+}
+```
+
+| Eintrag                  | Trifft                                                                                                                                                          |
+| ------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `{"regex": "<pattern>"}` | Biome, deren vollständiger Registername, etwa `minecraft:deep_ocean`, das ganze Muster trifft. In `biomeWhitelist` prüft der Eintrag das Biom, nicht die Mod-ID |
+| `{"and": [<entries>]}`   | Biome, die jeder Eintrag darin trifft                                                                                                                           |
+| `{"or": [<entries>]}`    | Biome, die mindestens ein Eintrag darin trifft                                                                                                                  |
+
+Ein Eintrag in `and` oder `or` ist ein einfacher Name in den obigen Formen oder ein weiteres Objekt. Ein Muster, das kein gültiger regulärer Ausdruck ist, wird mit Datei, Liste und Muster ins Log geschrieben, und sein Eintrag wird ignoriert. Ein Muster, das kein registriertes Biom trifft, wird ebenfalls ins Log geschrieben. Die ganze Tabelle steht auf der Referenzseite.
+
+#### Features und Seen nach Biom
+
+*was jede Gruppe tut*
+
+**Ein Biom-Eintrag kann Welt-Features entfernen und einen See hinzufügen.** Das Objekt `biomes` in `settings` nimmt einen Eintrag je Biom, benannt nach seiner ID, einem nackten Pfad wie `plains`, einem freundlichen Namen oder einem `#`-Biomtyp wie `#SANDY`. `remove_features` listet Features, die in den genannten Biomen nicht mehr erzeugt werden. `lakes` fügt in ihnen einen See aus einem gewählten Block hinzu.
+
+```json
+{
+  "settings": {
+    "biomes": {
+      "minecraft:plains": {
+        "remove_features": ["minecraft:lake_water", "minecraft:tree"],
+        "lakes": { "block": "minecraft:lava", "chance": 6 }
+      },
+      "#SANDY": {
+        "remove_features": ["minecraft:cactus", "minecraft:desert_well"]
+      }
+    }
+  }
+}
+```
+
+| Schlüssel         | Typ           | Standard | Was er macht                                                                                                                                                                                                                   |
+| ----------------- | ------------- | -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `remove_features` | Liste von IDs | keine    | Features, deren Erzeugung in den genannten Biomen abgebrochen wird. Eine ID, die in der Tabelle unten nicht steht, wird einmal mit den bekannten IDs ins Log geschrieben und ignoriert                                         |
+| `lakes`           | Objekt        | keine    | Fügt einen See aus `block` in den genannten Biomen hinzu, gesetzt vom Seen-Generator von Vanilla, wenn die Population des Chunks fertig ist. Ein Chunk mit einem Dorf darin bekommt keinen, wie bei den Wasserseen von Vanilla |
+| `lakes.block`     | Block-ID      | keine    | Der Block, mit dem der See gefüllt wird: `minecraft:water`, `minecraft:lava` oder ein anderer Block. Pflicht                                                                                                                   |
+| `lakes.chance`    | ganze Zahl    | `4`      | Einer von so vielen Chunks bekommt einen See, wie bei Vanillas `waterLakeChance`. `1` ist jeder Chunk. Jeder See ist ein Versuch an einer zufälligen Stelle, und ein Versuch ohne Platz setzt nichts                           |
+
+| Feature-ID                    | Was nicht mehr erzeugt wird                |
+| ----------------------------- | ------------------------------------------ |
+| `minecraft:tree`              | Bäume                                      |
+| `minecraft:flower`            | Blumen                                     |
+| `minecraft:grass`             | Hohes Gras und Farne                       |
+| `minecraft:dead_bush`         | Totes Gebüsch                              |
+| `minecraft:mushroom`          | Pilze                                      |
+| `minecraft:big_mushroom`      | Riesenpilze                                |
+| `minecraft:reed`              | Zuckerrohr                                 |
+| `minecraft:cactus`            | Kakteen                                    |
+| `minecraft:sand`              | Sandflecken                                |
+| `minecraft:gravel`            | Kiesflecken                                |
+| `minecraft:clay`              | Lehmflecken                                |
+| `minecraft:lily_pad`          | Seerosenblätter                            |
+| `minecraft:pumpkin`           | Kürbisflecken                              |
+| `minecraft:desert_well`       | Wüstenbrunnen                              |
+| `minecraft:ice_spike`         | Eiszapfen                                  |
+| `minecraft:fossil`            | Fossilien                                  |
+| `minecraft:forest_rock`       | Moosfelsen                                 |
+| `minecraft:lake_water`        | Wasserseen                                 |
+| `minecraft:lake_lava`         | Lavaseen                                   |
+| `minecraft:dungeon`           | Verliese                                   |
+| `minecraft:animals`           | Tiere, die mit dem Chunk entstehen         |
+| `minecraft:freeze`            | Eis- und Schneeschichten an der Oberfläche |
+| `minecraft:nether_fire`       | Feuer im Nether                            |
+| `minecraft:nether_glowstone`  | Glowstone-Haufen im Nether                 |
+| `minecraft:nether_lava`       | Lava im Nether                             |
+| `minecraft:nether_lava_small` | Kleine Lavataschen im Nether               |
+| `minecraft:nether_magma`      | Magma im Nether                            |
+
+Ein Feature wird nach dem Biom an einem Punkt des gerade befüllten Chunks beurteilt, daher folgt ein Chunk an einer Biomgrenze diesem einen Biom als Ganzes. `minecraft:lake_water` und `minecraft:lake_lava` verhindern die Seen, die der Weltgenerator selbst macht, und lassen die von `lakes` hinzugefügten stehen.
+
 ### Generatoren
 
 *was jede gruppe macht*

@@ -195,6 +195,28 @@ Une entrée d'apparition accepte `entity` (requis), `type` (`creature`, l'un des
 
 `spawnRates` ne concerne que les mobs hostiles, et rien d'autre. Il accepte quatre clés et aucune autre : `surfaceDay` et `surfaceNight` pour les endroits d'où l'on voit le ciel, `undergroundDay` et `undergroundNight` pour ceux d'où on ne le voit pas. Chacune est un multiplicateur de la fréquence à laquelle un mob hostile peut apparaître : `1` est le taux ordinaire, `0` les arrête complètement, une valeur inférieure à 1 refuse une part des tentatives, et une valeur supérieure à 1 laisse passer des tentatives que le jeu aurait autrement refusées, donc `2` en donne deux fois plus. Une clé omise signifie que le biome ne décide pas, et c'est le réglage global pour ce moment et ce lieu qui s'applique. Tout autre élément écrit ici n'est pas une clé et est ignoré, de sorte qu'un taux nommé d'après un type de créature ne fait absolument rien.
 
+### Modifier un biome existant
+
+*biomes*
+
+Un fichier de biome nommé pour un biome déjà enregistré, comme `minecraft/biomes/plains.json` pour `minecraft:plains`, ne définit pas un nouveau biome. Il modifie celui qui existe. N'importe quel biome enregistré peut être modifié, y compris celui d'un autre mod. Un fichier nommé pour un biome non enregistré de `minecraft` ou d'un mod chargé est signalé dans le journal et ignoré.
+
+```json
+{
+  "spawns": [
+    { "entity": "minecraft:ghast", "type": "monster", "weight": 5, "min": 1, "max": 2 }
+  ],
+  "decoration": { "trees": 0 }
+}
+```
+
+| Clé          | Requis | Valeur         | Défaut   | Rôle                                                                                                                                                                                                                                                                      |
+| ------------ | ------ | -------------- | -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `spawns`     | non    | liste d'objets | aucun    | Entrées ajoutées aux listes d'apparition du biome. Ce que le biome fait déjà apparaître reste, et `keepDefaultSpawns` n'a aucun effet ici                                                                                                                                 |
+| `decoration` | non    | objet          | tel quel | Fixe les nombres par chunk qu'il nomme, avec les mêmes noms que pour un nouveau biome. Un nombre qu'il ne nomme pas garde sa valeur. `pumpkins`, `desertwells`, `ice`, `fossils` et `rocks` sont pour un nouveau biome : ils sont signalés dans le journal et ignorés ici |
+
+Toute autre clé est destinée à un nouveau biome, elle est signalée dans le journal et ignorée ici.
+
 ### Où il se génère
 
 *biomes*
