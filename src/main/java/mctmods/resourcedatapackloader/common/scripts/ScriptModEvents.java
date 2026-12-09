@@ -125,12 +125,15 @@ public final class ScriptModEvents {
     private static LevelAccessor levelOf(MinecraftServer server, Event event) {
         if (event instanceof EntityEvent entityEvent) { return entityEvent.getEntity().level(); }
         if (event instanceof LevelEvent levelEvent) { return levelEvent.getLevel(); }
+        if (event instanceof BlockEvent blockEvent) { return blockEvent.getLevel(); }
         if (event instanceof EnchantmentLevelSetEvent enchanting) { return enchanting.getLevel(); }
         return event instanceof AnvilUpdateEvent anvil ? anvil.getPlayer().level() : server.overworld();
     }
 
     @Nullable private static Entity actorOf(Event event, ServerLevel level) {
         if (event instanceof EntityEvent entityEvent) { return entityEvent.getEntity(); }
+        if (event instanceof BlockEvent.BreakEvent breaking) { return breaking.getPlayer(); }
+        if (event instanceof BlockEvent.EntityPlaceEvent placed) { return placed.getEntity(); }
         if (event instanceof AnvilUpdateEvent anvil) { return anvil.getPlayer(); }
         if (!(event instanceof EnchantmentLevelSetEvent enchanting)) { return null; }
         BlockPos at = enchanting.getPos();
