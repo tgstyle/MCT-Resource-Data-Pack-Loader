@@ -163,6 +163,16 @@ drops.add("minecraft:emerald", 1);
 
 循环从后往前计数，这样移除一组堆叠后，不会让尚未检查的堆叠发生位移。
 
+`loot_roll` 脚本作用于任何战利品表的结果，不限于生物。下面这一例会为资源包中箱子战利品表的每次抽取添加一个绿宝石：
+
+```json
+{
+  "event": "loot_roll",
+  "filter": { "table": "shrine:chests/vault" },
+  "script": "drops.add('minecraft:emerald', 1);"
+}
+```
+
 注册表脚本会在游戏加载时添加一个物品。它的条目位于 `scripts/registries/` 中，而非 `scripts/events/`：
 
 ```json
@@ -263,7 +273,7 @@ if (id === "minecraft:gold_block" && player.isCreative()) { rdpl.actionbar("Crea
 | `from`, `to` | `entity_phase`                                        | 阶段编号：`0` 为基础阶段，`1` 为第一阶段                                                                             |
 | `tick`       | `server_tick`                                         | 主世界的世界时间                                                                                                     |
 | `event`      | `mod_event`                                           | 由 `class` 指定类的事件对象；其可读方法可用                                                                          |
-| `drops`      | `loot_drop`、`block_break`                            | 掉落物列表，见事件类型表之后                                                                                         |
+| `drops`      | `loot_drop`、`loot_roll`、`block_break`               | 掉落物列表，见事件类型表之后                                                                                         |
 | `hurt`       | `entity_hurt`                                         | 伤害对象，见事件类型表之后                                                                                           |
 | `swept`      | `map_reset`                                           | 重置时移除的实体数量                                                                                                 |
 | `gate`       | `gate_open`、`gate_unlock`、`gate_refused`            | 闸门的键                                                                                                             |
@@ -277,6 +287,8 @@ if (id === "minecraft:gold_block" && player.isCreative()) { rdpl.actionbar("Crea
 | `piece`      | `board_move`                                          | 被移动棋子的名称                                                                                                     |
 | `winner`     | `board_end`                                           | 获胜一方的名称，或 `draw`                                                                                            |
 | `reason`     | `board_end`                                           | 游戏结束的方式，如 `checkmate`、`resign` 或 `time`                                                                   |
+| `table`      | `loot_roll`                                           | 被抽取的战利品表 ID，如 `minecraft:chests/simple_dungeon`                                                            |
+| `targetType` | `loot_roll`                                           | 该战利品表的用途：`chest`、`block`、`entity`、`fishing` 或 `other`，取自其路径开头                                   |
 | `card`       | `card_show`                                           | 卡牌规则的键                                                                                                         |
 | `facing`     | `block_interact`、物品脚本                            | 以文本表示的面：`down`、`up`、`north`、`south`、`west` 或 `east`                                                     |
 
@@ -454,6 +466,7 @@ if (id === "minecraft:gold_block" && player.isCreative()) { rdpl.actionbar("Crea
 | `block_fall_start`   | 方块开始下落                                                                                                                                                                  | `rdpl`、`pos`、`state`、`entity`                                                                                      | 否                     |
 | `block_fall_end`     | 下落的方块落地，并在其落点放置。方块在下落中破碎时不会触发                                                                                                                    | `rdpl`、`pos`、`state`、`entity`                                                                                      | 否                     |
 | `block_pick`         | 创造模式玩家用中键拾取方块                                                                                                                                                    | `rdpl`、`pos`、`state`、`item`、`player`                                                                              | 否                     |
+| `loot_roll`          | 战利品表已被抽取，其掉落物即将出现：箱子、方块、生物或钓鱼收获。`"cancel"` 会清空掉落物                                                                                       | `rdpl`、`pos`、`entity`、`player`、`drops`、`table`、`targetType`                                                     | 是，并清空掉落物       |
 | `item_consume`       | 玩家用完一个物品，如进食或饮用                                                                                                                                                | `rdpl`, `player`, `item`                                                                                              | 否                     |
 | `item_craft`         | 玩家从合成格或熔炉中取出合成或冶炼的物品                                                                                                                                      | `rdpl`, `player`, `item`, `source`（`"craft"` 或 `"smelt"`）                                                          | 否                     |
 | `item_pickup`        | 玩家拾取掉落的物品                                                                                                                                                            | `rdpl`, `player`, `item`                                                                                              | 否                     |
@@ -477,6 +490,7 @@ if (id === "minecraft:gold_block" && player.isCreative()) { rdpl.actionbar("Crea
 
 - `player_tick` 和 `dimension_change` 读取 `dimension` 和 `item`。
 - `loot_drop`、`entity_travel`、`map_reset`、`card_show`、`order_done`、`player_logout`、`player_respawn`、`player_death`、`entity_death`、`item_use`、`item_consume`、`item_craft`、`item_pickup`、`item_toss`、`trade`、`weight_tier` 和 `dice_roll` 读取 `dimension`、`entity`、`item` 和 `rank`。
+- `loot_roll` 读取 `dimension`、`entity`、`table` 和 `targetType`。
 - `block_interact` 和 `block_harvest` 读取所有键。
 - `bell_ring` 读取 `dimension` 和 `block`。
 - `structure_place` 和 `structure_respawn` 读取 `dimension`、`biomes` 和 `caveRegions`；`environment_change` 读取 `dimension`。
@@ -493,6 +507,9 @@ if (id === "minecraft:gold_block" && player.isCreative()) { rdpl.actionbar("Crea
 
 - `entity` 接受 ID，以及类别 `#monster`、`#creature`、`#ambient`、`#water_creature` 和 `#skeleton`。
 - 在 `loot_drop` 中，`entity` 为死亡的生物，`item` 为其击杀者手持的物品。在 `entity_travel` 中，`entity` 为正在旅行的实体。
+- `loot_roll` 在战利品表的每次抽取时触发，位于禁用物品的掉落物被移除之后。它对所有战利品表都会触发，包括生物的死亡战利品表，因此生物死亡时 `loot_drop` 和 `loot_roll` 都会触发。`entity` 为该战利品表所属的生物，箱子的抽取则为空。`player` 为击杀生物或打开箱子的玩家；若抽取不是由玩家引起的，如漏斗或命令，则为空。`pos` 取生物的位置，否则取玩家的位置，再否则为世界原点。
+- `table` 和 `targetType` 可以是一个值，也可以是列表。`table` 可以匹配完整的 ID（如 `shrine:chests/vault`），也可以匹配去掉命名空间后的 ID（如 `chests/vault`）。`targetType` 对于以 `chests/` 开头的路径为 `chest`，`blocks/` 为 `block`，`entities/` 为 `entity`，`gameplay/fishing` 为 `fishing`，其他路径为 `other`。
+- `loot_roll` 脚本不会因为自身的命令引起的抽取而再次触发。
 - `player_tick` 和 `server_tick` 默认每 20 刻运行一次，除非 `every` 另有设定。
 - `server_tick` 为整个服务器运行一次，使用主世界的时钟，没有玩家。
 
@@ -564,6 +581,8 @@ if (id === "minecraft:gold_block" && player.isCreative()) { rdpl.actionbar("Crea
 - `block_break` 带有 `drops`，这是一个对象，提供 `drops.clear()`（移除该方块的全部掉落物）和 `drops.add(item, count)`（每次破坏添加一组最多 32 个的堆叠）。仅当方块会掉落物品且破坏未被取消时，它才会改变掉落物。
 
 `drops` 在 `loot_drop` 中是该生物掉落物的列表。`drops.size()` 统计数量，`drops.stack(index)` 为某一位置的物品堆叠，`drops.remove(index)` 移除其中一项，`drops.clear()` 全部移除，`drops.add(item, count)` 添加一组堆叠，它会出现在生物死亡的位置。每次死亡，脚本最多可添加 32 组堆叠。超出时脚本会停止，并显示 `A loot_drop script can add at most 32 stacks`；未知物品或数量小于 1 会以 `Unknown item` 停止，与其他脚本错误相同。
+
+在 `loot_roll` 中，`drops` 是该战利品表抽取出的掉落物列表，方法相同。32 组堆叠的上限针对每次抽取，报错信息为 `A loot_roll script can add at most 32 stacks`。
 
 `mod_event` 让脚本可以按类名监听其他模组或游戏本身的事件。将完整类名填入 `class`。出现以下情况时，日志会说明原因并忽略该条目：
 

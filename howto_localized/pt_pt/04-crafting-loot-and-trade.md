@@ -1165,6 +1165,7 @@ Os blocos do vanilla 1.12 não têm tabelas de saque, pelo que um pacote podia a
   "meta": 0,
   "replace": false,
   "advancement": "mypack:deep_miner",
+  "luckAtLeast": 1,
   "drops": [
     { "item": "minecraft:diamond", "count": "1-2", "chance": 0.05, "fortune": 1, "silkTouch": "never" },
     { "item": "minecraft:emerald", "silkTouch": "only" },
@@ -1181,6 +1182,7 @@ Os blocos do vanilla 1.12 não têm tabelas de saque, pelo que um pacote podia a
 | `replace`                                                                                               | não         | booleano                     | `false`      | Se os itens habituais são descartados antes de estes serem sorteados: `true` são, `false` são mantidos juntamente com estes                                                                                                            |
 | `advancement`                                                                                           | não         | `namespace:path`             | nenhum       | A regra só conta para um jogador que tenha esse progresso, pelo que o mesmo bloco pode largar uma coisa antes e outra depois                                                                                                           |
 | `team`, `notTeam`, `anyTeam`, `tag`, `objective`, `scoreAtLeast`, `scoreOf`, `dietAtLeast`, `dietCount` | não         | como num bloqueio de receita | nenhum       | O estatuto que o jogador que parte o bloco precisa, verificado como num bloqueio de receita. Uma quebra sem jogador nunca cumpre nenhum                                                                                                |
+| `luckAtLeast`, `luckAtMost`                                                                             | não         | float                        | nenhum       | A Sorte do jogador tem de ser pelo menos, ou no máximo, este valor. Uma quebra sem jogador nunca cumpre nenhum                                                                                                                         |
 | `once`                                                                                                  | não         | objeto                       | nenhum       | Faz a regra disparar uma vez por cada jogador. `per` tem de ser `player` e `grant` o id de um progresso. A regra aplica-se a um jogador que ainda não tem esse progresso, e o progresso é-lhe dado logo que a regra correu. Ver abaixo |
 | `runs`                                                                                                  | não         | id de função                 | nenhum       | Uma função executada cada vez que a regra se aplica, como o jogador que partiu o bloco, ou no bloco quando nenhum jogador o fez. Uma função que nenhum pacote fornece é registada no log                                               |
 | `where`                                                                                                 | não         | objeto                       | nenhum       | `dimensions`, `environments`, `seasons`, `biomes` e `structures`, verificados no bloco. Ausente significa em todo o lado                                                                                                               |
@@ -1622,43 +1624,187 @@ Um bloco convertido não é partido e não deixa nada cair: passa a ser o novo b
 
 ---
 
+## Injeções de saque
+
+*fabrico, saque e comércio*
+
+`<namespace>/loot_injections/*.json`
+
+Um ficheiro aqui acrescenta grupos a tabelas de saque que já existem, do vanilla ou de um mod, sem as substituir como faz um ficheiro em `loot_tables/`. O nome do ficheiro escolhes tu, só a pasta é lida, e vários ficheiros se acumulam. Um grupo injetado é acrescentado depois de correrem as remoções de [Remoções de saque](#remoções-de-saque), por isso uma remoção nunca o tira.
+
+```json
+{
+  "target": ["minecraft:chests/simple_dungeon", "@mymod", "/minecraft:chests/village/.*/"],
+  "targetType": "chest",
+  "where": { "dimensions": ["overworld"] },
+  "pools": [
+    {
+      "name": "mypack_extra",
+      "rolls": 1,
+      "entries": [
+        { "type": "item", "name": "mypack:turnip", "weight": 3 }
+      ]
+    }
+  ]
+}
+```
+
+| Chave        | Obrigatória                             | Valor                              | Predefinição | O que faz                                                                                                                                                                                                                                                                                                                    |
+| ------------ | --------------------------------------- | ---------------------------------- | ------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `requires`   | não                                     | lista de textos                    | nenhum       | Ids de mods, namespaces de pacotes ou opções `config:` que têm de estar presentes, como em qualquer definição                                                                                                                                                                                                                |
+| `target`     | sim, a menos que `targetType` seja dado | texto ou lista de textos           | nenhum       | As tabelas a que o ficheiro acrescenta. Cada palavra é um id de tabela (um nome simples recebe `minecraft:`), `@namespace` para todas as tabelas desse namespace, ou `/regex/`, que tem de corresponder ao `namespace:path` inteiro                                                                                          |
+| `targetType` | sim, a menos que `target` seja dado     | texto                              | nenhum       | Restringe as tabelas por tipo: `chest` (`chests/`), `block` (`blocks/`), `entity` (`entities/`) ou `fishing` (`gameplay/fishing`). Com `target` também, têm de corresponder ambos. `gift`, `barter` e `archaeology` são aceites e não correspondem a nada nesta versão, com um aviso. Qualquer outro valor ignora o ficheiro |
+| `pools`      | sim                                     | lista de objetos de grupo de saque | nenhum       | Grupos de tabela de saque normais, escritos como num ficheiro em `loot_tables/`. Cada um é acrescentado a todas as tabelas que o ficheiro visa. Dá a cada grupo injetado o seu próprio `name`, já que um grupo cujo nome já existe na tabela é registado no log e ignorado                                                   |
+| `where`      | não                                     | objeto                             | nenhum       | `dimensions`, `environments`, `seasons`, `biomes` e `structures`. Acrescentado como condição a todos os grupos do ficheiro, para que o grupo só saia nesse sítio. Ausente significa em todo o lado                                                                                                                           |
+
+- Defina `lootInjections` na configuração como `false` para desligar a pasta. As tabelas de saque são dados do servidor, por isso o servidor sozinho basta.
+- As chaves `target` e `targetType` funcionam da mesma forma em [Remoções de saque](#remoções-de-saque).
+
 ## Remoções de saque
 
 *fabrico, saque e comércio*
 
 `<namespace>/loot_removals/*.json`
 
-Um ficheiro aqui retira entradas de uma tabela de saque que já existe, seja do vanilla ou de um mod, ou esvazia-a. Não substitui a tabela, ao contrário de um ficheiro em `loot_tables/`. Cada ficheiro edita uma tabela, e vários ficheiros para a mesma tabela aplicam-se todos.
+Um ficheiro aqui edita uma tabela de saque que já existe, seja do vanilla ou de um mod: tira entradas, muda-lhes o peso, a quantidade ou o item, ajusta um grupo, ou esvazia a tabela, sem substituir a tabela como faz um ficheiro em `loot_tables/`. Um ficheiro pode indicar várias tabelas com `target` e `targetType` (as mesmas chaves de [Injeções de saque](#injeções-de-saque)), e vários ficheiros para a mesma tabela aplicam-se todos.
 
 ```json
 {
   "target": "minecraft:chests/simple_dungeon",
   "entries": [
-    { "pool": "main", "entry": "minecraft:saddle" }
+    { "pool": "main", "entry": "minecraft:saddle" },
+    { "pool": "main", "item": "minecraft:golden_apple", "set": { "weight": 1, "quality": 0, "count": { "min": 1, "max": 2 } } }
   ],
-  "items": ["minecraft:golden_apple"]
+  "items": [
+    "minecraft:golden_apple",
+    { "id": "minecraft:diamond_sword", "enchanted": true, "not": { "nbt": { "display": { "Name": "Keepsake" } } } }
+  ],
+  "pools": [
+    { "pool": "main", "rolls": { "min": 1, "max": 3 }, "bonusRolls": 0, "conditions": [], "functions": [] }
+  ],
+  "replace": { "minecraft:saddle": "minecraft:lead" }
 }
 ```
 
 ```json
-{ "target": "nyx:entities/example", "clear": true }
+{ "targetType": "entity", "target": "@nyx", "clear": true }
 ```
 
-| Chave      | Valor                          | O que faz                                                                                                                                     |
-| ---------- | ------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------- |
-| `requires` | lista de textos                | Ids de mods, namespaces de pacotes ou opções `config:` que têm de estar presentes, como em qualquer definição                                 |
-| `target`   | texto, obrigatório             | A tabela de saque que o ficheiro edita. Um nome simples recebe `minecraft:`.                                                                  |
-| `clear`    | booleano, predefinição `false` | `true`: remove todos os grupos. A tabela fica vazia e `entries` e `items` são ignorados. `false`: os grupos são mantidos como estão escritos. |
-| `entries`  | lista de `{pool, entry}`       | Remove a entrada `entry` do grupo `pool`.                                                                                                     |
-| `items`    | lista de ids de item           | Remove todas as entradas desse item, em todos os grupos.                                                                                      |
+| Chave        | Tipo                                                     | O que significa                                                                                                                                                                                                                                    |
+| ------------ | -------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `requires`   | lista de textos                                          | Ids de mods, namespaces de pacotes ou opções `config:` que têm de estar presentes, como em qualquer definição                                                                                                                                      |
+| `target`     | texto ou lista de textos                                 | As tabelas que o ficheiro edita: um id de tabela (um nome simples recebe `minecraft:`), `@namespace` para todas as tabelas desse namespace, ou `/regex/` comparado com o `namespace:path` inteiro. Obrigatório, a menos que `targetType` seja dado |
+| `targetType` | texto                                                    | `chest`, `block`, `entity` ou `fishing`: só tabelas desse tipo. Com `target` também, têm de corresponder ambos. `gift`, `barter` e `archaeology` não correspondem a nada nesta versão. Outro valor ignora o ficheiro                               |
+| `clear`      | booleano, predefinição `false`                           | `true`: remove todos os grupos. A tabela fica vazia, e todas as outras chaves são ignoradas. `false`: os grupos são mantidos como estão escritos.                                                                                                  |
+| `entries`    | lista de `{pool, entry}` ou `{pool, item ou entry, set}` | `{pool, entry}` remove a entrada `entry` do grupo `pool`. Um objeto com `set` edita entradas em vez disso, ver abaixo                                                                                                                              |
+| `items`      | lista de ids de item ou objetos de item                  | Remove todas as entradas desse item, em todos os grupos. Um objeto testa o item com mais detalhe, ver abaixo.                                                                                                                                      |
+| `pools`      | lista de objetos                                         | Altera um grupo no lugar, ver abaixo.                                                                                                                                                                                                              |
+| `replace`    | objeto, id de item para id de item                       | Cada entrada de item do primeiro item, em todos os grupos, passa a dar o segundo. Peso, qualidade, funções, condições e nome da entrada mantêm-se.                                                                                                 |
+
+Um objeto de `items` aceita estas chaves, e uma entrada que não testa nenhuma delas é ignorada:
+
+| Chave                  | Valor                             | O que testa                                                                                                |
+| ---------------------- | --------------------------------- | ---------------------------------------------------------------------------------------------------------- |
+| `id`                   | id de item                        | O item é este                                                                                              |
+| `enchanted`, `damaged` | booleano                          | A pilha está, ou não está, encantada ou danificada                                                         |
+| `nbt` ou `component`   | objeto ou texto NBT               | A pilha tem estas tags. Ambas as chaves significam o mesmo nesta versão, e dar as duas ignora a entrada    |
+| `allOf`, `anyOf`       | lista não vazia de formas de item | Todas, ou pelo menos uma, das formas correspondem. Uma forma é um id de item ou um objeto com estas chaves |
+| `not`                  | uma forma de item                 | A forma não corresponde                                                                                    |
+
+Um objeto de `entries` com `set` altera as entradas que encontra e não remove nada. Precisa de exatamente um de `item` (todas as entradas de item desse item) ou `entry` (a entrada com esse nome), e `pool` é opcional, omitido significa todos os grupos:
+
+| Chave (dentro de `set`) | Valor                                 | O que faz                                                                                                                       |
+| ----------------------- | ------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
+| `weight`                | número inteiro, de 0 a 1000000        | O peso da entrada                                                                                                               |
+| `quality`               | número inteiro, de -1000000 a 1000000 | A qualidade da entrada                                                                                                          |
+| `count`                 | número ou `{min, max}`                | Uma função `set_count` acrescentada depois das funções da própria entrada. Uma entrada que não é de item ignora-a, com um aviso |
+
+Um objeto de `pools` precisa de `pool` e de pelo menos uma das outras chaves:
+
+| Chave        | Valor                       | O que faz                                                                |
+| ------------ | --------------------------- | ------------------------------------------------------------------------ |
+| `pool`       | nome do grupo               | O grupo a alterar, encontrado da mesma forma que `entries` o encontra    |
+| `rolls`      | número ou `{min, max}`      | Substitui as jogadas do grupo                                            |
+| `bonusRolls` | número ou `{min, max}`      | Substitui as jogadas de bónus do grupo                                   |
+| `conditions` | lista de condições de saque | Substitui todas as condições do grupo, por isso `[]` deixa-o sem nenhuma |
+| `functions`  | lista de funções de saque   | Acrescentada depois das funções de cada entrada de item do grupo         |
 
 - `pool` corresponde primeiro ao nome de um grupo. Quando nenhum grupo tem esse nome, `main` é o primeiro grupo e `pool<N>` o grupo no índice N, contando desde 0.
 - `entry` é o nome da entrada, que é o id do item, a menos que a tabela defina um `entryName`.
-- `items` ignora as funções de uma entrada, por isso remove a entrada seja qual for a quantidade, o dano ou o NBT que daria.
+- Um id simples em `items` ignora as funções de uma entrada, por isso remove a entrada seja qual for a quantidade, o dano ou o NBT que daria. Um objeto de `items` que testa `enchanted`, `damaged` ou `nbt` só pode ser julgado na pilha que a tabela sorteia, por isso remove as pilhas que correspondem do que a tabela dá, em vez de remover a entrada.
+- Num ficheiro, a ordem é: remoções de `entries`, `items`, `replace`, `entries` com `set`, e depois `pools`.
 - As remoções correm antes de `loot_injections`, por isso um grupo injetado nunca é removido. Um mod que acrescenta à tabela depois do RDPL mantém o que acrescentou.
 - Um grupo, entrada ou item que não corresponda a nada gera um aviso no `rdpl.log`, para que o pacote continue a funcionar depois de um mod ser retirado.
 - `lootRemovals` na configuração desliga-as. As tabelas de saque são dados do servidor, por isso o servidor sozinho basta.
 - Para tirar um item dos drops de um mob pelo que ele vestia ou segurava, usa [Itens largados por mobs](#itens-largados-por-mobs): o equipamento cai fora da tabela de saque, por isso `items` aqui não o consegue alcançar.
+
+## Nomes modernos de tabelas de saque
+
+*fabrico, saque e comércio*
+
+Tabelas de saque escritas para versões mais recentes do Minecraft usam nomes que o 1.12.2 não tem. O RDPL regista nove deles, por isso uma tabela assim, ou um grupo num ficheiro `loot_tables/`, `loot_injections/` ou `loot_removals/`, lê-se como está escrito. Os nomes são usados da forma como a versão mais recente os usa: condições por `condition`, entradas por `type`, funções por `function`, e propriedades de entidade dentro de `entity_properties`.
+
+```json
+{
+  "pools": [
+    {
+      "name": "mypack_rain_only",
+      "rolls": 1,
+      "conditions": [
+        { "condition": "any_of", "terms": [
+          { "condition": "weather_check", "raining": true },
+          { "condition": "inverted", "term": { "condition": "time_check", "value": { "min": 0, "max": 12000 }, "period": 24000 } }
+        ] },
+        { "condition": "location_check", "offsetY": 1, "predicate": { "light": { "light": { "min": 0, "max": 7 } } } },
+        { "condition": "entity_properties", "entity": "this", "properties": { "distance": { "horizontal": { "min": 0, "max": 20 } }, "slots": { "weapon.mainhand": { "item": "minecraft:bow" } } } }
+      ],
+      "entries": [
+        { "type": "minecraft:alternatives", "children": [
+          { "type": "item", "name": "mypack:rain_drop", "conditions": [ { "condition": "weather_check", "thundering": true } ] },
+          { "type": "item", "name": "mypack:turnip",
+            "functions": [ { "function": "toggle_tooltips", "toggles": { "minecraft:enchantments": false } } ] }
+        ] }
+      ]
+    }
+  ]
+}
+```
+
+Condições:
+
+| Nome             | Chave                                        | Valor                                      | O que faz                                                                                                                                                                                                                                                                                                                                                                                                 |
+| ---------------- | -------------------------------------------- | ------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `any_of`         | `terms`                                      | lista de condições                         | Cumprida quando pelo menos um termo é cumprido                                                                                                                                                                                                                                                                                                                                                            |
+| `all_of`         | `terms`                                      | lista de condições                         | Cumprida quando todos os termos são cumpridos                                                                                                                                                                                                                                                                                                                                                             |
+| `inverted`       | `term`                                       | uma condição                               | Cumprida quando o termo não é                                                                                                                                                                                                                                                                                                                                                                             |
+| `weather_check`  | `raining`, `thundering`                      | booleano cada, ambos opcionais             | Cumprida quando a chuva e a trovoada do mundo são como indicado. Uma chave omitida não é verificada                                                                                                                                                                                                                                                                                                       |
+| `time_check`     | `value`, `period`                            | número ou `{min, max}`; número inteiro     | Cumprida quando a hora do mundo está em `value`. Com um `period` acima de 0 a hora é primeiro reduzida módulo esse período, por isso `24000` dá a hora do dia                                                                                                                                                                                                                                             |
+| `location_check` | `offsetX`, `offsetY`, `offsetZ`, `predicate` | números inteiros, predefinição `0`; objeto | Verifica o bloco na posição da entidade saqueada, ou na do matador quando não há nenhuma, deslocado pelos offsets. Nunca cumprida quando não há nenhuma das duas. `predicate.light.light` é um número ou `{min, max}` em que o nível de luz tem de estar, e `predicate.fluid.fluids` uma lista de nomes de fluidos, um dos quais o bloco tem de ter. Outro membro de `predicate` é ignorado, com um aviso |
+
+Propriedades de entidade, escritas dentro de `properties` de uma condição `entity_properties`:
+
+| Nome       | Valor                                              | O que faz                                                                                                                                                                    |
+| ---------- | -------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `distance` | objeto com `x`, `y`, `z`, `horizontal`, `absolute` | Cumprida quando a distância da entidade saqueada até à entidade testada se encaixa. Nunca cumprida quando a tabela não tem entidade saqueada                                 |
+| `slots`    | objeto de nome de slot para predicado de item      | Cumprida quando, para cada nome indicado, pelo menos um slot com esse nome tem um item que corresponde ao predicado. Um nome de slot desconhecido faz a tabela falhar ao ler |
+
+Os nomes de slot são `weapon` (o mesmo que `weapon.mainhand`), `weapon.mainhand`, `weapon.offhand`, `weapon.*`, `armor.head`, `armor.chest`, `armor.legs`, `armor.feet`, `armor.*`, `hotbar.0` a `hotbar.8`, `inventory.0` a `inventory.26`, `enderchest.0` a `enderchest.26`, `villager.0` a `villager.7`, `horse.saddle` e `horse.0` a `horse.14`. Um `*` no fim de um nome (`hotbar.*`, `inventory.*`, `enderchest.*`, `villager.*`, `horse.*`) significa qualquer slot desse grupo.
+
+Entradas, escritas como `type` com ou sem `minecraft:`:
+
+| Nome           | Chaves                                                     | O que faz                                                                      |
+| -------------- | ---------------------------------------------------------- | ------------------------------------------------------------------------------ |
+| `alternatives` | `children`, `conditions`, `weight`, `quality`, `entryName` | Oferece o primeiro filho cujas condições são cumpridas, e nenhum depois dele   |
+| `sequence`     | `children`, `conditions`, `weight`, `quality`, `entryName` | Oferece os filhos por ordem, até ao primeiro cujas condições não são cumpridas |
+| `group`        | `children`, `conditions`, `weight`, `quality`, `entryName` | Oferece todos os filhos cujas condições são cumpridas                          |
+
+O que uma entrada composta oferece é sorteado pelo grupo como as outras entradas: uma escolha por jogada, pelo peso, entre tudo o que é oferecido. `weight` tem a predefinição `1` e `quality` `0`. As `conditions` da própria entrada têm de ser cumpridas primeiro, e os filhos também podem ser entradas compostas.
+
+Função:
+
+| Nome              | Chave     | Valor                              | O que faz                                                                                                                                                                                                                                                                                                                                                                                                                        |
+| ----------------- | --------- | ---------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `toggle_tooltips` | `toggles` | objeto de id de dica para booleano | `true` mostra essa parte da dica do item, `false` esconde-a, alterando as `HideFlags` do item. Os ids são `minecraft:enchantments`, `minecraft:attribute_modifiers`, `minecraft:unbreakable`, `minecraft:can_destroy`, `minecraft:can_place_on`, e `minecraft:stored_enchantments`, `minecraft:dyed_color`, `minecraft:potion_contents`, `minecraft:jukebox_playable`, que partilham uma flag. Outro id é ignorado, com um aviso |
 
 ## Alimentos de reprodução
 
@@ -1731,6 +1877,19 @@ Um segundo ficheiro dá a um esqueleto wither a sua própria cabeça, a não ser
 }
 ```
 
+Um ficheiro pode trocar um drop por outro, e um acréscimo pode depender de um drop que já lá está, dar experiência, ou pedir a Sorte do matador:
+
+```json
+{
+  "entities": ["minecraft:skeleton"],
+  "replace": { "minecraft:bone": "mypack:old_bone", "minecraft:arrow:0": "mypack:flint_arrow" },
+  "adds": [
+    { "item": "mypack:marrow", "ifDropped": ["mypack:old_bone"], "luckAtLeast": 1 },
+    { "experience": "3-6", "playerOnly": true, "luckAtMost": 0 }
+  ]
+}
+```
+
 | Chave                                                                                                          | Obrigatória | Valor                                                                        | Padrão   | O que faz                                                                                                                                                                                                                                                                                              |
 | -------------------------------------------------------------------------------------------------------------- | ----------- | ---------------------------------------------------------------------------- | -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | `requires`                                                                                                     | não         | lista de textos                                                              | nenhum   | Ids de mods, namespaces de pacotes ou opções `config:` que têm de estar presentes, como em qualquer definição                                                                                                                                                                                          |
@@ -1738,6 +1897,7 @@ Um segundo ficheiro dá a um esqueleto wither a sua própria cabeça, a não ser
 | `includeVariants`                                                                                              | não         | booleano                                                                     | `false`  | `true`: uma variante de entidade também conta como a entidade em que se baseia, por isso uma variante de `minecraft:zombie` segue a regra listada para o zombie. `false`: só conta o id exato                                                                                                          |
 | `strip`                                                                                                        | não         | lista de ids de item (`id:meta`), ou `#` e um nome do dicionário de minérios | nenhum   | Retirados dos drops desses mobs                                                                                                                                                                                                                                                                        |
 | `stripTagged`                                                                                                  | não         | booleano                                                                     | `false`  | `true`: uma pilha com NBT além do dano (encantada, com nome) é retirada dos drops, como faz `strip`. `false`: é mantida                                                                                                                                                                                |
+| `replace`                                                                                                      | não         | objeto, item para item                                                       | nenhum   | Cada drop do primeiro item (`id` ou `id:meta`; sem meta, qualquer meta corresponde) passa a ser o segundo item, mantendo a quantidade. Quando o novo item tem subtipos, o meta do drop também é mantido. Corre depois de `strip` e antes de `adds`. Um ficheiro só com `replace` é válido              |
 | `except`                                                                                                       | não         | lista de nomes, tipos, equipas ou tags de entidades                          | nenhum   | Mobs que o ficheiro deixa de fora mesmo que `entities` os indique, nas mesmas formas                                                                                                                                                                                                                   |
 | `adds`                                                                                                         | não         | lista de objetos                                                             | nenhum   | Pilhas acrescentadas aos drops, por ordem                                                                                                                                                                                                                                                              |
 | `adds[].item`                                                                                                  | sim         | id de item, `id:meta`                                                        | nenhum   | O que é acrescentado                                                                                                                                                                                                                                                                                   |
@@ -1747,11 +1907,14 @@ Um segundo ficheiro dá a um esqueleto wither a sua própria cabeça, a não ser
 | `adds[].damageTypes`                                                                                           | não         | lista de nomes de fonte de dano                                              | nenhum   | O dano que matou o mob é um destes. O dano de fogo de artifício é `fireworks`, e o dano instantâneo e a vida instantânea em mortos-vivos são `magic`                                                                                                                                                   |
 | `adds[].requireAll`                                                                                            | não         | booleano                                                                     | `false`  | Com `false`, basta `killerHolds` ou `damageTypes`; com `true`, são precisos os dois. Sem nenhum dos dois, a adição vale sempre                                                                                                                                                                         |
 | `adds[].unlessDropped`                                                                                         | não         | lista de ids de item (`id:meta`; sem meta, qualquer meta vale)               | nenhum   | A adição é ignorada quando os drops, incluindo as adições anteriores, já trazem um destes                                                                                                                                                                                                              |
+| `adds[].ifDropped`                                                                                             | não         | lista de ids de item (`id:meta`; sem meta, qualquer meta corresponde)        | nenhum   | O acréscimo só se aplica quando os drops, incluindo as adições anteriores, trazem pelo menos um destes                                                                                                                                                                                                 |
+| `adds[].experience`                                                                                            | não         | número ou `baixo-alto`                                                       | nenhum   | Orbes de experiência geradas no mob quando o acréscimo se aplica, sorteadas uniformemente dentro do intervalo. Sem `item`, o acréscimo dá só a experiência. `chance`, as condições de abate e `runs` aplicam-se como num item. `count` e `looting` alteram só o item                                   |
 | `ranks`                                                                                                        | não         | lista de nomes de patentes                                                   | qualquer | O ficheiro aplica-se só a um mob de uma destas [patentes](05-creatures-and-hazards-1.md#níveis-de-mobs). Ausente significa todos os mobs, com ou sem patente                                                                                                                                           |
 | `where`                                                                                                        | não         | objeto                                                                       | nenhum   | `dimensions`, `environments`, `seasons`, `biomes` e `structures`, verificados no mob. Ausente significa em todo o lado. Também permitido num acréscimo                                                                                                                                                 |
 | `adds[].killerWears`                                                                                           | não         | lista de ids de itens ou nomes de dicionário de minérios com `#`             | nenhum   | O assassino, um jogador, usa um destes numa ranhura de armadura ou numa ranhura do Baubles. Somado a `killerHolds`: ambos têm de se verificar                                                                                                                                                          |
 | `adds[].advancement`                                                                                           | não         | `namespace:path`                                                             | nenhum   | O acréscimo só se aplica quando um jogador matou o mob e tem este avanço                                                                                                                                                                                                                               |
 | `adds[].team`, `notTeam`, `anyTeam`, `tag`, `objective`, `scoreAtLeast`, `scoreOf`, `dietAtLeast`, `dietCount` | não         | como num bloqueio de receita                                                 | nenhum   | O estatuto que o jogador assassino precisa, verificado como num bloqueio de receita. Um abate feito por algo que não seja um jogador nunca cumpre nenhum                                                                                                                                               |
+| `adds[].luckAtLeast`, `luckAtMost`                                                                             | não         | float                                                                        | nenhum   | A Sorte do jogador assassino tem de ser pelo menos, ou no máximo, este valor. Um abate por algo que não seja um jogador nunca cumpre nenhum                                                                                                                                                            |
 | `adds[].runs`                                                                                                  | não         | id de função                                                                 | nenhum   | Uma função executada sempre que o acréscimo se aplica, como o jogador assassino, ou no mob quando nenhum jogador o matou                                                                                                                                                                               |
 | `adds[].looting`                                                                                               | não         | int                                                                          | `0`      | Itens extra acrescentados por cada nível de Pilhagem na arma do assassino                                                                                                                                                                                                                              |
 | `adds[].playerOnly`                                                                                            | não         | booleano                                                                     | `false`  | `true`: o acréscimo só se aplica quando um jogador matou o mob, por isso um abate por `/kill`, fogo ou outro mob não acrescenta nada                                                                                                                                                                   |

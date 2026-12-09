@@ -7,6 +7,8 @@ import mctmods.resourcedatapackloader.common.util.dimension.WhereRule;
 import mctmods.resourcedatapackloader.common.util.entity.Standing;
 
 import java.util.List;
+import java.util.Map;
+import javax.annotation.Nullable;
 import net.minecraft.item.ItemStack;
 
 public final class MobDropsDef {
@@ -14,12 +16,14 @@ public final class MobDropsDef {
     public final List<String> except;
     public final List<FilterDef.Entry> strip;
     public final boolean stripTagged;
+    public final Map<FilterDef.Entry, ItemStack> replace;
     public final List<Add> adds;
     public final List<String> ranks;
     public final WhereRule where;
     public final boolean includeVariants;
 
-    public MobDropsDef(List<String> entities, List<String> except, List<FilterDef.Entry> strip, boolean stripTagged, List<Add> adds, List<String> ranks, WhereRule where, boolean includeVariants) {
+    public MobDropsDef(List<String> entities, List<String> except, List<FilterDef.Entry> strip, boolean stripTagged, Map<FilterDef.Entry, ItemStack> replace, List<Add> adds, List<String> ranks, WhereRule where, boolean includeVariants) {
+        this.replace = replace;
         this.includeVariants = includeVariants;
         this.entities = entities;
         this.except = except;
@@ -38,6 +42,7 @@ public final class MobDropsDef {
         public final List<String> damageTypes;
         public final boolean requireAll;
         public final List<FilterDef.Entry> unlessDropped;
+        public final List<FilterDef.Entry> ifDropped;
         public final List<FilterDef.Entry> killerWears;
         public final String advancement;
         public final Standing standing;
@@ -45,8 +50,10 @@ public final class MobDropsDef {
         public final int looting;
         public final boolean playerOnly;
         public final WhereRule where;
+        @Nullable public final AmountDef experience;
 
-        public Add(ItemStack item, AmountDef count, float chance, List<FilterDef.Entry> killerHolds, List<String> damageTypes, boolean requireAll, List<FilterDef.Entry> unlessDropped, List<FilterDef.Entry> killerWears, String advancement, Standing standing, String runs, int looting, boolean playerOnly, WhereRule where) {
+        public Add(ItemStack item, AmountDef count, float chance, List<FilterDef.Entry> killerHolds, List<String> damageTypes, boolean requireAll, List<FilterDef.Entry> unlessDropped, List<FilterDef.Entry> ifDropped, List<FilterDef.Entry> killerWears, String advancement, Standing standing, String runs, int looting, boolean playerOnly, WhereRule where, @Nullable AmountDef experience) {
+            this.experience = experience;
             this.killerWears = killerWears;
             this.advancement = advancement;
             this.standing = standing;
@@ -61,6 +68,7 @@ public final class MobDropsDef {
             this.damageTypes = damageTypes;
             this.requireAll = requireAll;
             this.unlessDropped = unlessDropped;
+            this.ifDropped = ifDropped;
         }
     }
 }

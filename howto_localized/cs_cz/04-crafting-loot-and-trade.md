@@ -1165,6 +1165,7 @@ Bloky vanilly 1.12 nemají tabulky kořisti, takže balíček mohl přidávat k 
   "meta": 0,
   "replace": false,
   "advancement": "mypack:deep_miner",
+  "luckAtLeast": 1,
   "drops": [
     { "item": "minecraft:diamond", "count": "1-2", "chance": 0.05, "fortune": 1, "silkTouch": "never" },
     { "item": "minecraft:emerald", "silkTouch": "only" },
@@ -1181,6 +1182,7 @@ Bloky vanilly 1.12 nemají tabulky kořisti, takže balíček mohl přidávat k 
 | `replace`                                                                                               | ne      | boolean              | `false` | Zda se obvyklé dropy před losováním těchto zahodí. `true`: zahodí se. `false`: zachovají se                                                                                                                              |
 | `advancement`                                                                                           | ne      | `namespace:path`     | žádný   | Pravidlo platí jen pro hráče, který tento advancement má, takže stejný blok může před ním dropnout jednu věc a po něm jinou                                                                                              |
 | `team`, `notTeam`, `anyTeam`, `tag`, `objective`, `scoreAtLeast`, `scoreOf`, `dietAtLeast`, `dietCount` | ne      | jako u zámku receptu | žádný   | Postavení, které hráč rozbíjející blok potřebuje, kontrolované stejně jako zámek receptu. Rozbití bez hráče takovou podmínku nikdy nesplní                                                                               |
+| `luckAtLeast`, `luckAtMost`                                                                             | ne      | desetinné číslo      | žádný   | Atribut Luck hráče musí být alespoň, nebo nejvýš, tato hodnota. Rozbití bez hráče takovou podmínku nikdy nesplní                                                                                                         |
 | `once`                                                                                                  | ne      | objekt               | žádný   | Způsobí, že pravidlo se spustí jednou pro každého hráče. `per` musí být `player` a `grant` id pokroku. Pravidlo platí pro hráče, který ten pokrok ještě nemá, a pokrok mu je udělen, jakmile pravidlo proběhne. Viz níže |
 | `runs`                                                                                                  | ne      | id funkce            | žádný   | Funkce spuštěná pokaždé, když pravidlo platí, jako hráč, který blok rozbil, nebo u bloku, když žádný hráč nebyl. Funkce, kterou žádný balíček neposkytuje, se zapíše do logu                                             |
 | `where`                                                                                                 | ne      | objekt               | žádný   | `dimensions`, `environments`, `seasons`, `biomes` a `structures`, kontrolované u bloku. Pokud chybí, platí všude                                                                                                         |
@@ -1622,43 +1624,187 @@ Přeměněný blok se nerozbije a nic nevypadne: zůstane na místě jako nový 
 
 ---
 
+## Vkládání do kořisti
+
+*výroba, kořist a obchod*
+
+`<namespace>/loot_injections/*.json`
+
+Soubor v této složce přidá pooly do tabulek kořisti, které už existují, ať vanilla nebo modové, a nenahrazuje je tak, jak to dělá soubor v `loot_tables/`. Název souboru si zvolíš sám, čte se jen složka a více souborů se sčítá. Přidaný pool se připojí až poté, co proběhnou odstranění z [Odstranění z kořisti](#odstranění-z-kořisti), takže ho odstranění nikdy neodeberou.
+
+```json
+{
+  "target": ["minecraft:chests/simple_dungeon", "@mymod", "/minecraft:chests/village/.*/"],
+  "targetType": "chest",
+  "where": { "dimensions": ["overworld"] },
+  "pools": [
+    {
+      "name": "mypack_extra",
+      "rolls": 1,
+      "entries": [
+        { "type": "item", "name": "mypack:turnip", "weight": 3 }
+      ]
+    }
+  ]
+}
+```
+
+| Klíč         | Povinný                          | Hodnota                     | Výchozí | Co dělá                                                                                                                                                                                                                                                                                      |
+| ------------ | -------------------------------- | --------------------------- | ------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `requires`   | ne                               | seznam řetězců              | žádné   | ID modů, jmenné prostory balíčků nebo volby `config:`, které musí být přítomny, jako v jakékoli definici                                                                                                                                                                                     |
+| `target`     | ano, pokud není dán `targetType` | řetězec nebo seznam řetězců | žádné   | Tabulky, do kterých soubor přidává. Každé slovo je id tabulky (holé jméno dostane `minecraft:`), `@namespace` pro každou tabulku tohoto jmenného prostoru, nebo `/regex/`, který musí odpovídat celému `namespace:path`                                                                      |
+| `targetType` | ano, pokud není dán `target`     | řetězec                     | žádné   | Zúží tabulky podle druhu: `chest` (`chests/`), `block` (`blocks/`), `entity` (`entities/`) nebo `fishing` (`gameplay/fishing`). Spolu s `target` musí platit obě. `gift`, `barter` a `archaeology` se přijmou, ale na této verzi nic neodpovídají, s varováním. Jiná hodnota soubor ignoruje |
+| `pools`      | ano                              | seznam objektů poolů        | žádné   | Běžné pooly tabulky kořisti, psané jako v souboru v `loot_tables/`. Každý se přidá do každé tabulky, na kterou soubor míří. Dej každému vloženému poolu vlastní `name`, protože pool, jehož jméno v tabulce už je, se zapíše do logu a přeskočí                                              |
+| `where`      | ne                               | objekt                      | žádné   | `dimensions`, `environments`, `seasons`, `biomes` a `structures`. Přidá se jako podmínka ke každému poolu souboru, takže pool losuje jen na tom místě. Když chybí, platí všude                                                                                                               |
+
+- Nastav `lootInjections` v configu na `false`, aby se složka vypnula. Tabulky kořisti jsou serverová data, takže stačí samotný server.
+- Klíče `target` a `targetType` fungují stejně v [Odstranění z kořisti](#odstranění-z-kořisti).
+
 ## Odstranění z kořisti
 
 *výroba, kořist a obchod*
 
 `<namespace>/loot_removals/*.json`
 
-Soubor v této složce vyjme položky z tabulky kořisti, která už existuje, ať už vanilla nebo modová, nebo ji vyprázdní. Tabulku přitom nenahrazuje, na rozdíl od souboru v `loot_tables/`. Jeden soubor upravuje jednu tabulku a několik souborů pro stejnou tabulku se použije všech.
+Soubor v této složce upravuje tabulku kořisti, která už existuje, ať už vanilla nebo modovou: vyjme z ní položky, změní jejich váhu, počet nebo předmět, upraví pool, nebo tabulku vyprázdní. Tabulku přitom nenahrazuje, na rozdíl od souboru v `loot_tables/`. Soubor může jmenovat několik tabulek přes `target` a `targetType` (stejné klíče jako v [Vkládání do kořisti](#vkládání-do-kořisti)), a několik souborů pro stejnou tabulku se použije všech.
 
 ```json
 {
   "target": "minecraft:chests/simple_dungeon",
   "entries": [
-    { "pool": "main", "entry": "minecraft:saddle" }
+    { "pool": "main", "entry": "minecraft:saddle" },
+    { "pool": "main", "item": "minecraft:golden_apple", "set": { "weight": 1, "quality": 0, "count": { "min": 1, "max": 2 } } }
   ],
-  "items": ["minecraft:golden_apple"]
+  "items": [
+    "minecraft:golden_apple",
+    { "id": "minecraft:diamond_sword", "enchanted": true, "not": { "nbt": { "display": { "Name": "Keepsake" } } } }
+  ],
+  "pools": [
+    { "pool": "main", "rolls": { "min": 1, "max": 3 }, "bonusRolls": 0, "conditions": [], "functions": [] }
+  ],
+  "replace": { "minecraft:saddle": "minecraft:lead" }
 }
 ```
 
 ```json
-{ "target": "nyx:entities/example", "clear": true }
+{ "targetType": "entity", "target": "@nyx", "clear": true }
 ```
 
-| Klíč       | Hodnota                          | Co dělá                                                                                                                                   |
-| ---------- | -------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
-| `requires` | seznam řetězců                   | ID modů, jmenné prostory balíčků nebo volby `config:`, které musí být přítomny, jako v jakékoli definici                                  |
-| `target`   | řetězec, povinný                 | Tabulka kořisti, kterou soubor upravuje. Holé jméno dostane `minecraft:`.                                                                 |
-| `clear`    | logická hodnota, výchozí `false` | `true`: odstraní všechny pooly. Tabulka zůstane prázdná a `entries` a `items` se ignorují. `false`: pooly zůstanou tak, jak jsou napsány. |
-| `entries`  | pole `{pool, entry}`             | Odstraní položku `entry` z poolu `pool`.                                                                                                  |
-| `items`    | pole id předmětů                 | Odstraní každou položku daného předmětu ze všech poolů.                                                                                   |
+| Klíč         | Hodnota                                                  | Co dělá                                                                                                                                                                                                                          |
+| ------------ | -------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `requires`   | seznam řetězců                                           | ID modů, jmenné prostory balíčků nebo volby `config:`, které musí být přítomny, jako v jakékoli definici                                                                                                                         |
+| `target`     | řetězec nebo seznam řetězců                              | Tabulky, které soubor upravuje: id tabulky (holé jméno dostane `minecraft:`), `@namespace` pro každou tabulku tohoto jmenného prostoru, nebo `/regex/` porovnaný s celým `namespace:path`. Povinné, pokud není dán `targetType`. |
+| `targetType` | řetězec                                                  | `chest`, `block`, `entity` nebo `fishing`: jen tabulky tohoto druhu. Spolu s `target` musí platit obě. `gift`, `barter` a `archaeology` na této verzi nic neodpovídají. Jiná hodnota soubor ignoruje.                            |
+| `clear`      | logická hodnota, výchozí `false`                         | `true`: odstraní všechny pooly. Tabulka zůstane prázdná a ostatní klíče se ignorují. `false`: pooly zůstanou tak, jak jsou napsány.                                                                                              |
+| `entries`    | pole `{pool, entry}` nebo `{pool, item nebo entry, set}` | `{pool, entry}` odstraní položku `entry` z poolu `pool`. Objekt se `set` místo toho upravuje položky, viz níže.                                                                                                                  |
+| `items`      | pole id předmětů nebo objektů předmětů                   | Odstraní každou položku daného předmětu ze všech poolů. Objekt testuje předmět přesněji, viz níže.                                                                                                                               |
+| `pools`      | pole objektů                                             | Mění pool na místě, viz níže.                                                                                                                                                                                                    |
+| `replace`    | objekt, id předmětu na id předmětu                       | Každá položka prvního předmětu ve všech poolech dostane místo něj druhý předmět. Váha, kvalita, funkce, podmínky a jméno položky zůstanou.                                                                                       |
+
+Objekt v `items` má tyto klíče a položka, která žádný z nich netestuje, se ignoruje:
+
+| Klíč                   | Hodnota                 | Co testuje                                                                                             |
+| ---------------------- | ----------------------- | ------------------------------------------------------------------------------------------------------ |
+| `id`                   | id předmětu             | Předmět je tento                                                                                       |
+| `enchanted`, `damaged` | logická hodnota         | Kus je, nebo není, očarovaný nebo poškozený                                                            |
+| `nbt` nebo `component` | objekt nebo řetězec NBT | Kus nese tyto tagy. Oba klíče na této verzi znamenají totéž, a když jsou dané oba, položka se ignoruje |
+| `allOf`, `anyOf`       | neprázdný seznam tvarů  | Platí všechny, nebo alespoň jeden tvar. Tvar je id předmětu, nebo objekt s těmito klíči                |
+| `not`                  | tvar předmětu           | Tvar neplatí                                                                                           |
+
+Objekt `entries` s `set` mění položky, které najde, a nic neodstraňuje. Potřebuje právě jeden z klíčů `item` (každá položka daného předmětu) nebo `entry` (položka tohoto jména). `pool` je nepovinný, když chybí, platí všechny pooly:
+
+| Klíč (uvnitř `set`) | Hodnota                         | Co dělá                                                                                                       |
+| ------------------- | ------------------------------- | ------------------------------------------------------------------------------------------------------------- |
+| `weight`            | celé číslo, 0 až 1000000        | Váha položky                                                                                                  |
+| `quality`           | celé číslo, -1000000 až 1000000 | Kvalita položky                                                                                               |
+| `count`             | číslo, nebo `{min, max}`        | Funkce `set_count` přidaná za vlastní funkce položky. Položka, která není předmětová, ji ignoruje s varováním |
+
+Objekt `pools` potřebuje `pool` a aspoň jeden z ostatních klíčů:
+
+| Klíč         | Hodnota                  | Co dělá                                                  |
+| ------------ | ------------------------ | -------------------------------------------------------- |
+| `pool`       | jméno poolu              | Pool, který se mění, hledaný stejně jako u `entries`     |
+| `rolls`      | číslo, nebo `{min, max}` | Nahradí počet losování poolu                             |
+| `bonusRolls` | číslo, nebo `{min, max}` | Nahradí bonusová losování poolu                          |
+| `conditions` | seznam podmínek kořisti  | Nahradí každou podmínku poolu, takže `[]` ponechá žádnou |
+| `functions`  | seznam funkcí kořisti    | Přidá se za funkce každé předmětové položky poolu        |
 
 - `pool` nejdřív hledá podle jména poolu. Když žádný pool takové jméno nemá, `main` znamená první pool a `pool<N>` pool na indexu N, počítáno od 0.
 - `entry` je jméno položky, což je její id předmětu, pokud tabulka nenastaví `entryName`.
-- `items` ignoruje funkce položky, takže ji odstraní bez ohledu na počet, poškození nebo NBT, které by dala.
+- Holé id v `items` ignoruje funkce položky, takže ji odstraní bez ohledu na počet, poškození nebo NBT, které by dala. Objekt v `items`, který testuje `enchanted`, `damaged` nebo `nbt`, může posoudit jen kus, který tabulka losuje, takže odstraní odpovídající kusy z toho, co tabulka dá, místo aby odstranil položku.
+- V jednom souboru je pořadí: odstranění z `entries`, pak `items`, `replace`, `entries` s `set` a nakonec `pools`.
 - Odstranění běží před `loot_injections`, takže přidaný pool se nikdy neodstraní. Mod, který do tabulky přidá položky až po RDPL, si své přidané položky ponechá.
 - Pool, položka nebo předmět, který nic nenajde, je varování v `rdpl.log`, takže balíček funguje i poté, co se mod odebere.
 - `lootRemovals` v configu je vypne. Tabulky kořisti jsou serverová data, takže stačí samotný server.
 - Chceš-li z dropů mobu odebrat předmět podle toho, co mob nosil nebo držel, použij [Dropy mobů](#dropy-mobů): výstroj padá mimo tabulku kořisti, takže `items` sem nedosáhne.
+
+## Moderní názvy tabulek kořisti
+
+*výroba, kořist a obchod*
+
+Tabulky kořisti psané pro novější verze Minecraftu používají jména, která 1.12.2 nezná. RDPL jich registruje devět, takže taková tabulka, nebo pool v souboru `loot_tables/`, `loot_injections/` nebo `loot_removals/`, se načte tak, jak je napsaná. Jména se používají tak, jak je používá novější verze: podmínky přes `condition`, položky přes `type`, funkce přes `function` a vlastnosti entity uvnitř `entity_properties`.
+
+```json
+{
+  "pools": [
+    {
+      "name": "mypack_rain_only",
+      "rolls": 1,
+      "conditions": [
+        { "condition": "any_of", "terms": [
+          { "condition": "weather_check", "raining": true },
+          { "condition": "inverted", "term": { "condition": "time_check", "value": { "min": 0, "max": 12000 }, "period": 24000 } }
+        ] },
+        { "condition": "location_check", "offsetY": 1, "predicate": { "light": { "light": { "min": 0, "max": 7 } } } },
+        { "condition": "entity_properties", "entity": "this", "properties": { "distance": { "horizontal": { "min": 0, "max": 20 } }, "slots": { "weapon.mainhand": { "item": "minecraft:bow" } } } }
+      ],
+      "entries": [
+        { "type": "minecraft:alternatives", "children": [
+          { "type": "item", "name": "mypack:rain_drop", "conditions": [ { "condition": "weather_check", "thundering": true } ] },
+          { "type": "item", "name": "mypack:turnip",
+            "functions": [ { "function": "toggle_tooltips", "toggles": { "minecraft:enchantments": false } } ] }
+        ] }
+      ]
+    }
+  ]
+}
+```
+
+Podmínky:
+
+| Název            | Klíč                                         | Hodnota                              | Co dělá                                                                                                                                                                                                                                                                                                                                                                    |
+| ---------------- | -------------------------------------------- | ------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `any_of`         | `terms`                                      | seznam podmínek                      | Platí, když platí alespoň jeden člen                                                                                                                                                                                                                                                                                                                                       |
+| `all_of`         | `terms`                                      | seznam podmínek                      | Platí, když platí každý člen                                                                                                                                                                                                                                                                                                                                               |
+| `inverted`       | `term`                                       | jedna podmínka                       | Platí, když člen neplatí                                                                                                                                                                                                                                                                                                                                                   |
+| `weather_check`  | `raining`, `thundering`                      | logická hodnota každá, obě nepovinné | Platí, když déšť a bouře ve světě odpovídají zadanému. Klíč, který chybí, se nekontroluje                                                                                                                                                                                                                                                                                  |
+| `time_check`     | `value`, `period`                            | číslo nebo `{min, max}`; celé číslo  | Platí, když je čas ve světě v `value`. Při `period` nad 0 se čas nejdřív vezme modulo tato perioda, takže `24000` z něj udělá denní dobu                                                                                                                                                                                                                                   |
+| `location_check` | `offsetX`, `offsetY`, `offsetZ`, `predicate` | celá čísla, výchozí `0`; objekt      | Kontroluje blok na pozici entity, jejíž kořist se losuje, nebo zabijáka, když žádná není, posunutý o offsety. Když nejsou ani jedni, neplatí nikdy. `predicate.light.light` je číslo nebo `{min, max}`, v jehož rozsahu musí být úroveň světla, a `predicate.fluid.fluids` seznam jmen tekutin, z nichž blok musí jednu mít. Jiný člen `predicate` se ignoruje s varováním |
+
+Vlastnosti entity, psané uvnitř `properties` podmínky `entity_properties`:
+
+| Název      | Hodnota                                          | Co dělá                                                                                                                                                   |
+| ---------- | ------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `distance` | objekt s `x`, `y`, `z`, `horizontal`, `absolute` | Platí, když vzdálenost od entity, jejíž kořist se losuje, k testované entitě odpovídá. Když tabulka žádnou entitu nemá, neplatí nikdy                     |
+| `slots`    | objekt, název slotu na predikát předmětu         | Platí, když pro každý uvedený název aspoň jeden slot s tím jménem drží předmět odpovídající predikátu. Neznámý název slotu způsobí, že se tabulka nenačte |
+
+Názvy slotů jsou `weapon` (totéž jako `weapon.mainhand`), `weapon.mainhand`, `weapon.offhand`, `weapon.*`, `armor.head`, `armor.chest`, `armor.legs`, `armor.feet`, `armor.*`, `hotbar.0` až `hotbar.8`, `inventory.0` až `inventory.26`, `enderchest.0` až `enderchest.26`, `villager.0` až `villager.7`, `horse.saddle` a `horse.0` až `horse.14`. `*` na konci názvu (`hotbar.*`, `inventory.*`, `enderchest.*`, `villager.*`, `horse.*`) znamená jakýkoli slot dané skupiny.
+
+Položky, psané jako `type` s `minecraft:` nebo bez něj:
+
+| Název          | Klíče                                                      | Co dělá                                                     |
+| -------------- | ---------------------------------------------------------- | ----------------------------------------------------------- |
+| `alternatives` | `children`, `conditions`, `weight`, `quality`, `entryName` | Nabídne první člen, jehož podmínky platí, a žádný další     |
+| `sequence`     | `children`, `conditions`, `weight`, `quality`, `entryName` | Nabídne členy popořadě, až po první, jehož podmínky neplatí |
+| `group`        | `children`, `conditions`, `weight`, `quality`, `entryName` | Nabídne každého člena, jehož podmínky platí                 |
+
+To, co složená položka nabízí, losuje pool stejně jako její ostatní položky: jeden výběr na losování, podle váhy, mezi vším nabídnutým. `weight` je výchozí `1` a `quality` `0`. Vlastní `conditions` položky musí platit nejdřív a potomci mohou být také složené položky.
+
+Funkce:
+
+| Název             | Klíč      | Hodnota                               | Co dělá                                                                                                                                                                                                                                                                                                                                                                                                                  |
+| ----------------- | --------- | ------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `toggle_tooltips` | `toggles` | objekt id popisku na logickou hodnotu | `true` ukáže tu část popisku předmětu, `false` ji skryje, změnou `HideFlags` předmětu. Id jsou `minecraft:enchantments`, `minecraft:attribute_modifiers`, `minecraft:unbreakable`, `minecraft:can_destroy`, `minecraft:can_place_on`, a `minecraft:stored_enchantments`, `minecraft:dyed_color`, `minecraft:potion_contents`, `minecraft:jukebox_playable`, které sdílejí jeden příznak. Jiné id se ignoruje s varováním |
 
 ## Krmiva k rozmnožování
 
@@ -1731,30 +1877,47 @@ Druhý soubor dá wither kostlivci vlastní hlavu, pokud ji ještě neupustil:
 }
 ```
 
-| Klíč                                                                                                           | Povinné | Hodnota                                                          | Výchozí   | Co dělá                                                                                                                                                                                                                                                                     |
-| -------------------------------------------------------------------------------------------------------------- | ------- | ---------------------------------------------------------------- | --------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `requires`                                                                                                     | ne      | seznam řetězců                                                   | žádné     | ID modů, jmenné prostory balíčků nebo volby `config:`, které musí být přítomny, jako v jakékoli definici                                                                                                                                                                    |
-| `entities`                                                                                                     | ano     | seznam názvů entit, druhů, týmů nebo štítků                      | žádný     | Moby, na které soubor platí, vanilla nebo z libovolného modu: id, druh (`#monster`, `#creature`, `#ambient`, `#water_creature`, nebo `#skeleton` pro všechny druhy koster), `team:<team>` pro členy týmu ze scoreboardu, `tag:<tag>` pro entity s daným příkazovým štítkem. |
-| `includeVariants`                                                                                              | ne      | boolean                                                          | `false`   | `true`: varianta entity se počítá také jako entita, na které je založena, takže varianta `minecraft:zombie` dostane pravidlo uvedené pro zombie. `false`: počítá se jen přesné id                                                                                           |
-| `strip`                                                                                                        | ne      | seznam id předmětů (`id:meta`), nebo `#` a jméno ze slovníku rud | žádný     | Odebráno z dropů těchto mobů                                                                                                                                                                                                                                                |
-| `stripTagged`                                                                                                  | ne      | logická hodnota                                                  | `false`   | `true`: stack s NBT jiným než poškození (začarovaný, pojmenovaný) se odstraní z dropů, stejně jako `strip`. `false`: ponechá se                                                                                                                                             |
-| `except`                                                                                                       | ne      | seznam názvů entit, druhů, týmů nebo štítků                      | žádný     | Moby, které soubor vynechá, i když je `entities` uvádí, ve stejných podobách                                                                                                                                                                                                |
-| `adds`                                                                                                         | ne      | seznam objektů                                                   | žádný     | Stacky přidané k dropům, v pořadí                                                                                                                                                                                                                                           |
-| `adds[].item`                                                                                                  | ano     | id předmětu, `id:meta`                                           | žádný     | Co se přidá                                                                                                                                                                                                                                                                 |
-| `adds[].count`                                                                                                 | ne      | celé číslo, nebo `{min, max}`                                    | `1`       | Velikost stacku                                                                                                                                                                                                                                                             |
-| `adds[].chance`                                                                                                | ne      | desetinné číslo 0 až 1                                           | `1.0`     | Losuje se jednou na zabití                                                                                                                                                                                                                                                  |
-| `adds[].killerHolds`                                                                                           | ne      | seznam id předmětů nebo `#` jmen ze slovníku rud                 | žádný     | Hlavní ruka zabijáka drží jeden z těchto předmětů                                                                                                                                                                                                                           |
-| `adds[].damageTypes`                                                                                           | ne      | seznam názvů zdrojů poškození                                    | žádný     | Poškození, které mob zabilo, je jedno z těchto. Poškození ohňostrojem je `fireworks`, okamžité poškození a okamžité zdraví na nemrtvých `magic`                                                                                                                             |
-| `adds[].requireAll`                                                                                            | ne      | logická hodnota                                                  | `false`   | Při `false` stačí buď `killerHolds`, nebo `damageTypes`; při `true` jsou potřeba obě. Když není zadán ani jeden, přidání platí vždy                                                                                                                                         |
-| `adds[].unlessDropped`                                                                                         | ne      | seznam id předmětů (`id:meta`; bez meta sedí jakákoli meta)      | žádný     | Přidání se přeskočí, když dropy, včetně dřívějších přidání, už některý z nich obsahují                                                                                                                                                                                      |
-| `ranks`                                                                                                        | ne      | seznam názvů hodností                                            | libovolná | Soubor platí jen pro moba z jedné z těchto [hodností](05-creatures-and-hazards-1.md#hodnosti-mobů). Pokud chybí, platí pro každého moba, s hodností nebo bez ní                                                                                                             |
-| `where`                                                                                                        | ne      | objekt                                                           | žádný     | `dimensions`, `environments`, `seasons`, `biomes` a `structures`, kontrolované u moba. Pokud chybí, platí všude. Povoleno také v přidání                                                                                                                                    |
-| `adds[].killerWears`                                                                                           | ne      | seznam id předmětů nebo jmen slovníku rud s `#`                  | žádný     | Zabiják, hráč, má jeden z těchto předmětů v slotu brnění nebo v slotu Baubles. Přidává se k `killerHolds`: musí platit obojí                                                                                                                                                |
-| `adds[].advancement`                                                                                           | ne      | `namespace:path`                                                 | žádný     | Přidání platí jen tehdy, když moba zabil hráč a má tento postup                                                                                                                                                                                                             |
-| `adds[].team`, `notTeam`, `anyTeam`, `tag`, `objective`, `scoreAtLeast`, `scoreOf`, `dietAtLeast`, `dietCount` | ne      | jako u zámku receptu                                             | žádný     | Postavení, které hráč, jenž zabil, potřebuje, kontrolované stejně jako zámek receptu. Zabití čímkoli jiným než hráčem takovou podmínku nikdy nesplní                                                                                                                        |
-| `adds[].runs`                                                                                                  | ne      | id funkce                                                        | žádný     | Funkce, která se spustí pokaždé, když přidání platí, jako hráč, který zabil, nebo u moba, pokud ho nezabil hráč                                                                                                                                                             |
-| `adds[].looting`                                                                                               | ne      | int                                                              | `0`       | Dodatečné předměty přidané za každou úroveň Looting na zbrani zabijáka                                                                                                                                                                                                      |
-| `adds[].playerOnly`                                                                                            | ne      | boolean                                                          | `false`   | `true`: přidání platí jen tehdy, když moba zabil hráč, takže zabití příkazem `/kill`, ohněm nebo jiným mobem nepřidá nic                                                                                                                                                    |
+Soubor může vyměnit jeden drop za jiný a přidání může záviset na dropu, který už tam je, dát zkušenost, nebo chtít, aby zabiják měl dané Luck:
+
+```json
+{
+  "entities": ["minecraft:skeleton"],
+  "replace": { "minecraft:bone": "mypack:old_bone", "minecraft:arrow:0": "mypack:flint_arrow" },
+  "adds": [
+    { "item": "mypack:marrow", "ifDropped": ["mypack:old_bone"], "luckAtLeast": 1 },
+    { "experience": "3-6", "playerOnly": true, "luckAtMost": 0 }
+  ]
+}
+```
+
+| Klíč                                                                                                           | Povinné                      | Hodnota                                                          | Výchozí   | Co dělá                                                                                                                                                                                                                                                                     |
+| -------------------------------------------------------------------------------------------------------------- | ---------------------------- | ---------------------------------------------------------------- | --------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `requires`                                                                                                     | ne                           | seznam řetězců                                                   | žádné     | ID modů, jmenné prostory balíčků nebo volby `config:`, které musí být přítomny, jako v jakékoli definici                                                                                                                                                                    |
+| `entities`                                                                                                     | ano                          | seznam názvů entit, druhů, týmů nebo štítků                      | žádný     | Moby, na které soubor platí, vanilla nebo z libovolného modu: id, druh (`#monster`, `#creature`, `#ambient`, `#water_creature`, nebo `#skeleton` pro všechny druhy koster), `team:<team>` pro členy týmu ze scoreboardu, `tag:<tag>` pro entity s daným příkazovým štítkem. |
+| `includeVariants`                                                                                              | ne                           | boolean                                                          | `false`   | `true`: varianta entity se počítá také jako entita, na které je založena, takže varianta `minecraft:zombie` dostane pravidlo uvedené pro zombie. `false`: počítá se jen přesné id                                                                                           |
+| `strip`                                                                                                        | ne                           | seznam id předmětů (`id:meta`), nebo `#` a jméno ze slovníku rud | žádný     | Odebráno z dropů těchto mobů                                                                                                                                                                                                                                                |
+| `stripTagged`                                                                                                  | ne                           | logická hodnota                                                  | `false`   | `true`: stack s NBT jiným než poškození (začarovaný, pojmenovaný) se odstraní z dropů, stejně jako `strip`. `false`: ponechá se                                                                                                                                             |
+| `replace`                                                                                                      | ne                           | objekt, předmět na předmět                                       | žádný     | Každý drop prvního předmětu (`id`, nebo `id:meta`; bez meta sedí jakákoli meta) se změní na druhý předmět a zachová svůj počet. Když nový předmět má podtypy, zachová se i meta dropu. Běží po `strip` a před `adds`. Soubor jen s `replace` je platný                      |
+| `except`                                                                                                       | ne                           | seznam názvů entit, druhů, týmů nebo štítků                      | žádný     | Moby, které soubor vynechá, i když je `entities` uvádí, ve stejných podobách                                                                                                                                                                                                |
+| `adds`                                                                                                         | ne                           | seznam objektů                                                   | žádný     | Stacky přidané k dropům, v pořadí                                                                                                                                                                                                                                           |
+| `adds[].item`                                                                                                  | ano, pokud není `experience` | id předmětu, `id:meta`                                           | žádný     | Co se přidá                                                                                                                                                                                                                                                                 |
+| `adds[].count`                                                                                                 | ne                           | celé číslo, nebo `{min, max}`                                    | `1`       | Velikost stacku                                                                                                                                                                                                                                                             |
+| `adds[].chance`                                                                                                | ne                           | desetinné číslo 0 až 1                                           | `1.0`     | Losuje se jednou na zabití                                                                                                                                                                                                                                                  |
+| `adds[].killerHolds`                                                                                           | ne                           | seznam id předmětů nebo `#` jmen ze slovníku rud                 | žádný     | Hlavní ruka zabijáka drží jeden z těchto předmětů                                                                                                                                                                                                                           |
+| `adds[].damageTypes`                                                                                           | ne                           | seznam názvů zdrojů poškození                                    | žádný     | Poškození, které mob zabilo, je jedno z těchto. Poškození ohňostrojem je `fireworks`, okamžité poškození a okamžité zdraví na nemrtvých `magic`                                                                                                                             |
+| `adds[].requireAll`                                                                                            | ne                           | logická hodnota                                                  | `false`   | Při `false` stačí buď `killerHolds`, nebo `damageTypes`; při `true` jsou potřeba obě. Když není zadán ani jeden, přidání platí vždy                                                                                                                                         |
+| `adds[].unlessDropped`                                                                                         | ne                           | seznam id předmětů (`id:meta`; bez meta sedí jakákoli meta)      | žádný     | Přidání se přeskočí, když dropy, včetně dřívějších přidání, už některý z nich obsahují                                                                                                                                                                                      |
+| `adds[].ifDropped`                                                                                             | ne                           | seznam id předmětů (`id:meta`; bez meta sedí jakákoli meta)      | žádný     | Přidání platí jen tehdy, když dropy, včetně dřívějších přidání, drží aspoň jeden z nich                                                                                                                                                                                     |
+| `adds[].experience`                                                                                            | ne                           | číslo, nebo `low-high`                                           | žádný     | Zkušenostní kuličky vyvolané u moba, když přidání platí, losované rovnoměrně v rozsahu. Bez `item` přidání dá jen zkušenost. `chance`, podmínky zabití a `runs` platí jako u předmětu. `count` a `looting` mění jen předmět                                                 |
+| `ranks`                                                                                                        | ne                           | seznam názvů hodností                                            | libovolná | Soubor platí jen pro moba z jedné z těchto [hodností](05-creatures-and-hazards-1.md#hodnosti-mobů). Pokud chybí, platí pro každého moba, s hodností nebo bez ní                                                                                                             |
+| `where`                                                                                                        | ne                           | objekt                                                           | žádný     | `dimensions`, `environments`, `seasons`, `biomes` a `structures`, kontrolované u moba. Pokud chybí, platí všude. Povoleno také v přidání                                                                                                                                    |
+| `adds[].killerWears`                                                                                           | ne                           | seznam id předmětů nebo jmen slovníku rud s `#`                  | žádný     | Zabiják, hráč, má jeden z těchto předmětů v slotu brnění nebo v slotu Baubles. Přidává se k `killerHolds`: musí platit obojí                                                                                                                                                |
+| `adds[].advancement`                                                                                           | ne                           | `namespace:path`                                                 | žádný     | Přidání platí jen tehdy, když moba zabil hráč a má tento postup                                                                                                                                                                                                             |
+| `adds[].team`, `notTeam`, `anyTeam`, `tag`, `objective`, `scoreAtLeast`, `scoreOf`, `dietAtLeast`, `dietCount` | ne                           | jako u zámku receptu                                             | žádný     | Postavení, které hráč, jenž zabil, potřebuje, kontrolované stejně jako zámek receptu. Zabití čímkoli jiným než hráčem takovou podmínku nikdy nesplní                                                                                                                        |
+| `adds[].luckAtLeast`, `luckAtMost`                                                                             | ne                           | desetinné číslo                                                  | žádný     | Atribut Luck zabíjejícího hráče musí být nejméně, nebo nejvýš, tato hodnota. Zabití čímkoli jiným než hráčem takovou podmínku nikdy nesplní                                                                                                                                 |
+| `adds[].runs`                                                                                                  | ne                           | id funkce                                                        | žádný     | Funkce, která se spustí pokaždé, když přidání platí, jako hráč, který zabil, nebo u moba, pokud ho nezabil hráč                                                                                                                                                             |
+| `adds[].looting`                                                                                               | ne                           | int                                                              | `0`       | Dodatečné předměty přidané za každou úroveň Looting na zbrani zabijáka                                                                                                                                                                                                      |
+| `adds[].playerOnly`                                                                                            | ne                           | boolean                                                          | `false`   | `true`: přidání platí jen tehdy, když moba zabil hráč, takže zabití příkazem `/kill`, ohněm nebo jiným mobem nepřidá nic                                                                                                                                                    |
 
 - Výstroj padá jen tehdy, když mob zabil hráč, nebo když je šance na drop slotu nad 1, takže balíček, který kostlivci odebere meč, ho uvidí zmizet až za těchto podmínek.
 - Odebírání běží první, pak přidání v pořadí, po vlastních dropech mobu a po dropech podle hodnosti.

@@ -163,6 +163,16 @@ drops.add("minecraft:emerald", 1);
 
 迴圈由後往前計數，這樣移除某個堆疊時，不會讓還沒檢查的堆疊位置往前移動。
 
+`loot_roll` 腳本適用於任何戰利品表的擲出結果，不限於生物。這個範例會在資源包的箱子戰利品表每次擲出時加入一個綠寶石：
+
+```json
+{
+  "event": "loot_roll",
+  "filter": { "table": "shrine:chests/vault" },
+  "script": "drops.add('minecraft:emerald', 1);"
+}
+```
+
 登錄表腳本會在遊戲載入時新增一個物品。它的項目放在 `scripts/registries/`，而非 `scripts/events/`：
 
 ```json
@@ -263,7 +273,7 @@ if (id === "minecraft:gold_block" && player.isCreative()) { rdpl.actionbar("Crea
 | `from`, `to` | `entity_phase`                                        | 階段編號，`0` 為基礎階段，`1` 為第一階段                                                                                   |
 | `tick`       | `server_tick`                                         | 主世界的世界時間                                                                                                           |
 | `event`      | `mod_event`                                           | 由 `class` 指定之類別的事件物件；其可讀方法可以使用                                                                        |
-| `drops`      | `loot_drop`、`block_break`                            | 掉落物清單，見事件種類表下方                                                                                               |
+| `drops`      | `loot_drop`、`loot_roll`、`block_break`               | 掉落物清單，見事件種類表下方                                                                                               |
 | `hurt`       | `entity_hurt`                                         | 傷害物件，見事件種類表下方                                                                                                 |
 | `swept`      | `map_reset`                                           | 重置時移除的實體數量                                                                                                       |
 | `gate`       | `gate_open`、`gate_unlock`、`gate_refused`            | 閘門的鍵                                                                                                                   |
@@ -277,6 +287,8 @@ if (id === "minecraft:gold_block" && player.isCreative()) { rdpl.actionbar("Crea
 | `piece`      | `board_move`                                          | 移動的棋子名稱                                                                                                             |
 | `winner`     | `board_end`                                           | 獲勝一方的名稱，或 `draw`                                                                                                  |
 | `reason`     | `board_end`                                           | 遊戲結束的方式，例如 `checkmate`、`resign` 或 `time`                                                                       |
+| `table`      | `loot_roll`                                           | 被擲出的戰利品表 ID，例如 `minecraft:chests/simple_dungeon`                                                                |
+| `targetType` | `loot_roll`                                           | 戰利品表的用途：`chest`、`block`、`entity`、`fishing` 或 `other`，依路徑開頭決定                                           |
 | `card`       | `card_show`                                           | 卡牌規則的鍵                                                                                                               |
 | `facing`     | `block_interact`、物品腳本                            | 以文字表示的面向：`down`、`up`、`north`、`south`、`west` 或 `east`                                                         |
 
@@ -454,6 +466,7 @@ if (id === "minecraft:gold_block" && player.isCreative()) { rdpl.actionbar("Crea
 | `block_fall_start`   | 方塊開始掉落                                                                                                                                                                              | `rdpl`、`pos`、`state`、`entity`                                                                                        | 否                     |
 | `block_fall_end`     | 掉落的方塊落地，並放置在其落點。方塊改為破壞時不會觸發                                                                                                                                    | `rdpl`、`pos`、`state`、`entity`                                                                                        | 否                     |
 | `block_pick`         | 創造模式的玩家以中鍵選取方塊                                                                                                                                                              | `rdpl`、`pos`、`state`、`item`、`player`                                                                                | 否                     |
+| `loot_roll`          | 戰利品表已被擲出，掉落物即將出現：箱子、方塊、生物或釣魚收獲。`"cancel"` 會清除掉落物                                                                                                     | `rdpl`、`pos`、`entity`、`player`、`drops`、`table`、`targetType`                                                       | 是，並清除掉落物       |
 | `item_consume`       | 玩家使用物品完成，例如吃或喝                                                                                                                                                              | `rdpl`、`player`、`item`                                                                                                | 否                     |
 | `item_craft`         | 玩家從合成格或熔爐取出合成或熔煉的物品                                                                                                                                                    | `rdpl`、`player`、`item`、`source`（`"craft"` 或 `"smelt"`）                                                            | 否                     |
 | `item_pickup`        | 玩家撿起掉落的物品                                                                                                                                                                        | `rdpl`、`player`、`item`                                                                                                | 否                     |
@@ -477,6 +490,7 @@ if (id === "minecraft:gold_block" && player.isCreative()) { rdpl.actionbar("Crea
 
 - `player_tick` 與 `dimension_change` 會讀取 `dimension` 與 `item`。
 - `loot_drop`、`entity_travel`、`map_reset`、`card_show`、`order_done`、`player_logout`、`player_respawn`、`player_death`、`entity_death`、`item_use`、`item_consume`、`item_craft`、`item_pickup`、`item_toss`、`trade`、`weight_tier` 與 `dice_roll` 會讀取 `dimension`、`entity`、`item` 與 `rank`。
+- `loot_roll` 會讀取 `dimension`、`entity`、`table` 與 `targetType`。
 - `block_interact` 與 `block_harvest` 會讀取所有鍵。
 - `bell_ring` 會讀取 `dimension` 與 `block`。
 - `structure_place` 與 `structure_respawn` 會讀取 `dimension`、`biomes` 與 `caveRegions`；`environment_change` 會讀取 `dimension`。
@@ -493,6 +507,9 @@ if (id === "minecraft:gold_block" && player.isCreative()) { rdpl.actionbar("Crea
 
 - `entity` 接受 ID，以及 `#monster`、`#creature`、`#ambient`、`#water_creature` 與 `#skeleton` 這些種類。
 - 在 `loot_drop` 中，`entity` 是死亡的生物，`item` 是擊殺者手持的物品。在 `entity_travel` 中，`entity` 是旅行的實體。
+- `loot_roll` 在戰利品表每次被擲出時觸發一次，且在停用物品的掉落被移除之後。它會對每張戰利品表觸發，包括生物死亡的表，因此生物死亡時 `loot_drop` 與 `loot_roll` 都會觸發。`entity` 是該表所屬的生物，箱子的情況則為空。`player` 是擊殺生物或開啟箱子的玩家；若擲出不是由玩家引起（例如漏斗或指令），則為空。`pos` 為生物的位置，否則為玩家的位置，再否則為世界原點。
+- `table` 與 `targetType` 可接受一個值或一個清單。`table` 比對完整 ID（`shrine:chests/vault`）或省略命名空間的 ID（`chests/vault`）。`targetType` 在路徑以 `chests/` 開頭時為 `chest`，`blocks/` 為 `block`，`entities/` 為 `entity`，`gameplay/fishing` 為 `fishing`，其他路徑為 `other`。
+- `loot_roll` 腳本由自身指令引起的擲出，不會再次觸發該腳本。
 - 除非 `every` 另有設定，`player_tick` 與 `server_tick` 每 20 刻執行一次。
 - `server_tick` 對伺服器執行一次，以主世界的時鐘為準，且沒有玩家。
 
@@ -564,6 +581,8 @@ if (id === "minecraft:gold_block" && player.isCreative()) { rdpl.actionbar("Crea
 - `block_break` 會取得 `drops`，這是一個物件，具有 `drops.clear()`（移除方塊的所有掉落物）與 `drops.add(item, count)`（每次破壞時加入至多 32 個的一組堆疊）。只有當方塊會掉落物品且破壞未被取消時，才會變更掉落物。
 
 在 `loot_drop` 中，`drops` 是生物掉落物的清單。`drops.size()` 計算數量，`drops.stack(index)` 為某個索引的物品堆疊，`drops.remove(index)` 取出其中一個，`drops.clear()` 全部取出，`drops.add(item, count)` 新增一個堆疊，該堆疊會出現在生物死亡的位置。每次死亡，腳本最多可新增 32 個堆疊。超過時會以 `A loot_drop script can add at most 32 stacks` 停止腳本；未知的物品或小於 1 的數量則以 `Unknown item` 停止，與任何腳本錯誤相同。
+
+在 `loot_roll` 中，`drops` 是該戰利品表擲出的清單，具有相同的方法。32 個堆疊的上限以每次擲出計算，錯誤訊息為 `A loot_roll script can add at most 32 stacks`。
 
 `mod_event` 讓腳本以類別名稱監聽其他模組或遊戲本身的事件。將完整類別名稱填入 `class`。以下情況下，項目會被忽略，日誌會說明原因：
 

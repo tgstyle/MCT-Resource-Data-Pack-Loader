@@ -163,6 +163,16 @@ drops.add("minecraft:emerald", 1);
 
 Цикл идёт на убыль, чтобы удаление стопки не сдвигало индексы стопок, которые ещё предстоит проверить.
 
+Скрипт `loot_roll` работает с результатом любой таблицы лута, а не только моба. Этот добавляет изумруд к каждому броску таблицы сундука пака:
+
+```json
+{
+  "event": "loot_roll",
+  "filter": { "table": "shrine:chests/vault" },
+  "script": "drops.add('minecraft:emerald', 1);"
+}
+```
+
 Скрипт реестра добавляет предмет во время загрузки игры. Его запись лежит в `scripts/registries/`, а не в `scripts/events/`:
 
 ```json
@@ -263,7 +273,7 @@ if (id === "minecraft:gold_block" && player.isCreative()) { rdpl.actionbar("Crea
 | `from`, `to` | `entity_phase`                                        | Номера фаз: `0` для базовой и `1` для первой фазы                                                                                                     |
 | `tick`       | `server_tick`                                         | Игровое время верхнего мира                                                                                                                           |
 | `event`      | `mod_event`                                           | Объект события класса, названного в `class`; его читаемые методы работают                                                                             |
-| `drops`      | `loot_drop`, `block_break`                            | Список дропа, см. ниже таблицы видов событий                                                                                                          |
+| `drops`      | `loot_drop`, `loot_roll`, `block_break`               | Список дропа, см. ниже таблицы видов событий                                                                                                          |
 | `hurt`       | `entity_hurt`                                         | Объект урона, см. ниже таблицы видов событий                                                                                                          |
 | `swept`      | `map_reset`                                           | Число сущностей, которые удалил сброс                                                                                                                 |
 | `gate`       | `gate_open`, `gate_unlock`, `gate_refused`            | Ключ ворот                                                                                                                                            |
@@ -279,6 +289,8 @@ if (id === "minecraft:gold_block" && player.isCreative()) { rdpl.actionbar("Crea
 | `reason`     | `board_end`                                           | Как закончилась игра, например `checkmate`, `resign` или `time`                                                                                       |
 | `card`       | `card_show`                                           | Ключ правила карты                                                                                                                                    |
 | `facing`     | `block_interact`, скрипты предметов                   | Грань текстом: `down`, `up`, `north`, `south`, `west` или `east`                                                                                      |
+| `table`      | `loot_roll`                                           | Id таблицы лута, которую разыграли, например `minecraft:chests/simple_dungeon`                                                                        |
+| `targetType` | `loot_roll`                                           | Для чего таблица: `chest`, `block`, `entity`, `fishing` или `other`, определяется по началу её пути                                                   |
 
 `rdpl.level` — серверный мир. `rdpl.level.getBlockState(pos)` даёт состояние блока, `rdpl.level.getTotalWorldTime()` возвращает игровое время мира, а `rdpl.level.getMoonPhase()` возвращает фазу луны от 0 до 7, где `0` — полнолуние, а `4` — новолуние, те же числа, что использует `moonPhases` в условиях спавна.
 
@@ -454,6 +466,7 @@ if (id === "minecraft:gold_block" && player.isCreative()) { rdpl.actionbar("Crea
 | `block_fall_start`   | Блок начинает падать                                                                                                                                                                                                                                    | `rdpl`, `pos`, `state`, `entity`                                                                                                                                  | Нет                                  |
 | `block_fall_end`     | Падающий блок приземляется и ставится в точке приземления. Не срабатывает, когда блок вместо этого ломается                                                                                                                                             | `rdpl`, `pos`, `state`, `entity`                                                                                                                                  | Нет                                  |
 | `block_pick`         | Игрок в творческом режиме выбирает блок средней кнопкой                                                                                                                                                                                                 | `rdpl`, `pos`, `state`, `item`, `player`                                                                                                                          | Нет                                  |
+| `loot_roll`          | Таблица лута разыграна, и её дроп вот-вот появится: сундук, блок, моб или улов с рыбалки (`"cancel"` очищает его)                                                                                                                                       | `rdpl`, `pos`, `entity`, `player`, `drops`, `table`, `targetType`                                                                                                 | Да, и очищает дроп                   |
 | `item_consume`       | Игрок заканчивает использовать предмет, например съедает или выпивает его                                                                                                                                                                               | `rdpl`, `player`, `item`                                                                                                                                          | Нет                                  |
 | `item_craft`         | Игрок забирает скрафченный или переплавленный предмет из сетки крафта или печи                                                                                                                                                                          | `rdpl`, `player`, `item`, `source` (`"craft"` или `"smelt"`)                                                                                                      | Нет                                  |
 | `item_pickup`        | Игрок подбирает выпавший предмет                                                                                                                                                                                                                        | `rdpl`, `player`, `item`                                                                                                                                          | Нет                                  |
@@ -477,6 +490,7 @@ if (id === "minecraft:gold_block" && player.isCreative()) { rdpl.actionbar("Crea
 
 - `player_tick` и `dimension_change` читают `dimension` и `item`.
 - `loot_drop`, `entity_travel`, `map_reset`, `card_show`, `order_done`, `player_logout`, `player_respawn`, `player_death`, `entity_death`, `item_use`, `item_consume`, `item_craft`, `item_pickup`, `item_toss`, `trade`, `weight_tier` и `dice_roll` читают `dimension`, `entity`, `item` и `rank`.
+- `loot_roll` читает `dimension`, `entity`, `table` и `targetType`.
 - `block_interact` и `block_harvest` читают все ключи.
 - `bell_ring` читает `dimension` и `block`.
 - `structure_place` и `structure_respawn` читают `dimension`, `biomes` и `caveRegions`; `environment_change` читает `dimension`.
@@ -493,6 +507,9 @@ if (id === "minecraft:gold_block" && player.isCreative()) { rdpl.actionbar("Crea
 
 - `entity` принимает id и виды `#monster`, `#creature`, `#ambient`, `#water_creature` и `#skeleton`.
 - В `loot_drop` `entity` — это моб, который умер, а `item` — предмет, который держит его убийца. В `entity_travel` `entity` — путешествующая сущность.
+- `loot_roll` срабатывает один раз на каждый бросок таблицы лута, после того как убраны дропы отключённых предметов. Он срабатывает для каждой таблицы лута, в том числе для таблицы смерти моба, так что смерть моба запускает и `loot_drop`, и `loot_roll`. `entity` — это моб, которому принадлежит таблица, и он пуст для сундука. `player` — игрок, который убил моба или открыл сундук, и он пуст, когда бросок вызвал не игрок, например воронка или команда. `pos` — позиция моба, иначе игрока, иначе начало мира.
+- `table` и `targetType` принимают одно значение или список. `table` совпадает с полным id (`shrine:chests/vault`) или с id без пространства имён (`chests/vault`). `targetType` — `chest` для пути, который начинается с `chests/`, `block` для `blocks/`, `entity` для `entities/`, `fishing` для `gameplay/fishing` и `other` для любого другого пути.
+- Скрипт `loot_roll` не срабатывает снова на бросок, который вызвали его собственные команды.
 - `player_tick` и `server_tick` запускаются каждые 20 тиков, если `every` не задано иначе.
 - `server_tick` запускается один раз для сервера, по часам верхнего мира, и не имеет игрока.
 
@@ -564,6 +581,8 @@ if (id === "minecraft:gold_block" && player.isCreative()) { rdpl.actionbar("Crea
 - `block_break` получает `drops`, объект с `drops.clear()`, который убирает каждый дроп блока, и `drops.add(item, count)`, который добавляет стопку не больше 32 за один слом. Он меняет дроп, только когда блок выпадает предметами и ломание не отменено.
 
 `drops` в `loot_drop` — это список дропа моба. `drops.size()` возвращает число стопок, `drops.stack(index)` — стопку предметов по индексу, `drops.remove(index)` удаляет одну стопку, `drops.clear()` удаляет все, а `drops.add(item, count)` добавляет стопку, которая появляется там, где умер моб. За одну смерть скрипт может добавить не больше 32 стопок. Если добавить больше, скрипт останавливается с `A loot_drop script can add at most 32 stacks`. Неизвестный предмет или количество меньше 1 останавливают его с `Unknown item`. Оба случая — ошибки скрипта, как и любые другие.
+
+`drops` в `loot_roll` — это список, который выпал из таблицы, и у него те же методы. Лимит в 32 стопки действует на каждый бросок, а ошибка выглядит так: `A loot_roll script can add at most 32 stacks`.
 
 `mod_event` позволяет скрипту слушать событие другого мода или одно из событий самой игры по имени его класса. Укажите полное имя класса в `class`. Запись пропускается, а лог об этом сообщает в этих случаях:
 

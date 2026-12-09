@@ -163,6 +163,16 @@ drops.add("minecraft:emerald", 1);
 
 ループは後ろから数えて進むので、スタックを取り除いても、まだ確認していないものの位置がずれません。
 
+`loot_roll` のスクリプトは、モブだけでなく、どのルートテーブルの結果にも働きます。この例は、パックの宝箱テーブルが抽選されるたびに、エメラルドを1つ加えます。
+
+```json
+{
+  "event": "loot_roll",
+  "filter": { "table": "shrine:chests/vault" },
+  "script": "drops.add('minecraft:emerald', 1);"
+}
+```
+
 レジストリスクリプトは、ゲームの読み込み中にアイテムを1つ追加します。その項目は `scripts/events/` ではなく `scripts/registries/` にあります。
 
 ```json
@@ -263,7 +273,7 @@ if (id === "minecraft:gold_block" && player.isCreative()) { rdpl.actionbar("Crea
 | `from`, `to` | `entity_phase`                                        | フェーズの番号です。`0` は基本、`1` は最初のフェーズです                                                                                                                     |
 | `tick`       | `server_tick`                                         | オーバーワールドのワールド時刻                                                                                                                                               |
 | `event`      | `mod_event`                                           | `class` で指定したクラスのイベントオブジェクト。読めるメソッドが使えます                                                                                                     |
-| `drops`      | `loot_drop`、`block_break`                            | ドロップの一覧です。イベントの種類の表の後を参照してください                                                                                                                 |
+| `drops`      | `loot_drop`、`loot_roll`、`block_break`               | ドロップの一覧です。イベントの種類の表の後を参照してください                                                                                                                 |
 | `hurt`       | `entity_hurt`                                         | ダメージのオブジェクトです。イベントの種類の表の後を参照してください                                                                                                         |
 | `swept`      | `map_reset`                                           | リセットで取り除かれたエンティティの数です                                                                                                                                   |
 | `gate`       | `gate_open`、`gate_unlock`、`gate_refused`            | ゲートのキーです                                                                                                                                                             |
@@ -277,6 +287,8 @@ if (id === "minecraft:gold_block" && player.isCreative()) { rdpl.actionbar("Crea
 | `piece`      | `board_move`                                          | 動いた駒の名前です                                                                                                                                                           |
 | `winner`     | `board_end`                                           | 勝った側の名前、または `draw` です                                                                                                                                           |
 | `reason`     | `board_end`                                           | ゲームが終わった理由です。例: `checkmate`、`resign`、`time`                                                                                                                  |
+| `table`      | `loot_roll`                                           | 抽選されたルートテーブルのID。例: `minecraft:chests/simple_dungeon`                                                                                                          |
+| `targetType` | `loot_roll`                                           | テーブルの用途。`chest`、`block`、`entity`、`fishing`、`other` のいずれかで、パスの先頭から決まります                                                                        |
 | `card`       | `card_show`                                           | カードルールのキーです                                                                                                                                                       |
 | `facing`     | `block_interact`、アイテムのスクリプト                | 面をテキストで表したもの。`down`、`up`、`north`、`south`、`west`、`east` のいずれかです                                                                                      |
 
@@ -403,6 +415,7 @@ if (id === "minecraft:gold_block" && player.isCreative()) { rdpl.actionbar("Crea
 | `server_tick`        | `every` ティックごとに、1回だけティックの後                                                                                                                                                                                           | `rdpl`（オーバーワールド）、`tick`（ワールド時刻）                                                                                                        | いいえ                                   |
 | `dimension_change`   | プレイヤーが別のディメンションに到着したとき                                                                                                                                                                                          | `rdpl`、`player`、`from`、`to`（ディメンションの番号）                                                                                                    | いいえ                                   |
 | `loot_drop`          | モブが死に、そのドロップが現れようとしているとき（`"cancel"` でドロップを消す）                                                                                                                                                       | `rdpl`、`entity`、`attacker`、`damageType`、`drops`                                                                                                       | いいえ                                   |
+| `loot_roll`          | ルートテーブルが抽選され、そのドロップが現れようとしているとき。宝箱、ブロック、モブ、釣りの成果のいずれかです。`"cancel"` でドロップを消す                                                                                           | `rdpl`、`pos`、`entity`、`player`、`drops`、`table`、`targetType`                                                                                         | はい。ドロップも消えます                 |
 | `entity_travel`      | エンティティが別のディメンションへ行こうとしているとき                                                                                                                                                                                | `rdpl`、`entity`、`from`、`to`（ディメンションの番号）                                                                                                    | はい。そのエンティティはその場に残ります |
 | `rocket_launch`      | ロケット（Galacticraft、Extra Planets、GalaxySpace）が宇宙へ飛び立つとき。ゲートと段階チェックを通過した後、発射管制装置によって（`"cancel"` で引き返す）、または惑星マップへ（`to` は現在のディメンションで、`cancel` は無視される） | `rdpl`、`entity`（ロケット）、`rocket`（同じもの）、`player`（搭乗者。無人のロケットでは空）、`from`、`to`                                                | はい。ロケットは引き返します             |
 | `rocket_land`        | ロケット（Galacticraft、ExtraPlanets、GalaxySpace）が飛行の後、着陸パッドに着陸したとき                                                                                                                                               | `rdpl`、`entity`（ロケット）、`player`（搭乗者。無人なら空）、`to`（着陸したディメンション）                                                              | いいえ                                   |
@@ -477,6 +490,7 @@ if (id === "minecraft:gold_block" && player.isCreative()) { rdpl.actionbar("Crea
 
 - `player_tick` と `dimension_change` は `dimension` と `item` を読みます。
 - `loot_drop`、`entity_travel`、`map_reset`、`card_show`、`order_done`、`player_logout`、`player_respawn`、`player_death`、`entity_death`、`item_use`、`item_consume`、`item_craft`、`item_pickup`、`item_toss`、`trade`、`weight_tier`、`dice_roll` は `dimension`、`entity`、`item`、`rank` を読みます。
+- `loot_roll` は `dimension`、`entity`、`table`、`targetType` を読みます。
 - `block_interact` と `block_harvest` はすべてのキーを読みます。
 - `bell_ring` は `dimension` と `block` を読みます。
 - `structure_place` と `structure_respawn` は `dimension`、`biomes`、`caveRegions` を読みます。`environment_change` は `dimension` を読みます。
@@ -493,6 +507,9 @@ if (id === "minecraft:gold_block" && player.isCreative()) { rdpl.actionbar("Crea
 
 - `entity` にはIDと、`#monster`、`#creature`、`#ambient`、`#water_creature`、`#skeleton` の種類を指定できます。
 - `loot_drop` では、`entity` は死んだモブ、`item` はそれを倒した相手が持っているアイテムです。`entity_travel` では、`entity` は移動するエンティティです。
+- `loot_roll` は、ルートテーブルが抽選されるたびに一度発動します。無効にしたアイテムのドロップが取り除かれた後です。モブの死亡テーブルを含むすべてのルートテーブルで発動するため、モブが死ぬと `loot_drop` と `loot_roll` の両方が発動します。`entity` はそのテーブルが属するモブで、宝箱の場合は空です。`player` はモブを倒した、または宝箱を開けたプレイヤーで、ホッパーやコマンドのように抽選の原因がプレイヤーでない場合は空です。`pos` はモブの位置、なければプレイヤーの位置、それもなければワールドの原点です。
+- `table` と `targetType` は1つの値またはリストを取ります。`table` は完全なID（`shrine:chests/vault`）または名前空間を除いたID（`chests/vault`）に一致します。`targetType` は、パスが `chests/` で始まれば `chest`、`blocks/` なら `block`、`entities/` なら `entity`、`gameplay/fishing` なら `fishing`、それ以外のパスは `other` です。
+- `loot_roll` のスクリプトは、自分のコマンドが引き起こした抽選では、再び発動しません。
 - `player_tick` と `server_tick` は、`every` で別の指定がない限り20ティックごとに実行されます。
 - `server_tick` はサーバーに対して1回だけ実行され、オーバーワールドの時計を使います。プレイヤーはいません。
 
@@ -564,6 +581,8 @@ if (id === "minecraft:gold_block" && player.isCreative()) { rdpl.actionbar("Crea
 - `block_break` は `drops` を受け取ります。これは `drops.clear()`（ブロックのすべてのドロップを削除）と、`drops.add(item, count)`（破壊ごとに最大32個のスタックを追加）を持つオブジェクトです。ブロックがアイテムをドロップし、破壊がキャンセルされていない場合にのみ、ドロップを変更します。
 
 `loot_drop` の `drops` は、モブがドロップするものの一覧です。`drops.size()` はその数を数え、`drops.stack(index)` は指定の位置にあるアイテムスタックを返し、`drops.remove(index)` は1つを取り除き、`drops.clear()` はすべて取り除き、`drops.add(item, count)` はモブが死んだ場所に現れるスタックを追加します。スクリプトは1回の死亡につき最大32スタックまで追加できます。それ以上追加すると、スクリプトは `A loot_drop script can add at most 32 stacks` で止まります。不明なアイテムや個数が1未満の場合は `Unknown item` で止まります。どちらもほかのスクリプトエラーと同じです。
+
+`loot_roll` の `drops` は、ルートテーブルが抽選した一覧で、`loot_drop` と同じメソッドを持ちます。32スタックの上限は抽選ごとで、超えた場合のエラーは `A loot_roll script can add at most 32 stacks` と表示されます。
 
 `mod_event` を使うと、スクリプトは別のModのイベント、またはゲーム自身のイベントを、クラス名で聞き取れます。クラスを `class` に完全なクラス名で書いてください。次の場合、項目は無視され、ログにその旨が出ます。
 

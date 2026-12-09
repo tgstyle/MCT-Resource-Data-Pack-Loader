@@ -1166,6 +1166,7 @@ Vanilla 1.12 blocks have no loot tables, so a pack could add to what its own blo
   "meta": 0,
   "replace": false,
   "advancement": "mypack:deep_miner",
+  "luckAtLeast": 1,
   "drops": [
     { "item": "minecraft:diamond", "count": "1-2", "chance": 0.05, "fortune": 1, "silkTouch": "never" },
     { "item": "minecraft:emerald", "silkTouch": "only" },
@@ -1182,6 +1183,7 @@ Vanilla 1.12 blocks have no loot tables, so a pack could add to what its own blo
 | `replace`                                                                                               | no       | boolean             | `false` | Whether the usual drops are discarded before these are rolled: `true` they are, `false` they are kept alongside these                                                                                                                                         |
 | `advancement`                                                                                           | no       | `namespace:path`    | none    | The rule counts only for a player who has that advancement, so the same block can drop one thing before and another after                                                                                                                                     |
 | `team`, `notTeam`, `anyTeam`, `tag`, `objective`, `scoreAtLeast`, `scoreOf`, `dietAtLeast`, `dietCount` | no       | as in a recipe lock | none    | The standing the player who breaks the block needs, checked as for a recipe lock. A break with no player never meets one                                                                                                                                      |
+| `luckAtLeast`, `luckAtMost`                                                                             | no       | float               | none    | The player's Luck attribute must be at least, or at most, this value. A break with no player never meets one                                                                                                                                                  |
 | `once`                                                                                                  | no       | object              | none    | Makes the rule fire one time for each player. `per` must be `player` and `grant` the id of an advancement. The rule applies to a player who does not yet have that advancement, and the advancement is granted to them as soon as the rule has run. See below |
 | `runs`                                                                                                  | no       | function id         | none    | A function run each time the rule applies, as the player who broke the block, or at the block when no player did. A function no pack provides is logged                                                                                                       |
 | `where`                                                                                                 | no       | object              | none    | `dimensions`, `environments`, `seasons`, `biomes` and `structures`, checked at the block. Absent means everywhere                                                                                                                                             |
@@ -1623,43 +1625,187 @@ A converted block is not broken and drops nothing: it becomes the new block wher
 
 ---
 
+## Loot injections
+
+*crafting, loot and trade*
+
+`<namespace>/loot_injections/*.json`
+
+A file here adds pools to loot tables that already exist, whether vanilla's or a mod's, without replacing them the way a file in `loot_tables/` does. The file name is yours to choose, only the folder is read, and several files stack. An injected pool is added after the removals of [Loot removals](#loot-removals) have run, so a removal never takes it out.
+
+```json
+{
+  "target": ["minecraft:chests/simple_dungeon", "@mymod", "/minecraft:chests/village/.*/"],
+  "targetType": "chest",
+  "where": { "dimensions": ["overworld"] },
+  "pools": [
+    {
+      "name": "mypack_extra",
+      "rolls": 1,
+      "entries": [
+        { "type": "item", "name": "mypack:turnip", "weight": 3 }
+      ]
+    }
+  ]
+}
+```
+
+| Key          | Required                          | Value                     | Default | What it does                                                                                                                                                                                                                                                                                            |
+| ------------ | --------------------------------- | ------------------------- | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `requires`   | no                                | list of strings           | none    | Mod ids, pack namespaces or `config:` options that must be present, as in any definition                                                                                                                                                                                                                |
+| `target`     | yes, unless `targetType` is given | string or list of strings | none    | The tables the file adds to. Each word is a table id (a bare name gets `minecraft:`), `@namespace` for every table of that namespace, or `/regex/`, which must match the whole `namespace:path`                                                                                                         |
+| `targetType` | yes, unless `target` is given     | string                    | none    | Narrows the tables by kind: `chest` (`chests/`), `block` (`blocks/`), `entity` (`entities/`) or `fishing` (`gameplay/fishing`). With `target` too, both must match. `gift`, `barter` and `archaeology` are accepted and match nothing on this version, with a warning. Any other value ignores the file |
+| `pools`      | yes                               | list of loot pool objects | none    | Ordinary loot table pools, written as in a file in `loot_tables/`. Each is added to every table the file targets. Give every injected pool its own `name`, since a pool whose name is already in the table is logged and skipped                                                                        |
+| `where`      | no                                | object                    | none    | `dimensions`, `environments`, `seasons`, `biomes` and `structures`. Added as a condition to every pool of the file, so the pool rolls only in that place. Absent means everywhere                                                                                                                       |
+
+- Set `lootInjections` in the config to `false` to turn the folder off. Loot tables are server data, so the server alone is enough.
+- The `target` and `targetType` keys work the same way in [Loot removals](#loot-removals).
+
 ## Loot removals
 
 *crafting, loot and trade*
 
 `<namespace>/loot_removals/*.json`
 
-A file here takes entries out of a loot table that already exists, whether vanilla's or a mod's, or empties it, without replacing the table the way a file in `loot_tables/` does. One file edits one table, and several files for the same table all apply.
+A file here edits a loot table that already exists, whether vanilla's or a mod's: it takes entries out, changes their weight, count or item, adjusts a pool, or empties the table, without replacing the table the way a file in `loot_tables/` does. A file can name several tables with `target` and `targetType` (the same keys as in [Loot injections](#loot-injections)), and several files for the same table all apply.
 
 ```json
 {
   "target": "minecraft:chests/simple_dungeon",
   "entries": [
-    { "pool": "main", "entry": "minecraft:saddle" }
+    { "pool": "main", "entry": "minecraft:saddle" },
+    { "pool": "main", "item": "minecraft:golden_apple", "set": { "weight": 1, "quality": 0, "count": { "min": 1, "max": 2 } } }
   ],
-  "items": ["minecraft:golden_apple"]
+  "items": [
+    "minecraft:golden_apple",
+    { "id": "minecraft:diamond_sword", "enchanted": true, "not": { "nbt": { "display": { "Name": "Keepsake" } } } }
+  ],
+  "pools": [
+    { "pool": "main", "rolls": { "min": 1, "max": 3 }, "bonusRolls": 0, "conditions": [], "functions": [] }
+  ],
+  "replace": { "minecraft:saddle": "minecraft:lead" }
 }
 ```
 
 ```json
-{ "target": "nyx:entities/example", "clear": true }
+{ "targetType": "entity", "target": "@nyx", "clear": true }
 ```
 
-| Key        | Type                     | Meaning                                                                                                                            |
-| ---------- | ------------------------ | ---------------------------------------------------------------------------------------------------------------------------------- |
-| `requires` | list of strings          | Mod ids, pack namespaces or `config:` options that must be present, as in any definition                                           |
-| `target`   | string, required         | The loot table the file edits. A bare name gets `minecraft:`.                                                                      |
-| `clear`    | boolean, default `false` | `true`: removes every pool. The table stays, empty, and `entries` and `items` are ignored. `false`: the pools are kept as written. |
-| `entries`  | array of `{pool, entry}` | Removes the entry named `entry` from the pool named `pool`.                                                                        |
-| `items`    | array of item ids        | Removes every entry of that item, in every pool.                                                                                   |
+| Key          | Type                                                     | Meaning                                                                                                                                                                                                             |
+| ------------ | -------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `requires`   | list of strings                                          | Mod ids, pack namespaces or `config:` options that must be present, as in any definition                                                                                                                            |
+| `target`     | string or list of strings                                | The tables the file edits: a table id (a bare name gets `minecraft:`), `@namespace` for every table of that namespace, or `/regex/` matched against the whole `namespace:path`. Needed unless `targetType` is given |
+| `targetType` | string                                                   | `chest`, `block`, `entity` or `fishing`: only tables of that kind. With `target` too, both must match. `gift`, `barter` and `archaeology` match nothing on this version. Another value ignores the file             |
+| `clear`      | boolean, default `false`                                 | `true`: removes every pool. The table stays, empty, and every other key is ignored. `false`: the pools are kept as written.                                                                                         |
+| `entries`    | array of `{pool, entry}` or `{pool, item or entry, set}` | `{pool, entry}` removes the entry named `entry` from the pool named `pool`. An object with `set` edits entries instead, see below                                                                                   |
+| `items`      | array of item ids or item objects                        | Removes every entry of that item, in every pool. An object tests the item more closely, see below.                                                                                                                  |
+| `pools`      | array of objects                                         | Changes a pool in place, see below.                                                                                                                                                                                 |
+| `replace`    | object, item id to item id                               | Every item entry of the first item, in every pool, gives the second instead. Weight, quality, functions, conditions and entry name stay.                                                                            |
+
+An `items` object takes these keys, and an entry that tests none of them is ignored:
+
+| Key                    | Value                        | What it tests                                                                                            |
+| ---------------------- | ---------------------------- | -------------------------------------------------------------------------------------------------------- |
+| `id`                   | item id                      | The item is this one                                                                                     |
+| `enchanted`, `damaged` | boolean                      | The stack is, or is not, enchanted or damaged                                                            |
+| `nbt` or `component`   | object or NBT string         | The stack carries these tags. Both keys mean the same on this version, and giving both ignores the entry |
+| `allOf`, `anyOf`       | non-empty list of item forms | Every one, or at least one, of the forms matches. A form is an item id or an object with these keys      |
+| `not`                  | an item form                 | The form does not match                                                                                  |
+
+An `entries` object with `set` changes the entries it finds and removes nothing. It needs exactly one of `item` (every item entry of that item) or `entry` (the entry of that name), and `pool` is optional, left out meaning every pool:
+
+| Key (inside `set`) | Value                             | What it does                                                                                                                |
+| ------------------ | --------------------------------- | --------------------------------------------------------------------------------------------------------------------------- |
+| `weight`           | whole number, 0 to 1000000        | The entry's weight                                                                                                          |
+| `quality`          | whole number, -1000000 to 1000000 | The entry's quality                                                                                                         |
+| `count`            | number or `{min, max}`            | A `set_count` function added after the entry's own functions. An entry that is not an item entry ignores it, with a warning |
+
+A `pools` object needs `pool` and at least one of the other keys:
+
+| Key          | Value                   | What it does                                                      |
+| ------------ | ----------------------- | ----------------------------------------------------------------- |
+| `pool`       | pool name               | The pool to change, found the way `entries` finds it              |
+| `rolls`      | number or `{min, max}`  | Replaces the pool's rolls                                         |
+| `bonusRolls` | number or `{min, max}`  | Replaces the pool's bonus rolls                                   |
+| `conditions` | list of loot conditions | Replaces every condition of the pool, so `[]` leaves it with none |
+| `functions`  | list of loot functions  | Added after the functions of every item entry of the pool         |
 
 - `pool` matches a pool's name first. When no pool has that name, `main` means the first pool and `pool<N>` the pool at index N, counting from 0.
 - `entry` is the entry's name, which is its item id unless the table sets an `entryName`.
-- `items` ignores an entry's functions, so it removes the entry whatever count, damage or NBT it would have given.
+- A plain `items` id ignores an entry's functions, so it removes the entry whatever count, damage or NBT it would have given. An `items` object that tests `enchanted`, `damaged` or `nbt` can only be judged on the stack a table rolls, so it removes matching stacks from what the table gives instead of removing the entry.
+- In one file the order is `entries` removals, `items`, `replace`, `entries` with `set`, then `pools`.
 - Removals run before `loot_injections`, so an injected pool is never removed. A mod that adds to the table after RDPL keeps what it added.
 - A pool, entry or item that matches nothing is a warning in `rdpl.log`, so a pack keeps working after a mod is dropped.
 - Set `lootRemovals` in the config to `false` to turn them off. Loot tables are server data, so the server alone is enough.
 - To take an item out of a mob's drops by what the mob wore or held, use [Mob drops](#mob-drops): equipment is dropped outside the loot table, so `items` here cannot reach it.
+
+## Modern loot table names
+
+*crafting, loot and trade*
+
+Loot tables written for newer Minecraft versions use names that 1.12.2 does not have. RDPL registers nine of them, so such a table, or a pool in a `loot_tables/`, `loot_injections/` or `loot_removals/` file, reads as written. The names are used the way the newer version uses them: conditions by `condition`, entries by `type`, functions by `function`, and entity properties inside `entity_properties`.
+
+```json
+{
+  "pools": [
+    {
+      "name": "mypack_rain_only",
+      "rolls": 1,
+      "conditions": [
+        { "condition": "any_of", "terms": [
+          { "condition": "weather_check", "raining": true },
+          { "condition": "inverted", "term": { "condition": "time_check", "value": { "min": 0, "max": 12000 }, "period": 24000 } }
+        ] },
+        { "condition": "location_check", "offsetY": 1, "predicate": { "light": { "light": { "min": 0, "max": 7 } } } },
+        { "condition": "entity_properties", "entity": "this", "properties": { "distance": { "horizontal": { "min": 0, "max": 20 } }, "slots": { "weapon.mainhand": { "item": "minecraft:bow" } } } }
+      ],
+      "entries": [
+        { "type": "minecraft:alternatives", "children": [
+          { "type": "item", "name": "mypack:rain_drop", "conditions": [ { "condition": "weather_check", "thundering": true } ] },
+          { "type": "item", "name": "mypack:turnip",
+            "functions": [ { "function": "toggle_tooltips", "toggles": { "minecraft:enchantments": false } } ] }
+        ] }
+      ]
+    }
+  ]
+}
+```
+
+Conditions:
+
+| Name             | Key                                          | Value                                | What it does                                                                                                                                                                                                                                                                                                                                                             |
+| ---------------- | -------------------------------------------- | ------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `any_of`         | `terms`                                      | list of conditions                   | Met when at least one term is met                                                                                                                                                                                                                                                                                                                                        |
+| `all_of`         | `terms`                                      | list of conditions                   | Met when every term is met                                                                                                                                                                                                                                                                                                                                               |
+| `inverted`       | `term`                                       | one condition                        | Met when the term is not                                                                                                                                                                                                                                                                                                                                                 |
+| `weather_check`  | `raining`, `thundering`                      | boolean each, both optional          | Met when the world's rain and thunder are as given. A key left out is not checked                                                                                                                                                                                                                                                                                        |
+| `time_check`     | `value`, `period`                            | number or `{min, max}`; whole number | Met when the world time is in `value`. With a `period` above 0 the time is first taken modulo that period, so `24000` makes it the time of day                                                                                                                                                                                                                           |
+| `location_check` | `offsetX`, `offsetY`, `offsetZ`, `predicate` | whole numbers, default `0`; object   | Checks the block at the looted entity's position, or the killer's when there is none, moved by the offsets. Never met when there is neither. `predicate.light.light` is a number or `{min, max}` the light level must be in, and `predicate.fluid.fluids` a list of fluid names, one of which the block must hold. Another `predicate` member is ignored, with a warning |
+
+Entity properties, written inside the `properties` of an `entity_properties` condition:
+
+| Name       | Value                                               | What it does                                                                                                                                           |
+| ---------- | --------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `distance` | object with `x`, `y`, `z`, `horizontal`, `absolute` | Met when the distance from the looted entity to the entity being tested fits. Never met when the table has no looted entity                            |
+| `slots`    | object of slot name to item predicate               | Met when, for every name given, at least one slot of that name holds an item matching the predicate. An unknown slot name makes the table fail to read |
+
+The slot names are `weapon` (the same as `weapon.mainhand`), `weapon.mainhand`, `weapon.offhand`, `weapon.*`, `armor.head`, `armor.chest`, `armor.legs`, `armor.feet`, `armor.*`, `hotbar.0` to `hotbar.8`, `inventory.0` to `inventory.26`, `enderchest.0` to `enderchest.26`, `villager.0` to `villager.7`, `horse.saddle` and `horse.0` to `horse.14`. A `*` ending a name (`hotbar.*`, `inventory.*`, `enderchest.*`, `villager.*`, `horse.*`) means any slot of that group.
+
+Entries, written as `type` with or without `minecraft:`:
+
+| Name           | Keys                                                       | What it does                                                                  |
+| -------------- | ---------------------------------------------------------- | ----------------------------------------------------------------------------- |
+| `alternatives` | `children`, `conditions`, `weight`, `quality`, `entryName` | Offers the first child whose conditions are met and none after it             |
+| `sequence`     | `children`, `conditions`, `weight`, `quality`, `entryName` | Offers the children in order up to the first one whose conditions are not met |
+| `group`        | `children`, `conditions`, `weight`, `quality`, `entryName` | Offers every child whose conditions are met                                   |
+
+What a composite entry offers is rolled by the pool like its other entries: one pick per roll, by weight, among everything offered. `weight` defaults to `1` and `quality` to `0`. The entry's own `conditions` must be met first, and children may be composite entries too.
+
+Function:
+
+| Name              | Key       | Value                           | What it does                                                                                                                                                                                                                                                                                                                                                                                                                               |
+| ----------------- | --------- | ------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `toggle_tooltips` | `toggles` | object of tooltip id to boolean | `true` shows that part of the item's tooltip, `false` hides it, by changing the item's `HideFlags`. The ids are `minecraft:enchantments`, `minecraft:attribute_modifiers`, `minecraft:unbreakable`, `minecraft:can_destroy`, `minecraft:can_place_on`, and `minecraft:stored_enchantments`, `minecraft:dyed_color`, `minecraft:potion_contents`, `minecraft:jukebox_playable`, which share one flag. Another id is ignored, with a warning |
 
 ## Breeding foods
 
@@ -1732,30 +1878,47 @@ A second file gives a wither skeleton its own head, unless it already dropped on
 }
 ```
 
-| Key                                                                                                            | Required | Value                                                           | Default | What it does                                                                                                                                                                                                                                                            |
-| -------------------------------------------------------------------------------------------------------------- | -------- | --------------------------------------------------------------- | ------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `requires`                                                                                                     | no       | list of strings                                                 | none    | Mod ids, pack namespaces or `config:` options that must be present, as in any definition                                                                                                                                                                                |
-| `entities`                                                                                                     | yes      | list of entity names, kinds, teams or tags                      | none    | The mobs the file applies to, vanilla or from any mod: ids, a kind (`#monster`, `#creature`, `#ambient`, `#water_creature`, or `#skeleton` for every kind of skeleton), `team:<team>` for members of a scoreboard team, `tag:<tag>` for entities with that command tag. |
-| `includeVariants`                                                                                              | no       | boolean                                                         | `false` | `true`: an entity variant also counts as the entity it is based on, so a variant of `minecraft:zombie` takes the rule listed for the zombie. `false`: only the exact id counts                                                                                          |
-| `strip`                                                                                                        | no       | list of item ids (`id:meta`), or `#` and an ore dictionary name | none    | Removed from the drops of those mobs                                                                                                                                                                                                                                    |
-| `stripTagged`                                                                                                  | no       | boolean                                                         | `false` | `true`: a stack carrying NBT other than damage (enchanted, named) is removed from the drops, as `strip` does. `false`: it is kept                                                                                                                                       |
-| `except`                                                                                                       | no       | list of entity names, kinds, teams or tags                      | none    | Mobs the file leaves alone even when `entities` names them, in the same forms                                                                                                                                                                                           |
-| `adds`                                                                                                         | no       | list of objects                                                 | none    | Stacks added to the drops, in order                                                                                                                                                                                                                                     |
-| `adds[].item`                                                                                                  | yes      | item id, `id:meta`                                              | none    | What is added                                                                                                                                                                                                                                                           |
-| `adds[].count`                                                                                                 | no       | int, or `{min, max}`                                            | `1`     | The stack size                                                                                                                                                                                                                                                          |
-| `adds[].chance`                                                                                                | no       | float 0 to 1                                                    | `1.0`   | Rolled once per kill                                                                                                                                                                                                                                                    |
-| `adds[].killerHolds`                                                                                           | no       | list of item ids or `#` ore dictionary names                    | none    | The killer's main hand holds one of these                                                                                                                                                                                                                               |
-| `adds[].damageTypes`                                                                                           | no       | list of damage source names                                     | none    | The damage that killed the mob is one of these. Firework damage is `fireworks`, instant damage and instant health on undead `magic`                                                                                                                                     |
-| `adds[].requireAll`                                                                                            | no       | boolean                                                         | `false` | With `false` either `killerHolds` or `damageTypes` is enough; with `true` both are needed. With neither given the add always applies                                                                                                                                    |
-| `adds[].unlessDropped`                                                                                         | no       | list of item ids (`id:meta`; with no meta any meta matches)     | none    | The add is skipped when the drops, earlier adds included, already hold one of these                                                                                                                                                                                     |
-| `ranks`                                                                                                        | no       | list of rank names                                              | any     | The file applies only to a mob of one of these [ranks](05-creatures-and-hazards-1.md#mob-ranks). Absent means every mob, ranked or not                                                                                                                                  |
-| `where`                                                                                                        | no       | object                                                          | none    | `dimensions`, `environments`, `seasons`, `biomes` and `structures`, checked at the mob. Absent means everywhere. Also allowed in an add                                                                                                                                 |
-| `adds[].killerWears`                                                                                           | no       | list of item ids or `#` ore dictionary names                    | none    | The killer, a player, wears one of these in an armor slot or a Baubles slot. Added to `killerHolds`: both must hold                                                                                                                                                     |
-| `adds[].advancement`                                                                                           | no       | `namespace:path`                                                | none    | The add applies only when a player killed the mob and has this advancement                                                                                                                                                                                              |
-| `adds[].team`, `notTeam`, `anyTeam`, `tag`, `objective`, `scoreAtLeast`, `scoreOf`, `dietAtLeast`, `dietCount` | no       | as in a recipe lock                                             | none    | The standing the killing player needs, checked as for a recipe lock. A kill by anything but a player never meets one                                                                                                                                                    |
-| `adds[].runs`                                                                                                  | no       | function id                                                     | none    | A function run each time the add applies, as the killing player, or at the mob when no player killed it                                                                                                                                                                 |
-| `adds[].looting`                                                                                               | no       | int                                                             | `0`     | Extra items added for each level of Looting on the killer's weapon                                                                                                                                                                                                      |
-| `adds[].playerOnly`                                                                                            | no       | boolean                                                         | `false` | `true`: the add applies only when a player killed the mob, so a kill by `/kill`, fire or another mob adds nothing                                                                                                                                                       |
+A file can swap one drop for another, and an add can depend on a drop already there, give experience, or ask for the killer's luck:
+
+```json
+{
+  "entities": ["minecraft:skeleton"],
+  "replace": { "minecraft:bone": "mypack:old_bone", "minecraft:arrow:0": "mypack:flint_arrow" },
+  "adds": [
+    { "item": "mypack:marrow", "ifDropped": ["mypack:old_bone"], "luckAtLeast": 1 },
+    { "experience": "3-6", "playerOnly": true, "luckAtMost": 0 }
+  ]
+}
+```
+
+| Key                                                                                                            | Required                 | Value                                                           | Default | What it does                                                                                                                                                                                                                                                            |
+| -------------------------------------------------------------------------------------------------------------- | ------------------------ | --------------------------------------------------------------- | ------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `requires`                                                                                                     | no                       | list of strings                                                 | none    | Mod ids, pack namespaces or `config:` options that must be present, as in any definition                                                                                                                                                                                |
+| `entities`                                                                                                     | yes                      | list of entity names, kinds, teams or tags                      | none    | The mobs the file applies to, vanilla or from any mod: ids, a kind (`#monster`, `#creature`, `#ambient`, `#water_creature`, or `#skeleton` for every kind of skeleton), `team:<team>` for members of a scoreboard team, `tag:<tag>` for entities with that command tag. |
+| `includeVariants`                                                                                              | no                       | boolean                                                         | `false` | `true`: an entity variant also counts as the entity it is based on, so a variant of `minecraft:zombie` takes the rule listed for the zombie. `false`: only the exact id counts                                                                                          |
+| `strip`                                                                                                        | no                       | list of item ids (`id:meta`), or `#` and an ore dictionary name | none    | Removed from the drops of those mobs                                                                                                                                                                                                                                    |
+| `stripTagged`                                                                                                  | no                       | boolean                                                         | `false` | `true`: a stack carrying NBT other than damage (enchanted, named) is removed from the drops, as `strip` does. `false`: it is kept                                                                                                                                       |
+| `replace`                                                                                                      | no                       | object, item to item                                            | none    | Each drop of the first item (`id` or `id:meta`; with no meta any meta matches) becomes the second item, keeping its count. When the new item has subtypes the drop's meta is kept too. Runs after `strip` and before `adds`. A file with `replace` alone is valid       |
+| `except`                                                                                                       | no                       | list of entity names, kinds, teams or tags                      | none    | Mobs the file leaves alone even when `entities` names them, in the same forms                                                                                                                                                                                           |
+| `adds`                                                                                                         | no                       | list of objects                                                 | none    | Stacks added to the drops, in order                                                                                                                                                                                                                                     |
+| `adds[].item`                                                                                                  | yes, unless `experience` | item id, `id:meta`                                              | none    | What is added                                                                                                                                                                                                                                                           |
+| `adds[].count`                                                                                                 | no                       | int, or `{min, max}`                                            | `1`     | The stack size                                                                                                                                                                                                                                                          |
+| `adds[].chance`                                                                                                | no                       | float 0 to 1                                                    | `1.0`   | Rolled once per kill                                                                                                                                                                                                                                                    |
+| `adds[].killerHolds`                                                                                           | no                       | list of item ids or `#` ore dictionary names                    | none    | The killer's main hand holds one of these                                                                                                                                                                                                                               |
+| `adds[].damageTypes`                                                                                           | no                       | list of damage source names                                     | none    | The damage that killed the mob is one of these. Firework damage is `fireworks`, instant damage and instant health on undead `magic`                                                                                                                                     |
+| `adds[].requireAll`                                                                                            | no                       | boolean                                                         | `false` | With `false` either `killerHolds` or `damageTypes` is enough; with `true` both are needed. With neither given the add always applies                                                                                                                                    |
+| `adds[].unlessDropped`                                                                                         | no                       | list of item ids (`id:meta`; with no meta any meta matches)     | none    | The add is skipped when the drops, earlier adds included, already hold one of these                                                                                                                                                                                     |
+| `adds[].ifDropped`                                                                                             | no                       | list of item ids (`id:meta`; with no meta any meta matches)     | none    | The add applies only when the drops, earlier adds included, hold at least one of these                                                                                                                                                                                  |
+| `adds[].experience`                                                                                            | no                       | number or `low-high`                                            | none    | Experience orbs spawned at the mob when the add applies, rolled evenly within the range. With no `item`, the add gives only the experience. `chance`, the kill conditions and `runs` apply as for an item. `count` and `looting` change only the item                   |
+| `ranks`                                                                                                        | no                       | list of rank names                                              | any     | The file applies only to a mob of one of these [ranks](05-creatures-and-hazards-1.md#mob-ranks). Absent means every mob, ranked or not                                                                                                                                  |
+| `where`                                                                                                        | no                       | object                                                          | none    | `dimensions`, `environments`, `seasons`, `biomes` and `structures`, checked at the mob. Absent means everywhere. Also allowed in an add                                                                                                                                 |
+| `adds[].killerWears`                                                                                           | no                       | list of item ids or `#` ore dictionary names                    | none    | The killer, a player, wears one of these in an armor slot or a Baubles slot. Added to `killerHolds`: both must hold                                                                                                                                                     |
+| `adds[].advancement`                                                                                           | no                       | `namespace:path`                                                | none    | The add applies only when a player killed the mob and has this advancement                                                                                                                                                                                              |
+| `adds[].team`, `notTeam`, `anyTeam`, `tag`, `objective`, `scoreAtLeast`, `scoreOf`, `dietAtLeast`, `dietCount` | no                       | as in a recipe lock                                             | none    | The standing the killing player needs, checked as for a recipe lock. A kill by anything but a player never meets one                                                                                                                                                    |
+| `adds[].luckAtLeast`, `luckAtMost`                                                                             | no                       | float                                                           | none    | The killing player's Luck attribute must be at least, or at most, this value. A kill by anything but a player never meets one                                                                                                                                           |
+| `adds[].runs`                                                                                                  | no                       | function id                                                     | none    | A function run each time the add applies, as the killing player, or at the mob when no player killed it                                                                                                                                                                 |
+| `adds[].looting`                                                                                               | no                       | int                                                             | `0`     | Extra items added for each level of Looting on the killer's weapon                                                                                                                                                                                                      |
+| `adds[].playerOnly`                                                                                            | no                       | boolean                                                         | `false` | `true`: the add applies only when a player killed the mob, so a kill by `/kill`, fire or another mob adds nothing                                                                                                                                                       |
 
 - Equipment drops only when a player killed the mob or the drop chance of the slot is above 1, so a pack that strips a skeleton's sword also sees it gone only then.
 - Strips run first, then the adds in order, after the mob's own drops and after rank drops.

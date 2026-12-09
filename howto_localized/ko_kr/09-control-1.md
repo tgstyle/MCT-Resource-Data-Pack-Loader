@@ -163,6 +163,16 @@ drops.add("minecraft:emerald", 1);
 
 반복문은 거꾸로 세므로, 스택을 제거해도 아직 확인하지 않은 스택의 인덱스가 밀리지 않습니다.
 
+`loot_roll` 스크립트는 몹의 것만이 아니라 어떤 전리품 테이블의 결과에든 작동합니다. 이 예제는 팩의 상자 테이블을 굴릴 때마다 에메랄드를 더합니다:
+
+```json
+{
+  "event": "loot_roll",
+  "filter": { "table": "shrine:chests/vault" },
+  "script": "drops.add('minecraft:emerald', 1);"
+}
+```
+
 레지스트리 스크립트는 게임이 로드되는 동안 아이템을 추가합니다. 항목은 `scripts/events/`가 아니라 `scripts/registries/`에 둡니다:
 
 ```json
@@ -263,7 +273,7 @@ if (id === "minecraft:gold_block" && player.isCreative()) { rdpl.actionbar("Crea
 | `from`, `to` | `entity_phase`                                        | 단계 번호. 기본 단계는 `0`, 첫 번째 단계는 `1`입니다                                                                                     |
 | `tick`       | `server_tick`                                         | 오버월드의 월드 시간                                                                                                                     |
 | `event`      | `mod_event`                                           | `class`에 지정된 클래스의 이벤트 객체입니다. 읽을 수 있는 메서드를 쓸 수 있습니다                                                        |
-| `drops`      | `loot_drop`, `block_break`                            | 드롭 목록입니다. 이벤트 종류 표 아래를 보세요                                                                                            |
+| `drops`      | `loot_drop`, `loot_roll`, `block_break`               | 드롭 목록입니다. 이벤트 종류 표 아래를 보세요                                                                                            |
 | `hurt`       | `entity_hurt`                                         | 피해 객체입니다. 이벤트 종류 표 아래를 보세요                                                                                            |
 | `swept`      | `map_reset`                                           | 초기화로 제거된 개체 수입니다                                                                                                            |
 | `gate`       | `gate_open`, `gate_unlock`, `gate_refused`            | 게이트 키입니다                                                                                                                          |
@@ -277,6 +287,8 @@ if (id === "minecraft:gold_block" && player.isCreative()) { rdpl.actionbar("Crea
 | `piece`      | `board_move`                                          | 움직인 기물의 이름입니다                                                                                                                 |
 | `winner`     | `board_end`                                           | 이긴 쪽의 이름이며, 무승부이면 `draw`입니다                                                                                              |
 | `reason`     | `board_end`                                           | 게임이 끝난 방식입니다. 예를 들면 `checkmate`, `resign` 또는 `time`입니다                                                                |
+| `table`      | `loot_roll`                                           | 굴려진 전리품 테이블의 id입니다. 예를 들면 `minecraft:chests/simple_dungeon`입니다                                                       |
+| `targetType` | `loot_roll`                                           | 테이블의 용도입니다: `chest`, `block`, `entity`, `fishing` 또는 `other`이며, 경로의 앞부분으로 정해집니다                                |
 | `card`       | `card_show`                                           | 카드 규칙 키입니다                                                                                                                       |
 | `facing`     | `block_interact`, 아이템 스크립트                     | 면을 글로 나타낸 값입니다: `down`, `up`, `north`, `south`, `west` 또는 `east`                                                            |
 
@@ -454,6 +466,7 @@ if (id === "minecraft:gold_block" && player.isCreative()) { rdpl.actionbar("Crea
 | `block_fall_start`   | 블록이 떨어지기 시작할 때                                                                                                                                                                                                                       | `rdpl`, `pos`, `state`, `entity`                                                                                                           | 아니요                                |
 | `block_fall_end`     | 떨어지던 블록이 착지하여 착지 지점에 놓일 때. 블록이 대신 부서지면 발생하지 않습니다                                                                                                                                                            | `rdpl`, `pos`, `state`, `entity`                                                                                                           | 아니요                                |
 | `block_pick`         | 크리에이티브 플레이어가 가운데 버튼으로 블록을 고를 때                                                                                                                                                                                          | `rdpl`, `pos`, `state`, `item`, `player`                                                                                                   | 아니요                                |
+| `loot_roll`          | 전리품 테이블이 굴려져서 그 드롭이 나타나려 할 때. 상자, 블록, 몹 또는 낚시 전리품입니다. `"cancel"`이면 드롭을 비웁니다                                                                                                                        | `rdpl`, `pos`, `entity`, `player`, `drops`, `table`, `targetType`                                                                          | 예, 그리고 드롭을 비웁니다            |
 | `item_consume`       | 음식을 먹거나 음료를 마시는 등 플레이어가 아이템 사용을 마칠 때                                                                                                                                                                                 | `rdpl`, `player`, `item`                                                                                                                   | 아니요                                |
 | `item_craft`         | 플레이어가 조합대나 화로에서 제작되거나 제련된 아이템을 꺼낼 때                                                                                                                                                                                 | `rdpl`, `player`, `item`, `source` (`"craft"` 또는 `"smelt"`)                                                                              | 아니요                                |
 | `item_pickup`        | 플레이어가 떨어진 아이템을 주울 때                                                                                                                                                                                                              | `rdpl`, `player`, `item`                                                                                                                   | 아니요                                |
@@ -477,6 +490,7 @@ if (id === "minecraft:gold_block" && player.isCreative()) { rdpl.actionbar("Crea
 
 - `player_tick`과 `dimension_change`는 `dimension`과 `item`을 읽습니다.
 - `loot_drop`, `entity_travel`, `map_reset`, `card_show`, `order_done`, `player_logout`, `player_respawn`, `player_death`, `entity_death`, `item_use`, `item_consume`, `item_craft`, `item_pickup`, `item_toss`, `trade`, `weight_tier`, `dice_roll`은 `dimension`, `entity`, `item`, `rank`를 읽습니다.
+- `loot_roll`은 `dimension`, `entity`, `table`과 `targetType`을 읽습니다.
 - `block_interact`와 `block_harvest`는 모든 키를 읽습니다.
 - `bell_ring`은 `dimension`과 `block`을 읽습니다.
 - `structure_place`와 `structure_respawn`은 `dimension`, `biomes`, `caveRegions`를 읽으며, `environment_change`는 `dimension`을 읽습니다.
@@ -493,6 +507,9 @@ if (id === "minecraft:gold_block" && player.isCreative()) { rdpl.actionbar("Crea
 
 - `entity`는 id와 `#monster`, `#creature`, `#ambient`, `#water_creature`, `#skeleton` 종류를 받습니다.
 - `loot_drop`에서 `entity`는 죽은 몹이고 `item`은 그것을 처치한 쪽이 들고 있는 것입니다. `entity_travel`에서 `entity`는 이동하는 엔티티입니다.
+- `loot_roll`은 전리품 테이블이 굴려질 때마다 한 번씩 실행되며, 사용하지 않도록 설정한 아이템의 드롭을 뺀 뒤에 실행됩니다. 모든 전리품 테이블에 대해 실행되고, 몹이 죽을 때의 테이블도 포함하므로 몹이 죽으면 `loot_drop`과 `loot_roll`이 모두 실행됩니다. `entity`는 테이블이 속한 몹이며, 상자이면 비어 있습니다. `player`는 몹을 처치했거나 상자를 연 플레이어이며, 호퍼나 명령처럼 플레이어가 굴림을 일으키지 않았다면 비어 있습니다. `pos`는 몹의 위치이고, 없으면 플레이어의 위치, 그것도 없으면 월드 원점입니다.
+- `table`과 `targetType`은 값 하나 또는 목록을 받습니다. `table`은 전체 id(`shrine:chests/vault`) 또는 네임스페이스를 뺀 id(`chests/vault`)와 맞습니다. `targetType`은 경로가 `chests/`로 시작하면 `chest`, `blocks/`로 시작하면 `block`, `entities/`로 시작하면 `entity`, `gameplay/fishing`이면 `fishing`, 그 밖의 경로이면 `other`입니다.
+- `loot_roll` 스크립트는 자신의 명령이 일으킨 굴림에 다시 실행되지 않습니다.
 - `player_tick`과 `server_tick`은 `every`로 달리 정하지 않으면 20틱마다 실행합니다.
 - `server_tick`은 오버월드의 시계에 따라 서버당 한 번 실행하며, 플레이어는 없습니다.
 
@@ -564,6 +581,8 @@ if (id === "minecraft:gold_block" && player.isCreative()) { rdpl.actionbar("Crea
 - `block_break`는 `drops`를 받습니다. 블록의 모든 드롭을 지우는 `drops.clear()`와, 파괴 한 번마다 최대 32개까지 스택을 더하는 `drops.add(item, count)`가 있는 객체입니다. 블록이 아이템을 떨어뜨리고 파괴가 취소되지 않았을 때만 드롭을 바꿉니다.
 
 `loot_drop`의 `drops`는 몹이 떨어뜨리는 것의 목록입니다. `drops.size()`는 스택 수를 돌려주고, `drops.stack(index)`는 그 자리의 아이템 스택을, `drops.remove(index)`는 스택 하나를 제거하며, `drops.clear()`는 모두 제거하고, `drops.add(item, count)`는 몹이 죽은 자리에 나타날 스택을 추가합니다. 스크립트는 한 번의 죽음에 최대 32개 스택까지 추가할 수 있습니다. 그 이상 추가하려 하면 `A loot_drop script can add at most 32 stacks`라는 메시지와 함께 스크립트가 멈춥니다. 알 수 없는 아이템이나 1보다 작은 개수는 `Unknown item`으로 멈춥니다. 둘 다 다른 스크립트 오류와 같습니다.
+
+`loot_roll`의 `drops`는 굴려진 테이블의 목록이며, 같은 메서드를 씁니다. 최대 32개 스택 제한은 굴림마다 적용되며, 오류 메시지는 `A loot_roll script can add at most 32 stacks`입니다.
 
 `mod_event`는 스크립트가 다른 모드의 이벤트나 게임 자체의 이벤트를 클래스 이름으로 듣게 합니다. 완전한 클래스 이름을 `class`에 씁니다. 다음 경우 항목은 무시되며 로그에 남습니다:
 

@@ -163,6 +163,16 @@ drops.add("minecraft:emerald", 1);
 
 O laço conta de trás para frente, para que remover uma pilha não desloque as que ainda faltam verificar.
 
+Um script `loot_roll` funciona sobre o resultado de qualquer tabela de saque, não só a de um mob. Este adiciona uma esmeralda a cada sorteio da tabela de baús de um pacote:
+
+```json
+{
+  "event": "loot_roll",
+  "filter": { "table": "shrine:chests/vault" },
+  "script": "drops.add('minecraft:emerald', 1);"
+}
+```
+
 Um script de registro adiciona um item enquanto o jogo carrega. A entrada dele fica em `scripts/registries/`, não em `scripts/events/`:
 
 ```json
@@ -263,7 +273,7 @@ Valores simples:
 | `from`, `to` | `entity_phase`                                        | Números de fase, `0` para a base e `1` para a primeira fase                                                                                                             |
 | `tick`       | `server_tick`                                         | O tempo do mundo do overworld                                                                                                                                           |
 | `event`      | `mod_event`                                           | O objeto do evento da classe nomeada em `class`; os seus métodos legíveis funcionam                                                                                     |
-| `drops`      | `loot_drop`, `block_break`                            | A lista de drops, veja abaixo da tabela de tipos de evento                                                                                                              |
+| `drops`      | `loot_drop`, `loot_roll`, `block_break`               | A lista de drops, veja abaixo da tabela de tipos de evento                                                                                                              |
 | `hurt`       | `entity_hurt`                                         | O objeto de dano, veja abaixo da tabela de tipos de evento                                                                                                              |
 | `swept`      | `map_reset`                                           | O número de entidades que o reset removeu                                                                                                                               |
 | `gate`       | `gate_open`, `gate_unlock`, `gate_refused`            | A chave do portão                                                                                                                                                       |
@@ -277,6 +287,8 @@ Valores simples:
 | `piece`      | `board_move`                                          | O nome da peça que moveu                                                                                                                                                |
 | `winner`     | `board_end`                                           | O nome do lado vencedor, ou `draw`                                                                                                                                      |
 | `reason`     | `board_end`                                           | Como o jogo terminou, como `checkmate`, `resign` ou `time`                                                                                                              |
+| `table`      | `loot_roll`                                           | O id da tabela de saque que foi sorteada, como `minecraft:chests/simple_dungeon`                                                                                        |
+| `targetType` | `loot_roll`                                           | O que a tabela é para: `chest`, `block`, `entity`, `fishing` ou `other`, tirado do início do seu caminho                                                                |
 | `card`       | `card_show`                                           | A chave da regra da carta                                                                                                                                               |
 | `facing`     | `block_interact`, item scripts                        | A face como texto: `down`, `up`, `north`, `south`, `west` ou `east`                                                                                                     |
 
@@ -403,6 +415,7 @@ Tipos de evento:
 | `server_tick`        | A cada `every` ticks, uma vez, depois do tick                                                                                                                                                                                                                            | `rdpl` (a overworld), `tick` (o tempo do mundo)                                                                                                          | Não                                        |
 | `dimension_change`   | Um jogador chegou a outra dimensão                                                                                                                                                                                                                                       | `rdpl`, `player`, `from`, `to` (números de dimensão)                                                                                                     | Não                                        |
 | `loot_drop`          | Um mob morreu e os seus drops estão para aparecer (`"cancel"` os limpa)                                                                                                                                                                                                  | `rdpl`, `entity`, `attacker`, `damageType`, `drops`                                                                                                      | Não                                        |
+| `loot_roll`          | Uma tabela de saque foi sorteada e os seus drops estão para aparecer: um baú, um bloco, um mob ou uma pesca (`"cancel"` os limpa)                                                                                                                                        | `rdpl`, `pos`, `entity`, `player`, `drops`, `table`, `targetType`                                                                                        | Sim, e limpa os drops                      |
 | `entity_travel`      | Uma entidade está prestes a ir para outra dimensão                                                                                                                                                                                                                       | `rdpl`, `entity`, `from`, `to` (números de dimensão)                                                                                                     | Sim, e a entidade fica onde está           |
 | `rocket_launch`      | Um foguete (Galacticraft, Extra Planets ou GalaxySpace) decola para o espaço: por um controlador de lançamento, depois que os portões e a checagem de tier passaram (`"cancel"` o faz voltar), ou para o mapa de planetas (`to` é a sua dimensão atual, cancel ignorado) | `rdpl`, `entity` (o foguete), `rocket` (o mesmo), `player` (um passageiro, vazio para um foguete sem tripulação), `from`, `to`                           | Sim, e o foguete volta                     |
 | `rocket_land`        | Um foguete (Galacticraft, ExtraPlanets ou GalaxySpace) pousou em uma plataforma de pouso depois de um voo                                                                                                                                                                | `rdpl`, `entity` (o foguete), `player` (um passageiro, vazio se não tripulado), `to` (a dimensão em que pousou)                                          | Não                                        |
@@ -477,6 +490,7 @@ Um script cujo valor final é o texto `"cancel"` cancela o evento onde a tabela 
 
 - `player_tick` e `dimension_change` leem `dimension` e `item`.
 - `loot_drop`, `entity_travel`, `map_reset`, `card_show`, `order_done`, `player_logout`, `player_respawn`, `player_death`, `entity_death`, `item_use`, `item_consume`, `item_craft`, `item_pickup`, `item_toss`, `trade`, `weight_tier` e `dice_roll` leem `dimension`, `entity`, `item` e `rank`.
+- `loot_roll` lê `dimension`, `entity`, `table` e `targetType`.
 - `block_interact` e `block_harvest` leem todas as chaves.
 - `bell_ring` lê `dimension` e `block`.
 - `structure_place` e `structure_respawn` leem `dimension`, `biomes` e `caveRegions`; `environment_change` lê `dimension`.
@@ -493,6 +507,9 @@ Mais sobre estes eventos:
 
 - `entity` aceita ids e os tipos `#monster`, `#creature`, `#ambient`, `#water_creature` e `#skeleton`.
 - Em `loot_drop`, `entity` é o mob que morreu e `item` é o item que o seu assassino segura. Em `entity_travel`, `entity` é a entidade que viaja.
+- `loot_roll` dispara uma vez para cada sorteio de uma tabela de saque, depois que os drops de itens desativados são removidos. Dispara para toda tabela de saque, a de morte de um mob inclusive, então a morte de um mob dispara `loot_drop` e `loot_roll`. `entity` é o mob a que a tabela pertence, e fica vazio para um baú. `player` é o jogador que matou o mob ou abriu o baú, e fica vazio quando nenhum jogador causou o sorteio, como com um funil ou um comando. `pos` é a posição do mob, senão a do jogador, senão a origem do mundo.
+- `table` e `targetType` aceitam um valor ou uma lista. `table` casa com o id completo (`shrine:chests/vault`) ou com o id sem o seu namespace (`chests/vault`). `targetType` é `chest` para um caminho que começa com `chests/`, `block` para `blocks/`, `entity` para `entities/`, `fishing` para `gameplay/fishing` e `other` para qualquer outro caminho.
+- Um script `loot_roll` não dispara de novo para um sorteio que os seus próprios comandos causam.
 - `player_tick` e `server_tick` rodam a cada 20 ticks, a menos que `every` diga outra coisa.
 - `server_tick` roda uma vez para o servidor, no relógio da overworld, e não tem jogador.
 
@@ -564,6 +581,8 @@ Os tipos novos:
 - `block_break` recebe `drops`, um objeto com `drops.clear()`, que remove todos os drops do bloco, e `drops.add(item, count)`, que adiciona uma pilha de no máximo 32 a cada quebra. Ele só muda os drops quando o bloco solta itens e a quebra não foi cancelada.
 
 `drops`, em `loot_drop`, é a lista de drops do mob. `drops.size()` devolve o número de pilhas, `drops.stack(index)` devolve a pilha de um índice, `drops.remove(index)` remove uma pilha, `drops.clear()` remove todas, e `drops.add(item, count)` adiciona uma pilha que aparece onde o mob morreu. Um script pode adicionar no máximo 32 pilhas por morte. Adicionar mais interrompe o script com `A loot_drop script can add at most 32 stacks`. Um item desconhecido ou uma quantidade abaixo de 1 o interrompe com `Unknown item`. Ambos são erros de script como quaisquer outros.
+
+`drops`, em `loot_roll`, é a lista que a tabela sorteou, e tem os mesmos métodos. O limite de 32 pilhas vale por sorteio, e o erro diz `A loot_roll script can add at most 32 stacks`.
 
 `mod_event` deixa um script escutar um evento de outro mod, ou de um evento do próprio jogo, pelo nome da classe. Coloque o nome completo da classe em `class`. O log informa e ignora a entrada nestes casos:
 

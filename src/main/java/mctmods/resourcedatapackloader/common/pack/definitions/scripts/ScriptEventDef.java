@@ -29,6 +29,7 @@ public final class ScriptEventDef {
     public static final String SERVER_TICK = "server_tick";
     public static final String DIMENSION_CHANGE = "dimension_change";
     public static final String LOOT_DROP = "loot_drop";
+    public static final String LOOT_ROLL = "loot_roll";
     public static final String ENTITY_TRAVEL = "entity_travel";
     public static final String MOD_EVENT = "mod_event";
     public static final String MAP_RESET = "map_reset";
@@ -96,7 +97,7 @@ public final class ScriptEventDef {
     public static final String BLOCK_FALL_START = "block_fall_start";
     public static final String BLOCK_FALL_END = "block_fall_end";
     public static final String BLOCK_PICK = "block_pick";
-    private static final List<String> ADDED_KINDS = Collections.unmodifiableList(Arrays.asList(BLOCK_CLICK, ENTITY_INTERACT, CHAT, COMMAND_RUN, EXPLOSION, ADVANCEMENT, CONTAINER_CLOSE, INVENTORY_CHANGE, SERVER_STARTED, SERVER_STOPPING, LEVEL_TICK, BLOCK_RANDOM_TICK, BLOCK_FALL_START, BLOCK_FALL_END, BLOCK_PICK));
+    private static final List<String> ADDED_KINDS = Collections.unmodifiableList(Arrays.asList(BLOCK_CLICK, ENTITY_INTERACT, CHAT, COMMAND_RUN, EXPLOSION, ADVANCEMENT, CONTAINER_CLOSE, INVENTORY_CHANGE, SERVER_STARTED, SERVER_STOPPING, LEVEL_TICK, BLOCK_RANDOM_TICK, BLOCK_FALL_START, BLOCK_FALL_END, BLOCK_PICK, LOOT_ROLL));
     private static final Set<String> NO_PLAYER_KINDS = new HashSet<>(Arrays.asList(SERVER_TICK, LEVEL_TICK, SERVER_STARTED, SERVER_STOPPING, BLOCK_RANDOM_TICK, BLOCK_FALL_START, BLOCK_FALL_END, EXPLOSION, MAP_RESET, PREGEN_DONE, ROUND_START, ROUND_END, ENVIRONMENT_CHANGE));
     private static final Set<String> KINDS = new HashSet<>(Arrays.asList(BLOCK_PLACE, BLOCK_BREAK, ENTITY_HURT, ENTITY_SPAWN, ENTITY_DESPAWN, PLAYER_LOGIN,
         PLAYER_TICK, SERVER_TICK, DIMENSION_CHANGE, LOOT_DROP, ENTITY_TRAVEL, MOD_EVENT, MAP_RESET, PREGEN_DONE, GATE_OPEN, CARD_SHOW, PLAYER_LOGOUT, PLAYER_RESPAWN, PLAYER_DEATH, ENTITY_DEATH, ENTITY_PHASE, BLOCK_INTERACT,
@@ -246,6 +247,8 @@ public final class ScriptEventDef {
                 return new HashSet<>(Arrays.asList(EventFilter.DIMENSION, EventFilter.BLOCK, EventFilter.BIOMES, EventFilter.CAVE_REGIONS));
             case BLOCK_PICK:
                 return new HashSet<>(Arrays.asList(EventFilter.DIMENSION, EventFilter.BLOCK, EventFilter.ITEM, EventFilter.BIOMES));
+            case LOOT_ROLL:
+                return new HashSet<>(Arrays.asList(EventFilter.DIMENSION, EventFilter.ENTITY, EventFilter.TABLE, EventFilter.TARGET_TYPE));
             case SERVER_TICK:
             case SERVER_STARTED:
             case SERVER_STOPPING:

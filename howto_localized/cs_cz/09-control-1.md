@@ -163,6 +163,16 @@ drops.add("minecraft:emerald", 1);
 
 Smyčka počítá dolů, aby odstranění svazku neposunulo ty, které ještě mají být zkontrolovány.
 
+Skript `loot_roll` pracuje s výsledkem libovolné tabulky kořisti, ne jen moba. Tento přidá smaragd ke každému losování truhlové tabulky balíčku:
+
+```json
+{
+  "event": "loot_roll",
+  "filter": { "table": "shrine:chests/vault" },
+  "script": "drops.add('minecraft:emerald', 1);"
+}
+```
+
 Skript registru přidá předmět během načítání hry. Jeho záznam je v `scripts/registries/`, ne v `scripts/events/`:
 
 ```json
@@ -263,7 +273,7 @@ Prosté hodnoty:
 | `from`, `to` | `entity_phase`                                        | Čísla fází, `0` pro základ a `1` pro první fázi                                                                                               |
 | `tick`       | `server_tick`                                         | Čas světa v overworldu                                                                                                                        |
 | `event`      | `mod_event`                                           | Objekt události třídy pojmenované v `class`; její čitelné metody fungují                                                                      |
-| `drops`      | `loot_drop`, `block_break`                            | Seznam předmětů ke spadnutí, viz pod tabulkou druhů událostí                                                                                  |
+| `drops`      | `loot_drop`, `loot_roll`, `block_break`               | Seznam předmětů ke spadnutí, viz pod tabulkou druhů událostí                                                                                  |
 | `hurt`       | `entity_hurt`                                         | Objekt zranění, viz pod tabulkou druhů událostí                                                                                               |
 | `swept`      | `map_reset`                                           | Počet entit, které reset odstranil                                                                                                            |
 | `gate`       | `gate_open`, `gate_unlock`, `gate_refused`            | Klíč brány                                                                                                                                    |
@@ -277,6 +287,8 @@ Prosté hodnoty:
 | `piece`      | `board_move`                                          | Název figury, která se pohnula                                                                                                                |
 | `winner`     | `board_end`                                           | Název vítězné strany, nebo `draw`                                                                                                             |
 | `reason`     | `board_end`                                           | Jak hra skončila, například `checkmate`, `resign` nebo `time`                                                                                 |
+| `table`      | `loot_roll`                                           | Id tabulky kořisti, která se losovala, například `minecraft:chests/simple_dungeon`                                                            |
+| `targetType` | `loot_roll`                                           | K čemu tabulka slouží: `chest`, `block`, `entity`, `fishing` nebo `other`, podle začátku její cesty                                           |
 | `card`       | `card_show`                                           | Klíč pravidla karty                                                                                                                           |
 | `facing`     | `block_interact`, item scripts                        | Strana jako text: `down`, `up`, `north`, `south`, `west` nebo `east`                                                                          |
 
@@ -454,6 +466,7 @@ Druhy událostí:
 | `block_fall_start`   | Blok začne padat                                                                                                                                                                                                                      | `rdpl`, `pos`, `state`, `entity`                                                                                                                    | Ne                              |
 | `block_fall_end`     | Padající blok dopadne a položí se na místo dopadu. Když se blok místo toho rozbije, nespustí se                                                                                                                                       | `rdpl`, `pos`, `state`, `entity`                                                                                                                    | Ne                              |
 | `block_pick`         | Hráč v kreativním režimu vybere blok prostředním tlačítkem                                                                                                                                                                            | `rdpl`, `pos`, `state`, `item`, `player`                                                                                                            | Ne                              |
+| `loot_roll`          | Tabulka kořisti se právě losovala a její dropy se chystají objevit: truhla, blok, mob nebo úlovek z rybaření. `"cancel"` je vymaže                                                                                                    | `rdpl`, `pos`, `entity`, `player`, `drops`, `table`, `targetType`                                                                                   | Ano, a vymaže dropy             |
 | `item_consume`       | Hráč dokončí použití předmětu, například jídla nebo pití                                                                                                                                                                              | `rdpl`, `player`, `item`                                                                                                                            | Ne                              |
 | `item_craft`         | Hráč vezme vyrobený nebo vytavený předmět z mřížky pro výrobu nebo z pece                                                                                                                                                             | `rdpl`, `player`, `item`, `source` (`"craft"` nebo `"smelt"`)                                                                                       | Ne                              |
 | `item_pickup`        | Hráč sebere upuštěný předmět                                                                                                                                                                                                          | `rdpl`, `player`, `item`                                                                                                                            | Ne                              |
@@ -477,6 +490,7 @@ Skript, jehož konečná hodnota je text `"cancel"`, zruší událost všude tam
 
 - `player_tick` a `dimension_change` čtou `dimension` a `item`.
 - `loot_drop`, `entity_travel`, `map_reset`, `card_show`, `order_done`, `player_logout`, `player_respawn`, `player_death`, `entity_death`, `item_use`, `item_consume`, `item_craft`, `item_pickup`, `item_toss`, `trade`, `weight_tier` a `dice_roll` čtou `dimension`, `entity`, `item` a `rank`.
+- `loot_roll` čte `dimension`, `entity`, `table` a `targetType`.
 - `block_interact` a `block_harvest` čtou každý klíč.
 - `bell_ring` čte `dimension` a `block`.
 - `structure_place` a `structure_respawn` čtou `dimension`, `biomes` a `caveRegions`; `environment_change` čte `dimension`.
@@ -493,6 +507,9 @@ Další k těmto událostem:
 
 - `entity` bere id a druhy `#monster`, `#creature`, `#ambient`, `#water_creature` a `#skeleton`.
 - V `loot_drop` je `entity` mob, který zemřel, a `item` je předmět, který drží jeho zabiják. V `entity_travel` je `entity` entita, která cestuje.
+- `loot_roll` se spustí jednou pro každé losování tabulky kořisti, až po odebrání dropů vypnutých předmětů. Spustí se pro každou tabulku kořisti, včetně tabulky smrti moba, takže smrt moba spustí `loot_drop` i `loot_roll`. `entity` je mob, ke kterému tabulka patří, a u truhly je prázdná. `player` je hráč, který mob zabil nebo otevřel truhlu, a je prázdný, když losování způsobil žádný hráč, jako násypka nebo příkaz. `pos` je pozice moba, jinak pozice hráče, jinak počátek světa.
+- `table` a `targetType` přijímají jednu hodnotu, nebo seznam. `table` odpovídá celému id (`shrine:chests/vault`), nebo id bez jmenného prostoru (`chests/vault`). `targetType` je `chest` pro cestu začínající `chests/`, `block` pro `blocks/`, `entity` pro `entities/`, `fishing` pro `gameplay/fishing` a `other` pro každou jinou cestu.
+- Skript `loot_roll` se znovu nespustí pro losování, které způsobí jeho vlastní příkazy.
 - `player_tick` a `server_tick` běží každých 20 ticků, pokud `every` neříká jinak.
 - `server_tick` běží jednou pro server, podle hodin overworldu, a nemá hráče.
 
@@ -564,6 +581,8 @@ Nové druhy:
 - `block_break` dostává `drops`, objekt s `drops.clear()`, který odstraní všechny dropy bloku, a `drops.add(item, count)`, který přidá stoh nejvýše 32 na jedno rozbití. Mění dropy jen tehdy, když blok dropuje předměty a rozbití není zrušeno.
 
 `drops` v `loot_drop` je seznam toho, co mob upustí. `drops.size()` vrátí počet svazků, `drops.stack(index)` je svazek předmětů na indexu, `drops.remove(index)` jeden vyjme, `drops.clear()` vyjme všechny a `drops.add(item, count)` přidá svazek, který se objeví tam, kde mob zemřel. Skript smí přidat nejvýš 32 svazků na jednu smrt. Přidání dalších skript zastaví s hláškou `A loot_drop script can add at most 32 stacks`, a neznámý předmět nebo počet menší než 1 ho zastaví s `Unknown item`, stejně jako jakákoli chyba skriptu.
+
+`drops` v `loot_roll` je seznam, který tabulka losovala, a má stejné metody. Limit 32 stohů platí na jedno losování a chyba zní `A loot_roll script can add at most 32 stacks`.
 
 `mod_event` umožní skriptu naslouchat události jiného modu, nebo některé z událostí samotné hry, podle názvu její třídy. Úplný název třídy uveď v `class`. Záznam se ignoruje a log to hlásí v těchto případech:
 

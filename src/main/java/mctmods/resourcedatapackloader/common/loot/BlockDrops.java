@@ -10,6 +10,7 @@ import mctmods.resourcedatapackloader.common.util.dimension.WhereRule;
 import mctmods.resourcedatapackloader.common.util.entity.Advancements;
 import mctmods.resourcedatapackloader.common.util.entity.Functions;
 import mctmods.resourcedatapackloader.common.util.entity.Standing;
+import mctmods.resourcedatapackloader.common.util.loot.Experience;
 import mctmods.resourcedatapackloader.common.util.worldgen.PackGeneration;
 import mctmods.resourcedatapackloader.core.config.Config;
 import mctmods.resourcedatapackloader.core.config.Settings;
@@ -31,7 +32,6 @@ import java.util.Random;
 import java.util.Set;
 import javax.annotation.Nullable;
 import net.minecraft.block.Block;
-import net.minecraft.entity.item.EntityXPOrb;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.entity.player.EntityPlayerMP;
 import net.minecraft.item.ItemStack;
@@ -64,7 +64,7 @@ public final class BlockDrops {
     private static final String GRANT = "grant";
     private static final String PLAYER = "player";
     private static final String WHERE = "where";
-    private static final List<String> RULE_KEYS = Collections.unmodifiableList(Arrays.asList("requires", BLOCK, META, REPLACE, DROPS, ONCE, ADVANCEMENT, Json.RUNS, "team", "notTeam", "anyTeam", "tag", "objective", "scoreAtLeast", "scoreOf", "dietAtLeast", "dietCount", WHERE));
+    private static final List<String> RULE_KEYS = Collections.unmodifiableList(Arrays.asList("requires", BLOCK, META, REPLACE, DROPS, ONCE, ADVANCEMENT, Json.RUNS, "team", "notTeam", "anyTeam", "tag", "objective", "scoreAtLeast", "scoreOf", "dietAtLeast", "dietCount", "luckAtLeast", "luckAtMost", WHERE));
     private static final List<String> DROP_KEYS = Collections.unmodifiableList(Arrays.asList(ITEM, EXPERIENCE, COUNT, CHANCE, FORTUNE, SILK_TOUCH));
     private static final List<String> ONCE_KEYS = Collections.unmodifiableList(Arrays.asList(PER, GRANT));
     private static final Map<Block, List<Rule>> BY_BLOCK = new HashMap<>();
@@ -207,7 +207,7 @@ public final class BlockDrops {
         boolean experience = json.has(EXPERIENCE);
         ItemStack item = experience ? ItemStack.EMPTY : ContentStacks.parse(key, Json.getString(json, ITEM, ""), 1);
         if (!experience && item.isEmpty()) { return null; }
-        AmountDef count = amount(key, json, experience ? EXPERIENCE : COUNT);
+        AmountDef count = Experience.amount(key, json, experience ? EXPERIENCE : COUNT);
         if (count == null) { return null; }
         String silkTouch = Settings.lower(Json.getString(json, SILK_TOUCH, EITHER));
         if (!EITHER.equals(silkTouch) && !ONLY.equals(silkTouch) && !NEVER.equals(silkTouch)) {
@@ -215,27 +215,6 @@ public final class BlockDrops {
             return null;
         }
         return new Drop(item, experience, count, Json.chance(json, CHANCE, 1.0F), Math.max(0, Json.getInt(json, FORTUNE, 0)), silkTouch);
-    }
-
-    @Nullable private static AmountDef amount(ResourceLocation key, JsonObject json, String name) {
-        if (!json.has(name)) { return new AmountDef(1, 1); }
-        String count = json.get(name).getAsString().trim();
-        String[] parts = count.split("-", 2);
-        int least;
-        int most;
-        try {
-            least = Integer.parseInt(parts[0].trim());
-            most = parts.length == 2 ? Integer.parseInt(parts[1].trim()) : least;
-        }
-        catch (NumberFormatException ex) {
-            ContentLog.LOGGER.error("Drop {} '{}' in {} is not a number or a low-high range, skipping the drop", name, count, key);
-            return null;
-        }
-        if (least < 0 || most < least) {
-            ContentLog.LOGGER.error("Drop {} '{}' in {} must run from a low to a high number, skipping the drop", name, count, key);
-            return null;
-        }
-        return new AmountDef(least, most);
     }
 
     @Nullable private static List<Rule> rulesFor(BlockEvent.HarvestDropsEvent event, Block block) {
@@ -272,7 +251,7 @@ public final class BlockDrops {
             if (drop.fortune > 0 && event.getFortuneLevel() > 0) { count += random.nextInt(drop.fortune * event.getFortuneLevel() + 1); }
             if (count <= 0) { continue; }
             if (drop.experience) {
-                if (!event.getWorld().isRemote && event.getDropChance() > 0.0F) { event.getWorld().spawnEntity(new EntityXPOrb(event.getWorld(), event.getPos().getX() + 0.5D, event.getPos().getY() + 0.5D, event.getPos().getZ() + 0.5D, count)); }
+                if (!event.getWorld().isRemote && event.getDropChance() > 0.0F) { Experience.spawn(event.getWorld(), event.getPos().getX() + 0.5D, event.getPos().getY() + 0.5D, event.getPos().getZ() + 0.5D, count); }
                 continue;
             }
             ItemStack stack = drop.item.copy();

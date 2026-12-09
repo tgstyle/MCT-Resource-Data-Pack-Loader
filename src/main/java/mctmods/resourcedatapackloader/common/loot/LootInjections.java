@@ -29,30 +29,29 @@ import net.minecraftforge.fml.common.eventhandler.EventPriority;
 import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
 
 public final class LootInjections {
-    private static final String TARGET = "target";
     private static final String POOLS = "pools";
     private static final String WHERE = "where";
     private static final String CONDITIONS = "conditions";
-    private static final List<String> INJECTION_KEYS = Collections.unmodifiableList(Arrays.asList("requires", TARGET, POOLS, WHERE));
-    private static final Map<ResourceLocation, List<String>> BY_TABLE = new LinkedHashMap<>();
+    private static final List<String> INJECTION_KEYS = Collections.unmodifiableList(Arrays.asList("requires", LootTargets.TARGET, LootTargets.TARGET_TYPE, POOLS, WHERE));
+    private static final Map<LootTargets, List<String>> BY_TARGET = new LinkedHashMap<>();
     private static final PackGeneration GENERATION = new PackGeneration();
 
     private LootInjections() {}
 
     private static void reload() {
         int[] count = new int[1];
-        GENERATION.load(Config.data.lootInjections, BY_TABLE::clear, PackManager.LOOT_INJECTIONS, "loot injection", (key, json) -> read(key, json, count), () -> {
-            if (count[0] > 0) { Summary.info("loot.injected", "Loaded " + count[0] + " loot pool injection(s) across " + BY_TABLE.size() + " table(s)"); }
+        GENERATION.load(Config.data.lootInjections, BY_TARGET::clear, PackManager.LOOT_INJECTIONS, "loot injection", (key, json) -> read(key, json, count), () -> {
+            if (count[0] > 0) { Summary.info("loot.injected", "Loaded " + count[0] + " loot pool injection(s) across " + BY_TARGET.size() + " target(s)"); }
         });
     }
 
     private static void read(ResourceLocation key, JsonObject json, int[] count) {
         Json.unknownKeys(json, "the top level", INJECTION_KEYS);
         if (!ContentRegistry.available(json, key)) { return; }
-        String target = Json.required(json, TARGET, key, "Loot injection {} has no target table, ignoring it");
-        if (target.isEmpty()) { return; }
+        LootTargets targets = LootTargets.read(json, key, "Loot injection");
+        if (targets == null) { return; }
         if (Json.missing(json, POOLS, key, "Loot injection {} has no pools, ignoring it")) { return; }
-        List<String> pools = BY_TABLE.computeIfAbsent(new ResourceLocation(target), k -> new ArrayList<>());
+        List<String> pools = BY_TARGET.computeIfAbsent(targets, k -> new ArrayList<>());
         WhereRule where = WhereRule.parseMember(json, WHERE);
         for (JsonElement element : Json.getJsonArray(json, POOLS)) {
             if (!where.anywhere() && element.isJsonObject()) {
@@ -69,9 +68,13 @@ public final class LootInjections {
     @SubscribeEvent(priority = EventPriority.LOWEST) public static void onLootTableLoad(LootTableLoadEvent event) {
         if (!Config.data.lootInjections) { return; }
         if (GENERATION.stale()) { reload(); }
-        List<String> pools = BY_TABLE.get(event.getName());
         LootTable table = event.getTable();
-        if (pools == null || table == null) { return; }
+        if (table == null) { return; }
+        List<String> pools = new ArrayList<>();
+        for (Map.Entry<LootTargets, List<String>> rule : BY_TARGET.entrySet()) {
+            if (rule.getKey().matches(event.getName())) { pools.addAll(rule.getValue()); }
+        }
+        if (pools.isEmpty()) { return; }
         Gson gson = LootTableManager.GSON_INSTANCE;
         ResourceLocation synthetic = new ResourceLocation(event.getName().getNamespace(), event.getName().getPath() + "_rdpl_injection");
         for (String pool : pools) {

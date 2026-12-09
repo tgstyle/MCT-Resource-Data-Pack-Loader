@@ -1165,6 +1165,7 @@
   "meta": 0,
   "replace": false,
   "advancement": "mypack:deep_miner",
+  "luckAtLeast": 1,
   "drops": [
     { "item": "minecraft:diamond", "count": "1-2", "chance": 0.05, "fortune": 1, "silkTouch": "never" },
     { "item": "minecraft:emerald", "silkTouch": "only" },
@@ -1181,6 +1182,7 @@
 | `replace`                                                                                               | 否   | 布林值           | `false` | `true`：在擲出這些掉落物之前，先丟棄常規掉落物。`false`：常規掉落物與這些掉落物一併保留                                                           |
 | `advancement`                                                                                           | 否   | `namespace:path` | 無      | 規則只對擁有該進度的玩家生效，因此同一個方塊在取得進度之前和之後可以掉落不同的東西                                                                |
 | `team`, `notTeam`, `anyTeam`, `tag`, `objective`, `scoreAtLeast`, `scoreOf`, `dietAtLeast`, `dietCount` | 否   | 與配方鎖定相同   | 無      | 破壞方塊的玩家所需的狀態，依配方鎖定的方式檢查。沒有玩家的破壞永遠不會符合此條件                                                                  |
+| `luckAtLeast`, `luckAtMost`                                                                             | 否   | 小數             | 無      | 玩家的幸運（Luck）屬性必須至少或至多為此值。沒有玩家的破壞永遠不會符合此條件                                                                      |
 | `once`                                                                                                  | 否   | 物件             | 無      | 讓規則對每位玩家只生效一次。`per` 必須是 `player`，`grant` 為進度的 ID。規則只對尚未取得 `grant` 進度的玩家生效，並在規則執行後授予該進度。見下文 |
 | `runs`                                                                                                  | 否   | 函數 ID          | 無      | 每次規則生效時執行的函數，執行者為破壞方塊的玩家；沒有玩家時則在方塊處執行。沒有任何整合包提供的函數會記錄於日誌                                  |
 | `where`                                                                                                 | 否   | 物件             | 無      | `dimensions`、`environments`、`seasons`、`biomes` 與 `structures`，於方塊處檢查。省略則表示所有地方皆適用                                         |
@@ -1622,43 +1624,187 @@ Dynamic Trees 樹苗永遠交給 Dynamic Trees 處理。指向它們的規則會
 
 ---
 
+## 戰利品注入
+
+*合成、戰利品與交易*
+
+`<namespace>/loot_injections/*.json`
+
+此目錄下的檔案會向既有的戰利品表（原版或模組的）加入池，不像 `loot_tables/` 中的檔案那樣取代該表。檔名由你自行決定，只會讀取此資料夾，多個檔案會疊加生效。注入的池會在[戰利品移除](#戰利品移除)執行之後才加入，因此移除永遠不會把它拿掉。
+
+```json
+{
+  "target": ["minecraft:chests/simple_dungeon", "@mymod", "/minecraft:chests/village/.*/"],
+  "targetType": "chest",
+  "where": { "dimensions": ["overworld"] },
+  "pools": [
+    {
+      "name": "mypack_extra",
+      "rolls": 1,
+      "entries": [
+        { "type": "item", "name": "mypack:turnip", "weight": 3 }
+      ]
+    }
+  ]
+}
+```
+
+| 鍵           | 必填                      | 值                 | 預設 | 作用                                                                                                                                                                                                                                                                |
+| ------------ | ------------------------- | ------------------ | ---- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `requires`   | 否                        | 字串清單           | 無   | 必須存在的模組 ID、資料包命名空間或 `config:` 選項，與任何定義相同                                                                                                                                                                                                  |
+| `target`     | 是，除非給了 `targetType` | 字串或字串清單     | 無   | 此檔案要加入的戰利品表。每個詞可為一個表 ID（只寫名稱時會補上 `minecraft:`）、`@namespace` 代表該命名空間的每張表，或 `/regex/`，必須比對整個 `namespace:path`                                                                                                      |
+| `targetType` | 是，除非給了 `target`     | 字串               | 無   | 依種類縮小範圍：`chest`（`chests/`）、`block`（`blocks/`）、`entity`（`entities/`）或 `fishing`（`gameplay/fishing`）。同時給了 `target` 時，兩者都必須符合。`gift`、`barter` 與 `archaeology` 可接受，但在此版本中不會符合任何表，並會出現警告。其他值會忽略此檔案 |
+| `pools`      | 是                        | 戰利品池物件的清單 | 無   | 一般的戰利品表池，寫法與 `loot_tables/` 中的檔案相同。每個池都會加入此檔案所指定的每張表。請替每個注入的池設定獨立的 `name`，因為名稱已存在於表中的池會被記錄並略過                                                                                                 |
+| `where`      | 否                        | 物件               | 無   | `dimensions`、`environments`、`seasons`、`biomes` 與 `structures`。會作為條件加到此檔案的每個池上，使池只在該處擲出。省略則表示所有地方皆適用                                                                                                                       |
+
+- 設定中的 `lootInjections` 設為 `false` 可關閉此資料夾。戰利品表屬於伺服器資料，因此只需伺服器即可。
+- `target` 與 `targetType` 鍵在[戰利品移除](#戰利品移除)中的作用相同。
+
 ## 戰利品移除
 
 *合成、戰利品與交易*
 
 `<namespace>/loot_removals/*.json`
 
-此目錄下的檔案會從既有的戰利品表（原版或模組的）中移除條目，或清空該表。它不像 `loot_tables/` 中的檔案那樣取代整張表。一個檔案編輯一張表，同一張表的多個檔案都會生效。
+此目錄下的檔案會編輯既有的戰利品表（原版或模組的）：取出條目、變更其權重、數量或物品、調整某個池，或清空整張表，不像 `loot_tables/` 中的檔案那樣取代整張表。一個檔案可以用 `target` 與 `targetType`（與[戰利品注入](#戰利品注入)相同的鍵）指定多張表，同一張表的多個檔案都會生效。
 
 ```json
 {
   "target": "minecraft:chests/simple_dungeon",
   "entries": [
-    { "pool": "main", "entry": "minecraft:saddle" }
+    { "pool": "main", "entry": "minecraft:saddle" },
+    { "pool": "main", "item": "minecraft:golden_apple", "set": { "weight": 1, "quality": 0, "count": { "min": 1, "max": 2 } } }
   ],
-  "items": ["minecraft:golden_apple"]
+  "items": [
+    "minecraft:golden_apple",
+    { "id": "minecraft:diamond_sword", "enchanted": true, "not": { "nbt": { "display": { "Name": "Keepsake" } } } }
+  ],
+  "pools": [
+    { "pool": "main", "rolls": { "min": 1, "max": 3 }, "bonusRolls": 0, "conditions": [], "functions": [] }
+  ],
+  "replace": { "minecraft:saddle": "minecraft:lead" }
 }
 ```
 
 ```json
-{ "target": "nyx:entities/example", "clear": true }
+{ "targetType": "entity", "target": "@nyx", "clear": true }
 ```
 
-| 鍵         | 值                     | 作用                                                               |
-| ---------- | ---------------------- | ------------------------------------------------------------------ |
-| `requires` | 字串清單               | 必須存在的模組 ID、資料包命名空間或 `config:` 選項，與任何定義相同 |
-| `target`   | 字串，必填             | 該檔案編輯的戰利品表。只寫名稱時會補上 `minecraft:`。              |
-| `clear`    | 布林值，預設 `false`   | 移除所有池。表保持為空，`entries` 和 `items` 會被忽略。            |
-| `entries`  | `{pool, entry}` 的陣列 | 從名為 `pool` 的池中移除名為 `entry` 的條目。                      |
-| `items`    | 物品 ID 的陣列         | 從所有池中移除該物品的每個條目。                                   |
+| 鍵           | 值                                                     | 作用                                                                                                                                                                          |
+| ------------ | ------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `requires`   | 字串清單                                               | 必須存在的模組 ID、資料包命名空間或 `config:` 選項，與任何定義相同                                                                                                            |
+| `target`     | 字串或字串清單，除非給了 `targetType` 否則必填         | 此檔案要編輯的戰利品表：表 ID（只寫名稱時會補上 `minecraft:`）、`@namespace` 代表該命名空間的每張表，或 `/regex/`，必須比對整個 `namespace:path`                              |
+| `targetType` | 字串                                                   | 只限該種類的表：`chest`、`block`、`entity` 或 `fishing`。同時給了 `target` 時，兩者都必須符合。`gift`、`barter` 與 `archaeology` 在此版本中不會符合任何表。其他值會忽略此檔案 |
+| `clear`      | 布林值，預設 `false`                                   | `true`：移除所有池。表保持為空，其他所有鍵都會被忽略。`false`：池照寫法保留。                                                                                                 |
+| `entries`    | `{pool, entry}` 或 `{pool, item 或 entry, set}` 的陣列 | `{pool, entry}` 從名為 `pool` 的池中移除名為 `entry` 的條目。含有 `set` 的物件會改為編輯條目，見下方                                                                          |
+| `items`      | 物品 ID 或物品物件的陣列                               | 移除每個池中該物品的每個條目。物件會更精細地測試物品，見下方                                                                                                                  |
+| `pools`      | 物件的陣列                                             | 就地變更某個池，見下方                                                                                                                                                        |
+| `replace`    | 物件，物品 ID 對物品 ID                                | 每個池中第一個物品的每個物品條目，都改為第二個物品。權重、品質、函式、條件與條目名稱保持不變                                                                                  |
+
+`items` 物件可使用以下的鍵，若條目沒有測試其中任何一個，則會被忽略：
+
+| 鍵                     | 值                 | 測試內容                                                             |
+| ---------------------- | ------------------ | -------------------------------------------------------------------- |
+| `id`                   | 物品 ID            | 物品是這一個                                                         |
+| `enchanted`, `damaged` | 布林值             | 堆疊是否（或不是）附魔或損壞                                         |
+| `nbt` 或 `component`   | 物件或 NBT 字串    | 堆疊帶有這些標籤。兩個鍵在此版本中意義相同，同時給出兩者會忽略該條目 |
+| `allOf`, `anyOf`       | 非空的物品形式清單 | 每一個（或至少一個）形式符合。形式為物品 ID，或帶有這些鍵的物件      |
+| `not`                  | 一種物品形式       | 該形式不符合                                                         |
+
+帶有 `set` 的 `entries` 物件會變更它找到的條目，且不移除任何東西。它需要 `item`（該物品的每個物品條目）或 `entry`（該名稱的條目）二者之一，`pool` 可省略，省略則表示每個池：
+
+| 鍵（在 `set` 內） | 值                        | 作用                                                                      |
+| ----------------- | ------------------------- | ------------------------------------------------------------------------- |
+| `weight`          | 整數，0 到 1000000        | 條目的權重                                                                |
+| `quality`         | 整數，-1000000 到 1000000 | 條目的品質                                                                |
+| `count`           | 數字或 `{min, max}`       | 在條目自身函式之後加入的 `set_count` 函式。非物品條目會忽略它，並出現警告 |
+
+`pools` 物件需要 `pool`，以及其他鍵之中至少一個：
+
+| 鍵           | 值                  | 作用                                           |
+| ------------ | ------------------- | ---------------------------------------------- |
+| `pool`       | 池名稱              | 要變更的池，找法與 `entries` 相同              |
+| `rolls`      | 數字或 `{min, max}` | 取代池的擲出次數                               |
+| `bonusRolls` | 數字或 `{min, max}` | 取代池的額外擲出次數                           |
+| `conditions` | 戰利品條件清單      | 取代池的每個條件，因此 `[]` 會使池沒有任何條件 |
+| `functions`  | 戰利品函式清單      | 加在池中每個物品條目的函式之後                 |
 
 - `pool` 先依池的名稱比對。若沒有池使用該名稱，`main` 指第一個池，`pool<N>` 指索引為 N 的池（從 0 計數）。
 - `entry` 是條目的名稱，除非戰利品表設定了 `entryName`，否則即其物品 ID。
-- `items` 忽略條目的函式，因此不論該條目會給出多少數量、損傷或 NBT，都會被移除。
+- 單純的 `items` ID 會忽略條目的函式，因此不論該條目會給出多少數量、損傷或 NBT，都會被移除。測試 `enchanted`、`damaged` 或 `nbt` 的 `items` 物件只能依戰利品表擲出的堆疊來判斷，所以它是從表所給出的內容中移除相符的堆疊，而不是移除整個條目。
+- 在同一檔案中，順序為 `entries` 移除、`items`、`replace`、帶有 `set` 的 `entries`，然後是 `pools`。
 - 移除在 `loot_injections` 之前執行，所以被注入的池永遠不會被移除。RDPL 之後再向表中加入內容的模組會保留它加入的部分。
 - 沒有比對到的池、條目或物品會在 `rdpl.log` 中給出警告，因此移除某個模組後整合包仍能正常運作。
 - 設定中的 `lootRemovals` 可關閉此功能。戰利品表屬於伺服器資料，因此只需伺服器即可。
 - 若想依生物穿戴或手持的物品，從該生物的掉落中移除物品，請使用[生物掉落](#生物掉落)：裝備不經過戰利品表掉落，因此這裡的 `items` 碰不到它。
+
+## 現代戰利品表名稱
+
+*合成、戰利品與交易*
+
+為較新的 Minecraft 版本撰寫的戰利品表，會使用 1.12.2 沒有的名稱。RDPL 註冊了其中九個，因此這樣的表，或 `loot_tables/`、`loot_injections/` 或 `loot_removals/` 檔案中的池，都會照寫法讀取。這些名稱的用法與較新版本相同：條件以 `condition` 指定，條目以 `type` 指定，函式以 `function` 指定，實體屬性則寫在 `entity_properties` 之內。
+
+```json
+{
+  "pools": [
+    {
+      "name": "mypack_rain_only",
+      "rolls": 1,
+      "conditions": [
+        { "condition": "any_of", "terms": [
+          { "condition": "weather_check", "raining": true },
+          { "condition": "inverted", "term": { "condition": "time_check", "value": { "min": 0, "max": 12000 }, "period": 24000 } }
+        ] },
+        { "condition": "location_check", "offsetY": 1, "predicate": { "light": { "light": { "min": 0, "max": 7 } } } },
+        { "condition": "entity_properties", "entity": "this", "properties": { "distance": { "horizontal": { "min": 0, "max": 20 } }, "slots": { "weapon.mainhand": { "item": "minecraft:bow" } } } }
+      ],
+      "entries": [
+        { "type": "minecraft:alternatives", "children": [
+          { "type": "item", "name": "mypack:rain_drop", "conditions": [ { "condition": "weather_check", "thundering": true } ] },
+          { "type": "item", "name": "mypack:turnip",
+            "functions": [ { "function": "toggle_tooltips", "toggles": { "minecraft:enchantments": false } } ] }
+        ] }
+      ]
+    }
+  ]
+}
+```
+
+條件：
+
+| 名稱             | 鍵                                           | 值                        | 作用                                                                                                                                                                                                                                                                      |
+| ---------------- | -------------------------------------------- | ------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `any_of`         | `terms`                                      | 條件清單                  | 至少一個子條件成立時成立                                                                                                                                                                                                                                                  |
+| `all_of`         | `terms`                                      | 條件清單                  | 每個子條件都成立時成立                                                                                                                                                                                                                                                    |
+| `inverted`       | `term`                                       | 一個條件                  | 子條件不成立時成立                                                                                                                                                                                                                                                        |
+| `weather_check`  | `raining`、`thundering`                      | 各為布林值，兩者皆可省略  | 世界的雨與雷符合給定值時成立。省略的鍵不檢查                                                                                                                                                                                                                              |
+| `time_check`     | `value`、`period`                            | 數字或 `{min, max}`；整數 | 世界時間落在 `value` 之內時成立。`period` 大於 0 時，時間會先對該週期取模，因此 `24000` 會得到一天中的時刻                                                                                                                                                                |
+| `location_check` | `offsetX`、`offsetY`、`offsetZ`、`predicate` | 整數，預設 `0`；物件      | 檢查被掠奪實體位置上的方塊，沒有實體時則檢查擊殺者的位置，並依偏移量移動。兩者皆無時永不成立。`predicate.light.light` 是光照等級必須落在其中的數字或 `{min, max}`，`predicate.fluid.fluids` 是流體名稱清單，方塊必須含其中之一。其他 `predicate` 成員會被忽略，並出現警告 |
+
+實體屬性，寫在 `entity_properties` 條件的 `properties` 之內：
+
+| 名稱       | 值                                               | 作用                                                                                                 |
+| ---------- | ------------------------------------------------ | ---------------------------------------------------------------------------------------------------- |
+| `distance` | 物件，含 `x`、`y`、`z`、`horizontal`、`absolute` | 被掠奪實體與受測實體之間的距離符合時成立。若表沒有被掠奪實體，則永不成立                             |
+| `slots`    | 槽位名稱對物品判定的物件                         | 每個給定的名稱，都至少有一個該名稱的槽位持有符合判定的物品時成立。未知的槽位名稱會使戰利品表讀取失敗 |
+
+槽位名稱為 `weapon`（與 `weapon.mainhand` 相同）、`weapon.mainhand`、`weapon.offhand`、`weapon.*`、`armor.head`、`armor.chest`、`armor.legs`、`armor.feet`、`armor.*`、`hotbar.0` 到 `hotbar.8`、`inventory.0` 到 `inventory.26`、`enderchest.0` 到 `enderchest.26`、`villager.0` 到 `villager.7`、`horse.saddle`，以及 `horse.0` 到 `horse.14`。名稱結尾的 `*`（`hotbar.*`、`inventory.*`、`enderchest.*`、`villager.*`、`horse.*`）表示該群組中的任何槽位。
+
+條目以 `type` 撰寫，可帶或不帶 `minecraft:`：
+
+| 名稱           | 鍵                                                         | 作用                                             |
+| -------------- | ---------------------------------------------------------- | ------------------------------------------------ |
+| `alternatives` | `children`、`conditions`、`weight`、`quality`、`entryName` | 提供第一個條件成立的子條目，之後的子條目不再提供 |
+| `sequence`     | `children`、`conditions`、`weight`、`quality`、`entryName` | 依序提供子條目，直到第一個條件不成立的子條目為止 |
+| `group`        | `children`、`conditions`、`weight`、`quality`、`entryName` | 提供每個條件成立的子條目                         |
+
+複合條目所提供的內容，與池中其他條目一樣擲出：每次擲出依權重，在所有提供的內容中挑選一個。`weight` 預設為 `1`，`quality` 預設為 `0`。條目自身的 `conditions` 必須先成立，子條目也可以是複合條目。
+
+函式：
+
+| 名稱              | 鍵        | 值                         | 作用                                                                                                                                                                                                                                                                                                                                                                                                |
+| ----------------- | --------- | -------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `toggle_tooltips` | `toggles` | 工具提示 ID 對布林值的物件 | `true` 顯示物品工具提示的該部分，`false` 隱藏，方法是變更物品的 `HideFlags`。ID 為 `minecraft:enchantments`、`minecraft:attribute_modifiers`、`minecraft:unbreakable`、`minecraft:can_destroy`、`minecraft:can_place_on`，以及 `minecraft:stored_enchantments`、`minecraft:dyed_color`、`minecraft:potion_contents`、`minecraft:jukebox_playable`，後者共用同一個旗標。其他 ID 會被忽略，並出現警告 |
 
 ## 繁殖食物
 
@@ -1731,6 +1877,19 @@ Dynamic Trees 樹苗永遠交給 Dynamic Trees 處理。指向它們的規則會
 }
 ```
 
+一個檔案可以把一個掉落物換成另一個，新增項目也可以依已存在的掉落物而定、給予經驗，或要求擊殺者的幸運值：
+
+```json
+{
+  "entities": ["minecraft:skeleton"],
+  "replace": { "minecraft:bone": "mypack:old_bone", "minecraft:arrow:0": "mypack:flint_arrow" },
+  "adds": [
+    { "item": "mypack:marrow", "ifDropped": ["mypack:old_bone"], "luckAtLeast": 1 },
+    { "experience": "3-6", "playerOnly": true, "luckAtMost": 0 }
+  ]
+}
+```
+
 | 鍵                                                                                                             | 必填 | 值                                                   | 預設值  | 作用                                                                                                                                                                                                              |
 | -------------------------------------------------------------------------------------------------------------- | ---- | ---------------------------------------------------- | ------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `requires`                                                                                                     | 否   | 字串清單                                             | 無      | 必須存在的模組 ID、資料包命名空間或 `config:` 選項，與任何定義相同                                                                                                                                                |
@@ -1738,6 +1897,7 @@ Dynamic Trees 樹苗永遠交給 Dynamic Trees 處理。指向它們的規則會
 | `includeVariants`                                                                                              | 否   | 布林值                                               | `false` | `true`：實體變種也視為其所依據的實體，因此 `minecraft:zombie` 的變種會套用殭屍的規則。`false`：只計算完全相同的 ID                                                                                                |
 | `strip`                                                                                                        | 否   | 物品 ID 列表（`id:meta`），或 `#` 加礦物詞典名稱     | 無      | 從這些生物的掉落中移除                                                                                                                                                                                            |
 | `stripTagged`                                                                                                  | 否   | 布林值                                               | `false` | `true`：帶有除耐久外 NBT 的物品堆（附魔、命名等）會從掉落物中移除，與 `strip` 相同。`false`：會保留                                                                                                               |
+| `replace`                                                                                                      | 否   | 物件，物品到物品                                     | 無      | 第一個物品（`id` 或 `id:meta`；沒有 meta 時任何 meta 都符合）的每個掉落物，改為第二個物品，並保留數量。新物品有子類型時，掉落物的 meta 也會保留。在 `strip` 之後、`adds` 之前執行。只有 `replace` 的檔案也合法    |
 | `except`                                                                                                       | 否   | 實體名稱、種類、團隊或標籤的清單                     | 無      | 即使 `entities` 包含也不受此檔案影響的生物，寫法與 `entities` 相同                                                                                                                                                |
 | `adds`                                                                                                         | 否   | 物件列表                                             | 無      | 依序加入掉落物中的物品堆                                                                                                                                                                                          |
 | `adds[].item`                                                                                                  | 是   | 物品 ID，`id:meta`                                   | 無      | 要加入的物品                                                                                                                                                                                                      |
@@ -1747,11 +1907,14 @@ Dynamic Trees 樹苗永遠交給 Dynamic Trees 處理。指向它們的規則會
 | `adds[].damageTypes`                                                                                           | 否   | 傷害來源名稱列表                                     | 無      | 殺死生物的傷害為其中之一。煙火傷害為 `fireworks`，瞬間傷害和亡靈的瞬間治療為 `magic`                                                                                                                              |
 | `adds[].requireAll`                                                                                            | 否   | 布林值                                               | `false` | 為 `false` 時，`killerHolds` 或 `damageTypes` 滿足其一即可；為 `true` 時兩者都必須滿足。兩者都未設定時始終適用                                                                                                    |
 | `adds[].unlessDropped`                                                                                         | 否   | 物品 ID 列表（`id:meta`；省略 meta 時匹配任意 meta） | 無      | 若掉落物（包括之前的加入）中已有其中之一，則跳過該加入                                                                                                                                                            |
+| `adds[].ifDropped`                                                                                             | 否   | 物品 ID 列表（`id:meta`；省略 meta 時匹配任意 meta） | 無      | 只有掉落物（包括之前的加入）中至少含有其中之一時，此新增項目才會生效                                                                                                                                              |
+| `adds[].experience`                                                                                            | 否   | 數字或 `low-high`                                    | 無      | 新增項目生效時，於生物處生成經驗球，在範圍內平均擲出。沒有 `item` 時，此新增項目只給經驗。`chance`、擊殺條件與 `runs` 的作用與物品相同。`count` 與 `looting` 只改變物品                                           |
 | `ranks`                                                                                                        | 否   | 階級名稱清單                                         | 任何    | 此檔案只適用於這些[階級](05-creatures-and-hazards-1.md#生物等級)之一的生物。省略則適用於所有生物，無論是否有階級                                                                                                  |
 | `where`                                                                                                        | 否   | 物件                                                 | 無      | `dimensions`、`environments`、`seasons`、`biomes` 與 `structures`，於生物處檢查。省略則表示所有地方皆適用。在 add 中同樣可用                                                                                      |
 | `adds[].killerWears`                                                                                           | 否   | 物品 ID 或 `#` 礦石辭典名稱的清單                    | 無      | 擊殺者（玩家）在盔甲欄或 Baubles 欄穿戴其中之一。與 `killerHolds` 合併計算：兩者都必須成立                                                                                                                        |
 | `adds[].advancement`                                                                                           | 否   | `namespace:path`                                     | 無      | 只有玩家擊殺該生物且擁有此進度時，此新增項目才會生效                                                                                                                                                              |
 | `adds[].team`, `notTeam`, `anyTeam`, `tag`, `objective`, `scoreAtLeast`, `scoreOf`, `dietAtLeast`, `dietCount` | 否   | 與配方鎖定相同                                       | 無      | 擊殺玩家所需的狀態，依配方鎖定的方式檢查。非玩家的擊殺永遠不會符合此條件                                                                                                                                          |
+| `adds[].luckAtLeast`, `luckAtMost`                                                                             | 否   | 小數                                                 | 無      | 擊殺玩家的幸運（Luck）屬性必須至少或至多為此值。非玩家的擊殺永遠不會符合此條件                                                                                                                                    |
 | `adds[].runs`                                                                                                  | 否   | 函式 ID                                              | 無      | 每次此新增項目生效時執行的函式；以擊殺的玩家身分執行，若沒有玩家擊殺，則於生物處執行                                                                                                                              |
 | `adds[].looting`                                                                                               | 否   | 整數                                                 | `0`     | 擊殺者武器上每一級搶奪所額外新增的物品數                                                                                                                                                                          |
 | `adds[].playerOnly`                                                                                            | 否   | 布林值                                               | `false` | `true`：只有玩家擊殺生物時此新增項目才會生效，因此 `/kill`、火焰或其他生物的擊殺不會新增任何東西                                                                                                                  |

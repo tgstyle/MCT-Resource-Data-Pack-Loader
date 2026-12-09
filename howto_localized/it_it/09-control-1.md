@@ -163,6 +163,16 @@ drops.add("minecraft:emerald", 1);
 
 Il ciclo conta alla rovescia, così che rimuovere una pila non sposti quelle che devono ancora essere controllate.
 
+Uno script `loot_roll` agisce sul risultato di qualsiasi loot table, non solo su quella di un mob. Questo aggiunge uno smeraldo a ogni tiro della tabella dei bauli di un pacchetto:
+
+```json
+{
+  "event": "loot_roll",
+  "filter": { "table": "shrine:chests/vault" },
+  "script": "drops.add('minecraft:emerald', 1);"
+}
+```
+
 Uno script di registro aggiunge un oggetto mentre il gioco si carica. La sua voce sta in `scripts/registries/`, non in `scripts/events/`:
 
 ```json
@@ -263,7 +273,7 @@ Valori semplici:
 | `from`, `to` | `entity_phase`                                        | Numeri di fase, `0` per la base e `1` per la prima fase                                                                                                             |
 | `tick`       | `server_tick`                                         | Il tempo del mondo dell'overworld                                                                                                                                   |
 | `event`      | `mod_event`                                           | L'oggetto evento della classe indicata in `class`; i suoi metodi leggibili funzionano                                                                               |
-| `drops`      | `loot_drop`, `block_break`                            | La lista dei drop, vedi sotto la tabella dei tipi di evento                                                                                                         |
+| `drops`      | `loot_drop`, `loot_roll`, `block_break`               | La lista dei drop, vedi sotto la tabella dei tipi di evento                                                                                                         |
 | `hurt`       | `entity_hurt`                                         | L'oggetto del danno, vedi sotto la tabella dei tipi di evento                                                                                                       |
 | `swept`      | `map_reset`                                           | Il numero di entità rimosse dal reset                                                                                                                               |
 | `gate`       | `gate_open`, `gate_unlock`, `gate_refused`            | La chiave del cancello                                                                                                                                              |
@@ -279,6 +289,8 @@ Valori semplici:
 | `reason`     | `board_end`                                           | Come è finita la partita, come `checkmate`, `resign` o `time`                                                                                                       |
 | `card`       | `card_show`                                           | La chiave della regola della carta                                                                                                                                  |
 | `facing`     | `block_interact`, script di oggetti                   | La faccia come testo: `down`, `up`, `north`, `south`, `west` o `east`                                                                                               |
+| `table`      | `loot_roll`                                           | L'id della loot table tirata, come `minecraft:chests/simple_dungeon`                                                                                                |
+| `targetType` | `loot_roll`                                           | A cosa serve la tabella: `chest`, `block`, `entity`, `fishing` o `other`, ricavato dall'inizio del suo percorso                                                     |
 
 `rdpl.level` è il mondo del server. `rdpl.level.getBlockState(pos)` restituisce uno stato di blocco, `rdpl.level.getTotalWorldTime()` restituisce il tempo del mondo, e `rdpl.level.getMoonPhase()` restituisce la fase lunare da 0 a 7, `0` la luna piena e `4` la luna nuova, gli stessi numeri che `moonPhases` usa nelle condizioni di spawn.
 
@@ -454,6 +466,7 @@ Tipi di evento:
 | `block_fall_start`   | Un blocco inizia a cadere                                                                                                                                                                                                                                                                      | `rdpl`, `pos`, `state`, `entity`                                                                                                                             | No                                       |
 | `block_fall_end`     | Un blocco che cade atterra e viene piazzato nel punto di atterraggio. Non scatta quando il blocco si rompe invece                                                                                                                                                                              | `rdpl`, `pos`, `state`, `entity`                                                                                                                             | No                                       |
 | `block_pick`         | Un giocatore in modalità creativa prende un blocco con il tasto centrale                                                                                                                                                                                                                       | `rdpl`, `pos`, `state`, `item`, `player`                                                                                                                     | No                                       |
+| `loot_roll`          | Una loot table viene tirata e i suoi drop stanno per comparire: un baule, un blocco, un mob o una cattura da pesca. `"cancel"` li cancella                                                                                                                                                     | `rdpl`, `pos`, `entity`, `player`, `drops`, `table`, `targetType`                                                                                            | Sì, e cancella i drop                    |
 | `item_consume`       | Un giocatore finisce di usare un oggetto, come mangiare o bere                                                                                                                                                                                                                                 | `rdpl`, `player`, `item`                                                                                                                                     | No                                       |
 | `item_craft`         | Un giocatore prende un oggetto creato o fuso da una griglia di crafting o da un forno                                                                                                                                                                                                          | `rdpl`, `player`, `item`, `source` (`"craft"` o `"smelt"`)                                                                                                   | No                                       |
 | `item_pickup`        | Un giocatore raccoglie un oggetto caduto                                                                                                                                                                                                                                                       | `rdpl`, `player`, `item`                                                                                                                                     | No                                       |
@@ -477,6 +490,7 @@ Uno script il cui valore finale è il testo `"cancel"` annulla l'evento dove la 
 
 - `player_tick` e `dimension_change` leggono `dimension` e `item`.
 - `loot_drop`, `entity_travel`, `map_reset`, `card_show`, `order_done`, `player_logout`, `player_respawn`, `player_death`, `entity_death`, `item_use`, `item_consume`, `item_craft`, `item_pickup`, `item_toss`, `trade`, `weight_tier` e `dice_roll` leggono `dimension`, `entity`, `item` e `rank`.
+- `loot_roll` legge `dimension`, `entity`, `table` e `targetType`.
 - `block_interact` e `block_harvest` leggono ogni chiave.
 - `bell_ring` legge `dimension` e `block`.
 - `structure_place` e `structure_respawn` leggono `dimension`, `biomes` e `caveRegions`; `environment_change` legge `dimension`.
@@ -493,6 +507,9 @@ Altre note su questi eventi:
 
 - `entity` accetta id e le categorie `#monster`, `#creature`, `#ambient`, `#water_creature` e `#skeleton`.
 - In `loot_drop`, `entity` è il mob morto e `item` è ciò che tiene il suo uccisore. In `entity_travel`, `entity` è l'entità che viaggia.
+- `loot_roll` si attiva una volta per ogni tiro di una loot table, dopo che sono stati tolti i drop degli oggetti disattivati. Si attiva per ogni loot table, compresa quella di morte di un mob, quindi la morte di un mob attiva sia `loot_drop` sia `loot_roll`. `entity` è il mob a cui appartiene la tabella, ed è vuoto per un baule. `player` è il giocatore che ha ucciso il mob o aperto il baule, ed è vuoto quando nessun giocatore ha causato il tiro, come con una tramoggia o un comando. `pos` è la posizione del mob, altrimenti quella del giocatore, altrimenti l'origine del mondo.
+- `table` e `targetType` accettano un valore o un elenco. `table` corrisponde all'id completo (`shrine:chests/vault`) o all'id senza namespace (`chests/vault`). `targetType` è `chest` per un percorso che inizia con `chests/`, `block` per `blocks/`, `entity` per `entities/`, `fishing` per `gameplay/fishing` e `other` per ogni altro percorso.
+- Uno script `loot_roll` non si attiva di nuovo per un tiro causato dai suoi stessi comandi.
 - `player_tick` e `server_tick` girano ogni 20 tick, salvo che `every` dica altrimenti.
 - `server_tick` gira una volta per il server, sull'orologio dell'overworld, e non ha un giocatore.
 
@@ -564,6 +581,8 @@ I nuovi tipi:
 - `block_break` riceve `drops`, un oggetto con `drops.clear()`, che rimuove ogni drop del blocco, e `drops.add(item, count)`, che aggiunge una pila di al massimo 32 per rottura. Cambia i drop solo quando il blocco fa cadere oggetti e la rottura non viene annullata.
 
 `drops`, in `loot_drop`, è la lista di ciò che il mob fa cadere. `drops.size()` le conta, `drops.stack(index)` è la pila di oggetti a un indice, `drops.remove(index)` ne toglie una, `drops.clear()` le toglie tutte, e `drops.add(item, count)` aggiunge una pila che compare dove il mob è morto. Uno script può aggiungere al massimo 32 pile per morte. Aggiungerne di più ferma lo script con `A loot_drop script can add at most 32 stacks`, e un oggetto sconosciuto o un conteggio sotto 1 lo fermano con `Unknown item`, come ogni errore di script.
+
+`drops`, in `loot_roll`, è la lista tirata dalla tabella, e ha gli stessi metodi. Il limite di 32 pile vale per ogni tiro, e l'errore recita `A loot_roll script can add at most 32 stacks`.
 
 `mod_event` permette a uno script di ascoltare un evento di un'altra mod, o uno del gioco stesso, tramite il nome della sua classe. Metti la classe in `class`, per nome completo. La voce viene registrata nel log e ignorata in questi casi:
 
