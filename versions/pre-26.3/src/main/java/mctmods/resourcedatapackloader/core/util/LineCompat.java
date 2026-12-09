@@ -133,6 +133,7 @@ import net.neoforged.neoforge.common.extensions.IBlockExtension;
 import net.neoforged.neoforge.common.loot.IGlobalLootModifier;
 import net.neoforged.neoforge.common.loot.LootModifier;
 import net.neoforged.neoforge.common.world.BiomeModifier;
+import net.neoforged.neoforge.common.world.MobSpawnSettingsBuilder;
 import net.neoforged.neoforge.common.world.ModifiableBiomeInfo;
 import net.neoforged.neoforge.event.AddServerReloadListenersEvent;
 import net.neoforged.neoforge.event.LootTableLoadEvent;
@@ -292,6 +293,10 @@ public final class LineCompat {
     public static MobSpawnSettings.SpawnerData spawner(EntityType<?> type, int min, int max) { return new MobSpawnSettings.SpawnerData(type, min, max); }
 
     public static void addSpawn(MobSpawnSettings.Builder spawns, MobCategory category, EntityType<?> type, int weight, int min, int max) { spawns.addSpawn(category, weight, spawner(type, min, max)); }
+
+    public static void removeSpawns(MobSpawnSettingsBuilder spawns, Predicate<EntityType<?>> doomed) {
+        for (MobCategory category : spawns.getSpawnerTypes()) { spawns.getSpawner(category).removeIf(data -> doomed.test(data.value().type())); }
+    }
 
     public static StructureTemplateManager templates(MinecraftServer server) { return server.getStructureManager(); }
 

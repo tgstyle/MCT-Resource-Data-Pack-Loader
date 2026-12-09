@@ -262,9 +262,13 @@ if (id === "minecraft:gold_block" && player.isCreative()) { rdpl.actionbar("Crea
 | `damageType` | `entity_hurt`、`loot_drop`          | 文本，即伤害类型的消息 id，例如 `player`、`mob`、`fall`、`lava` 或 `drown` |
 | `amount`     | `entity_hurt`                       | 伤害值，为数字                                                             |
 | `from`, `to` | `dimension_change`、`entity_travel` | 以文本表示的维度名称，例如 `minecraft:overworld` 或 `minecraft:the_nether` |
-| `tick`       | `server_tick`                       | 主世界的世界时间                                                           |
+| `tick`       | `server_tick`、`entity_tick`        | 世界时间；对 `server_tick` 而言为主世界的时间                              |
 | `event`      | `mod_event`                         | 由 `class` 指定的类的事件对象；其公开方法可用                              |
 | `drops`      | `loot_drop`                         | 掉落物列表，见事件类型表之后                                               |
+| `dimension`  | `entity_tick`                       | 实体所在的维度 ID，如 `minecraft:overworld`                                |
+| `shooter`    | `projectile_hit`                    | 射出弹射物的实体，没有则为 `null`                                          |
+| `target`     | `projectile_hit`                    | 弹射物击中的实体，若击中方块则为 `null`                                    |
+| `hit`        | `projectile_hit`                    | `"entity"` 或 `"block"`，即弹射物击中的是什么                              |
 
 `rdpl.level` 为服务器世界。`rdpl.level.getBlockState(pos)` 返回方块状态，`rdpl.level.getGameTime()` 返回世界时间。
 
@@ -350,35 +354,37 @@ if (id === "minecraft:gold_block" && player.isCreative()) { rdpl.actionbar("Crea
 
 事件类型：
 
-| 事件                | 触发时机                                                                                           | 脚本获得的值                                                             | `"cancel"` 是否有效    |
-| ------------------- | -------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------ | ---------------------- |
-| `block_place`       | 方块被放置                                                                                         | `rdpl`、`pos`、`state`、`entity`（放置者）                               | 是                     |
-| `block_break`       | 玩家破坏方块                                                                                       | `rdpl`、`pos`、`state`、`player`                                         | 是                     |
-| `entity_hurt`       | 任何生物（包括玩家）即将受到伤害。对该伤害无敌、已死亡，或处于抗火效果下受到火焰伤害的实体不会触发 | `rdpl`、`entity`、`attacker`、`damageType`、`amount`                     | 是                     |
-| `entity_spawn`      | 生物第一次进入世界（不含玩家）                                                                     | `rdpl`、`entity`                                                         | 是，且该实体不会出现   |
-| `entity_despawn`    | 生物消失，或实体变种的计时移除使其消失                                                             | `rdpl`、`entity`                                                         | 否                     |
-| `player_login`      | 玩家加入                                                                                           | `rdpl`、`player`                                                         | 否                     |
-| `player_tick`       | 每 `every` 刻一次，对每名玩家，在该刻之后                                                          | `rdpl`、`player`、`pos`                                                  | 否                     |
-| `server_tick`       | 每 `every` 刻一次，整体运行一次，在该刻之后                                                        | `rdpl`（主世界）、`tick`（世界时间）                                     | 否                     |
-| `dimension_change`  | 玩家已抵达另一个维度                                                                               | `rdpl`、`player`、`from`、`to`（维度名称，例如 `minecraft:the_nether`）  | 否                     |
-| `loot_drop`         | 生物已死亡，其掉落物即将出现                                                                       | `rdpl`、`entity`、`attacker`、`damageType`（伤害类型的消息 id）、`drops` | 否                     |
-| `entity_travel`     | 实体即将前往另一个维度                                                                             | `rdpl`、`entity`、`from`、`to`（维度名称，例如 `minecraft:the_nether`）  | 是，实体留在原地       |
-| `mod_event`         | 由 `class` 指定的事件在服务器上触发                                                                | `rdpl`、`event`、`player`                                                | 是，当该事件可以取消时 |
-| `block_click`       | 玩家左键或右键点击方块（`"cancel"` 会阻止它）                                                      | `rdpl`、`pos`、`state`、`player`、`hand`、`button`                       | 是                     |
-| `entity_interact`   | 玩家右键点击实体（`"cancel"` 会阻止它）                                                            | `rdpl`、`entity`、`player`、`hand`                                       | 是                     |
-| `chat`              | 玩家发送聊天消息。脚本返回文本 `"cancel"` 时取消该消息；返回其他文本则替换该消息                   | `rdpl`、`player`、`message`                                              | 是                     |
-| `command_run`       | 命令即将运行（`"cancel"` 会阻止它）                                                                | `rdpl`、`command`、`args`、`sender`、`player`（由玩家发送时）            | 是                     |
-| `explosion`         | 爆炸即将破坏方块。`"cancel"` 会保留方块；实体仍会受到伤害                                          | `rdpl`、`pos`、`blocks`、`entity`                                        | 是                     |
-| `advancement`       | 玩家获得一个进度                                                                                   | `rdpl`、`player`、`id`                                                   | 否                     |
-| `container_close`   | 玩家关闭一个包中的容器方块                                                                         | `rdpl`、`pos`、`player`、`container`                                     | 否                     |
-| `inventory_change`  | 玩家背包的某个格子发生变化。箱子等窗口打开时，变化会在其关闭时报告                                 | `rdpl`、`player`、`slot`、`item`                                         | 否                     |
-| `server_started`    | 服务器已启动                                                                                       | `rdpl`（主世界）                                                         | 否                     |
-| `server_stopping`   | 服务器即将停止                                                                                     | `rdpl`（主世界）                                                         | 否                     |
-| `level_tick`        | 每 `every` 刻（20）一次，在每个维度中                                                              | `rdpl`、`tick`、`dimension`                                              | 否                     |
-| `block_random_tick` | 方块获得一次随机刻                                                                                 | `rdpl`、`pos`、`state`                                                   | 否                     |
-| `block_fall_start`  | 方块开始下落                                                                                       | `rdpl`、`pos`、`state`、`entity`                                         | 否                     |
-| `block_fall_end`    | 下落的方块落地，并在其落点放置。方块在下落中破碎时不会触发                                         | `rdpl`、`pos`、`state`、`entity`                                         | 否                     |
-| `block_pick`        | 创造模式玩家用中键拾取方块                                                                         | `rdpl`、`pos`、`state`、`item`、`player`                                 | 否                     |
+| 事件                | 触发时机                                                                                                                                           | 脚本获得的值                                                                                                       | `"cancel"` 是否有效    |
+| ------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------ | ---------------------- |
+| `block_place`       | 方块被放置                                                                                                                                         | `rdpl`、`pos`、`state`、`entity`（放置者）                                                                         | 是                     |
+| `block_break`       | 玩家破坏方块                                                                                                                                       | `rdpl`、`pos`、`state`、`player`                                                                                   | 是                     |
+| `entity_hurt`       | 任何生物（包括玩家）即将受到伤害。对该伤害无敌、已死亡，或处于抗火效果下受到火焰伤害的实体不会触发                                                 | `rdpl`、`entity`、`attacker`、`damageType`、`amount`                                                               | 是                     |
+| `entity_spawn`      | 生物第一次进入世界（不含玩家）                                                                                                                     | `rdpl`、`entity`                                                                                                   | 是，且该实体不会出现   |
+| `entity_despawn`    | 生物消失，或实体变种的计时移除使其消失                                                                                                             | `rdpl`、`entity`                                                                                                   | 否                     |
+| `entity_tick`       | 每 `every` 刻（20）一次，对每个已加载的非玩家实体运行。过滤器：`entity`、`dimension`、`biomes`、`caveRegions`                                      | `rdpl`、`entity`、`pos`、`tick`、`dimension`                                                                       | 否                     |
+| `projectile_hit`    | 箭矢、火球或投掷物击中实体或方块。`entity` 即弹射物，因此 `entity` 过滤器命名的是它，如 `minecraft:arrow`。过滤器：`entity`、`dimension`、`biomes` | `rdpl`、`entity`（弹射物）、`shooter`、`target`、`hit`（`"entity"` 或 `"block"`）、`pos`、`player`（由玩家射出时） | 是，且撞击即停止       |
+| `player_login`      | 玩家加入                                                                                                                                           | `rdpl`、`player`                                                                                                   | 否                     |
+| `player_tick`       | 每 `every` 刻一次，对每名玩家，在该刻之后                                                                                                          | `rdpl`、`player`、`pos`                                                                                            | 否                     |
+| `server_tick`       | 每 `every` 刻一次，整体运行一次，在该刻之后                                                                                                        | `rdpl`（主世界）、`tick`（世界时间）                                                                               | 否                     |
+| `dimension_change`  | 玩家已抵达另一个维度                                                                                                                               | `rdpl`、`player`、`from`、`to`（维度名称，例如 `minecraft:the_nether`）                                            | 否                     |
+| `loot_drop`         | 生物已死亡，其掉落物即将出现                                                                                                                       | `rdpl`、`entity`、`attacker`、`damageType`（伤害类型的消息 id）、`drops`                                           | 否                     |
+| `entity_travel`     | 实体即将前往另一个维度                                                                                                                             | `rdpl`、`entity`、`from`、`to`（维度名称，例如 `minecraft:the_nether`）                                            | 是，实体留在原地       |
+| `mod_event`         | 由 `class` 指定的事件在服务器上触发                                                                                                                | `rdpl`、`event`、`player`                                                                                          | 是，当该事件可以取消时 |
+| `block_click`       | 玩家左键或右键点击方块（`"cancel"` 会阻止它）                                                                                                      | `rdpl`、`pos`、`state`、`player`、`hand`、`button`                                                                 | 是                     |
+| `entity_interact`   | 玩家右键点击实体（`"cancel"` 会阻止它）                                                                                                            | `rdpl`、`entity`、`player`、`hand`                                                                                 | 是                     |
+| `chat`              | 玩家发送聊天消息。脚本返回文本 `"cancel"` 时取消该消息；返回其他文本则替换该消息                                                                   | `rdpl`、`player`、`message`                                                                                        | 是                     |
+| `command_run`       | 命令即将运行（`"cancel"` 会阻止它）                                                                                                                | `rdpl`、`command`、`args`、`sender`、`player`（由玩家发送时）                                                      | 是                     |
+| `explosion`         | 爆炸即将破坏方块。`"cancel"` 会保留方块；实体仍会受到伤害                                                                                          | `rdpl`、`pos`、`blocks`、`entity`                                                                                  | 是                     |
+| `advancement`       | 玩家获得一个进度                                                                                                                                   | `rdpl`、`player`、`id`                                                                                             | 否                     |
+| `container_close`   | 玩家关闭一个包中的容器方块                                                                                                                         | `rdpl`、`pos`、`player`、`container`                                                                               | 否                     |
+| `inventory_change`  | 玩家背包的某个格子发生变化。箱子等窗口打开时，变化会在其关闭时报告                                                                                 | `rdpl`、`player`、`slot`、`item`                                                                                   | 否                     |
+| `server_started`    | 服务器已启动                                                                                                                                       | `rdpl`（主世界）                                                                                                   | 否                     |
+| `server_stopping`   | 服务器即将停止                                                                                                                                     | `rdpl`（主世界）                                                                                                   | 否                     |
+| `level_tick`        | 每 `every` 刻（20）一次，在每个维度中                                                                                                              | `rdpl`、`tick`、`dimension`                                                                                        | 否                     |
+| `block_random_tick` | 方块获得一次随机刻                                                                                                                                 | `rdpl`、`pos`、`state`                                                                                             | 否                     |
+| `block_fall_start`  | 方块开始下落                                                                                                                                       | `rdpl`、`pos`、`state`、`entity`                                                                                   | 否                     |
+| `block_fall_end`    | 下落的方块落地，并在其落点放置。方块在下落中破碎时不会触发                                                                                         | `rdpl`、`pos`、`state`、`entity`                                                                                   | 否                     |
+| `block_pick`        | 创造模式玩家用中键拾取方块                                                                                                                         | `rdpl`、`pos`、`state`、`item`、`player`                                                                           | 否                     |
 
 最终值为文本 `"cancel"` 的脚本，会在表中标明有效的地方取消该事件。已被区域规则或其他模组取消的事件永远不会到达脚本。`entity_despawn` 不会因击杀、区块卸载或 `/kill` 而触发。
 
@@ -386,6 +392,7 @@ if (id === "minecraft:gold_block" && player.isCreative()) { rdpl.actionbar("Crea
 
 - `player_tick` 和 `dimension_change` 读取 `dimension` 和 `item`。
 - `loot_drop` 和 `entity_travel` 读取 `dimension`、`entity` 和 `item`。
+- `entity_tick` 读取 `dimension`、`entity`、`biomes` 和 `caveRegions`；`projectile_hit` 读取 `dimension`、`entity` 和 `biomes`，其中 `entity` 指弹射物。
 - `server_tick` 和 `mod_event` 不读取任何过滤键。
 
 条目若含有其事件不读取的过滤键，该条目会被跳过，日志中会写明 `the <event> event does not read the filter key '<key>', skipping the entry`。

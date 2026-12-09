@@ -141,7 +141,17 @@ public final class ContentEntities {
 
     public static Map<Identifier, EntityType<?>> types() { return Collections.unmodifiableMap(TYPES); }
 
-    @Nullable public static EntityVariantDef def(Entity entity) { return def(entity.getType()); }
+    @Nullable public static EntityVariantDef def(Entity entity) {
+        EntityVariantDef variant = def(entity.getType());
+        return variant != null ? variant : ContentEntityOverrides.of(entity);
+    }
+
+    public static boolean isVariant(Entity entity) { return def(entity.getType()) != null; }
+
+    public static float waterSlowdown(Entity entity, float original) {
+        EntityVariantDef def = def(entity);
+        return def == null || !ContentEntityOverrides.sets(def, "waterSlowdown") ? original : def.physics().waterSlowdown();
+    }
 
     @Nullable public static EntityVariantDef def(EntityType<?> type) { return BY_TYPE.get(type); }
 
@@ -416,7 +426,7 @@ public final class ContentEntities {
 
     public static float baseBabyChance(Entity entity, float chance) {
         EntityVariantDef def = def(entity);
-        return def == null || def.flags().keepsBaseBaby() ? chance : 0.0F;
+        return def == null || !isVariant(entity) || def.flags().keepsBaseBaby() ? chance : 0.0F;
     }
 
     public static int hurtResistance(Entity entity, int vanilla) {

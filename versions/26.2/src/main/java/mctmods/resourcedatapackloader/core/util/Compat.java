@@ -24,7 +24,10 @@ import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.PathfinderMob;
 import net.minecraft.world.entity.ai.control.MoveControl;
+import net.minecraft.world.entity.ai.goal.Goal;
+import net.minecraft.world.entity.ai.goal.TryFindWaterGoal;
 import net.minecraft.world.entity.ai.navigation.FlyingPathNavigation;
 import net.minecraft.world.entity.decoration.ArmorStand;
 import net.minecraft.world.entity.item.ItemEntity;
@@ -82,6 +85,10 @@ public final class Compat {
     @SuppressWarnings("unused") public static void refuseSpecificInteractUsing(BiPredicate<Player, ItemStack> refused) {}
 
     public static boolean isSlime(Mob mob) { return mob instanceof Slime; }
+
+    public static Optional<Class<? extends Goal>> tryFindWaterType() { return Optional.of(TryFindWaterGoal.class); }
+
+    public static Goal tryFindWater(PathfinderMob mob) { return new TryFindWaterGoal(mob); }
 
     public static MoveControl<Mob> moveControl(Mob mob) { return new MoveControl<>(mob); }
 

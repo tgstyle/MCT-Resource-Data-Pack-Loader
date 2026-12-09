@@ -469,6 +469,8 @@
 | `avoidEntity`             | 行走的生物       | `tasks`   | `entity`, `distance`, `speed`, `nearSpeed` | 指定实体进入 `distance` 范围内时逃离它                                     |
 | `beg`                     | 狼               | `tasks`   | `distance`                                 | 向手持食物的玩家乞食                                                       |
 | `breakDoor`               | 任何基础实体     | `tasks`   |                                            | 在困难难度下破坏挡路的木门                                                 |
+| `breathAir`               | 会寻路的生物     | `tasks`   |                                            | 气息快耗尽时前往空气处                                                     |
+| `climbOnPowderedSnow`     | 任何基础类型     | `tasks`   |                                            | 攀上细雪，而不是陷入其中                                                   |
 | `creeperSwell`            | 苦力怕           | `tasks`   |                                            | 在目标旁发出嘶嘶声并爆炸                                                   |
 | `defendVillage`           | 铁傀儡           | `targets` |                                            | 攻击任何袭击过村民的对象                                                   |
 | `eatGrass`                | 任何基础实体     | `tasks`   |                                            | 像绵羊一样吃草                                                             |
@@ -476,6 +478,7 @@
 | `findEntityNearestPlayer` | 任何基础实体     | `targets` |                                            | 以它能够到的最近玩家为目标                                                 |
 | `fleeSun`                 | 行走的生物       | `tasks`   | `speed`                                    | 被阳光照到时寻找阴凉处                                                     |
 | `follow`                  | 任何基础实体     | `tasks`   | `speed`, `near`, `distance`                | 跟随同类                                                                   |
+| `followBoat`              | 会寻路的生物     | `tasks`   |                                            | 跟随在它附近漂浮的船。在 26.x 上不可用：会在日志中记录错误并跳过           |
 | `followGolem`             | 村民             | `tasks`   |                                            | 跟随手持虞美人的铁傀儡                                                     |
 | `followOwner`             | 可驯服的基础实体 | `tasks`   | `speed`, `near`, `distance`                | 跟随主人，落后太远时传送到主人身边                                         |
 | `followOwnerFlying`       | 可驯服的基础实体 | `tasks`   | `speed`, `near`, `distance`                | 同上，但以飞行方式                                                         |
@@ -489,6 +492,7 @@
 | `lookAtVillager`          | 铁傀儡           | `tasks`   |                                            | 时不时向村民递出虞美人并看着它                                             |
 | `lookIdle`                | 任何基础实体     | `tasks`   |                                            | 时不时四处张望                                                             |
 | `mate`                    | 动物             | `tasks`   | `speed`, `entity`                          | 处于求爱状态时繁殖，对象是同类或所指定的 `entity`                          |
+| `moveBackToVillage`       | 任何基础类型     | `tasks`   | `speed`                                    | 走出村庄后，走回村庄之内                                                   |
 | `moveIndoors`             | 行走的生物       | `tasks`   |                                            | 夜幕降临时进入村庄的房屋                                                   |
 | `moveThroughVillage`      | 行走的生物       | `tasks`   | `speed`, `nocturnal`                       | 沿村庄的道路从一扇门走到另一扇门                                           |
 | `moveTowardsRestriction`  | 行走的生物       | `tasks`   | `speed`                                    | 走远后走回其家的位置                                                       |
@@ -501,15 +505,21 @@
 | `ownerHurtTarget`         | 可驯服的基础实体 | `targets` |                                            | 攻击其主人所打的对象                                                       |
 | `panic`                   | 行走的生物       | `tasks`   | `speed`                                    | 受伤或着火时奔逃                                                           |
 | `play`                    | 村民             | `tasks`   | `speed`                                    | 孩子们互相玩追逐游戏                                                       |
+| `randomSwimming`          | 任何基础类型     | `tasks`   | `speed`、`chance`                          | 游向水中的随机位置；`chance` 为间隔                                        |
+| `removeBlock`             | 任何基础类型     | `tasks`   | `speed`、`distance`                        | 破坏附近的海龟蛋；`distance` 为垂直搜索范围                                |
+| `resetUniversalAnger`     | 中立生物         | `targets` | `help`                                     | 将目标设为惹怒它的对象；`help` 会通知同类生物                              |
 | `restrictOpenDoor`        | 行走的生物       | `tasks`   |                                            | 夜间留在村庄的门内                                                         |
 | `restrictSun`             | 行走的生物       | `tasks`   |                                            | 白天待在阴影里                                                             |
 | `runAroundLikeCrazy`      | 马、驴、骡或羊驼 | `tasks`   | `speed`                                    | 甩掉尚未信任的骑乘者                                                       |
 | `sit`                     | 可驯服的基础实体 | `tasks`   |                                            | 被命令时坐下                                                               |
 | `skeletonRiders`          | 骷髅马           | `tasks`   |                                            | 玩家靠近时召来骷髅骑手，即陷阱马                                           |
+| `strollThroughVillage`    | 任何基础类型     | `tasks`   | `speed`                                    | 沿村庄的小路闲逛                                                           |
 | `swimming`                | 任何基础实体     | `tasks`   |                                            | 让头保持在水面以上                                                         |
 | `targetNonTamed`          | 可驯服的基础实体 | `targets` | `entity`, `sight`                          | 在尚未被驯服时以指定实体为目标                                             |
 | `tempt`                   | 行走的生物       | `tasks`   | `items`, `speed`, `scared`                 | 跟随手持 `items` 之一的玩家                                                |
 | `tradePlayer`             | 村民             | `tasks`   |                                            | 交易时站着不动                                                             |
+| `tryFindWater`            | 会寻路的生物     | `tasks`   |                                            | 寻找水源以便返回。在 26.1.2 和 26.2 上可用；26.3 上不可用                  |
+| `useItem`                 | 任何基础类型     | `tasks`   | `items`、`nocturnal`                       | 使用 `items` 中的第一个物品；`nocturnal` 为真时在夜间使用，否则白天使用    |
 | `villagerInteract`        | 村民             | `tasks`   |                                            | 与其他村民聊天                                                             |
 | `villagerMate`            | 村民             | `tasks`   |                                            | 村庄有空位时繁殖                                                           |
 | `wander`                  | 行走的生物       | `tasks`   | `speed`, `chance`                          | 四处闲逛                                                                   |
@@ -993,6 +1003,46 @@
 | `temptSpeed` | 否   | 数字         | `1.0`  | 动物跟随手持其中一种物品的玩家的速度 |
 
 这些食物会被添加到动物已接受的食物之中。它们以动物自身食物的方式喂养动物：右键点击会使成年动物进入发情状态，并加快幼崽的成长。马、驴、骡和羊驼必须已被驯服且已成年，与金胡萝卜相同，且食物不会治疗或促进小马成长。已经会跟随其自身食物的动物，也会以 `temptSpeed` 的速度跟随手持这些物品的玩家；其他动物不会开始跟随。模组动物按其 ID 生效，除非其自身的类自行决定食物。
+
+## 修改现有生物
+
+*生物与危害*
+
+实体覆盖用于改变游戏或其他模组已有的生物，而不是把它们做成一个变种。它是位于 `data/<namespace>/entity_overrides/<name>.json` 的文件，`entities` 指明它作用于哪些生物。示例：
+
+```json
+{
+  "entities": ["minecraft:zombie", "@somemod", "/minecraft:.*skeleton/"],
+  "attributes": { "max_health": 30 },
+  "tasks": {
+    "remove": ["breakDoor"],
+    "add": [ { "task": "avoidEntity", "priority": 3, "entity": "minecraft:wolf", "distance": 8 } ]
+  },
+  "sounds": { "ambient": "minecraft:entity.cat.ambient" },
+  "silent": false,
+  "spawns": {
+    "add": [ { "biomeTypes": ["FOREST"], "creatureType": "monster", "weight": 20, "min": 1, "max": 3 } ],
+    "remove": ["minecraft:desert"]
+  }
+}
+```
+
+| 键                                                                                                                                                                                                                                                                                                                                                                                                      | 必需 | 值                             | 作用                                                                                                                                                                                                                                         |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---- | ------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `entities`                                                                                                                                                                                                                                                                                                                                                                                              | 是   | id 列表                        | 覆盖所作用的生物。每个条目可以是完整 id、不带命名空间的名称（视为 `minecraft:`）、表示某个模组所有生物的 `@modid`，或与完整 id 匹配的 `/正则/`。一个列表中可以混用这些写法。不接受队伍、标签和类别选择器                                     |
+| `requires`                                                                                                                                                                                                                                                                                                                                                                                              | 否   | 模组 id 或资源包命名空间的列表 | 除非全部存在，否则不应用此覆盖                                                                                                                                                                                                               |
+| `attributes`                                                                                                                                                                                                                                                                                                                                                                                            | 否   | 对象                           | 设置生物属性的变种键，如 `max_health`。`max_health`、`maxHealth` 和 `generic.maxHealth` 都可以使用                                                                                                                                           |
+| `tasks`                                                                                                                                                                                                                                                                                                                                                                                                 | 否   | 对象                           | `remove`：任务名列表，其中 `*` 会先清除所有任务和目标任务。`add`：任务对象列表，写法与实体变种的任务表相同                                                                                                                                   |
+| `sounds`                                                                                                                                                                                                                                                                                                                                                                                                | 否   | 对象                           | 按事件设置的音效，写法与实体变种下的 sounds 相同                                                                                                                                                                                             |
+| `silent`、`glowing`、`invisible`、`fireproof`、`invulnerable`、`noAI`、`leftHanded`、`persistent`、`name`、`showName`、`scale`、`immuneTo`、`ignoresEffects`、`jumpMultiplier`、`fallDamage`、`hitFire`、`teleports`、`leashable`、`steerable`、`effects`、`equipment`、`absorption`、`hurtResistance`、`stepHeight`、`knockback`、`climbs`、`pathPriorities`、`despawns`、`despawnAfter`、`experience` | 否   | 与变种上相同                   | 每一项的含义与实体变种上的相同                                                                                                                                                                                                               |
+| `spawns.add`                                                                                                                                                                                                                                                                                                                                                                                            | 否   | 生成条目列表                   | 添加到生物的生成中。条目接受生成条目的各个键，另外还有 `biomes` 和 `biomeTypes`。`biomes` 中的 `#` 标签表示生物群系标签，此处有效。添加生成需要精确的实体 id。`seasons` 与 `dimensions` 不受支持：含有其中任一键的条目会记录一条错误并被跳过 |
+| `spawns.remove`                                                                                                                                                                                                                                                                                                                                                                                         | 否   | 生物群系 id 或名称列表         | 这些生物群系中的生成会被移除，先于任何 `add` 应用                                                                                                                                                                                            |
+
+其他实体变种的键，如 `becomes`、`phases`、`baby`、`texture`、`lootTable` 和 `picksUpLoot`，会被报错拒绝，该文件也不会被应用。
+
+多个为同一生物命名的文件按文件名顺序应用。之后的属性和标记会覆盖先前的，任务按列出的顺序执行，所有文件中的生成会相加。资源包自己的变种永远不会被实体覆盖改变；请改为修改该变种自己的文件。关闭物品和方块覆盖的配置开关同样会关闭实体覆盖。
+
+重载之后，世界中已有的生物会保留它们已得到的内容，直到它们下次加载。生成的添加和移除在 `/rdplserver reload` 时不会改变：它们要在服务器重启后才生效，其他键则照常重载。
 
 ## 生物等级
 

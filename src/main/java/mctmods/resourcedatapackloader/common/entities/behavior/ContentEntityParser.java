@@ -4,6 +4,7 @@ import mctmods.resourcedatapackloader.common.cards.CardPlace;
 import mctmods.resourcedatapackloader.common.pack.definitions.containers.FilterDef;
 import mctmods.resourcedatapackloader.common.pack.definitions.containers.StorageDef;
 import mctmods.resourcedatapackloader.common.pack.definitions.entities.BossBarDef;
+import mctmods.resourcedatapackloader.common.pack.definitions.entities.EntityOverrideDef;
 import mctmods.resourcedatapackloader.common.pack.definitions.entities.EntityVariantDef;
 import mctmods.resourcedatapackloader.common.pack.definitions.entities.PhaseDef;
 import mctmods.resourcedatapackloader.common.pack.definitions.entities.ShadowHandDef;
@@ -14,6 +15,7 @@ import mctmods.resourcedatapackloader.common.pack.loading.parsers.CardParser;
 import mctmods.resourcedatapackloader.common.pack.loading.parsers.ContentParser;
 import mctmods.resourcedatapackloader.common.pack.loading.parsers.ContentParserShoots;
 import mctmods.resourcedatapackloader.common.util.ContentAttributes;
+import mctmods.resourcedatapackloader.common.util.IdTargets;
 import mctmods.resourcedatapackloader.common.util.messages.BossBars;
 import mctmods.resourcedatapackloader.core.config.Settings;
 import mctmods.resourcedatapackloader.core.util.ContentLog;
@@ -21,6 +23,7 @@ import mctmods.resourcedatapackloader.core.util.Enums;
 import mctmods.resourcedatapackloader.core.util.VanillaClients;
 import mctmods.resourcedatapackloader.core.util.json.Json;
 
+import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import java.util.ArrayList;
@@ -41,6 +44,7 @@ import net.minecraft.world.entity.ai.attributes.Attributes;
 public final class ContentEntityParser {
     private static final Set<String> PHASE_KEYS = new LinkedHashSet<>(List.of("below", "attributes", "tasks", "charges", "pounces", "gusts", "gustPower", "bossBar", "runs", "leaveRuns", "when"));
     private static final List<String> ENTITY_KEYS = List.of("entity", "attributes", "tintParts", "spawns", "sounds", "effects", "pathPriorities", "egg", "bossBar", "name", "texture", "lootTable", "profession", "career", "baby", "keepsBaseBaby", "becomes", "immuneTo", "jumpMultiplier", "fallDamage", "hitEffects", "ignoresEffects", "soundVolume", "soundPitch", "waterSlowdown", "experience", "maxFallHeight", "absorption", "creatureAttribute", "breathesUnderwater", "swims", "amphibious", "despawns", "despawnAfter", "leash", "noAI", "leftHanded", "fireproof", "invulnerable", "glowing", "invisible", "dropChance", "scale", "angryScale", "leashable", "steerable", "width", "height", "trackingRange", "trackingFrequency", "trackVelocity", "hostile", "passive", "ignoresSpawnRules", "targets", "persistent", "silent", "picksUpLoot", "hideArmor", "hideHeld", "tint", "showName", "explodes", "throws", "throwReload", "throwRetreat", "throwAmmo", "throwPower", "throwArc", "explosionPower", "explosionFuse", "explosionFire", "equipment", "biomes", "biomeTypes", "requires", "charges", "pounces", "sniffs", "sleepsByDay", "home", "fleesWhenHurt", "patrols", "swoops", "gusts", "gustPower", "threatLeast", "threatHostile", "tasks", "shoots", "attackReach", "hurtResistance", "stepHeight", "hitFire", "climbs", "teleports", "knockback", "digs", "bright", "collectsExperience", "walks", "throwReturns", "fleesLight", "followsPlayers", "teleportsWhenHit", "pulls", "pullReload", "pullPower", "pullItem", "shadowHand", "storage", "phases", "dialog", "dimensions", "structures", "radius", "timeFrom", "timeTo", "dayAtLeast", "environments", "moonPhases", "advancement", "scoreAtLeast", "dietAtLeast", "dietCount", "team", "objective", "tag", "notTeam", "anyTeam", "scoreOf", "seasons", "data", "gate", "claim");
+    private static final Set<String> OVERRIDE_KEYS = new LinkedHashSet<>(List.of("attributes", "tasks", "spawns", "sounds", "requires", "silent", "glowing", "invisible", "fireproof", "invulnerable", "noAI", "leftHanded", "persistent", "name", "showName", "scale", "immuneTo", "ignoresEffects", "jumpMultiplier", "fallDamage", "hitFire", "teleports", "leashable", "steerable", "effects", "equipment", "absorption", "hurtResistance", "stepHeight", "knockback", "climbs", "pathPriorities", "despawns", "despawnAfter", "experience"));
     private static final List<String> SOUNDS_KEYS = List.of("ambient", "hurt", "death", "target", "explode", "targetVaries", "throw");
     private static final List<String> EGG_KEYS = List.of("primary", "secondary");
     private static final List<String> EFFECT_KEYS = List.of("potion", "amplifier");
@@ -63,6 +67,102 @@ public final class ContentEntityParser {
             ContentLog.LOGGER.error("Entity variant {} names no entity to copy, ignoring it", key);
             return null;
         }
+        return read(key, json, base);
+    }
+
+    @Nullable public static EntityOverrideDef entityOverride(Identifier key, JsonObject contents) {
+        IdTargets targets = IdTargets.read(selectors(key, contents.get("entities")), key, "Entity override");
+        if (targets == null) {
+            ContentLog.LOGGER.error("Entity override {} names no entity it can match under entities, ignoring it", key);
+            return null;
+        }
+        JsonObject json = new JsonObject();
+        Set<String> present = new LinkedHashSet<>();
+        for (Map.Entry<String, JsonElement> entry : contents.entrySet()) {
+            String member = entry.getKey();
+            if ("entities".equals(member)) { continue; }
+            if (ENTITY_KEYS.contains(member) && !OVERRIDE_KEYS.contains(member)) { ContentLog.LOGGER.error("Entity override {} sets '{}', which an override cannot change, ignoring it", key, member); }
+            else if (!ENTITY_KEYS.contains(member)) { ContentLog.LOGGER.warn("Entity override {} has an unknown key '{}', ignoring it", key, member); }
+            else if (!"tasks".equals(member) && !"spawns".equals(member)) {
+                json.add(member, entry.getValue());
+                present.add(member);
+            }
+        }
+        JsonObject tasks = overrideObject(key, contents, "tasks");
+        if (tasks != null) {
+            json.add("tasks", taskList(key, tasks));
+            present.add("tasks");
+        }
+        List<EntityOverrideDef.SpawnAdd> adds = new ArrayList<>();
+        List<String> removes = new ArrayList<>();
+        List<Identifier> exact = exactIds(selectors(key, contents.get("entities")));
+        JsonObject spawns = overrideObject(key, contents, "spawns");
+        if (spawns != null) {
+            Json.unknownKeys(spawns, "spawns", List.of("add", "remove"));
+            removes.addAll(Json.strings(spawns, "remove"));
+            JsonArray added = Json.getJsonArray(spawns, "add", new JsonArray());
+            if (!added.isEmpty() && exact.isEmpty()) { ContentLog.LOGGER.error("Entity override {}: spawn add needs entity ids, so its entities must be exact ids with no @modid or regex; the adds are dropped", key); }
+            else { spawnAdds(key, added, adds); }
+            present.add("spawns");
+        }
+        EntityVariantDef variant = read(key, json, Identifier.parse("minecraft:pig"));
+        return new EntityOverrideDef(key, targets, variant, present, adds, removes, exact);
+    }
+
+    @Nullable private static JsonElement selectors(Identifier key, @Nullable JsonElement element) {
+        if (element == null) { return null; }
+        JsonArray kept = new JsonArray();
+        List<JsonElement> words = new ArrayList<>();
+        if (element.isJsonArray()) { for (JsonElement each : element.getAsJsonArray()) { words.add(each); } }
+        else { words.add(element); }
+        for (JsonElement word : words) {
+            String text = word.isJsonPrimitive() ? word.getAsString().trim() : "";
+            if (text.startsWith("#") || text.startsWith("team:") || text.startsWith("tag:")) { ContentLog.LOGGER.error("Entity override {} lists '{}', but an override takes entity ids, @modid and /regex/ only, skipping it", key, text); }
+            else { kept.add(word); }
+        }
+        return kept;
+    }
+
+    private static List<Identifier> exactIds(@Nullable JsonElement selected) {
+        List<Identifier> ids = new ArrayList<>();
+        if (selected == null) { return ids; }
+        for (JsonElement word : selected.getAsJsonArray()) {
+            String text = word.isJsonPrimitive() ? word.getAsString().trim() : "";
+            if (text.isEmpty() || text.startsWith("@") || text.startsWith("/") && text.endsWith("/") && text.length() > 1) { return new ArrayList<>(); }
+            Identifier id = Identifier.tryParse(text);
+            if (id != null) { ids.add(id); }
+        }
+        return ids;
+    }
+
+    @Nullable private static JsonObject overrideObject(Identifier key, JsonObject contents, String member) {
+        if (!contents.has(member)) { return null; }
+        JsonObject found = Json.objectOrNull(contents, member);
+        if (found == null) { ContentLog.LOGGER.error("Entity override {} sets {} to something that is not an object, ignoring it", key, member); }
+        return found;
+    }
+
+    private static JsonArray taskList(Identifier key, JsonObject tasks) {
+        Json.unknownKeys(tasks, "tasks", List.of("add", "remove"));
+        JsonArray list = new JsonArray();
+        List<String> removed = Json.strings(tasks, "remove");
+        if (removed.contains("*")) { list.add("-*"); }
+        for (String name : removed) { if (!"*".equals(name)) { list.add("-" + name); } }
+        for (JsonObject entry : Json.objectsOrSkip(Json.getJsonArray(tasks, "add", new JsonArray()), "A tasks add entry in {} is not an object, skipping it", key)) { list.add(entry); }
+        return list;
+    }
+
+    private static void spawnAdds(Identifier key, JsonArray added, List<EntityOverrideDef.SpawnAdd> adds) {
+        for (JsonObject entry : Json.objectsOrSkip(added, "A spawn add entry in {} is not an object, skipping it", key)) {
+            JsonObject wrapper = new JsonObject();
+            JsonArray single = new JsonArray();
+            single.add(entry);
+            wrapper.add("spawns", single);
+            for (SpawnEntryDef def : spawns(key, wrapper)) { adds.add(new EntityOverrideDef.SpawnAdd(def, Json.strings(entry, "biomes"), Json.strings(entry, "biomeTypes"))); }
+        }
+    }
+
+    private static EntityVariantDef read(Identifier key, JsonObject json, Identifier base) {
         List<String> tintParts = new ArrayList<>();
         for (String part : Json.strings(json, "tintParts")) {
             String named = Settings.lower(part);

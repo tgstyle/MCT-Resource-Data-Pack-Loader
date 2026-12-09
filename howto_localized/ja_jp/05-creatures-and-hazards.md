@@ -469,6 +469,8 @@
 | `avoidEntity`             | 歩行するクリーチャー   | `tasks`   | `entity`, `distance`, `speed`, `nearSpeed` | 指定したエンティティが `distance` 以内に来たら逃げます                                                             |
 | `beg`                     | オオカミ               | `tasks`   | `distance`                                 | 食べ物を差し出すプレイヤーにねだります                                                                             |
 | `breakDoor`               | どの元でも             | `tasks`   |                                            | ハード難易度で、行く手の木のドアを壊します                                                                         |
+| `breathAir`               | 経路を探すモブ         | `tasks`   |                                            | 息が切れかけると、空気のある場所へ向かいます                                                                       |
+| `climbOnPowderedSnow`     | どのベースでも         | `tasks`   |                                            | 粉雪に沈む代わりに、その上によじ登ります                                                                           |
 | `creeperSwell`            | クリーパー             | `tasks`   |                                            | シューッという音を立て、対象の隣で爆発します                                                                       |
 | `defendVillage`           | アイアンゴーレム       | `targets` |                                            | 村人を攻撃した者を追います                                                                                         |
 | `eatGrass`                | どの元でも             | `tasks`   |                                            | ヒツジのように草を食べます                                                                                         |
@@ -476,6 +478,7 @@
 | `findEntityNearestPlayer` | どの元でも             | `targets` |                                            | 届く範囲で最も近いプレイヤーを対象にします                                                                         |
 | `fleeSun`                 | 歩行するクリーチャー   | `tasks`   | `speed`                                    | 日が当たると日陰を探します                                                                                         |
 | `follow`                  | どの元でも             | `tasks`   | `speed`, `near`, `distance`                | 同種のほかの個体についていきます                                                                                   |
+| `followBoat`              | 経路を探すモブ         | `tasks`   |                                            | 近くに浮いているボートについていきます。26.x では使えません: エラーを記録して飛ばされます                          |
 | `followGolem`             | 村人                   | `tasks`   |                                            | ポピーを差し出すアイアンゴーレムについていきます                                                                   |
 | `followOwner`             | 飼いならせる元         | `tasks`   | `speed`, `near`, `distance`                | 飼い主についていき、大きく遅れるとその後ろへテレポートします                                                       |
 | `followOwnerFlying`       | 飼いならせる元         | `tasks`   | `speed`, `near`, `distance`                | 同じで、飛行します                                                                                                 |
@@ -489,6 +492,7 @@
 | `lookAtVillager`          | アイアンゴーレム       | `tasks`   |                                            | 時々村人にポピーを差し出して、その村人を見ます                                                                     |
 | `lookIdle`                | どの元でも             | `tasks`   |                                            | 時々あたりを見回します                                                                                             |
 | `mate`                    | 動物                   | `tasks`   | `speed`, `entity`                          | 恋をしているとき、同種または指定した `entity` と繁殖します                                                         |
+| `moveBackToVillage`       | どのベースでも         | `tasks`   | `speed`                                    | 村から外れたとき、村の中へ歩いて戻ります                                                                           |
 | `moveIndoors`             | 歩行するクリーチャー   | `tasks`   |                                            | 日暮れに村の家の中に入ります                                                                                       |
 | `moveThroughVillage`      | 歩行するクリーチャー   | `tasks`   | `speed`, `nocturnal`                       | ドアからドアへと村の道を歩きます                                                                                   |
 | `moveTowardsRestriction`  | 歩行するクリーチャー   | `tasks`   | `speed`                                    | さまよい出たとき、ホームの位置に向かって戻ります                                                                   |
@@ -501,15 +505,21 @@
 | `ownerHurtTarget`         | 飼いならせる元         | `targets` |                                            | 飼い主が攻撃したものを追います                                                                                     |
 | `panic`                   | 歩行するクリーチャー   | `tasks`   | `speed`                                    | 傷つけられたり火がついたりすると走って逃げます                                                                     |
 | `play`                    | 村人                   | `tasks`   | `speed`                                    | 子供同士で鬼ごっこをします                                                                                         |
+| `randomSwimming`          | どのベースでも         | `tasks`   | `speed`, `chance`                          | 水中のランダムな場所へ泳ぎます。`chance` は間隔です                                                                |
+| `removeBlock`             | どのベースでも         | `tasks`   | `speed`, `distance`                        | 近くにあるウミガメの卵を壊します。`distance` は上下の探索範囲です                                                  |
+| `resetUniversalAnger`     | 中立のモブ             | `targets` | `help`                                     | 怒らせた相手を標的にします。`help` は同じ種類の仲間に知らせます                                                    |
 | `restrictOpenDoor`        | 歩行するクリーチャー   | `tasks`   |                                            | 夜は村のドアの内側にとどまります                                                                                   |
 | `restrictSun`             | 歩行するクリーチャー   | `tasks`   |                                            | 日中は日陰にとどまります                                                                                           |
 | `runAroundLikeCrazy`      | ウマ、ロバ、ラバ、ラマ | `tasks`   | `speed`                                    | まだ信用していない乗り手を振り落とします                                                                           |
 | `sit`                     | 飼いならせる元         | `tasks`   |                                            | 指示されるとお座りします                                                                                           |
 | `skeletonRiders`          | スケルトンホース       | `tasks`   |                                            | プレイヤーが近づくとスケルトンの騎手を呼びます。トラップホース                                                     |
+| `strollThroughVillage`    | どのベースでも         | `tasks`   | `speed`                                    | 村の道をぶらぶら歩きます                                                                                           |
 | `swimming`                | どの元でも             | `tasks`   |                                            | 頭を水面より上に保ちます                                                                                           |
 | `targetNonTamed`          | 飼いならせる元         | `targets` | `entity`, `sight`                          | まだ飼いならされていない間、指定したエンティティを対象にします                                                     |
 | `tempt`                   | 歩行するクリーチャー   | `tasks`   | `items`, `speed`, `scared`                 | `items` のどれかを差し出すプレイヤーについていきます                                                               |
 | `tradePlayer`             | 村人                   | `tasks`   |                                            | 取引中はじっと立っています                                                                                         |
+| `tryFindWater`            | 経路を探すモブ         | `tasks`   |                                            | 戻るための水を探します。26.1.2 と 26.2 で動作し、26.3 では使えません                                               |
+| `useItem`                 | どのベースでも         | `tasks`   | `items`, `nocturnal`                       | `items` のうち最初のものを使います。`nocturnal` が true のときは夜に、そうでなければ昼に使います                   |
 | `villagerInteract`        | 村人                   | `tasks`   |                                            | ほかの村人とおしゃべりします                                                                                       |
 | `villagerMate`            | 村人                   | `tasks`   |                                            | 村に空きがあれば繁殖します                                                                                         |
 | `wander`                  | 歩行するクリーチャー   | `tasks`   | `speed`, `chance`                          | あたりをうろつきます                                                                                               |
@@ -993,6 +1003,46 @@
 | `temptSpeed` | いいえ | 数値                 | `1.0`      | これらのアイテムのいずれかを持つプレイヤーに、動物がどれくらい速くついていくかです |
 
 これらは、動物がすでに受け入れるものに追加されます。動物自身の食べ物と同じように餌を与えられ、右クリックで大人を恋の状態にし、子供の成長を早めます。馬、ロバ、ラバ、ラマは、ゴールデンニンジンの場合と同じく手なずけられて成体でなければならず、この食べ物で子馬の体力が回復したり、成長したりすることはありません。すでに自分の食べ物についてくる動物は、これらのアイテムを持つプレイヤーにも `temptSpeed` でついていきます。ほかの動物は、ついていき始めることはありません。Mod の動物は、そのクラス自身が食べ物を決めない限り、その ID によって動きます。
+
+## 既存のモブを変更する
+
+*生物と危険要素*
+
+エンティティのオーバーライドは、ゲームや別のModが既に持つモブを、そのバリアントを作らずに変更します。`data/<namespace>/entity_overrides/<name>.json` にあるファイルで、`entities` が適用先のモブを指定します。例:
+
+```json
+{
+  "entities": ["minecraft:zombie", "@somemod", "/minecraft:.*skeleton/"],
+  "attributes": { "max_health": 30 },
+  "tasks": {
+    "remove": ["breakDoor"],
+    "add": [ { "task": "avoidEntity", "priority": 3, "entity": "minecraft:wolf", "distance": 8 } ]
+  },
+  "sounds": { "ambient": "minecraft:entity.cat.ambient" },
+  "silent": false,
+  "spawns": {
+    "add": [ { "biomeTypes": ["FOREST"], "creatureType": "monster", "weight": 20, "min": 1, "max": 3 } ],
+    "remove": ["minecraft:desert"]
+  }
+}
+```
+
+| キー                                                                                                                                                                                                                                                                                                                                                                                                    | 必須   | 値                                  | 説明                                                                                                                                                                                                                                                                                                                                         |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------ | ----------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `entities`                                                                                                                                                                                                                                                                                                                                                                                              | はい   | IDのリスト                          | 適用先のモブです。各エントリは完全なID、`minecraft:` と見なされる単独の名前、Modのすべてのモブを表す `@modid`、または完全なIDと照合される `/正規表現/` のいずれかです。リストには混ぜて書けます。チーム、タグ、種類のセレクターは受け付けません                                                                                              |
+| `requires`                                                                                                                                                                                                                                                                                                                                                                                              | いいえ | ModIDまたはパックの名前空間のリスト | すべてが存在しない限り、そのオーバーライドは読み飛ばされます                                                                                                                                                                                                                                                                                 |
+| `attributes`                                                                                                                                                                                                                                                                                                                                                                                            | いいえ | オブジェクト                        | `max_health` など、モブの属性を設定するバリアントのキーです。`max_health`、`maxHealth`、`generic.maxHealth` がすべて使えます                                                                                                                                                                                                                 |
+| `tasks`                                                                                                                                                                                                                                                                                                                                                                                                 | いいえ | オブジェクト                        | `remove`: タスク名のリストです。`*` は最初にすべてのタスクとターゲットタスクを消去します。`add`: エンティティのバリアントのタスク表と同じ、タスクオブジェクトのリストです                                                                                                                                                                    |
+| `sounds`                                                                                                                                                                                                                                                                                                                                                                                                | いいえ | オブジェクト                        | イベントごとのサウンドです。エンティティのバリアントの sounds と同じです                                                                                                                                                                                                                                                                     |
+| `silent`、`glowing`、`invisible`、`fireproof`、`invulnerable`、`noAI`、`leftHanded`、`persistent`、`name`、`showName`、`scale`、`immuneTo`、`ignoresEffects`、`jumpMultiplier`、`fallDamage`、`hitFire`、`teleports`、`leashable`、`steerable`、`effects`、`equipment`、`absorption`、`hurtResistance`、`stepHeight`、`knockback`、`climbs`、`pathPriorities`、`despawns`、`despawnAfter`、`experience` | いいえ | バリアントと同じ                    | それぞれ、エンティティのバリアントと同じ意味を持ちます                                                                                                                                                                                                                                                                                       |
+| `spawns.add`                                                                                                                                                                                                                                                                                                                                                                                            | いいえ | スポーンエントリのリスト            | モブのスポーンに追加されます。エントリはスポーンエントリのキーに加えて `biomes` と `biomeTypes` を取ります。`biomes` の `#` タグは、バイオームのタグを指し、ここでは有効です。スポーンを追加するには、正確なエンティティIDが必要です。`seasons` と `dimensions` は対応していません。どちらかを含むエントリはエラーを記録して読み飛ばされます |
+| `spawns.remove`                                                                                                                                                                                                                                                                                                                                                                                         | いいえ | バイオームのIDまたは名前のリスト    | これらのバイオームのスポーンは、`add` を適用する前に取り除かれます                                                                                                                                                                                                                                                                           |
+
+`becomes`、`phases`、`baby`、`texture`、`lootTable`、`picksUpLoot` など、そのほかのバリアントのキーはエラーとして拒否され、そのファイルは適用されません。
+
+同じモブを指定する複数のファイルは、ファイル名の順に適用されます。後のファイルの属性とフラグが優先され、タスクは並べた順に実行され、すべてのファイルのスポーンは合計されます。パック独自のバリアントがエンティティのオーバーライドで変更されることはありません。代わりにそのバリアント自身のファイルを変更してください。アイテムとブロックのオーバーライドを無効にするコンフィグのスイッチは、エンティティのオーバーライドも無効にします。
+
+リロードの後、ワールドにすでにいるモブは、次に読み込まれるまで与えられたものを保ちます。スポーンの追加と削除は `/rdplserver reload` では変わりません。サーバーを再起動すると反映され、そのほかのキーは通常どおりリロードされます。
 
 ## モブのランク
 

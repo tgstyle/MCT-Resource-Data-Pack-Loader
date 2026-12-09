@@ -13,7 +13,7 @@ import org.spongepowered.asm.mixin.injection.ModifyConstant;
 @Mixin(MeleeAttackGoal.class) public abstract class MeleeAttackGoalMixin {
     @Shadow @Final protected PathfinderMob mob;
 
-    @ModifyConstant(method = "canUse()Z", constant = @Constant(longValue = 20L)) private long rdpl$askEveryFewTicks(long was) { return ContentEntities.def(mob) == null ? was : 3L; }
+    @ModifyConstant(method = "canUse()Z", constant = @Constant(longValue = 20L)) private long rdpl$askEveryFewTicks(long was) { return ContentEntities.isVariant(mob) ? 3L : was; }
 
     @ModifyConstant(method = "resetAttackCooldown()V", constant = @Constant(intValue = 20)) private int rdpl$paceTheBlows(int was) { return ContentEntities.attackInterval(mob); }
 }

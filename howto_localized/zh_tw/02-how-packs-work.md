@@ -170,6 +170,7 @@
 - **方塊掉落物**，新增或取代任何方塊被破壞時掉落的內容，經驗值也包括在內
 - **玩家戰利品**，在玩家死亡時擲出戰利品表，可疊加在其所攜帶的物品之上，也可取而代之
 - **既有方塊、物品與藥水的屬性**，包括硬度、光照、堆疊數量、任何東西上的食物，以及藥水的效果，見[屬性覆寫](03-blocks-and-items-2.md#屬性覆寫)
+- **既有的生物**，遊戲或模組已有的生物之屬性、任務、音效、旗標與生成，見[更改既有的生物](05-creatures-and-hazards.md#更改既有的生物)
 - **熔爐配方、燃料燃燒時間、創造模式分頁與音效事件**
 
 在此版本中，方塊掉落什麼取決於它的戰利品表：要改變石頭掉落什麼，就附上 `data/minecraft/loot_tables/blocks/stone.json`；若要在不取代的前提下加入內容，則用戰利品注入或[方塊掉落物](04-crafting-loot-and-trade.md#方塊掉落物)規則，後者也可以給予經驗值。
@@ -182,13 +183,13 @@ RDPL 適合取代一兩個配方，而你自己內容的配方則應加在隨附
 
 資源包可以只放在伺服器上，玩家使用純原版用戶端，但有一項限制：**資源包中不得登錄任何東西**。本模組接受任何遠端；由資源包決定。原版用戶端使用的是自己附帶的登錄表，所以會往其中新增內容的資源包必須兩邊都有。
 
-| 只放伺服器即可                                                                                                                                                                                            | 用戶端也需要資源包                                                                                           |
-| --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------ |
-| `for_each`（其僅含資源的生成器同樣需要用戶端）、`worldgen`、`worldtemplates`、`gamerules`、`structures`、`structuremaps`、`citymaps`、`villages`、`pathintersects`、`caveregions`、`biomes`、`dimensions` | `blocks`、`items`、`fluids`、`materials`、`containers`                                                       |
-| `recipes`、`recipe_removals`、`recipe_swaps`、`craft_rules`、`furnace`、`fuels`、`brewing`、`anvils`、`affixes`、`gems`、`enchanting`、`enchantments`、`tags`、`disabled`                                 | `potions`、`potion_types`、`sounds`、`tabs`、`exposures`、`tooltips`                                         |
-| `loot_tables`、`loot_injections`、`loot_removals`、`mob_drops`、`player_loot`、`soulbound`、`advancements`、`functions`、`veins`、`weights`                                                               | `entities`、`villagers`、`portalframes`、`curioslots`                                                        |
-| `gates`、`cards`、`trades`、`registry_remap`、`teams`、`scoring`、`ranks`、`zones`、`schedules`、`raids`、`hardness`、`blastplaster`、`spawn_swaps`                                                       | `models`、`blockstates`、`textures`、`lang`、`worldintro`、`overrides`（用戶端資料夾：沒有用戶端時就不要放） |
-| 整個控制層、設定與預先生成                                                                                                                                                                                |                                                                                                              |
+| 只放伺服器即可                                                                                                                                                                                            | 用戶端也需要資源包                                                                                                               |
+| --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------- |
+| `for_each`（其僅含資源的生成器同樣需要用戶端）、`worldgen`、`worldtemplates`、`gamerules`、`structures`、`structuremaps`、`citymaps`、`villages`、`pathintersects`、`caveregions`、`biomes`、`dimensions` | `blocks`、`items`、`fluids`、`materials`、`containers`                                                                           |
+| `recipes`、`recipe_removals`、`recipe_swaps`、`craft_rules`、`furnace`、`fuels`、`brewing`、`anvils`、`affixes`、`gems`、`enchanting`、`enchantments`、`tags`、`disabled`                                 | `potions`、`potion_types`、`sounds`、`tabs`、`exposures`、`tooltips`                                                             |
+| `loot_tables`、`loot_injections`、`loot_removals`、`mob_drops`、`player_loot`、`soulbound`、`advancements`、`functions`、`veins`、`weights`                                                               | `entities`、`villagers`、`portalframes`、`curioslots`                                                                            |
+| `gates`、`cards`、`trades`、`registry_remap`、`teams`、`scoring`、`ranks`、`zones`、`schedules`、`raids`、`hardness`、`blastplaster`、`spawn_swaps`                                                       | `models`、`blockstates`、`textures`、`lang`、`worldintro`、`overrides`、`entity_overrides`（用戶端資料夾：沒有用戶端時就不要放） |
+| 整個控制層、設定與預先生成                                                                                                                                                                                |                                                                                                                                  |
 
 右側欄是硬性限制：原版用戶端沒有的方塊、物品、實體類型、音效與藥水效果，無法向它描述，而維度自己的傳送門是資源包的方塊之一；曝露設定只會與那些內容一起載入。左側欄之所以可行，是因為其中的一切要嘛完全在伺服端執行，要嘛以原版本來就會讀取的資料包項目傳到用戶端（生態域、洞穴區域、維度類型、附魔），要嘛透過原版本來就能溝通的封包傳達（由伺服器填入的合成結果格、一般的進度封包、閘門拒絕時的狀態訊息，以及由原版遊戲模式、標題與傳送封包構成的預先生成停留）。
 

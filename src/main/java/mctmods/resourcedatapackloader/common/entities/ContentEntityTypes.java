@@ -1,6 +1,7 @@
 package mctmods.resourcedatapackloader.common.entities;
 
 import mctmods.resourcedatapackloader.ResourceDataPackLoader;
+import mctmods.resourcedatapackloader.common.entities.spawning.ContentEntityOverrideSpawns;
 import mctmods.resourcedatapackloader.common.entities.spawning.ContentEntitySpawns;
 import mctmods.resourcedatapackloader.common.generated.ContentFormats;
 import mctmods.resourcedatapackloader.common.pack.definitions.entities.EntityVariantDef;
@@ -208,6 +209,7 @@ public final class ContentEntityTypes {
             if (eggModel(def)) { eggs++; }
         }
         writeTags();
+        ContentEntityOverrideSpawns.generate();
         int spawning = ContentEntitySpawns.generate(ContentEntities.DEFS.values());
         if (spawning > 0) { Summary.info("entities.spawns", "Added the natural spawns of " + spawning + " entity variant(s) to their biomes"); }
         if (eggs > 0) { Summary.info("entities.eggs", "Generated " + eggs + " spawn egg model(s) that the packs did not ship themselves"); }

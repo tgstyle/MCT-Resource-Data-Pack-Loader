@@ -58,5 +58,5 @@ public final class ContentAttributes {
         return mob.getAttribute(attribute);
     }
 
-    private static String key(String name) { return name.toLowerCase(Locale.ROOT); }
+    private static String key(String name) { return name.replace("_", "").toLowerCase(Locale.ROOT); }
 }

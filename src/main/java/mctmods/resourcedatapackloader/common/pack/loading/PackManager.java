@@ -134,6 +134,7 @@ public final class PackManager {
     public static final String DICE = "dice";
     public static final String GAMES = "games";
     public static final String OVERRIDES = "overrides";
+    public static final String ENTITY_OVERRIDES = "entity_overrides";
     public static final String HARDNESS = "hardness";
     public static final String ANVILS = "anvils";
     public static final String AFFIXES = "affixes";

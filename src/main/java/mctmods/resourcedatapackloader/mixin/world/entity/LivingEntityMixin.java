@@ -33,7 +33,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
     @Redirect(method = { "hurtServer(Lnet/minecraft/server/level/ServerLevel;Lnet/minecraft/world/damagesource/DamageSource;F)Z", "handleEntityEvent(B)V" }, at = @At(value = "INVOKE", target = "Lnet/minecraft/world/entity/LivingEntity;getDeathSound()Lnet/minecraft/sounds/SoundEvent;")) private SoundEvent rdpl$deathSound(LivingEntity self) { return ContentEntities.sound(self, ContentEntities.DEATH, this::getDeathSound); }
 
-    @WrapWithCondition(method = "die(Lnet/minecraft/world/damagesource/DamageSource;)V", at = @At(value = "INVOKE", target = "Lorg/slf4j/Logger;info(Ljava/lang/String;Ljava/lang/Object;Ljava/lang/Object;)V", remap = false)) private boolean rdpl$namedDeathLog(Logger logger, String format, Object entity, Object message) { return rdpl$def() == null; }
+    @WrapWithCondition(method = "die(Lnet/minecraft/world/damagesource/DamageSource;)V", at = @At(value = "INVOKE", target = "Lorg/slf4j/Logger;info(Ljava/lang/String;Ljava/lang/Object;Ljava/lang/Object;)V", remap = false)) private boolean rdpl$namedDeathLog(Logger logger, String format, Object entity, Object message) { return !ContentEntities.isVariant((LivingEntity) (Object) this); }
 
     @Inject(method = "getSoundVolume()F", at = @At("RETURN"), cancellable = true) private void rdpl$soundVolume(CallbackInfoReturnable<Float> cir) {
         EntityVariantDef def = rdpl$def();
@@ -45,10 +45,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
         if (def != null && def.sounds().pitch() != 1.0F) { cir.setReturnValue(cir.getReturnValueF() * def.sounds().pitch()); }
     }
 
-    @Inject(method = "getWaterSlowDown()F", at = @At("RETURN"), cancellable = true) private void rdpl$waterSlowDown(CallbackInfoReturnable<Float> cir) {
-        EntityVariantDef def = rdpl$def();
-        if (def != null) { cir.setReturnValue(def.physics().waterSlowdown()); }
-    }
+    @Inject(method = "getWaterSlowDown()F", at = @At("RETURN"), cancellable = true) private void rdpl$waterSlowDown(CallbackInfoReturnable<Float> cir) { cir.setReturnValue(ContentEntities.waterSlowdown((LivingEntity) (Object) this, cir.getReturnValueF())); }
 
     @Inject(method = "getRiddenInput(Lnet/minecraft/world/entity/player/Player;Lnet/minecraft/world/phys/Vec3;)Lnet/minecraft/world/phys/Vec3;", at = @At("RETURN"), cancellable = true) private void rdpl$riddenInput(Player controller, Vec3 selfInput, CallbackInfoReturnable<Vec3> cir) {
         if (!ContentEntities.steerable((LivingEntity) (Object) this)) { return; }
