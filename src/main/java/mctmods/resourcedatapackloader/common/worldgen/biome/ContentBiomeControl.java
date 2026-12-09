@@ -1,35 +1,48 @@
 package mctmods.resourcedatapackloader.common.worldgen.biome;
 
+import mctmods.resourcedatapackloader.ResourceDataPackLoader;
 import mctmods.resourcedatapackloader.common.dimension.ContentWorldTemplates;
 import mctmods.resourcedatapackloader.common.generated.ContentFormats;
 import mctmods.resourcedatapackloader.common.pack.definitions.worlds.WorldTemplateDef;
+import mctmods.resourcedatapackloader.common.pack.io.GeneratedResources;
 import mctmods.resourcedatapackloader.common.pack.loading.ContentControl;
+import mctmods.resourcedatapackloader.common.pack.loading.PackManager;
 import mctmods.resourcedatapackloader.common.pack.loading.WorldgenFiles;
 import mctmods.resourcedatapackloader.common.util.dimension.DimensionValues;
+import mctmods.resourcedatapackloader.common.util.worldgen.BiomeFilter;
 import mctmods.resourcedatapackloader.common.util.worldgen.BiomeNames;
+import mctmods.resourcedatapackloader.common.util.worldgen.TemplateMemo;
+import mctmods.resourcedatapackloader.common.worldgen.placement.SeaLevelFilter;
 import mctmods.resourcedatapackloader.core.config.Config;
-import mctmods.resourcedatapackloader.core.config.Settings;
 import mctmods.resourcedatapackloader.core.util.ContentLog;
 import mctmods.resourcedatapackloader.core.util.GameData;
+import mctmods.resourcedatapackloader.core.util.IdNames;
 import mctmods.resourcedatapackloader.core.util.Summary;
+import mctmods.resourcedatapackloader.core.util.concurrent.Registered;
 import mctmods.resourcedatapackloader.core.util.json.Json;
 
 import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
+import java.util.ArrayList;
 import java.util.LinkedHashMap;
-import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import javax.annotation.Nullable;
 import net.minecraft.core.Holder;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.packs.PackType;
 import net.minecraft.world.level.biome.Biome;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.levelgen.GenerationStep;
 import net.neoforged.neoforge.server.ServerLifecycleHooks;
 
 public final class ContentBiomeControl {
@@ -40,17 +53,32 @@ public final class ContentBiomeControl {
     private static final Map<ResourceLocation, Set<String>> TAG_MEMBERS = new ConcurrentHashMap<>();
     private static final Map<String, Integer> BLOCKED = new LinkedHashMap<>();
     private static final Set<String> WARNED = ConcurrentHashMap.newKeySet();
+    private static final String REMOVE_FEATURES = "remove_features";
+    private static final String LAKES = "lakes";
+    private static final int LEGACY_TOP = 255;
+    private static final int LAKE_SHIFT = -8;
+    private static final int LAVA_INNER = 8;
+    private static final TemplateMemo<Filters> FILTERS = new TemplateMemo<>();
+
+    private record Filters(List<BiomeFilter> whitelist, List<BiomeFilter> names) {}
 
     private ContentBiomeControl() {}
 
     public static boolean enabled() {
         if (ContentControl.off(ContentControl.BIOMES)) { return false; }
-        return blockBiomes() || !biomeNames().isEmpty();
+        return blockBiomes() || !filters().names().isEmpty();
     }
 
     private static boolean blockBiomes() { return ContentControl.flag(ContentControl.BIOMES, "blockBiomes", Config.worldgen.blockBiomes()); }
 
-    private static List<String> biomeNames() { return ContentControl.list(ContentControl.BIOMES, "biomeNames", Config.worldgen.biomeNames()); }
+    private static Filters filters() { return FILTERS.get(ContentBiomeControl::readFilters); }
+
+    private static Filters readFilters() {
+        String owner = ContentControl.sourceName();
+        List<BiomeFilter> whitelist = BiomeFilter.read(owner, "biomeWhitelist", ContentControl.biomeList(ContentControl.BIOMES, "biomeWhitelist", Config.worldgen.biomeWhitelist()), true);
+        List<BiomeFilter> names = BiomeFilter.read(owner, "biomeNames", ContentControl.biomeList(ContentControl.BIOMES, "biomeNames", Config.worldgen.biomeNames()), false);
+        return new Filters(whitelist, names);
+    }
 
     public static boolean blocksIn(String dimension) { return enabled() && appliesTo(dimension); }
 
@@ -113,11 +141,80 @@ public final class ContentBiomeControl {
     }
 
     private static boolean allowed(ResourceLocation biome) {
-        Set<String> names = Settings.lower(biomeNames());
+        Filters filters = filters();
         boolean blacklist = ContentControl.flag(ContentControl.BIOMES, "biomeNamesAreBlacklist", Config.worldgen.biomeNamesAreBlacklist());
-        if (!names.isEmpty() && BiomeNames.named(biome, names) == blacklist) { return false; }
+        if (!filters.names().isEmpty() && BiomeFilter.any(filters.names(), biome) == blacklist) { return false; }
         if (!blockBiomes()) { return true; }
-        return Settings.lower(ContentControl.list(ContentControl.BIOMES, "biomeWhitelist", Config.worldgen.biomeWhitelist())).contains(biome.getNamespace());
+        return BiomeFilter.any(filters.whitelist(), biome);
+    }
+
+    public static void generate() {
+        for (Map.Entry<String, JsonObject> entry : ContentControl.biomeEntries().entrySet()) {
+            List<ResourceLocation> biomes = new ArrayList<>();
+            for (String id : BiomeNames.ids(List.of(entry.getKey()))) {
+                ResourceLocation parsed = ResourceLocation.tryParse(id);
+                if (parsed != null && ContentBiomeEdits.existing(parsed)) { biomes.add(parsed); }
+                else { ContentLog.LOGGER.errorOnce(WARNED, entry.getKey() + "/biome/" + id, "Biome entry {} names {}, which is not a registered biome, so it is skipped", entry.getKey(), id); }
+            }
+            if (biomes.isEmpty()) { continue; }
+            JsonObject keys = entry.getValue();
+            JsonArray features = keys.has(REMOVE_FEATURES) ? removals(entry.getKey(), keys.get(REMOVE_FEATURES)) : new JsonArray();
+            JsonObject lake = keys.has(LAKES) ? lake(entry.getKey(), keys.get(LAKES)) : null;
+            for (ResourceLocation biome : biomes) {
+                if (!features.isEmpty()) { ContentBiomeEdits.put(REMOVE_FEATURES, biome, Json.obj("type", "neoforge:remove_features", "biomes", Json.arr(biome.toString()), "features", features.deepCopy())); }
+                if (lake != null) { ContentBiomeEdits.put(LAKES, biome, Json.obj("type", ContentFormats.ADD_FEATURES, "biomes", Json.arr(biome.toString()), "features", lake.get("feature"), "step", lake.get("step"))); }
+            }
+        }
+    }
+
+    private static JsonArray removals(String entry, JsonElement listed) {
+        JsonArray known = new JsonArray();
+        if (!listed.isJsonArray()) {
+            ContentLog.LOGGER.errorOnce(WARNED, entry + "/" + REMOVE_FEATURES, "Biome entry {} sets {} to something that is not a list of feature ids, so it is ignored", entry, REMOVE_FEATURES);
+            return known;
+        }
+        for (JsonElement element : listed.getAsJsonArray()) {
+            String id = element.isJsonPrimitive() ? IdNames.namespaced(element.getAsString().trim()).toLowerCase(Locale.ROOT) : "";
+            if (knownFeature(id)) { known.add(id); }
+            else { ContentLog.LOGGER.errorOnce(WARNED, entry + "/" + id, "Biome entry {} lists feature '{}' in {}, which is not a known feature id, so it is ignored", entry, id, REMOVE_FEATURES); }
+        }
+        return known;
+    }
+
+    private static boolean knownFeature(String id) {
+        ResourceLocation parsed = ResourceLocation.tryParse(id);
+        if (parsed == null) { return false; }
+        ResourceLocation file = WorldgenFiles.id(WorldgenFiles.PLACED_FEATURE, parsed);
+        return GameData.has(file) || PackManager.get().provides(PackType.SERVER_DATA, file.getNamespace(), file.getPath()) || GeneratedResources.has(PackType.SERVER_DATA, file.getNamespace(), file.getPath());
+    }
+
+    @Nullable private static JsonObject lake(String entry, JsonElement held) {
+        JsonObject lake = held.isJsonObject() ? held.getAsJsonObject() : null;
+        ResourceLocation id = lake != null && lake.has("block") && lake.get("block").isJsonPrimitive() ? ResourceLocation.tryParse(IdNames.namespaced(lake.get("block").getAsString().trim()).toLowerCase(Locale.ROOT)) : null;
+        Block block = Registered.find(BuiltInRegistries.BLOCK, id);
+        if (block == null || block == Blocks.AIR) {
+            ContentLog.LOGGER.errorOnce(WARNED, entry + "/" + LAKES, "Biome entry {} sets {} without a block that exists (use {\"block\": \"minecraft:water\", \"chance\": 4}), so no lake is added", entry, LAKES);
+            return null;
+        }
+        int chance = 4;
+        JsonElement asked = lake.get("chance");
+        if (asked != null) {
+            if (asked.isJsonPrimitive() && asked.getAsJsonPrimitive().isNumber() && asked.getAsInt() >= 1) { chance = asked.getAsInt(); }
+            else { ContentLog.LOGGER.errorOnce(WARNED, entry + "/" + LAKES + "/chance", "Biome entry {} sets the {} chance to something that is not a whole number of 1 or more, using 4", entry, LAKES); }
+        }
+        boolean lava = block == Blocks.LAVA;
+        String name = "lake_" + id.getNamespace() + "_" + id.getPath().replace('/', '_');
+        String placedName = name + "_" + chance;
+        JsonObject configured = Json.obj("type", "minecraft:lake", "config", Json.obj("fluid", Json.obj("type", "minecraft:simple_state_provider", "state", Json.obj("Name", id.toString())), "barrier", Json.obj("type", "minecraft:simple_state_provider", "state", Json.obj("Name", lava ? "minecraft:stone" : "minecraft:air"))));
+        JsonObject height = Json.obj("type", lava ? "minecraft:biased_to_bottom" : "minecraft:uniform", "min_inclusive", Json.obj("absolute", 0), "max_inclusive", Json.obj("absolute", LEGACY_TOP));
+        if (lava) { height.addProperty("inner", LAVA_INNER); }
+        JsonArray placement = Json.arr(Json.obj("type", "minecraft:rarity_filter", "chance", chance), Json.obj("type", "minecraft:in_square"), Json.obj("type", "minecraft:random_offset", "xz_spread", LAKE_SHIFT, "y_spread", 0), Json.obj("type", "minecraft:height_range", "height", height));
+        if (lava) { placement.add(Json.obj("type", ResourceDataPackLoader.id(SeaLevelFilter.ID).toString())); }
+        placement.add(Json.obj("type", "minecraft:biome"));
+        JsonObject placed = Json.obj("feature", ResourceDataPackLoader.MOD_ID + ":" + name, "placement", placement);
+        GeneratedResources.put(PackType.SERVER_DATA, ResourceDataPackLoader.MOD_ID, WorldgenFiles.file(ContentFormats.CONFIGURED_FEATURES, name), configured.toString());
+        GeneratedResources.put(PackType.SERVER_DATA, ResourceDataPackLoader.MOD_ID, WorldgenFiles.file(ContentFormats.PLACED_FEATURES, placedName), placed.toString());
+        return Json.obj("feature", ResourceDataPackLoader.MOD_ID + ":" + placedName, "step", (lava ? GenerationStep.Decoration.UNDERGROUND_DECORATION : GenerationStep.Decoration.LAKES).getName());
     }
 
     private static String replacement(ResourceLocation blocked, String dimension) {
@@ -146,21 +243,5 @@ public final class ContentBiomeControl {
         return null;
     }
 
-    private static Set<String> members(ResourceLocation tag) { return TAG_MEMBERS.computeIfAbsent(tag, key -> collect(key, new LinkedHashSet<>())); }
-
-    private static Set<String> collect(ResourceLocation tag, Set<ResourceLocation> visited) {
-        Set<String> found = new LinkedHashSet<>();
-        if (!visited.add(tag)) { return found; }
-        JsonObject json = GameData.json(WorldgenFiles.id(ContentFormats.BIOME_TAGS, tag));
-        if (json == null) { return found; }
-        for (JsonElement element : Json.getJsonArray(json, "values", new JsonArray())) {
-            String value = element.isJsonObject() ? Json.getString(element.getAsJsonObject(), "id", "") : element.getAsString();
-            if (value.startsWith("#")) {
-                ResourceLocation nested = ResourceLocation.tryParse(value.substring(1));
-                if (nested != null) { found.addAll(collect(nested, visited)); }
-            }
-            else if (!value.isEmpty()) { found.add(value); }
-        }
-        return found;
-    }
+    private static Set<String> members(ResourceLocation tag) { return TAG_MEMBERS.computeIfAbsent(tag, BiomeNames::tagMembers); }
 }

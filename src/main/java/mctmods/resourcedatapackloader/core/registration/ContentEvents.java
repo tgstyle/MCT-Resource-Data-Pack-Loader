@@ -36,6 +36,7 @@ import mctmods.resourcedatapackloader.common.types.ContentBlockTypes;
 import mctmods.resourcedatapackloader.common.types.ContentItemTypes;
 import mctmods.resourcedatapackloader.common.util.ContentMaterials;
 import mctmods.resourcedatapackloader.common.util.worldgen.LegacyTerrainShape;
+import mctmods.resourcedatapackloader.common.worldgen.biome.ContentBiomeControl;
 import mctmods.resourcedatapackloader.common.worldgen.biome.ContentBiomes;
 import mctmods.resourcedatapackloader.common.worldgen.biome.ContentListBiomes;
 import mctmods.resourcedatapackloader.common.worldgen.carver.ContentCaveRegions;
@@ -49,6 +50,7 @@ import mctmods.resourcedatapackloader.common.worldgen.feature.tree.ContentTreeSt
 import mctmods.resourcedatapackloader.common.worldgen.placement.ContentChunkTokens;
 import mctmods.resourcedatapackloader.common.worldgen.placement.ContentGeneratorControl;
 import mctmods.resourcedatapackloader.common.worldgen.placement.ContentSpreadPlacement;
+import mctmods.resourcedatapackloader.common.worldgen.placement.SeaLevelFilter;
 import mctmods.resourcedatapackloader.common.worldgen.placement.ContentStructureRings;
 import mctmods.resourcedatapackloader.common.worldgen.placement.ContentStructureSpread;
 import mctmods.resourcedatapackloader.common.worldgen.placement.ContentWorldgen;
@@ -171,7 +173,10 @@ public final class ContentEvents {
             helper.register(id(ContentWorldgen.SPREAD_PLACEMENT), ContentStructureSpread.TYPE);
             helper.register(id(ContentWorldgen.RINGS_PLACEMENT), ContentStructureRings.TYPE);
         });
-        event.register(Registries.PLACEMENT_MODIFIER_TYPE, helper -> helper.register(id(ContentWorldgen.SPREAD_PLACEMENT), ContentSpreadPlacement.TYPE));
+        event.register(Registries.PLACEMENT_MODIFIER_TYPE, helper -> {
+            helper.register(id(ContentWorldgen.SPREAD_PLACEMENT), ContentSpreadPlacement.TYPE);
+            helper.register(id(SeaLevelFilter.ID), SeaLevelFilter.TYPE);
+        });
         event.register(Registries.RECIPE_SERIALIZER, helper -> {
             helper.register(id("firework_rocket"), FireworkRecipeFactories.ROCKET);
             helper.register(id("firework_star"), FireworkRecipeFactories.STAR);
@@ -279,6 +284,7 @@ public final class ContentEvents {
         ContentEntityTypes.generate();
         ContentExposures.generate();
         ContentBiomes.generate();
+        ContentBiomeControl.generate();
         ContentCaveRegions.generate();
         ContentEnchantments.generate();
         ContentOreControl.generate();

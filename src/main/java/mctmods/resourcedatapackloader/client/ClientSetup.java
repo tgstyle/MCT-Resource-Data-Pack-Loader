@@ -113,6 +113,7 @@ public class ClientSetup {
         NeoForge.EVENT_BUS.addListener(HoldView::onHud);
         NeoForge.EVENT_BUS.addListener(ProspectTooltip::onTooltip);
         NeoForge.EVENT_BUS.addListener(PackTooltips::onTooltip);
+        NeoForge.EVENT_BUS.addListener(EventPriority.LOWEST, PackTooltips::onTooltipLast);
         NeoForge.EVENT_BUS.addListener(ClientTickEvent.Post.class, event -> HoldView.tick());
         NeoForge.EVENT_BUS.addListener(ClientItemLocks::onTags);
         NeoForge.EVENT_BUS.addListener(ClientTickEvent.Post.class, event -> ClientWeights.tick());

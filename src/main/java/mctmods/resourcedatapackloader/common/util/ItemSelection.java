@@ -31,9 +31,12 @@ import net.minecraft.world.level.block.Blocks;
 import net.neoforged.neoforge.fluids.FluidUtil;
 
 public final class ItemSelection {
+    private static final String TAB_PREFIX = "@tab:";
     private final String kind;
     private final String verb;
     private final Set<String> names = new LinkedHashSet<>();
+    private final Set<ResourceLocation> tabs = new LinkedHashSet<>();
+    @Nullable private volatile Set<String> tabItems;
     private final Set<String> prefixes = new LinkedHashSet<>();
     private final Set<ResourceLocation> tags = new LinkedHashSet<>();
     private final Set<String> fluids = new LinkedHashSet<>();
@@ -45,6 +48,8 @@ public final class ItemSelection {
 
     public void clear() {
         names.clear();
+        tabs.clear();
+        tabItems = null;
         prefixes.clear();
         tags.clear();
         fluids.clear();
@@ -59,7 +64,8 @@ public final class ItemSelection {
 
     public void readNames(Iterable<String> raw, ResourceLocation key) {
         for (String each : raw) {
-            if (each.startsWith("#")) { tag(each, key); }
+            if (each.startsWith(TAB_PREFIX)) { tab(each.substring(TAB_PREFIX.length()), key); }
+            else if (each.startsWith("#")) { tag(each, key); }
             else if (!Settings.lower(each).isEmpty()) { name(each, key); }
         }
     }
@@ -71,6 +77,27 @@ public final class ItemSelection {
         else { names.add(trimmed); }
     }
 
+    private void tab(String tab, ResourceLocation key) {
+        String trimmed = Settings.lower(tab);
+        if (trimmed.isEmpty()) { return; }
+        ResourceLocation location = ResourceLocation.tryParse(trimmed.indexOf(':') < 0 ? "minecraft:" + trimmed : trimmed);
+        if (location == null) { ContentLog.LOGGER.error("Creative tab '{}' in {} is not a valid name, skipping it", tab, key); }
+        else { tabs.add(location); }
+    }
+
+    private Set<String> tabItems() {
+        Set<String> held = tabItems;
+        if (held != null) { return held; }
+        Set<String> ids = new LinkedHashSet<>();
+        for (ResourceLocation tab : tabs) {
+            Set<ResourceLocation> found = TabItems.items(tab);
+            if (found == null) { ContentLog.LOGGER.error("{} selector @tab:{} names no known creative tab (known tabs: {}), so it {} nothing", kind, tab, TabItems.known(), verb); }
+            else { for (ResourceLocation id : found) { ids.add(id.toString()); } }
+        }
+        tabItems = ids;
+        return ids;
+    }
+
     private void tag(String tag, ResourceLocation key) {
         ResourceLocation location = Registered.tagId(tag);
         if (location == null) { ContentLog.LOGGER.error("Tag '{}' in {} is not a valid name, skipping it", tag, key); }
@@ -79,10 +106,12 @@ public final class ItemSelection {
 
     public static boolean isPrefixName(String name) { return Settings.lower(name).endsWith("*") && Settings.lower(name).split(":").length == 2; }
 
-    public boolean unnamed() { return names.isEmpty() && prefixes.isEmpty() && tags.isEmpty() && fluids.isEmpty(); }
+    public boolean unnamed() { return names.isEmpty() && tabs.isEmpty() && prefixes.isEmpty() && tags.isEmpty() && fluids.isEmpty(); }
 
     public void write(FriendlyByteBuf buf) {
-        StringListCodec.write(List.copyOf(names), buf);
+        Set<String> sent = new LinkedHashSet<>(names);
+        if (!tabs.isEmpty()) { sent.addAll(tabItems()); }
+        StringListCodec.write(List.copyOf(sent), buf);
         StringListCodec.write(List.copyOf(prefixes), buf);
         StringListCodec.write(tags.stream().map(ResourceLocation::toString).toList(), buf);
         StringListCodec.write(List.copyOf(fluids), buf);
@@ -161,7 +190,7 @@ public final class ItemSelection {
 
     private boolean named(ResourceLocation id) {
         String name = id.toString();
-        if (names.contains(name)) { return true; }
+        if (names.contains(name) || !tabs.isEmpty() && tabItems().contains(name)) { return true; }
         for (String prefix : prefixes) {
             if (name.startsWith(prefix)) { return true; }
         }

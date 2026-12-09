@@ -145,6 +145,15 @@ public final class PackManager {
     public static final String SCHEDULES = "schedules";
     public static final String SCRIPTS = "scripts";
     public static final String TAG_COPIES = "tag_copies";
+    public static final String STARTING_ITEMS = "starting_items";
+    public static final String GRASS_SEEDS = "grass_seeds";
+    public static final String DISPENSER_BEHAVIORS = "dispenser_behaviors";
+    public static final String ITEM_IN_FLUID = "item_in_fluid";
+    public static final String BURN_CONVERSIONS = "burn_conversions";
+    public static final String PISTON_CONVERSIONS = "piston_conversions";
+    public static final String EXPLOSION_CONVERSIONS = "explosion_conversions";
+    public static final String COMPOSTABLES = "compostables";
+    public static final String WANDERING_TRADERS = "wandering_traders";
     private static final String DISABLED_SUFFIX = ".disabled";
     private static final Pattern PRIORITY = Pattern.compile("^[Rr][Dd][Pp][Ll](\\d+)?(?:([OoNn])(?=[ _-]|$))?[ _-]?");
     private static final PackManager INSTANCE = new PackManager();

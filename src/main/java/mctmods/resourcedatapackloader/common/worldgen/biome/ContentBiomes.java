@@ -70,7 +70,7 @@ public final class ContentBiomes {
     private static final String EXTRA_TREES = "extratreechance";
     private static final String FALLS = "falls";
     private static final String SPAWN_TARGET = "spawn_target";
-    private static final String TREES = "trees";
+    static final String TREES = "trees";
     private static final String SAND = "minecraft:sand";
     private static final String MYCELIUM = "minecraft:mycelium";
     private static final String TERRACOTTA = "minecraft:terracotta";
@@ -93,9 +93,9 @@ public final class ContentBiomes {
             Map.entry("ice", List.of("ice_spike", "ice_patch")),
             Map.entry("fossils", List.of("fossil")),
             Map.entry("rocks", List.of("forest_rock")));
-    private static final Set<String> SWITCHES = Set.of(FALLS, "pumpkins", "desertwells", "ice", "fossils", "rocks");
+    static final Set<String> SWITCHES = Set.of(FALLS, "pumpkins", "desertwells", "ice", "fossils", "rocks");
     private static final Set<String> HEAD_MODIFIERS = Set.of("minecraft:count", "minecraft:rarity_filter", "minecraft:noise_threshold_count", "minecraft:noise_based_count");
-    private static final List<String> BIOME_KEYS = List.of(
+    static final List<String> BIOME_KEYS = List.of(
             "name", "id", "temperature", "rainfall", "baseHeight", "heightVariation", "snow", "rain", "waterColor", "baseBiome", "topBlock", "fillerBlock", "stoneBlock", "types",
             "placement", "villageType", "decoration", "spawnChance", "spawnRates", "grassColor", "foliageColor", "snowColor", "minHeight", "maxHeight", "replaces",
             "keepDefaultSpawns", "spawns", "requires", "skyStone", "skyIslands", "skyThickness", "craters", "inherits");
@@ -120,7 +120,10 @@ public final class ContentBiomes {
         Json.eachInheritedFile(PackManager.BIOMES, "biome file", ContentInherits.BIOME_IDENTITY, (key, contents) -> {
             if (ContentRegistry.reserved(key)) { return; }
             JsonObject json = Json.GSON.fromJson(contents, JsonObject.class);
-            if (json != null) { unknownKeys(json); }
+            if (json != null) {
+                unknownKeys(json);
+                ContentBiomeEdits.note(key, json);
+            }
             BiomeDef def = ContentBiomeParser.parse(key, contents);
             if (def != null) { DEFS.put(key, def); }
         });
@@ -140,7 +143,7 @@ public final class ContentBiomes {
         MADE.clear();
         TAGS.clear();
         for (BiomeDef def : DEFS.values()) {
-            if (!ContentRegistry.available(def.requires(), def.key())) { continue; }
+            if (!ContentRegistry.available(def.requires(), def.key()) || ContentBiomeEdits.handles(def)) { continue; }
             JsonObject biome = build(def);
             if (biome == null) { continue; }
             GeneratedResources.put(PackType.SERVER_DATA, def.key().getNamespace(), WorldgenFiles.file(WorldgenFiles.BIOME, def.key().getPath()), biome.toString());
@@ -432,14 +435,14 @@ public final class ContentBiomes {
         return out;
     }
 
-    private static boolean kindKnown(String key) {
+    static boolean kindKnown(String key) {
         for (Map.Entry<String, List<String>> kind : KINDS) {
             if (kind.getKey().equals(key)) { return true; }
         }
         return false;
     }
 
-    @Nullable private static String kindOf(String id) {
+    @Nullable static String kindOf(String id) {
         String path = IdNames.path(id);
         for (Map.Entry<String, List<String>> kind : KINDS) {
             for (String word : kind.getValue()) {

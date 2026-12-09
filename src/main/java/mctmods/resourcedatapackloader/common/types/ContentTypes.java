@@ -1,5 +1,6 @@
 package mctmods.resourcedatapackloader.common.types;
 
+import mctmods.resourcedatapackloader.common.blocks.BlockMovement;
 import mctmods.resourcedatapackloader.common.pack.definitions.blocks.BlockDef;
 import mctmods.resourcedatapackloader.common.pack.definitions.blocks.BlockVariant;
 import mctmods.resourcedatapackloader.common.pack.loading.ContentRegistry;
@@ -209,6 +210,7 @@ public final class ContentTypes {
                 .sound(sound(def, preset))
                 .friction(def.slipperiness())
                 .pushReaction(preset.push());
+        properties = BlockMovement.factors(properties, def.movement());
         float resistance = legacyResistance(variant.resistance() / Math.max(0.01F, def.explosionResistanceDivisor()));
         if (variant.hardness() < 0.0F) { properties = properties.strength(-1.0F, UNBREAKABLE); }
         else { properties = properties.strength(variant.hardness(), resistance); }

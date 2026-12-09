@@ -40,6 +40,7 @@ public final class ContentWorn {
     private static final int LENGTH = 40;
     private static final String SLOT_NAME = "worn";
     private static final String ARMOR_NAME = "wornarmor";
+    private static final String KNOCKBACK_NAME = "wornknockback";
     private static final EquipmentSlot[] ARMOR = {EquipmentSlot.FEET, EquipmentSlot.LEGS, EquipmentSlot.CHEST, EquipmentSlot.HEAD};
     private static final Set<UUID> SHRUNK = new HashSet<>();
     private static Map<Item, Held> worn;
@@ -56,6 +57,10 @@ public final class ContentWorn {
     public static List<ItemAttributeModifiers.Entry> armorModifiers(ItemDef def, EquipmentSlotGroup group) {
         List<ItemAttributeModifiers.Entry> made = new ArrayList<>();
         for (Entry entry : entries(def.key(), def, ARMOR_NAME)) { made.add(new ItemAttributeModifiers.Entry(entry.attribute(), entry.modifier(), group)); }
+        if (def.wear() != null && def.wear().knockbackResistance() > 0.0F) {
+            ResourceLocation id = ResourceLocation.tryBuild(def.key().getNamespace(), def.key().getPath() + "/" + KNOCKBACK_NAME);
+            if (id != null) { made.add(new ItemAttributeModifiers.Entry(Attributes.KNOCKBACK_RESISTANCE, new AttributeModifier(id, def.wear().knockbackResistance(), AttributeModifier.Operation.ADD_VALUE), group)); }
+        }
         return made;
     }
 

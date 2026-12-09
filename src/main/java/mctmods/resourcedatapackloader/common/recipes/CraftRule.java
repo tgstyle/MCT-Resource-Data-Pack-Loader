@@ -54,7 +54,7 @@ final class CraftRule {
         Json.unknownKeys(when, "when", WHEN_KEYS);
         JsonObject result = Json.object(json, "result");
         Json.unknownKeys(result, "result", RESULT_KEYS);
-        CraftRule rule = new CraftRule(key.toString(), selector, Json.getString(when, "advancement", "").trim(), LockCondition.parse(when, key, KIND), Json.names(when, "dimensions"), Json.getString(json, "deny", "").trim(), copying(key, result), setting(key, Json.getString(result, "set", "").trim()), Math.max(0, Json.getInt(result, "count", 0)), RecipeRemainders.parse(key, Json.object(json, "remainders")), ScriptRef.read(key, json));
+        CraftRule rule = new CraftRule(key.toString(), selector, Json.getString(when, "advancement", "").trim(), LockCondition.parse(when, key, KIND), Json.names(when, "dimensions"), Json.getString(json, "deny", "").trim(), copying(key, result), setting(key, Json.getString(result, "set", "").trim()), Math.max(0, Json.getInt(result, "count", 0)), RecipeRemainders.parse(key, json.get("remainders")), ScriptRef.read(key, json));
         if (rule.acts()) { return rule; }
         ContentLog.LOGGER.error("{} file {} sets no condition, result, remainder or script, ignoring it", KIND, key);
         return null;

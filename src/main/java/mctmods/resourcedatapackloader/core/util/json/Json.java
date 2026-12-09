@@ -486,4 +486,13 @@ public final class Json {
             if (json != null) { reader.accept(key, json); }
         });
     }
+
+    public static void eachEntry(String folder, String kind, BiConsumer<ResourceLocation, JsonObject> reader) {
+        eachFile(folder, kind, (key, contents) -> {
+            JsonElement root = GSON.fromJson(contents, JsonElement.class);
+            if (root.isJsonObject()) { reader.accept(key, root.getAsJsonObject()); }
+            else if (root.isJsonArray()) { for (JsonObject each : objectsOrSkip(root.getAsJsonArray(), "An entry in {} is not an object, skipping it", key)) { reader.accept(key, each); } }
+            else { ContentLog.LOGGER.error("{} {} is neither an object nor a list of objects, ignoring it", label(kind), key); }
+        });
+    }
 }

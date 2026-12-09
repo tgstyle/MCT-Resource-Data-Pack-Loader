@@ -28,6 +28,7 @@ import mctmods.resourcedatapackloader.core.config.Config;
 import it.unimi.dsi.fastutil.objects.Object2IntMap;
 import java.util.List;
 import java.util.Locale;
+import java.util.regex.Pattern;
 import javax.annotation.Nullable;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
@@ -263,7 +264,33 @@ public final class PackTooltips {
         describe(stack.getOrDefault(DataComponents.ENCHANTMENTS, ItemEnchantments.EMPTY), stack, tooltip);
         describe(stack.getOrDefault(DataComponents.STORED_ENCHANTMENTS, ItemEnchantments.EMPTY), stack, tooltip);
         for (ContentTooltips.Rule rule : ContentTooltips.forItem(stack)) {
-            if (shown(rule)) { place(tooltip, rule, stack, 1, tooltip.size()); }
+            if (!rule.trims() && shown(rule)) { place(tooltip, rule, stack, 1, tooltip.size()); }
         }
+    }
+
+    public static void onTooltipLast(ItemTooltipEvent event) {
+        if (ContentTooltips.none()) { return; }
+        ItemStack stack = event.getItemStack();
+        List<Component> tooltip = event.getToolTip();
+        for (ContentTooltips.Rule rule : ContentTooltips.forItem(stack)) {
+            if (rule.trims() && shown(rule) && trim(tooltip, rule, stack)) { place(tooltip, rule, stack, 1, tooltip.size()); }
+        }
+    }
+
+    private static boolean trim(List<Component> tooltip, ContentTooltips.Rule rule, ItemStack stack) {
+        if (rule.clear && tooltip.size() > 1) { tooltip.subList(1, tooltip.size()).clear(); }
+        Pattern regex = rule.regex;
+        if (regex == null) { return true; }
+        int first = -1;
+        for (int at = tooltip.size() - 1; at > 0; at--) {
+            if (regex.matcher(ChatFormatting.stripFormatting(tooltip.get(at).getString())).find()) {
+                tooltip.remove(at);
+                first = at;
+            }
+        }
+        if (!rule.replace) { return true; }
+        if (first < 0) { return false; }
+        for (ContentTooltips.Line line : rule.lines) { tooltip.add(first++, line(line, stack)); }
+        return false;
     }
 }

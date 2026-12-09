@@ -17,6 +17,7 @@ import com.google.gson.JsonObject;
 import com.google.gson.JsonParseException;
 import com.google.gson.JsonParser;
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -92,7 +93,7 @@ public final class ContentControl {
             "blockReplacementKey", "blockReplacementMaxHeight", "blockReplacementMinHeight", "blockReplacements",
             "blockedFurnaceMods", "blockedRecipeMods", "creatureCap", "dragonFight", "flatBedrock", "flatBedrockBiomes",
             "flatBedrockBiomesAreBlacklist", "flatBedrockDimensions", "flatBedrockDimensionsAreBlacklist",
-            "flatBedrockRoof", "flatBedrockFiller", "flatBedrockFillers", "flatBedrockBiomeTypes", "flatBedrockRetrogen",
+            "flatBedrockRoof", "flatBedrockFiller", "flatBedrockFillers", "flatBedrockBiomeTypes", "flatBedrockRetrogen", "remove_features", "lakes",
             "retrogen", "adoptExistingChunks", "furnaceWhitelist", "generatorOptions",
             "logBlockReplacements", "logBlockedBiomes", "logBlockedOres", "logBlockedRecipes", "monsterCap",
             "neverSlowed", "oreTypes", "oreTypesAreBlacklist", "blockOreDimensions",
@@ -319,7 +320,28 @@ public final class ContentControl {
     public static List<String> list(String group, String key, List<String> fallback) {
         JsonElement value = setting(group, key);
         if (value == null) { return fallback; }
-        return texts(value, key, "a list of text values", fallback);
+        return texts(value, key, "a list of text values", fallback, false);
+    }
+
+    public static List<String> biomeList(String group, String key, List<String> fallback) {
+        JsonElement value = setting(group, key);
+        if (value == null) { return fallback; }
+        return texts(value, key, "a list of biome names", fallback, true);
+    }
+
+    public static String sourceName() {
+        WorldTemplateDef template = ContentWorldTemplates.active();
+        return template == null || template.settings() == null ? "The config" : "World template " + template.key();
+    }
+
+    public static Map<String, JsonObject> biomeEntries() {
+        Map<String, JsonObject> found = new LinkedHashMap<>();
+        JsonObject sections = packDecides(BIOMES) ? biomeSections() : null;
+        if (sections == null) { return found; }
+        for (Map.Entry<String, JsonElement> section : sections.entrySet()) {
+            if (section.getValue().isJsonObject()) { found.put(section.getKey(), section.getValue().getAsJsonObject()); }
+        }
+        return found;
     }
 
     public static int[] numbers(String group, String key, int[] fallback) {
@@ -342,15 +364,16 @@ public final class ContentControl {
         JsonElement value = setting(group, key);
         if (value == null) { return fallback; }
         if (value.isJsonPrimitive()) { return List.of(value.getAsString()); }
-        return texts(value, key, "a text value or a list of them", fallback);
+        return texts(value, key, "a text value or a list of them", fallback, false);
     }
 
-    private static List<String> texts(JsonElement value, String key, String wanted, List<String> fallback) {
+    private static List<String> texts(JsonElement value, String key, String wanted, List<String> fallback, boolean objects) {
         if (!value.isJsonArray()) { return rejected(key, wanted, fallback); }
         List<String> found = new ArrayList<>();
         for (JsonElement entry : value.getAsJsonArray()) {
-            if (!entry.isJsonPrimitive()) { return rejected(key, wanted, fallback); }
-            found.add(entry.getAsString());
+            if (objects && entry.isJsonObject()) { found.add(entry.toString()); }
+            else if (!entry.isJsonPrimitive()) { return rejected(key, wanted, fallback); }
+            else { found.add(entry.getAsString()); }
         }
         return found;
     }

@@ -10,12 +10,16 @@ import mctmods.resourcedatapackloader.core.util.ContentLog;
 import mctmods.resourcedatapackloader.core.util.Summary;
 import mctmods.resourcedatapackloader.core.util.json.Json;
 
+import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
+import java.util.function.Supplier;
 import javax.annotation.Nullable;
 import net.minecraft.core.NonNullList;
 import net.minecraft.resources.ResourceLocation;
@@ -26,9 +30,11 @@ import net.minecraft.world.item.crafting.RecipeHolder;
 
 public final class RecipeRemainders {
     private static final String KIND = "Recipe remainder";
-    private static final List<String> REMAINDER_KEYS = List.of("ingredient", "returns");
+    private static final List<String> REMAINDER_KEYS = List.of("ingredient", "returns", "slot");
     private static final List<Entry> ENTRIES = new ArrayList<>();
     private static final Map<ResourceLocation, List<Remainder>> BY_RECIPE = new HashMap<>();
+    private static final Set<String> OUTSIDE = new HashSet<>();
+    private static final ThreadLocal<Grid> GRID = new ThreadLocal<>();
     private static final PackGeneration GENERATION = new PackGeneration();
 
     private RecipeRemainders() {}
@@ -56,13 +62,26 @@ public final class RecipeRemainders {
         if (!wanted.isEmpty()) { BY_RECIPE.put(holder.id(), wanted); }
     }
 
+    public static <T> T onGrid(int left, int top, int width, int size, Supplier<T> craft) {
+        GRID.set(new Grid(left, top, width, size));
+        try { return craft.get(); }
+        finally { GRID.remove(); }
+    }
+
     public static void leaveReturns(ResourceLocation id, CraftingInput input, NonNullList<ItemStack> left) {
         List<Remainder> remainders = BY_RECIPE.get(id);
         if (remainders == null) { return; }
+        Grid placed = GRID.get();
+        Grid grid = placed == null ? new Grid(0, 0, input.width(), input.size()) : placed;
+        for (Remainder remainder : remainders) {
+            if (remainder.slot() >= grid.size() && OUTSIDE.add(remainder.rule() + "/" + remainder.slot() + "/" + grid.size())) { ContentLog.LOGGER.error("{} names grid slot {} but this crafting grid has {} slots (0 to {}, the crafting inventory's own slot index), ignoring that remainder", remainder.rule(), remainder.slot(), grid.size(), grid.size() - 1); }
+        }
         for (int slot = 0; slot < left.size(); slot++) {
             ItemStack used = input.getItem(slot);
             if (used.isEmpty()) { continue; }
+            int at = grid.slot(slot, input.width());
             for (Remainder remainder : remainders) {
+                if (remainder.slot() >= 0 && remainder.slot() != at) { continue; }
                 if (remainder.ingredient().matches(used)) {
                     left.set(slot, remainder.returns().copy());
                     break;
@@ -71,10 +90,23 @@ public final class RecipeRemainders {
         }
     }
 
-    static List<Remainder> parse(ResourceLocation key, JsonObject map) {
+    static List<Remainder> parse(ResourceLocation key, @Nullable JsonElement element) {
         List<Remainder> remainders = new ArrayList<>();
-        for (Map.Entry<String, JsonElement> entry : map.entrySet()) {
-            Remainder remainder = entry.getValue().isJsonPrimitive() ? remainder(key, entry.getKey(), entry.getValue().getAsString()) : null;
+        if (element == null) { return remainders; }
+        if (element.isJsonArray()) { return fromArray(key, element.getAsJsonArray()); }
+        if (!element.isJsonObject()) { return remainders; }
+        for (Map.Entry<String, JsonElement> entry : element.getAsJsonObject().entrySet()) {
+            Remainder remainder = entry.getValue().isJsonPrimitive() ? remainder(key, entry.getKey(), entry.getValue().getAsString(), -1) : null;
+            if (remainder == null) { ContentLog.LOGGER.error("A remainder in {} needs an ingredient and a returns item, skipping it", key); }
+            else { remainders.add(remainder); }
+        }
+        return remainders;
+    }
+
+    private static List<Remainder> fromArray(ResourceLocation key, JsonArray array) {
+        List<Remainder> remainders = new ArrayList<>();
+        for (JsonElement element : array) {
+            Remainder remainder = element.isJsonObject() ? remainder(key, element.getAsJsonObject()) : null;
             if (remainder == null) { ContentLog.LOGGER.error("A remainder in {} needs an ingredient and a returns item, skipping it", key); }
             else { remainders.add(remainder); }
         }
@@ -92,12 +124,7 @@ public final class RecipeRemainders {
         if (!json.has("swaps") && !json.has("transfer")) { Json.unknownKeys(json, "the top level", SwapEntry.FILE_KEYS); }
         if (!ContentRegistry.available(json, key)) { return; }
         if (RecipeSelector.lacksRecipes(KIND, key, json)) { return; }
-        List<Remainder> remainders = new ArrayList<>();
-        for (JsonElement element : Json.getJsonArray(json, "remainder")) {
-            Remainder remainder = element.isJsonObject() ? remainder(key, element.getAsJsonObject()) : null;
-            if (remainder == null) { ContentLog.LOGGER.error("A remainder in {} needs an ingredient and a returns item, skipping it", key); }
-            else { remainders.add(remainder); }
-        }
+        List<Remainder> remainders = fromArray(key, Json.getJsonArray(json, "remainder"));
         if (remainders.isEmpty()) { return; }
         Json.unknownKeys(json.getAsJsonObject("recipes"), "recipes", RecipeSelector.KEYS);
         RecipeSelector scope = RecipeSelector.scopeOf(KIND, key, json.getAsJsonObject("recipes"));
@@ -106,14 +133,19 @@ public final class RecipeRemainders {
 
     @Nullable private static Remainder remainder(ResourceLocation key, JsonObject json) {
         Json.unknownKeys(json, "remainder", REMAINDER_KEYS);
-        return remainder(key, Json.getString(json, "ingredient", ""), Json.getString(json, "returns", ""));
+        int slot = json.has("slot") ? Json.getInt(json, "slot", -1) : -1;
+        if (json.has("slot") && slot < 0) {
+            ContentLog.LOGGER.error("A remainder in {} has the slot {}, which is not a grid index of 0 or more", key, json.get("slot"));
+            return null;
+        }
+        return remainder(key, Json.getString(json, "ingredient", ""), Json.getString(json, "returns", ""), slot);
     }
 
-    @Nullable private static Remainder remainder(ResourceLocation key, String ingredient, String returnsText) {
+    @Nullable private static Remainder remainder(ResourceLocation key, String ingredient, String returnsText, int slot) {
         ItemStack returns = ContentStacks.parse(key, returnsText, 1);
         if (ingredient.isEmpty() || returns.isEmpty()) { return null; }
         ItemSelection selection = selection(KIND, key, ingredient);
-        return selection.unnamed() ? null : new Remainder(selection, returns);
+        return selection.unnamed() ? null : new Remainder(key.toString(), selection, returns, slot);
     }
 
     static ItemSelection selection(String kind, ResourceLocation key, String ingredient) {
@@ -125,5 +157,9 @@ public final class RecipeRemainders {
 
     private record Entry(RecipeSelector scope, List<Remainder> remainders) {}
 
-    record Remainder(ItemSelection ingredient, ItemStack returns) {}
+    record Remainder(String rule, ItemSelection ingredient, ItemStack returns, int slot) {}
+
+    private record Grid(int left, int top, int width, int size) {
+        int slot(int index, int across) { return (index / across + top) * width + index % across + left; }
+    }
 }
