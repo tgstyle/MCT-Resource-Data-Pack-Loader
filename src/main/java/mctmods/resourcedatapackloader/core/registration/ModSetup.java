@@ -104,6 +104,7 @@ import mctmods.resourcedatapackloader.common.loot.LootConditions;
 import mctmods.resourcedatapackloader.common.loot.LootFunctions;
 import mctmods.resourcedatapackloader.common.loot.LootInjections;
 import mctmods.resourcedatapackloader.common.loot.LootRemovals;
+import mctmods.resourcedatapackloader.common.loot.LootRolled;
 import mctmods.resourcedatapackloader.common.loot.MobDrops;
 import mctmods.resourcedatapackloader.common.loot.PlayerLoot;
 import mctmods.resourcedatapackloader.common.soulbound.SoulboundDeath;
@@ -613,6 +614,7 @@ public class ModSetup {
         BlockDrops.REGISTER.register(modBus);
         LootConditions.REGISTER.register(modBus);
         ContentLootSwitch.REGISTER.register(modBus);
+        LootRolled.REGISTER.register(modBus);
         NeoForge.EVENT_BUS.addListener(EventPriority.LOWEST, LootInjections::onLootTableLoad);
         NeoForge.EVENT_BUS.addListener(EventPriority.LOW, LootRemovals::onLootTableLoad);
         NeoForge.EVENT_BUS.addListener(EventPriority.LOWEST, ContentGrassSeeds::onLootTableLoad);

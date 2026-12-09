@@ -201,6 +201,8 @@ public final class Json {
 
     @Nullable public static JsonObject objectOrNull(JsonObject parent, String member) { return optionalObject(parent, member); }
 
+    @Nullable public static Float floatOrNull(JsonObject object, String key) { return object.has(key) ? getFloat(object, key) : null; }
+
     public static int atLeast(JsonObject json, String key, int fallback, int min) { return Math.max(min, getInt(json, key, fallback)); }
 
     public static float atLeast(JsonObject json, String key, float fallback, float min) { return Math.max(min, getFloat(json, key, fallback)); }

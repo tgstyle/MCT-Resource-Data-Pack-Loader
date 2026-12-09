@@ -14,6 +14,7 @@ import mctmods.resourcedatapackloader.common.util.entity.Advancements;
 import mctmods.resourcedatapackloader.common.util.entity.Functions;
 import mctmods.resourcedatapackloader.common.util.entity.Standing;
 import mctmods.resourcedatapackloader.common.util.entity.Worn;
+import mctmods.resourcedatapackloader.common.util.loot.Experience;
 import mctmods.resourcedatapackloader.common.util.worldgen.PackGeneration;
 import mctmods.resourcedatapackloader.core.config.Config;
 import mctmods.resourcedatapackloader.core.config.Settings;
@@ -25,7 +26,9 @@ import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import java.util.ArrayList;
 import java.util.Collection;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import javax.annotation.Nullable;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.resources.Identifier;
@@ -44,8 +47,9 @@ import net.neoforged.neoforge.event.entity.living.LivingDropsEvent;
 
 public final class MobDrops {
     private static final String WHERE = "where";
-    private static final List<String> FILE_KEYS = List.of("requires", "entities", "except", "adds", "strip", "stripTagged", "ranks", "includeVariants", WHERE);
-    private static final List<String> ADD_KEYS = List.of("item", "count", "chance", "killerHolds", "damageTypes", "requireAll", "unlessDropped", "killerWears", "advancement", Json.RUNS, "looting", "playerOnly", WHERE, "team", "notTeam", "anyTeam", "tag", "objective", "scoreAtLeast", "scoreOf", "dietAtLeast", "dietCount");
+    private static final String EXPERIENCE = "experience";
+    private static final List<String> FILE_KEYS = List.of("requires", "entities", "except", "adds", "strip", "stripTagged", "ranks", "includeVariants", "replace", WHERE);
+    private static final List<String> ADD_KEYS = List.of("item", "count", "chance", "killerHolds", "damageTypes", "requireAll", "unlessDropped", "ifDropped", "killerWears", "advancement", Json.RUNS, "looting", "playerOnly", WHERE, "team", "notTeam", "anyTeam", "tag", "objective", "scoreAtLeast", "scoreOf", "dietAtLeast", "dietCount", "luckAtLeast", "luckAtMost", EXPERIENCE);
     private static final List<MobDropsDef> DEFS = new ArrayList<>();
     private static final PackGeneration GENERATION = new PackGeneration();
 
@@ -80,16 +84,31 @@ public final class MobDrops {
                 else { add(key, owner, element.getAsJsonObject(), adds); }
             }
         }
-        DEFS.add(new MobDropsDef(key, ids, kinds, except, strip, Json.getBoolean(json, "stripTagged", false), List.copyOf(adds), Json.strings(json, "ranks"), WhereRule.parseMember(json, WHERE), Json.getBoolean(json, "includeVariants", false)));
+        Map<ItemSelection, MobDropsDef.Swap> replace = new LinkedHashMap<>();
+        for (Map.Entry<String, String> pair : Json.map(json, "replace").entrySet()) {
+            ItemSelection from = new ItemSelection("Mob drop file", "replaces");
+            from.readNames(List.of(pair.getKey()), key);
+            if (from.unnamed()) { continue; }
+            replace.put(from, new MobDropsDef.Swap(key, pair.getValue()));
+        }
+        if (strip.unnamed() && adds.isEmpty() && replace.isEmpty()) {
+            ContentLog.LOGGER.error("{} strips, replaces and adds nothing, ignoring it", owner);
+            return;
+        }
+        DEFS.add(new MobDropsDef(key, ids, kinds, except, strip, Json.getBoolean(json, "stripTagged", false), replace, List.copyOf(adds), Json.strings(json, "ranks"), WhereRule.parseMember(json, WHERE), Json.getBoolean(json, "includeVariants", false)));
     }
 
     private static void add(Identifier key, String owner, JsonObject json, List<MobDropsDef.Add> adds) {
         Json.unknownKeys(json, "adds", ADD_KEYS);
         String item = Json.getString(json, "item", "");
-        if (item.isEmpty()) {
-            ContentLog.LOGGER.error("{} has an adds entry with no item, skipping it", owner);
+        if (item.isEmpty() && !json.has(EXPERIENCE)) {
+            ContentLog.LOGGER.error("{} has an adds entry with no item and no experience, skipping it", owner);
             return;
         }
+        AmountDef experience = json.has(EXPERIENCE) ? Experience.amount(key, json, EXPERIENCE) : null;
+        if (json.has(EXPERIENCE) && experience == null) { return; }
+        ItemSelection ifDropped = new ItemSelection("Mob drop file", "matches");
+        ifDropped.readNames(Json.strings(json, "ifDropped"), key);
         ItemSelection holds = new ItemSelection("Mob drop file", "matches");
         holds.readNames(Json.strings(json, "killerHolds"), key);
         ItemSelection unless = new ItemSelection("Mob drop file", "matches");
@@ -108,8 +127,8 @@ public final class MobDrops {
             ContentLog.LOGGER.error("An add in {} sets only one of objective and scoreAtLeast, so it leaves the score condition out", owner);
             standing = standing.withoutScore();
         }
-        adds.add(new MobDropsDef.Add(key, item, count, Json.ranged(json, "chance", 1.0F, 0.0F, 1.0F, owner), holds, List.copyOf(types), Json.getBoolean(json, "requireAll", false), unless,
-                wears, Json.getString(json, "advancement", "").trim(), standing, Json.getString(json, Json.RUNS, "").trim(), Math.max(0, Json.getInt(json, "looting", 0)), Json.getBoolean(json, "playerOnly", false), WhereRule.parseMember(json, WHERE)));
+        adds.add(new MobDropsDef.Add(key, item, count, Json.ranged(json, "chance", 1.0F, 0.0F, 1.0F, owner), holds, List.copyOf(types), Json.getBoolean(json, "requireAll", false), unless, ifDropped,
+                wears, Json.getString(json, "advancement", "").trim(), standing, Json.getString(json, Json.RUNS, "").trim(), Math.max(0, Json.getInt(json, "looting", 0)), Json.getBoolean(json, "playerOnly", false), WhereRule.parseMember(json, WHERE), experience));
     }
 
     public static void onDrops(LivingDropsEvent event) {
@@ -124,8 +143,8 @@ public final class MobDrops {
         if (matching.isEmpty()) { return; }
         Collection<ItemEntity> drops = event.getDrops();
         for (MobDropsDef def : matching) {
-            if (def.strip().unnamed()) { continue; }
-            drops.removeIf(drop -> def.strip().matches(drop.getItem()) && (def.stripTagged() || plain(drop.getItem())));
+            if (!def.strip().unnamed()) { drops.removeIf(drop -> def.strip().matches(drop.getItem()) && (def.stripTagged() || plain(drop.getItem()))); }
+            replace(def, drops);
         }
         DamageSource source = event.getSource();
         ItemStack held = source.getEntity() instanceof LivingEntity killer ? killer.getMainHandItem() : ItemStack.EMPTY;
@@ -133,7 +152,9 @@ public final class MobDrops {
         int lootingLevel = source.getEntity() instanceof LivingEntity killer ? BlockDrops.level(level, killer.getMainHandItem(), Enchantments.LOOTING) : 0;
         for (MobDropsDef def : matching) {
             for (MobDropsDef.Add add : def.adds()) {
-                if (!applies(add, source, held, type, drops, mob, level) || !give(level, mob, drops, add, lootingLevel)) { continue; }
+                if (!applies(add, source, held, type, drops, mob, level)) { continue; }
+                if (add.experience() != null) { Experience.spawn(level, mob.getX(), mob.getY(), mob.getZ(), add.experience().pick(level.getRandom())); }
+                if (add.hasItem() && !give(level, mob, drops, add, lootingLevel)) { continue; }
                 run(add, source, mob, level);
             }
         }
@@ -155,7 +176,7 @@ public final class MobDrops {
     }
 
     private static boolean applies(MobDropsDef.Add add, DamageSource source, ItemStack held, @Nullable Identifier type, Collection<ItemEntity> drops, LivingEntity mob, ServerLevel level) {
-        if (dropped(drops, add) || !add.where().met(level, mob.blockPosition()) || !killerMet(add, source) || !add.holds(held, type)) { return false; }
+        if (dropped(drops, add) || !present(drops, add) || !add.where().met(level, mob.blockPosition()) || !killerMet(add, source) || !add.holds(held, type)) { return false; }
         return add.chance() >= 1.0F || mob.getRandom().nextFloat() < add.chance();
     }
 
@@ -181,6 +202,27 @@ public final class MobDrops {
             if (add.unlessDropped().matches(drop.getItem())) { return true; }
         }
         return false;
+    }
+
+    private static boolean present(Collection<ItemEntity> drops, MobDropsDef.Add add) {
+        if (add.ifDropped().unnamed()) { return true; }
+        for (ItemEntity drop : drops) {
+            if (add.ifDropped().matches(drop.getItem())) { return true; }
+        }
+        return false;
+    }
+
+    private static void replace(MobDropsDef def, Collection<ItemEntity> drops) {
+        if (def.replace().isEmpty()) { return; }
+        for (ItemEntity drop : drops) {
+            ItemStack stack = drop.getItem();
+            for (Map.Entry<ItemSelection, MobDropsDef.Swap> pair : def.replace().entrySet()) {
+                if (!pair.getKey().matches(stack)) { continue; }
+                Item target = pair.getValue().item();
+                if (target != null) { drop.setItem(new ItemStack(target, stack.getCount())); }
+                break;
+            }
+        }
     }
 
     private static boolean give(ServerLevel level, LivingEntity mob, Collection<ItemEntity> drops, MobDropsDef.Add add, int lootingLevel) {

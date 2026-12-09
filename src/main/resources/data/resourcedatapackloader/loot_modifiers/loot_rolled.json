@@ -1,0 +1,5 @@
+{
+  "type": "resourcedatapackloader:loot_rolled",
+  "conditions": [],
+  "priority": 500
+}
