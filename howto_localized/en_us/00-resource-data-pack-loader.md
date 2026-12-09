@@ -87,6 +87,7 @@ This guide is for the 1.20.1 and 1.21.1 builds. They read the same packs; the fe
 - [Flower spreading](04-crafting-loot-and-trade.md#flower-spreading)
 - [Carrying](03-blocks-and-items-1.md#carrying)
 - [Paired doors](04-crafting-loot-and-trade.md#paired-doors)
+- [Loot injections](04-crafting-loot-and-trade.md#loot-injections)
 - [Loot removals](04-crafting-loot-and-trade.md#loot-removals)
 - [Mob drops](04-crafting-loot-and-trade.md#mob-drops)
 - [Player loot](04-crafting-loot-and-trade.md#player-loot)

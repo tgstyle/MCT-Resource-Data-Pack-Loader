@@ -2,7 +2,6 @@ package mctmods.resourcedatapackloader.common.loot;
 
 import mctmods.resourcedatapackloader.common.pack.loading.ContentRegistry;
 import mctmods.resourcedatapackloader.common.pack.loading.PackManager;
-import mctmods.resourcedatapackloader.common.pack.loading.parsers.ContentParser;
 import mctmods.resourcedatapackloader.common.util.worldgen.PackGeneration;
 import mctmods.resourcedatapackloader.core.config.Config;
 import mctmods.resourcedatapackloader.core.util.ContentLog;
@@ -16,6 +15,7 @@ import com.google.gson.JsonObject;
 import com.google.gson.JsonParseException;
 import com.mojang.serialization.JsonOps;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -26,21 +26,22 @@ import java.util.function.Predicate;
 import net.minecraft.resources.RegistryOps;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.GsonHelper;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.storage.loot.LootPool;
 import net.minecraft.world.level.storage.loot.LootTable;
 import net.neoforged.neoforge.event.LootTableLoadEvent;
 
 public final class LootRemovals {
-    private static final String TARGET = "target";
     private static final String CLEAR = "clear";
     private static final String ENTRIES = "entries";
     private static final String ITEMS = "items";
     private static final String CHILDREN = "children";
     private static final String MAIN = "main";
     private static final String POOL_PREFIX = "pool";
-    private static final List<String> REMOVAL_KEYS = List.of("requires", TARGET, CLEAR, ENTRIES, ITEMS);
+    private static final List<String> REMOVAL_KEYS = List.of("requires", LootTargets.TARGET, LootTargets.TARGET_TYPE, CLEAR, ENTRIES, ITEMS, LootEdits.POOLS, LootEdits.REPLACE);
     private static final List<String> PICK_KEYS = List.of("pool", "entry");
-    private static final Map<ResourceLocation, Removal> BY_TABLE = new LinkedHashMap<>();
+    private static final Map<LootTargets, Removal> BY_TARGET = new LinkedHashMap<>();
+    private static final Map<ResourceLocation, List<LootItemForm>> ROLLED = new HashMap<>();
     private static final PackGeneration GENERATION = new PackGeneration();
 
     private LootRemovals() {}
@@ -50,31 +51,45 @@ public final class LootRemovals {
     private static final class Removal {
         boolean clear;
         final List<Pick> picks = new ArrayList<>();
-        final Map<String, ResourceLocation> items = new LinkedHashMap<>();
+        final Map<LootItemForm, ResourceLocation> items = new LinkedHashMap<>();
+        final LootEdits.Edits edits = new LootEdits.Edits();
     }
 
     private static void reload() {
         int[] count = new int[1];
-        GENERATION.load(!Config.data.lootRemovalsOff(), BY_TABLE::clear, PackManager.LOOT_REMOVALS, "loot removal", (key, json) -> read(key, json, count), () -> {
-            if (count[0] > 0) { Summary.info("loot.removed", "Loaded " + count[0] + " loot removal(s) across " + BY_TABLE.size() + " table(s)"); }
+        GENERATION.load(!Config.data.lootRemovalsOff(), LootRemovals::clearRules, PackManager.LOOT_REMOVALS, "loot removal", (key, json) -> read(key, json, count), () -> {
+            if (count[0] > 0) { Summary.info("loot.removed", "Loaded " + count[0] + " loot removal(s) across " + BY_TARGET.size() + " table(s)"); }
+        });
+    }
+
+    private static void clearRules() {
+        BY_TARGET.clear();
+        ROLLED.clear();
+    }
+
+    private static synchronized void addRolled(ResourceLocation table, List<LootItemForm> forms) { ROLLED.computeIfAbsent(table, k -> new ArrayList<>()).addAll(forms); }
+
+    public static synchronized void stripRolled(ResourceLocation table, List<ItemStack> stacks) {
+        List<LootItemForm> forms = ROLLED.get(table);
+        if (forms == null) { return; }
+        stacks.removeIf(stack -> {
+            for (LootItemForm form : forms) {
+                if (form.matches(stack)) { return true; }
+            }
+            return false;
         });
     }
 
     private static void read(ResourceLocation key, JsonObject json, int[] count) {
         Json.unknownKeys(json, "the top level", REMOVAL_KEYS);
         if (!ContentRegistry.available(json, key)) { return; }
-        String target = Json.required(json, TARGET, key, "Loot removal {} has no target table, ignoring it");
-        if (target.isEmpty()) { return; }
-        ResourceLocation table = ContentParser.location(target);
-        if (table == null) {
-            ContentLog.LOGGER.error("Loot removal {} names the table '{}', which is not a valid id, ignoring it", key, target);
+        LootTargets targets = LootTargets.read(json, key, "Loot removal");
+        if (targets == null) { return; }
+        if (!json.has(CLEAR) && !json.has(ENTRIES) && !json.has(ITEMS) && !json.has(LootEdits.POOLS) && !json.has(LootEdits.REPLACE)) {
+            ContentLog.LOGGER.error("Loot removal {} has none of clear, entries, items, pools or replace, ignoring it", key);
             return;
         }
-        if (!json.has(CLEAR) && !json.has(ENTRIES) && !json.has(ITEMS)) {
-            ContentLog.LOGGER.error("Loot removal {} has none of clear, entries or items, ignoring it", key);
-            return;
-        }
-        Removal removal = BY_TABLE.computeIfAbsent(table, k -> new Removal());
+        Removal removal = BY_TARGET.computeIfAbsent(targets, k -> new Removal());
         if (Json.getBoolean(json, CLEAR, false)) {
             removal.clear = true;
             count[0]++;
@@ -83,6 +98,10 @@ public final class LootRemovals {
         if (GsonHelper.isArrayNode(json, ENTRIES)) {
             for (JsonElement element : json.getAsJsonArray(ENTRIES)) {
                 if (!element.isJsonObject()) { continue; }
+                if (element.getAsJsonObject().has(LootEdits.SET)) {
+                    if (LootEdits.readEntry(element.getAsJsonObject(), key, removal.edits)) { count[0]++; }
+                    continue;
+                }
                 Json.unknownKeys(element.getAsJsonObject(), ENTRIES, PICK_KEYS);
                 String pool = Json.text(element.getAsJsonObject(), "pool", "");
                 String entry = Json.text(element.getAsJsonObject(), "entry", "");
@@ -94,22 +113,38 @@ public final class LootRemovals {
                 count[0]++;
             }
         }
-        for (String item : Json.names(json, ITEMS)) {
-            removal.items.putIfAbsent(IdNames.namespaced(item), key);
-            count[0]++;
+        if (json.has(ITEMS)) {
+            JsonElement items = json.get(ITEMS);
+            for (JsonElement element : items.isJsonArray() ? items.getAsJsonArray() : List.of(items)) {
+                LootItemForm form = LootItemForm.read(element, key);
+                if (form == null) { continue; }
+                removal.items.putIfAbsent(form, key);
+                count[0]++;
+            }
         }
+        count[0] += LootEdits.readPools(json, key, removal.edits);
+        count[0] += LootEdits.readReplace(json, key, removal.edits);
     }
 
-    private static synchronized Removal removalFor(ResourceLocation name) {
+    private static synchronized List<Removal> removalsFor(ResourceLocation name) {
         if (GENERATION.stale()) { reload(); }
-        return BY_TABLE.get(name);
+        List<Removal> found = new ArrayList<>();
+        for (Map.Entry<LootTargets, Removal> rule : BY_TARGET.entrySet()) {
+            if (rule.getKey().matches(name)) { found.add(rule.getValue()); }
+        }
+        return found;
     }
 
     public static void onLootTableLoad(LootTableLoadEvent event) {
         if (Config.data.lootRemovalsOff()) { return; }
         ResourceLocation name = event.getName();
-        Removal removal = removalFor(name);
-        if (removal == null) { return; }
+        for (Removal removal : removalsFor(name)) {
+            apply(event, name, removal);
+            if (!removal.clear) { LootEdits.apply(name, event.getTable(), removal.edits, RegistryOps.create(JsonOps.INSTANCE, event.getRegistries())); }
+        }
+    }
+
+    private static void apply(LootTableLoadEvent event, ResourceLocation name, Removal removal) {
         LootTable table = event.getTable();
         if (removal.clear) {
             table.pools.clear();
@@ -122,24 +157,31 @@ public final class LootRemovals {
             else { byPool.computeIfAbsent(index, k -> new ArrayList<>()).add(pick); }
         }
         RegistryOps<JsonElement> ops = RegistryOps.create(JsonOps.INSTANCE, event.getRegistries());
-        Set<String> foundItems = new HashSet<>();
+        Map<LootItemForm, ResourceLocation> atLoad = new LinkedHashMap<>();
+        List<LootItemForm> rolled = new ArrayList<>();
+        for (Map.Entry<LootItemForm, ResourceLocation> item : removal.items.entrySet()) {
+            if (!item.getKey().needsStack()) { atLoad.put(item.getKey(), item.getValue()); }
+            else if (item.getKey().bind(ops, item.getValue())) { rolled.add(item.getKey()); }
+        }
+        if (!rolled.isEmpty()) { addRolled(name, rolled); }
+        Set<LootItemForm> foundItems = new HashSet<>();
         for (int index = 0; index < table.pools.size(); index++) {
             List<Pick> picks = byPool.getOrDefault(index, List.of());
-            if (!picks.isEmpty() || !removal.items.isEmpty()) { rebuild(name, table, index, picks, removal.items, foundItems, ops); }
+            if (!picks.isEmpty() || !atLoad.isEmpty()) { rebuild(name, table, index, picks, atLoad.keySet(), foundItems, ops); }
         }
-        for (Map.Entry<String, ResourceLocation> item : removal.items.entrySet()) {
+        for (Map.Entry<LootItemForm, ResourceLocation> item : atLoad.entrySet()) {
             if (!foundItems.contains(item.getKey())) { ContentLog.LOGGER.warn("Loot removal {} for table {} names item '{}', which no pool has", item.getValue(), name, item.getKey()); }
         }
     }
 
-    private static void rebuild(ResourceLocation name, LootTable table, int index, List<Pick> picks, Map<String, ResourceLocation> items, Set<String> foundItems, RegistryOps<JsonElement> ops) {
+    private static void rebuild(ResourceLocation name, LootTable table, int index, List<Pick> picks, Set<LootItemForm> items, Set<LootItemForm> foundItems, RegistryOps<JsonElement> ops) {
         LootPool pool = table.pools.get(index);
         try {
             JsonElement json = LootPool.CODEC.encodeStart(ops, pool).getOrThrow(JsonParseException::new);
             Set<String> wanted = new HashSet<>();
             for (Pick pick : picks) { wanted.add(pick.entry()); }
             Set<String> foundEntries = new HashSet<>();
-            int removed = strip(json.getAsJsonObject().getAsJsonArray(ENTRIES), entry -> matches(entry, wanted, items.keySet(), foundEntries, foundItems));
+            int removed = strip(json.getAsJsonObject().getAsJsonArray(ENTRIES), entry -> matches(entry, wanted, items, foundEntries, foundItems));
             for (Pick pick : picks) {
                 if (!foundEntries.contains(pick.entry())) { ContentLog.LOGGER.warn("Loot removal {} for table {} names entry '{}', which pool '{}' does not have", pick.file(), name, pick.entry(), pick.pool()); }
             }
@@ -150,18 +192,27 @@ public final class LootRemovals {
         }
     }
 
-    private static boolean matches(JsonObject entry, Set<String> wanted, Set<String> items, Set<String> foundEntries, Set<String> foundItems) {
-        String type = IdNames.bare(Json.text(entry, "type"));
-        String yielded = "loot_table".equals(type) ? Json.text(entry, "value") : "item".equals(type) || "tag".equals(type) ? Json.text(entry, "name") : "";
-        if (yielded.isEmpty()) { return false; }
-        String id = IdNames.namespaced(yielded);
+    private static boolean matches(JsonObject entry, Set<String> wanted, Set<LootItemForm> items, Set<String> foundEntries, Set<LootItemForm> foundItems) {
+        String type = typeOf(entry);
+        String id = yielded(entry);
+        if (id.isEmpty()) { return false; }
         boolean hit = wanted.contains(id);
         if (hit) { foundEntries.add(id); }
-        if ("item".equals(type) && items.contains(id)) {
-            foundItems.add(id);
+        if (!"item".equals(type)) { return hit; }
+        for (LootItemForm form : items) {
+            if (!form.matchesId(id)) { continue; }
+            foundItems.add(form);
             hit = true;
         }
         return hit;
+    }
+
+    static String typeOf(JsonObject entry) { return IdNames.bare(Json.text(entry, "type")); }
+
+    static String yielded(JsonObject entry) {
+        String type = typeOf(entry);
+        String yielded = "loot_table".equals(type) ? Json.text(entry, "value") : "item".equals(type) || "tag".equals(type) ? Json.text(entry, "name") : "";
+        return yielded.isEmpty() ? "" : IdNames.namespaced(yielded);
     }
 
     public static int strip(JsonArray entries, Predicate<JsonObject> drop) {
@@ -183,7 +234,7 @@ public final class LootRemovals {
         return removed;
     }
 
-    private static int resolve(LootTable table, String wanted) {
+    static int resolve(LootTable table, String wanted) {
         for (int i = 0; i < table.pools.size(); i++) {
             if (wanted.equals(table.pools.get(i).getName())) { return i; }
         }

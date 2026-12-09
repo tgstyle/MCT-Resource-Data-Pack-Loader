@@ -14,6 +14,7 @@ import mctmods.resourcedatapackloader.common.util.dimension.WhereRule;
 import mctmods.resourcedatapackloader.common.util.entity.Advancements;
 import mctmods.resourcedatapackloader.common.util.entity.Functions;
 import mctmods.resourcedatapackloader.common.util.entity.Standing;
+import mctmods.resourcedatapackloader.common.util.loot.Experience;
 import mctmods.resourcedatapackloader.common.util.worldgen.PackGeneration;
 import mctmods.resourcedatapackloader.core.config.Config;
 import mctmods.resourcedatapackloader.core.config.Settings;
@@ -44,7 +45,6 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.tags.TagKey;
 import net.minecraft.util.RandomSource;
-import net.minecraft.world.entity.ExperienceOrb;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.enchantment.Enchantment;
@@ -83,7 +83,7 @@ public final class BlockDrops extends LootModifier {
     private static final String GRANT = "grant";
     private static final String PLAYER = "player";
     private static final String WHERE = "where";
-    private static final List<String> RULE_KEYS = List.of("requires", "block", "meta", "properties", REPLACE, DROPS, ONCE, ADVANCEMENT, Json.RUNS, "team", "notTeam", "anyTeam", "tag", "objective", "scoreAtLeast", "scoreOf", "dietAtLeast", "dietCount", WHERE);
+    private static final List<String> RULE_KEYS = List.of("requires", "block", "meta", "properties", REPLACE, DROPS, ONCE, ADVANCEMENT, Json.RUNS, "team", "notTeam", "anyTeam", "tag", "objective", "scoreAtLeast", "scoreOf", "dietAtLeast", "dietCount", "luckAtLeast", "luckAtMost", WHERE);
     private static final List<String> DROP_KEYS = List.of(ITEM, EXPERIENCE, COUNT, CHANCE, FORTUNE, SILK_TOUCH);
     private static final List<String> ONCE_KEYS = List.of(PER, GRANT);
     public static final MapCodec<BlockDrops> CODEC = RecordCodecBuilder.mapCodec(instance -> codecStart(instance).apply(instance, BlockDrops::new));
@@ -188,7 +188,7 @@ public final class BlockDrops extends LootModifier {
         boolean experience = json.has(EXPERIENCE);
         ItemStack item = experience ? ItemStack.EMPTY : ContentStacks.parse(key, Json.getString(json, ITEM, ""), 1);
         if (!experience && item.isEmpty()) { return null; }
-        AmountDef count = amount(key, json, experience ? EXPERIENCE : COUNT);
+        AmountDef count = Experience.amount(key, json, experience ? EXPERIENCE : COUNT);
         if (count == null) { return null; }
         String silkTouch = Settings.lower(Json.getString(json, SILK_TOUCH, EITHER));
         if (!EITHER.equals(silkTouch) && !ONLY.equals(silkTouch) && !NEVER.equals(silkTouch)) {
@@ -196,27 +196,6 @@ public final class BlockDrops extends LootModifier {
             return null;
         }
         return new Drop(item, experience, count, Json.clamped(json, CHANCE, 1.0F, 0.0F, 1.0F), Math.max(0, Json.getInt(json, FORTUNE, 0)), silkTouch);
-    }
-
-    @Nullable private static AmountDef amount(ResourceLocation key, JsonObject json, String name) {
-        if (!json.has(name)) { return new AmountDef(1, 1); }
-        String count = json.get(name).getAsString().trim();
-        String[] parts = count.split("-", 2);
-        int least;
-        int most;
-        try {
-            least = Integer.parseInt(parts[0].trim());
-            most = parts.length == 2 ? Integer.parseInt(parts[1].trim()) : least;
-        }
-        catch (NumberFormatException ex) {
-            ContentLog.LOGGER.error("Drop {} '{}' in {} is not a number or a low-high range, skipping the drop", name, count, key);
-            return null;
-        }
-        if (least < 0 || most < least) {
-            ContentLog.LOGGER.error("Drop {} '{}' in {} must run from a low to a high number, skipping the drop", name, count, key);
-            return null;
-        }
-        return new AmountDef(least, most);
     }
 
     @Override @Nonnull protected ObjectArrayList<ItemStack> doApply(@Nonnull ObjectArrayList<ItemStack> generatedLoot, @Nonnull LootContext context) {
@@ -302,7 +281,7 @@ public final class BlockDrops extends LootModifier {
                 if (drop.fortune() > 0 && fortuneLevel > 0) { count += random.nextInt(drop.fortune() * fortuneLevel + 1); }
                 if (count <= 0) { continue; }
                 if (drop.experience()) {
-                    if (!prospecting) { level.addFreshEntity(new ExperienceOrb(level, pos.getX() + 0.5D, pos.getY() + 0.5D, pos.getZ() + 0.5D, count)); }
+                    if (!prospecting) { Experience.spawn(level, pos.getX() + 0.5D, pos.getY() + 0.5D, pos.getZ() + 0.5D, count); }
                     continue;
                 }
                 if (prospecting || radius != null && random.nextFloat() > 1.0F / radius) { continue; }
