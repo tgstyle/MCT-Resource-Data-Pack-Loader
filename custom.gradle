@@ -1,3 +1,4 @@
 dependencies {
-    modRuntimeOnly "mezz.jei:jei-${version_minecraft}-forge:15.20.0.112"
+    modRuntimeOnly "mezz.jei:jei-${version_minecraft}-forge:${version_jei}"
+    modRuntimeOnly "net.mezzdev.config:mezz_config-${version_minecraft}-forge:${version_mezz_config}"
 }

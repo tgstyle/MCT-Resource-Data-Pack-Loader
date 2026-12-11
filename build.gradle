@@ -4,7 +4,7 @@ import java.security.MessageDigest
 
 plugins {
     id 'java-library'
-    id 'net.neoforged.moddev.legacyforge' version '2.0.140'
+    id 'net.neoforged.moddev.legacyforge'
     id 'idea'
 }
 
@@ -27,6 +27,8 @@ tasks.named('wrapper', Wrapper).configure {
 }
 
 def versionProps = new Properties()
+def commonProps = file('../common/common-1.20.1.properties')
+commonProps.withInputStream { versionProps.load(it) }
 file('version.properties').withInputStream { versionProps.load(it) }
 
 def gradleProps = new Properties()
@@ -48,7 +50,7 @@ tasks.withType(Jar).configureEach {
 
 group = 'mctmods.resourcedatapackloader'
 
-java.toolchain.languageVersion = JavaLanguageVersion.of(17)
+java.toolchain.languageVersion = JavaLanguageVersion.of(versionProps['version_java'] as int)
 
 tasks.withType(Jar).configureEach {
     zip64 = true
@@ -61,12 +63,18 @@ ext {
     version_forge_min = versionProps['version_forge_min']
     version_bp = versionProps.getProperty('version_bp', '[0,)')
     version_curios = versionProps['version_curios']
+    version_jei = versionProps['version_jei']
     version_parchment = versionProps['version_parchment']
     mod_license = gradleProps['mod_license']
     mod_name = gradleProps['mod_name']
     mod_authors = gradleProps['mod_authors']
     mod_description = gradleProps['mod_description']
     mod_url = gradleProps['mod_url']
+}
+versionProps.stringPropertyNames().each { key ->
+    if (!ext.has(key)) {
+        ext.set(key, versionProps.getProperty(key))
+    }
 }
 
 def version_replaces = [
@@ -174,7 +182,7 @@ repositories {
     maven { name = 'ParchmentMC' ; url = 'https://ldtteam.jfrog.io/artifactory/parchmentmc-public/' }
     maven { name = 'Curios' ; url = 'https://maven.theillusivec4.top/' ; content { includeGroup 'top.theillusivec4.curios' } }
     maven { name = 'Modrinth' ; url = 'https://api.modrinth.com/maven' ; content { includeGroup 'maven.modrinth' } }
-    maven { name = 'JEI' ; url = 'https://maven.blamejared.com' ; content { includeGroup 'mezz.jei' } }
+    maven { name = 'JEI' ; url = 'https://maven.blamejared.com' ; content { includeGroup 'mezz.jei' ; includeGroup 'net.mezzdev.config' } }
     maven { url = 'https://www.cursemaven.com' ; content { includeGroup 'curse.maven' } }
 }
 
@@ -185,45 +193,48 @@ configurations {
 boolean companion(String key) { return (findProperty('companions') ?: '').toString().split(',').contains(key) }
 
 dependencies {
-    if (companion('jei')) { modRuntimeOnly "mezz.jei:jei-${version_minecraft}-forge:15.20.0.112" }
-    annotationProcessor 'org.spongepowered:mixin:0.8.5:processor'
-    if (companion('immersiveengineering')) { modRuntimeOnly "curse.maven:immersive-engineering-231951:6206989" }
+    if (companion('jei')) {
+        modRuntimeOnly "mezz.jei:jei-${version_minecraft}-forge:${version_jei}"
+        modRuntimeOnly "net.mezzdev.config:mezz_config-${version_minecraft}-forge:${version_mezz_config}"
+    }
+    annotationProcessor "org.spongepowered:mixin:${version_mixin}:processor"
+    if (companion('immersiveengineering')) { modRuntimeOnly "curse.maven:${version_ie_curse}" }
     if (companion('kubejs')) {
-        modRuntimeOnly "curse.maven:kubejs-238086:8020595"
-        modRuntimeOnly "curse.maven:rhino-416294:6186971"
-        modRuntimeOnly "curse.maven:architectury-api-419699:4663010"
+        modRuntimeOnly "curse.maven:${version_kubejs_curse}"
+        modRuntimeOnly "curse.maven:${version_rhino_curse}"
+        modRuntimeOnly "curse.maven:${version_architectury_curse}"
     }
-    if (companion('crafttweaker')) { modRuntimeOnly "curse.maven:crafttweaker-239197:7772873" }
+    if (companion('crafttweaker')) { modRuntimeOnly "curse.maven:${version_crafttweaker_curse}" }
     modRuntimeOnly "top.theillusivec4.curios:curios-forge:${version_curios}"
-    modCompileOnly 'maven.modrinth:betterf3:xo6HmgWj'
-    modRuntimeOnly 'maven.modrinth:betterf3:xo6HmgWj'
-    modRuntimeOnly 'maven.modrinth:cloth-config:t8TXrZvZ'
-    modCompileOnly "mezz.jei:jei-${version_minecraft}-common-api:15.20.0.112"
-    modCompileOnly "mezz.jei:jei-${version_minecraft}-forge-api:15.20.0.112"
-    modCompileOnly "curse.maven:ftb-teams-forge-404468:7499810"
-    modCompileOnly "curse.maven:ftb-chunks-forge-314906:8216874"
-    modCompileOnly "curse.maven:ftb-library-forge-404465:8226927"
-    modCompileOnly "curse.maven:architectury-api-419699:4663010"
-    modCompileOnly "curse.maven:ad-astra-635042:8833730"
-    modCompileOnly "curse.maven:resourceful-lib-570073:5659871"
-    modCompileOnly "curse.maven:resourceful-config-714059:6231176"
-    modCompileOnly "curse.maven:botarium-704113:5486070"
-    if (companion('ftbteams')) { modRuntimeOnly "curse.maven:ftb-teams-forge-404468:7499810" }
-    if (companion('ftbchunks')) { modRuntimeOnly "curse.maven:ftb-chunks-forge-314906:8216874" }
-    if (companion('ftblibrary')) { modRuntimeOnly "curse.maven:ftb-library-forge-404465:8226927" }
-    if (companion('architectury')) { modRuntimeOnly "curse.maven:architectury-api-419699:4663010" }
+    modCompileOnly "maven.modrinth:${version_betterf3_modrinth}"
+    modRuntimeOnly "maven.modrinth:${version_betterf3_modrinth}"
+    modRuntimeOnly "maven.modrinth:${version_cloth_config_modrinth}"
+    modCompileOnly "mezz.jei:jei-${version_minecraft}-common-api:${version_jei}"
+    modCompileOnly "mezz.jei:jei-${version_minecraft}-forge-api:${version_jei}"
+    modCompileOnly "curse.maven:${version_ftb_teams_curse}"
+    modCompileOnly "curse.maven:${version_ftb_chunks_curse}"
+    modCompileOnly "curse.maven:${version_ftb_library_curse}"
+    modCompileOnly "curse.maven:${version_architectury_curse}"
+    modCompileOnly "curse.maven:${version_ad_astra_curse}"
+    modCompileOnly "curse.maven:${version_resourceful_lib_curse}"
+    modCompileOnly "curse.maven:${version_resourceful_config_curse}"
+    modCompileOnly "curse.maven:${version_botarium_curse}"
+    if (companion('ftbteams')) { modRuntimeOnly "curse.maven:${version_ftb_teams_curse}" }
+    if (companion('ftbchunks')) { modRuntimeOnly "curse.maven:${version_ftb_chunks_curse}" }
+    if (companion('ftblibrary')) { modRuntimeOnly "curse.maven:${version_ftb_library_curse}" }
+    if (companion('architectury')) { modRuntimeOnly "curse.maven:${version_architectury_curse}" }
     if (companion('adastra')) {
-        modRuntimeOnly "curse.maven:ad-astra-635042:8833730"
-        modRuntimeOnly "curse.maven:resourceful-lib-570073:5659871"
-        modRuntimeOnly "curse.maven:resourceful-config-714059:6231176"
-        modRuntimeOnly "curse.maven:botarium-704113:5486070"
+        modRuntimeOnly "curse.maven:${version_ad_astra_curse}"
+        modRuntimeOnly "curse.maven:${version_resourceful_lib_curse}"
+        modRuntimeOnly "curse.maven:${version_resourceful_config_curse}"
+        modRuntimeOnly "curse.maven:${version_botarium_curse}"
     }
-    if (companion('tconstruct')) { modRuntimeOnly "curse.maven:tinkers-construct-74072:7449219" }
-    if (companion('mantle')) { modRuntimeOnly "curse.maven:mantle-74924:9446748" }
-    if (companion('dynamictrees')) { modRuntimeOnly "curse.maven:dynamictrees-252818:7340373" }
+    if (companion('tconstruct')) { modRuntimeOnly "curse.maven:${version_tinkers_construct_curse}" }
+    if (companion('mantle')) { modRuntimeOnly "curse.maven:${version_mantle_curse}" }
+    if (companion('dynamictrees')) { modRuntimeOnly "curse.maven:${version_dynamictrees_curse}" }
     if (companion('biomesoplenty')) {
-        modRuntimeOnly "curse.maven:biomes-o-plenty-220318:4617259"
-        modRuntimeOnly "curse.maven:terrablender-563928:4647094"
+        modRuntimeOnly "curse.maven:${version_biomes_o_plenty_curse}"
+        modRuntimeOnly "curse.maven:${version_terrablender_curse}"
     }
 
     if (bpJar != null) {
@@ -234,7 +245,7 @@ dependencies {
 def customGradle = rootProject.file('custom.gradle')
 if (customGradle.exists()) apply from: customGradle
 
-def stampInputs = files(sourceSets.main.java.srcDirs, sourceSets.main.resources.srcDirs, file('gradle.properties'), file('build.gradle'), file('custom.gradle'), files('LICENSE', 'LICENSE_ASSETS.txt', 'LICENSE_THIRD_PARTY.txt'), bpJar == null ? [] : bpJar).asFileTree
+def stampInputs = files(sourceSets.main.java.srcDirs, sourceSets.main.resources.srcDirs, file('gradle.properties'), file('build.gradle'), commonProps, file('custom.gradle'), files('LICENSE', 'LICENSE_ASSETS.txt', 'LICENSE_THIRD_PARTY.txt'), bpJar == null ? [] : bpJar).asFileTree
 def stampProps = file('version.properties')
 def stampRoot = rootDir
 def stampFile = layout.buildDirectory.file('jar-inputs.sha256')
