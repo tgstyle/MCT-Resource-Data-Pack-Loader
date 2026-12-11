@@ -8,6 +8,7 @@ import mctmods.resourcedatapackloader.client.renderer.ContentBannerRenderer;
 import mctmods.resourcedatapackloader.client.renderer.ContentBellRenderer;
 import mctmods.resourcedatapackloader.client.renderer.ContentContainerRenderer;
 import mctmods.resourcedatapackloader.client.renderer.ContentRenderLayers;
+import mctmods.resourcedatapackloader.client.renderer.PackRenders;
 import mctmods.resourcedatapackloader.client.renderer.PullingHandRenderer;
 import mctmods.resourcedatapackloader.client.renderer.ReturningThrowRenderer;
 import mctmods.resourcedatapackloader.client.renderer.sky.ContentDimensionEffects;
@@ -32,6 +33,7 @@ import mctmods.resourcedatapackloader.common.items.ContentBowItem;
 import mctmods.resourcedatapackloader.common.items.ContentLocatorItem;
 import mctmods.resourcedatapackloader.common.items.ContentPotionItem;
 import mctmods.resourcedatapackloader.common.items.ContentSeasonClock;
+import mctmods.resourcedatapackloader.common.pack.definitions.entities.EntityVariantDef;
 import mctmods.resourcedatapackloader.common.pack.definitions.items.SeasonClockDef;
 import mctmods.resourcedatapackloader.common.pack.loading.ContentRegistry;
 import mctmods.resourcedatapackloader.common.pack.loading.parsers.ContentParser;
@@ -112,12 +114,17 @@ public final class ContentClient {
         EntityType<PullingHand> pulling = ContentEntities.pullingHand();
         if (pulling != null) { event.registerEntityRenderer(pulling, PullingHandRenderer::new); }
         for (EntityType<?> variant : ContentEntities.types().values()) {
+            EntityVariantDef def = ContentEntities.def(variant);
+            if (def != null && def.type() != null) {
+                event.registerEntityRenderer(variant, PackRenders.provider(def));
+                continue;
+            }
             EntityType<?> base = ContentEntities.base(variant);
             event.registerEntityRenderer(variant, context -> borrowed(variant, base, context));
         }
     }
 
-    private static EntityRenderer<Entity> borrowed(EntityType<?> variant, EntityType<?> base, EntityRendererProvider.Context context) {
+    public static EntityRenderer<Entity> borrowed(EntityType<?> variant, EntityType<?> base, EntityRendererProvider.Context context) {
         EntityRendererProvider<?> provider = base == null ? null : EntityRenderers.PROVIDERS.get(base);
         if (provider != null) { return provider(provider).create(context); }
         ContentLog.LOGGER.error("Entity variant {} has no renderer to borrow from {}", variant, base);

@@ -81,6 +81,8 @@ public final class Json {
 
     public static String getString(JsonObject object, String key, String fallback) { return tolerant(object, key, fallback, () -> GsonHelper.getAsString(object, key, fallback)); }
 
+    public static String getLowerString(JsonObject object, String key, String fallback) { return getString(object, key, fallback).trim().toLowerCase(Locale.ROOT); }
+
     public static boolean getBoolean(JsonObject object, String key, boolean fallback) { return tolerant(object, key, fallback, () -> GsonHelper.getAsBoolean(object, key, fallback)); }
 
     public static JsonObject getJsonObject(JsonObject object, String key, JsonObject fallback) { return tolerant(object, key, fallback, () -> GsonHelper.getAsJsonObject(object, key, fallback)); }

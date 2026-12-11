@@ -1,11 +1,16 @@
 package mctmods.resourcedatapackloader.common.util;
 
+import mctmods.resourcedatapackloader.common.entities.ContentEntities;
+import mctmods.resourcedatapackloader.common.pack.definitions.entities.EntityVariantDef;
+import mctmods.resourcedatapackloader.common.pack.definitions.entities.PhaseDef;
 import mctmods.resourcedatapackloader.core.util.ContentLog;
 import mctmods.resourcedatapackloader.core.util.concurrent.Registered;
 
 import java.util.HashMap;
+import java.util.LinkedHashSet;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 import javax.annotation.Nullable;
 import net.minecraft.resources.ResourceLocation;
@@ -14,10 +19,13 @@ import net.minecraft.world.entity.ai.attributes.Attribute;
 import net.minecraft.world.entity.ai.attributes.AttributeInstance;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.ai.attributes.RangedAttribute;
 import net.minecraftforge.registries.ForgeRegistries;
+import net.minecraftforge.registries.RegisterEvent;
 
 public final class ContentAttributes {
     private static final Map<String, Attribute> ATTRIBUTES = new HashMap<>();
+    static Map<String, Attribute> OWN = new HashMap<>();
 
     private ContentAttributes() {}
 
@@ -40,8 +48,25 @@ public final class ContentAttributes {
         ATTRIBUTES.put(key("generic." + name), attribute);
     }
 
+    public static void registerOwn(RegisterEvent.RegisterHelper<Attribute> helper) {
+        Set<String> names = new LinkedHashSet<>();
+        for (EntityVariantDef def : ContentEntities.variants()) {
+            names.addAll(def.attributes().keySet());
+            for (PhaseDef phase : def.phases()) { names.addAll(phase.attributes().keySet()); }
+        }
+        for (String name : names) {
+            ResourceLocation id = name.indexOf(':') > 0 ? ResourceLocation.tryParse(name) : null;
+            if (id == null || ForgeRegistries.ATTRIBUTES.containsKey(id)) { continue; }
+            Attribute attribute = new RangedAttribute("attribute.name." + id.getNamespace() + "." + id.getPath(), 0.0, -Double.MAX_VALUE, Double.MAX_VALUE);
+            helper.register(id, attribute);
+            OWN.put(name, attribute);
+        }
+    }
+
     @Nullable public static Attribute lookup(String name) {
         Attribute attribute = ATTRIBUTES.get(key(name));
+        if (attribute != null) { return attribute; }
+        attribute = OWN.get(name);
         if (attribute != null) { return attribute; }
         return Registered.find(ForgeRegistries.ATTRIBUTES, ResourceLocation.tryParse(name));
     }

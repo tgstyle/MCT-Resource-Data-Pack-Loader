@@ -65,6 +65,7 @@ public final class ContentEntityApply {
         if (def.flags().silent()) { entity.setSilent(true); }
         if (def.flags().glowing()) { entity.setGlowingTag(true); }
         if (def.flags().invisible()) { entity.setInvisible(true); }
+        if (def.noGravity()) { entity.setNoGravity(true); }
         if (def.flags().invulnerable()) { entity.setInvulnerable(true); }
         if (!(entity instanceof LivingEntity living)) { return; }
         if (first) {

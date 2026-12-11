@@ -47,6 +47,10 @@ public final class ContentEntityTypes {
     public static void registerTypes(RegisterEvent.RegisterHelper<EntityType<?>> helper) {
         int made = 0;
         for (EntityVariantDef def : ContentEntities.DEFS.values()) {
+            if (def.type() != null) {
+                if (ContentEntityKinds.register(helper, def.key(), def)) { made++; }
+                continue;
+            }
             EntityType<?> base = Registered.find(ForgeRegistries.ENTITY_TYPES, def.base());
             if (base == null) {
                 ContentLog.LOGGER.error("Entity variant {} is based on {}, which nothing registers, leaving it out", def.key(), def.base());
@@ -97,9 +101,15 @@ public final class ContentEntityTypes {
     public static void registerEggs(RegisterEvent.RegisterHelper<Item> helper) {
         for (EntityVariantDef def : ContentEntities.DEFS.values()) {
             if (!def.egg().wanted()) { continue; }
-            EntityType<?> base = Registered.find(ForgeRegistries.ENTITY_TYPES, def.base());
-            if (base == null) { continue; }
-            SpawnEggItem baseEgg = ForgeSpawnEggItem.fromEntityType(base);
+            SpawnEggItem baseEgg = null;
+            if (def.type() != null) {
+                if (!def.type().living()) { continue; }
+            }
+            else {
+                EntityType<?> base = Registered.find(ForgeRegistries.ENTITY_TYPES, def.base());
+                if (base == null) { continue; }
+                baseEgg = ForgeSpawnEggItem.fromEntityType(base);
+            }
             int primary = def.egg().primary() >= 0 ? def.egg().primary() : baseEgg == null ? 0xFFFFFF : baseEgg.getColor(0);
             int secondary = def.egg().secondary() >= 0 ? def.egg().secondary() : baseEgg == null ? 0x808080 : baseEgg.getColor(1);
             ResourceLocation key = def.key();
@@ -118,6 +128,11 @@ public final class ContentEntityTypes {
 
     public static void attributes(EntityAttributeCreationEvent event) {
         for (EntityType<?> type : ContentEntities.TYPES.values()) {
+            EntityVariantDef def = ContentEntities.def(type);
+            if (def != null && def.type() != null) {
+                if (def.type().living()) { ContentEntityKinds.attributes(event, type, def.type(), def); }
+                continue;
+            }
             if (alive(type)) { event.put(living(type), DefaultAttributes.getSupplier(living(ContentEntities.BASES.get(type)))); }
         }
     }
@@ -140,7 +155,12 @@ public final class ContentEntityTypes {
     public static void placements(SpawnPlacementRegisterEvent event) {
         for (EntityType<?> type : ContentEntities.TYPES.values()) {
             EntityVariantDef def = ContentEntities.def(type);
-            if (def != null) { place(event, type, ContentEntities.BASES.get(type), def.flags().ignoresSpawnRules()); }
+            if (def == null) { continue; }
+            if (def.type() != null) {
+                if (def.type().living()) { ContentEntityKinds.place(event, type, def.type()); }
+                continue;
+            }
+            place(event, type, ContentEntities.BASES.get(type), def.flags().ignoresSpawnRules());
         }
     }
 

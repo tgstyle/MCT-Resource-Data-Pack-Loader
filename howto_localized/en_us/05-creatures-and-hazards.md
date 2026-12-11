@@ -1074,6 +1074,48 @@ Several files that name one mob apply in file name order. Later attributes and f
 
 After a reload, mobs already in the world keep what they were given until they next load. Spawn adds and removes do not change on `/rdplserver reload`: they take effect after a server restart, while the other keys reload as usual.
 
+## Entity types
+
+*creatures and hazards*
+
+An entity type is a new mob, projectile or thing that no mod has. It is a normal file in `<namespace>/entities/`, with `kind` and no `entity`. Example:
+
+```json
+{ "kind": "mob", "width": 0.8, "height": 1.2, "hostile": true,
+  "modelBase": "minecraft:zombie", "texture": "mypack:textures/entity/gnaw.png",
+  "attributes": { "max_health": 30, "attack_damage": 4, "mypack:charm": 2 },
+  "tasks": [ { "task": "swimming", "priority": 0 }, { "task": "wander", "priority": 6 } ],
+  "sounds": { "step": "minecraft:entity.zombie.step" }, "spawnPlacement": "ground", "minLight": 0, "maxLight": 7,
+  "spawns": [ { "biomeTypes": ["FOREST"], "weight": 20, "min": 1, "max": 3 } ] }
+```
+
+| Key                                                                            | Required | Value                                                           | Default         | What it does                                                                                                                                                                |
+| ------------------------------------------------------------------------------ | -------- | --------------------------------------------------------------- | --------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `kind`                                                                         | yes      | `living`, `mob`, `animal`, `projectile`, `arrow` or `nonliving` | none            | What the entity is. A file with `kind` and no `entity` makes a new type. `living` has no AI of its own; only `tasks` give it behavior                                       |
+| `modelBase`                                                                    | no       | entity id                                                       | the biped model | The mob whose model it borrows until pack models exist. Living, mob and animal kinds only. A few vanilla models read their own mob and are not borrowed; the log says which |
+| `width`, `height`                                                              | no       | decimal                                                         | by kind         | Hitbox size                                                                                                                                                                 |
+| `lifespan`                                                                     | no       | seconds                                                         | `0`             | Projectile, arrow and nonliving kinds disappear after this                                                                                                                  |
+| `damage`                                                                       | no       | decimal                                                         | `2`             | Projectile and arrow damage                                                                                                                                                 |
+| `gravity`                                                                      | no       | decimal                                                         | the kind's      | How fast a projectile falls each tick. Projectile kind only                                                                                                                 |
+| `item`                                                                         | no       | item                                                            | the `arrowItem` | The item whose picture a projectile is drawn as                                                                                                                             |
+| `arrowItem`                                                                    | no       | item                                                            | none            | What an arrow gives back when picked up                                                                                                                                     |
+| `pickup`                                                                       | no       | boolean                                                         | `false`         | Whether the player can pick the arrow up                                                                                                                                    |
+| `spawnPlacement`                                                               | no       | `ground`, `water`, `air`, `lava` or `anywhere`                  | by kind         | Where it may spawn                                                                                                                                                          |
+| `minLight`, `maxLight`                                                         | no       | int                                                             | unset           | The light range it may spawn in                                                                                                                                             |
+| `noGravity`                                                                    | no       | boolean                                                         | `false`         | `true`: the entity floats. Works on a type and on a variant, not on an override                                                                                             |
+| `pushable`, `collidable`, `pushedByWater`                                      | no       | boolean                                                         | `true`          | Types only                                                                                                                                                                  |
+| `sounds.step`, `sounds.swim`, `sounds.splash`, `sounds.fall`, `sounds.bigFall` | no       | sound                                                           | none            | Types only. The other sound slots work as on a variant                                                                                                                      |
+| `breeding`                                                                     | no       | object                                                          | none            | `items`, what it breeds on, and `child`, an entity id, default itself. Animal kind                                                                                          |
+| `taming`                                                                       | no       | object                                                          | none            | `items` and `chance`. Makes an animal tameable                                                                                                                              |
+| `launchers`                                                                    | no       | list                                                            | none            | Any item, from any mod or vanilla, that shoots it on right click: `item`, `velocity`, `inaccuracy`, `cooldown` in seconds, `consume`, `sound`. Projectile and arrow kinds   |
+| `attributes`                                                                   | no       | object                                                          | none            | Any vanilla name, or a name with a colon for an attribute of your own, which starts at 0. Also works on a variant                                                           |
+
+A type is an `entities/` file like a variant, so `tasks`, `spawns`, `storage` and the other variant keys work on it too. `model` and `animations` are not read yet. Boats and tridents are not kinds.
+
+RDPL gives a type no name. The game looks up `entity.<namespace>.<path>`, so ship that row in your pack's own `assets/<namespace>/lang/en_us.json`; without it the spawn egg and name tag show the raw key.
+
+If the pack is removed, entities of its types are skipped when their chunk loads, and their data is lost; the log says "Skipping Entity with id ...".
+
 ## Mob ranks
 
 *creatures and hazards*

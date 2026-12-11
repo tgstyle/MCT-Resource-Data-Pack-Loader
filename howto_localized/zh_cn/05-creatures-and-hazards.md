@@ -1074,6 +1074,48 @@ Ad Astra 火箭的一个变体可以改变其等级、燃料箱、货物和载�
 
 重载之后，世界中已有的生物会保留它们已得到的内容，直到它们下次加载。生成的添加和移除在 `/rdplserver reload` 时不会改变：它们要在服务器重启后才生效，其他键则照常重载。
 
+## 实体类型
+
+*生物与危害*
+
+实体类型是一种全新的生物、投射物或物体，没有任何模组提供过。它是 `<namespace>/entities/` 中的普通文件，带有 `kind` 而没有 `entity`。示例：
+
+```json
+{ "kind": "mob", "width": 0.8, "height": 1.2, "hostile": true,
+  "modelBase": "minecraft:zombie", "texture": "mypack:textures/entity/gnaw.png",
+  "attributes": { "max_health": 30, "attack_damage": 4, "mypack:charm": 2 },
+  "tasks": [ { "task": "swimming", "priority": 0 }, { "task": "wander", "priority": 6 } ],
+  "sounds": { "step": "minecraft:entity.zombie.step" }, "spawnPlacement": "ground", "minLight": 0, "maxLight": 7,
+  "spawns": [ { "biomeTypes": ["FOREST"], "weight": 20, "min": 1, "max": 3 } ] }
+```
+
+| 键                                                                             | 必需 | 值                                                              | 默认值                 | 作用                                                                                                                                              |
+| ------------------------------------------------------------------------------ | ---- | --------------------------------------------------------------- | ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `kind`                                                                         | 是   | `living`、`mob`、`animal`、`projectile`、`arrow` 或 `nonliving` | 无                     | 实体是什么。带有 `kind` 而没有 `entity` 的文件会创建新类型。`living` 自身没有 AI，只有 `tasks` 才能赋予它行为                                     |
+| `modelBase`                                                                    | 否   | 实体 id                                                         | 双足模型               | 它借用其模型的生物，直到资源包有了自己的模型。仅适用于 living、mob 和 animal 类型。少数原版模型会读取自己的生物，不会被借用；日志会说明是哪些     |
+| `width`、`height`                                                              | 否   | 小数                                                            | 按类型                 | 碰撞箱尺寸                                                                                                                                        |
+| `lifespan`                                                                     | 否   | 秒                                                              | `0`                    | 投射物、箭和 nonliving 类型会在此时间后消失                                                                                                       |
+| `damage`                                                                       | 否   | 小数                                                            | `2`                    | 投射物和箭的伤害                                                                                                                                  |
+| `gravity`                                                                      | 否   | 小数                                                            | 类型自带的             | 投射物每个 tick 下落的速度。仅限 projectile 类型                                                                                                  |
+| `item`                                                                         | 否   | 物品                                                            | `arrowItem` 指定的物品 | 投射物所绘制成的物品图像                                                                                                                          |
+| `arrowItem`                                                                    | 否   | 物品                                                            | 无                     | 箭被拾起时返还的物品                                                                                                                              |
+| `pickup`                                                                       | 否   | 布尔值                                                          | `false`                | 玩家能否拾起这支箭                                                                                                                                |
+| `spawnPlacement`                                                               | 否   | `ground`、`water`、`air`、`lava` 或 `anywhere`                  | 按类型                 | 它可以生成的位置                                                                                                                                  |
+| `minLight`、`maxLight`                                                         | 否   | 整数                                                            | 未设置                 | 它可以生成的光照范围                                                                                                                              |
+| `noGravity`                                                                    | 否   | 布尔值                                                          | `false`                | `true`：实体漂浮。适用于类型和变种，不适用于覆盖                                                                                                  |
+| `pushable`、`collidable`、`pushedByWater`                                      | 否   | 布尔值                                                          | `true`                 | 仅限类型                                                                                                                                          |
+| `sounds.step`、`sounds.swim`、`sounds.splash`、`sounds.fall`、`sounds.bigFall` | 否   | 音效                                                            | 无                     | 仅限类型。其他音效槽的作用与变种上相同                                                                                                            |
+| `breeding`                                                                     | 否   | 对象                                                            | 无                     | `items`，即用于繁殖的物品；`child`，一个实体 id，默认为自身。仅限 animal 类型                                                                     |
+| `taming`                                                                       | 否   | 对象                                                            | 无                     | `items` 和 `chance`。使动物可以被驯服                                                                                                             |
+| `launchers`                                                                    | 否   | 列表                                                            | 无                     | 任何模组或原版的物品，在右键时将它发射出去：`item`、`velocity`、`inaccuracy`、`cooldown`（秒）、`consume`、`sound`。仅限 projectile 和 arrow 类型 |
+| `attributes`                                                                   | 否   | 对象                                                            | 无                     | 任意原版属性名，或带冒号的自定义属性名，后者从 0 开始。变种上同样适用                                                                             |
+
+类型与变种一样是 `entities/` 中的文件，因此 `tasks`、`spawns`、`storage` 以及其他变种键对它同样有效。`model` 和 `animations` 目前尚未读取。船和三叉戟不是 kind。
+
+RDPL 不会为类型提供名称。游戏会查找 `entity.<namespace>.<path>`，所以请把这一行写入资源包自己的 `assets/<namespace>/lang/en_us.json`；否则刷怪蛋和命名牌会显示原始的键。
+
+如果资源包被移除，它的类型的实体会在所在区块加载时被跳过，数据也随之丢失；日志会写入 "Skipping Entity with id ..."。
+
 ## 生物等级
 
 *生物与危险*

@@ -1074,6 +1074,48 @@ Ad Astra のロケットのバリアントは、ティア、燃料タンク、�
 
 リロードの後、ワールドにすでにいるモブは、次に読み込まれるまで与えられたものを保ちます。スポーンの追加と削除は `/rdplserver reload` では変わりません。サーバーを再起動すると反映され、そのほかのキーは通常どおりリロードされます。
 
+## エンティティの種類
+
+*生物と危険要素*
+
+エンティティの種類は、どの Mod にもない新しいモブ、発射物、または物体です。`<namespace>/entities/` にある通常のファイルで、`entity` はなく `kind` を持ちます。例:
+
+```json
+{ "kind": "mob", "width": 0.8, "height": 1.2, "hostile": true,
+  "modelBase": "minecraft:zombie", "texture": "mypack:textures/entity/gnaw.png",
+  "attributes": { "max_health": 30, "attack_damage": 4, "mypack:charm": 2 },
+  "tasks": [ { "task": "swimming", "priority": 0 }, { "task": "wander", "priority": 6 } ],
+  "sounds": { "step": "minecraft:entity.zombie.step" }, "spawnPlacement": "ground", "minLight": 0, "maxLight": 7,
+  "spawns": [ { "biomeTypes": ["FOREST"], "weight": 20, "min": 1, "max": 3 } ] }
+```
+
+| キー                                                                           | 必須   | 値                                                                  | デフォルト   | 説明                                                                                                                                                                 |
+| ------------------------------------------------------------------------------ | ------ | ------------------------------------------------------------------- | ------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `kind`                                                                         | はい   | `living`, `mob`, `animal`, `projectile`, `arrow` または `nonliving` | なし         | エンティティが何であるかを決めます。`entity` がなく `kind` だけのファイルは新しい種類になります。`living` には独自の AI がなく、`tasks` だけが動作を与えます         |
+| `modelBase`                                                                    | いいえ | エンティティID                                                      | 人型のモデル | パックのモデルができるまで借りるモブのモデルです。living、mob、animal の種類だけで使えます。一部のバニラモデルは自分のモブを読むため借りられず、ログにその旨が出ます |
+| `width`、`height`                                                              | いいえ | 小数                                                                | 種類ごと     | 当たり判定の大きさです                                                                                                                                               |
+| `lifespan`                                                                     | いいえ | 秒                                                                  | `0`          | 発射物、矢、nonliving の種類は、この時間が過ぎると消えます                                                                                                           |
+| `damage`                                                                       | いいえ | 小数                                                                | `2`          | 発射物と矢のダメージです                                                                                                                                             |
+| `gravity`                                                                      | いいえ | 小数                                                                | 種類ごと     | 発射物が1ティックごとにどれだけ速く落ちるかです。発射物の種類だけで使えます                                                                                          |
+| `item`                                                                         | いいえ | アイテム                                                            | `arrowItem`  | 発射物として描かれるアイテムの絵です                                                                                                                                 |
+| `arrowItem`                                                                    | いいえ | アイテム                                                            | なし         | 矢を拾ったときに返されるアイテムです                                                                                                                                 |
+| `pickup`                                                                       | いいえ | 真偽値                                                              | `false`      | プレイヤーが矢を拾えるかどうかです                                                                                                                                   |
+| `spawnPlacement`                                                               | いいえ | `ground`、`water`、`air`、`lava` または `anywhere`                  | 種類ごと     | どこにスポーンしてよいかです                                                                                                                                         |
+| `minLight`、`maxLight`                                                         | いいえ | 整数                                                                | 未設定       | スポーンしてよい明るさの範囲です                                                                                                                                     |
+| `noGravity`                                                                    | いいえ | 真偽値                                                              | `false`      | `true` のとき、エンティティは浮きます。種類とバリアントで動作し、オーバーライドでは動きません                                                                        |
+| `pushable`、`collidable`、`pushedByWater`                                      | いいえ | 真偽値                                                              | `true`       | 種類だけで使えます                                                                                                                                                   |
+| `sounds.step`、`sounds.swim`、`sounds.splash`、`sounds.fall`、`sounds.bigFall` | いいえ | サウンド                                                            | なし         | 種類だけで使えます。ほかのサウンド欄はバリアントと同じように動作します                                                                                               |
+| `breeding`                                                                     | いいえ | オブジェクト                                                        | なし         | `items` は繁殖に使うアイテム、`child` は子のエンティティIDで、既定は自分自身です。animal の種類です                                                                  |
+| `taming`                                                                       | いいえ | オブジェクト                                                        | なし         | `items` と `chance`。動物を手なずけられるようにします                                                                                                                |
+| `launchers`                                                                    | いいえ | リスト                                                              | なし         | Mod やバニラの任意のアイテムで、右クリックするとこれを発射します。`item`、`velocity`、`inaccuracy`、`cooldown`（秒）、`consume`、`sound`。発射物と矢の種類で使えます |
+| `attributes`                                                                   | いいえ | オブジェクト                                                        | なし         | バニラの任意の名前、または独自の属性を表すためのコロンを含む名前です。独自の属性は0から始まります。バリアントでも動作します                                          |
+
+種類は、バリアントと同じ `entities/` のファイルなので、`tasks`、`spawns`、`storage` などほかのバリアントのキーも種類で動作します。`model` と `animations` はまだ読まれません。ボートとトライデントは種類ではありません。
+
+RDPL はエンティティの種類に名前を付けません。ゲームは `entity.<namespace>.<path>` を探すので、その行をパック自身の `assets/<namespace>/lang/en_us.json` に入れてください。入れなければ、スポーンエッグと名札に生のキーが表示されます。
+
+パックを取り除くと、そのパックの種類のエンティティは、チャンクが読み込まれるときに飛ばされ、データは失われます。ログには "Skipping Entity with id ..." と出ます。
+
 ## モブのランク
 
 *生物と危険要素*

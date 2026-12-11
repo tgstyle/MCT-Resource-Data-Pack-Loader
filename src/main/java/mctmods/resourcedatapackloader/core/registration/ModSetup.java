@@ -52,6 +52,7 @@ import mctmods.resourcedatapackloader.common.entities.ContentEntityOverrides;
 import mctmods.resourcedatapackloader.common.entities.ContentEntityTypes;
 import mctmods.resourcedatapackloader.common.entities.EntityStorage;
 import mctmods.resourcedatapackloader.common.entities.HurtRules;
+import mctmods.resourcedatapackloader.common.entities.ProjectileLaunchers;
 import mctmods.resourcedatapackloader.common.entities.ai.RankBreakDoorGoal;
 import mctmods.resourcedatapackloader.common.entities.behavior.ContentEntityTicks;
 import mctmods.resourcedatapackloader.common.entities.behavior.ContentBlink;
@@ -578,6 +579,7 @@ public class ModSetup {
         MinecraftForge.EVENT_BUS.addListener(EventPriority.LOWEST, ContentMobExperience::onDeath);
         MinecraftForge.EVENT_BUS.addListener(ContentEntityTicks::onLevelUnload);
         MinecraftForge.EVENT_BUS.addListener(ContentIntroPlay::onLogin);
+        if (ProjectileLaunchers.any()) { MinecraftForge.EVENT_BUS.addListener(ProjectileLaunchers::onUse); }
         modBus.addListener(ContentEntityTypes::attributes);
         modBus.addListener(ContentEntityTypes::extraAttributes);
         modBus.addListener(ContentEntityTypes::placements);
