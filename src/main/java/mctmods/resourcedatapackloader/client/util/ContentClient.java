@@ -8,6 +8,7 @@ import mctmods.resourcedatapackloader.client.renderer.ContentBannerRenderer;
 import mctmods.resourcedatapackloader.client.renderer.ContentBellRenderer;
 import mctmods.resourcedatapackloader.client.renderer.ContentContainerRenderer;
 import mctmods.resourcedatapackloader.client.renderer.ContentSeasonClockProperty;
+import mctmods.resourcedatapackloader.client.renderer.PackRenders;
 import mctmods.resourcedatapackloader.client.renderer.PullingHandRenderer;
 import mctmods.resourcedatapackloader.client.renderer.ReturningThrowRenderer;
 import mctmods.resourcedatapackloader.client.renderer.sky.ContentDimensionEffects;
@@ -28,12 +29,12 @@ import mctmods.resourcedatapackloader.common.generated.ContentGeneratedItems;
 import mctmods.resourcedatapackloader.common.gui.ContentContainerMenu;
 import mctmods.resourcedatapackloader.common.gui.ContentPortwayMenu;
 import mctmods.resourcedatapackloader.common.gui.EntityStorageMenu;
+import mctmods.resourcedatapackloader.common.pack.definitions.entities.EntityVariantDef;
 import mctmods.resourcedatapackloader.common.pack.loading.ContentRegistry;
 import mctmods.resourcedatapackloader.common.tints.ContentTints;
 import mctmods.resourcedatapackloader.core.util.ContentLog;
 
 import java.util.Collections;
-import java.util.Map;
 import javax.annotation.Nonnull;
 import net.minecraft.client.Camera;
 import net.minecraft.client.Minecraft;
@@ -42,8 +43,10 @@ import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.renderer.BiomeColors;
 import net.minecraft.client.renderer.block.BlockAndTintGetter;
 import net.minecraft.client.renderer.block.FluidModel;
+import net.minecraft.client.renderer.entity.EntityRenderer;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.client.renderer.entity.EntityRenderers;
+import net.minecraft.client.renderer.entity.NoopRenderer;
 import net.minecraft.client.renderer.fog.FogData;
 import net.minecraft.client.renderer.fog.environment.FogEnvironment;
 import net.minecraft.client.resources.model.sprite.Material;
@@ -109,13 +112,24 @@ public final class ContentClient {
         if (returning != null) { event.registerEntityRenderer(returning, ReturningThrowRenderer::new); }
         EntityType<PullingHand> pulling = ContentEntities.pullingHand();
         if (pulling != null) { event.registerEntityRenderer(pulling, PullingHandRenderer::new); }
-        Map<EntityType<?>, EntityRendererProvider<?>> providers = EntityRenderers.PROVIDERS;
         for (EntityType<?> variant : ContentEntities.types().values()) {
+            EntityVariantDef def = ContentEntities.def(variant);
+            if (def != null && def.type() != null) {
+                event.registerEntityRenderer(variant, PackRenders.provider(def));
+                continue;
+            }
             EntityType<?> base = ContentEntities.base(variant);
-            EntityRendererProvider<?> provider = base == null ? null : providers.get(base);
+            EntityRendererProvider<?> provider = base == null ? null : EntityRenderers.PROVIDERS.get(base);
             if (provider == null) { ContentLog.LOGGER.error("Entity variant {} has no renderer to borrow from {}", variant, base); }
             else { event.registerEntityRenderer(variant, provider(provider)); }
         }
+    }
+
+    public static EntityRenderer<Entity, ?> borrowed(EntityType<?> variant, EntityType<?> base, EntityRendererProvider.Context context) {
+        EntityRendererProvider<?> provider = base == null ? null : EntityRenderers.PROVIDERS.get(base);
+        if (provider != null) { return provider(provider).create(context); }
+        ContentLog.LOGGER.error("Entity variant {} has no renderer to borrow from {}", variant, base);
+        return new NoopRenderer<>(context);
     }
 
     @SuppressWarnings("unchecked") private static EntityRendererProvider<Entity> provider(EntityRendererProvider<?> provider) { return (EntityRendererProvider<Entity>) provider; }

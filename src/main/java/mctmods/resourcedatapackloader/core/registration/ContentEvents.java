@@ -35,6 +35,7 @@ import mctmods.resourcedatapackloader.common.stacks.ContentStacks;
 import mctmods.resourcedatapackloader.common.trades.ContentVillagers;
 import mctmods.resourcedatapackloader.common.types.ContentBlockTypes;
 import mctmods.resourcedatapackloader.common.types.ContentItemTypes;
+import mctmods.resourcedatapackloader.common.util.ContentAttributes;
 import mctmods.resourcedatapackloader.common.util.worldgen.LegacyTerrainShape;
 import mctmods.resourcedatapackloader.common.worldgen.biome.ContentBiomeControl;
 import mctmods.resourcedatapackloader.common.worldgen.biome.ContentBiomes;
@@ -181,6 +182,7 @@ public final class ContentEvents {
         event.register(Registries.BLOCK, ContentEvents::registerBlocks);
         event.register(Registries.ITEM, ContentEvents::registerItems);
         event.register(Registries.CREATIVE_MODE_TAB, ContentEvents::registerTabs);
+        event.register(Registries.ATTRIBUTE, ContentAttributes::registerOwn);
         event.register(Registries.ENTITY_TYPE, ContentEntityTypes::registerTypes);
         event.register(Registries.BLOCK_ENTITY_TYPE, ContentBanners::register);
         event.register(Registries.BLOCK_ENTITY_TYPE, ContentContainers::register);

@@ -244,6 +244,8 @@ public final class Json {
 
     public static String id(JsonObject object, String key) { return IdNames.namespaced(text(object, key)); }
 
+    public static String getLowerString(JsonObject object, String key, String fallback) { return getString(object, key, fallback).trim().toLowerCase(Locale.ROOT); }
+
     public static <T> void eachCapped(Iterable<T> items, int cap, Predicate<T> kind, Predicate<T> keep, Consumer<T> wrongKind, Consumer<T> overCap) {
         int kept = 0;
         for (T item : items) {

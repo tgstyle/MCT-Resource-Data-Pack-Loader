@@ -80,7 +80,7 @@ public record ContentEntitySpawns() implements LineCompat.IBiomeEdit {
         Identifier id = biome.unwrapKey().map(ResourceKey::identifier).orElse(null);
         for (EntityType<?> type : ContentEntities.types().values()) {
             EntityVariantDef def = ContentEntities.def(type);
-            if (def == null || def.spawns().isEmpty() || !matches(biome, id, def)) { continue; }
+            if (def == null || def.spawns().isEmpty() || (def.type() != null && !def.type().living()) || !matches(biome, id, def)) { continue; }
             for (SpawnEntryDef entry : def.spawns()) {
                 MobCategory category = category(entry.creatureType());
                 if (category != null) { LineCompat.addSpawn(builder.getMobSpawnSettings(), category, type, entry.weight(), entry.min(), Math.max(entry.min(), entry.max())); }

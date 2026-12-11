@@ -60,6 +60,10 @@ public final class ContentEntityTypes {
     public static void registerTypes(RegisterEvent.RegisterHelper<EntityType<?>> helper) {
         int made = 0;
         for (EntityVariantDef def : ContentEntities.DEFS.values()) {
+            if (def.type() != null) {
+                if (ContentEntityKinds.register(helper, def.key(), def)) { made++; }
+                continue;
+            }
             EntityType<?> base = Registered.find(BuiltInRegistries.ENTITY_TYPE, def.base());
             if (base == null) {
                 ContentLog.LOGGER.error("Entity variant {} is based on {}, which nothing registers, leaving it out", def.key(), def.base());
@@ -116,7 +120,7 @@ public final class ContentEntityTypes {
         for (EntityVariantDef def : ContentEntities.DEFS.values()) {
             if (!def.egg().wanted()) { continue; }
             EntityType<?> type = ContentEntities.TYPES.get(def.key());
-            if (type == null) { continue; }
+            if (type == null || (def.type() != null && !def.type().living())) { continue; }
             Identifier egg = def.key().withSuffix("_spawn_egg");
             helper.register(egg, new SpawnEggItem(new Item.Properties().setId(ResourceKey.create(Registries.ITEM, egg)).spawnEgg(type)));
         }
@@ -131,6 +135,11 @@ public final class ContentEntityTypes {
 
     public static void attributes(EntityAttributeCreationEvent event) {
         for (EntityType<?> type : ContentEntities.TYPES.values()) {
+            EntityVariantDef def = ContentEntities.def(type);
+            if (def != null && def.type() != null) {
+                if (def.type().living()) { ContentEntityKinds.attributes(event, type, def.type(), def); }
+                continue;
+            }
             if (alive(type)) { event.put(living(type), DefaultAttributes.getSupplier(living(ContentEntities.BASES.get(type)))); }
         }
     }
@@ -153,7 +162,12 @@ public final class ContentEntityTypes {
     public static void placements(RegisterSpawnPlacementsEvent event) {
         for (EntityType<?> type : ContentEntities.TYPES.values()) {
             EntityVariantDef def = ContentEntities.def(type);
-            if (def != null) { place(event, type, ContentEntities.BASES.get(type), def.flags().ignoresSpawnRules()); }
+            if (def == null) { continue; }
+            if (def.type() != null) {
+                if (def.type().living()) { ContentEntityKinds.place(event, type, def.type()); }
+                continue;
+            }
+            place(event, type, ContentEntities.BASES.get(type), def.flags().ignoresSpawnRules());
         }
     }
 
@@ -220,7 +234,7 @@ public final class ContentEntityTypes {
         String namespace = def.key().getNamespace();
         String name = def.key().getPath() + "_spawn_egg";
         Identifier baseEgg = def.base().withSuffix("_spawn_egg");
-        boolean colored = def.egg().primary() >= 0 || def.egg().secondary() >= 0 || !BuiltInRegistries.ITEM.containsKey(baseEgg);
+        boolean colored = def.type() != null || def.egg().primary() >= 0 || def.egg().secondary() >= 0 || !BuiltInRegistries.ITEM.containsKey(baseEgg);
         String definition = "items/" + name + PackManager.JSON_SUFFIX;
         if (!PackManager.get().provides(PackType.CLIENT_RESOURCES, namespace, definition)) {
             JsonObject model = new JsonObject();

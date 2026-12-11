@@ -1044,6 +1044,48 @@ Vários ficheiros que indicam o mesmo mob são aplicados pela ordem dos nomes de
 
 Depois de um reload, os mobs que já estão no mundo mantêm o que lhes foi dado até voltarem a carregar. Os acréscimos e remoções de spawns não mudam com `/rdplserver reload`: só têm efeito depois de reiniciar o servidor, ao passo que as outras chaves recarregam como de costume.
 
+## Tipos de entidades
+
+*criaturas e perigos*
+
+Um tipo de entidade é um novo mob, projétil ou objeto que nenhum mod tem. É um ficheiro normal em `<namespace>/entities/`, com `kind` e sem `entity`. Exemplo:
+
+```json
+{ "kind": "mob", "width": 0.8, "height": 1.2, "hostile": true,
+  "modelBase": "minecraft:zombie", "texture": "mypack:textures/entity/gnaw.png",
+  "attributes": { "max_health": 30, "attack_damage": 4, "mypack:charm": 2 },
+  "tasks": [ { "task": "swimming", "priority": 0 }, { "task": "wander", "priority": 6 } ],
+  "sounds": { "step": "minecraft:entity.zombie.step" }, "spawnPlacement": "ground", "minLight": 0, "maxLight": 7,
+  "spawns": [ { "biomeTypes": ["FOREST"], "weight": 20, "min": 1, "max": 3 } ] }
+```
+
+| Chave                                                                          | Obrigatório | Valor                                                           | Predefinição    | O que faz                                                                                                                                                                                       |
+| ------------------------------------------------------------------------------ | ----------- | --------------------------------------------------------------- | --------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `kind`                                                                         | sim         | `living`, `mob`, `animal`, `projectile`, `arrow` ou `nonliving` | nenhum          | O que a entidade é. Um ficheiro com `kind` e sem `entity` cria um tipo novo. `living` não tem IA própria; só `tasks` lhe dá comportamento                                                       |
+| `modelBase`                                                                    | não         | id de entidade                                                  | o modelo bípede | O mob cujo modelo ela empresta até existirem modelos do pack. Apenas para os tipos living, mob e animal. Alguns modelos do vanilla leem o próprio mob e não são emprestados; o log indica quais |
+| `width`, `height`                                                              | não         | decimal                                                         | por tipo        | Tamanho da hitbox                                                                                                                                                                               |
+| `lifespan`                                                                     | não         | segundos                                                        | `0`             | Os tipos projectile, arrow e nonliving desaparecem depois disto                                                                                                                                 |
+| `damage`                                                                       | não         | decimal                                                         | `2`             | Dano do projétil e da seta                                                                                                                                                                      |
+| `gravity`                                                                      | não         | decimal                                                         | o do tipo       | Com que rapidez um projétil cai a cada tick. Apenas o tipo projectile                                                                                                                           |
+| `item`                                                                         | não         | item                                                            | o `arrowItem`   | O item cuja imagem é usada para desenhar o projétil                                                                                                                                             |
+| `arrowItem`                                                                    | não         | item                                                            | nenhum          | O que a seta devolve quando é apanhada                                                                                                                                                          |
+| `pickup`                                                                       | não         | booleano                                                        | `false`         | Se o jogador pode apanhar a seta                                                                                                                                                                |
+| `spawnPlacement`                                                               | não         | `ground`, `water`, `air`, `lava` ou `anywhere`                  | por tipo        | Onde pode surgir                                                                                                                                                                                |
+| `minLight`, `maxLight`                                                         | não         | int                                                             | não definido    | O intervalo de luz em que pode surgir                                                                                                                                                           |
+| `noGravity`                                                                    | não         | booleano                                                        | `false`         | `true`: a entidade flutua. Funciona num tipo e numa variante, não num override                                                                                                                  |
+| `pushable`, `collidable`, `pushedByWater`                                      | não         | booleano                                                        | `true`          | Apenas tipos                                                                                                                                                                                    |
+| `sounds.step`, `sounds.swim`, `sounds.splash`, `sounds.fall`, `sounds.bigFall` | não         | som                                                             | nenhum          | Apenas tipos. Os outros slots de som funcionam como numa variante                                                                                                                               |
+| `breeding`                                                                     | não         | objeto                                                          | nenhum          | `items`, com o que se reproduz, e `child`, um id de entidade, por predefinição ela mesma. Tipo animal                                                                                           |
+| `taming`                                                                       | não         | objeto                                                          | nenhum          | `items` e `chance`. Torna um animal domesticável                                                                                                                                                |
+| `launchers`                                                                    | não         | lista                                                           | nenhum          | Qualquer item, de qualquer mod ou do vanilla, que a dispara com o botão direito: `item`, `velocity`, `inaccuracy`, `cooldown` em segundos, `consume`, `sound`. Tipos projectile e arrow         |
+| `attributes`                                                                   | não         | objeto                                                          | nenhum          | Qualquer nome do vanilla, ou um nome com dois pontos para um atributo próprio, que começa em 0. Também funciona numa variante                                                                   |
+
+Um tipo é um ficheiro de `entities/` como uma variante, por isso `tasks`, `spawns`, `storage` e as outras chaves de variante também funcionam nele. `model` e `animations` ainda não são lidos. Barcos e tridentes não são tipos.
+
+O RDPL não dá nome a um tipo. O jogo procura `entity.<namespace>.<path>`, por isso coloque essa linha no `assets/<namespace>/lang/en_us.json` do seu pack; sem ela, o ovo de criação e a etiqueta de nome mostram a chave em bruto.
+
+Se o pack for removido, as entidades dos seus tipos são ignoradas quando o chunk carrega, e os dados perdem-se; o log diz "Skipping Entity with id ...".
+
 ## Níveis de mobs
 
 *criaturas e perigos*

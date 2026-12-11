@@ -1044,6 +1044,48 @@ Plusieurs fichiers qui nomment un même mob s'appliquent dans l'ordre des noms d
 
 Après un rechargement, les mobs déjà présents dans le monde gardent ce qu'ils ont reçu jusqu'à leur prochain chargement. Les ajouts et retraits d'apparitions ne changent pas avec `/rdplserver reload` : ils prennent effet après un redémarrage du serveur, alors que les autres clés se rechargent comme d'habitude.
 
+## Types d'entités
+
+*créatures et dangers*
+
+Un type d'entité est un nouveau mob, projectile ou objet qu'aucun mod ne possède. C'est un fichier normal dans `<namespace>/entities/`, avec `kind` et sans `entity`. Exemple :
+
+```json
+{ "kind": "mob", "width": 0.8, "height": 1.2, "hostile": true,
+  "modelBase": "minecraft:zombie", "texture": "mypack:textures/entity/gnaw.png",
+  "attributes": { "max_health": 30, "attack_damage": 4, "mypack:charm": 2 },
+  "tasks": [ { "task": "swimming", "priority": 0 }, { "task": "wander", "priority": 6 } ],
+  "sounds": { "step": "minecraft:entity.zombie.step" }, "spawnPlacement": "ground", "minLight": 0, "maxLight": 7,
+  "spawns": [ { "biomeTypes": ["FOREST"], "weight": 20, "min": 1, "max": 3 } ] }
+```
+
+| Clé                                                                            | Requis | Valeur                                                          | Défaut          | Rôle                                                                                                                                                                                                               |
+| ------------------------------------------------------------------------------ | ------ | --------------------------------------------------------------- | --------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `kind`                                                                         | oui    | `living`, `mob`, `animal`, `projectile`, `arrow` ou `nonliving` | aucun           | Ce qu'est l'entité. Un fichier avec `kind` et sans `entity` crée un nouveau type. `living` n'a pas d'IA propre ; seules les `tasks` lui donnent un comportement                                                    |
+| `modelBase`                                                                    | non    | entity id                                                       | le modèle biped | Le mob dont il emprunte le modèle en attendant des modèles de pack. Genres living, mob et animal seulement. Quelques modèles vanilla lisent leur propre mob et ne sont pas empruntés ; le journal indique lesquels |
+| `width`, `height`                                                              | non    | décimal                                                         | selon le genre  | Taille de la hitbox                                                                                                                                                                                                |
+| `lifespan`                                                                     | non    | secondes                                                        | `0`             | Les genres projectile, arrow et nonliving disparaissent après ce délai                                                                                                                                             |
+| `damage`                                                                       | non    | décimal                                                         | `2`             | Dégâts du projectile et de la flèche                                                                                                                                                                               |
+| `gravity`                                                                      | non    | décimal                                                         | celle du genre  | Vitesse de chute d'un projectile par tick. Genre projectile seulement                                                                                                                                              |
+| `item`                                                                         | non    | objet                                                           | le `arrowItem`  | L'objet dont l'image est dessinée pour un projectile                                                                                                                                                               |
+| `arrowItem`                                                                    | non    | objet                                                           | aucun           | Ce que rend une flèche quand on la ramasse                                                                                                                                                                         |
+| `pickup`                                                                       | non    | booléen                                                         | `false`         | Si le joueur peut ramasser la flèche                                                                                                                                                                               |
+| `spawnPlacement`                                                               | non    | `ground`, `water`, `air`, `lava` ou `anywhere`                  | selon le genre  | Où il peut apparaître                                                                                                                                                                                              |
+| `minLight`, `maxLight`                                                         | non    | entier                                                          | non défini      | La plage de lumière où il peut apparaître                                                                                                                                                                          |
+| `noGravity`                                                                    | non    | booléen                                                         | `false`         | `true` : l'entité flotte. Fonctionne sur un type et sur une variante, pas sur une surcharge                                                                                                                        |
+| `pushable`, `collidable`, `pushedByWater`                                      | non    | booléen                                                         | `true`          | Types seulement                                                                                                                                                                                                    |
+| `sounds.step`, `sounds.swim`, `sounds.splash`, `sounds.fall`, `sounds.bigFall` | non    | son                                                             | aucun           | Types seulement. Les autres emplacements de son fonctionnent comme sur une variante                                                                                                                                |
+| `breeding`                                                                     | non    | objet                                                           | aucun           | `items`, ce sur quoi il se reproduit, et `child`, un entity id, par défaut lui-même. Genre animal                                                                                                                  |
+| `taming`                                                                       | non    | objet                                                           | aucun           | `items` et `chance`. Rend un animal apprivoisable                                                                                                                                                                  |
+| `launchers`                                                                    | non    | liste                                                           | aucun           | Tout objet, de n'importe quel mod ou du vanilla, qui le tire au clic droit : `item`, `velocity`, `inaccuracy`, `cooldown` en secondes, `consume`, `sound`. Genres projectile et arrow                              |
+| `attributes`                                                                   | non    | objet                                                           | aucun           | Un nom vanilla, ou un nom avec deux-points pour un attribut à vous, qui part de 0. Fonctionne aussi sur une variante                                                                                               |
+
+Un type est un fichier de `entities/` comme une variante ; `tasks`, `spawns`, `storage` et les autres clés de variante fonctionnent donc aussi dessus. `model` et `animations` ne sont pas encore lus. Les bateaux et les tridents ne sont pas des genres.
+
+RDPL ne donne pas de nom à un type. Le jeu cherche `entity.<namespace>.<path>` ; ajoutez cette ligne dans le `assets/<namespace>/lang/en_us.json` du pack, sans quoi l'œuf d'apparition et l'étiquette de nom affichent la clé brute.
+
+Si le pack est retiré, les entités de ses types sont ignorées au chargement de leur chunk, et leurs données sont perdues ; le journal affiche « Skipping Entity with id ... ».
+
 ## Rangs de mobs
 
 *créatures et dangers*

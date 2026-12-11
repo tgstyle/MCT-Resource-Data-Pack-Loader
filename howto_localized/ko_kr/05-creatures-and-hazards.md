@@ -1044,6 +1044,48 @@
 
 `/rdplserver reload` 뒤에도 월드에 이미 있는 몹은 다음에 로드될 때까지 받은 것을 그대로 유지합니다. 스폰 추가와 제거는 `/rdplserver reload`로 바뀌지 않고 서버를 다시 시작해야 적용되며, 나머지 키는 평소처럼 다시 로드됩니다.
 
+## 엔티티 종류
+
+*생물과 위험 요소*
+
+엔티티 종류는 어떤 모드에도 없는 새 몹, 발사체 또는 사물입니다. `<namespace>/entities/`에 있는 보통 파일이며, `entity` 없이 `kind`를 둡니다. 예:
+
+```json
+{ "kind": "mob", "width": 0.8, "height": 1.2, "hostile": true,
+  "modelBase": "minecraft:zombie", "texture": "mypack:textures/entity/gnaw.png",
+  "attributes": { "max_health": 30, "attack_damage": 4, "mypack:charm": 2 },
+  "tasks": [ { "task": "swimming", "priority": 0 }, { "task": "wander", "priority": 6 } ],
+  "sounds": { "step": "minecraft:entity.zombie.step" }, "spawnPlacement": "ground", "minLight": 0, "maxLight": 7,
+  "spawns": [ { "biomeTypes": ["FOREST"], "weight": 20, "min": 1, "max": 3 } ] }
+```
+
+| 키                                                                             | 필수   | 값                                                                | 기본값      | 설명                                                                                                                                                                           |
+| ------------------------------------------------------------------------------ | ------ | ----------------------------------------------------------------- | ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `kind`                                                                         | 예     | `living`, `mob`, `animal`, `projectile`, `arrow` 또는 `nonliving` | 없음        | 엔티티가 무엇인지 정합니다. `entity` 없이 `kind`만 있는 파일은 새 종류를 만듭니다. `living`에는 자체 AI가 없으며, `tasks`만이 동작을 줍니다                                    |
+| `modelBase`                                                                    | 아니요 | 엔티티 ID                                                         | 사람형 모델 | 팩 모델이 생길 때까지 빌려 쓰는 몹의 모델입니다. living, mob, animal 종류에서만 쓰입니다. 일부 바닐라 모델은 자기 몹을 직접 읽어서 빌려 쓰지 않으며, 로그에 그 사실이 나옵니다 |
+| `width`, `height`                                                              | 아니요 | 소수                                                              | 종류별      | 히트박스 크기입니다                                                                                                                                                            |
+| `lifespan`                                                                     | 아니요 | 초                                                                | `0`         | 발사체, 화살, nonliving 종류는 이 시간이 지나면 사라집니다                                                                                                                     |
+| `damage`                                                                       | 아니요 | 소수                                                              | `2`         | 발사체와 화살의 피해량입니다                                                                                                                                                   |
+| `gravity`                                                                      | 아니요 | 소수                                                              | 종류별      | 발사체가 틱마다 얼마나 빨리 떨어지는지입니다. 발사체 종류에서만 쓰입니다                                                                                                       |
+| `item`                                                                         | 아니요 | 아이템                                                            | `arrowItem` | 발사체로 그려질 아이템의 그림입니다                                                                                                                                            |
+| `arrowItem`                                                                    | 아니요 | 아이템                                                            | 없음        | 화살을 주워 올릴 때 돌려주는 아이템입니다                                                                                                                                      |
+| `pickup`                                                                       | 아니요 | 불리언                                                            | `false`     | 플레이어가 화살을 주울 수 있는지 정합니다                                                                                                                                      |
+| `spawnPlacement`                                                               | 아니요 | `ground`, `water`, `air`, `lava` 또는 `anywhere`                  | 종류별      | 스폰할 수 있는 위치입니다                                                                                                                                                      |
+| `minLight`, `maxLight`                                                         | 아니요 | 정수                                                              | 설정 안 됨  | 스폰할 수 있는 밝기 범위입니다                                                                                                                                                 |
+| `noGravity`                                                                    | 아니요 | 불리언                                                            | `false`     | `true`이면 엔티티가 뜹니다. 종류와 변형에서 동작하며, 재정의에서는 동작하지 않습니다                                                                                           |
+| `pushable`, `collidable`, `pushedByWater`                                      | 아니요 | 불리언                                                            | `true`      | 종류에서만 쓰입니다                                                                                                                                                            |
+| `sounds.step`, `sounds.swim`, `sounds.splash`, `sounds.fall`, `sounds.bigFall` | 아니요 | 사운드                                                            | 없음        | 종류에서만 쓰입니다. 다른 사운드 칸은 변형과 같이 동작합니다                                                                                                                   |
+| `breeding`                                                                     | 아니요 | 객체                                                              | 없음        | `items`는 번식에 쓰는 아이템, `child`는 새끼 엔티티 ID이며 기본값은 자기 자신입니다. animal 종류에서 쓰입니다                                                                  |
+| `taming`                                                                       | 아니요 | 객체                                                              | 없음        | `items`와 `chance`. 동물을 길들일 수 있게 합니다                                                                                                                               |
+| `launchers`                                                                    | 아니요 | 목록                                                              | 없음        | 모드나 바닐라의 아무 아이템이나, 우클릭하면 이것을 발사합니다. `item`, `velocity`, `inaccuracy`, `cooldown`(초), `consume`, `sound`. 발사체와 화살 종류에서 쓰입니다           |
+| `attributes`                                                                   | 아니요 | 객체                                                              | 없음        | 바닐라 이름이나, 자체 속성을 위한 콜론이 들어간 이름입니다. 자체 속성은 0에서 시작합니다. 변형에서도 동작합니다                                                                |
+
+종류도 변형과 같은 `entities/` 파일이므로 `tasks`, `spawns`, `storage` 등 다른 변형 키도 종류에서 동작합니다. `model`과 `animations`는 아직 읽히지 않습니다. 보트와 삼지창은 종류가 아닙니다.
+
+RDPL은 엔티티 종류에 이름을 붙이지 않습니다. 게임은 `entity.<namespace>.<path>`을 찾으므로, 그 줄을 팩 자신의 `assets/<namespace>/lang/en_us.json`에 넣으세요. 없으면 스폰 알과 이름표에 원래 키가 그대로 보입니다.
+
+팩을 제거하면 그 종류의 엔티티는 청크가 로드될 때 건너뛰어지고, 데이터는 사라집니다. 로그에는 "Skipping Entity with id ..."가 나옵니다.
+
 ## 몹 등급
 
 *생물과 위험 요소*
