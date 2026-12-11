@@ -72,7 +72,7 @@
 
 *參考資料*
 
-三種在用戶端執行的資源包檔案的鍵。各節的規則見[按鍵綁定檔](09-control-1.md#按鍵綁定檔)、[HUD 檔](09-control-1.md#hud-檔)與[用戶端事件](09-control-1.md#用戶端事件)。
+四種在用戶端執行的資源包檔案的鍵。各節的規則見[按鍵綁定檔](09-control-1.md#按鍵綁定檔)、[HUD 檔](09-control-1.md#hud-檔)、[用戶端事件](09-control-1.md#用戶端事件)與[配方檢視檔](10-other-mods.md#配方檢視檔)。
 
 ### 按鍵綁定的鍵
 
@@ -148,6 +148,24 @@
 | `alpha`    | 否                | 0 到 1                                                                                          | `0.4`     | `block_highlight` 方框的透明度            |
 
 用戶端無法讀取的 `when` 鍵會拒絕該項目：`environments`、`season`、`structures`、`caveRegions`、`gate`、`portway`、`network`、`via`，以及隊伍、計分與飲食的鍵。
+
+### 檢視檔的鍵
+
+```json
+{ "info": [ { "items": ["mypack:rune_blade"], "text": "mypack.info.rune_blade" } ], "hide_recipes": { "names": ["minecraft:crafting_table"], "types": ["minecraft:fuel"] }, "add_items": ["minecraft:diamond_sword{tier:2}"], "subtypes": { "minecraft:diamond_sword": ["tier"] } }
+```
+
+| 鍵             | 必要 | 值                                      | 預設 | 作用                                                                   |
+| -------------- | ---- | --------------------------------------- | ---- | ---------------------------------------------------------------------- |
+| `requires`     | 否   | 字串清單                                | 無   | 必須存在的模組、命名空間或 `config:` 選項                              |
+| `info`         | 否   | 物件清單，含 `items` 與 `text`          | 無   | JEI 中為列出的物品顯示的說明頁；`text` 是語言鍵                        |
+| `hide_recipes` | 否   | 配方選擇器，另加 `types`（JEI 分類 id） | 無   | 隱藏選擇器選中的合成配方，以及 `types` 中的每個分類                    |
+| `add_items`    | 否   | 物品 id 清單，可含 `{nbt}`              | 無   | 加入 JEI 物品清單的物品堆；只與原物品差在自訂資料上的，需要 `subtypes` |
+| `hide_items`   | 否   | 方塊與物品名稱清單，可含 `#tag`         | 無   | 從 JEI 物品清單中隱藏的物品                                            |
+| `hide_fluids`  | 否   | 流體 id 清單                            | 無   | 從 JEI 材料清單中隱藏的流體                                            |
+| `subtypes`     | 否   | 物件，物品 id 對應到自訂資料鍵清單      | 無   | 讓該物品的堆疊依這些自訂資料鍵計為不同項目                             |
+| `catalysts`    | 否   | 物件清單，含 `category` 與 `items`      | 無   | 作為 JEI 分類催化劑顯示的物品                                          |
+| `groups`       | 否   | 物件清單                                | 無   | JEI 不支援：會記錄一次且不顯示                                         |
 
 ## 資料夾清單
 

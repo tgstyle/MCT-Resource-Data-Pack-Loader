@@ -1,6 +1,7 @@
 package mctmods.resourcedatapackloader.common.util.entity;
 
 import mctmods.resourcedatapackloader.common.diet.ContentDiet;
+import mctmods.resourcedatapackloader.common.stages.Stages;
 import mctmods.resourcedatapackloader.core.util.ContentLog;
 import mctmods.resourcedatapackloader.core.util.json.Json;
 
@@ -62,7 +63,7 @@ public final class Standing {
     private static void reportNoDiet() { ContentLog.LOGGER.error("A dietAtLeast condition is set, but no diet file is loaded, so it is never met"); }
 
     public boolean met(ServerPlayer player) {
-        if (!tags.isEmpty() && !player.entityTags().containsAll(tags)) { return false; }
+        if (!tags.isEmpty() && !Stages.all(player).containsAll(tags)) { return false; }
         String held = teamOf(player);
         if (teamFails(held)) { return false; }
         if (!objective.isEmpty() && scoreAtLeast != null) {

@@ -20,7 +20,7 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.server.packs.PackType;
 
 public final class SkippedContent {
-    public static final List<String> FOLDERS = List.of(PackManager.BLOCKS, PackManager.ITEMS, PackManager.FLUIDS, PackManager.MATERIALS, PackManager.TABS, PackManager.SOUNDS, PackManager.POTIONS, PackManager.POTION_TYPES, PackManager.VILLAGERS, PackManager.ENTITIES, PackManager.EXPOSURES, PackManager.TOOLTIPS, PackManager.HUD, PackManager.SCRIPTS + "/client");
+    public static final List<String> FOLDERS = List.of(PackManager.BLOCKS, PackManager.ITEMS, PackManager.FLUIDS, PackManager.MATERIALS, PackManager.TABS, PackManager.SOUNDS, PackManager.POTIONS, PackManager.POTION_TYPES, PackManager.VILLAGERS, PackManager.ENTITIES, PackManager.EXPOSURES, PackManager.TOOLTIPS, PackManager.HUD, PackManager.VIEWER, PackManager.SCRIPTS + "/client");
     static final List<String> WITHHELD_FOLDERS = List.of("advancement", "recipe", "loot_table");
     private static final Map<String, Boolean> VERDICTS = new ConcurrentHashMap<>();
     private static volatile int generation = -1;

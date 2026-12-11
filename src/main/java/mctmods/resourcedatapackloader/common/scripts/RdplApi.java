@@ -19,6 +19,7 @@ import mctmods.resourcedatapackloader.common.pack.definitions.villages.DialogDef
 import mctmods.resourcedatapackloader.common.scoring.ContentScoring;
 import mctmods.resourcedatapackloader.common.scoring.ContentTeams;
 import mctmods.resourcedatapackloader.common.stacks.ContentStacks;
+import mctmods.resourcedatapackloader.common.stages.Stages;
 import mctmods.resourcedatapackloader.common.syncdata.SyncData;
 import mctmods.resourcedatapackloader.common.syncdata.SyncDataRules;
 import mctmods.resourcedatapackloader.common.syncdata.SyncValue;
@@ -181,14 +182,14 @@ public final class RdplApi {
 
     public String rank(@Nullable Entity entity) { return entity == null ? "" : ContentRanks.rankOf(entity); }
 
-    public boolean hasStage(String tag) { return player != null && player.entityTags().contains(tag); }
+    public boolean hasStage(String tag) { return player != null && Stages.has(player, tag); }
 
     public void addStage(String tag) {
-        if (player != null) { player.addTag(tag); }
+        if (player != null) { Stages.add(player, tag); }
     }
 
     public void removeStage(String tag) {
-        if (player != null) { player.removeTag(tag); }
+        if (player != null) { Stages.remove(player, tag); }
     }
 
     public int score(String objective) {

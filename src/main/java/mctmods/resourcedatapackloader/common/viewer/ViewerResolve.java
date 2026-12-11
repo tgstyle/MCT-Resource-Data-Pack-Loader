@@ -1,0 +1,73 @@
+package mctmods.resourcedatapackloader.common.viewer;
+
+import mctmods.resourcedatapackloader.common.stacks.ContentStacks;
+import mctmods.resourcedatapackloader.common.util.ItemSelection;
+import mctmods.resourcedatapackloader.core.util.ContentLog;
+
+import java.util.ArrayList;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Set;
+import javax.annotation.Nullable;
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.Tag;
+import net.minecraft.resources.Identifier;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.component.CustomData;
+
+public final class ViewerResolve {
+    private ViewerResolve() {}
+
+    public static List<ItemStack> stacks(Identifier key, List<String> texts) {
+        List<ItemStack> stacks = new ArrayList<>();
+        for (String text : texts) {
+            if (text.startsWith("#")) {
+                ItemSelection selection = new ItemSelection("Viewer item", "matches");
+                selection.readNames(List.of(text), key);
+                for (Item item : BuiltInRegistries.ITEM) {
+                    ItemStack stack = new ItemStack(item);
+                    if (selection.matches(stack)) { stacks.add(stack); }
+                }
+                continue;
+            }
+            ItemStack stack = ContentStacks.parse(key, text, 1);
+            if (!stack.isEmpty()) { stacks.add(stack); }
+        }
+        return stacks;
+    }
+
+    public static Set<Identifier> types(ViewerDef def) {
+        Set<Identifier> ids = new HashSet<>();
+        for (String name : def.categories()) {
+            Identifier uid = Identifier.tryParse(name);
+            if (uid == null) { ContentLog.LOGGER.error("Viewer file {} hides '{}', which is not an identifier, skipping it", def.key(), name); }
+            else { ids.add(uid); }
+        }
+        return ids;
+    }
+
+    public static Set<Identifier> fluids(ViewerDef def) {
+        Set<Identifier> names = new HashSet<>();
+        for (String name : def.hideFluids()) {
+            Identifier id = Identifier.tryParse(name);
+            if (id == null || !BuiltInRegistries.FLUID.containsKey(id)) { ContentLog.LOGGER.error("Viewer file {} hides fluid '{}', which is not a registered fluid, skipping it", def.key(), name); }
+            else { names.add(id); }
+        }
+        return names;
+    }
+
+    @Nullable public static CompoundTag picked(ItemStack stack, List<String> keys) {
+        CustomData data = stack.get(DataComponents.CUSTOM_DATA);
+        if (data == null) { return null; }
+        CompoundTag held = data.copyTag();
+        CompoundTag picked = new CompoundTag();
+        for (String name : keys) {
+            Tag value = held.get(name);
+            if (value != null) { picked.put(name, value); }
+        }
+        return picked.isEmpty() ? null : picked;
+    }
+}

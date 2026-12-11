@@ -35,6 +35,7 @@ import mctmods.resourcedatapackloader.client.util.ClientPotionSprint;
 import mctmods.resourcedatapackloader.client.util.ClientRecipeLocks;
 import mctmods.resourcedatapackloader.client.util.ClientStages;
 import mctmods.resourcedatapackloader.client.util.ClientSyncData;
+import mctmods.resourcedatapackloader.client.util.ClientViewerHides;
 import mctmods.resourcedatapackloader.client.util.ClientItemLocks;
 import mctmods.resourcedatapackloader.client.util.ClientWeights;
 import mctmods.resourcedatapackloader.client.util.ContentClient;
@@ -152,6 +153,7 @@ public class ClientSetup {
             ClientSyncData.clear();
             ClientWeights.clear();
             ClientStages.clear();
+            ClientViewerHides.clear();
             SleepScreen.receive(ContentSleep.HIDDEN);
         });
         ContentClient.register(modBus);

@@ -171,6 +171,7 @@ import mctmods.resourcedatapackloader.common.util.PlayerLogout;
 import mctmods.resourcedatapackloader.common.util.dimension.DimensionNames;
 import mctmods.resourcedatapackloader.common.util.messages.Toasts;
 import mctmods.resourcedatapackloader.common.util.world.SavedDataMigration;
+import mctmods.resourcedatapackloader.common.viewer.ViewerHides;
 import mctmods.resourcedatapackloader.common.weights.ContentWeights;
 import mctmods.resourcedatapackloader.common.weights.PlayerWeights;
 import mctmods.resourcedatapackloader.common.weights.WeightEnforce;
@@ -482,6 +483,7 @@ public class ModSetup {
         NeoForge.EVENT_BUS.addListener(WeightSync::onTick);
         NeoForge.EVENT_BUS.addListener(WeightSync::onLogin);
         NeoForge.EVENT_BUS.addListener(WeightSync::onDatapackSync);
+        NeoForge.EVENT_BUS.addListener(ViewerHides::onDatapackSync);
         NeoForge.EVENT_BUS.addListener(ContentItemLocks::onServerStarted);
         NeoForge.EVENT_BUS.addListener(DimensionNames::onServerStarted);
         NeoForge.EVENT_BUS.addListener(GateEvents::onTravel);

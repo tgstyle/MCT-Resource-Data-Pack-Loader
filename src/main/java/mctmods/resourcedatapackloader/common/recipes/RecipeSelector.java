@@ -24,8 +24,11 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.crafting.RecipeHolder;
+import net.minecraft.world.item.crafting.display.SlotDisplayContext;
+import net.minecraft.world.level.Level;
 
-final class RecipeSelector {
+public final class RecipeSelector {
     private static final String NAMES = "names";
     private static final String NAMESPACES = "namespaces";
     static final String OUTPUTS = "outputs";
@@ -35,7 +38,7 @@ final class RecipeSelector {
     private static final String GROUPS = "groups";
     private static final String PATHS = "paths";
     private static final String MATCH = "match";
-    static final List<String> KEYS = List.of(NAMES, NAMESPACES, REGEX, TYPES, INPUTS, OUTPUTS, GROUPS, PATHS, MATCH);
+    public static final List<String> KEYS = List.of(NAMES, NAMESPACES, REGEX, TYPES, INPUTS, OUTPUTS, GROUPS, PATHS, MATCH);
     private static final List<String> JUDGED = List.of(TYPES, NAMES, NAMESPACES, REGEX, OUTPUTS, INPUTS, GROUPS);
     private final Set<String> named = new LinkedHashSet<>();
     private final Set<String> prefixes = new LinkedHashSet<>();
@@ -60,7 +63,7 @@ final class RecipeSelector {
         return true;
     }
 
-    @Nullable static RecipeSelector scopeOf(String kind, Identifier key, JsonObject json) {
+    @Nullable public static RecipeSelector scopeOf(String kind, Identifier key, JsonObject json) {
         RecipeSelector scope = new RecipeSelector();
         scope.read(key, json);
         if (!scope.selectsNothing()) { return scope; }
@@ -124,6 +127,8 @@ final class RecipeSelector {
     }
 
     boolean selects(RecipeSubject subject, @Nullable ItemStack made) { return judge(subject, made) != null; }
+
+    public boolean selects(RecipeHolder<?> holder, Level level) { return selects(RecipeSubject.of(holder.id().identifier(), holder.value()), RecipeLoading.result(holder.value(), SlotDisplayContext.fromLevel(level), level.registryAccess())); }
 
     boolean selectsResultOf(ItemStack stack) {
         if (badMatch) { return false; }

@@ -51,17 +51,21 @@ Every key an option file accepts:
     "default": false,
     "hide": true,
     "description": "Registers the loser blocks"
+  },
+  "stages": {
+    "provider": "tags"
   }
 }
 ```
 
-| Key                     | Required | Value                 | Default | What it does                                                                                                                                                                                 |
-| ----------------------- | -------- | --------------------- | ------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| an option name          | yes      | boolean, or an object |         | `true` or `false` is the option's default. `true` registers the content that requires it, `false` skips that content, as a missing mod would. An object carries the three keys below         |
-| `hide` at the top level | no       | boolean               | `false` | `true` keeps this pack's options out of the options screen and out of the generated file entirely, while they still gate content at their defaults. `false` shows them on the options screen |
-| `default`               | yes      | boolean               |         | The option's value until the user changes it: `true` registers the content it gates, `false` skips it. An object without a boolean `default` is ignored, with a warning                      |
-| `hide` inside an option | no       | boolean               | `false` | `true` hides that one option, so it cannot be flipped and stays at its default. `false` shows it on the options screen, where it can be flipped                                              |
-| `description`           | no       | string                | none    | Shown under the option's name in the options screen                                                                                                                                          |
+| Key                       | Required | Value                 | Default                | What it does                                                                                                                                                                                 |
+| ------------------------- | -------- | --------------------- | ---------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| an option name            | yes      | boolean, or an object |                        | `true` or `false` is the option's default. `true` registers the content that requires it, `false` skips that content, as a missing mod would. An object carries the three keys below         |
+| `hide` at the top level   | no       | boolean               | `false`                | `true` keeps this pack's options out of the options screen and out of the generated file entirely, while they still gate content at their defaults. `false` shows them on the options screen |
+| `default`                 | yes      | boolean               |                        | The option's value until the user changes it: `true` registers the content it gates, `false` skips it. An object without a boolean `default` is ignored, with a warning                      |
+| `hide` inside an option   | no       | boolean               | `false`                | `true` hides that one option, so it cannot be flipped and stays at its default. `false` shows it on the options screen, where it can be flipped                                              |
+| `description`             | no       | string                | none                   | Shown under the option's name in the options screen                                                                                                                                          |
+| `stages` at the top level | no       | object                | `{"provider": "tags"}` | Not an option: it picks where stages live. Stages are always player tags on this version, so the key only matters for a pack shared with 1.12.2 and 1.20.1; see the paragraph below          |
 
 A pack can carry a `config` folder beside its `assets` and `data`, holding JSON files of true/false options with their defaults:
 
@@ -77,6 +81,8 @@ Since a hidden option cannot be flipped, one hidden with its default true is eff
 An option can also be an object carrying a description, shown under its name in the options screen:
 
     { "enableTestingContent": { "default": true, "description": "Registers the test blocks and items" } }
+
+The top-level `stages` object is not read as an option. It names the provider of the stages that `hasStage`, `addStage`, `removeStage` and the stage conditions work with. GameStages has no build for this version, so stages are always tags on the player: `tags` says so, and `gamestages` is logged and read as `tags`. The first pack that sets `provider` decides: a later pack that names a different one is logged and ignored, and so is an unknown value. The root pack is not read for it.
 
 On launch the pack's option files become one real config file the user owns, named after the pack, `rdploader/config/PackA.json`, created with the pack's defaults and merged on pack updates so new options arrive without touching what the user already set. Changes apply on the next game start, except for an option that only [language gates](04-crafting-loot-and-trade.md#language-gates) read, which applies when the player presses Done, and the Pack Options button on the world selection and create world screens is where a player flips them. Options belong to named packs only, that is zips, since the generated file is named after the pack; loose files under `rdploader/assets` and `rdploader/data` have no pack name and carry no options, so zip loose content into a named pack if it needs a switch.
 

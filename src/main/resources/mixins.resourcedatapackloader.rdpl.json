@@ -141,6 +141,7 @@
         "client.commands.CommandsKeptMixin",
         "client.commands.CommandSourceStackMixin",
         "integration.forge.ClientCommandHandlerMixin",
+        "integration.rei.ClientRecipeFallbackMixin",
         "client.renderer.entity.layers.HumanoidArmorLayerMixin",
         "client.renderer.entity.layers.ItemInHandLayerMixin",
         "client.gui.screens.inventory.ItemPickerMenuMixin",

@@ -16,6 +16,7 @@ import mctmods.resourcedatapackloader.client.util.ClientItemLocks;
 import mctmods.resourcedatapackloader.client.util.ClientRecipeLocks;
 import mctmods.resourcedatapackloader.client.util.ClientStages;
 import mctmods.resourcedatapackloader.client.util.ClientSyncData;
+import mctmods.resourcedatapackloader.client.util.ClientViewerHides;
 import mctmods.resourcedatapackloader.client.util.ClientWeights;
 import mctmods.resourcedatapackloader.client.util.ToastFilter;
 import mctmods.resourcedatapackloader.common.anvils.AnvilCosts;
@@ -91,6 +92,7 @@ public final class RDPLNetwork {
         registrar.playToServer(SetSpawnMessage.TYPE, SetSpawnMessage.CODEC, (_, context) -> { if (context.player() instanceof ServerPlayer player) { ContentSleep.setSpawnHere(player); } });
         registrar.playToClient(SyncDataMessage.TYPE, SyncDataMessage.CODEC, (message, _) -> { if (FMLEnvironment.getDist() == Dist.CLIENT) { ClientSyncData.receive(message); } });
         registrar.playToClient(RecipeLocksMessage.TYPE, RecipeLocksMessage.CODEC, (message, _) -> { if (FMLEnvironment.getDist() == Dist.CLIENT) { ClientRecipeLocks.receive(message.barred()); } });
+        registrar.playToClient(ViewerHidesMessage.TYPE, ViewerHidesMessage.CODEC, (message, _) -> { if (FMLEnvironment.getDist() == Dist.CLIENT) { ClientViewerHides.receive(message.recipes(), message.displays()); } });
         registrar.playToServer(PouchRenameMessage.TYPE, PouchRenameMessage.CODEC, (message, context) -> { if (context.player() instanceof ServerPlayer player) { PouchRenameMessage.apply(player, message.name()); } });
         registrar.playToClient(ShadowHandMessage.TYPE, ShadowHandMessage.CODEC, (message, _) -> { if (FMLEnvironment.getDist() == Dist.CLIENT) { ShadowHandOverlay.show(message.texture(), message.ticks()); } });
         registrar.playToServer(KeyPressMessage.TYPE, KeyPressMessage.CODEC, (message, context) -> { if (context.player() instanceof ServerPlayer player) { KeyPressMessage.receive(player, message.id()); } });
@@ -145,6 +147,8 @@ public final class RDPLNetwork {
     public static boolean sendUnlocks(ServerPlayer player, Set<String> open) { return send(player, new UnlocksMessage(StringListCodec.capped(open))); }
 
     public static boolean sendRecipeLocks(ServerPlayer player, Set<String> barred) { return send(player, new RecipeLocksMessage(StringListCodec.capped(barred))); }
+
+    public static void sendViewerHides(ServerPlayer player, ViewerHidesMessage hides) { send(player, hides); }
 
     public static void sendShadowHand(ServerPlayer player, String texture, int ticks) { send(player, new ShadowHandMessage(texture, ticks)); }
 

@@ -82,6 +82,54 @@ Todas as chaves, mostradas de uma vez. Um arquivo de verdade escreve só as de q
 
 Não são chaves de pacote: o log de depuração do Blast Plaster e o seu pareamento tronco-folhas (a identificação de árvores deve ter uma resposta só no jogo todo). Ambos ficam na config do próprio Blast Plaster.
 
+## Arquivos de visualizador de receitas
+
+*outros mods*
+
+`data/<namespace>/viewer/*.json` (cliente RDPL)
+
+O nome do arquivo é de sua escolha, apenas a pasta é lida, e vários arquivos se acumulam. Um arquivo de visualização muda o que o visualizador de receitas mostra sem mudar o jogo: ele acrescenta páginas de descrição, esconde itens, fluidos, receitas e categorias inteiras, adiciona pilhas de itens, diferencia variantes de um item, nomeia catalisadores e reúne itens em grupos. Ele funciona com JEI e REI e não faz nada sem um deles; o EMI não tem build para esta versão. A tabela depois das chaves diz o que cada visualizador lê.
+
+```json
+{
+  "info": [ { "items": ["mypack:rune_blade"], "text": "mypack.info.rune_blade" } ],
+  "hide_recipes": { "names": ["minecraft:crafting_table"], "types": ["minecraft:fuel"] },
+  "add_items": ["minecraft:diamond_sword{tier:2}"],
+  "hide_items": ["minecraft:bedrock", "#c:ingots/copper"],
+  "hide_fluids": ["lava"],
+  "subtypes": { "minecraft:diamond_sword": ["tier"] },
+  "catalysts": [ { "category": "minecraft:smelting", "items": ["mypack:forge"] } ],
+  "groups": [ { "id": "mypack:runes", "name": "mypack.group.runes", "items": ["mypack:rune_blade"] } ]
+}
+```
+
+| Chave          | O que faz                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
+| -------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `requires`     | Mods, namespaces ou opções `config:` que precisam estar presentes, como em todo arquivo de pacote                                                                                                                                                                                                                                                                                                                                                                                            |
+| `info`         | Cada entrada lista `items` e um `text`. O texto é uma chave de idioma, traduzida a partir de `assets/<namespace>/lang` do pacote quando a página é desenhada. Um item escrito como `#name` é todo item daquela tag de itens                                                                                                                                                                                                                                                                  |
+| `hide_recipes` | As chaves de um seletor de receitas (`names`, `namespaces`, `regex`, `inputs`, `outputs`, `groups`, `paths`, `match`) escondem receitas de criação pelo id; as demais receitas são escondidas pela sua categoria. `types` lista ids como `minecraft:fuel` e esconde cada uma delas com as suas receitas; a tabela depois das chaves diz que tipo de id cada visualizador aceita. Um id que nenhum plugin carregado registra é registrado no log e a categoria continua aparecendo como antes |
+| `add_items`    | Pilhas de itens acrescentadas à lista de itens, escritas como um id de item com `{nbt}` opcional, como `minecraft:diamond_sword{tier:2}`; o NBT vira dado do item, e chaves que o jogo não tem como componente são mantidas como dado personalizado. O JEI mostra uma entrada por item, então uma pilha que difere do item puro só por dado personalizado aparece apenas quando `subtypes` nomeia essas chaves para o seu item. Um item desconhecido é registrado no log e pulado            |
+| `hide_items`   | Itens escondidos da lista de itens. Os nomes são escritos como no `names` de um arquivo desativado, e `#name` pega uma tag de item. Os itens continuam no jogo                                                                                                                                                                                                                                                                                                                               |
+| `hide_fluids`  | Fluidos escondidos do JEI, pelo id do fluido, como `minecraft:lava`; um nome sem namespace é lido como `minecraft`. Um nome que não é um fluido registrado é registrado no log e pulado                                                                                                                                                                                                                                                                                                      |
+| `subtypes`     | Um objeto que vai do id de item a uma lista de chaves de dado personalizado de primeiro nível. Pilhas desse item cujos valores listados diferem ganham entradas próprias e buscas de receita próprias no JEI                                                                                                                                                                                                                                                                                 |
+| `catalysts`    | Cada entrada nomeia um id de `category` do JEI e os `items` mostrados como seus catalisadores, de modo que a página de receitas daquela categoria mostra os catalisadores e uma busca por eles encontra a categoria                                                                                                                                                                                                                                                                          |
+| `groups`       | Cada entrada tem um `id`, um `name` que é uma chave de idioma, e `items` escritos como em `hide_items`. O REI mostra os grupos como entradas recolhíveis na lista de itens. O JEI não tem API para grupos de itens, então um arquivo que os lista é registrado no log e os grupos não são mostrados                                                                                                                                                                                          |
+
+O que cada visualizador lê:
+
+| Chave          | JEI                                         | REI                                                                                                                                                   |
+| -------------- | ------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `info`         | sim                                         | sim                                                                                                                                                   |
+| `hide_recipes` | sim, `types` recebe ids de categoria do JEI | sim, `types` recebe ids de tipo de receita ou de categoria do REI; um id de vanilla do JEI como `minecraft:fuel` vira `minecraft:plugins/fuel` no REI |
+| `add_items`    | sim                                         | sim                                                                                                                                                   |
+| `hide_items`   | sim                                         | sim                                                                                                                                                   |
+| `hide_fluids`  | sim                                         | sim                                                                                                                                                   |
+| `subtypes`     | sim                                         | sim                                                                                                                                                   |
+| `catalysts`    | sim                                         | sim                                                                                                                                                   |
+| `groups`       | não                                         | sim, como entradas recolhíveis                                                                                                                        |
+
+Os arquivos são lidos cada vez que o visualizador de receitas inicia, então uma mudança aparece depois que ele for reiniciado.
+
 ---
 
 [Índice](../../HOWTO.md#português-brasil) · [← Anterior](09-control-2.md) · [Próximo →](11-reference.md)
