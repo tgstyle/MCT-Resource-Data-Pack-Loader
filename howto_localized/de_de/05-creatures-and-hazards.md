@@ -1112,6 +1112,48 @@ Mehrere Dateien, die denselben Mob nennen, greifen in der Reihenfolge ihrer Date
 
 Nach einem Neuladen behalten Mobs, die schon in der Welt sind, was ihnen gegeben wurde, bis sie das nächste Mal geladen werden. Spawn-Hinzufügungen und -Entfernungen ändern sich bei `/rdplserver reload` nicht: Sie wirken nach einem Neustart des Servers, die übrigen Schlüssel laden wie gewohnt neu.
 
+## Entity-Typen
+
+*Kreaturen und Gefahren*
+
+Ein Entity-Typ ist ein neuer Mob, ein Projektil oder ein Ding, das kein Mod hat. Er ist eine normale Datei in `<namespace>/entities/`, mit `kind` und ohne `entity`. Beispiel:
+
+```json
+{ "kind": "mob", "width": 0.8, "height": 1.2, "hostile": true,
+  "modelBase": "minecraft:zombie", "texture": "mypack:textures/entity/gnaw.png",
+  "attributes": { "max_health": 30, "attack_damage": 4, "mypack:charm": 2 },
+  "tasks": [ { "task": "swimming", "priority": 0 }, { "task": "wander", "priority": 6 } ],
+  "sounds": { "step": "minecraft:entity.zombie.step" }, "spawnPlacement": "ground", "minLight": 0, "maxLight": 7,
+  "spawns": [ { "biomeTypes": ["FOREST"], "weight": 20, "min": 1, "max": 3 } ] }
+```
+
+| Schlüssel                                                                      | Pflicht | Wert                                                              | Standard         | Was er macht                                                                                                                                                                                                |
+| ------------------------------------------------------------------------------ | ------- | ----------------------------------------------------------------- | ---------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `kind`                                                                         | ja      | `living`, `mob`, `animal`, `projectile`, `arrow` oder `nonliving` | keiner           | Was die Entity ist. Eine Datei mit `kind` und ohne `entity` legt einen neuen Typ an. `living` hat keine eigene KI; nur `tasks` geben ihm ein Verhalten                                                      |
+| `modelBase`                                                                    | nein    | Entity-ID                                                         | das Biped-Modell | Der Mob, dessen Modell er ausleiht, bis es Pack-Modelle gibt. Nur für die Arten living, mob und animal. Ein paar Vanilla-Modelle lesen ihren eigenen Mob und werden nicht ausgeliehen; das Log sagt, welche |
+| `width`, `height`                                                              | nein    | Dezimalzahl                                                       | nach Art         | Größe der Hitbox                                                                                                                                                                                            |
+| `lifespan`                                                                     | nein    | Sekunden                                                          | `0`              | Projektil-, Pfeil- und nonliving-Arten verschwinden danach                                                                                                                                                  |
+| `damage`                                                                       | nein    | Dezimalzahl                                                       | `2`              | Schaden von Projektil und Pfeil                                                                                                                                                                             |
+| `gravity`                                                                      | nein    | Dezimalzahl                                                       | die der Art      | Wie schnell ein Projektil pro Tick fällt. Nur Art projectile                                                                                                                                                |
+| `item`                                                                         | nein    | Item                                                              | das `arrowItem`  | Das Item, dessen Bild ein Projektil zeigt                                                                                                                                                                   |
+| `arrowItem`                                                                    | nein    | Item                                                              | keiner           | Was ein Pfeil beim Aufheben zurückgibt                                                                                                                                                                      |
+| `pickup`                                                                       | nein    | Boolean                                                           | `false`          | Ob der Spieler den Pfeil aufheben kann                                                                                                                                                                      |
+| `spawnPlacement`                                                               | nein    | `ground`, `water`, `air`, `lava` oder `anywhere`                  | nach Art         | Wo er spawnen darf                                                                                                                                                                                          |
+| `minLight`, `maxLight`                                                         | nein    | Ganzzahl                                                          | nicht gesetzt    | Der Lichtbereich, in dem er spawnen darf                                                                                                                                                                    |
+| `noGravity`                                                                    | nein    | Boolean                                                           | `false`          | `true`: die Entity schwebt. Wirkt bei einem Typ und bei einer Variante, nicht bei einem Override                                                                                                            |
+| `pushable`, `collidable`, `pushedByWater`                                      | nein    | Boolean                                                           | `true`           | Nur bei Typen                                                                                                                                                                                               |
+| `sounds.step`, `sounds.swim`, `sounds.splash`, `sounds.fall`, `sounds.bigFall` | nein    | Sound                                                             | keiner           | Nur bei Typen. Die übrigen Soundplätze funktionieren wie bei einer Variante                                                                                                                                 |
+| `breeding`                                                                     | nein    | Objekt                                                            | keiner           | `items`, worauf er sich paart, und `child`, eine Entity-ID, Standard er selbst. Art animal                                                                                                                  |
+| `taming`                                                                       | nein    | Objekt                                                            | keiner           | `items` und `chance`. Macht ein Tier zähmbar                                                                                                                                                                |
+| `launchers`                                                                    | nein    | Liste                                                             | keiner           | Jedes Item, aus jedem Mod oder Vanilla, das ihn beim Rechtsklick abschießt: `item`, `velocity`, `inaccuracy`, `cooldown` in Sekunden, `consume`, `sound`. Arten projectile und arrow                        |
+| `attributes`                                                                   | nein    | Objekt                                                            | keiner           | Ein Vanilla-Name oder ein Name mit Doppelpunkt für ein eigenes Attribut, das bei 0 beginnt. Funktioniert auch bei einer Variante                                                                            |
+
+Ein Typ ist eine `entities/`-Datei wie eine Variante, also funktionieren `tasks`, `spawns`, `storage` und die übrigen Variantenschlüssel auch bei ihm. `model` und `animations` werden noch nicht gelesen. Boote und Dreizacke sind keine Arten.
+
+RDPL gibt einem Typ keinen Namen. Das Spiel sucht `entity.<namespace>.<path>`, also diese Zeile in die eigene `assets/<namespace>/lang/en_us.json` des Packs eintragen; ohne sie zeigen Spawn-Ei und Namensschild den rohen Schlüssel.
+
+Wird das Pack entfernt, werden Entities seiner Typen beim Laden ihres Chunks übersprungen, und ihre Daten gehen verloren; das Log sagt „Skipping Entity with id ...“.
+
 ## Mob-Ränge
 
 *kreaturen und gefahren*

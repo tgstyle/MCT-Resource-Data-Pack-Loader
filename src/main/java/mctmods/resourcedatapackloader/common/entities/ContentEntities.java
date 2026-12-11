@@ -130,7 +130,10 @@ public final class ContentEntities {
             }
             DEFS.put(key, def);
         });
-        if (!DEFS.isEmpty()) { Summary.info("entities", "Loaded " + DEFS.size() + " entity variant(s) from packs"); }
+        if (!DEFS.isEmpty()) {
+            long types = DEFS.values().stream().filter(def -> def.type() != null).count();
+            Summary.info("entities", "Loaded " + DEFS.size() + " entity variant(s) from packs" + (types > 0 ? ", " + types + " of them new entity type(s)" : ""));
+        }
     }
 
     public static boolean undefined(ResourceLocation id) { return !DEFS.containsKey(id); }

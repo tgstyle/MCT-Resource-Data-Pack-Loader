@@ -79,7 +79,7 @@ public record ContentEntitySpawns() implements BiomeModifier {
         ResourceLocation id = biome.unwrapKey().map(ResourceKey::location).orElse(null);
         for (EntityType<?> type : ContentEntities.types().values()) {
             EntityVariantDef def = ContentEntities.def(type);
-            if (def == null || def.spawns().isEmpty() || !matches(biome, id, def)) { continue; }
+            if (def == null || def.spawns().isEmpty() || (def.type() != null && !def.type().living()) || !matches(biome, id, def)) { continue; }
             for (SpawnEntryDef entry : def.spawns()) {
                 MobCategory category = category(entry.creatureType());
                 if (category != null) { builder.getMobSpawnSettings().addSpawn(category, new MobSpawnSettings.SpawnerData(type, entry.weight(), entry.min(), Math.max(entry.min(), entry.max()))); }

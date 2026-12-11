@@ -53,6 +53,7 @@ import mctmods.resourcedatapackloader.common.entities.ContentEntityOverrides;
 import mctmods.resourcedatapackloader.common.entities.ContentEntityTypes;
 import mctmods.resourcedatapackloader.common.entities.EntityStorage;
 import mctmods.resourcedatapackloader.common.entities.HurtRules;
+import mctmods.resourcedatapackloader.common.entities.ProjectileLaunchers;
 import mctmods.resourcedatapackloader.common.entities.behavior.ContentBlink;
 import mctmods.resourcedatapackloader.common.entities.behavior.ContentEntityTicks;
 import mctmods.resourcedatapackloader.common.entities.behavior.ContentMobExperience;
@@ -545,6 +546,7 @@ public class ModSetup {
         NeoForge.EVENT_BUS.addListener(EventPriority.LOWEST, ContentMobExperience::onDeath);
         NeoForge.EVENT_BUS.addListener(ContentEntityTicks::onLevelUnload);
         NeoForge.EVENT_BUS.addListener(ContentIntroPlay::onLogin);
+        if (ProjectileLaunchers.any()) { NeoForge.EVENT_BUS.addListener(ProjectileLaunchers::onUse); }
         modBus.addListener(ContentEntityTypes::attributes);
         modBus.addListener(ContentFluids::registerCapabilities);
         modBus.addListener(ContentContainers::registerCapabilities);
