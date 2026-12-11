@@ -26,7 +26,7 @@ public final class DerivedAdds {
     public static void run() {
         for (Pending each : PENDING) {
             try { add(each); }
-            catch (ReflectiveOperationException | RuntimeException | LinkageError e) { ContentLog.LOGGER.error("Derived item {} could not be added to {}: {}", each.owner, each.target, e.toString()); }
+            catch (ReflectiveOperationException | RuntimeException | LinkageError e) { ContentLog.LOGGER.error("Derived {} {} could not be added to {}: {}", DerivedLog.kind(each.owner), each.owner, each.target, e.toString()); }
         }
         PENDING.clear();
     }
@@ -37,7 +37,7 @@ public final class DerivedAdds {
         String named = getter ? target.substring(0, target.length() - 2) : target;
         int dot = named.lastIndexOf('.');
         if (dot <= 0 || dot == named.length() - 1) {
-            ContentLog.LOGGER.error("Derived item {} adds itself to {}, which is not written <Class>.<member>, leaving it out", each.owner, target);
+            DerivedLog.skip(each.owner, "adds itself to {}, which is not written <Class>.<member>", target);
             return;
         }
         Class<?> type = Class.forName(named.substring(0, dot), true, DerivedAdds.class.getClassLoader());
@@ -60,17 +60,17 @@ public final class DerivedAdds {
             located = true;
         }
         if (!located) {
-            ContentLog.LOGGER.error("Derived item {} adds itself to {}, which is no static field or static getter without arguments, leaving it out", each.owner, target);
+            DerivedLog.skip(each.owner, "adds itself to {}, which is no static field or static getter without arguments", target);
             return;
         }
         if (!(found instanceof Collection)) {
-            ContentLog.LOGGER.error("Derived item {} adds itself to {}, which holds no collection, leaving it out", each.owner, target);
+            DerivedLog.skip(each.owner, "adds itself to {}, which holds no collection", target);
             return;
         }
         if (generic instanceof ParameterizedType) {
             Type element = ((ParameterizedType) generic).getActualTypeArguments()[0];
             if (element instanceof Class && !((Class<?>) element).isInstance(each.object)) {
-                ContentLog.LOGGER.error("Derived item {} adds itself to {}, which holds {}, not {}, leaving it out", each.owner, target, ((Class<?>) element).getName(), each.object.getClass().getName());
+                DerivedLog.skip(each.owner, "adds itself to {}, which holds {}, not {}", target, ((Class<?>) element).getName(), each.object.getClass().getName());
                 return;
             }
         }

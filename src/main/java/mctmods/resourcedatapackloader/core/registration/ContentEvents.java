@@ -19,6 +19,7 @@ import mctmods.resourcedatapackloader.common.entities.spawning.ContentEntitySpaw
 import mctmods.resourcedatapackloader.common.exposures.ContentExposures;
 import mctmods.resourcedatapackloader.common.generated.ContentGenerated;
 import mctmods.resourcedatapackloader.common.items.ContentPotionItem;
+import mctmods.resourcedatapackloader.common.items.derived.DerivedBlocks;
 import mctmods.resourcedatapackloader.common.items.derived.DerivedItems;
 import mctmods.resourcedatapackloader.common.ownership.OwnedBlocksStore;
 import mctmods.resourcedatapackloader.common.pack.definitions.blocks.BlockDef;
@@ -224,6 +225,7 @@ public final class ContentEvents {
             helper.register(id, block);
             if (block.getDef().flammability() > 0 || block.getDef().fireSpread() > 0) { ContentOverrides.flammable(block, block.getDef().fireSpread(), block.getDef().flammability()); }
         });
+        DerivedBlocks.register(helper);
         if (count > 0) { Summary.info("content.blocks", "Registered " + count + " block(s) from packs"); }
     }
 
@@ -271,6 +273,7 @@ public final class ContentEvents {
             }
         }
         count += DerivedItems.register(helper);
+        DerivedBlocks.registerItems(helper);
         ContentFluids.registerItems((id, item) -> {
             if (registered(BuiltInRegistries.ITEM.containsKey(id), "An item", id, "bucket")) { return; }
             helper.register(id, item);

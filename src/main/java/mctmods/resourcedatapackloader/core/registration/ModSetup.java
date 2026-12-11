@@ -152,6 +152,7 @@ import mctmods.resourcedatapackloader.common.scoring.ContentScoring;
 import mctmods.resourcedatapackloader.common.syncdata.SyncDataEvents;
 import mctmods.resourcedatapackloader.common.scoring.ContentTeams;
 import mctmods.resourcedatapackloader.common.scoring.ScoringState;
+import mctmods.resourcedatapackloader.common.scripts.ScriptData;
 import mctmods.resourcedatapackloader.common.scripts.ScriptEntityEvents;
 import mctmods.resourcedatapackloader.common.scripts.ScriptEventHandlers;
 import mctmods.resourcedatapackloader.common.scripts.ScriptEvents;
@@ -481,6 +482,7 @@ public class ModSetup {
         NeoForge.EVENT_BUS.addListener(ContentItemLocks::onServerStarted);
         NeoForge.EVENT_BUS.addListener(DimensionNames::onServerStarted);
         NeoForge.EVENT_BUS.addListener((ServerStartedEvent event) -> {
+            ScriptData.preload(event.getServer());
             RecipeLocks.report(event.getServer());
             ContentWeights.report(event.getServer());
             ScriptWorldEvents.serverStarted(event.getServer());

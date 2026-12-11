@@ -28,7 +28,10 @@ import mctmods.resourcedatapackloader.common.util.entity.Scores;
 import mctmods.resourcedatapackloader.common.util.entity.Standing;
 import mctmods.resourcedatapackloader.common.weights.ContentWeights;
 import mctmods.resourcedatapackloader.common.weights.PlayerWeights;
+import mctmods.resourcedatapackloader.common.scripts.engine.ScriptEngine;
+import mctmods.resourcedatapackloader.common.scripts.engine.ScriptProxies;
 import mctmods.resourcedatapackloader.core.rhino.Function;
+import mctmods.resourcedatapackloader.core.rhino.Scriptable;
 
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -37,6 +40,7 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import javax.annotation.Nullable;
 import net.minecraft.advancements.AdvancementHolder;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
@@ -45,6 +49,7 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.scores.Objective;
 import net.minecraft.world.scores.Scoreboard;
 
@@ -69,10 +74,23 @@ public final class RdplApi {
         if (player != null) { player.displayClientMessage(Component.literal(text), true); }
     }
 
-    public void cooldown(String item, int ticks) {
+    public void cooldown(String item, Object duration) {
         Item found = ContentStacks.item(ResourceLocation.tryParse(item));
         if (found == null) { throw new IllegalArgumentException("Unknown item: " + item); }
+        int ticks = ScriptTime.ticks(duration);
         if (player != null) { player.getCooldowns().addCooldown(found, ticks); }
+    }
+
+    public ItemStack stack(String item, int count) {
+        ItemStack made = ContentStacks.parse(ResourceDataPackLoader.id("script"), item, count);
+        if (made.isEmpty()) { throw new IllegalArgumentException("Unknown item or empty count: " + item + " x" + count); }
+        return made;
+    }
+
+    public ItemStack stack(CompoundTag saved) {
+        ItemStack made = ItemStack.parseOptional(level.registryAccess(), saved);
+        if (made.isEmpty()) { throw new IllegalArgumentException("The saved item stack is empty or names an unknown item"); }
+        return made;
     }
 
     public boolean card(String id, String... args) {
@@ -102,7 +120,11 @@ public final class RdplApi {
         return new RdplGateApi(def, player);
     }
 
-    public void schedule(int ticks, Function fn) { ScriptScheduler.schedule(ticks, fn, fn.getParentScope(), player); }
+    public void schedule(Object delay, Function fn) { ScriptScheduler.schedule(ScriptTime.ticks(delay), fn, fn.getParentScope(), player); }
+
+    public ScriptMemory memory() { return ScriptMemory.shared(); }
+
+    public Object implement(String interfaceName, Scriptable methods) { return ScriptProxies.create(interfaceName, methods, ScriptEngine.current()); }
 
     @Nullable public ScriptData.View data() {
         ScriptData data = ScriptData.get(level);

@@ -56,14 +56,14 @@ public final class DerivedItems {
         DerivedDef derived = Objects.requireNonNull(def.derived());
         Item base = BuiltInRegistries.ITEM.getOptional(derived.base()).orElse(null);
         if (base == null || base == Items.AIR) {
-            ContentLog.LOGGER.error("Derived item {} is based on {}, which nothing registers, leaving it out", key, derived.base());
+            DerivedLog.skip(key, "is based on {}, which nothing registers", derived.base());
             return false;
         }
         if (base instanceof BlockItem) {
-            ContentLog.LOGGER.error("Derived item {} is based on {}, a block item, and derived blocks are not supported, leaving it out", key, derived.base());
+            DerivedLog.skip(key, "is based on {}, a block item; make a derived block from its block instead", derived.base());
             return false;
         }
-        List<ItemClassMaker.Override> overrides = ItemOverrides.plan(base.getClass(), key, derived.returns(), base);
+        List<ItemClassMaker.Override> overrides = ItemOverrides.plan(base.getClass(), key, derived.returns(), derived.calls(), base);
         Class<?> type = ItemOverrides.makeStored(base.getClass(), key, overrides);
         if (type == null) { return false; }
         Item item = ItemCopier.copy(base, type);

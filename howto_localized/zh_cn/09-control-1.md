@@ -108,6 +108,13 @@ seen.set("visits", visits);
 rdpl.actionbar("Shrine pack: visit " + visits + (rdpl.hasStage("shrine_blessed") ? ", blessed" : ", not blessed"));
 ```
 
+`rdpl.memory()` 是脚本在两次运行之间保存数据的另一处，也是所有脚本共享数据的唯一位置。它返回整个服务器共用的一个映射，每个脚本都用 `get(key)`、`set(key, value)`、`has(key)`、`remove(key)` 和 `keys()` 来读写它。与 `rdpl.data()` 不同，它按原样保存任何值，包括函数，因此一个脚本可以存放一个辅助函数，另一个脚本再调用它。它从不写入存档：`/rdplserver reload` 和服务器停止都会清空它，所以脚本发现某个键不存在时，应当重新设置它。
+
+```js
+if (!rdpl.memory().has("greet")) { rdpl.memory().set("greet", function (name) { return "Welcome, " + name; }); }
+rdpl.actionbar(rdpl.memory().get("greet")(player.getName()));
+```
+
 无需事件条目，只想在玩家登录时发放物品的资源包即可实现。`starting_items/` 中的文件会在玩家登录时发放其中的物品：
 
 ```json
@@ -225,7 +232,7 @@ registry.register("shrine:script_food", new Item(new Props().food(food)));
 
 - `class`。它是解析器拒绝的保留字，使用它的脚本无法编译。请改用函数和对象。
 - `async` 与 `await`，以及 `import` 与 `export`。
-- 事件或物品脚本中的 `java` 和 `Packages`，以及所有脚本中的 `Packages`（见[脚本可以触及的内容](#脚本可以触及的内容)）。
+- 所有脚本中的 `Packages`。请改用 `java(className)`（见[脚本可以触及的内容](#脚本可以触及的内容)）。
 - 浏览器或 Node 的名称，如 `console`、`setTimeout` 和 `require`。脚本不会获得这些。等待请使用 `rdpl.schedule`，汇报信息请使用日志。
 
 每次运行都以一组全新的变量开始：一次运行中设置的 `var` 在下次运行时即消失。需要持久保存的内容请放在 `rdpl.data()` 中。
@@ -327,13 +334,18 @@ if (id === "minecraft:gold_block" && player.isCreative()) { rdpl.actionbar("Crea
 | 超过 50 毫秒                  | `Script <name> took longer than 50 ms, stopped`                                                                                                                                                  |
 | 预定函数过多                  | `Script scheduler: too many scheduled script functions, dropped`，只记录一次；此后 `rdpl.schedule` 会直接丢弃更多函数，不再记录，直到重新加载                                                    |
 | 被关闭                        | `Script <name> is turned off until the next reload`，在 `player_tick`、`server_tick`、`dimension_change`、`loot_drop`、`entity_travel` 或 `mod_event` 脚本失败或超时之后写入，所有注册表脚本亦然 |
-| 拒绝 Java 访问                | `Script <name> failed: Scripts may not use <class>`，针对脚本所获取的 `Class`、`ClassLoader`、`Thread`、`Runtime` 或反射对象                                                                     |
+| 缺少 Java 类                  | `Script <name> failed: The class <name> was not found`，当 `java(className)` 指定的类不存在时                                                                                                    |
+| 不是接口                      | `Script <name> failed: rdpl.implement: <interface> is not an interface`，当 `rdpl.implement` 指定的类不是接口时                                                                                  |
+| 缺少接口                      | `Script <name> failed: rdpl.implement: the interface <interface> was not found`，当 `rdpl.implement` 指定的类不存在时                                                                            |
+| 已实现的方法没有函数          | `Script <name>: the implemented method <interface>.<method> has no function in the table, so it returns <zero value>`，当调用到表中缺少的方法，且该接口没有默认实现时                            |
+| 已实现的方法不在服务器线程上  | `Script <name>: the implemented method <interface>.<method> was called off the server thread, so it did not run`，调用返回零值                                                                   |
+| 已实现的方法返回了错误的类型  | `Script <name>: the implemented method <interface>.<method> returned a value that is not a <type>: <message>`，调用返回零值                                                                      |
 | 预定函数失败                  | `Script scheduled function took longer than 50 ms, stopped`，或 `Script scheduled function failed: <message>`                                                                                    |
 | 条目无法加载                  | `<file id>: <reason>, ignoring it`，原因列在事件表和注册表表之下                                                                                                                                 |
 
 编译失败的脚本在 `/rdplserver reload` 之前一直处于失败状态：修改文件后重新加载即可。
 
-事件脚本中的 `java` 和 `Packages` 并不会被拒绝。它们在那里并不存在，因此日志会以 `Script <name> failed:` 记录一条针对该名称的引用错误。
+在脚本中使用 `Packages` 并不会被拒绝。该名称在那里并不存在，因此日志会以 `Script <name> failed:` 记录一条针对该名称的引用错误。
 
 ### 脚本事件
 
@@ -370,6 +382,7 @@ if (id === "minecraft:gold_block" && player.isCreative()) { rdpl.actionbar("Crea
 | `class`      | 仅 `mod_event` | 文本     | 无                                          | `mod_event` 条目所监听的事件类的完整名称。见下文                                                                                                                                                  |
 | `bus`        | 仅 `mod_event` | 文本     | `forge`                                     | 类所发布到的事件总线。此版本只接受 `forge`                                                                                                                                                        |
 | `subclasses` | 仅 `mod_event` | 布尔值   | `false`                                     | `true` 时，也会为每个继承 `class` 的事件类运行该条目                                                                                                                                              |
+| `hook`       | 仅 `mod_event` | 对象     | 无                                          | 通过另一个模组的方法监听，而不是 Forge 事件。它代替 `class`，见下文“加载器总线之外的钩子”                                                                                                         |
 | `when`       | 否             | 对象     | 无                                          | 每个其他文件都接受的条件，与对话中的 `when` 相同：`advancement`、`dimension`、带 `objective` 的 `scoreAtLeast`、`team`、`data`、`gate` 等。针对事件的玩家检查；没有玩家的事件永远不会通过 `when`  |
 | `runs`       | 否             | 文本     | 无                                          | 为玩家启动：`mypack:name` 运行一个函数，`card:<id>` 显示卡牌，`dialog:<id>` 打开对话，`command:<line>` 运行一条命令，包括包中的命令。没有玩家时，函数会在事件位置运行；卡牌或对话会在加载时被拒绝 |
 | `cancel`     | 否             | 布尔值   | `false`                                     | 在可以阻止事件的地方阻止它。每种事件是否支持见下表；对无法阻止的事件，该值会被记入日志并忽略                                                                                                      |
@@ -483,6 +496,52 @@ if (id === "minecraft:gold_block" && player.isCreative()) { rdpl.actionbar("Crea
 
 `mod_event` 脚本只在服务器线程上运行，运行在事件的实体或世界所在的世界中；若事件两者都没有，则在主世界运行。脚本自己引起的同类事件不会再次运行该脚本。
 
+#### 加载器总线之外的钩子
+
+有些模组保有自己的事件总线，从不向 NeoForge 发布事件。带有 `hook` 而不是 `class` 的 `mod_event` 条目会通过模组提供的方法，在该总线上注册一个监听器；每当模组调用该监听器时，脚本就运行一次。
+
+```json
+{
+  "event": "mod_event",
+  "hook": { "class": "mymod.api.MyBus", "field": "INSTANCE", "method": "register" },
+  "script": "rdpl.runCommand('say ' + args[0]);"
+}
+```
+
+| 键       | 必填 | 值   | 作用                                                                                               |
+| -------- | ---- | ---- | -------------------------------------------------------------------------------------------------- |
+| `class`  | 是   | 文本 | 持有该方法的类的完整名称，或持有 `field` 的类                                                      |
+| `field`  | 否   | 文本 | `class` 中的一个静态字段，其值是调用方法所用的对象。方法为静态时省略                               |
+| `method` | 是   | 文本 | 接收监听器的方法。它必须恰好接受一个参数，且该参数必须是接口。多个重载之一用 `register(Type)` 指定 |
+
+条目只能使用 `hook` 或 `class` 之一，不能同时使用；只有 `mod_event` 会读取 `hook`。`every`、带 `dimension` 和 `rank` 的 `filter`，以及其他键，与任何 `mod_event` 的用法相同。脚本会获得 `args`（模组传给监听器的参数列表）和 `rdpl`；当其中某个参数是玩家时，脚本还会获得 `player`。只有监听器方法返回布尔值时，`"cancel"` 结果才会返回给模组。
+
+模组在服务器线程上调用监听器时，脚本立即运行。从客户端主线程发出的调用会被丢弃。服务器运行期间，从其他任何线程发出的调用会进入一个容量为 256 的队列，由下一个服务器刻开始运行，模组则立即收到零值。队列满后，新的调用被丢弃。没有服务器运行时，调用被丢弃。
+
+类尚未加载，或字段在服务器启动前还没有值，都不算错误：条目会等待，并在服务器启动后再尝试一次。服务器启动后的重载遇到同样的情况会立即被拒绝。重载不会为已有监听器的钩子再注册第二个监听器。
+
+| 情况                        | 日志行                                                                                                   |
+| --------------------------- | -------------------------------------------------------------------------------------------------------- |
+| 服务器启动前尚未就绪        | `<id>: mod_event hook <key> is not ready yet, trying again when the server has started`                  |
+| 监听器已注册，仅首次        | `<id>: mod_event hook registered one listener through <key>`                                             |
+| 条目每次加载                | `<id>: mod_event hook <key> runs its script when the mod calls the listener`                             |
+| 缺少类                      | `<id>: hook class <class> was not found, ignoring it`                                                    |
+| 缺少字段                    | `<id>: hook field <field> was not found in <class>, ignoring it`                                         |
+| 字段无法读取                | `<id>: hook field <field> could not be read: <error>, ignoring it`                                       |
+| 字段没有值                  | `<id>: hook field <field> of <class> has no value, ignoring it`                                          |
+| 缺少方法                    | `<id>: hook method <method> was not found in <class>, ignoring it`                                       |
+| 多个重载                    | `<id>: hook method <method> has <n> overloads in <class>, name one as <method>(Type), ignoring it`       |
+| 非静态且没有字段            | `<id>: hook method <method> is not static and the hook names no field, ignoring it`                      |
+| 参数个数不对                | `<id>: hook method <method> must take exactly one parameter, it takes <n>, ignoring it`                  |
+| 参数不是接口                | `<id>: hook refused: <class>.<method> takes <type>, which is not an interface, ignoring it`              |
+| 模组的调用失败              | `<id>: the mod_event hook call <key> failed: <error>`                                                    |
+| 在其他事件类型上使用 `hook` | `<id>: hook is only read for a mod_event, ignoring the entry`                                            |
+| `hook` 和 `class` 同时存在  | `<id>: a mod_event takes a class or a hook, not both, ignoring it`                                       |
+| 缺少 `class` 或 `method`    | `<id>: a hook needs a class and a method, ignoring it`                                                   |
+| 队列已满                    | `Script hooks: 256 calls are already waiting for the server thread, dropping the new ones`，每次突发一次 |
+
+这些日志行中，`<id>` 是包的命名空间加条目文件，`<key>` 是类、字段（如有）和方法，写作 `class.field#method`，例如 `mymod.api.MyBus.INSTANCE#register`。
+
 ### 注册表脚本
 
 `data/<namespace>/scripts/registries/*.json`
@@ -511,7 +570,7 @@ registry.register("mypack:script_item", new I(new P()));
 脚本只运行一次，即该注册表在所有模组完成自身注册之后开始接受注册时运行。它获得两样东西：
 
 - `registry` 只有一个方法 `register(name, object)`，会以 `name` 添加 `object`。
-- `java(className)` 返回一个 Java 类，使脚本能够构造该对象；类不存在则显示 `The class <name> was not found`。
+- `java(className)` 按完整类名返回一个 Java 类，使脚本能够构造该对象。每种脚本都能使用它，而不只是注册表脚本。类不存在时会显示 `The class <name> was not found`。
 
 脚本不会获得 `rdpl`，因为此时还不存在世界。
 
@@ -556,32 +615,35 @@ registry.register("mypack:script_item", new I(new P()));
 
 ```js
 if (rdpl.score("altar") < 3) { rdpl.setScore("altar", rdpl.score("altar") + 1); rdpl.actionbar("The altar hums"); } else { "cancel"; }
+rdpl.data().set("reward", { name: "Vault", loot: [rdpl.stack("minecraft:diamond", 3)], tries: [1, 2] });
 ```
 
-| 成员                                                 | 作用                                                                                                                                                                                                                                                                                        |
-| ---------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `player`                                             | 玩家；事件没有玩家时为空                                                                                                                                                                                                                                                                    |
-| `level`                                              | 世界                                                                                                                                                                                                                                                                                        |
-| `runCommand(command)`                                | 以玩家身份运行命令；没有玩家时，在世界出生点运行，权限等级为 2。成功时返回 true                                                                                                                                                                                                             |
-| `give(item, count)`                                  | 给予玩家指定数量的物品                                                                                                                                                                                                                                                                      |
-| `actionbar(text)`                                    | 在玩家的动作栏上显示文本；没有玩家时不做任何事                                                                                                                                                                                                                                              |
-| `cooldown(item, ticks)`                              | 使该物品对玩家进入冷却，持续指定的刻数；没有玩家时不做任何事。未知物品会抛出脚本错误，无论有无玩家                                                                                                                                                                                          |
-| `card(id, "key=value", ...)`                         | 以其参数显示一张卡片。卡片 id 未知或没有玩家时返回 `false`，否则返回 `true`；不是 `key=value` 形式的参数会被丢弃                                                                                                                                                                            |
-| `schedule(ticks, function)`                          | 在指定刻数之后运行该函数，且至少晚 1 刻。最多同时等待 1000 个函数，超出的会被丢弃。重新加载和服务器关闭时队列会被清空。由带有玩家的事件安排的函数，若到时该玩家已离线，则会被丢弃                                                                                                           |
-| `data()`, `data(player)`, `teamData(name)`           | 已保存的数据存储，带有 `get`、`set`、`has` 和 `remove`。可存放文本、数字以及 `true`/`false`，保存在世界存档中。`data()` 为世界的存储，`data(player)` 为玩家的，`teamData(name)` 为队伍的。世界没有存储空间时，`data()` 和 `teamData` 返回 `null`；没有玩家时，`data(player)` 会抛出脚本错误 |
-| `sync(name, value)`                                  | 为玩家设置一个同步值；事件没有玩家时则为世界设置。值为文本、数字或 `true`/`false`，其他值会抛出脚本错误。设置成功时返回 `true`；被规则拒绝时返回 `false`，日志中会说明原因                                                                                                                  |
-| `syncTo(player, name, value)`                        | 同 `sync`，但为另一名玩家设置                                                                                                                                                                                                                                                               |
-| `syncAll(name, value)`                               | 同 `sync`，但为世界设置                                                                                                                                                                                                                                                                     |
-| `unsync(name)`                                       | 移除玩家的值；事件没有玩家时移除世界的值。存在可移除的值时返回 `true`                                                                                                                                                                                                                       |
-| `synced(name)`                                       | 读取值：先是玩家自己的值，其次是世界的值，最后是默认值。事件没有玩家时，依次为世界的值和默认值。都未设置时返回 `null`                                                                                                                                                                       |
-| `hasStage(tag)`, `addStage(tag)`, `removeStage(tag)` | 检查、添加或移除玩家身上的标签。没有玩家时，`hasStage` 返回 `false`，另外两个不做任何事                                                                                                                                                                                                     |
-| `score(objective)`, `setScore(objective, value)`     | 读取或设置玩家在某计分板目标上的分数。没有玩家时，`score` 返回 0，`setScore` 不做任何事；`setScore` 对未知的目标会抛出脚本错误                                                                                                                                                              |
-| `hasAdvancement(id)`                                 | 玩家拥有该进度时为 true                                                                                                                                                                                                                                                                     |
-| `world.scan(player, match)`                          | 统计玩家物品栏及其中潜影盒里匹配的物品数量。`match` 为物品 ID、`#` 形式，或一个接收每个堆叠的函数                                                                                                                                                                                           |
-| `world.scanAt(x, y, z, match)`                       | 同上，针对该位置的容器方块                                                                                                                                                                                                                                                                  |
-| `world.capability(x, y, z, type)`                    | 该位置方块的处理器，以无方向方式查询，类型为 `"items"`、`"fluids"` 或 `"energy"`（即 NeoForge 的方块能力 `ItemHandler`、`FluidHandler` 和 `EnergyStorage`）。方块未加载、没有方块实体，或类型不在此列时返回 `null`                                                                          |
-| `world.placeStructure(template, x, y, z)`            | 在该位置放置一个结构模板。没有该模板时返回 `false`                                                                                                                                                                                                                                          |
-| `world.summon(id, x, y, z, nbt)`                     | 在该位置生成一个实体，可带可选的 NBT。NBT 有误会抛出脚本错误（`Bad entity NBT`）。实体无法创建时返回 `false`。NBT 为空时，生物还会获得 `/summon` 命令给予它的生成设置                                                                                                                       |
+| 成员                                                 | 作用                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
+| ---------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `player`                                             | 玩家；事件没有玩家时为空                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
+| `level`                                              | 世界                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
+| `runCommand(command)`                                | 以玩家身份运行命令；没有玩家时，在世界出生点运行，权限等级为 2。成功时返回 true                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
+| `give(item, count)`                                  | 给予玩家指定数量的物品                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
+| `actionbar(text)`                                    | 在玩家的动作栏上显示文本；没有玩家时不做任何事                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
+| `cooldown(item, time)`                               | 使该物品对玩家进入冷却，持续指定的时间，可以是刻数，也可以是 `"500ms"` 或 `"1.5s"` 这样的文本（见 `schedule`）。没有玩家时不做任何事。未知物品，或时间既不是数字也不是此类文本，都会抛出脚本错误，无论有无玩家                                                                                                                                                                                                                                                                                                                                                                                                      |
+| `card(id, "key=value", ...)`                         | 以其参数显示一张卡片。卡片 id 未知或没有玩家时返回 `false`，否则返回 `true`；不是 `key=value` 形式的参数会被丢弃                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
+| `schedule(time, function)`                           | 在指定时间之后运行该函数，且至少晚 1 刻。时间可以是刻数，也可以是数字加 `ms` 或 `s` 的文本，例如 `"500ms"` 或 `"0.3s"`，可以带小数。文本按每秒 20 刻计算并向上取整，因此 `"3s"` 为 60 刻，`"500ms"` 为 10 刻，`"0.3s"` 为 6 刻，`"1ms"` 为 1 刻。其他文本（如 `"junk"`）是脚本错误，记为 `Script <name> failed: A script gives the time "junk", which is neither a number of ticks nor text such as "500ms" or "1.5s", so nothing is done`，且不安排任何函数。最多同时等待 1000 个函数，超出的会被丢弃。重新加载和服务器关闭时队列会被清空。由带有玩家的事件安排的函数，若到时该玩家已离线，则会被丢弃              |
+| `data()`, `data(player)`, `teamData(name)`           | 已保存的数据存储，带有 `get`、`set`、`has` 和 `remove`。可存放文本、数字、`true`/`false`、对象、数组、物品堆叠和 NBT 复合标签，保存在世界存档中。`get` 返回的对象或数组是新的副本，修改后需再次 `set` 才能保存改动；物品堆叠取回时仍为物品堆叠。若值包含函数或其他 Java 对象、带有键 `rdpl_type` 的对象、自引用的对象、超过 16 层的嵌套，或保存后超过 64 KB，`set` 会抛出脚本错误，指明该键，并保留原值。数字保存为数字，不会变成字节。`data()` 为世界的存储，`data(player)` 为玩家的，`teamData(name)` 为队伍的。世界没有存储空间时，`data()` 和 `teamData` 返回 `null`；没有玩家时，`data(player)` 会抛出脚本错误 |
+| `stack(item, count)`, `stack(saved)`                 | 由 `minecraft:diamond` 这样的物品 ID 和数量创建物品堆叠，或由 `data()` 中保存的 NBT 复合标签等已保存的物品堆叠复合标签创建。未知物品、数量小于 1 或空的已保存复合标签会抛出脚本错误。本版本没有 `stack(item, count, meta)`，因为物品没有元数据：请直接写出物品本身，例如 `minecraft:white_wool`。该堆叠拥有物品堆叠的全部方法                                                                                                                                                                                                                                                                                       |
+| `clearData(scope)`                                   | 清空一个已保存的数据存储。范围为 `"world"`、脚本所针对玩家的 `"player"`，或 `"team:<name>"`。其他范围会抛出脚本错误                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
+| `sync(name, value)`                                  | 为玩家设置一个同步值；事件没有玩家时则为世界设置。值为文本、数字或 `true`/`false`，其他值会抛出脚本错误。设置成功时返回 `true`；被规则拒绝时返回 `false`，日志中会说明原因                                                                                                                                                                                                                                                                                                                                                                                                                                          |
+| `syncTo(player, name, value)`                        | 同 `sync`，但为另一名玩家设置                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
+| `syncAll(name, value)`                               | 同 `sync`，但为世界设置                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
+| `unsync(name)`                                       | 移除玩家的值；事件没有玩家时移除世界的值。存在可移除的值时返回 `true`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
+| `synced(name)`                                       | 读取值：先是玩家自己的值，其次是世界的值，最后是默认值。事件没有玩家时，依次为世界的值和默认值。都未设置时返回 `null`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
+| `hasStage(tag)`, `addStage(tag)`, `removeStage(tag)` | 检查、添加或移除玩家身上的标签。没有玩家时，`hasStage` 返回 `false`，另外两个不做任何事                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
+| `score(objective)`, `setScore(objective, value)`     | 读取或设置玩家在某计分板目标上的分数。没有玩家时，`score` 返回 0，`setScore` 不做任何事；`setScore` 对未知的目标会抛出脚本错误                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
+| `hasAdvancement(id)`                                 | 玩家拥有该进度时为 true                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
+| `world.scan(player, match)`                          | 统计玩家物品栏及其中潜影盒里匹配的物品数量。`match` 为物品 ID、`#` 形式，或一个接收每个堆叠的函数                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
+| `world.scanAt(x, y, z, match)`                       | 同上，针对该位置的容器方块                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
+| `world.capability(x, y, z, type)`                    | 该位置方块的处理器，以无方向方式查询，类型为 `"items"`、`"fluids"` 或 `"energy"`（即 NeoForge 的方块能力 `ItemHandler`、`FluidHandler` 和 `EnergyStorage`）。方块未加载、没有方块实体，或类型不在此列时返回 `null`                                                                                                                                                                                                                                                                                                                                                                                                  |
+| `world.placeStructure(template, x, y, z)`            | 在该位置放置一个结构模板。没有该模板时返回 `false`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
+| `world.summon(id, x, y, z, nbt)`                     | 在该位置生成一个实体，可带可选的 NBT。NBT 有误会抛出脚本错误（`Bad entity NBT`）。实体无法创建时返回 `false`。NBT 为空时，生物还会获得 `/summon` 命令给予它的生成设置                                                                                                                                                                                                                                                                                                                                                                                                                                               |
 
 ### 脚本可以触及的内容
 
@@ -591,11 +653,9 @@ if (rdpl.score("altar") < 3) { rdpl.setScore("altar", rdpl.score("altar") + 1); 
 - 事件交给它们的值（见事件类型表）
 - 这些对象的方法所返回的任何内容
 
-事件和物品脚本中不存在 `java` 与 `Packages`，因此它们无法使用 Java 类名，也无法通过 `new` 构造对象。命令脚本和配方改写脚本同样没有 `java`。任何脚本中都不存在 `Packages`。
+每个脚本都能使用 `java(className)`：事件脚本、物品脚本、命令运行的函数脚本、计划函数、注册表脚本和 `calls` 脚本。它按完整类名返回对应的类，例如 `net.minecraft.world.item.Item`，使脚本可以调用其静态方法，或用 `new` 构造对象。游戏类路径上的任何类都可以通过这种方式加载，没有白名单，任何类都不会被拒绝，包括 `java.lang.Runtime` 和反射对象。若类尚未加载，调用会加载并初始化它。不是类的名称会失败，并提示 `The class <name> was not found`。若某个类需要本侧没有的类（例如服务器使用了一个方法涉及仅客户端类型的类），则会失败并提示 `The class <name> cannot be used on this side`，同时指出缺少的类，服务器照常运行。`Packages` 在任何脚本中都不存在。
 
-注册表脚本还能获得 `java(className)`，它返回指定完整类名的类，例如 `net.minecraft.world.item.Item`。游戏能够加载的任何类都可以以此方式获取，没有白名单。该调用会加载并初始化尚未加载的类。不是类的名称会失败，并提示 `The class <name> was not found`。
-
-在任何脚本中，若某个调用返回了以下类型的对象或将其交给脚本，该对象都会被拒绝：`Class`、`ClassLoader`、`Thread`、`Runtime`、`System`，以及反射对象（`Method`、`Field`、`Constructor`）。脚本会以 `Scripts may not use <class>` 停止，并在日志中记录一行 `Script <name> failed:`。
+`rdpl.implement(interfaceName, methods)` 返回一个实现了该全名接口的 Java 对象，使脚本可以把监听器交给需要它的 Java 类。`methods` 是一个对象，其函数属性即为接口的方法，例如 `rdpl.implement("some.mod.Listener", { onDone: function (source) { rdpl.setScore("done", 1); } })`。对该对象的调用会在服务器线程上运行对应的函数，并受与其他脚本运行相同的时间限制和刻预算约束。参数以脚本值的形式传给函数，函数的结果会转换为方法的返回类型。对象缺少的方法若接口有默认方法则运行默认方法，否则返回其返回类型的零值（0、false 或 null），并记录一行日志。`equals`、`hashCode` 和 `toString` 作用于对象本身。若调用来自服务器线程以外的任何线程，则不会运行脚本，返回零值，并记录一行日志。抛出错误的函数会像其他脚本失败一样被记录，调用返回零值。
 
 ### 限制
 

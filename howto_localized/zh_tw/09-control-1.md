@@ -108,6 +108,13 @@ seen.set("visits", visits);
 rdpl.actionbar("Shrine pack: visit " + visits + (rdpl.hasStage("shrine_blessed") ? ", blessed" : ", not blessed"));
 ```
 
+`rdpl.memory()` 是另一處可在多次執行之間保留內容的地方，也是腳本之間唯一共用的地方。它回傳一個供整台伺服器使用的對照表，每個腳本都用 `get(key)`、`set(key, value)`、`has(key)`、`remove(key)` 與 `keys()` 讀寫它。與 `rdpl.data()` 不同，它可以保存任何值，包括函式，因此一個腳本可以存放輔助函式，由另一個腳本呼叫。它從不存檔：`/rdplserver reload` 與伺服器停止都會將其清空，因此腳本發現某個鍵遺失時，應重新設定它。
+
+```js
+if (!rdpl.memory().has("greet")) { rdpl.memory().set("greet", function (name) { return "Welcome, " + name; }); }
+rdpl.actionbar(rdpl.memory().get("greet")(player.getName()));
+```
+
 只想在玩家加入時發放物品的資源包不需要事件項目。`starting_items/` 中的檔案會在玩家登入時發放其物品：
 
 ```json
@@ -225,7 +232,7 @@ registry.register("shrine:script_food", new Item(new Props().food(food)));
 
 - `class`。它是解析器拒絕的保留字，因此使用它的腳本無法編譯。請改用函式與物件。
 - `async` 與 `await`，以及 `import` 與 `export`。
-- 事件或物品腳本中的 `java` 與 `Packages`，以及所有腳本中的 `Packages`（見[腳本能接觸的內容](#腳本能接觸的內容)）。
+- 任何腳本中的 `Packages`。請改用 `java(className)`（見[腳本能接觸的內容](#腳本能接觸的內容)）。
 - 瀏覽器與 Node 的名稱，例如 `console`、`setTimeout` 與 `require`。腳本不會取得它們。若要等待請使用 `rdpl.schedule`，若要回報請使用日誌。
 
 每次執行都從一組全新的變數開始：一次執行中設定的 `var`，到下一次就消失了。需要保留的內容請放在 `rdpl.data()` 中。
@@ -327,13 +334,18 @@ if (id === "minecraft:gold_block" && player.isCreative()) { rdpl.actionbar("Crea
 | 超過 50 毫秒                    | `Script <name> took longer than 50 ms, stopped`                                                                                                                                                  |
 | 排程函式過多                    | `Script scheduler: too many scheduled script functions, dropped`，僅寫入一次；之後 `rdpl.schedule` 會直接丟棄後續函式而不寫日誌，直到重新載入為止                                                |
 | 已關閉                          | `Script <name> is turned off until the next reload`，在 `player_tick`、`server_tick`、`dimension_change`、`loot_drop`、`entity_travel` 或 `mod_event` 腳本失敗或逾時後寫入，所有登錄表腳本也一樣 |
-| 拒絕 Java 存取                  | `Script <name> failed: Scripts may not use <class>`，適用於腳本取得的 `Class`、`ClassLoader`、`Thread`、`Runtime` 或反射物件                                                                     |
+| 缺少 Java 類別                  | `Script <name> failed: The class <name> was not found`，當 `java(className)` 指定的類別不存在時                                                                                                  |
+| 不是介面                        | `Script <name> failed: rdpl.implement: <interface> is not an interface`，當 `rdpl.implement` 指定的類別不是介面時                                                                                |
+| 缺少介面                        | `Script <name> failed: rdpl.implement: the interface <interface> was not found`，當 `rdpl.implement` 指定的類別不存在時                                                                          |
+| 已實作的方法沒有函式            | `Script <name>: the implemented method <interface>.<method> has no function in the table, so it returns <zero value>`，當呼叫到表中沒有的方法，且該介面沒有預設方法時                            |
+| 已實作的方法不在伺服器執行緒上  | `Script <name>: the implemented method <interface>.<method> was called off the server thread, so it did not run`，呼叫回傳零值                                                                   |
+| 已實作的方法回傳錯誤型別        | `Script <name>: the implemented method <interface>.<method> returned a value that is not a <type>: <message>`，呼叫回傳零值                                                                      |
 | 排程函式失敗                    | `Script scheduled function took longer than 50 ms, stopped`，或 `Script scheduled function failed: <message>`                                                                                    |
 | 項目無法載入                    | `<file id>: <reason>, ignoring it`，原因列於事件與登錄表的表格下方                                                                                                                               |
 
 未能編譯的腳本會一直保持失敗，直到執行 `/rdplserver reload`；請修正檔案後重新載入。
 
-事件腳本中的 `java` 與 `Packages` 並非被拒絕：該名稱根本不存在，日誌會寫入 `Script <name> failed:` 並附上關於它的參照錯誤。
+腳本中使用 `Packages` 並非被拒絕：該名稱根本不存在，日誌會寫入 `Script <name> failed:` 並附上關於它的參照錯誤。
 
 ### 腳本事件
 
@@ -370,6 +382,7 @@ if (id === "minecraft:gold_block" && player.isCreative()) { rdpl.actionbar("Crea
 | `class`      | 僅限 `mod_event` | 文字     | 無                                          | `mod_event` 項目所監聽的事件類別完整名稱，見下方                                                                                                                                             |
 | `bus`        | 僅限 `mod_event` | 文字     | `forge`                                     | 類別所發佈的事件匯流排，此版本只接受 `forge`                                                                                                                                                 |
 | `subclasses` | 僅限 `mod_event` | 布林值   | `false`                                     | `true` 時，項目也會為每個延伸 `class` 的事件類別執行                                                                                                                                         |
+| `hook`       | 僅限 `mod_event` | 物件     | 無                                          | 透過其他模組的方法而非 Forge 事件進行監聽，取代 `class`，見下方「載入器匯流排之外的 hook」                                                                                                   |
 | `when`       | 否               | 物件     | 無                                          | 其他檔案所採用的條件，與對話的 `when` 相同：`advancement`、`dimension`、搭配 `objective` 的 `scoreAtLeast`、`team`、`data`、`gate` 等。檢查的是事件的玩家；沒有玩家的事件永遠不會通過 `when` |
 | `runs`       | 否               | 文字     | 無                                          | 為玩家啟動：`mypack:name` 執行函式，`card:<id>` 顯示卡片，`dialog:<id>` 開啟對話，`command:<line>` 執行指令，包括資料包指令。沒有玩家時，函式會在事件位置執行；卡片或對話則會在載入時被拒絕  |
 | `cancel`     | 否               | 布林值   | `false`                                     | 在可以阻止的地方停止事件。各事件是否支援見下表；對無法阻止的事件，會寫入日誌並忽略                                                                                                           |
@@ -483,6 +496,52 @@ if (id === "minecraft:gold_block" && player.isCreative()) { rdpl.actionbar("Crea
 
 `mod_event` 腳本只在伺服器執行緒上執行，位於事件實體或世界所在的世界中；若事件兩者皆無，則在主世界中執行。腳本自己引發的同類別事件，不會再次執行它。
 
+#### 載入器匯流排之外的 hook
+
+有些模組保有自己的事件匯流排，從不向 NeoForge 發佈事件。`mod_event` 項目若使用 `hook` 而非 `class`，會透過該模組提供的方法，在其匯流排上註冊一個監聽器，每當模組呼叫該監聽器時就執行腳本。
+
+```json
+{
+  "event": "mod_event",
+  "hook": { "class": "mymod.api.MyBus", "field": "INSTANCE", "method": "register" },
+  "script": "rdpl.runCommand('say ' + args[0]);"
+}
+```
+
+| 鍵       | 必填 | 值   | 作用                                                                                                         |
+| -------- | ---- | ---- | ------------------------------------------------------------------------------------------------------------ |
+| `class`  | 是   | 文字 | 持有該方法的類別全名，或持有 `field` 的類別                                                                  |
+| `field`  | 否   | 文字 | `class` 中的靜態欄位，其值是要呼叫該方法的物件。若方法是靜態的則省略                                         |
+| `method` | 是   | 文字 | 接受監聽器的方法。它必須恰好接受一個參數，且該參數必須是介面。若有多個多載，以 `register(Type)` 指定其中一個 |
+
+項目只能使用 `hook` 或 `class` 其中之一，且 `hook` 只在 `mod_event` 中讀取。`every`、含 `dimension` 與 `rank` 的 `filter`，以及其他鍵，與任何 `mod_event` 相同。腳本會取得 `args`（模組傳給監聽器的引數清單）與 `rdpl`；若其中一個引數是玩家，還會取得 `player`。只有當監聽器方法回傳布林值時，`"cancel"` 結果才會回傳給模組。
+
+模組在伺服器執行緒上呼叫監聽器時，腳本會立即執行。從客戶端主執行緒發出的呼叫會被丟棄。伺服器執行中，從其他執行緒發出的呼叫會放入一個容量為 256 的佇列，由下一個伺服器刻開始執行，而模組會立即取得零值。佇列滿時，新的呼叫會被丟棄。沒有伺服器執行時，呼叫會被丟棄。
+
+伺服器啟動前尚未載入的類別，或尚無值的欄位，不是錯誤：該項目會等待，並在伺服器啟動後再試一次。伺服器啟動後的重新載入若遇到同樣的情況，會立即被拒絕。重新載入時，已有監聽器的 hook 不會再註冊第二個監聽器。
+
+| 情況                                 | 日誌行                                                                                                       |
+| ------------------------------------ | ------------------------------------------------------------------------------------------------------------ |
+| 伺服器啟動前尚未就緒                 | `<id>: mod_event hook <key> is not ready yet, trying again when the server has started`                      |
+| 首次註冊一個監聽器                   | `<id>: mod_event hook registered one listener through <key>`                                                 |
+| 每次載入項目                         | `<id>: mod_event hook <key> runs its script when the mod calls the listener`                                 |
+| 類別遺失                             | `<id>: hook class <class> was not found, ignoring it`                                                        |
+| 欄位遺失                             | `<id>: hook field <field> was not found in <class>, ignoring it`                                             |
+| 欄位無法讀取                         | `<id>: hook field <field> could not be read: <error>, ignoring it`                                           |
+| 欄位沒有值                           | `<id>: hook field <field> of <class> has no value, ignoring it`                                              |
+| 方法遺失                             | `<id>: hook method <method> was not found in <class>, ignoring it`                                           |
+| 多載                                 | `<id>: hook method <method> has <n> overloads in <class>, name one as <method>(Type), ignoring it`           |
+| 非靜態且未指定欄位                   | `<id>: hook method <method> is not static and the hook names no field, ignoring it`                          |
+| 參數數量錯誤                         | `<id>: hook method <method> must take exactly one parameter, it takes <n>, ignoring it`                      |
+| 參數不是介面                         | `<id>: hook refused: <class>.<method> takes <type>, which is not an interface, ignoring it`                  |
+| 模組的呼叫失敗                       | `<id>: the mod_event hook call <key> failed: <error>`                                                        |
+| 在非 `mod_event` 的事件上使用 `hook` | `<id>: hook is only read for a mod_event, ignoring the entry`                                                |
+| 同時使用 `hook` 與 `class`           | `<id>: a mod_event takes a class or a hook, not both, ignoring it`                                           |
+| 缺少 `class` 或 `method`             | `<id>: a hook needs a class and a method, ignoring it`                                                       |
+| 佇列已滿                             | `Script hooks: 256 calls are already waiting for the server thread, dropping the new ones`，每次爆發記錄一次 |
+
+在這些日誌行中，`<id>` 是資源包的命名空間與項目檔案，`<key>` 是類別、欄位（若有）與方法，寫成 `class.field#method`，例如 `mymod.api.MyBus.INSTANCE#register`。
+
 ### 登錄表腳本
 
 `data/<namespace>/scripts/registries/*.json`
@@ -511,7 +570,7 @@ registry.register("mypack:script_item", new I(new P()));
 腳本會在登錄表開放註冊時執行一次，那時每個模組都已完成自己的註冊。它會取得兩樣東西：
 
 - `registry` 只有一個方法 `register(name, object)`，會以 `name` 加入 `object`。
-- `java(className)` 回傳一個 Java 類別，讓腳本建立物件；類別不存在則以 `The class <name> was not found` 失敗。
+- `java(className)` 會以完整名稱回傳一個 Java 類別，讓腳本建立物件。每種腳本都能取得它，不只登錄表腳本。類別不存在則以 `The class <name> was not found` 失敗。
 
 腳本不會取得 `rdpl`，因為此時還沒有世界。
 
@@ -556,32 +615,35 @@ registry.register("mypack:script_item", new I(new P()));
 
 ```js
 if (rdpl.score("altar") < 3) { rdpl.setScore("altar", rdpl.score("altar") + 1); rdpl.actionbar("The altar hums"); } else { "cancel"; }
+rdpl.data().set("reward", { name: "Vault", loot: [rdpl.stack("minecraft:diamond", 3)], tries: [1, 2] });
 ```
 
-| 成員                                                 | 作用                                                                                                                                                                                                                                                                                 |
-| ---------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `player`                                             | 玩家；事件沒有玩家時為空                                                                                                                                                                                                                                                             |
-| `level`                                              | 世界                                                                                                                                                                                                                                                                                 |
-| `runCommand(command)`                                | 以玩家身分執行指令；沒有玩家時，在世界出生點執行，權限等級為 2。成功時回傳 true                                                                                                                                                                                                      |
-| `give(item, count)`                                  | 給予玩家指定數量的物品                                                                                                                                                                                                                                                               |
-| `actionbar(text)`                                    | 在玩家的動作列上顯示文字；沒有玩家時不做任何事                                                                                                                                                                                                                                       |
-| `cooldown(item, ticks)`                              | 使該物品對玩家進入冷卻，持續指定的刻數；沒有玩家時不做任何事。未知的物品會拋出腳本錯誤，無論是否有玩家                                                                                                                                                                               |
-| `card(id, "key=value", ...)`                         | 以其參數觸發一張卡片。卡片 id 未知或沒有玩家時回傳 `false`，否則回傳 `true`。不是 `key=value` 的參數會被丟棄                                                                                                                                                                         |
-| `schedule(ticks, function)`                          | 在指定刻數之後執行該函式，且至少延後 1 刻。最多同時等待 1000 個函式，超過的會被丟棄。重新載入與伺服器停止時佇列會被清空。若該函式由有玩家的事件排程，而到期時該玩家已離線，函式會被丟棄                                                                                              |
-| `data()`, `data(player)`, `teamData(name)`           | 已儲存的資料儲存庫，具有 `get`、`set`、`has` 與 `remove`。可存放文字、數字以及真／假值，並保存在世界存檔中。`data()` 為世界的，`data(player)` 為玩家的，`teamData(name)` 為隊伍的。`data()` 與 `teamData` 在世界沒有儲存空間時回傳 `null`；沒有玩家時，`data(player)` 會拋出腳本錯誤 |
-| `sync(name, value)`                                  | 為玩家設定同步值；若事件沒有玩家，則設定世界的值。值可以是文字、數字或真假值。設定成功時回傳 true，被規則拒絕時回傳 false，日誌會說明原因。其他型別的值會拋出腳本錯誤                                                                                                                |
-| `syncTo(player, name, value)`                        | 對另一名玩家做相同的事                                                                                                                                                                                                                                                               |
-| `syncAll(name, value)`                               | 對世界做相同的事                                                                                                                                                                                                                                                                     |
-| `unsync(name)`                                       | 移除玩家的值；若事件沒有玩家，則移除世界的值。原本有值時回傳 true                                                                                                                                                                                                                    |
-| `synced(name)`                                       | 讀取得到的值：先是玩家自己的值，再來是世界的值，最後是預設值；若事件沒有玩家，則為世界的值與預設值。都沒有設定時為空                                                                                                                                                                 |
-| `hasStage(tag)`, `addStage(tag)`, `removeStage(tag)` | 檢查、新增或移除玩家身上的標籤。沒有玩家時，`hasStage` 回傳 `false`，另外兩個不做任何事                                                                                                                                                                                              |
-| `score(objective)`, `setScore(objective, value)`     | 讀取或設定玩家在某計分板目標上的分數。沒有玩家時，`score` 回傳 0，`setScore` 不做任何事；目標不存在時，`setScore` 會拋出腳本錯誤                                                                                                                                                     |
-| `hasAdvancement(id)`                                 | 玩家擁有該進度時為真                                                                                                                                                                                                                                                                 |
-| `world.scan(player, match)`                          | 統計玩家物品欄及其中潛影盒內符合的物品數量。`match` 為物品 ID、`#` 形式，或一個接收每個堆疊的函式                                                                                                                                                                                    |
-| `world.scanAt(x, y, z, match)`                       | 同上，針對該位置的容器方塊                                                                                                                                                                                                                                                           |
-| `world.capability(x, y, z, type)`                    | 以無方向查詢該位置方塊的處理器，類型為 `"items"`、`"fluids"` 或 `"energy"`（即 NeoForge 的方塊能力 `ItemHandler`、`FluidHandler` 與 `EnergyStorage`）。方塊未載入、沒有方塊實體，或類型不是以上三者時回傳 `null`                                                                     |
-| `world.placeStructure(template, x, y, z)`            | 在該位置放置一個結構範本；沒有該範本時回傳 `false`                                                                                                                                                                                                                                   |
-| `world.summon(id, x, y, z, nbt)`                     | 在該位置生成一個實體，可帶可選的 NBT。NBT 有誤時會拋出腳本錯誤（`Bad entity NBT`）。無法建立實體時回傳 `false`。NBT 為空時，生物也會取得 `/summon` 指令給予的生成設定                                                                                                                |
+| 成員                                                 | 作用                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
+| ---------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `player`                                             | 玩家；事件沒有玩家時為空                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
+| `level`                                              | 世界                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
+| `runCommand(command)`                                | 以玩家身分執行指令；沒有玩家時，在世界出生點執行，權限等級為 2。成功時回傳 true                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
+| `give(item, count)`                                  | 給予玩家指定數量的物品                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
+| `actionbar(text)`                                    | 在玩家的動作列上顯示文字；沒有玩家時不做任何事                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
+| `cooldown(item, time)`                               | 讓該玩家的此物品進入冷卻，持續指定的時間，可以是刻數，或如 `"500ms"`、`"1.5s"` 的文字（見 `schedule`）。沒有玩家時不做任何事；未知的物品，或時間既不是數字也不是此類文字，都會拋出腳本錯誤，無論是否有玩家                                                                                                                                                                                                                                                                                                                                                                                                                     |
+| `card(id, "key=value", ...)`                         | 以其參數觸發一張卡片。卡片 id 未知或沒有玩家時回傳 `false`，否則回傳 `true`。不是 `key=value` 的參數會被丟棄                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
+| `schedule(time, function)`                           | 在指定時間之後執行該函式，且至少延後 1 刻。時間可以是刻數，或帶有 `ms` 或 `s` 的數字文字，例如 `"500ms"` 或 `"0.3s"`，數字可以是小數。文字以每秒 20 刻計算並無條件進位，因此 `"3s"` 為 60 刻、`"500ms"` 為 10 刻、`"0.3s"` 為 6 刻、`"1ms"` 為 1 刻。其他文字，例如 `"junk"`，會是腳本錯誤 `Script <name> failed: A script gives the time "junk", which is neither a number of ticks nor text such as "500ms" or "1.5s", so nothing is done`，且不會排程任何東西。最多同時等待 1000 個函式，超過的會被丟棄。重新載入與伺服器停止時佇列會被清空。若該函式由有玩家的事件排程，而到期時該玩家已離線，函式會被丟棄                 |
+| `data()`, `data(player)`, `teamData(name)`           | 已儲存的資料儲存庫，具有 `get`、`set`、`has` 與 `remove`。可存放文字、數字、真／假值、物件、陣列、物品堆疊與 NBT 複合標籤，並保存在世界存檔中。`get` 會回傳物件或陣列的新副本，因此修改後需再 `set` 一次才會保留變更；物品堆疊則以物品堆疊的形式回傳。`set` 在值包含函式或其他 Java 物件、含有鍵 `rdpl_type` 的物件、包含自身的物件、超過 16 層巢狀，或存檔後超過 64 KB 時，會拋出腳本錯誤，指出該鍵並保留舊值。數字以數字形式儲存，絕不會存成位元組。`data()` 為世界的，`data(player)` 為玩家的，`teamData(name)` 為隊伍的。`data()` 與 `teamData` 在世界沒有儲存空間時回傳 `null`；沒有玩家時，`data(player)` 會拋出腳本錯誤 |
+| `stack(item, count)`, `stack(saved)`                 | 由如 `minecraft:diamond` 的物品 id 與數量建立物品堆疊，或由已儲存的物品堆疊複合標籤（例如以 `data()` 儲存的 NBT 複合標籤）建立。未知的物品、數量小於 1，或空的已儲存複合標籤，會拋出腳本錯誤。此版本沒有 `stack(item, count, meta)`，因為物品沒有中繼資料：請直接指定物品本身，例如 `minecraft:white_wool`。該堆疊具有物品堆疊的所有方法                                                                                                                                                                                                                                                                                       |
+| `clearData(scope)`                                   | 清空已儲存的資料。範圍為 `"world"`、`"player"`（腳本為其執行的玩家）或 `"team:<name>"`。其他範圍會拋出腳本錯誤                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
+| `sync(name, value)`                                  | 為玩家設定同步值；若事件沒有玩家，則設定世界的值。值可以是文字、數字或真假值。設定成功時回傳 true，被規則拒絕時回傳 false，日誌會說明原因。其他型別的值會拋出腳本錯誤                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
+| `syncTo(player, name, value)`                        | 對另一名玩家做相同的事                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
+| `syncAll(name, value)`                               | 對世界做相同的事                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
+| `unsync(name)`                                       | 移除玩家的值；若事件沒有玩家，則移除世界的值。原本有值時回傳 true                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
+| `synced(name)`                                       | 讀取得到的值：先是玩家自己的值，再來是世界的值，最後是預設值；若事件沒有玩家，則為世界的值與預設值。都沒有設定時為空                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
+| `hasStage(tag)`, `addStage(tag)`, `removeStage(tag)` | 檢查、新增或移除玩家身上的標籤。沒有玩家時，`hasStage` 回傳 `false`，另外兩個不做任何事                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
+| `score(objective)`, `setScore(objective, value)`     | 讀取或設定玩家在某計分板目標上的分數。沒有玩家時，`score` 回傳 0，`setScore` 不做任何事；目標不存在時，`setScore` 會拋出腳本錯誤                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
+| `hasAdvancement(id)`                                 | 玩家擁有該進度時為真                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
+| `world.scan(player, match)`                          | 統計玩家物品欄及其中潛影盒內符合的物品數量。`match` 為物品 ID、`#` 形式，或一個接收每個堆疊的函式                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
+| `world.scanAt(x, y, z, match)`                       | 同上，針對該位置的容器方塊                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
+| `world.capability(x, y, z, type)`                    | 以無方向查詢該位置方塊的處理器，類型為 `"items"`、`"fluids"` 或 `"energy"`（即 NeoForge 的方塊能力 `ItemHandler`、`FluidHandler` 與 `EnergyStorage`）。方塊未載入、沒有方塊實體，或類型不是以上三者時回傳 `null`                                                                                                                                                                                                                                                                                                                                                                                                               |
+| `world.placeStructure(template, x, y, z)`            | 在該位置放置一個結構範本；沒有該範本時回傳 `false`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
+| `world.summon(id, x, y, z, nbt)`                     | 在該位置生成一個實體，可帶可選的 NBT。NBT 有誤時會拋出腳本錯誤（`Bad entity NBT`）。無法建立實體時回傳 `false`。NBT 為空時，生物也會取得 `/summon` 指令給予的生成設定                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
 
 ### 腳本能接觸的內容
 
@@ -591,11 +653,9 @@ if (rdpl.score("altar") < 3) { rdpl.setScore("altar", rdpl.score("altar") + 1); 
 - 事件交給它們的值（見事件種類表）
 - 這些物件的方法所回傳的任何東西
 
-它們之中不存在 `java` 與 `Packages`，因此無法指定 Java 類別，也無法用 `new` 建立物件。指令腳本與配方改寫腳本同樣沒有 `java`。任何腳本都不存在 `Packages`。
+每個腳本都會取得 `java(className)`：事件腳本、物品腳本、指令執行的函式腳本、排程函式、登錄表腳本與 `calls` 腳本皆然。它會回傳完整名稱對應的類別，例如 `net.minecraft.world.item.Item`，讓腳本可以呼叫其靜態方法，或以 `new` 建立物件。它可以載入遊戲類別路徑上的任何類別，沒有允許清單，任何類別都不會被拒絕，包括 `java.lang.Runtime` 與反射物件。若類別尚未載入，此呼叫會載入並初始化它。名稱不是類別時會以 `The class <name> was not found` 失敗。若類別需要本端沒有的類別，例如伺服器使用了只含用戶端型別的類別，則會以 `The class <name> cannot be used on this side` 失敗，並指出缺少的類別，伺服器仍會繼續執行。`Packages` 不存在於任何腳本中。
 
-登錄表腳本另外可取得 `java(className)`，它會回傳具有該完整名稱的類別，例如 `net.minecraft.world.item.Item`。遊戲能載入的任何類別都能以此方式請求，沒有允許清單。此呼叫會載入並初始化尚未載入的類別。若名稱不是類別，會以 `The class <name> was not found` 失敗。
-
-在任何腳本中，當呼叫回傳以下種類的物件，或將其交給腳本時，該呼叫都會被拒絕：`Class`、`ClassLoader`、`Thread`、`Runtime`、`System`，以及反射物件（`Method`、`Field`、`Constructor`）。腳本會以 `Scripts may not use <class>` 停止，日誌會寫入一行 `Script <name> failed:`。
+`rdpl.implement(interfaceName, methods)` 會回傳一個 Java 物件，實作以完整名稱指定的介面，讓腳本可以把監聽器交給需要它的 Java 類別。`methods` 是一個物件，其函式屬性即為介面的方法，例如 `rdpl.implement("some.mod.Listener", { onDone: function (source) { rdpl.setScore("done", 1); } })`。對該物件的呼叫會在伺服器執行緒上執行對應的函式，並受與其他腳本執行相同的時間限制與刻預算所約束。引數以腳本值的形式傳給函式，其結果會轉換為方法的回傳型別。物件缺少的方法若介面有預設方法，則執行該預設方法；否則回傳其回傳型別的零值（0、false 或 null），並記錄一行日誌。`equals`、`hashCode` 與 `toString` 作用於物件本身。從伺服器執行緒以外的任何執行緒呼叫時，不會執行腳本，會回傳零值並記錄一行日誌。拋出錯誤的函式會像其他腳本失敗一樣被記錄，且呼叫回傳零值。
 
 ### 限制
 

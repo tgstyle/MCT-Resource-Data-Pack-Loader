@@ -44,9 +44,15 @@ public final class ScriptWorldEvents {
         ScriptEventHandlers.fireWith(ScriptEventDef.LEVEL_TICK, level, BlockPos.ZERO, null, null, ItemStack.EMPTY, null, "tick", time, "dimension", level.dimension().location().toString());
     }
 
-    public static void serverStarted(MinecraftServer server) { serverEvent(ScriptEventDef.SERVER_STARTED, server); }
+    public static void serverStarted(MinecraftServer server) {
+        ScriptHooks.started();
+        serverEvent(ScriptEventDef.SERVER_STARTED, server);
+    }
 
-    public static void serverStopping(MinecraftServer server) { serverEvent(ScriptEventDef.SERVER_STOPPING, server); }
+    public static void serverStopping(MinecraftServer server) {
+        serverEvent(ScriptEventDef.SERVER_STOPPING, server);
+        ScriptHooks.stopped();
+    }
 
     private static void serverEvent(String kind, MinecraftServer server) {
         if (!ScriptEvents.has(kind)) { return; }

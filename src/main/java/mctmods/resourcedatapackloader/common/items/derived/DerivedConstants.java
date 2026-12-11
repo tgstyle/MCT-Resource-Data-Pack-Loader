@@ -47,7 +47,7 @@ public final class DerivedConstants {
         Object resolve(String owner) {
             Object found = source.get();
             if (found != null) { return found; }
-            ContentLog.LOGGER.error("Derived item {} returns {}, which is not registered, the base behavior stays", owner, described);
+            ContentLog.LOGGER.error("Derived {} {} returns {}, which is not registered, the base behavior stays", DerivedLog.kind(owner), owner, described);
             return MISSING;
         }
     }

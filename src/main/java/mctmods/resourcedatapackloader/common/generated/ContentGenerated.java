@@ -9,6 +9,7 @@ import mctmods.resourcedatapackloader.common.blocks.fluid.ContentFluids;
 import mctmods.resourcedatapackloader.common.blocks.plant.ContentCropBlock;
 import mctmods.resourcedatapackloader.common.blocks.plant.ContentPlantPartBlock;
 import mctmods.resourcedatapackloader.common.entities.ContentEntities;
+import mctmods.resourcedatapackloader.common.items.derived.DerivedBlocks;
 import mctmods.resourcedatapackloader.common.loot.LootFunctions;
 import mctmods.resourcedatapackloader.common.pack.definitions.blocks.BlockDef;
 import mctmods.resourcedatapackloader.common.pack.definitions.blocks.BlockVariant;
@@ -78,7 +79,7 @@ public final class ContentGenerated {
             catch (RuntimeException ex) { ContentLog.LOGGER.error("Could not generate the files for block {}", entry.id(), ex); }
         }
         for (ContentRegistry.ItemEntry entry : ContentRegistry.items()) {
-            if (entry.block() != null) { continue; }
+            if (entry.block() != null || DerivedBlocks.made().containsKey(entry.id())) { continue; }
             try { item(entry, itemTags); }
             catch (RuntimeException ex) { ContentLog.LOGGER.error("Could not generate the files for item {}", entry.id(), ex); }
         }
@@ -89,6 +90,7 @@ public final class ContentGenerated {
             }
             catch (RuntimeException ex) { ContentLog.LOGGER.error("Could not generate the files for fluid {}", made.def.id(), ex); }
         }
+        DerivedBlockAssets.generate();
         blockTags(blockTags);
         tags(itemTags, Map.of(), ContentFormats.ITEM_TAGS);
         worn();

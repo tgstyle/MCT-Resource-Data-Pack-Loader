@@ -1779,6 +1779,7 @@ PNG가 항상 우선합니다. `panel.png`와 `panel.png.json`이 둘 다 있으
 | `components`  | 아니요 | 컴포넌트 이름과 값의 객체           | 없음   | 아이템의 컴포넌트 능력치를 바꿉니다. 아래 `components` 참고                                                                                        |
 | `set`         | 아니요 | 점으로 구분한 필드 경로와 값의 객체 | 없음   | 사본의 실제 필드를 씁니다. 아래 `set` 참고                                                                                                         |
 | `returns`     | 아니요 | 메서드 이름과 상수의 객체           | 없음   | 사본의 메서드가 상수를 반환하게 합니다. 아래 `returns` 참고                                                                                        |
+| `calls`       | 아니요 | 메서드 이름과 스크립트의 객체       | 없음   | 메서드가 호출될 때 스크립트를 실행합니다. 아래 `calls` 참고                                                                                        |
 | `addTo`       | 아니요 | `<fully.qualified.Class>.<member>`  | 없음   | 새 아이템을 다른 클래스의 정적 컬렉션에 추가합니다. 아래 `addTo` 참고                                                                              |
 | `name`        | 아니요 | 텍스트                              | 없음   | 표시 이름입니다. 아이템의 `minecraft:item_name` 컴포넌트로 설정됩니다. `returns`에 `getName` 항목이 있으면 그쪽이 우선하며, 로그에 경고가 남습니다 |
 | `creativeTab` | 아니요 | 탭 이름                             | 없음   | 아이템이 나타날 탭입니다                                                                                                                           |
@@ -1850,6 +1851,31 @@ PNG가 항상 우선합니다. `panel.png`와 `panel.png.json`이 둘 다 있으
 `returns`는 메서드 이름과, 그 메서드가 이제 반환할 상수의 객체입니다. 사본은 메서드를 덮어쓰고 그 값을 돌려줍니다. 숫자, 불리언, 문자열은 그대로 씁니다. `Component`는 일반 텍스트를, 열거형은 상수 이름을, 아이템 스택이나 레지스트리 항목은 이름을 문자열로 씁니다. 이것들은 모든 아이템이 등록된 뒤에 찾으므로, 나중에 로드되는 아이템의 이름도 지정할 수 있습니다. 끝까지 등록되지 않은 이름은 로그에 기록되고 원래 동작이 유지됩니다.
 
 메서드가 정적(static), final, private이거나, 원본 패키지 밖의 패키지 전용이거나, 반환 값이 없으면 그 메서드는 거부되고 항목은 제외됩니다. 잘못된 타입의 상수도 거부됩니다. `returns` 아래의 중첩 객체는 인수가 없는 메서드에서만 쓸 수 있습니다. 메서드가 반환하는 객체의 사본이며, 중첩된 `set` 객체와 같은 방식으로 패치되고, 메서드는 그 사본을 돌려줍니다.
+
+#### `calls`
+
+`calls`는 상수를 돌려주는 대신, 게임이 메서드를 호출할 때 스크립트를 실행합니다. 키는 `returns`와 같은 방식으로 메서드를 가리키며, 이름이 중복되면 매개변수 타입을 붙입니다. 각 값은 다른 RDPL 스크립트와 같이 쓴 스크립트입니다. 인라인 코드는 `script`, `scripts/` 아래의 파일은 `scriptFile`로 지정합니다.
+
+```json
+{
+  "item": "minecraft:iron_pickaxe",
+  "name": "Script Pick",
+  "calls": {
+    "use": { "scriptFile": "scripts/items/pick_use.js" },
+    "getDestroySpeed(ItemStack,BlockState)": { "script": "args[0].getCount() > 0 ? 12.5 : 1" }
+  }
+}
+```
+
+| 이름   | 스크립트가 받는 것                                                                                                  |
+| ------ | ------------------------------------------------------------------------------------------------------------------- |
+| `self` | 아이템 자신                                                                                                         |
+| `args` | 메서드 인수의 JavaScript 배열이며, 순서대로입니다                                                                   |
+| `rdpl` | 스크립트 API입니다. 인수 중에 월드가 있으면 그 월드이고, 없으면 오버월드입니다. 플레이어는 인수 중의 플레이어입니다 |
+
+스크립트가 마지막에 내는 값은 메서드의 결과가 되며, 반환 타입에 맞게 바뀝니다. 숫자 타입이면 숫자, 불리언이면 `true` 또는 `false`, 알맞은 클래스의 객체, 또는 아이템 스택, 열거형, 레지스트리 항목이면 문자열이 되며, `returns`가 값을 읽는 방식과 같습니다. 값이 없이(`undefined`) 끝나거나, 실패하거나, 잘못된 타입의 값을 내면 기본 메서드가 그대로 실행되며, 로그에 메서드마다 한 번 그 사실이 남습니다. 반환 값이 없는 메서드도 여기서 허용됩니다. 스크립트가 그 자리에서 실행되며, 기본 메서드는 스크립트가 실패한 경우에만 실행됩니다.
+
+스크립트는 논리 서버에서만 실행됩니다. 클라이언트에서 메서드가 호출되면 기본 메서드가 실행됩니다. 정적, final, private이거나 원본 패키지 밖의 패키지 전용인 메서드는 거부되며 항목은 빠집니다. 한 메서드가 `returns`와 `calls` 양쪽에 있으면 `calls`가 우선하며, 로그에 그 사실이 남습니다.
 
 #### `addTo`
 
@@ -1940,6 +1966,33 @@ Immersive Engineering은 드릴 헤드의 수치를 모두 `perms`라는 객체 
 
 사본은 IE 강철 헤드의 레시피를 하나도 받지 않으므로, 새 헤드에는 별도의 레시피를 주세요.
 
+#### 파생 블록
+
+`<namespace>/blocks/*.json`
+
+파생 블록은 다른 블록의 동작을 이어받아 움직이는, 그 자체로 독립된 블록입니다. 파생 아이템과 같은 방식으로 동작하며, `item` 대신 `block`으로 원본을 지정합니다. 파일에는 원본 블록의 클래스와 필드를 복사한 사본이 들어가며, 그 사본은 자체 레지스트리 이름을 가집니다. 원본 블록은 바뀌지 않습니다. `block` 키가 있는 `blocks/` 안의 파일은 파생 블록으로 읽힙니다. 사본은 원본과 같은 속성과 기본 상태를 가진 자체 블록 상태를 얻으며, 원본이 이름을 정하지 않았다면 자체 전리품 테이블 이름을 얻습니다. 생성되는 블록 상태, 아이템 모델, 전리품 테이블도 함께 얻으므로, 사본은 원본처럼 그려지고 자기 자신을 떨어뜨립니다.
+
+```json
+{
+  "block": "minecraft:stone",
+  "set": { "properties.destroyTime": 12.0, "explosionResistance": 60.0 }
+}
+```
+
+| 키            | 필수   | 값                                  | 기본값 | 하는 일                                                                                                                                                                                           |
+| ------------- | ------ | ----------------------------------- | ------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `block`       | 예     | `<mod>:<block>`                     |        | 복사할 블록입니다. 파생 블록이 로드될 때 등록되어 있어야 하므로, 그것을 제공하는 모드에는 `requires`를 쓰세요                                                                                     |
+| `set`         | 아니요 | 점으로 구분한 필드 경로와 값의 객체 | 없음   | 사본의 필드를 씁니다. 파생 아이템의 `set`과 같이 쓰며, 블록 상태를 만들기 전에 적용됩니다                                                                                                         |
+| `returns`     | 아니요 | 메서드 이름과 상수의 객체           | 없음   | 사본의 메서드가 상수를 반환하게 합니다. 파생 아이템의 `returns`와 같이 쓰입니다                                                                                                                   |
+| `calls`       | 아니요 | 메서드 이름과 스크립트의 객체       | 없음   | 게임이 사본의 메서드를 호출할 때 스크립트를 실행합니다. 파생 아이템의 `calls`와 같이 쓰며, 예를 들어 `useWithoutItem`이 있습니다. 아무것도 돌려주지 않는 스크립트는 기본 동작을 그대로 실행합니다 |
+| `name`        | 아니요 | 텍스트                              | 없음   | 블록과 그 아이템의 표시 이름입니다. 블록에는 `returns`의 `getName` 항목이 우선합니다                                                                                                              |
+| `creativeTab` | 아니요 | 탭 이름                             | 없음   | 블록의 아이템을 나열하는 창작 탭입니다                                                                                                                                                            |
+| `addTo`       | 아니요 | `<fully.qualified.Class>.<member>`  | 없음   | 새 블록을 다른 클래스의 정적 컬렉션에 추가합니다. 파생 아이템의 `addTo`와 같이 쓰입니다                                                                                                           |
+| `requires`    | 아니요 | 모드 id의 배열                      | 없음   | 나열된 모드가 로드되지 않으면 블록을 빼 둡니다                                                                                                                                                    |
+| `inherits`    | 아니요 | 부모 블록 파일                      | 없음   | 부모의 키를 물려받습니다. 자식의 `set`은 부모의 것을 통째로 대체하며, 병합되지 않습니다                                                                                                           |
+
+필드와 메서드 이름, 중첩 객체, 사본이 받지 못하는 것에 대한 규칙은 위 파생 아이템과 같습니다. 이미 등록된 블록 이름은 건너뜁니다. 파생 블록에서는 아래 로그 표의 `Derived item {}` 줄이 `Derived block {}`으로 읽힙니다.
+
 #### 로그 메시지
 
 `{}`는 로그가 채우는 이름이나 값을 뜻합니다.
@@ -1947,11 +2000,17 @@ Immersive Engineering은 드릴 헤드의 수치를 모두 `perms`라는 객체 
 | 메시지                                                                                                                    | 뜻                                                                                       |
 | ------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------- |
 | `Derived item {} names no item to copy, ignoring it`                                                                      | `item`이 없거나 아이템 이름이 아닙니다                                                   |
-| `The {} of derived item {} is not an object, so it is treated as empty`                                                   | `set`, `returns` 또는 `components`가 객체가 아닙니다                                     |
+| `The {} of derived item {} is not an object, so it is treated as empty`                                                   | `set`, `returns`, `calls` 또는 `components`가 객체가 아닙니다                            |
 | `The derived item {} sets {}, which needs an RDPL item class, so the key is ignored`                                      | 위 목록에 있는 키가 파생 아이템에 있습니다                                               |
 | `An item named {} is already registered, skipping the pack definition`                                                    | 레지스트리 이름이 이미 사용 중입니다                                                     |
 | `Derived item {} is based on {}, which nothing registers, leaving it out`                                                 | 원본 아이템이 없습니다. 그 Mod의 `requires`를 추가하세요                                 |
 | `Derived item {} is based on {}, a block item, and derived blocks are not supported, leaving it out`                      | 원본이 블록 아이템입니다                                                                 |
+| `A block named {} is already registered, skipping the pack definition`                                                    | 파생 블록의 레지스트리 이름이 이미 쓰이고 있습니다                                       |
+| `An item named {} is already registered, the derived block keeps no item of its own`                                      | 블록의 아이템 레지스트리 이름이 이미 쓰이고 있어서, 블록은 자체 아이템을 갖지 못합니다   |
+| `Derived block {} has no item, because its base {} has no block item, leaving it out`                                     | 원본 블록에 복사할 블록 아이템이 없으므로, 파생 블록에도 아이템이 없습니다               |
+| `Derived block {} could not make its item, leaving it out`                                                                | 오류가 블록의 아이템을 막았습니다. 스택 트레이스가 뒤따릅니다                            |
+| `Derived block {} found no blockstate of {} to copy, so it draws as the missing model`                                    | 원본 블록의 블록 상태 파일을 읽을 수 없었습니다                                          |
+| `Registered {} derived block(s) from packs`                                                                               | 요약 줄이며, 만든 파생 블록의 수를 적습니다                                              |
 | `Derived item {} is based on {}, a final class, so it cannot be copied`                                                   | 원본 클래스가 final입니다                                                                |
 | `Could not make a class for derived item {}`                                                                              | 사본의 클래스를 정의하지 못했습니다. 스택 트레이스가 이어집니다                          |
 | `Derived item {} could not be made, leaving it out`                                                                       | 다른 오류로 아이템이 멈췄습니다. 스택 트레이스가 이어집니다                              |
@@ -1961,7 +2020,7 @@ Immersive Engineering은 드릴 헤드의 수치를 모두 `perms`라는 객체 
 | `Derived item {} sets the component {}, which is no component with a codec, leaving it out`                               | `components`의 이름이 코덱이 있는 컴포넌트가 아닙니다                                    |
 | `Derived item {} sets the component {} to {}, which is {}, leaving it out`                                                | 컴포넌트의 코덱이 값을 거부했습니다. 코덱의 메시지가 이어집니다                          |
 | `{} has no field named {}`                                                                                                | `set`의 경로가 필드와 맞지 않습니다                                                      |
-| `{} has no method named {}`                                                                                               | `returns`의 이름과 맞는 메서드가 없습니다                                                |
+| `{} has no method named {}`                                                                                               | `returns` 또는 `calls`의 이름과 맞는 메서드가 없습니다                                   |
 | `{} has several methods named {} ({}), name one with its parameter types`                                                 | 오버로드된 메서드에는 `name(type,type)`이 필요합니다                                     |
 | `Derived item {} returns a constant for {} twice, leaving the second out`                                                 | `returns`의 키 두 개가 같은 메서드를 가리킵니다                                          |
 | `Derived item {} returns a constant for {}, which {}, leaving it out`                                                     | 메서드가 거부되었습니다. 정적, final, private, 패키지 전용이거나 반환 값이 없습니다      |
@@ -1970,6 +2029,12 @@ Immersive Engineering은 드릴 헤드의 수치를 모두 `perms`라는 객체 
 | `Derived item {} returns an object for {}, which takes arguments, and only methods without arguments can, leaving it out` | 인수가 있는 메서드에 중첩 객체를 지정했습니다                                            |
 | `Derived item {} returns an object for {}, which has no object to copy, leaving it out`                                   | 복사할 원본 객체가 없습니다                                                              |
 | `Derived item {} returns an object for {}, which returns nothing to copy, leaving it out`                                 | 원본에서 메서드가 null을 반환했습니다                                                    |
+| `Derived item {} calls a script for {}, which {}, leaving it out`                                                         | 메서드가 정적, final, private 또는 패키지 전용이라서 거부됩니다                          |
+| `Derived item {} calls {} without a valid script or scriptFile, leaving it out`                                           | `calls` 값이 `script` 또는 `scriptFile` 하나를 가진 객체가 아닙니다                      |
+| `Derived item {} gives {} in both returns and calls, the calls wins`                                                      | 한 메서드가 두 키에 모두 있어서, 스크립트만 실행됩니다                                   |
+| `Derived item {} calls a script for {} twice, leaving the second out`                                                     | `calls` 키 두 개가 같은 메서드를 가리킵니다                                              |
+| `Derived item {} calls a script for {}, but its script failed, so the base behavior runs`                                 | 스크립트가 컴파일되지 않았거나 오류를 던졌습니다. 메서드마다 한 번 기록됩니다            |
+| `Derived item {} calls a script for {}, but its script returned {}, which is not a {}, so the base behavior runs`         | 그 값을 메서드의 반환 타입으로 바꿀 수 없습니다. 메서드마다 한 번 기록됩니다             |
 | `Derived item {} could not read {} to copy it, leaving it out: {}`                                                        | 원본에서 메서드를 호출하지 못했습니다                                                    |
 | `Derived item {} could not set {}, leaving it out: {}`                                                                    | 필드에 쓰지 못했습니다. 원인이 이어집니다                                                |
 | `Derived item {} sets below {}, which holds nothing, leaving it out`                                                      | 경로가 null인 필드를 지납니다                                                            |

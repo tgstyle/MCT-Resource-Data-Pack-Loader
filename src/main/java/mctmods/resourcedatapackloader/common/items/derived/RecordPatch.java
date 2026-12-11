@@ -50,7 +50,7 @@ final class RecordPatch {
             if (parts[i].getName().equals(name)) { index = i; }
         }
         if (index < 0) {
-            ContentLog.LOGGER.error("Derived item {} sets {}, but there is no field named {} there, leaving it out", owner, shown, name);
+            DerivedLog.skip(owner, "sets {}, but there is no field named {} there", shown, name);
             return;
         }
         if (dot < 0) {
@@ -61,7 +61,7 @@ final class RecordPatch {
         }
         Object current = values[index];
         if (current == null || !holds(current)) {
-            ContentLog.LOGGER.error("Derived item {} sets {}, but paths do not go through {}, leaving it out", owner, shown, parts[index].getType().getSimpleName());
+            DerivedLog.skip(owner, "sets {}, but paths do not go through {}", shown, parts[index].getType().getSimpleName());
             return;
         }
         JsonObject rest = new JsonObject();

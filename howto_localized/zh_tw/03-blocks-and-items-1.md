@@ -1779,6 +1779,7 @@ PNG 永遠優先。如果 `panel.png` 與 `panel.png.json` 同時存在，就會
 | `components`  | 否   | 元件名稱到值的物件                 | 無     | 修改物品的資料元件數值。見下方的 `components`                                                                    |
 | `set`         | 否   | 點分欄位路徑到值的物件             | 無     | 寫入複本真正的欄位。見下方的 `set`                                                                               |
 | `returns`     | 否   | 方法名稱到常數的物件               | 無     | 讓複本的方法回傳一個常數。見下方的 `returns`                                                                     |
+| `calls`       | 否   | 方法名稱到腳本的物件               | 無     | 方法被呼叫時執行一段腳本。見下方的 `calls`                                                                       |
 | `addTo`       | 否   | `<fully.qualified.Class>.<member>` | 無     | 把新物品加入另一個類別的靜態集合。見下方的 `addTo`                                                               |
 | `name`        | 否   | 文字                               | 無     | 顯示名稱，設為物品的 `minecraft:item_name` 元件。`returns` 中針對 `getName` 的設定優先於它，並會在日誌中給出警告 |
 | `creativeTab` | 否   | 分頁名稱                           | 無     | 它出現在哪個分頁中                                                                                               |
@@ -1850,6 +1851,31 @@ record（Java 記錄類）本身不會被複製為物件，但點分路徑可以
 `returns` 是一個物件，鍵為方法名稱，值為該方法現在回傳的常數。複本會覆寫該方法並回傳這個值。數字、布林值和字串直接寫入。`Component` 寫純文字，列舉寫其常數名稱；物品堆疊或登錄項目則以字串形式寫出其名稱。它們會在所有物品登錄完成後再查找，因此可以指向一個之後才載入的物品。到最後仍未登錄的名稱會記錄日誌，基礎行為保持不變。
 
 當方法是靜態的、final 的、私有的、位於基礎物品套件之外的套件私有方法，或沒有回傳值時，該方法會被拒絕，並略過該項目。型別不符的常數同樣會被拒絕。`returns` 下的巢狀物件僅適用於無參數的方法：它是該方法回傳值的複本，修改方式與巢狀的 `set` 物件相同，而方法回傳的就是這份複本。
+
+#### `calls`
+
+`calls` 會在遊戲呼叫某個方法時執行一段腳本，而不是回傳常數。鍵的寫法與 `returns` 相同，若名稱有多載，則附上參數型別。每個值都是一段與其他 RDPL 腳本寫法相同的腳本：內嵌程式碼用 `script`，`scripts/` 下的檔案用 `scriptFile`。
+
+```json
+{
+  "item": "minecraft:iron_pickaxe",
+  "name": "Script Pick",
+  "calls": {
+    "use": { "scriptFile": "scripts/items/pick_use.js" },
+    "getDestroySpeed(ItemStack,BlockState)": { "script": "args[0].getCount() > 0 ? 12.5 : 1" }
+  }
+}
+```
+
+| 名稱   | 腳本取得的內容                                                             |
+| ------ | -------------------------------------------------------------------------- |
+| `self` | 物品本身                                                                   |
+| `args` | 方法引數的 JavaScript 陣列，依順序排列                                     |
+| `rdpl` | 腳本 API。其世界為引數中的世界（若有），否則為主世界；其玩家為引數中的玩家 |
+
+腳本最後的值會成為方法的結果，並轉換為回傳型別：數字型別為數字，布林型別為 `true` 或 `false`，類別物件為該類別的物件，物品堆疊、列舉或登錄項目則為字串，與 `returns` 的讀取方式相同。腳本若沒有回傳值（`undefined`）、執行失敗，或回傳型別錯誤的值，則讓基礎方法執行，並在日誌中每個方法記錄一次。沒有回傳值的方法也可以使用：腳本代替它執行，只有在腳本失敗時才執行基礎方法。
+
+腳本只在邏輯伺服器上執行。方法在客戶端上被呼叫時，執行基礎方法。若方法是靜態的、final 的、私有的，或位於套件之外的套件私有方法，則會被拒絕，並略過該項目。若同一個方法同時出現在 `returns` 與 `calls` 中，則以 `calls` 為準，並在日誌中說明。
 
 #### `addTo`
 
@@ -1940,6 +1966,33 @@ Immersive Engineering 把每個鑽頭的數值都放在一個物件 `perms` 中�
 
 複本不會取得 IE 鋼鑽頭的任何配方，因此請為新鑽頭另外提供一個配方。
 
+#### 衍生方塊
+
+`<namespace>/blocks/*.json`
+
+衍生方塊是一個獨立的真正方塊，其行為取自另一個方塊。它與衍生物品的寫法相同，只是用 `block` 代替 `item`：該檔案會得到基礎方塊的類別和欄位的一份複本，並以自己的登錄名稱登錄，基礎方塊保持不變。`blocks/` 中含有 `block` 鍵的檔案會被讀取為衍生方塊。複本有自己的方塊狀態，其屬性與預設狀態都與基礎方塊相同；除非基礎方塊指定了掉落表名稱，否則它有自己的掉落表名稱。同時會產生方塊狀態、物品模型與掉落表，使方塊的外觀與基礎方塊相同，並在挖掘時掉落它自己。
+
+```json
+{
+  "block": "minecraft:stone",
+  "set": { "properties.destroyTime": 12.0, "explosionResistance": 60.0 }
+}
+```
+
+| 鍵            | 必填 | 值                                 | 預設值 | 作用                                                                                                                       |
+| ------------- | ---- | ---------------------------------- | ------ | -------------------------------------------------------------------------------------------------------------------------- |
+| `block`       | 是   | `<mod>:<block>`                    |        | 要複製的方塊。衍生方塊載入時它必須已登錄，因此提供它的模組要用 `requires`                                                  |
+| `set`         | 否   | 點分欄位路徑到值的物件             | 無     | 寫入複本的欄位，寫法與衍生物品上的 `set` 相同。它在建立方塊狀態之前套用                                                    |
+| `returns`     | 否   | 方法名稱到常數的物件               | 無     | 讓複本的方法回傳一個常數，寫法與衍生物品上的 `returns` 相同                                                                |
+| `calls`       | 否   | 方法名稱到腳本的物件               | 無     | 複本的方法被呼叫時執行一段腳本，寫法與衍生物品上的 `calls` 相同，例如 `useWithoutItem`。回傳空值的腳本會讓基礎行為繼續執行 |
+| `name`        | 否   | 文字                               | 無     | 方塊及其物品的顯示名稱。方塊以 `returns` 中的 `getName` 為準                                                               |
+| `creativeTab` | 否   | 分頁名稱                           | 無     | 列出該方塊物品的分頁                                                                                                       |
+| `addTo`       | 否   | `<fully.qualified.Class>.<member>` | 無     | 把新方塊加入另一個類別的靜態集合，寫法與衍生物品上的 `addTo` 相同                                                          |
+| `requires`    | 否   | 模組 ID 的陣列                     | 無     | 列出的模組未載入時，該方塊會被略過                                                                                         |
+| `inherits`    | 否   | 父方塊檔案                         | 無     | 繼承父層的鍵。子層的 `set` 會整體取代父層的同名內容，而不是合併                                                            |
+
+欄位與方法的命名、巢狀物件，以及複本不會取得的內容，規則與上述衍生物品相同。已登錄的方塊名稱會被略過。對於衍生方塊，下方日誌表中寫 `Derived item {}` 的那些列，改讀為 `Derived block {}`。
+
 #### 日誌訊息
 
 `{}` 代表日誌填入的名稱或數值。
@@ -1947,11 +2000,17 @@ Immersive Engineering 把每個鑽頭的數值都放在一個物件 `perms` 中�
 | 訊息                                                                                                                      | 含義                                                               |
 | ------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------ |
 | `Derived item {} names no item to copy, ignoring it`                                                                      | `item` 缺漏或不是物品名稱                                          |
-| `The {} of derived item {} is not an object, so it is treated as empty`                                                   | `set`、`returns` 或 `components` 不是物件                          |
+| `The {} of derived item {} is not an object, so it is treated as empty`                                                   | `set`、`returns`、`calls` 或 `components` 不是物件                 |
 | `The derived item {} sets {}, which needs an RDPL item class, so the key is ignored`                                      | 衍生物品上有上表中的某個鍵                                         |
 | `An item named {} is already registered, skipping the pack definition`                                                    | 登錄名稱已被佔用                                                   |
 | `Derived item {} is based on {}, which nothing registers, leaving it out`                                                 | 基礎物品不存在，為其模組加上 `requires`                            |
 | `Derived item {} is based on {}, a block item, and derived blocks are not supported, leaving it out`                      | 基礎物品是方塊物品                                                 |
+| `A block named {} is already registered, skipping the pack definition`                                                    | 衍生方塊的登錄名稱已被佔用                                         |
+| `An item named {} is already registered, the derived block keeps no item of its own`                                      | 方塊物品的登錄名稱已被佔用，因此該方塊沒有自己的物品               |
+| `Derived block {} has no item, because its base {} has no block item, leaving it out`                                     | 基礎方塊沒有可複製的方塊物品，因此衍生方塊也沒有物品               |
+| `Derived block {} could not make its item, leaving it out`                                                                | 方塊的物品在建立時發生錯誤，堆疊追蹤緊接其後                       |
+| `Derived block {} found no blockstate of {} to copy, so it draws as the missing model`                                    | 無法讀取基礎方塊的方塊狀態檔案                                     |
+| `Registered {} derived block(s) from packs`                                                                               | 彙總行，含產生的衍生方塊數量                                       |
 | `Derived item {} is based on {}, a final class, so it cannot be copied`                                                   | 基礎類別是 final 的                                                |
 | `Could not make a class for derived item {}`                                                                              | 複本的類別定義失敗，堆疊追蹤緊接其後                               |
 | `Derived item {} could not be made, leaving it out`                                                                       | 其他錯誤導致該物品無法產生，堆疊追蹤緊接其後                       |
@@ -1961,7 +2020,7 @@ Immersive Engineering 把每個鑽頭的數值都放在一個物件 `perms` 中�
 | `Derived item {} sets the component {}, which is no component with a codec, leaving it out`                               | `components` 中的名稱不是已登錄的元件，或該元件沒有編解碼器        |
 | `Derived item {} sets the component {} to {}, which is {}, leaving it out`                                                | 元件的編解碼器拒絕了該值，其自身的訊息緊接其後                     |
 | `{} has no field named {}`                                                                                                | `set` 中的某個路徑沒有對應欄位                                     |
-| `{} has no method named {}`                                                                                               | `returns` 中的某個名稱與任何方法都不符                             |
+| `{} has no method named {}`                                                                                               | `returns` 或 `calls` 中的某個名稱與任何方法都不符                  |
 | `{} has several methods named {} ({}), name one with its parameter types`                                                 | 多載方法需要寫成 `name(type,type)`                                 |
 | `Derived item {} returns a constant for {} twice, leaving the second out`                                                 | 兩個 `returns` 鍵指向同一個方法                                    |
 | `Derived item {} returns a constant for {}, which {}, leaving it out`                                                     | 方法被拒絕：它是靜態的、final 的、私有的、套件私有的，或沒有回傳值 |
@@ -1970,6 +2029,12 @@ Immersive Engineering 把每個鑽頭的數值都放在一個物件 `perms` 中�
 | `Derived item {} returns an object for {}, which takes arguments, and only methods without arguments can, leaving it out` | 在帶參數的方法上使用了巢狀物件                                     |
 | `Derived item {} returns an object for {}, which has no object to copy, leaving it out`                                   | 沒有可複製的來源物件                                               |
 | `Derived item {} returns an object for {}, which returns nothing to copy, leaving it out`                                 | 方法在基礎物品上回傳了 null                                        |
+| `Derived item {} calls a script for {}, which {}, leaving it out`                                                         | 方法被拒絕：它是靜態的、final 的、私有的或套件私有的               |
+| `Derived item {} calls {} without a valid script or scriptFile, leaving it out`                                           | `calls` 的值不是只含一個 `script` 或 `scriptFile` 的物件           |
+| `Derived item {} gives {} in both returns and calls, the calls wins`                                                      | 同一方法同時出現在 `returns` 與 `calls` 中，只執行腳本             |
+| `Derived item {} calls a script for {} twice, leaving the second out`                                                     | 兩個 `calls` 鍵指向同一個方法                                      |
+| `Derived item {} calls a script for {}, but its script failed, so the base behavior runs`                                 | 腳本未能編譯或拋出錯誤，每個方法記錄一次                           |
+| `Derived item {} calls a script for {}, but its script returned {}, which is not a {}, so the base behavior runs`         | 回傳值無法轉換為方法的回傳型別，每個方法記錄一次                   |
 | `Derived item {} could not read {} to copy it, leaving it out: {}`                                                        | 在基礎物品上呼叫該方法失敗                                         |
 | `Derived item {} could not set {}, leaving it out: {}`                                                                    | 寫入欄位失敗，原因緊接其後                                         |
 | `Derived item {} sets below {}, which holds nothing, leaving it out`                                                      | 路徑經過一個為 null 的欄位                                         |

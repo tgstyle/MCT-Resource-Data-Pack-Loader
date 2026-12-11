@@ -12,7 +12,7 @@ final class TierCopies {
     @Nullable static Object copy(Object value, ResourceLocation owner, String path) {
         if (value instanceof Tier tier) { return new DerivedTier(tier); }
         String name = (owner.getNamespace() + "_" + owner.getPath() + "_" + path).replaceAll("[^A-Za-z0-9_]", "_");
-        ContentLog.LOGGER.error("Could not make a material named {} for derived item {}", name, owner);
+        ContentLog.LOGGER.error("Could not make a material named {} for derived {} {}", name, DerivedLog.kind(owner), owner);
         return null;
     }
 
