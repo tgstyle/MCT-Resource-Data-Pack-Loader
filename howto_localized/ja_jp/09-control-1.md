@@ -104,6 +104,24 @@ seen.set("visits", visits);
 rdpl.actionbar("Shrine pack: visit " + visits + (rdpl.hasStage("shrine_blessed") ? ", blessed" : ", not blessed"));
 ```
 
+プレイヤーが参加したときにアイテムを渡すだけのパックには、イベントの項目は不要です。`starting_items/` のファイルは、プレイヤーがログインするとアイテムを渡します:
+
+```json
+{
+  "items": [
+    { "item": "minecraft:bread", "count": 4 }
+  ],
+  "once": true
+}
+```
+
+| キー    | 型     | デフォルト | 意味                                                                                                                                                      |
+| ------- | ------ | ---------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `items` | リスト | なし       | 渡すスタック。各エントリは `item`（`minecraft:bread` のような。ほかの箇所と同様に追加データを付けられます）と、1以上の `count`（デフォルトは1）を持ちます |
+| `once`  | 真偽値 | `true`     | `true`：ファイルが現れてから最初のログインで、各プレイヤーがアイテムを受け取り、二度と受け取りません。`false`：ログインのたびに渡します                   |
+
+一回限りのフラグは、パックとファイル名ごとにプレイヤーごとに保存されるので、後から追加されたファイルは、すでに参加していたプレイヤーにもアイテムを渡します。インベントリに入りきらないものは、プレイヤーの足元に落ちます。`item` がない、または未知の `item` のエントリは、ファイル名とエントリとともにログに記録され、飛ばされます。
+
 `rdpl.schedule` は関数を後で実行します。`scripts/altar_placed.js` は、プレイヤーがオーバーワールドに金ブロックを置くと実行されます。ワールドのデータ、プレイヤーのデータ、チームのデータを使い、羊を出現させ、5秒後に2つ目のアクションバーのメッセージを表示します:
 
 ```json
@@ -146,6 +164,20 @@ for (var i = drops.size() - 1; i >= 0; i--) {
     drops.remove(i);
   }
 }
+drops.add("minecraft:emerald", 1);
+```
+
+`loot_roll` のスクリプトは、モブだけでなく、どの戦利品テーブルの結果にも働きます。この例は、スクリプト `data/shrine/scripts/vault_roll.js` から、パックのチェストテーブル `data/shrine/loot_tables/chests/vault.json` のすべての抽選にエメラルドを1つ加えます:
+
+```json
+{
+  "event": "loot_roll",
+  "filter": { "table": "shrine:chests/vault" },
+  "scriptFile": "scripts/vault_roll.js"
+}
+```
+
+```js
 drops.add("minecraft:emerald", 1);
 ```
 
@@ -263,11 +295,13 @@ if (id === "Block{minecraft:gold_block}" && player.isCreative()) { rdpl.actionba
 | `from`、`to` | `dimension_change`、`entity_travel` | ディメンション名（例：`minecraft:overworld`、`minecraft:the_nether`）                  |
 | `tick`       | `server_tick`、`entity_tick`        | ワールド時刻です。`server_tick` の場合はオーバーワールドのものです                     |
 | `event`      | `mod_event`                         | `class` で指定したクラスのイベントオブジェクト。その読み取り可能なメソッドが使えます   |
-| `drops`      | `loot_drop`                         | ドロップの一覧。イベントの種類の表の下を参照                                           |
+| `drops`      | `loot_drop`、`loot_roll`            | ドロップの一覧。イベントの種類の表の下を参照                                           |
 | `dimension`  | `entity_tick`                       | エンティティがいるディメンションのIDです。例：`minecraft:overworld`                    |
 | `shooter`    | `projectile_hit`                    | 発射物を撃ったエンティティです。撃ったものがなければ `null` です                       |
 | `target`     | `projectile_hit`                    | 発射物が当たったエンティティです。ブロックに当たった場合は `null` です                 |
 | `hit`        | `projectile_hit`                    | `"entity"` または `"block"`。発射物が当たったものです                                  |
+| `table`      | `loot_roll`                         | 抽選された戦利品テーブルのID。例：`minecraft:chests/simple_dungeon`                    |
+| `targetType` | `loot_roll`                         | テーブルの用途。パスの先頭から取り、下を参照                                           |
 
 `rdpl.level` はサーバーのワールドです。`rdpl.level.getBlockState(pos)` はブロックの状態を、`rdpl.level.getGameTime()` はゲーム時刻を返します。
 
@@ -370,6 +404,7 @@ if (id === "Block{minecraft:gold_block}" && player.isCreative()) { rdpl.actionba
 | `server_tick`       | `every` ティックごとに、1回だけティックの後                                                                                                                                                                                     | `rdpl`（オーバーワールド）、`tick`（ワールド時刻）                                                                               | いいえ                                       |
 | `dimension_change`  | プレイヤーが別のディメンションに到着したとき                                                                                                                                                                                    | `rdpl`、`player`、`from`、`to`（`minecraft:the_nether` などのディメンション名）                                                  | いいえ                                       |
 | `loot_drop`         | モブが死に、そのドロップが現れようとしているとき                                                                                                                                                                                | `rdpl`、`entity`、`attacker`、`damageType`（ダメージの種類のメッセージ ID）、`drops`                                             | いいえ                                       |
+| `loot_roll`         | 戦利品テーブルが抽選され、そのドロップが現れようとしているとき。チェスト、ブロック、モブ、釣りの獲物、ギフト、バーター、掘り出しのいずれか。`"cancel"` でドロップを消します                                                     | `rdpl`、`pos`、`entity`、`player`、`drops`、`table`、`targetType`                                                                | はい。ドロップを消します                     |
 | `entity_travel`     | エンティティが別のディメンションへ移動しようとしているとき                                                                                                                                                                      | `rdpl`、`entity`、`from`、`to`（`minecraft:the_nether` などのディメンション名）                                                  | はい。エンティティはそのままその場に残ります |
 | `mod_event`         | `class` で指定したイベントがサーバーで発生したとき                                                                                                                                                                              | `rdpl`、`event`、`player`                                                                                                        | はい。そのイベントがキャンセルできる場合     |
 | `block_click`       | プレイヤーがブロックを左または右クリックしたときに発生します（`"cancel"` で止める）                                                                                                                                             | `rdpl`、`pos`、`state`、`player`、`hand`、`button`                                                                               | はい                                         |
@@ -394,6 +429,7 @@ if (id === "Block{minecraft:gold_block}" && player.isCreative()) { rdpl.actionba
 
 - `player_tick` と `dimension_change` は `dimension` と `item` を読みます。
 - `loot_drop` と `entity_travel` は `dimension`、`entity`、`item` を読みます。
+- `loot_roll` は `dimension`、`entity`、`table`、`targetType` を読みます。
 - `entity_tick` は `dimension`、`entity`、`biomes`、`caveRegions` を読みます。`projectile_hit` は `dimension`、`entity`、`biomes` を読みます。ここで `entity` は発射物を指します。
 - `server_tick` と `mod_event` は、フィルターキーを何も読みません。
 
@@ -403,6 +439,9 @@ if (id === "Block{minecraft:gold_block}" && player.isCreative()) { rdpl.actionba
 
 - `entity` には、エンティティID、`#monster`、`#creature`、`#ambient`、`#water_creature` の種類、そして `#minecraft:skeletons` のような名前空間付きのエンティティタイプタグを指定できます。
 - `loot_drop` では、`entity` は死んだモブで、`item` はそのキラーが持っているものです。`entity_travel` では、`entity` は移動するエンティティです。
+- `loot_roll` は、戦利品テーブルが抽選されるたびに、無効化されたアイテムのドロップと戦利品の削除が取り除くエントリがなくなった後に一度発生します。モブの死亡テーブルを含め、ゲームの戦利品テーブル呼び出しで抽選されるすべてのテーブルで発生するため、モブが死ぬと `loot_drop` と `loot_roll` の両方が発生します。`entity` はそのテーブルが属するモブで、チェストの場合は空です。`player` はモブを倒したか、チェストを開いたプレイヤーで、どのプレイヤーも抽選を引き起こさなかった場合は空です。`pos` はモブの位置、なければプレイヤーの位置、それもなければワールドの原点です。
+- `table` と `targetType` は、1つの値かリストを取ります。`table` は、完全なID（`shrine:chests/vault`）か、名前空間を除いたID（`chests/vault`）に一致します。
+- `loot_roll` のスクリプトは、自身のコマンドが引き起こした抽選では再び発生しません。
 - `player_tick` と `server_tick` は、`every` で別の指定がない限り、20ティックごとに実行されます。
 - `server_tick` は、サーバー全体に対して、オーバーワールドの時計で一定の間隔ごとに一度だけ実行されます。プレイヤーはいません。
 
@@ -417,6 +456,10 @@ if (id === "Block{minecraft:gold_block}" && player.isCreative()) { rdpl.actionba
 - `drops.add(item, count)` は、モブが死んだ場所に現れるスタックを追加します。
 
 スクリプトは、1回の死亡につき最大32スタックまで追加できます。それ以上追加すると、`A loot_drop script can add at most 32 stacks` というメッセージのエラーになります。不明なアイテムや個数が1未満の場合は、`Unknown item` というメッセージのエラーになります。どちらもほかのスクリプトエラーと同じく、スクリプトを止めます。
+
+`loot_roll` では、`drops` は抽選されたテーブルの一覧で、同じメソッドを持ちます。32スタックの上限は抽選ごとで、エラーのメッセージは `A loot_roll script can add at most 32 stacks` です。
+
+`targetType` は `chest`、`block`、`entity`、`fishing`、`gift`、`barter`、`archaeology` のいずれかで、抽選されたテーブルのパスの先頭から取ります。ほかのパスのテーブルの種類は `other` です。
 
 `mod_event` を使うと、スクリプトは別のModのイベント、またはゲーム自身のイベントを、クラス名で聞き取れます。クラスの完全な名前を `class` に書いてください。次の場合、項目は無視され、ログにその旨が出ます:
 
@@ -576,7 +619,7 @@ if (rdpl.score("altar") < 3) { rdpl.setScore("altar", rdpl.score("altar") + 1); 
 | 設定                    | 種類                                  | 既定値  | 説明                                                                                                                                                                                                                                                                                                                                         |
 | ----------------------- | ------------------------------------- | ------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `disableOnError`        | イベントの種類のリスト、または `none` | 空      | スクリプトが失敗するか時間をかけすぎたときに、次の再読み込みまでそのスクリプトを止めるイベントの種類です。空のままなら既定値、つまり `block_place`、`block_break`、`entity_hurt`、`entity_spawn`、`entity_despawn`、`player_login` を除くすべての種類になります。`none` はどのスクリプトも止めません。リストを書くと既定の集合を置き換えます |
-| `errorLogLimit`         | whole number, `0` for no limit        | `0`     | 1つのスクリプトについて、ログに書くエラーの数です。上限に達すると、そのスクリプトがその数だけ記録したという行が1つ出て、それ以降のエラーは次の再読み込みまで記録されません                                                                                                                                                                   |
+| `errorLogLimit`         | 整数、`0` は上限なし                  | `0`     | 1つのスクリプトについて、ログに書くエラーの数です。上限に達すると、そのスクリプトがその数だけ記録したという行が1つ出て、それ以降のエラーは次の再読み込みまで記録されません                                                                                                                                                                   |
 | `timeLimitMs`           | ミリ秒、1以上                         | `50`    | 1回のスクリプトの実行が停止されるまでにかけてよい時間です                                                                                                                                                                                                                                                                                    |
 | `tickBudgetMs`          | ミリ秒、`0` は上限なし                | `0`     | すべてのスクリプトを合わせて1回のサーバーティックで使ってよい最大の時間です。その時間を超えて始まるはずのスクリプトの実行は次のティックまで待ち、時刻の来た予約済みの関数はそのための待ち行列で待ちます                                                                                                                                      |
 | `maxScheduledPerScript` | 整数、`0` は上限なし                  | `0`     | 1つのスクリプトが同時に待たせてよい予約済みの関数の数です。それより多いものは捨てられます                                                                                                                                                                                                                                                    |
@@ -695,6 +738,57 @@ if (rdpl.score("altar") < 3) { rdpl.setScore("altar", rdpl.score("altar") + 1); 
 | `biomeNamesAreBlacklist`           | 真偽値         | `true`                    | `true`：`biomeNames` の名前が阻止されます。`false`：それらの名前だけが生成されます                                                                                                                                                                                                                                                                                                                  |
 | `blockBiomeDimensions`             | リスト         | `["minecraft:overworld"]` | バイオームの阻止が適用されるディメンション。空はすべてを意味します                                                                                                                                                                                                                                                                                                                                  |
 | `blockBiomeDimensionsAreBlacklist` | 真偽値         | `false`                   | `true`：リストにあるディメンションでは阻止が行われません。`false`：それらだけに適用されます                                                                                                                                                                                                                                                                                                         |
+
+`biomeNames`、`biomeWhitelist`、`flatBedrockBiomes` は、単純な名前のほかに、パターンと組み合わせのエントリも取ります。次の例では、badlands、登録名が `ocean` で終わるすべてのバイオーム、そして名前に `ocean` を含み、deep ocean か cold ocean のどちらかであるすべてのバイオームを阻止します:
+
+```json
+{
+  "settings": {
+    "biomeNames": [
+      "minecraft:badlands",
+      {"regex": "minecraft:.*ocean"},
+      {"and": [{"regex": ".*ocean.*"}, {"or": ["minecraft:deep_ocean", "minecraft:cold_ocean"]}]}
+    ],
+    "biomeNamesAreBlacklist": true
+  }
+}
+```
+
+| エントリ                 | 一致するもの                                                                                                                                            |
+| ------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `"name"`                 | 分かりやすい名前か、登録名の全体。大文字と小文字は区別しません                                                                                          |
+| `"#tag"`                 | `#minecraft:is_ocean` のようなバイオームタグ、または `#ocean` のようなバイオーム種別の語にあるバイオーム。`biomeWhitelist` では使えません               |
+| `{"regex": "<pattern>"}` | 登録名の全体（`minecraft:deep_ocean` など）がパターン全体に一致するバイオーム。`biomeWhitelist` では、エントリはModのIDではなく、バイオームを判定します |
+| `{"and": [<entries>]}`   | 内側のすべてのエントリに一致するバイオーム                                                                                                              |
+| `{"or": [<entries>]}`    | 内側のエントリのどれか1つに一致するバイオーム                                                                                                           |
+
+`and` または `or` の内側のエントリは、単純な名前か、別のオブジェクトです。正規表現として正しくないパターンは、ファイル、リスト、パターンとともにログに記録され、そのエントリは無視されます。登録されたバイオームに一致しないパターンもログに記録されます。表全体は参照ページを見てください。
+
+#### バイオームごとの地形と湖
+
+*各グループの役割*
+
+**バイオームのエントリは、ワールドの地形を取り除き、湖を追加できます。** `settings` の中の `biomes` オブジェクトは、バイオームごとにエントリを取り、そのIDか分かりやすい名前で指定します。`remove_features` は、エントリが指定するバイオームで生成されなくなる地形の一覧です。`lakes` は、そこに選んだブロックの湖を加えます。
+
+```json
+{
+  "settings": {
+    "biomes": {
+      "minecraft:plains": {
+        "remove_features": ["minecraft:trees_plains", "minecraft:flower_plains"],
+        "lakes": { "block": "minecraft:lava", "chance": 6 }
+      }
+    }
+  }
+}
+```
+
+| キー              | 型           | デフォルト | 説明                                                                                                                                                                                                         |
+| ----------------- | ------------ | ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `remove_features` | IDのリスト   | なし       | エントリが指定するバイオームで生成されなくなる配置済みの地形。`minecraft:trees_plains` のようなIDで指定します。ゲーム、Mod、パックのどの配置済み地形にも当たらないIDは、一度だけログに記録され、無視されます |
+| `lakes`           | オブジェクト | なし       | エントリが指定するバイオームに、`block` の湖を、それ専用の配置済み地形として加えます。溶岩の湖は地下に置かれ、ほかのブロックの湖は地表に置かれます                                                           |
+| `lakes.block`     | ブロックID   | なし       | 湖を満たすブロック。`minecraft:water`、`minecraft:lava`、そのほかのブロックのいずれかです。必須です                                                                                                          |
+| `lakes.chance`    | 整数         | `4`        | この数のチャンクに1つ湖ができます。`1` はすべてのチャンクです。1以上の整数でない値はログに記録され、`4` が使われます                                                                                         |
 
 ### ジェネレーター
 

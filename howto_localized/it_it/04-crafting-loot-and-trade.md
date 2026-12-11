@@ -577,7 +577,10 @@ Il nome del file lo scegli tu, viene letta solo la cartella e più file si somma
 ```json
 {
   "items": [
-    { "item": "mypack:ruby", "lines": ["tooltip.mypack.ruby", "Found deep underground."] }
+    { "item": "mypack:relic", "clear": true, "lines": ["Nothing is known about it."] },
+    { "item": "minecraft:diamond_sword", "regex": "^Attack Damage", "replace": true, "lines": ["Cuts anything."] },
+    { "item": "minecraft:iron_sword", "regex": "Durability" },
+    { "item": "mypack:ruby", "lines": ["tooltip.mypack.ruby", "Found deep underground. Stage {data:quest.stage|0}."], "when": { "data": { "name": "quest.stage", "atLeast": 1 } } }
   ],
   "enchantments": [
     { "enchantment": "minecraft:sharpness", "lines": ["Extra damage to every mob."] }
@@ -592,15 +595,19 @@ Il nome del file lo scegli tu, viene letta solo la cartella e più file si somma
 
 Una voce di `items` o `enchantments` accetta queste chiavi.
 
-| Chiave        | Obbligatorio | Valore                | Predefinito | Cosa fa                                                                                                                                                                                                                                                                                                                                                                                         |
-| ------------- | ------------ | --------------------- | ----------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `item`        | sì           | nome dell'oggetto     | nessuno     | L'oggetto, o l'oggetto di un blocco                                                                                                                                                                                                                                                                                                                                                             |
-| `enchantment` | sì           | nome dell'incantesimo | nessuno     | L'incantesimo che riceve le righe                                                                                                                                                                                                                                                                                                                                                               |
-| `lines`       | sì           | elenco di testi       | nessuno     | Chiavi di lingua o testo semplice, in ordine                                                                                                                                                                                                                                                                                                                                                    |
-| `shift`       | no           | booleano              | `false`     | `true`: le righe si vedono solo mentre il giocatore tiene premuto Shift, così un oggetto può portare un breve suggerimento e il resto a richiesta. `false`: si vedono sempre                                                                                                                                                                                                                    |
-| `position`    | no           | intero, 0 o più       | nessuno     | Dove vanno le righe. `0` le mette subito sotto il nome dell'oggetto, o subito sotto il nome dell'incantesimo per una voce di incantesimo; `1` le mette una riga più in basso. Un numero oltre la fine del tooltip le aggiunge in fondo. Omesso, le righe di oggetto vanno per ultime e quelle di incantesimo subito dopo il nome. Un numero negativo viene registrato nel log e la voce saltata |
-| `replace`     | no           | booleano              | `false`     | `true`: la prima riga della voce prende il posto della riga già presente in `position`, e le eventuali righe successive si aggiungono dopo di essa. `false`: le righe si aggiungono senza togliere nulla. Richiede `position`: senza, il log lo dice e le righe si aggiungono in fondo. Nulla viene sostituito quando `position` è oltre la fine del tooltip                                    |
-| `when`        | no           | oggetto               | nessuno     | Mostra le righe solo finché i controlli valgono. Si legge solo `data`, un controllo o un elenco, come in [Dati sincronizzati](05-creatures-and-hazards.md#dati-sincronizzati); ogni altra chiave viene registrata nel log e la voce saltata                                                                                                                                                     |
+| Chiave        | Obbligatorio | Valore                | Predefinito | Cosa fa                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
+| ------------- | ------------ | --------------------- | ----------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `item`        | sì           | nome dell'oggetto     | nessuno     | L'oggetto, o l'oggetto di un blocco                                                                                                                                                                                                                                                                                                                                                                                                                         |
+| `enchantment` | sì           | nome dell'incantesimo | nessuno     | L'incantesimo che riceve le righe                                                                                                                                                                                                                                                                                                                                                                                                                           |
+| `lines`       | sì           | elenco di testi       | nessuno     | Chiavi di lingua o testo semplice, mostrate in ordine. Una voce di `items` con `clear` o `regex` può ometterle                                                                                                                                                                                                                                                                                                                                              |
+| `shift`       | no           | booleano              | `false`     | `true`: le righe si vedono solo mentre il giocatore tiene premuto Shift, così un oggetto può portare un breve suggerimento e il resto a richiesta. `false`: si vedono sempre                                                                                                                                                                                                                                                                                |
+| `position`    | no           | intero, 0 o più       | nessuno     | Dove vanno le righe. `0` le mette subito sotto il nome dell'oggetto, o subito sotto il nome dell'incantesimo per una voce di incantesimo; `1` le mette una riga più in basso. Un numero oltre la fine del tooltip le aggiunge in fondo. Omesso, le righe di oggetto vanno per ultime e quelle di incantesimo subito dopo il nome. Un numero negativo viene registrato nel log e la voce saltata                                                             |
+| `replace`     | no           | booleano              | `false`     | `true`: la prima riga della voce prende il posto della riga già presente in `position`, e le eventuali righe successive si aggiungono dopo di essa. `false`: le righe si aggiungono senza togliere nulla. Richiede `position`: senza, il log lo dice e le righe si aggiungono in fondo. Nulla viene sostituito quando `position` è oltre la fine del tooltip                                                                                                |
+| `when`        | no           | oggetto               | nessuno     | Mostra le righe solo finché i controlli valgono. Si legge solo `data`, un controllo o un elenco, come in [Dati sincronizzati](05-creatures-and-hazards.md#dati-sincronizzati); ogni altra chiave viene registrata nel log e la voce saltata                                                                                                                                                                                                                 |
+| `clear`       | no           | booleano              | `false`     | Solo per una voce di `items`. `true`: ogni riga del tooltip tranne il nome dell'oggetto viene tolta prima, poi le righe della voce si aggiungono come di consueto                                                                                                                                                                                                                                                                                           |
+| `regex`       | no           | testo                 | nessuno     | Solo per una voce di `items`. Un'espressione regolare (sintassi Java). Ogni riga in cui trova una corrispondenza viene tolta, mai il nome dell'oggetto. Con `replace` a `true` le righe della voce prendono il posto della prima riga corrispondente, e non si aggiunge nulla se nessuna riga corrisponde. Con `regex` non serve `position`. Un pattern non valido viene registrato nel log con il file, l'oggetto e il pattern, e la chiave viene ignorata |
+
+**Cancellazione e corrispondenza.** Una voce di `items` può omettere `lines` se ha `clear` o `regex`. Le righe esistenti vengono confrontate senza i loro codici colore, quindi `regex` vede `Attack Damage`, mai `+7 Attack Damage` colorato, e il pattern può corrispondere in un punto qualsiasi della riga. L'elenco contiene ogni riga, comprese quelle di attributi e incantesimi. Una voce con `clear` o `regex` gira dopo ogni altro gestore del client eseguito con priorità normale o superiore, quindi toglie anche le righe che altri mod aggiungono in quel modo e le righe del pack stesso: peso, dieta, blocco, affisso e castone, e le righe delle altre voci per lo stesso oggetto. Le righe della voce vengono aggiunte dopo la rimozione. Le altre voci mantengono il loro posto come prima. Un mod che aggiunge le sue righe con la priorità più bassa può girare dopo questa, e le sue righe restano. `clear` e `regex` funzionano solo su un client che ha il pack, e non con `vanillaClients` attivo.
 
 Una riga può mostrare un valore sincronizzato con `{data:name|fallback}`. Il client legge i valori sincronizzati che il server gli ha inviato, quindi un client senza il mod, o un server con `vanillaClients` attivo, non mostra mai una voce con `when`, e mostra il fallback in una riga.
 
@@ -1074,6 +1081,7 @@ La loot table di un blocco decide cosa lascia cadere, ma fornirne una sostituisc
   "block": "minecraft:stone",
   "replace": false,
   "advancement": "mypack:deep_miner",
+  "luckAtLeast": 1,
   "drops": [
     { "item": "minecraft:diamond", "count": "1-2", "chance": 0.05, "fortune": 1, "silkTouch": "never" },
     { "item": "minecraft:emerald", "silkTouch": "only" },
@@ -1094,15 +1102,16 @@ La loot table di un blocco decide cosa lascia cadere, ma fornirne una sostituisc
 }
 ```
 
-| Chiave        | Obbligatorio | Valore                             | Predefinito | Cosa fa                                                                                                                                                                                                                                                                 |
-| ------------- | ------------ | ---------------------------------- | ----------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `block`       | sì           | id del blocco                      |             | Il blocco che la regola osserva                                                                                                                                                                                                                                         |
-| `properties`  | no           | oggetto JSON da proprietà a valore | nessuno     | Solo gli stati con questi valori, come `{ "axis": "x" }` su un tronco; senza, ogni stato. Un `meta` di 1.12.2 non viene letto                                                                                                                                           |
-| `replace`     | no           | booleano                           | `false`     | `true`: i drop usuali vengono scartati prima di estrarre questi. `false`: restano accanto a questi                                                                                                                                                                      |
-| `advancement` | no           | `namespace:path`                   | nessuno     | La regola vale solo per un giocatore che ha quel progresso, così lo stesso blocco può lasciare una cosa prima e un'altra dopo                                                                                                                                           |
-| `once`        | no           | oggetto                            | nessuno     | Fa valere la regola una sola volta per ogni giocatore. `per` deve essere `player` e `grant` l'id di un progresso. La regola vale per un giocatore che non ha ancora quel progresso, e il progresso gli viene concesso non appena la regola è stata eseguita. Vedi sotto |
-| `runs`        | no           | id di funzione                     | nessuno     | Una funzione eseguita ogni volta che la regola vale, come il giocatore che ha rotto il blocco, o sul blocco quando nessun giocatore l'ha rotto. Una funzione che nessun pack fornisce viene registrata nel log                                                          |
-| `drops`       | sì           | elenco di drop                     |             | Ciascuno estratto per conto suo quando il blocco viene rotto                                                                                                                                                                                                            |
+| Chiave                      | Obbligatorio | Valore                             | Predefinito | Cosa fa                                                                                                                                                                                                                                                                 |
+| --------------------------- | ------------ | ---------------------------------- | ----------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `block`                     | sì           | id del blocco                      |             | Il blocco che la regola osserva                                                                                                                                                                                                                                         |
+| `properties`                | no           | oggetto JSON da proprietà a valore | nessuno     | Solo gli stati con questi valori, come `{ "axis": "x" }` su un tronco; senza, ogni stato. Un `meta` di 1.12.2 non viene letto                                                                                                                                           |
+| `replace`                   | no           | booleano                           | `false`     | `true`: i drop usuali vengono scartati prima di estrarre questi. `false`: restano accanto a questi                                                                                                                                                                      |
+| `advancement`               | no           | `namespace:path`                   | nessuno     | La regola vale solo per un giocatore che ha quel progresso, così lo stesso blocco può lasciare una cosa prima e un'altra dopo                                                                                                                                           |
+| `luckAtLeast`, `luckAtMost` | no           | decimale                           | nessuno     | L'attributo Fortuna del giocatore deve essere almeno, o al massimo, questo valore. Una rottura senza giocatore non ne soddisfa mai una                                                                                                                                  |
+| `once`                      | no           | oggetto                            | nessuno     | Fa valere la regola una sola volta per ogni giocatore. `per` deve essere `player` e `grant` l'id di un progresso. La regola vale per un giocatore che non ha ancora quel progresso, e il progresso gli viene concesso non appena la regola è stata eseguita. Vedi sotto |
+| `runs`                      | no           | id di funzione                     | nessuno     | Una funzione eseguita ogni volta che la regola vale, come il giocatore che ha rotto il blocco, o sul blocco quando nessun giocatore l'ha rotto. Una funzione che nessun pack fornisce viene registrata nel log                                                          |
+| `drops`                     | sì           | elenco di drop                     |             | Ciascuno estratto per conto suo quando il blocco viene rotto                                                                                                                                                                                                            |
 
 Ogni drop:
 
@@ -1397,43 +1406,290 @@ Una porta che sta accanto a un'altra, con i cardini specchiati, si muove con ess
 
 Due porte si accoppiano quando il compagno sta direttamente accanto alla porta, ha il cardine specchiato e lo stesso orientamento, è coperto dalla stessa regola, era nello stesso stato aperto della porta prima della modifica e si può aprire a mano nello stesso modo. Una porta che non si può aprire a mano, come la porta di ferro, si accoppia solo con un'altra porta di quel tipo e segue redstone e mob, ma un clic a mano non ne muove mai una. Un segnale di redstone su una delle due muove entrambe, e un compagno che la redstone tiene alimentato non viene mai chiuso dalla coppia. Tutto ciò che non è un clic del giocatore né redstone conta come modifica da mob, e il compagno la segue solo se `mobs` è vero. Un clic sposta il compagno solo se il giocatore può usare entrambe le porte secondo le regole dei claim, e una modifica da redstone o da mob solo se entrambe le porte hanno lo stesso proprietario di claim. I giocatori finti non muovono mai una coppia, e botole e cancelli non sono inclusi. Un caricamento registra `Loaded N paired door rule(s)`, e un file che non nomina alcun blocco registrato né alcun tag valido registra una riga di errore ed è ignorato.
 
+## Conversioni a pistone
+
+*crafting, bottino e scambi*
+
+`<namespace>/piston_conversions/*.json`
+
+Il nome del file lo scegli tu, viene letta solo la cartella, e più file si sommano.
+
+Trasforma un blocco in un altro quando un pistone lo spinge: il blocco si sposta di un passo e atterra come il nuovo blocco. Un file contiene un oggetto o un elenco di oggetti, uno per blocco.
+
+```json
+[
+  { "block": "minecraft:cobblestone", "becomes": "minecraft:stone" },
+  { "block": { "block": "minecraft:oak_log", "properties": { "axis": "x" } }, "becomes": "minecraft:stripped_oak_log[axis=x]" },
+  { "block": "mypack:raw_clay", "becomes": "mypack:pressed_clay", "requires": ["mypack"] }
+]
+```
+
+| Chiave     | Obbligatorio | Valore                                              | Predefinito | Cosa fa                                                                                                                                                                                                                                                                                  |
+| ---------- | ------------ | --------------------------------------------------- | ----------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `block`    | sì           | id di blocco, o oggetto con `block` e `properties`  | nessuno     | Il blocco che una spinta converte. Un id copre ogni stato di quel blocco; un oggetto con `properties` copre solo gli stati con quei valori. Un blocco sconosciuto registra una riga e salta la voce. Un id 1.12.2 `namespace:name:meta` registra un avviso e copre ogni stato del blocco |
+| `becomes`  | sì           | id di blocco, con `[proprietà=valore,...]` se serve | nessuno     | In cosa diventa il blocco; le proprietà non nominate mantengono i valori predefiniti del blocco. Un blocco sconosciuto, o nessuno, registra una riga e salta la voce.                                                                                                                    |
+| `requires` | no           | elenco di stringhe                                  | nessuno     | Id di mod, namespace di pack o opzioni `config:` che devono essere presenti, come altrove.                                                                                                                                                                                               |
+
+Solo una spinta converte: un pistone appiccicoso che tira indietro un blocco lo lascia com'è. Una regola con `properties` vince su una regola per l'intero blocco, e quando due voci nominano lo stesso blocco o stato, vince quella letta per ultima. I blocchi che il pistone rompe invece di spostarli, come i fiori, e gli oggetti che spinge lungo non vengono convertiti. Il blocco mostra il suo nuovo aspetto mentre si sposta, e un mondo salvato a metà di una spinta conserva il nuovo blocco. Su un server i cui giocatori non hanno il pack vedono il blocco vecchio muoversi e quello nuovo solo quando atterra. Ogni ricaricamento parte da zero regole, quindi togliere un file ferma la conversione. Un caricamento registra `Loaded N piston conversion(s)`, dove N conta ogni blocco intero e ogni singolo stato di blocco coperto dalle regole.
+
+## Conversioni di oggetti nel mondo
+
+*crafting, bottino e scambi*
+
+`<namespace>/item_in_fluid/*.json`, `<namespace>/burn_conversions/*.json`
+
+Il percorso del file lo nomina nel log, e nient'altro lo legge, quindi più file si sommano.
+
+Un oggetto lasciato cadere si trasforma in un altro oggetto, o dopo essere rimasto per un po' in un fluido, o nel momento in cui prende fuoco. Ogni file contiene una sola conversione.
+
+Un file `item_in_fluid`:
+
+```json
+{ "item": "minecraft:sand", "fluid": "water", "becomes": { "item": "minecraft:clay_ball", "count": 2 }, "ticks": 40 }
+```
+
+Un file `burn_conversions`:
+
+```json
+{ "item": "minecraft:oak_log", "becomes": { "item": "minecraft:charcoal" }, "requires": ["mypack"] }
+```
+
+| Chiave     | Tipo        | Predefinito | Cosa fa                                                                                                                                                                                                                                                                        |
+| ---------- | ----------- | ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `item`     | id oggetto  | nessuno     | L'oggetto lasciato cadere che si converte, come `namespace:name`. Un oggetto sconosciuto registra una riga con il nome del file e l'id, e il file viene saltato.                                                                                                               |
+| `fluid`    | nome fluido | nessuno     | Solo `item_in_fluid`, obbligatorio. Il fluido in cui deve stare l'oggetto: `water`, `lava`, il nome del fluido di un altro mod o l'id del suo blocco. Contano sia il fluido fermo sia quello che scorre. Un nome che non corrisponde a nessun fluido piazzabile salta il file. |
+| `ticks`    | numero      | `20`        | Solo `item_in_fluid`. Quanti tick di gioco (20 al secondo) l'oggetto deve restare nel fluido. Uscire dal fluido ricomincia il conteggio.                                                                                                                                       |
+| `becomes`  | oggetto     | nessuno     | Obbligatorio. In cosa diventa l'oggetto, con le chiavi sotto.                                                                                                                                                                                                                  |
+| `requires` | elenco      | nessuno     | Id di mod, namespace di pack o opzioni `config:` che devono essere presenti, come altrove.                                                                                                                                                                                     |
+
+| Chiave di `becomes` | Tipo       | Predefinito | Cosa fa                                                                               |
+| ------------------- | ---------- | ----------- | ------------------------------------------------------------------------------------- |
+| `item`              | id oggetto | nessuno     | Il risultato, come `namespace:name`, con NBT dopo se serve, come `mod:sword{Tier:2}`. |
+| `count`             | numero     | `1`         | Quanti risultati dà ciascun oggetto in ingresso.                                      |
+
+Ogni oggetto di una pila lasciata cadere si converte: 16 sabbie con `count` 2 danno 32 palle d'argilla. Il risultato prende il posto dell'oggetto lasciato cadere, e ciò che non entra in una sola pila cade accanto come altre pile. Quando due file convertono lo stesso oggetto (nello stesso fluido), vince il primo letto.
+
+Una conversione per fuoco scatta a ogni danno da fuoco: lava, un blocco di fuoco, un fluido in fiamme o un oggetto già in fiamme. Il risultato non brucia. Resta nella lava o nel fuoco illeso finché non viene raccolto o sparisce, e resta illeso dal fuoco anche dopo un salvataggio e un ricaricamento. Un oggetto che il fuoco non può ferire (uno resistente al fuoco, come l'equipaggiamento di netherite) non si converte mai per combustione, perché né la lava né un blocco di fuoco lo danneggiano.
+
+La lava distrugge un oggetto in un paio di tick, quindi un file `item_in_fluid` per `lava` richiede `ticks` 1, un ingresso resistente al fuoco, oppure una conversione per fuoco.
+
+Il tempo che un oggetto ha passato in un fluido viene salvato con lui. Entrambe le cartelle vengono rilette a ogni ricaricamento. Un caricamento registra `Loaded N item in fluid conversion(s)` e `Loaded N burn conversion(s)` per ogni cartella che ne contiene.
+
+## Comportamenti dei dispenser
+
+*crafting, bottino e scambi*
+
+`<namespace>/dispenser_behaviors/*.json`
+
+Il percorso del file lo nomina nel log, e nient'altro lo legge, quindi più file si sommano.
+
+Decide cosa fa un dispenser con un oggetto. Un file contiene un oggetto o un elenco di oggetti, uno per oggetto.
+
+```json
+[
+  { "item": "mypack:bomb", "action": "shoot", "entity": "mypack:bomb", "speed": 1.4, "inaccuracy": 2.0 },
+  { "item": "mypack:sapling_pod", "action": "place", "block": "minecraft:oak_sapling" },
+  { "item": "mypack:dust", "action": "none", "requires": ["mypack"] }
+]
+```
+
+| Chiave       | Tipo       | Predefinito            | Cosa fa                                                                                                                                                    |
+| ------------ | ---------- | ---------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `item`       | id oggetto | nessuno                | L'oggetto che il dispenser gestisce, come `namespace:name`. Un oggetto sconosciuto registra una riga con il nome del file e l'id, e la voce viene saltata. |
+| `action`     | testo      | nessuno                | Una delle azioni sotto. Una sconosciuta registra una riga con il nome del file e salta la voce.                                                            |
+| `block`      | id blocco  | il blocco dell'oggetto | Solo `place`. Il blocco messo davanti al dispenser, come `namespace:name`, con `[proprietà=valore,...]` se serve. Un blocco sconosciuto salta la voce.     |
+| `entity`     | id entità  | nessuno                | Solo `shoot`, obbligatorio. L'entità generata davanti al dispenser. Un id sconosciuto, o nessuno, salta la voce.                                           |
+| `speed`      | numero     | `1.1`                  | Solo `shoot`. Quanto velocemente l'entità lascia il dispenser.                                                                                             |
+| `inaccuracy` | numero     | `6.0`                  | Solo `shoot`. Quanto può deviare il colpo da dritto davanti. `0` vola dritto.                                                                              |
+| `requires`   | elenco     | nessuno                | Id di mod, namespace di pack o opzioni `config:` che devono essere presenti, come altrove.                                                                 |
+
+| Azione  | Cosa fa il dispenser                                                                                                                                                                     |
+| ------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `drop`  | Sputa un oggetto, come fa vanilla per un oggetto che non ha un comportamento.                                                                                                            |
+| `place` | Mette il blocco davanti a sé se quel posto è sostituibile, come l'aria, e usa un oggetto. Altrimenti fa cadere l'oggetto.                                                                |
+| `shoot` | Genera l'entità davanti a sé, muovendosi nella direzione in cui il dispenser è rivolto, e usa un oggetto.                                                                                |
+| `fluid` | Piazza davanti a sé il fluido che l'oggetto contiene, come un secchio pieno, e lascia il contenitore vuoto nello slot. Senza fluido, o senza un posto sostituibile, fa cadere l'oggetto. |
+| `none`  | Non fa nulla e tiene la pila. Il dispenser emette il suo clic di fallimento.                                                                                                             |
+
+La voce sostituisce qualunque comportamento avesse l'oggetto, incluso quello proprio di un oggetto del pack. Ogni ricaricamento rimette prima i comportamenti del gioco, quindi togliere un file li ripristina. Un caricamento registra `Loaded N dispenser behavior(s)`.
+
+## Conversioni da esplosione
+
+*crafting, bottino e scambi*
+
+`<namespace>/explosion_conversions/*.json`
+
+Il percorso del file lo nomina nel log, e nient'altro lo legge, quindi più file si sommano.
+
+Trasforma un blocco o un oggetto lasciato cadere in un altro quando un'esplosione lo colpisce. Un file contiene un oggetto o un elenco di oggetti, ciascuno con un `block` o un `item`.
+
+```json
+[
+  { "block": "minecraft:stone", "becomes": "minecraft:cobblestone" },
+  { "block": { "block": "minecraft:oak_log", "properties": { "axis": "x" } }, "becomes": "minecraft:stripped_oak_log[axis=x]" },
+  { "item": "minecraft:raw_iron", "becomes": { "item": "minecraft:iron_ingot", "count": 2 }, "requires": ["mypack"] }
+]
+```
+
+| Chiave     | Tipo                                            | Predefinito | Cosa fa                                                                                                                                                                                                                                            |
+| ---------- | ----------------------------------------------- | ----------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `block`    | id blocco, o oggetto con `block` e `properties` | nessuno     | Un blocco che l'esplosione romperebbe. Un id copre ogni stato di quel blocco; un oggetto con `properties` copre solo gli stati con quei valori. Un blocco sconosciuto registra una riga e salta la voce. Dare `block` oppure `item`, mai entrambi. |
+| `item`     | id oggetto                                      | nessuno     | Un oggetto lasciato cadere che l'esplosione cattura, come `namespace:name`. Un oggetto sconosciuto registra una riga e salta la voce.                                                                                                              |
+| `becomes`  | id blocco/oggetto                               | nessuno     | Obbligatorio. Per un `block`, il blocco che resta al suo posto, come `namespace:name`, con `[proprietà=valore,...]` se serve. Per un `item`, un oggetto con le chiavi sotto.                                                                       |
+| `requires` | elenco                                          | nessuno     | Id di mod, namespace di pack o opzioni `config:` che devono essere presenti, come altrove.                                                                                                                                                         |
+
+| Chiave di `becomes` | Tipo       | Predefinito | Cosa fa                                                            |
+| ------------------- | ---------- | ----------- | ------------------------------------------------------------------ |
+| `item`              | id oggetto | nessuno     | Il risultato, come `namespace:name`, con dati extra dopo se serve. |
+| `count`             | numero     | `1`         | Quanti risultati dà ciascun oggetto in ingresso.                   |
+
+Un blocco convertito non viene rotto e non fa cadere nulla: diventa il nuovo blocco dove stava. Una regola con `properties` vince su una regola per l'intero blocco, e quando due voci nominano lo stesso blocco o stato, vince quella letta per ultima. Un oggetto convertito prende il posto dell'oggetto lasciato cadere, e l'esplosione non lo danneggia. Ogni oggetto di una pila si converte, e ciò che non entra in una sola pila cade accanto come altre pile. Quando due voci nominano lo stesso oggetto, vince la prima letta. Solo le esplosioni sul server convertono. Ogni ricaricamento parte da zero regole, quindi togliere un file ferma la conversione. Un caricamento registra `Loaded N explosion conversion(s)`.
+
+## Iniezioni di loot
+
+*crafting, bottino e scambi*
+
+`data/<namespace>/loot_injections/*.json`
+
+Un file qui aggiunge pool a una loot table che esiste già, sia vanilla sia di una mod, senza sostituirla come fa un file in `loot_tables/`. Il nome del file lo scegli tu, viene letta solo la cartella, e più file si sommano. Un pool iniettato viene aggiunto dopo che le rimozioni di [Rimozioni di loot](#rimozioni-di-loot) sono girate, così una rimozione non lo toglie mai.
+
+```json
+{
+  "target": ["minecraft:chests/simple_dungeon", "@mymod", "/minecraft:chests/village/.*/"],
+  "targetType": "chest",
+  "where": { "dimensions": ["overworld"] },
+  "pools": [
+    {
+      "name": "mypack_extra",
+      "rolls": 1,
+      "entries": [
+        { "type": "item", "name": "mypack:turnip", "weight": 3 }
+      ]
+    }
+  ]
+}
+```
+
+| Chiave       | Obbligatorio                        | Valore                       | Predefinito | Cosa fa                                                                                                                                                                                                                                                                                                                                                               |
+| ------------ | ----------------------------------- | ---------------------------- | ----------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `requires`   | no                                  | elenco di stringhe           | nessuno     | Id di mod, namespace di pack o opzioni `config:` che devono essere presenti, come in ogni definizione                                                                                                                                                                                                                                                                 |
+| `target`     | sì, salvo che sia dato `targetType` | stringa o elenco di stringhe | nessuno     | Le tabelle a cui il file aggiunge. Ogni parola è un id di tabella (un nome senza namespace riceve `minecraft:`), `@namespace` per ogni tabella di quel namespace, o `/regex/`, che deve corrispondere a tutto `namespace:path`                                                                                                                                        |
+| `targetType` | sì, salvo che sia dato `target`     | stringa                      | nessuno     | Restringe le tabelle per tipo: `chest` (`chests/`), `block` (`blocks/`), `entity` (`entities/`), `fishing` (`gameplay/fishing`), `gift` (`gameplay/hero_of_the_village/` e `gameplay/cat_morning_gift`), `barter` (`gameplay/piglin_bartering`) o `archaeology` (`archaeology/`). Con anche `target`, devono corrispondere entrambi. Ogni altro valore ignora il file |
+| `pools`      | sì                                  | elenco di pool di loot       | nessuno     | Pool ordinari di loot table, scritti come in un file in `data/<namespace>/loot_tables/`. Ognuno viene aggiunto a ogni tabella che il file indica. Dai a ogni pool iniettato un suo `name`: un pool il cui nome è già nella tabella viene registrato e saltato                                                                                                         |
+| `where`      | no                                  | oggetto                      | nessuno     | `dimensions`, `environments`, `seasons`, `biomes` e `structures`. Aggiunto come condizione a ogni pool del file, così il pool tira solo in quel posto. Assente significa ovunque                                                                                                                                                                                      |
+
+- Imposta `lootInjections` nella categoria `data` della config a `false` per disattivare la cartella. Le loot table sono dati del server, quindi basta il server.
+- Le chiavi `target` e `targetType` funzionano allo stesso modo in [Rimozioni di loot](#rimozioni-di-loot).
+- [Funzioni e condizioni di loot che RDPL aggiunge](#funzioni-e-condizioni-di-loot-che-rdpl-aggiunge) possono essere usate in un pool iniettato.
+
 ## Rimozioni di loot
 
 *crafting, bottino e scambi*
 
-`<namespace>/loot_removals/*.json`
+`data/<namespace>/loot_removals/*.json`
 
-Un file qui toglie voci da una loot table che esiste già, sia vanilla sia di una mod, oppure la svuota. A differenza di un file in `loot_tables/`, non sostituisce la tabella. Un file modifica una tabella, e più file per la stessa tabella si applicano tutti.
+Un file qui modifica una loot table che esiste già, sia vanilla sia di una mod: toglie voci, ne cambia peso, quantità o oggetto, modifica un pool, oppure svuota la tabella, senza sostituirla come fa un file in `data/<namespace>/loot_tables/`. Un file può indicare più tabelle con `target` e `targetType` (le stesse chiavi di [Iniezioni di loot](#iniezioni-di-loot)), e più file per la stessa tabella si applicano tutti.
 
 ```json
 {
   "target": "minecraft:chests/simple_dungeon",
   "entries": [
-    { "pool": "main", "entry": "minecraft:saddle" }
+    { "pool": "main", "entry": "minecraft:saddle" },
+    { "pool": "main", "item": "minecraft:golden_apple", "set": { "weight": 1, "quality": 0, "count": { "min": 1, "max": 2 } } }
   ],
-  "items": ["minecraft:golden_apple"]
+  "items": [
+    "minecraft:golden_apple",
+    { "id": "minecraft:diamond_sword", "enchanted": true, "not": { "nbt": { "display": { "Name": "Keepsake" } } } }
+  ],
+  "pools": [
+    { "pool": "main", "rolls": { "min": 1, "max": 3 }, "bonusRolls": 0, "conditions": [], "functions": [] }
+  ],
+  "replace": { "minecraft:saddle": "minecraft:lead" }
 }
 ```
 
 ```json
-{ "target": "nyx:entities/example", "clear": true }
+{ "targetType": "entity", "target": "@nyx", "clear": true }
 ```
 
-| Chiave    | Tipo                          | Significato                                                                                                                               |
-| --------- | ----------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
-| `target`  | stringa, obbligatorio         | La loot table che il file modifica. Un nome senza namespace riceve `minecraft:`.                                                          |
-| `clear`   | booleano, predefinito `false` | Con `true` rimuove tutti i pool: la tabella resta vuota, e `entries` e `items` vengono ignorati. Con `false` i pool restano come scritti. |
-| `entries` | array di `{pool, entry}`      | Rimuove le voci del pool `pool` che danno `entry`.                                                                                        |
-| `items`   | array di id di oggetti        | Rimuove ogni voce di quell'oggetto, in ogni pool, anche dentro `alternatives`, `group` e `sequence`.                                      |
+| Chiave       | Tipo                                                   | Significato                                                                                                                                                                                                                                        |
+| ------------ | ------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `requires`   | elenco di stringhe                                     | Id di mod, namespace di pack o opzioni `config:` che devono essere presenti, come in ogni definizione                                                                                                                                              |
+| `target`     | stringa o elenco di stringhe                           | Le tabelle che il file modifica: un id di tabella (un nome senza namespace riceve `minecraft:`), `@namespace` per ogni tabella di quel namespace, o `/regex/` confrontata con `namespace:path` intero. Necessario salvo che sia dato `targetType`. |
+| `targetType` | stringa                                                | `chest`, `block`, `entity`, `fishing`, `gift`, `barter` o `archaeology`: solo tabelle di quel tipo. Con anche `target`, devono corrispondere entrambi. Un altro valore ignora il file.                                                             |
+| `clear`      | booleano, predefinito `false`                          | `true` rimuove ogni pool. La tabella resta, vuota, e ogni altra chiave viene ignorata. `false`: i pool restano come scritti.                                                                                                                       |
+| `entries`    | array di `{pool, entry}` o `{pool, item o entry, set}` | `{pool, entry}` rimuove la voce chiamata `entry` dal pool chiamato `pool`. Un oggetto con `set` modifica invece le voci, vedi sotto.                                                                                                               |
+| `items`      | array di id di oggetti o oggetti                       | Rimuove ogni voce di quell'oggetto, in ogni pool, anche dentro alternative, gruppi e sequenze. Un oggetto controlla l'oggetto più da vicino, vedi sotto.                                                                                           |
+| `pools`      | array di oggetti                                       | Modifica un pool sul posto, vedi sotto.                                                                                                                                                                                                            |
+| `replace`    | oggetto, id oggetto in id oggetto                      | Ogni voce di oggetto di primo livello del primo oggetto, in ogni pool, diventa il secondo. Peso, qualità, funzioni e condizioni restano.                                                                                                           |
+
+Un oggetto `items` accetta queste chiavi, e una voce che non ne verifica nessuna viene ignorata:
+
+| Chiave                 | Valore                               | Cosa verifica                                                                                                                                                                             |
+| ---------------------- | ------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `id`                   | id oggetto                           | L'oggetto è questo                                                                                                                                                                        |
+| `enchanted`, `damaged` | booleano                             | La pila è, o non è, incantata o danneggiata                                                                                                                                               |
+| `nbt` o `component`    | oggetto o stringa NBT                | La pila porta questi tag, come corrispondenza NBT parziale. `component` è un alias di `nbt`: entrambe le chiavi significano lo stesso su questa versione, e darle entrambe ignora la voce |
+| `allOf`, `anyOf`       | elenco non vuoto di forme di oggetto | Tutte, o almeno una, delle forme corrisponde. Una forma è un id oggetto o un oggetto con queste chiavi                                                                                    |
+| `not`                  | una forma di oggetto                 | La forma non corrisponde                                                                                                                                                                  |
+
+Un oggetto `entries` con `set` cambia le voci che trova e non ne rimuove nessuna. Richiede esattamente uno tra `item` (ogni voce di quell'oggetto) o `entry` (la voce di quel nome), e `pool` è facoltativo: omesso significa ogni pool:
+
+| Chiave (dentro `set`) | Valore                               | Cosa fa                                                                                                                       |
+| --------------------- | ------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------- |
+| `weight`              | numero intero, da 0 a 1000000        | Il peso della voce                                                                                                            |
+| `quality`             | numero intero, da -1000000 a 1000000 | La qualità della voce                                                                                                         |
+| `count`               | numero o `{min, max}`                | Una funzione `set_count` aggiunta dopo le funzioni proprie della voce. Una voce che non è di oggetto la ignora, con un avviso |
+
+Un oggetto `pools` richiede `pool` e almeno una delle altre chiavi:
+
+| Chiave       | Valore                       | Cosa fa                                                                                    |
+| ------------ | ---------------------------- | ------------------------------------------------------------------------------------------ |
+| `pool`       | nome del pool                | Il pool da modificare, trovato come lo trova `entries`                                     |
+| `rolls`      | numero o `{min, max}`        | Sostituisce i tiri del pool                                                                |
+| `bonusRolls` | numero o `{min, max}`        | Sostituisce i tiri bonus del pool                                                          |
+| `conditions` | elenco di condizioni di loot | Sostituisce ogni condizione del pool, quindi `[]` lo lascia senza                          |
+| `functions`  | elenco di funzioni di loot   | Aggiunte alle funzioni proprie del pool, dopo le funzioni di ogni voce di oggetto del pool |
 
 - `pool` corrisponde prima al nome di un pool. Se nessun pool ha quel nome, `main` indica il primo pool e `pool<N>` il pool all'indice N, contando da 0.
-- Le voci non hanno nomi, quindi `entry` corrisponde a ciò che una voce dà: un id di oggetto, un id di tag o un id di loot table. Un pack 1.12.2 che indica una voce con un `entryName` personalizzato deve usare invece l'id dell'oggetto.
-- `items` ignora le funzioni di una voce, quindi rimuove la voce qualunque quantità, danno o componente avrebbe dato. Una voce `tag` che darebbe l'oggetto resta, quindi indica il tag in `entry`.
+- Le voci non hanno nomi, quindi `entry` corrisponde a ciò che una voce dà: un id di oggetto, un id di tag o un id di loot table. Un pack che indica una voce con un `entryName` personalizzato deve usare invece l'id dell'oggetto.
+- Un id semplice in `items` ignora le funzioni di una voce, quindi rimuove la voce qualunque quantità, danno o NBT avrebbe dato. Un oggetto `items` che verifica `enchanted`, `damaged` o `nbt` può essere giudicato solo sulla pila che una tabella tira, quindi rimuove le pile corrispondenti da ciò che la tabella dà invece di rimuovere la voce. Una voce `tag` che darebbe l'oggetto resta, quindi indica il tag in `entry`.
+- `replace` mantiene le funzioni di ogni voce.
+- In un file l'ordine è: rimozioni di `entries`, `items`, `replace`, `entries` con `set`, poi `pools`.
 - Una voce `alternatives`, `group` o `sequence` rimasta senza figli viene rimossa.
 - Le rimozioni girano prima di `loot_injections`, quindi un pool iniettato non viene mai rimosso. Una mod che aggiunge alla tabella dopo RDPL mantiene ciò che ha aggiunto.
 - Un pool, una voce o un oggetto che non corrisponde a nulla produce un avviso in `rdpl.log`, così un pack continua a funzionare quando una mod viene tolta.
 - `lootRemovals` nella config le disattiva. Le loot table sono dati del server, quindi basta il server.
 - Una tabella non può rimuovere ciò che un mob fa cadere dal proprio equipaggiamento (l'arco o la spada di uno scheletro); [Bottino dei mob](#bottino-dei-mob) rimuove per oggetto, qualunque ne sia la fonte.
+
+## Funzioni e condizioni di loot che RDPL aggiunge
+
+*crafting, bottino e scambi*
+
+Oltre alle funzioni e alle condizioni di loot di vanilla, RDPL ne fornisce altre due, utilizzabili in una loot table `data/<namespace>/loot_tables/` o in un pool di un file `loot_injections/` o `loot_removals/`.
+
+```json
+{
+  "pools": [
+    {
+      "name": "mypack_bow_only",
+      "rolls": 1,
+      "conditions": [
+        { "condition": "minecraft:entity_properties", "entity": "this", "predicate": { "slots": { "weapon.mainhand": { "items": ["minecraft:bow"] } } } }
+      ],
+      "entries": [
+        { "type": "minecraft:item", "name": "mypack:turnip",
+          "functions": [ { "function": "minecraft:toggle_tooltips", "toggles": { "minecraft:enchantments": false } } ] }
+      ]
+    }
+  ]
+}
+```
+
+| Nome                        | Chiave                                         | Valore                              | Cosa fa                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
+| --------------------------- | ---------------------------------------------- | ----------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `minecraft:toggle_tooltips` | `toggles`                                      | oggetto da id di tooltip a booleano | Una funzione di loot. `true` mostra quella parte del tooltip dell'oggetto, `false` la nasconde, cambiando i `HideFlags` dell'oggetto. Gli id sono `minecraft:enchantments`, `minecraft:attribute_modifiers`, `minecraft:unbreakable`, `minecraft:can_destroy`, `minecraft:can_place_on`, `minecraft:stored_enchantments`, `minecraft:dyed_color`, `minecraft:potion_contents` e `minecraft:jukebox_playable`, che condividono un solo flag. Un altro id viene ignorato, con un avviso |
+| `slots`                     | oggetto da nome di slot a predicato di oggetto | oggetto                             | Un membro del `predicate` di una condizione `entity_properties`. Soddisfatto quando, per ogni nome di slot dato, almeno uno slot di quel nome contiene un oggetto che corrisponde al predicato. Un nome di slot sconosciuto o non supportato fa fallire la lettura della tabella                                                                                                                                                                                                      |
 
 ## Cibi per l'allevamento
 
@@ -1480,30 +1736,47 @@ Un file qui cambia ciò che i mob con nome lasciano cadere quando muoiono: togli
 }
 ```
 
-| Chiave                                                                                                         | Obbligatorio | Valore                                             | Predefinito | Cosa fa                                                                                                                                                                                     |
-| -------------------------------------------------------------------------------------------------------------- | ------------ | -------------------------------------------------- | ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `entities`                                                                                                     | sì           | lista di id di entità o categorie                  |             | I mob a cui si applica il file, per id di registro o per categoria (`#monster`, `#creature`, `#ambient`, `#water_creature`)                                                                 |
-| `strip`                                                                                                        | no           | lista di id di oggetti o `#tag`                    | nessuno     | Tolti dai drop di quei mob                                                                                                                                                                  |
-| `stripTagged`                                                                                                  | no           | booleano                                           | `false`     | `true`: una pila con NBT diverso dal danno (incantata, con nome) viene rimossa dal bottino, come fa `strip`. `false`: viene tenuta                                                          |
-| `except`                                                                                                       | no           | elenco di nomi, categorie, squadre o tag di entità | nessuno     | Mob che il file lascia fuori anche se `entities` li nomina, nelle stesse forme                                                                                                              |
-| `requires`                                                                                                     | no           | elenco di stringhe                                 | nessuno     | Id di mod, namespace di pacchetti o opzioni `config:` che devono essere presenti, come in ogni definizione                                                                                  |
-| `includeVariants`                                                                                              | no           | booleano                                           | `false`     | `true`: una variante di entità conta anche come l'entità su cui si basa, quindi una variante di `minecraft:zombie` prende la regola elencata per lo zombie. `false`: conta solo l'id esatto |
-| `ranks`                                                                                                        | no           | elenco di nomi di grado                            | qualsiasi   | Il file si applica solo a un mob di uno di questi [gradi](05-creatures-and-hazards.md#ranghi-dei-mob). Se assente, vale per ogni mob, con o senza grado                                     |
-| `where`                                                                                                        | no           | oggetto                                            | nessuno     | `dimensions`, `environments`, `seasons`, `biomes` e `structures`, verificati sul mob. Se assente, vale ovunque. Ammesso anche in un'aggiunta                                                |
-| `adds`                                                                                                         | no           | lista di oggetti                                   | nessuno     | Pile aggiunte ai drop                                                                                                                                                                       |
-| `adds[].item`                                                                                                  | sì           | id di oggetto                                      |             | Ciò che viene aggiunto                                                                                                                                                                      |
-| `adds[].count`                                                                                                 | no           | intero, oppure `{min, max}`                        | `1`         | Dimensione della pila                                                                                                                                                                       |
-| `adds[].chance`                                                                                                | no           | numero da 0 a 1                                    | `1.0`       | Tirato una volta per uccisione                                                                                                                                                              |
-| `adds[].killerHolds`                                                                                           | no           | lista di id di oggetti o `#tag`                    | nessuno     | La mano principale dell'uccisore tiene uno di questi                                                                                                                                        |
-| `adds[].damageTypes`                                                                                           | no           | lista di id di tipi di danno                       | nessuno     | Il danno mortale è uno di questi. Un nome senza namespace significa `minecraft:`, quindi `fireworks` è il danno dei fuochi d'artificio, e anche i tipi di danno dei mod corrispondono       |
-| `adds[].requireAll`                                                                                            | no           | booleano                                           | `false`     | `true`: ogni elemento indicato deve valere. `false`: basta `killerHolds` oppure `damageTypes`. Senza nessuno dei due l'aggiunta vale sempre                                                 |
-| `adds[].unlessDropped`                                                                                         | no           | lista di id di oggetti o `#tag`                    | nessuno     | Salta l'aggiunta se i drop, comprese le aggiunte precedenti, contengono già uno di questi                                                                                                   |
-| `adds[].killerWears`                                                                                           | no           | lista di id di oggetti o `#tag`                    | nessuno     | Chi uccide, un giocatore, ne indossa uno in uno slot armatura o in uno slot di Curios. Si aggiunge a `killerHolds`: devono valere entrambi                                                  |
-| `adds[].advancement`                                                                                           | no           | `namespace:path`                                   | nessuno     | L'aggiunta si applica solo quando un giocatore ha ucciso il mob e ha questo progresso                                                                                                       |
-| `adds[].team`, `notTeam`, `anyTeam`, `tag`, `objective`, `scoreAtLeast`, `scoreOf`, `dietAtLeast`, `dietCount` | no           | come in un blocco di ricetta                       | nessuno     | Lo stato che il giocatore che uccide deve avere, verificato come per un blocco di ricetta. Un'uccisione da parte di qualunque cosa che non sia un giocatore non lo soddisfa mai             |
-| `adds[].runs`                                                                                                  | no           | id di funzione                                     | nessuno     | Una funzione eseguita ogni volta che l'aggiunta si applica, come il giocatore che uccide, oppure sul mob quando nessun giocatore lo ha ucciso                                               |
-| `adds[].looting`                                                                                               | no           | int                                                | `0`         | Oggetti extra aggiunti per ogni livello di Saccheggio sull'arma di chi uccide                                                                                                               |
-| `adds[].playerOnly`                                                                                            | no           | booleano                                           | `false`     | `true`: l'aggiunta si applica solo quando un giocatore ha ucciso il mob, quindi un'uccisione con `/kill`, il fuoco o un altro mob non aggiunge nulla                                        |
+Un file può scambiare un drop con un altro, e un'aggiunta può dipendere da un drop già presente, dare esperienza o chiedere la Fortuna dell'uccisore:
+
+```json
+{
+  "entities": ["minecraft:skeleton"],
+  "replace": { "minecraft:bone": "mypack:old_bone", "minecraft:arrow": "mypack:flint_arrow" },
+  "adds": [
+    { "item": "mypack:marrow", "ifDropped": ["mypack:old_bone"], "luckAtLeast": 1 },
+    { "experience": "3-6", "playerOnly": true, "luckAtMost": 0 }
+  ]
+}
+```
+
+| Chiave                                                                                                         | Obbligatorio | Valore                                             | Predefinito | Cosa fa                                                                                                                                                                                                                                                                             |
+| -------------------------------------------------------------------------------------------------------------- | ------------ | -------------------------------------------------- | ----------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `entities`                                                                                                     | sì           | lista di id di entità o categorie                  |             | I mob a cui si applica il file, per id di registro o per categoria (`#monster`, `#creature`, `#ambient`, `#water_creature`)                                                                                                                                                         |
+| `strip`                                                                                                        | no           | lista di id di oggetti o `#tag`                    | nessuno     | Tolti dai drop di quei mob                                                                                                                                                                                                                                                          |
+| `stripTagged`                                                                                                  | no           | booleano                                           | `false`     | `true`: una pila con NBT diverso dal danno (incantata, con nome) viene rimossa dal bottino, come fa `strip`. `false`: viene tenuta                                                                                                                                                  |
+| `except`                                                                                                       | no           | elenco di nomi, categorie, squadre o tag di entità | nessuno     | Mob che il file lascia fuori anche se `entities` li nomina, nelle stesse forme                                                                                                                                                                                                      |
+| `requires`                                                                                                     | no           | elenco di stringhe                                 | nessuno     | Id di mod, namespace di pacchetti o opzioni `config:` che devono essere presenti, come in ogni definizione                                                                                                                                                                          |
+| `includeVariants`                                                                                              | no           | booleano                                           | `false`     | `true`: una variante di entità conta anche come l'entità su cui si basa, quindi una variante di `minecraft:zombie` prende la regola elencata per lo zombie. `false`: conta solo l'id esatto                                                                                         |
+| `replace`                                                                                                      | no           | oggetto, id oggetto in id oggetto                  | nessuno     | Ogni drop del primo oggetto diventa il secondo, con la sua quantità ma senza l'NBT della vecchia pila. Gira dopo `strip` e prima di `adds`. Un file con il solo `replace` è valido                                                                                                  |
+| `ranks`                                                                                                        | no           | elenco di nomi di grado                            | qualsiasi   | Il file si applica solo a un mob di uno di questi [gradi](05-creatures-and-hazards.md#ranghi-dei-mob). Se assente, vale per ogni mob, con o senza grado                                                                                                                             |
+| `where`                                                                                                        | no           | oggetto                                            | nessuno     | `dimensions`, `environments`, `seasons`, `biomes` e `structures`, verificati sul mob. Se assente, vale ovunque. Ammesso anche in un'aggiunta                                                                                                                                        |
+| `adds`                                                                                                         | no           | lista di oggetti                                   | nessuno     | Pile aggiunte ai drop                                                                                                                                                                                                                                                               |
+| `adds[].item`                                                                                                  | sì           | id di oggetto                                      |             | Ciò che viene aggiunto                                                                                                                                                                                                                                                              |
+| `adds[].count`                                                                                                 | no           | intero, oppure `{min, max}`                        | `1`         | Dimensione della pila                                                                                                                                                                                                                                                               |
+| `adds[].chance`                                                                                                | no           | numero da 0 a 1                                    | `1.0`       | Tirato una volta per uccisione                                                                                                                                                                                                                                                      |
+| `adds[].killerHolds`                                                                                           | no           | lista di id di oggetti o `#tag`                    | nessuno     | La mano principale dell'uccisore tiene uno di questi                                                                                                                                                                                                                                |
+| `adds[].damageTypes`                                                                                           | no           | lista di id di tipi di danno                       | nessuno     | Il danno mortale è uno di questi. Un nome senza namespace significa `minecraft:`, quindi `fireworks` è il danno dei fuochi d'artificio, e anche i tipi di danno dei mod corrispondono                                                                                               |
+| `adds[].requireAll`                                                                                            | no           | booleano                                           | `false`     | `true`: ogni elemento indicato deve valere. `false`: basta `killerHolds` oppure `damageTypes`. Senza nessuno dei due l'aggiunta vale sempre                                                                                                                                         |
+| `adds[].unlessDropped`                                                                                         | no           | lista di id di oggetti o `#tag`                    | nessuno     | Salta l'aggiunta se i drop, comprese le aggiunte precedenti, contengono già uno di questi                                                                                                                                                                                           |
+| `adds[].killerWears`                                                                                           | no           | lista di id di oggetti o `#tag`                    | nessuno     | Chi uccide, un giocatore, ne indossa uno in uno slot armatura o in uno slot di Curios. Si aggiunge a `killerHolds`: devono valere entrambi                                                                                                                                          |
+| `adds[].advancement`                                                                                           | no           | `namespace:path`                                   | nessuno     | L'aggiunta si applica solo quando un giocatore ha ucciso il mob e ha questo progresso                                                                                                                                                                                               |
+| `adds[].team`, `notTeam`, `anyTeam`, `tag`, `objective`, `scoreAtLeast`, `scoreOf`, `dietAtLeast`, `dietCount` | no           | come in un blocco di ricetta                       | nessuno     | Lo stato che il giocatore che uccide deve avere, verificato come per un blocco di ricetta. Un'uccisione da parte di qualunque cosa che non sia un giocatore non lo soddisfa mai                                                                                                     |
+| `adds[].ifDropped`                                                                                             | no           | lista di id di oggetti                             | nessuno     | L'aggiunta si applica solo quando i drop, comprese le aggiunte precedenti, ne contengono almeno uno di questi                                                                                                                                                                       |
+| `adds[].experience`                                                                                            | no           | numero o `low-high`                                | nessuno     | Sfere di esperienza generate sul mob quando l'aggiunta si applica, estratte in modo uniforme nell'intervallo. Senza `item`, l'aggiunta dà solo l'esperienza. `chance`, le condizioni di uccisione e `runs` valgono come per un oggetto. `count` e `looting` cambiano solo l'oggetto |
+| `adds[].luckAtLeast`, `luckAtMost`                                                                             | no           | decimale                                           | nessuno     | L'attributo Fortuna del giocatore che uccide deve essere almeno, o al massimo, questo valore. Un'uccisione da parte di qualunque cosa che non sia un giocatore non ne soddisfa mai una                                                                                              |
+| `adds[].runs`                                                                                                  | no           | id di funzione                                     | nessuno     | Una funzione eseguita ogni volta che l'aggiunta si applica, come il giocatore che uccide, oppure sul mob quando nessun giocatore lo ha ucciso                                                                                                                                       |
+| `adds[].looting`                                                                                               | no           | int                                                | `0`         | Oggetti extra aggiunti per ogni livello di Saccheggio sull'arma di chi uccide                                                                                                                                                                                                       |
+| `adds[].playerOnly`                                                                                            | no           | booleano                                           | `false`     | `true`: l'aggiunta si applica solo quando un giocatore ha ucciso il mob, quindi un'uccisione con `/kill`, il fuoco o un altro mob non aggiunge nulla                                                                                                                                |
 
 I mob fanno cadere l'equipaggiamento indossato e tenuto in mano solo quando un giocatore li ha uccisi o quando la probabilità di drop dell'oggetto è sopra 1, quindi una rimozione di equipaggiamento si vede solo in un'uccisione del genere. `mobDrops` nella categoria `data` della config disattiva la cartella. I drop sono dati del server, quindi basta il server.
 
@@ -1716,18 +1989,24 @@ Un file può anche rimuovere scambi prima di aggiungere i propri.
 {
   "clear": [
     { "profession": "minecraft:farmer", "career": "fisherman", "level": 1 },
-    { "profession": "minecraft:librarian", "requires": ["mypack"] }
+    { "profession": "minecraft:librarian", "requires": ["mypack"] },
+    { "profession": "minecraft:farmer", "career": "farmer", "sells": "minecraft:bread" },
+    { "profession": "minecraft:farmer", "buys": ["minecraft:wheat", "#minecraft:crops"] }
   ]
 }
 ```
 
-| Chiave               | Obbligatorio | Valore                                       | Predefinito | Cosa fa                                                                                    |
-| -------------------- | ------------ | -------------------------------------------- | ----------- | ------------------------------------------------------------------------------------------ |
-| `clear`              | no           | lista                                        | nessuno     | Voci che rimuovono scambi, accanto a `trades` o al posto di esso                           |
-| `clear[].profession` | sì           | nome della professione                       |             | Di quale professione rimuovere gli scambi. Viene letto anche un nome vanilla di 1.12.2     |
-| `clear[].career`     | no           | nome della carriera                          | tutte       | Limita una professione di 1.12.2 a una sola carriera                                       |
-| `clear[].level`      | no           | intero                                       | tutti       | Quale livello svuotare, da `1` a `5`. Ogni altro numero registra un errore e salta la voce |
-| `clear[].requires`   | no           | lista di ID di mod o namespace del pacchetto | nessuno     | La voce viene saltata a meno che non siano tutti presenti                                  |
+| Chiave               | Obbligatorio | Valore                                       | Predefinito | Cosa fa                                                                                                           |
+| -------------------- | ------------ | -------------------------------------------- | ----------- | ----------------------------------------------------------------------------------------------------------------- |
+| `clear`              | no           | lista                                        | nessuno     | Voci che rimuovono scambi, accanto a `trades` o al posto di esso                                                  |
+| `clear[].profession` | sì           | nome della professione                       |             | Di quale professione rimuovere gli scambi. Viene letto anche un nome vanilla di 1.12.2                            |
+| `clear[].career`     | no           | nome della carriera                          | tutte       | Limita una professione di 1.12.2 a una sola carriera                                                              |
+| `clear[].level`      | no           | intero                                       | tutti       | Quale livello svuotare, da `1` a `5`. Ogni altro numero registra un errore e salta la voce                        |
+| `clear[].sells`      | no           | selettori di oggetti                         | nessuno     | Rimuove solo gli scambi il cui oggetto risultato corrisponde; gli altri scambi della carriera restano             |
+| `clear[].buys`       | no           | selettori di oggetti                         | nessuno     | Rimuove solo gli scambi con un oggetto di prezzo che corrisponde in uno dei due slot di prezzo; gli altri restano |
+| `clear[].requires`   | no           | lista di ID di mod o namespace del pacchetto | nessuno     | La voce viene saltata a meno che non siano tutti presenti                                                         |
+
+`sells` e `buys` accettano un nome o un elenco di nomi: `mod:item`, `mod:*` per un intero mod, `#tag` e `@tab:Label`. Con entrambi, uno scambio deve corrispondere a tutti e due per essere tolto. Una rimozione con `sells` o `buys` toglie gli scambi corrispondenti dagli elenchi che la professione ha già, entro il `level` indicato, e lascia il resto. Un selettore che non corrisponde a nessun oggetto registra una riga nel log con il nome del file e del selettore, e quella voce non rimuove nulla.
 
 Svuotare rimuove gli scambi dati da vanilla e dagli altri mod, dopo che ogni mod ha aggiunto i propri e prima di quelli del pacchetto. Una professione di 1.12.2 senza carriera copre tutte le professioni in cui si sono trasformate le sue carriere, quindi `minecraft:farmer` svuota il contadino, il pescatore, il pastore e il fabbricante di frecce. I villici che hanno già degli scambi li conservano. Svuotare il livello 1 senza aggiungere nulla lascia un villico che non può commerciare. Gli scambi del pacchetto ora vengono dopo quelli degli altri mod allo stesso livello.
 
@@ -1764,6 +2043,49 @@ Uno scambio può dipendere anche dal giocatore che apre la finestra. Chi non sod
 | `priceScale`                | no           | oggetto            | nessuno     | Moltiplica la quantità di `buy` per `clamp(1 + score * perPoint, min, max)`, arrotondata, almeno 1 e al massimo la dimensione della pila. `objective` e `perPoint` sono obbligatori, `min` vale `0.0` per impostazione predefinita e `max` `10.0`, e un giocatore senza punteggio conta come 0 |
 
 `priceScale` cambia solo `buy`, mai `buySecondary`, e al costo scalato si applicano comunque anche la domanda e la reputazione del gioco. Il gioco distingue uno scambio condizionale dagli altri scambi del villico dalla sua professione e dai suoi oggetti (`buy`, `buySecondary` e `sell`), perciò dagli oggetti che nessun altro scambio di quella professione usa. Due scambi del pack con gli stessi oggetti: il secondo viene saltato e scritto nel log. I villici i cui scambi sono già stati generati li mantengono.
+
+---
+
+## Mercante errante
+
+*crafting, bottino e scambi*
+
+`<namespace>/wandering_traders/*.json`
+
+Il nome del file lo scegli tu, viene letta solo la cartella, e più file si sommano.
+
+Il mercante errante ha due pool di scambi, uno generico e uno raro. Un file aggiunge scambi a uno dei due, e può prima rimuovere scambi, come fa un file di scambi dei villici.
+
+```json
+{
+  "clear": [
+    { "sells": "minecraft:sea_pickle" },
+    { "rare": true, "buys": "minecraft:emerald" }
+  ],
+  "trades": [
+    { "sell": { "item": "minecraft:diamond" }, "buy": { "item": "minecraft:emerald", "min": 8, "max": 12 }, "maxUses": 4, "rare": true },
+    { "sell": { "item": "minecraft:bread", "min": 2 }, "buy": { "item": "minecraft:wheat", "min": 6 } }
+  ]
+}
+```
+
+| Chiave                  | Obbligatorio | Valore               | Predefinito | Cosa fa                                                                              |
+| ----------------------- | ------------ | -------------------- | ----------- | ------------------------------------------------------------------------------------ |
+| `trades`                | no           | elenco               | nessuno     | Scambi aggiunti al mercante errante                                                  |
+| `trades[].sell`         | sì           | pila                 |             | Cosa dà il mercante: `item`, `min`, `max`, `nbt`, come in uno scambio di villico     |
+| `trades[].buy`          | sì           | pila                 |             | Il primo oggetto di prezzo, scritto come `sell`                                      |
+| `trades[].buySecondary` | no           | pila                 | nessuno     | Il secondo oggetto di prezzo, scritto come `sell`                                    |
+| `trades[].maxUses`      | no           | intero               | `12`        | Volte in cui può essere usato prima di bloccarsi                                     |
+| `trades[].xp`           | no           | intero               | `2`         | Esperienza che il giocatore guadagna per scambio                                     |
+| `trades[].rare`         | no           | booleano             | `false`     | `true`: lo scambio entra nel pool raro; `false`: il pool generico                    |
+| `trades[].requires`     | no           | elenco di mod        | nessuno     | Lo scambio viene saltato a meno che non siano tutti caricati                         |
+| `clear`                 | no           | elenco               | nessuno     | Voci che rimuovono scambi, accanto a `trades` o al posto di esso                     |
+| `clear[].rare`          | no           | booleano             | entrambi    | `true`: solo il pool raro; `false`: solo il pool generico; omesso: entrambi          |
+| `clear[].requires`      | no           | elenco di mod        | nessuno     | La voce viene saltata a meno che non siano tutti presenti                            |
+| `clear[].sells`         | no           | selettori di oggetti | nessuno     | Rimuove solo gli scambi il cui oggetto risultato corrisponde; gli altri restano      |
+| `clear[].buys`          | no           | selettori di oggetti | nessuno     | Rimuove solo gli scambi con un oggetto di prezzo che corrisponde in uno dei due slot |
+
+Svuotare rimuove gli scambi dati da vanilla e dagli altri mod, dopo che ogni mod ha aggiunto i propri e prima di quelli del pack. `sells` e `buys` accettano un nome o un elenco di nomi, come in uno svuotamento di villici, e un selettore che non corrisponde a nessun oggetto registra una riga nel log e quella voce non rimuove nulla. Le condizioni dei villici come `advancement` o `team` non si applicano a un mercante errante. Il gioco non può scegliere uno scambio raro da un pool vuoto, quindi quando gli svuotamenti lascerebbero il pool raro vuoto e nessuno scambio raro viene aggiunto, gli scambi rari restano e una riga di errore indica i file. Il pool generico può restare vuoto.
 
 ---
 

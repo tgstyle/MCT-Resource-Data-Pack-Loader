@@ -327,6 +327,16 @@ A cópia corre uma vez, depois de todos os mods terem registado os seus itens e 
 
 O caminho nomeia o alvo: tudo o que vem depois de `overrides/` é o namespace e o nome do bloco, item ou tipo de poção que está a ser alterado.
 
+Um ficheiro de substituição pode usar um seletor no lugar do caminho: `"items": [...]` ou `"blocks": [...]`, qualquer um dos dois. Com um seletor, o caminho deixa de nomear o alvo e limita-se a nomear o ficheiro. As chaves de item chegam então a cada item selecionado, e as de bloco a cada bloco selecionado. As entradas do seletor são nomes de item ou de bloco, `ns:*`, `#tag` e `@tab:<name>`. `effects` fica só no caminho e é ignorado com um erro num ficheiro com seletor. `weight` aplica-se ao id de cada item, por isso funciona também com seletores.
+
+```json
+{
+  "items": ["mypack:*", "minecraft:iron_sword"],
+  "fireResistant": true,
+  "rarity": "rare"
+}
+```
+
 Em todos os outros sítios, um pacote substitui um ficheiro ou acrescenta um. Uma substituição não faz nem uma coisa nem outra: altera as propriedades de um bloco, item ou tipo de poção que já existe, do vanilla ou de um mod, sem tocar em nenhum dos seus ficheiros. O caminho nomeia o alvo, por isso `overrides/minecraft/stone.json` altera `minecraft:stone`, e `overrides/tconstruct/<name>.json` altera o bloco desse mod da mesma forma.
 
 Todas as chaves, mostradas de uma vez. Um ficheiro real escreve apenas as de que precisa.
@@ -344,6 +354,10 @@ Todas as chaves, mostradas de uma vez. Um ficheiro real escreve apenas as de que
   "harvestToolLevel": 2,
   "flammability": 5,
   "fireSpread": 5,
+  "randomTick": { "becomes": "minecraft:obsidian", "chance": 0.05 },
+  "collision": false,
+  "speedFactor": 0.4,
+  "jumpFactor": 1.8,
   "maxStackSize": 16,
   "maxDamage": 250,
   "containerItem": "minecraft:bucket",
@@ -367,16 +381,20 @@ Todas as chaves, mostradas de uma vez. Um ficheiro real escreve apenas as de que
 
 Todas as chaves são opcionais e um ficheiro altera apenas o que indica, por isso um ficheiro em `overrides/minecraft/stone.json` com apenas `hardness`, `light` e `soundType` faz a pedra ser minerada quase instantaneamente, brilhar e soar como vidro. Um ficheiro traz chaves de bloco, de item e de poção em conjunto. Estas aplicam-se quando o alvo é um bloco:
 
-| Chave          | Valor                                        | O que faz                                                                                                                                                                                                                              |
-| -------------- | -------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `hardness`     | número decimal                               | Tempo de mineração, o mesmo valor que a definição de um bloco aceita. Sem `resistance`, também eleva a resistência a explosões para pelo menos o mesmo valor, como a 1.12.2 faz                                                        |
-| `resistance`   | número decimal                               | Resistência a explosões como a 1.12.2 a lê: o bloco fica com três quintos do valor, por isso `10` dá os `6` da pedra                                                                                                                   |
-| `slipperiness` | número decimal                               | `0.6` é chão normal, `0.98` é gelo                                                                                                                                                                                                     |
-| `light`        | `0` a `15`                                   | Luz emitida                                                                                                                                                                                                                            |
-| `lightOpacity` | `0` a `15`                                   | Quanta luz o bloco pára                                                                                                                                                                                                                |
-| `soundType`    | um dos tipos de som                          | Sons de passos, de colocação e de quebra                                                                                                                                                                                               |
-| `harvestTool`  | `pickaxe`, `axe`, `shovel`, `hoe` ou `sword` | O que o extrai depressa, escrito nas tags de ferramentas; `harvestToolLevel`, predefinido `0`, define o nível: 1 pedra, 2 ferro, 3 diamante, 4 e acima netherite. Se o bloco larga algo sem a ferramenta certa fica como o bloco o tem |
-| `flammability` | número inteiro                               | Com que facilidade arde; `fireSpread`, predefinido `5`, com que facilidade o fogo lhe chega                                                                                                                                            |
+| Chave          | Valor                                        | O que faz                                                                                                                                                                                                                                                            |
+| -------------- | -------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `hardness`     | número decimal                               | Tempo de mineração, o mesmo valor que a definição de um bloco aceita. Sem `resistance`, também eleva a resistência a explosões para pelo menos o mesmo valor, como a 1.12.2 faz                                                                                      |
+| `resistance`   | número decimal                               | Resistência a explosões como a 1.12.2 a lê: o bloco fica com três quintos do valor, por isso `10` dá os `6` da pedra                                                                                                                                                 |
+| `slipperiness` | número decimal                               | `0.6` é chão normal, `0.98` é gelo                                                                                                                                                                                                                                   |
+| `light`        | `0` a `15`                                   | Luz emitida                                                                                                                                                                                                                                                          |
+| `lightOpacity` | `0` a `15`                                   | Quanta luz o bloco pára                                                                                                                                                                                                                                              |
+| `soundType`    | um dos tipos de som                          | Sons de passos, de colocação e de quebra                                                                                                                                                                                                                             |
+| `harvestTool`  | `pickaxe`, `axe`, `shovel`, `hoe` ou `sword` | O que o extrai depressa, escrito nas tags de ferramentas; `harvestToolLevel`, predefinido `0`, define o nível: 1 pedra, 2 ferro, 3 diamante, 4 e acima netherite. Se o bloco larga algo sem a ferramenta certa fica como o bloco o tem                               |
+| `flammability` | número inteiro                               | Com que facilidade arde; `fireSpread`, predefinido `5`, com que facilidade o fogo lhe chega                                                                                                                                                                          |
+| `randomTick`   | objeto                                       | O bloco transforma-se noutro no seu tick aleatório, com os mesmos `becomes`, `chance` e `sound` do [`randomTick`](03-blocks-and-items-1.md#chaves-de-ficheiro) de uma definição de bloco. O tick aleatório próprio do bloco, se tiver um, continua a correr primeiro |
+| `collision`    | `false` ou seis números, 0 a 1               | Substitui o que as entidades batem, escrito como o [`collision`](03-blocks-and-items-1.md#chaves-de-ficheiro) de uma definição de bloco. `false` deixa-as passar. Funciona em blocos que constroem as suas próprias caixas, como vedações, escadas e painéis         |
+| `speedFactor`  | número, 0 ou mais                            | Em cada tick que uma entidade passa sobre o bloco, a sua velocidade é multiplicada por este valor, como o [`speedFactor`](03-blocks-and-items-1.md#chaves-de-ficheiro) de uma definição de bloco. Substitui o do próprio bloco, como o da areia das almas            |
+| `jumpFactor`   | número, 0 ou mais                            | Multiplica o salto de um mob ou jogador que salta do bloco, como o [`jumpFactor`](03-blocks-and-items-1.md#chaves-de-ficheiro) de uma definição de bloco. Substitui o do próprio bloco, como o do mel                                                                |
 
 ### Propriedades de itens
 
@@ -390,14 +408,18 @@ Todas as chaves são opcionais e um ficheiro altera apenas o que indica, por iss
 }
 ```
 
-| Chave           | Valor                | O que faz                                                                                                                                                                                                                                               |
-| --------------- | -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `maxStackSize`  | `1` a `64`           | Tamanho da pilha                                                                                                                                                                                                                                        |
-| `maxDamage`     | número inteiro       | Durabilidade                                                                                                                                                                                                                                            |
-| `tool`          | objeto               | Faz o item minar blocos de uma tag de blocos a uma velocidade definida e contar como a ferramenta certa para eles: `speed` (acima de 0) e `minesWith`, uma tag de blocos como `#minecraft:mineable/pickaxe`. Não precisa de dados de ferramenta vanilla |
-| `containerItem` | nome de item         | Fica na grelha de criação, tal como acontece com um balde                                                                                                                                                                                               |
-| `food`          | objeto               | Torna o item comestível, ver abaixo                                                                                                                                                                                                                     |
-| `weight`        | número a partir de 0 | Peso transportado de um item (para um bloco, do seu item), na unidade dos ficheiros de pesos. Prevalece sobre cada entrada dos ficheiros de pesos. Ver [Pesos de itens](04-crafting-loot-and-trade.md#pesos-de-itens)                                   |
+| Chave           | Valor                                    | O que faz                                                                                                                                                                                                                                                                                               |
+| --------------- | ---------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `maxStackSize`  | `1` a `64`                               | Tamanho da pilha                                                                                                                                                                                                                                                                                        |
+| `maxDamage`     | número inteiro                           | Durabilidade                                                                                                                                                                                                                                                                                            |
+| `tool`          | objeto                                   | Faz o item minar blocos de uma tag de blocos a uma velocidade definida e contar como a ferramenta certa para eles: `speed` (acima de 0) e `minesWith`, uma tag de blocos como `#minecraft:mineable/pickaxe`. Não precisa de dados de ferramenta vanilla                                                 |
+| `containerItem` | nome de item                             | Fica na grelha de criação, tal como acontece com um balde                                                                                                                                                                                                                                               |
+| `food`          | objeto                                   | Torna o item comestível, ver abaixo                                                                                                                                                                                                                                                                     |
+| `weight`        | número a partir de 0                     | Peso transportado de um item (para um bloco, do seu item), na unidade dos ficheiros de pesos. Prevalece sobre cada entrada dos ficheiros de pesos. Ver [Pesos de itens](04-crafting-loot-and-trade.md#pesos-de-itens)                                                                                   |
+| `fireResistant` | `true` ou `false`                        | O item largado não arde no fogo nem na lava. Substitui o valor do item para esta chave apenas                                                                                                                                                                                                           |
+| `rarity`        | `common`, `uncommon`, `rare` ou `epic`   | Substitui a raridade do item só para esta chave. Ganha a qualquer `rarity` da própria variante. Um nome desconhecido regista um erro e o item fica `common`                                                                                                                                             |
+| `attributes`    | objeto                                   | Substitui o `attributes` do item do pack só para esta chave. Aceita as mesmas formas de um ficheiro de item: `{"attackDamage": 4}`, ou a forma longa com `amount`, `operation` (`0` a `2`) e `slot` (`mainhand`, `offhand`, `feet`, `legs`, `chest` ou `head`). Sem slot, usa-se o slot natural do item |
+| `repair`        | `false`, ou um id de item, `#tag` ou `*` | Substitui o `repair` do item do pack só para esta chave. `false` recusa a reparação na bigorna. `true` ou uma string vazia regista um erro e deixa a reparação como está                                                                                                                                |
 
 Um nome que é ao mesmo tempo bloco e item, e o item de todo o bloco colocável é, aceita os dois grupos num só ficheiro:
 
@@ -451,6 +473,8 @@ As substituições são em direto. Os valores originais são memorizados antes d
 Dois limites que vale a pena conhecer. Um bloco ou item cujo próprio código calcula uma propriedade ignora o campo que está por trás, por isso a substituição aplica-se mas não muda nada; o vanilla só faz isto com a resistência a explosões das escadas, mas os mods são livres de o fazer em qualquer lado. E os itens tornados comestíveis só funcionam em itens sem comportamento próprio de clique direito: um item que já faz alguma coisa quando usado continua a fazê-lo.
 
 As substituições exigem o pacote tanto no cliente como no servidor, já que a velocidade de mineração, a luz e o ato de comer acontecem todos no ecrã do jogador, por isso não servem para pacotes do lado do servidor. `overrides` na categoria de config `content` desativa a pasta por completo.
+
+As substituições precisam do pack também no cliente e no servidor, já que a velocidade de mineração, a luz e a comida acontecem todas no ecrã do jogador, por isso não servem para packs só de servidor. A definição `overrides` na categoria `content` da configuração desliga a pasta por completo.
 
 ## Grupos de dureza
 
@@ -611,6 +635,65 @@ Ativa `worldgenDebug` e todos os grupos de dureza são verificados contra o seu 
 *grupos de dureza*
 
 Apenas a mineração do próprio jogador é alterada. As máquinas que partem blocos leem a dureza do bloco diretamente e não são afetadas. Os blocos que um jogador coloca são sorteados como quaisquer outros, já que o sorteio pertence ao lugar e não ao bloco, e um bloco levado para outro lugar assume o que o seu novo lugar disser.
+
+## Compostáveis
+
+*blocos e itens*
+
+`<namespace>/compostables/*.json`
+
+O caminho do ficheiro dá-lhe o nome no log e mais nada o lê, por isso vários ficheiros acumulam-se.
+
+Altera os itens que um compostor aceita e a probabilidade de cada um subir o nível. Um pack acrescenta os seus próprios itens ou tira os do vanilla. O RDPL reescreve a tabela do compostor sempre que os packs são lidos, por isso o compostor e tudo o que o enche usam o resultado, e um pack retirado deixa a tabela do vanilla como estava.
+
+```json
+{
+  "add": [
+    { "item": "mypack:husk", "chance": 0.65 },
+    { "item": "#minecraft:flowers", "chance": 0.65 }
+  ],
+  "remove": ["minecraft:poisonous_potato"],
+  "requires": ["mypack"]
+}
+```
+
+| Chave          | Tipo              | Predefinição | O que faz                                                                                                                                                              |
+| -------------- | ----------------- | ------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `add`          | lista             | nenhuma      | Itens a tornar compostáveis. Cada entrada é um objeto com as chaves abaixo.                                                                                            |
+| `add[].item`   | id de item ou tag | nenhuma      | O item como `namespace:name`, ou uma tag de item como `#namespace:name`. Um item desconhecido regista uma linha com o nome do ficheiro e o id, e a entrada é ignorada. |
+| `add[].chance` | número            | nenhuma      | A probabilidade de 0 a 1 de um item subir o compostor um nível. Uma entrada sem chance, ou fora de 0 a 1, regista uma linha e é ignorada.                              |
+| `remove`       | lista de itens    | nenhuma      | Itens ou tags `#` a retirar da tabela, incluindo os do vanilla. Um item desconhecido regista uma linha e é ignorado.                                                   |
+| `requires`     | lista             | nenhuma      | Ids de pack que têm de estar todos carregados para o ficheiro se aplicar.                                                                                              |
+
+Quando duas entradas nomeiam o mesmo item, ganha a lida por último. Um carregamento regista `Loaded N compostable(s) and M compostable removal(s)`. Retirar um ficheiro tira as suas entradas na próxima vez que os packs forem lidos.
+
+## Sementes da erva
+
+*blocos e itens*
+
+`<namespace>/grass_seeds/*.json`
+
+O caminho do ficheiro dá-lhe o nome no log e mais nada o lê, por isso vários ficheiros acumulam-se.
+
+Altera as sementes que a erva partida pode deixar cair. Um pack acrescenta a sua própria semente à lista ou tira uma do vanilla. O RDPL edita as tabelas de saque `minecraft:blocks/grass` e `minecraft:blocks/tall_grass`: onde uma tabela deixa cair sementes de trigo, escolhe agora uma semente de uma lista ponderada, com a probabilidade, o bónus de Fortuna e as regras de explosão da própria tabela ainda aplicados à escolha. Uma tabela que o pacote de dados de um mundo substitui fica como esse pacote de dados a escreveu.
+
+```json
+{
+  "add": [ { "item": "mypack:rice", "weight": 10 } ],
+  "remove": ["minecraft:wheat_seeds"],
+  "requires": ["mypack"]
+}
+```
+
+| Chave          | Tipo                 | Predefinição | O que faz                                                                                                                        |
+| -------------- | -------------------- | ------------ | -------------------------------------------------------------------------------------------------------------------------------- |
+| `add`          | lista                | nenhuma      | Sementes a acrescentar. Cada entrada é um objeto com as chaves abaixo.                                                           |
+| `add[].item`   | id de item           | nenhuma      | A semente, como `namespace:name`. Um item desconhecido regista uma linha com o nome do ficheiro e o id, e a entrada é ignorada.  |
+| `add[].weight` | número               | `10`         | Com que probabilidade a semente sai face às outras da lista. As sementes de trigo do vanilla pesam 10. Nunca abaixo de 1.        |
+| `remove`       | lista de ids de item | nenhuma      | Sementes a tirar da lista. Só as sementes de trigo lá estão ao início; um `remove` que não corresponde a nada regista que o fez. |
+| `requires`     | lista                | nenhuma      | Ids de pack que têm de estar todos carregados para o ficheiro se aplicar.                                                        |
+
+As remoções de todos os ficheiros correm primeiro, depois as adições de todos os ficheiros, por isso uma semente retirada num ficheiro e acrescentada noutro fica presente. As tabelas são reconstruídas a partir das do próprio jogo sempre que são carregadas, por isso retirar um pack repõe as sementes de trigo. Um carregamento regista `Loaded N grass seed(s)`.
 
 ---
 

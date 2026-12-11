@@ -110,6 +110,14 @@ Resource Data Pack Loader(RDPL)는 `rdploader` 폴더 하나를 읽으며 세 �
 | `<namespace>/tree_growth/*.json`             | 바닐라와 다른 모드의 묘목이 나무를 몇 블록씩 나눠 키웁니다. [나무 성장 규칙](04-crafting-loot-and-trade.md#나무-성장-규칙)                                                              |
 | `<namespace>/flower_spreads/*.json`          | 풀이나 다른 블록에 뼛가루를 쓸 때 주변에 추가로 놓이는 꽃. [꽃 퍼뜨리기](04-crafting-loot-and-trade.md#꽃-퍼뜨리기)                                                                     |
 | `<namespace>/paired_doors/*.json`            | 문 옆에 경첩이 좌우 대칭인 이웃 문이 함께 열리고 닫힙니다. [짝 문](04-crafting-loot-and-trade.md#짝-문)                                                                                 |
+| `<namespace>/piston_conversions/*.json`      | 피스톤이 밀면 다른 블록으로 바뀌는 블록입니다. [피스톤 변환](04-crafting-loot-and-trade.md#피스톤-변환)                                                                                 |
+| `<namespace>/item_in_fluid/*.json`           | 유체에 잠기면 다른 아이템으로 바뀌는 떨어진 아이템입니다. [월드의 아이템 변환](04-crafting-loot-and-trade.md#월드의-아이템-변환)                                                        |
+| `<namespace>/burn_conversions/*.json`        | 불에 타면 다른 아이템으로 바뀌는 떨어진 아이템입니다. [월드의 아이템 변환](04-crafting-loot-and-trade.md#월드의-아이템-변환)                                                            |
+| `<namespace>/dispenser_behaviors/*.json`     | 디스펜서가 아이템을 어떻게 다룰지 정합니다. [디스펜서 동작](04-crafting-loot-and-trade.md#디스펜서-동작)                                                                                |
+| `<namespace>/explosion_conversions/*.json`   | 폭발로 다른 것으로 바뀌는 블록과 떨어진 아이템입니다. [폭발 변환](04-crafting-loot-and-trade.md#폭발-변환)                                                                              |
+| `<namespace>/wandering_traders/*.json`       | 떠돌이 상인의 거래를 추가하거나 제거합니다. [떠돌이 상인](04-crafting-loot-and-trade.md#떠돌이-상인)                                                                                    |
+| `<namespace>/compostables/*.json`            | 퇴비통이 받는 아이템과 각 아이템이 퇴비통의 단계를 올릴 확률입니다. [퇴비](03-blocks-and-items-2.md#퇴비)                                                                               |
+| `<namespace>/grass_seeds/*.json`             | 풀을 부술 때 떨어질 수 있는 씨앗입니다. [풀 씨앗](03-blocks-and-items-2.md#풀-씨앗)                                                                                                     |
 | `<namespace>/advancements/*.json`            | 발전 과제. [재정의할 수 있는 항목](02-how-packs-work.md#재정의할-수-있는-항목)                                                                                                          |
 | `<namespace>/functions/*.mcfunction`         | 함수 파일. [재정의할 수 있는 항목](02-how-packs-work.md#재정의할-수-있는-항목)                                                                                                          |
 | `<namespace>/tags/<kind>/*.json`             | 태그, 게임 자체 형식. [재질, 탭, 소리, 태그](03-blocks-and-items-2.md#재질-탭-소리-태그)                                                                                                |

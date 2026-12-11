@@ -216,6 +216,28 @@
 
 `spawnRates` 只涉及敌对生物，别无其他。它只接受四个键，不接受其他键：`surfaceDay` 和 `surfaceNight` 用于看得见天空的地方，`undergroundDay` 和 `undergroundNight` 用于看不见的地方。每一项都是敌对生物获准出现的频率的倍数，`1` 是普通比率，`0` 完全阻止它们，小于 1 会降低部分尝试，而大于 1 会放行游戏本会拒绝的尝试，所以 `2` 即两倍。省略某个键表示该生物群系不作决定，转而使用该时间和地点的全局设置。写在这里的其他任何内容都不是键，会被忽略，因此以生物类型命名的比率完全不起作用。
 
+### 编辑已有的生物群系
+
+*生物群系*
+
+名为已存在生物群系的生物群系文件，例如为 `minecraft:plains` 准备的 `minecraft/biomes/plains.json`，并不会定义新的生物群系，而是修改已有的那个。任何已有的生物群系都可以编辑，包括其他模组的。名为 `minecraft` 或已加载模组中并不存在的生物群系的文件会被记入日志并忽略。
+
+```json
+{
+  "spawns": [
+    { "entity": "minecraft:ghast", "type": "monster", "weight": 5, "min": 1, "max": 2 }
+  ],
+  "decoration": { "trees": 0 }
+}
+```
+
+| 键           | 必需 | 值       | 默认值   | 作用                                                                                                                                                                             |
+| ------------ | ---- | -------- | -------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `spawns`     | 否   | 对象列表 | 无       | 加入生物群系生成列表的条目。原有的生成内容保留，此处 `keepDefaultSpawns` 不起作用。每个条目归入其实体自身的类别，无论 `type` 写的是什么                                          |
+| `decoration` | 否   | 对象     | 保持原样 | 只有 `trees` 生效，且只能为 `0`，即移除该生物群系的树木特征。其他数量在此处没有写法，会被记入日志并忽略。`pumpkins`、`desertwells`、`ice`、`fossils` 和 `rocks` 用于新的生物群系 |
+
+此处的其他键都针对新的生物群系，会被记入日志并忽略。
+
 ### 生成位置
 
 *生物群系*
@@ -1656,11 +1678,18 @@
     "team": "red",
     "objective": "quests",
     "scoreAtLeast": 5,
-    "teamAndScore": "alone"
+    "teamAndScore": "alone",
+    "data": { "name": "quest.stage", "atLeast": 2 }
   },
   "unlockedMessage": "%dim% is now open",
   "blockedMessage": "You need %item% to enter %dim%",
   "safeReturn": true,
+  "stayMinutes": 20,
+  "stayReset": "day",
+  "stayMessage": "%dim%: %time% left",
+  "stayWarn": [60, 30, 10, 5],
+  "onExpire": { "exit": true, "function": "mypack:time_up", "message": "Your time in %dim% is up" },
+  "dropOnLeave": { "keep": ["mypack:ruby_key"], "enderChest": true, "message": "Loot from %dim% stays behind" },
   "portalBlocks": ["mypack:ruby_portal"],
   "requires": ["mypack"]
 }

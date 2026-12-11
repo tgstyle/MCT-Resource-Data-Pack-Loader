@@ -30,6 +30,8 @@
 
 **색조.** `biome`, `none`, 또는 여섯 자리 16진수 색상. 정의 안의 모든 색상은 16진수이며, 앞의 `#`는 있어도 없어도 됩니다.
 
+**아이템 선택자.** 목록이 아이템 이름을 받는 곳(비활성화 또는 잠금 파일, 레시피 파일의 `inputs`, 툴팁 목록)이라면 어디서든 `"@tab:<id>"`는 그 id를 가진 크리에이티브 탭의 모든 아이템을 뜻합니다. 예를 들어 `"@tab:building_blocks"`나 `"@tab:minecraft:tools_and_utilities"`처럼 씁니다. 네임스페이스를 적지 않으면 `minecraft`로 봅니다. 알 수 없는 탭은 선택자와 알려진 탭 목록을 담은 오류를 한 번 기록하며, 아무것도 선택하지 않습니다.
+
 `behavesAs`의 **동작.** `till`, `path`, `bush`, `animals`.
 
 `plantTypes`의 **식물 유형.** `plains`, `desert`, `beach`, `cave`, `water`, `nether`, `crop`. 1.20.1 전용이며, 1.21.1은 이 키를 읽되 무시합니다.
@@ -47,6 +49,24 @@
 엔티티 변형의 `immuneTo`에 쓰는 **피해 유형.** 대소문자와 밑줄 유무에 관계없이 씁니다. 1.12.2 이름은 각각 그곳에서 다루던 것을 그대로 다룹니다. `inFire`(모닥불 포함), `onFire`(아무도 쏘지 않은 화염구 포함), `lava`, `hotFloor`, `inWall`(월드 경계 포함), `cramming`, `drown`, `starve`, `cactus`, `fall`, `flyIntoWall`, `outOfWorld`(`/kill` 포함), `generic`, `magic`, `indirectMagic`, `wither`, `anvil`, `fallingBlock`, `dragonBreath`, `fireworks`, `lightningBolt`, `thorns`, `arrow`, `fireball`, `thrown`, 생물의 타격, 라마의 침, 셜커의 탄환, 위더의 해골에 쓰는 `mob`, 플레이어의 타격에 쓰는 `player`, 침대처럼 아무도 일으키지 않은 폭발에 쓰는 `explosion`, 크리퍼나 점화된 TNT처럼 생물이나 플레이어가 일으킨 폭발에 쓰는 `explosion.player`입니다. 이 버전 자체의 피해에도 이름이 있습니다. 두 종류의 불타는 피해에 모두 쓰는 `fire`, `lightning`, `void`, `freeze`, `dryOut`, `sweetBerry`입니다. 그 외는 `minecraft:sonic_boom`이나 모드 자체의 것 같은 피해 유형 id로 읽습니다.
 
 엔티티 변형의 `sounds`, 보관함의 `openSound`, 포털의 `sound`에 쓰는 **소리 이름.** 게임의 것이든 모드의 것이든, 팩이 `sounds`로 추가한 것이든 등록된 모든 소리 이벤트를 쓸 수 있습니다. 1.12.2 이름은 그 소리가 지금 가진 이름으로 읽으므로, `entity.endermen.scream`은 `entity.enderman.scream`을, `block.cloth.step`은 `block.wool.step`을, `entity.small_slime.squish`는 `entity.slime.squish_small`을, `record.cat`은 `music_disc.cat`을 재생합니다. 이 버전에서 없어진 앵무새의 흉내 네 가지, 즉 엔더맨, 북극곰, 늑대, 좀비 피글린의 흉내는 아무것도 재생하지 않습니다.
+
+### 생물 군계 항목
+
+*값 목록*
+
+`biomeNames`, `biomeWhitelist`, `flatBedrockBiomes`의 모든 항목은 평범한 이름이거나 아래 객체 중 하나입니다.
+
+```json
+["minecraft:badlands", "#minecraft:is_ocean", {"regex": ".*ocean.*"}, {"and": [{"regex": ".*ocean.*"}, {"or": ["#minecraft:is_deep_ocean", "minecraft:cold_ocean"]}]}]
+```
+
+| 형식                     | 맞는 것                                                                                     |
+| ------------------------ | ------------------------------------------------------------------------------------------- |
+| `"name"`                 | 친숙한 이름 또는 전체 레지스트리 이름                                                       |
+| `"#tag"`                 | `#minecraft:is_ocean` 같은 생물 군계 태그에 든 생물 군계, 또는 생물 군계 유형 단어 `#ocean` |
+| `{"regex": "<pattern>"}` | 전체 레지스트리 이름(예: `minecraft:ocean`)이 패턴 전체와 맞는 생물 군계                    |
+| `{"and": [<entries>]}`   | 안의 항목을 모두 만족하는 생물 군계                                                         |
+| `{"or": [<entries>]}`    | 안의 항목 중 하나 이상을 만족하는 생물 군계                                                 |
 
 ## 폴더 목록
 

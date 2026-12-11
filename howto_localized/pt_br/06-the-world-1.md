@@ -216,6 +216,28 @@ Uma entrada de spawn aceita `entity` (obrigatória), `type` (`creature`, um entr
 
 `spawnRates` trata apenas de mobs hostis, e de nada mais. Aceita quatro chaves e nenhuma outra: `surfaceDay` e `surfaceNight` para onde o céu pode ser visto, `undergroundDay` e `undergroundNight` para onde não pode. Cada uma é um multiplicador de com que frequência um mob hostil pode aparecer, `1` é a taxa comum, `0` os impede por completo, abaixo de 1 recusa algumas tentativas, e acima de 1 deixa passar tentativas que o jogo de outro modo teria recusado, então `2` é o dobro. Uma chave omitida significa que o bioma não decide, e a configuração global para aquele momento e lugar é usada. Qualquer outra coisa escrita aqui não é uma chave e é ignorada, então uma taxa com o nome de um tipo de criatura não faz absolutamente nada.
 
+### Editando um bioma existente
+
+*biomas*
+
+Um arquivo de bioma com o nome de um bioma que já existe, como `minecraft/biomes/plains.json` para `minecraft:plains`, não define um bioma novo. Ele altera o que já existe. Qualquer bioma existente pode ser editado, inclusive o de outro mod. Um arquivo com o nome de um bioma de `minecraft` ou de um mod carregado que não exista é registrado no log e ignorado.
+
+```json
+{
+  "spawns": [
+    { "entity": "minecraft:ghast", "type": "monster", "weight": 5, "min": 1, "max": 2 }
+  ],
+  "decoration": { "trees": 0 }
+}
+```
+
+| Chave        | Obrigatória | Valor            | Padrão      | O que faz                                                                                                                                                                                                                                           |
+| ------------ | ----------- | ---------------- | ----------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `spawns`     | não         | lista de objetos | nenhum      | Entradas adicionadas às listas de spawn do bioma. O que o bioma já gera continua, e `keepDefaultSpawns` não tem efeito aqui. Uma entrada cai na categoria da própria entidade, qualquer que seja o `type`                                           |
+| `decoration` | não         | objeto           | como estava | Só `trees` se aplica, e só como `0`, que remove as características de árvore do bioma. Toda outra contagem não tem forma nesta linha e é registrada no log e ignorada. `pumpkins`, `desertwells`, `ice`, `fossils` e `rocks` são para um bioma novo |
+
+Toda outra chave é para um bioma novo, e é registrada no log e ignorada aqui.
+
 ### Onde gera
 
 *biomas*
@@ -1656,11 +1678,18 @@ Todas as chaves, mostradas de uma vez. Um arquivo real escreve apenas as de que 
     "team": "red",
     "objective": "quests",
     "scoreAtLeast": 5,
-    "teamAndScore": "alone"
+    "teamAndScore": "alone",
+    "data": { "name": "quest.stage", "atLeast": 2 }
   },
   "unlockedMessage": "%dim% is now open",
   "blockedMessage": "You need %item% to enter %dim%",
   "safeReturn": true,
+  "stayMinutes": 20,
+  "stayReset": "day",
+  "stayMessage": "%dim%: %time% left",
+  "stayWarn": [60, 30, 10, 5],
+  "onExpire": { "exit": true, "function": "mypack:time_up", "message": "Your time in %dim% is up" },
+  "dropOnLeave": { "keep": ["mypack:ruby_key"], "enderChest": true, "message": "Loot from %dim% stays behind" },
   "portalBlocks": ["mypack:ruby_portal"],
   "requires": ["mypack"]
 }

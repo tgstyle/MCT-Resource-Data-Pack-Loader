@@ -1037,6 +1037,7 @@ Uma regra `worn` é um medidor ao vivo, para uma barra de durabilidade ou uma li
   "atMost": 12,
   "objective": "kills",
   "score": 5,
+  "every": 40,
   "requires": ["mypack"]
 }
 ```
@@ -1084,7 +1085,7 @@ Uma regra `worn` é um medidor ao vivo, para uma barra de durabilidade ou uma li
 `when` contém condições que têm de ser todas verdadeiras no momento em que o acionador dispara.
 
 ```json
-{ "when": { "season": ["winter", "spring"], "dimension": "minecraft:overworld" } }
+{ "when": { "season": ["winter", "spring"], "dimension": "minecraft:overworld", "worn": "mypack:miner_helmet", "data": { "name": "quest.stage", "atLeast": 2 } } }
 ```
 
 | Definição                   | Tipo            | O que verifica                                                                                                                                                                                                         |

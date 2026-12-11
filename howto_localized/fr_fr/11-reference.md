@@ -30,6 +30,8 @@ Ce sont les noms que l'analyseur accepte partout où les tableaux ci-dessus dise
 
 **Teintes.** `biome`, `none`, ou une couleur hexadécimale à six chiffres. Les couleurs, partout dans une définition, sont en hexadécimal, avec ou sans `#` initial.
 
+**Sélecteurs d'objets.** Partout où une liste accepte des noms d'objets (un fichier de désactivation ou de verrouillage, les `inputs` d'un fichier de recette, une liste d'infobulle), `"@tab:<id>"` désigne tous les objets de l'onglet créatif portant cet identifiant, par exemple `"@tab:building_blocks"` ou `"@tab:minecraft:tools_and_utilities"`. Sans espace de noms, c'est `minecraft`. Un onglet inconnu journalise une seule erreur qui nomme le sélecteur et les onglets connus, et ne sélectionne rien.
+
 **Comportements** pour `behavesAs`. `till`, `path`, `bush`, `animals`.
 
 **Types de plantes** pour `plantTypes`. `plains`, `desert`, `beach`, `cave`, `water`, `nether`, `crop`. 1.20.1 uniquement ; la 1.21.1 lit la clé et l'ignore.
@@ -47,6 +49,24 @@ Ce sont les noms que l'analyseur accepte partout où les tableaux ci-dessus dise
 **Types de dégâts** pour les `immuneTo` d'une variante d'entité, quelle que soit la casse et avec ou sans tirets bas. Les noms de la 1.12.2, chacun couvrant ce qu'il couvrait alors : `inFire` (un feu de camp aussi), `onFire` (une boule de feu que personne n'a tirée aussi), `lava`, `hotFloor`, `inWall` (la bordure du monde aussi), `cramming`, `drown`, `starve`, `cactus`, `fall`, `flyIntoWall`, `outOfWorld` (`/kill` aussi), `generic`, `magic`, `indirectMagic`, `wither`, `anvil`, `fallingBlock`, `dragonBreath`, `fireworks`, `lightningBolt`, `thorns`, `arrow`, `fireball`, `thrown`, `mob` pour le coup d'une créature, le crachat d'un lama, le projectile d'un shulker ou le crâne d'un wither, `player` pour le coup d'un joueur, `explosion` pour une explosion que personne n'a déclenchée, comme celle d'un lit, et `explosion.player` pour une explosion qu'une créature ou un joueur a déclenchée, un creeper ou du TNT allumé. Les dégâts propres à cette version ont eux aussi des noms : `fire` pour l'un ou l'autre type de brûlure, `lightning`, `void`, `freeze`, `dryOut` et `sweetBerry`. Tout le reste est lu comme un id de type de dégâts, `minecraft:sonic_boom` ou un id propre à un mod.
 
 **Noms de sons** pour les `sounds` d'une variante d'entité, le `openSound` d'un coffre verrouillé et le `sound` d'un portail : tout événement sonore enregistré, celui du jeu, d'un mod ou d'un son qu'un pack ajoute via `sounds`. Un nom de la 1.12.2 est lu comme le nom que porte désormais ce son, donc `entity.endermen.scream` joue `entity.enderman.scream`, `block.cloth.step` joue `block.wool.step`, `entity.small_slime.squish` joue `entity.slime.squish_small` et `record.cat` joue `music_disc.cat`. Les quatre imitations de perroquet que cette version a abandonnées, celles de l'enderman, de l'ours polaire, du loup et du cochon zombie, ne jouent rien.
+
+### Entrées de liste de biomes
+
+*listes de valeurs*
+
+Chaque entrée de `biomeNames`, `biomeWhitelist` et `flatBedrockBiomes` est un nom simple ou l'un de ces objets.
+
+```json
+["minecraft:badlands", "#minecraft:is_ocean", {"regex": ".*ocean.*"}, {"and": [{"regex": ".*ocean.*"}, {"or": ["#minecraft:is_deep_ocean", "minecraft:cold_ocean"]}]}]
+```
+
+| Forme                  | Correspond à                                                                                    |
+| ---------------------- | ----------------------------------------------------------------------------------------------- |
+| `"name"`               | Un nom convivial ou un nom de registre complet                                                  |
+| `"#tag"`               | Les biomes d'un tag de biome, comme `#minecraft:is_ocean`, ou un mot de type de biome, `#ocean` |
+| `{"regex": "<motif>"}` | Les biomes dont le nom de registre complet, comme `minecraft:ocean`, correspond à tout le motif |
+| `{"and": [<entrées>]}` | Les biomes qui correspondent à toutes les entrées contenues                                     |
+| `{"or": [<entrées>]}`  | Les biomes qui correspondent à au moins une entrée contenue                                     |
 
 ## Liste des dossiers
 

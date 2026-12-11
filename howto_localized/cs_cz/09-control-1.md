@@ -104,6 +104,24 @@ seen.set("visits", visits);
 rdpl.actionbar("Shrine pack: visit " + visits + (rdpl.hasStage("shrine_blessed") ? ", blessed" : ", not blessed"));
 ```
 
+Balíček, který chce hráči jen předat předměty při připojení, žádný záznam události nepotřebuje. Soubor v `starting_items/` dá své předměty, když se hráč přihlásí:
+
+```json
+{
+  "items": [
+    { "item": "minecraft:bread", "count": 4 }
+  ],
+  "once": true
+}
+```
+
+| Klíč    | Typ     | Výchozí | Význam                                                                                                                                         |
+| ------- | ------- | ------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
+| `items` | seznam  | žádný   | Svazky, které se předají. Každá položka má `item` (například `minecraft:bread`, s dodatečnými daty jako jinde) a `count` 1 nebo víc, výchozí 1 |
+| `once`  | boolean | `true`  | `true`: každý hráč dostane předměty při prvním přihlášení poté, co se soubor objeví, a nikdy znovu. `false`: každé přihlášení je dá            |
+
+Příznak `once` se drží pro každého hráče pod názvem balíčku a souboru, takže soubor přidaný později dá své předměty i hráčům, kteří se už připojili. Co se nevejde do inventáře, spadne hráči k nohám. Položka bez předmětu nebo s neznámým předmětem se zaloguje spolu s názvem souboru a položkou a přeskočí se.
+
 `rdpl.schedule` spustí funkci později. `scripts/altar_placed.js` běží, když hráč položí zlatý blok v overworldu, používá data světa, data hráče a data týmu, zespawnuje ovci a o pět sekund později ukáže druhou zprávu na akční liště:
 
 ```json
@@ -149,9 +167,23 @@ for (var i = drops.size() - 1; i >= 0; i--) {
 drops.add("minecraft:emerald", 1);
 ```
 
+Skript `loot_roll` pracuje s výsledkem jakékoli loot tabulky, ne jen moba. Tenhle přidá smaragd ke každému losování z tabulky truhly balíčku, `data/shrine/loot_tables/chests/vault.json`, ze skriptu `data/shrine/scripts/vault_roll.js`:
+
+```json
+{
+  "event": "loot_roll",
+  "filter": { "table": "shrine:chests/vault" },
+  "scriptFile": "scripts/vault_roll.js"
+}
+```
+
+```js
+drops.add("minecraft:emerald", 1);
+```
+
 Smyčka počítá dolů, aby odebrání svazku nepřeskočilo ty, které ještě zbývají zkontrolovat.
 
-Skript registru přidá předmět při načítání hry. Jeho záznam je v `scripts/registries/`, ne v `scripts/events/`:
+Registrový skript přidá předmět, zatímco se hra načítá. Jeho záznam je v `scripts/registries/`, ne v `scripts/events/`:
 
 ```json
 {
@@ -263,11 +295,13 @@ Prosté hodnoty:
 | `from`, `to` | `dimension_change`, `entity_travel` | Názvy dimenzí, například `minecraft:overworld` a `minecraft:the_nether`                |
 | `tick`       | `server_tick`, `entity_tick`        | Herní čas světa, u `server_tick` čas overworldu                                        |
 | `event`      | `mod_event`                         | Objekt události třídy pojmenované v `class`; její čitelné metody fungují               |
-| `drops`      | `loot_drop`                         | Seznam kořisti, viz pod tabulkou druhů událostí                                        |
+| `drops`      | `loot_drop`, `loot_roll`            | Seznam kořisti, viz pod tabulkou druhů událostí                                        |
 | `dimension`  | `entity_tick`                       | Id dimenze, ve které je entita, například `minecraft:overworld`                        |
 | `shooter`    | `projectile_hit`                    | Entita, která projektil vystřelila, nebo `null`, když žádnou nemá                      |
 | `target`     | `projectile_hit`                    | Entita, kterou projektil zasáhl, nebo `null`, když zasáhl blok                         |
 | `hit`        | `projectile_hit`                    | `"entity"` nebo `"block"`, co projektil zasáhl                                         |
+| `table`      | `loot_roll`                         | Id tabulky kořisti, která byla hozena, například `minecraft:chests/simple_dungeon`     |
+| `targetType` | `loot_roll`                         | K čemu tabulka slouží, podle začátku její cesty, viz níže                              |
 
 `rdpl.level` je serverový svět. `rdpl.level.getBlockState(pos)` dá stav bloku a `rdpl.level.getGameTime()` herní čas.
 
@@ -370,6 +404,7 @@ Druhy událostí:
 | `server_tick`       | Každých `every` ticků, jednou, po ticku                                                                                                                                                          | `rdpl` (overworld), `tick` (čas světa)                                                                                                | Ne                              |
 | `dimension_change`  | Hráč dorazil do jiné dimenze                                                                                                                                                                     | `rdpl`, `player`, `from`, `to` (názvy dimenzí, například `minecraft:the_nether`)                                                      | Ne                              |
 | `loot_drop`         | Mob zemřel a jeho kořist se má objevit                                                                                                                                                           | `rdpl`, `entity`, `attacker`, `damageType` (id zprávy typu poškození), `drops`                                                        | Ne                              |
+| `loot_roll`         | Tabulka kořisti se hodí a její kořist se má objevit, pro truhlu, blok, mob, úlovek z rybaření, dar, výměnu nebo kopání. `"cancel"` ji vymaže                                                     | `rdpl`, `pos`, `entity`, `player`, `drops`, `table`, `targetType`                                                                     | Ano, a vymaže kořist            |
 | `entity_travel`     | Entita se má přesunout do jiné dimenze                                                                                                                                                           | `rdpl`, `entity`, `from`, `to` (názvy dimenzí, například `minecraft:the_nether`)                                                      | Ano, a entita zůstane, kde je   |
 | `mod_event`         | Událost pojmenovaná v `class` nastane na serveru                                                                                                                                                 | `rdpl`, `event`, `player`                                                                                                             | Ano, když ji lze zrušit         |
 | `block_click`       | Hráč levým nebo pravým kliknutím klikne na blok (`"cancel"` ho zastaví)                                                                                                                          | `rdpl`, `pos`, `state`, `player`, `hand`, `button`                                                                                    | Ano                             |
@@ -417,6 +452,10 @@ V `loot_drop` skriptu je `drops` seznam toho, co mob upustí:
 - `drops.add(item, count)` přidá svazek, který se objeví tam, kde mob zemřel.
 
 Skript smí přidat nejvýš 32 svazků na jednu smrt. Přidání dalších vyhodí chybu s hláškou `A loot_drop script can add at most 32 stacks`, a neznámý předmět nebo počet menší než 1 vyhodí chybu s hláškou `Unknown item`. Obojí skript zastaví jako jakoukoli jinou chybu skriptu.
+
+`drops` ve `loot_roll` je seznam, který tabulka losovala, a má stejné metody. Limit 32 svazků platí pro každé losování a chyba zní `A loot_roll script can add at most 32 stacks`.
+
+`targetType` je `chest`, `block`, `entity`, `fishing`, `gift`, `barter` nebo `archaeology`, převzatý ze začátku cesty losované tabulky. Tabulka s jakoukoli jinou cestou má typ `other`.
 
 `mod_event` umožní skriptu naslouchat události jiného modu, nebo některé z událostí samotné hry, podle názvu její třídy. Třídu uveďte v `class` jejím úplným názvem. RDPL zaloguje problém a záznam ignoruje v těchto případech:
 
@@ -695,6 +734,57 @@ Každé nastavení níže se čte přes svou skupinu, takže klíč `control` sk
 | `biomeNamesAreBlacklist`           | boolean        | `true`                    | `true`: jména v `biomeNames` jsou blokována. `false`: generují se jen tato jména                                                                                                                                                                                                                                                                            |
 | `blockBiomeDimensions`             | seznam         | `["minecraft:overworld"]` | Dimenze, na které se blokování biomů vztahuje. Prázdné znamená všechny                                                                                                                                                                                                                                                                                      |
 | `blockBiomeDimensionsAreBlacklist` | boolean        | `false`                   | `true`: blokování uvedené dimenze přeskočí. `false`: vztahuje se jen na ně                                                                                                                                                                                                                                                                                  |
+
+`biomeNames`, `biomeWhitelist` a `flatBedrockBiomes` berou vedle obyčejných jmen také položky se vzorem a kombinované položky. Tohle blokuje badlands a každý biom, jehož jméno v registru končí na `ocean`, a každý biom se slovem `ocean` ve jméně, který je buď hluboký oceán, nebo studený oceán:
+
+```json
+{
+  "settings": {
+    "biomeNames": [
+      "minecraft:badlands",
+      {"regex": "minecraft:.*ocean"},
+      {"and": [{"regex": ".*ocean.*"}, {"or": ["minecraft:deep_ocean", "minecraft:cold_ocean"]}]}
+    ],
+    "biomeNamesAreBlacklist": true
+  }
+}
+```
+
+| Položka                  | Odpovídá                                                                                                                                                |
+| ------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `"name"`                 | Přátelské jméno nebo celé jméno v registru, bez ohledu na velikost písmen                                                                               |
+| `"#tag"`                 | Biomy v tagu biomu, například `#minecraft:is_ocean`, nebo ve slově typu biomu, například `#ocean`. Nejsou v `biomeWhitelist`                            |
+| `{"regex": "<pattern>"}` | Biomy, jejichž celé jméno v registru, například `minecraft:deep_ocean`, odpovídá celému vzoru. V `biomeWhitelist` položka testuje biom, ne jeho id módu |
+| `{"and": [<entries>]}`   | Biomy, na které sedí každá položka uvnitř                                                                                                               |
+| `{"or": [<entries>]}`    | Biomy, na které sedí alespoň jedna položka uvnitř                                                                                                       |
+
+Položka uvnitř `and` nebo `or` je prosté jméno, nebo jiný objekt. Vzor, který není platným regulárním výrazem, se zaloguje spolu se souborem, seznamem a vzorem a jeho položka se ignoruje. Vzor, který neodpovídá žádnému zaregistrovanému biomu, se zaloguje také. Celou tabulku najdeš na referenční stránce.
+
+#### Prvky a jezera podle biomu
+
+*co dělá která skupina*
+
+**Položka biomu může odebrat prvky světa a přidat jezero.** Objekt `biomes` uvnitř `settings` bere položku pro každý biom, pojmenovaný podle jeho id nebo přátelského jména. `remove_features` vypisuje prvky, které se v biomech pojmenovaných položkou přestanou generovat. `lakes` v nich přidá jezero zvoleného bloku.
+
+```json
+{
+  "settings": {
+    "biomes": {
+      "minecraft:plains": {
+        "remove_features": ["minecraft:trees_plains", "minecraft:flower_plains"],
+        "lakes": { "block": "minecraft:lava", "chance": 6 }
+      }
+    }
+  }
+}
+```
+
+| Klíč              | Typ        | Výchozí | Co dělá                                                                                                                                                                                                                        |
+| ----------------- | ---------- | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `remove_features` | seznam id  | žádný   | Umístěné prvky, které se v biomech pojmenovaných položkou přestanou generovat, podle id, například `minecraft:trees_plains`. Id, na které nesedí žádný umístěný prvek hry, módu nebo balíčku, se zaloguje jednou a ignoruje se |
+| `lakes`           | objekt     | žádný   | Přidá jezero z `block` v biomech pojmenovaných položkou jako vlastní umístěný prvek. Lávové jezero leží pod zemí, jezero jakéhokoli jiného bloku na povrchu                                                                    |
+| `lakes.block`     | id bloku   | žádný   | Blok, kterým se jezero naplní, `minecraft:water`, `minecraft:lava` nebo jiný blok. Povinné                                                                                                                                     |
+| `lakes.chance`    | celé číslo | `4`     | Jeden chunk z tolika dostane jezero. `1` je každý chunk. Hodnota, která není celé číslo 1 nebo víc, se zaloguje a použije se `4`                                                                                               |
 
 ### Generátory
 

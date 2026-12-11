@@ -1037,6 +1037,7 @@ Una regola `worn` è un contatore dal vivo, per una barra di durabilità o una r
   "atMost": 12,
   "objective": "kills",
   "score": 5,
+  "every": 40,
   "requires": ["mypack"]
 }
 ```
@@ -1084,7 +1085,7 @@ Una regola `worn` è un contatore dal vivo, per una barra di durabilità o una r
 `when` contiene condizioni che devono essere tutte vere nel momento in cui scatta l'attivatore.
 
 ```json
-{ "when": { "season": ["winter", "spring"], "dimension": "minecraft:overworld" } }
+{ "when": { "season": ["winter", "spring"], "dimension": "minecraft:overworld", "worn": "mypack:miner_helmet", "data": { "name": "quest.stage", "atLeast": 2 } } }
 ```
 
 | Impostazione                | Tipo             | Cosa controlla                                                                                                                                                                                                                 |

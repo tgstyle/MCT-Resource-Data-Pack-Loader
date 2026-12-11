@@ -30,6 +30,8 @@
 
 **色調。** `biome`、`none`，或六位數的十六進位顏色。定義中任何地方的顏色都是十六進位，前面可以有或沒有 `#`。
 
+**物品選擇器。** 凡是列表接受物品名稱的地方（禁用或鎖定檔案、配方檔案的 `inputs`、工具提示列表），`"@tab:<id>"` 代表創造模式分頁中該 id 的所有物品，例如 `"@tab:building_blocks"` 或 `"@tab:minecraft:tools_and_utilities"`。沒有命名空間時視為 `minecraft`。找不到的分頁會記錄一則錯誤，列出該選擇器與已知的分頁，且不會選取任何物品。
+
 **行為**，用於 `behavesAs`。`till`、`path`、`bush`、`animals`。
 
 **植物類型**，用於 `plantTypes`。`plains`、`desert`、`beach`、`cave`、`water`、`nether`、`crop`。僅限 1.20.1；1.21.1 會讀取該鍵但忽略它。
@@ -48,9 +50,27 @@
 
 **音效名稱**，用於實體變體的 `sounds`、鎖箱的 `openSound` 和傳送門的 `sound`：任何已註冊的音效事件，無論是遊戲的、模組的，或資源包透過 `sounds` 新增的。1.12.2 的名稱會被讀作該音效現在的名稱，所以 `entity.endermen.scream` 播放 `entity.enderman.scream`，`block.cloth.step` 播放 `block.wool.step`，`entity.small_slime.squish` 播放 `entity.slime.squish_small`，`record.cat` 播放 `music_disc.cat`。此版本已移除的四種鸚鵡模仿音，即終界使者、北極熊、狼和殭屍豬人的，什麼都不播放。
 
-## 資料夾清單
+### 生態域清單項目
 
 *值清單*
+
+每個 `biomeNames`、`biomeWhitelist` 與 `flatBedrockBiomes` 的項目，都是單純名稱或以下其中一種物件。
+
+```json
+["minecraft:badlands", "#minecraft:is_ocean", {"regex": ".*ocean.*"}, {"and": [{"regex": ".*ocean.*"}, {"or": ["#minecraft:is_deep_ocean", "minecraft:cold_ocean"]}]}]
+```
+
+| 形式                     | 符合                                                                      |
+| ------------------------ | ------------------------------------------------------------------------- |
+| `"name"`                 | 友善名稱或完整的登錄名稱                                                  |
+| `"#tag"`                 | 生態域標籤中的生態域，例如 `#minecraft:is_ocean`，或生態域類型詞 `#ocean` |
+| `{"regex": "<pattern>"}` | 完整登錄名稱（如 `minecraft:ocean`）整個與該模式相符的生態域              |
+| `{"and": [<entries>]}`   | 內部每個項目都符合的生態域                                                |
+| `{"or": [<entries>]}`    | 內部至少一個項目符合的生態域                                              |
+
+## 資料夾清單
+
+*參考資料*
 
 每個資料夾，連同它的完整路徑，以及指向描述它的那一節的連結，都在[檔案放在哪裡](01-getting-started.md#檔案放在哪裡)中。
 

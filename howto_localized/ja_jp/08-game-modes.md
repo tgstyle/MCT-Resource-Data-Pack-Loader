@@ -1037,6 +1037,7 @@ See [the map](https://example.com/map) for the way, and \*this\* stays plain.
   "atMost": 12,
   "objective": "kills",
   "score": 5,
+  "every": 40,
   "requires": ["mypack"]
 }
 ```
@@ -1084,7 +1085,7 @@ See [the map](https://example.com/map) for the way, and \*this\* stays plain.
 `when` には、トリガーが発動した瞬間にすべて満たされていなければならない条件を記述します。
 
 ```json
-{ "when": { "season": ["winter", "spring"], "dimension": "minecraft:overworld" } }
+{ "when": { "season": ["winter", "spring"], "dimension": "minecraft:overworld", "worn": "mypack:miner_helmet", "data": { "name": "quest.stage", "atLeast": 2 } } }
 ```
 
 | 設定                        | 種類                     | 確認する内容                                                                                                                                                                                                                               |

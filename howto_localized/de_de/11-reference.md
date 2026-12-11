@@ -30,6 +30,8 @@ Das sind die Namen, die der Parser überall dort annimmt, wo die Tabellen oben �
 
 **Färbungen.** `biome`, `none` oder eine sechsstellige Hex-Farbe. Farben sind überall in einer Definition Hex-Werte, mit oder ohne führendes `#`.
 
+**Item-Selektoren.** Überall, wo eine Liste Item-Namen nimmt (eine Deaktivierungs- oder Sperrdatei, das `inputs` einer Rezeptdatei, eine Tooltip-Liste), steht `"@tab:<id>"` für jedes Item im Kreativ-Tab mit dieser ID, zum Beispiel `"@tab:building_blocks"` oder `"@tab:minecraft:tools_and_utilities"`. Ohne Namespace gilt `minecraft`. Ein unbekannter Tab protokolliert einen Fehler, der den Selektor und die bekannten Tabs nennt, und wählt nichts aus.
+
 **Verhalten** für `behavesAs`. `till`, `path`, `bush`, `animals`.
 
 **Pflanzentypen** für `plantTypes`. `plains`, `desert`, `beach`, `cave`, `water`, `nether`, `crop`. Nur 1.20.1; 1.21.1 liest den Schlüssel und ignoriert ihn.
@@ -47,6 +49,24 @@ Das sind die Namen, die der Parser überall dort annimmt, wo die Tabellen oben �
 **Schadensarten** für das `immuneTo` einer Entity-Variante, in beliebiger Schreibung und mit oder ohne Unterstriche. Die Namen aus 1.12.2, jeder mit dem, was er dort abdeckte: `inFire` (auch ein Lagerfeuer), `onFire` (auch ein Feuerball, den niemand geschossen hat), `lava`, `hotFloor`, `inWall` (auch die Weltgrenze), `cramming`, `drown`, `starve`, `cactus`, `fall`, `flyIntoWall`, `outOfWorld` (auch `/kill`), `generic`, `magic`, `indirectMagic`, `wither`, `anvil`, `fallingBlock`, `dragonBreath`, `fireworks`, `lightningBolt`, `thorns`, `arrow`, `fireball`, `thrown`, `mob` für den Schlag einer Kreatur, die Spucke eines Lamas, das Geschoss eines Shulkers oder den Schädel eines Withers, `player` für den Schlag eines Spielers, `explosion` für eine Explosion, die niemand ausgelöst hat, etwa ein Bett, und `explosion.player` für eine, die eine Kreatur oder ein Spieler ausgelöst hat, einen Creeper oder angezündetes TNT. Auch der Schaden dieser Version hat Namen: `fire` für beide Arten zu brennen, `lightning`, `void`, `freeze`, `dryOut` und `sweetBerry`. Alles andere wird als ID einer Schadensart gelesen, `minecraft:sonic_boom` oder die eines Mods.
 
 **Sound-Namen** für die `sounds` einer Entity-Variante, das `openSound` einer Schatzkiste und den `sound` eines Portals: jedes registrierte Sound-Event, ob aus dem Spiel, aus einem Mod oder von einem Pack über `sounds` hinzugefügt. Ein 1.12.2-Name wird als der Name gelesen, den der Sound heute trägt, `entity.endermen.scream` spielt also `entity.enderman.scream`, `block.cloth.step` spielt `block.wool.step`, `entity.small_slime.squish` spielt `entity.slime.squish_small` und `record.cat` spielt `music_disc.cat`. Die vier Papageien-Imitationen, die diese Version nicht mehr hat, von Enderman, Eisbär, Wolf und Zombie Pigman, spielen nichts.
+
+### Biom-Listeneinträge
+
+*wertelisten*
+
+Jeder Eintrag von `biomeNames`, `biomeWhitelist` und `flatBedrockBiomes` ist ein einfacher Name oder eines dieser Objekte.
+
+```json
+["minecraft:badlands", "#minecraft:is_ocean", {"regex": ".*ocean.*"}, {"and": [{"regex": ".*ocean.*"}, {"or": ["#minecraft:is_deep_ocean", "minecraft:cold_ocean"]}]}]
+```
+
+| Form                     | Trifft                                                                                   |
+| ------------------------ | ---------------------------------------------------------------------------------------- |
+| `"name"`                 | Ein freundlicher Name oder ein vollständiger Registername                                |
+| `"#tag"`                 | Biome in einem Biom-Tag, etwa `#minecraft:is_ocean`, oder ein Biomtyp-Wort, `#ocean`     |
+| `{"regex": "<pattern>"}` | Biome, deren vollständiger Registername, etwa `minecraft:ocean`, das ganze Muster trifft |
+| `{"and": [<entries>]}`   | Biome, die jeder Eintrag darin trifft                                                    |
+| `{"or": [<entries>]}`    | Biome, die mindestens ein Eintrag darin trifft                                           |
 
 ## Ordnerliste
 

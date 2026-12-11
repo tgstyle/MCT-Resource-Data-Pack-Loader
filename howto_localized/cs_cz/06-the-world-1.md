@@ -216,6 +216,28 @@ Položka spawnu přijímá `entity` (povinné), `type` (`creature`, jedno z `mon
 
 `spawnRates` se týká jen nepřátelských mobů a ničeho jiného. Přijímá čtyři klíče a žádné další: `surfaceDay` a `surfaceNight` pro místa, kde je vidět nebe, `undergroundDay` a `undergroundNight` pro místa, kde ne. Každý je násobitelem toho, jak často se smí nepřátelský mob objevit: `1` je běžná četnost, `0` je zastaví úplně, hodnota pod 1 některé pokusy utlumí a hodnota nad 1 pustí pokusy, které by hra jinak odmítla, takže `2` znamená dvakrát tolik. Vynechaný klíč znamená, že biom nerozhoduje, a použije se globální nastavení pro daný čas a místo. Cokoli jiného zde zapsaného není klíč a ignoruje se, takže četnost pojmenovaná podle typu tvora nedělá vůbec nic.
 
+### Úprava existujícího biomu
+
+*biomy*
+
+Soubor biomu pojmenovaný podle existujícího biomu, například `minecraft/biomes/plains.json` pro `minecraft:plains`, nedefinuje nový biom. Změní ten, který existuje. Upravit lze jakýkoli existující biom, i z jiného módu. Soubor pojmenovaný podle biomu z `minecraft` nebo z načteného módu, který neexistuje, se zaloguje a ignoruje.
+
+```json
+{
+  "spawns": [
+    { "entity": "minecraft:ghast", "type": "monster", "weight": 5, "min": 1, "max": 2 }
+  ],
+  "decoration": { "trees": 0 }
+}
+```
+
+| Klíč         | Povinné | Hodnota        | Výchozí    | Co dělá                                                                                                                                                                                                                |
+| ------------ | ------- | -------------- | ---------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `spawns`     | ne      | seznam objektů | žádný      | Přidá položky do seznamů spawnu biomu. Co biom už spawnuje, zůstane, a `keepDefaultSpawns` zde nemá žádný účinek. Položka skončí v kategorii svého vlastního mobu, bez ohledu na to, co říká `type`                    |
+| `decoration` | ne      | objekt         | jako dosud | Platí jen `trees` a jen jako `0`, které odebere stromové prvky biomu. Každý jiný počet na tomto řádku nemá podobu, zaloguje se a ignoruje se. `pumpkins`, `desertwells`, `ice`, `fossils` a `rocks` jsou pro nový biom |
+
+Každý další klíč je pro nový biom a zde se zaloguje a ignoruje.
+
 ### Kde se generuje
 
 *biomy*
@@ -385,10 +407,10 @@ Zobrazeny jsou všechny klíče najednou. Skutečný soubor obsahuje jen ty, kte
 | Klíč         | Povinné | Hodnota                                        | Výchozí | Co dělá                                                                                |
 | ------------ | ------- | ---------------------------------------------- | ------- | -------------------------------------------------------------------------------------- |
 | `gameRules`  | ne      | objekt                                         | žádný   | Pravidla, která platí jen zde                                                          |
-| `darkDamage` | ne      | objekt                                         | žádný   | Ubližuje hráčům stojícím ve tmě. Viz [Poškození ve tmě](#poškození-ve-tmě)             |
 | `portal`     | ne      | objekt                                         | žádný   | Rám, který tuto dimenzi otevírá. Viz [Otevření dimenze rámem](#otevření-dimenze-rámem) |
 | `requires`   | ne      | seznam id módů nebo namespaců balíčků          | žádný   | Soubor se přeskočí, pokud nejsou přítomny všechny                                      |
 | `inherits`   | ne      | název souboru (`namespace:cesta` nebo `cesta`) | žádný   | Začni z jiného souboru dimenze a přepiš jen to, co se liší                             |
+| `darkDamage` | ne      | objekt                                         | žádný   | Ubližuje hráčům stojícím ve tmě. Viz [Poškození ve tmě](#poškození-ve-tmě)             |
 | `skyEvents`  | ne      | pole objektů                                   | žádný   | Padající hvězdy a meteority. Viz [Události na obloze](#události-na-obloze)             |
 
 Dimenze je v této verzi položka datového balíčku: typ dimenze a nastavení šumu se za tebe zapíšou pod namespace balíčku, takže vanilla klient se o ní dozví při připojení a cestuje tam jako do jakékoli jiné. Dimenze si drží vlastní složku uložení pod světem, pojmenovanou podle jejího id, a načítá se, dokud v ní někdo je nebo dokud `forceload` drží chunk.
@@ -567,6 +589,9 @@ Těleso může počkat na výzkum. Dej mu `gate`, název [brány](#brány), a z�
 | `bodies[].tilt`        | ne      | desetinné číslo, stupně            | `0`              | Jak daleko leží stranou od dráhy slunce, na sever nebo na jih. `angle` běží podél dráhy, `tilt` napříč                                                                                                                                                               |
 | `bodies[].followsTime` | ne      | boolean                            | `true`           | `true`: otáčí se se sluncem. `false`: visí nehybně na obloze, místo aby se otáčelo se sluncem                                                                                                                                                                        |
 | `bodies[].gate`        | ne      | název brány                        | žádný            | Skryje těleso každému hráči, dokud je pro něj tato brána otevřená. Název, který žádná brána nemá, zobrazí těleso a zaznamená chybu                                                                                                                                   |
+| `bodies[].roll`        | ne      | desetinné číslo, stupně            | `0`              | Otáčí jeho obrázkem kolem jeho středu po směru hodinových ručiček                                                                                                                                                                                                    |
+| `bodies[].spin`        | ne      | desetinné číslo, stupně za sekundu | `0`              | Obrázek dál otáčí, přičítá se k `roll`. Záporná hodnota ho otáčí na druhou stranu                                                                                                                                                                                    |
+| `bodies[].flip`        | ne      | `horizontal`, `vertical`, `both`   | žádný            | Zrcadlí obrázek zleva doprava, shora dolů, nebo obojí. Na velikosti písmen nezáleží. Neznámá hodnota se zapíše do logu a obrázek zůstane nezrcadlený                                                                                                                 |
 | `bodies[].brightness`  | ne      | desetinné číslo, 0 až 1            | `moonBrightness` | Jak jasně se toto těleso kreslí, namísto `moonBrightness`, a nenásobí se jím. Pokud není uvedeno, těleso použije `moonBrightness`                                                                                                                                    |
 | `bodies[].auraColor`   | ne      | hexadecimální barva                | žádná            | Barva záře kolem tělesa, jako [`sun.auraColor`](#vykreslovač-oblohy). Bez ní žádná záře není                                                                                                                                                                         |
 | `bodies[].auraSize`    | ne      | desetinné číslo                    | `1.5`            | Poloměr záře jako násobek `bodies[].size`, jako `sun.auraSize`. `0` ji skryje. Bez `bodies[].auraColor` nemá účinek                                                                                                                                                  |
@@ -576,9 +601,6 @@ Těleso může počkat na výzkum. Dej mu `gate`, název [brány](#brány), a z�
 | `bodies[].lineLength`  | ne      | desetinné číslo, 0 až 1000         | `3`              | Jak daleko každá čára sahá za svůj začátek, jako násobek `bodies[].size`, jako `sun.lineLength`. Na konci čára zeslábne do ztracena                                                                                                                                  |
 | `bodies[].lineWidth`   | ne      | desetinné číslo, 0 až 10           | `0.02`           | Plná šířka čáry jako zlomek `bodies[].size`, jako `sun.lineWidth`                                                                                                                                                                                                    |
 | `bodies[].lineColor`   | ne      | hexadecimální barva                | `#40C0C0C0`      | Barva čar, jako `sun.lineColor`. 8 číslic je ARGB, 6 číslic znamená plnou nepruhlednost                                                                                                                                                                              |
-| `bodies[].roll`        | ne      | desetinné číslo, stupně            | `0`              | Otáčí jeho obrázkem kolem jeho středu po směru hodinových ručiček                                                                                                                                                                                                    |
-| `bodies[].spin`        | ne      | desetinné číslo, stupně za sekundu | `0`              | Obrázek dál otáčí, přičítá se k `roll`. Záporná hodnota ho otáčí na druhou stranu                                                                                                                                                                                    |
-| `bodies[].flip`        | ne      | `horizontal`, `vertical`, `both`   | žádný            | Zrcadlí obrázek zleva doprava, shora dolů, nebo obojí. Na velikosti písmen nezáleží. Neznámá hodnota se zapíše do logu a obrázek zůstane nezrcadlený                                                                                                                 |
 | `stars.count`          | ne      | celé číslo                         | `1500`           | Kolik je hvězd                                                                                                                                                                                                                                                       |
 | `stars.size`           | ne      | desetinné číslo                    | `0.15`           | Nejmenší hvězda; největší je o dvě třetiny větší                                                                                                                                                                                                                     |
 
@@ -1656,11 +1678,18 @@ Zobrazeny jsou všechny klíče najednou. Skutečný soubor obsahuje jen ty, kte
     "team": "red",
     "objective": "quests",
     "scoreAtLeast": 5,
-    "teamAndScore": "alone"
+    "teamAndScore": "alone",
+    "data": { "name": "quest.stage", "atLeast": 2 }
   },
   "unlockedMessage": "%dim% is now open",
   "blockedMessage": "You need %item% to enter %dim%",
   "safeReturn": true,
+  "stayMinutes": 20,
+  "stayReset": "day",
+  "stayMessage": "%dim%: %time% left",
+  "stayWarn": [60, 30, 10, 5],
+  "onExpire": { "exit": true, "function": "mypack:time_up", "message": "Your time in %dim% is up" },
+  "dropOnLeave": { "keep": ["mypack:ruby_key"], "enderChest": true, "message": "Loot from %dim% stays behind" },
   "portalBlocks": ["mypack:ruby_portal"],
   "requires": ["mypack"]
 }

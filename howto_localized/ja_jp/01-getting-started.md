@@ -110,6 +110,14 @@ Resource Data Pack Loader(RDPL)は `rdploader` という1つのフォルダー�
 | `<namespace>/tree_growth/*.json`             | バニラや他のModの苗木は、木を数ブロックずつ成長させます。 [木の成長ルール](04-crafting-loot-and-trade.md#木の成長ルール)                                                                   |
 | `<namespace>/flower_spreads/*.json`          | 草やほかのブロックに骨粉を使ったとき、その周りに追加で置かれる花。[花の広がり](04-crafting-loot-and-trade.md#花の広がり)                                                                   |
 | `<namespace>/paired_doors/*.json`            | 鏡写しに隣り合ったドアが、いっしょに開いたり閉じたりします。[ペアのドア](04-crafting-loot-and-trade.md#ペアのドア)                                                                         |
+| `<namespace>/piston_conversions/*.json`      | ピストンで押されると別のブロックに変わるブロック。[ピストンによる変換](04-crafting-loot-and-trade.md#ピストンによる変換)                                                                   |
+| `<namespace>/item_in_fluid/*.json`           | 液体に浸かると別のアイテムに変わる、落ちているアイテム。[世界でのアイテム変換](04-crafting-loot-and-trade.md#世界でのアイテム変換)                                                         |
+| `<namespace>/burn_conversions/*.json`        | 燃えると別のアイテムに変わる、落ちているアイテム。[世界でのアイテム変換](04-crafting-loot-and-trade.md#世界でのアイテム変換)                                                               |
+| `<namespace>/dispenser_behaviors/*.json`     | ディスペンサーがアイテムをどう扱うか。[ディスペンサーの動作](04-crafting-loot-and-trade.md#ディスペンサーの動作)                                                                           |
+| `<namespace>/explosion_conversions/*.json`   | 爆発によって別のものに変わるブロックと落ちているアイテム。[爆発による変換](04-crafting-loot-and-trade.md#爆発による変換)                                                                   |
+| `<namespace>/wandering_traders/*.json`       | 旅商人の取引を追加したり、取り除いたりします。[旅商人](04-crafting-loot-and-trade.md#旅商人)                                                                                               |
+| `<namespace>/compostables/*.json`            | コンポスターが受け付けるアイテムと、それぞれがコンポストのレベルを上げる確率。[コンポスター用アイテム](03-blocks-and-items-2.md#コンポスター用アイテム)                                    |
+| `<namespace>/grass_seeds/*.json`             | 草を壊したときに落ちることがある種。[草の種](03-blocks-and-items-2.md#草の種)                                                                                                              |
 | `<namespace>/advancements/*.json`            | 進捗。[オーバーライドできるもの](02-how-packs-work.md#オーバーライドできるもの)                                                                                                            |
 | `<namespace>/functions/*.mcfunction`         | ファンクションファイル。[オーバーライドできるもの](02-how-packs-work.md#オーバーライドできるもの)                                                                                          |
 | `<namespace>/tags/<kind>/*.json`             | タグ。ゲーム本来の形式です。[マテリアル、タブ、サウンド、タグ](03-blocks-and-items-2.md#マテリアルタブサウンドタグ)                                                                        |

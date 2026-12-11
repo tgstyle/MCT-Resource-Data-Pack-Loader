@@ -1037,6 +1037,7 @@ Une règle `worn` est un compteur en direct, pour une barre de durabilité ou un
   "atMost": 12,
   "objective": "kills",
   "score": 5,
+  "every": 40,
   "requires": ["mypack"]
 }
 ```
@@ -1084,7 +1085,7 @@ Une règle `worn` est un compteur en direct, pour une barre de durabilité ou un
 `when` regroupe des conditions qui doivent toutes être vraies au moment où le déclencheur se produit.
 
 ```json
-{ "when": { "season": ["winter", "spring"], "dimension": "minecraft:overworld" } }
+{ "when": { "season": ["winter", "spring"], "dimension": "minecraft:overworld", "worn": "mypack:miner_helmet", "data": { "name": "quest.stage", "atLeast": 2 } } }
 ```
 
 | Réglage                     | Type           | Ce qui est vérifié                                                                                                                                                                                                                                   |
