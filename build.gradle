@@ -5,24 +5,24 @@ import java.security.MessageDigest
 plugins {
     id 'java-library'
     id 'maven-publish'
-    id 'net.neoforged.moddev' version '2.0.140'
+    id 'net.neoforged.moddev'
     id 'idea'
-    id 'org.jetbrains.gradle.plugin.idea-ext' version '1.1.6'
+    id 'org.jetbrains.gradle.plugin.idea-ext'
     id 'eclipse'
 }
 
 class JarStamp {
-    static String hash(Set<File> files, File versionProps, File root) {
+    static String hash(Set<File> files, List<File> versionProps, File root) {
         def digest = MessageDigest.getInstance('SHA-256')
         files.sort { it.path }.each { File file ->
             digest.update(root.toPath().relativize(file.toPath()).toString().getBytes('UTF-8'))
             digest.update(file.bytes)
         }
-        versionProps.readLines().findAll { !it.startsWith('#') && !it.startsWith('build_number=') }.sort().each { digest.update(it.getBytes('UTF-8')) }
+        versionProps.collectMany { it.readLines() }.findAll { !it.startsWith('#') && !it.startsWith('build_number=') }.sort().each { digest.update(it.getBytes('UTF-8')) }
         digest.digest().encodeHex().toString()
     }
 
-    static boolean changed(Set<File> files, File versionProps, File root, File stamp) { !stamp.isFile() || stamp.text != hash(files, versionProps, root) }
+    static boolean changed(Set<File> files, List<File> versionProps, File root, File stamp) { !stamp.isFile() || stamp.text != hash(files, versionProps, root) }
 }
 
 tasks.named('wrapper', Wrapper).configure {
@@ -30,6 +30,8 @@ tasks.named('wrapper', Wrapper).configure {
 }
 
 def versionProps = new Properties()
+def commonProps = file('../common/common-1.21.1.properties')
+commonProps.withInputStream { versionProps.load(it) }
 file('version.properties').withInputStream { versionProps.load(it) }
 
 def gradleProps = new Properties()
@@ -52,7 +54,7 @@ tasks.withType(Jar).configureEach {
 
 group = 'mctmods.resourcedatapackloader'
 
-java.toolchain.languageVersion = JavaLanguageVersion.of(21)
+java.toolchain.languageVersion = JavaLanguageVersion.of(versionProps['version_java'] as int)
 
 tasks.withType(Jar).configureEach {
     zip64 = true
@@ -65,6 +67,7 @@ ext {
     version_neoforge_min = versionProps['version_neoforge_min']
     version_bp = versionProps.getProperty('version_bp', '[0,)')
     version_curios = versionProps['version_curios']
+    version_jei = versionProps['version_jei']
     version_parchment = versionProps['version_parchment']
     mod_license = gradleProps['mod_license']
     mod_name = gradleProps['mod_name']
@@ -72,6 +75,8 @@ ext {
     mod_description = gradleProps['mod_description']
     mod_url = gradleProps['mod_url']
 }
+
+versionProps.stringPropertyNames().findAll { !ext.has(it) && !project.hasProperty(it) }.each { ext.set(it, versionProps[it]) }
 
 def version_replaces = [
         'version'             : project.version,
@@ -163,7 +168,7 @@ repositories {
     maven { name = 'ParchmentMC' ; url = 'https://ldtteam.jfrog.io/artifactory/parchmentmc-public/' }
     maven { name = 'Curios' ; url = 'https://maven.theillusivec4.top/' ; content { includeGroup 'top.theillusivec4.curios' } }
     maven { name = 'Modrinth' ; url = 'https://api.modrinth.com/maven' ; content { includeGroup 'maven.modrinth' } }
-    maven { name = 'JEI' ; url = 'https://maven.blamejared.com' ; content { includeGroup 'mezz.jei' } }
+    maven { name = 'JEI' ; url = 'https://maven.blamejared.com' ; content { includeGroup 'mezz.jei' ; includeGroup 'net.mezzdev.config' } }
     maven { url = 'https://www.cursemaven.com' ; content { includeGroup 'curse.maven' } }
     maven { name = 'Resourceful' ; url = 'https://maven.teamresourceful.com/repository/maven-public/' ; content { includeGroup 'earth.terrarium.common_storage_lib' } }
 }
@@ -175,47 +180,47 @@ configurations {
 boolean companion(String key) { return (findProperty('companions') ?: '').toString().split(',').contains(key) }
 
 dependencies {
-    if (companion('jei')) { runtimeOnly "mezz.jei:jei-${version_minecraft}-neoforge:19.27.0.343" }
-    if (companion('immersiveengineering')) { runtimeOnly "curse.maven:immersive-engineering-231951:6733669" }
-    if (companion('ftbteams')) { runtimeOnly "curse.maven:ftb-teams-404468:7878281" }
-    if (companion('ftbchunks')) { runtimeOnly "curse.maven:ftb-chunks-314906:9374151" }
-    if (companion('ftblibrary')) { runtimeOnly "curse.maven:ftb-library-404465:9350706" }
-    if (companion('architectury')) { runtimeOnly "curse.maven:architectury-api-419699:8492726" }
+    if (companion('jei')) { runtimeOnly "mezz.jei:jei-${version_minecraft}-neoforge:${version_jei}" }
+    if (companion('immersiveengineering')) { runtimeOnly "curse.maven:${version_ie_curse}" }
+    if (companion('ftbteams')) { runtimeOnly "curse.maven:${version_ftb_teams_curse}" }
+    if (companion('ftbchunks')) { runtimeOnly "curse.maven:${version_ftb_chunks_curse}" }
+    if (companion('ftblibrary')) { runtimeOnly "curse.maven:${version_ftb_library_curse}" }
+    if (companion('architectury')) { runtimeOnly "curse.maven:${version_architectury_curse}" }
     if (companion('adastra')) {
-        runtimeOnly "curse.maven:ad-astra-635042:8874894"
-        runtimeOnly "curse.maven:resourceful-lib-570073:5973188"
-        runtimeOnly "curse.maven:resourceful-config-714059:6467772"
-        runtimeOnly "curse.maven:common-storage-lib-1028211:8421542"
+        runtimeOnly "curse.maven:${version_ad_astra_curse}"
+        runtimeOnly "curse.maven:${version_resourceful_lib_curse}"
+        runtimeOnly "curse.maven:${version_resourceful_config_curse}"
+        runtimeOnly "curse.maven:${version_common_storage_lib_curse}"
     }
-    if (companion('dynamictrees')) { runtimeOnly "curse.maven:dynamictrees-252818:8227322" }
+    if (companion('dynamictrees')) { runtimeOnly "curse.maven:${version_dynamictrees_curse}" }
     if (companion('kubejs')) {
-        runtimeOnly "curse.maven:kubejs-238086:9396059"
-        runtimeOnly "curse.maven:rhino-416294:8218748"
-        runtimeOnly "curse.maven:better-advanced-tooltips-1637623:8576077"
+        runtimeOnly "curse.maven:${version_kubejs_curse}"
+        runtimeOnly "curse.maven:${version_rhino_curse}"
+        runtimeOnly "curse.maven:${version_better_advanced_tooltips_curse}"
     }
-    if (companion('crafttweaker')) { runtimeOnly "curse.maven:crafttweaker-239197:7772819" }
+    if (companion('crafttweaker')) { runtimeOnly "curse.maven:${version_crafttweaker_curse}" }
     if (companion('biomesoplenty')) {
-        runtimeOnly "curse.maven:biomes-o-plenty-220318:8288121"
-        runtimeOnly "curse.maven:terrablender-940057:6054947"
-        runtimeOnly "curse.maven:glitchcore-955399:8109792"
+        runtimeOnly "curse.maven:${version_biomes_o_plenty_curse}"
+        runtimeOnly "curse.maven:${version_terrablender_curse}"
+        runtimeOnly "curse.maven:${version_glitchcore_curse}"
     }
-    compileOnly "curse.maven:ftb-teams-404468:7878281"
-    compileOnly "curse.maven:ftb-chunks-314906:9374151"
-    compileOnly "curse.maven:ftb-library-404465:9350706"
-    compileOnly "curse.maven:architectury-api-419699:8492726"
-    compileOnly "curse.maven:ad-astra-635042:8874894"
-    compileOnly "curse.maven:resourceful-lib-570073:5973188"
-    compileOnly "curse.maven:resourceful-config-714059:6467772"
-    compileOnly "curse.maven:common-storage-lib-1028211:8421542"
-    compileOnly "earth.terrarium.common_storage_lib:common-storage-lib-data-neoforge-1.21.1:0.0.10"
-    compileOnly "earth.terrarium.common_storage_lib:common-storage-lib-resources-neoforge-1.21.1:0.0.10"
-    compileOnly "earth.terrarium.common_storage_lib:common-storage-lib-lookup-neoforge-1.21.1:0.0.10"
+    compileOnly "curse.maven:${version_ftb_teams_curse}"
+    compileOnly "curse.maven:${version_ftb_chunks_curse}"
+    compileOnly "curse.maven:${version_ftb_library_curse}"
+    compileOnly "curse.maven:${version_architectury_curse}"
+    compileOnly "curse.maven:${version_ad_astra_curse}"
+    compileOnly "curse.maven:${version_resourceful_lib_curse}"
+    compileOnly "curse.maven:${version_resourceful_config_curse}"
+    compileOnly "curse.maven:${version_common_storage_lib_curse}"
+    compileOnly "earth.terrarium.common_storage_lib:common-storage-lib-data-neoforge-${version_minecraft}:${version_common_storage_lib}"
+    compileOnly "earth.terrarium.common_storage_lib:common-storage-lib-resources-neoforge-${version_minecraft}:${version_common_storage_lib}"
+    compileOnly "earth.terrarium.common_storage_lib:common-storage-lib-lookup-neoforge-${version_minecraft}:${version_common_storage_lib}"
     runtimeOnly "top.theillusivec4.curios:curios-neoforge:${version_curios}"
-    compileOnly 'maven.modrinth:betterf3:maXNB1dn'
-    runtimeOnly 'maven.modrinth:betterf3:maXNB1dn'
-    runtimeOnly 'maven.modrinth:cloth-config:izKINKFg'
-    compileOnly "mezz.jei:jei-${version_minecraft}-common-api:19.27.0.343"
-    compileOnly "mezz.jei:jei-${version_minecraft}-neoforge-api:19.27.0.343"
+    compileOnly "maven.modrinth:betterf3:${version_betterf3}"
+    runtimeOnly "maven.modrinth:betterf3:${version_betterf3}"
+    runtimeOnly "maven.modrinth:cloth-config:${version_cloth}"
+    compileOnly "mezz.jei:jei-${version_minecraft}-common-api:${version_jei}"
+    compileOnly "mezz.jei:jei-${version_minecraft}-neoforge-api:${version_jei}"
     if (bpJar != null) {
         implementation files(bpJar)
     }
@@ -225,7 +230,7 @@ def customGradle = rootProject.file('custom.gradle')
 if (customGradle.exists()) apply from: customGradle
 
 def stampInputs = files(sourceSets.main.java.srcDirs, sourceSets.main.resources.srcDirs, file('gradle.properties'), file('build.gradle'), file('custom.gradle'), files('LICENSE', 'LICENSE_ASSETS.txt', 'LICENSE_THIRD_PARTY.txt'), bpJar == null ? [] : bpJar).asFileTree
-def stampProps = file('version.properties')
+def stampProps = [commonProps, file('version.properties')]
 def stampRoot = rootDir
 def stampFile = layout.buildDirectory.file('jar-inputs.sha256')
 def builtJar = layout.buildDirectory.file("libs/MCT-ResourceDataPackLoader-${version_minecraft}-${baseVersion}-b${currentBuild}-${stage}.jar")
