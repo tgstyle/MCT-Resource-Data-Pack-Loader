@@ -12,20 +12,24 @@ import java.util.List;
 import javax.annotation.Nullable;
 
 public final class DataCheck {
-    private static final List<String> CHECK_KEYS = Collections.unmodifiableList(Arrays.asList("name", "is", "isNot", "atLeast", "atMost", "set"));
+    private static final List<String> CHECK_KEYS = Collections.unmodifiableList(Arrays.asList("name", "is", "isNot", "atLeast", "atMost", "above", "below", "set"));
     public final String name;
     @Nullable public final Object is;
     @Nullable public final Object isNot;
     @Nullable public final Double atLeast;
     @Nullable public final Double atMost;
+    @Nullable public final Double above;
+    @Nullable public final Double below;
     public final boolean set;
 
-    private DataCheck(String name, @Nullable Object is, @Nullable Object isNot, @Nullable Double atLeast, @Nullable Double atMost, boolean set) {
+    private DataCheck(String name, @Nullable Object is, @Nullable Object isNot, @Nullable Double atLeast, @Nullable Double atMost, @Nullable Double above, @Nullable Double below, boolean set) {
         this.name = name;
         this.is = is;
         this.isNot = isNot;
         this.atLeast = atLeast;
         this.atMost = atMost;
+        this.above = above;
+        this.below = below;
         this.set = set;
     }
 
@@ -46,7 +50,7 @@ public final class DataCheck {
             ContentLog.LOGGER.error("{} {} in {} has a data check with no name, skipping the check", kind, member, file);
             return;
         }
-        checks.add(new DataCheck(name, plain(json, "is"), plain(json, "isNot"), number(json, "atLeast"), number(json, "atMost"), Json.getBoolean(json, "set", true)));
+        checks.add(new DataCheck(name, plain(json, "is"), plain(json, "isNot"), number(json, "atLeast"), number(json, "atMost"), number(json, "above"), number(json, "below"), Json.getBoolean(json, "set", true)));
     }
 
     @Nullable private static Object plain(JsonObject json, String key) { return json.has(key) ? SyncValue.plain(json.get(key)) : null; }
@@ -71,6 +75,8 @@ public final class DataCheck {
         if (is != null && !value.matches(is)) { return false; }
         if (isNot != null && value.matches(isNot)) { return false; }
         if (atLeast != null && (value.kind != SyncValue.NUMBER || value.number < atLeast)) { return false; }
+        if (above != null && (value.kind != SyncValue.NUMBER || value.number <= above)) { return false; }
+        if (below != null && (value.kind != SyncValue.NUMBER || value.number >= below)) { return false; }
         return atMost == null || value.kind == SyncValue.NUMBER && value.number <= atMost;
     }
 }

@@ -29,8 +29,8 @@ public final class PackReport {
         collect(off, Config.content.oreDictionary, "content.oreDictionary", PackManager.JSON, PackManager.OREDICT);
         collect(off, Config.content.disabled, "content.disabled", PackManager.JSON, PackManager.DISABLED);
         collect(off, Config.content.itemLocks, "content.itemLocks", PackManager.JSON, PackManager.ITEM_LOCKS);
-        collect(off, Config.content.load, "content.load", PackManager.JSON, PackManager.GATES, PackManager.CARDS, PackManager.DIALOGS, PackManager.WORLDINTRO, PackManager.FLUID_RULES);
-        clientSide(off, Config.content.load, "content.load", PackManager.WORLDTEMPLATES, PackManager.SYNCDATA);
+        collect(off, Config.content.load, "content.load", PackManager.JSON, PackManager.GATES, PackManager.CARDS, PackManager.DIALOGS, PackManager.WORLDINTRO, PackManager.FLUID_RULES, PackManager.KEYBINDS);
+        clientSide(off, Config.content.load, "content.load", PackManager.WORLDTEMPLATES, PackManager.SYNCDATA, PackManager.HUD, PackManager.SCRIPTS + "/client");
         collect(off, Config.content.fluidRules, "content.fluidRules", PackManager.JSON, PackManager.FLUID_RULES);
         collect(off, Config.recipes.swaps, "recipes.swaps", PackManager.JSON, PackManager.RECIPE_SWAPS, PackManager.CRAFT_RULES);
         collect(off, Config.content.overrides, "content.overrides", PackManager.JSON, PackManager.OVERRIDES, PackManager.ENTITY_OVERRIDES);
@@ -97,7 +97,7 @@ public final class PackReport {
                 fromMods == 0 ? "" : ", " + fromMods + " of them shipped inside a mod jar and listed in config/mods.json");
         if (Config.content.vanillaClients) {
             for (RDPLPack pack : packs) {
-                for (String folder : Arrays.asList(PackManager.BLOCKS, PackManager.ITEMS, PackManager.FLUIDS, PackManager.MATERIALS, PackManager.TABS, PackManager.SOUNDS, PackManager.POTIONS, PackManager.POTION_TYPES, PackManager.ENCHANTMENTS, PackManager.VILLAGERS, PackManager.BIOMES, PackManager.DIMENSIONS, PackManager.CELESTIAL, PackManager.ENTITIES, PackManager.TOOLTIPS)) {
+                for (String folder : Arrays.asList(PackManager.BLOCKS, PackManager.ITEMS, PackManager.FLUIDS, PackManager.MATERIALS, PackManager.TABS, PackManager.SOUNDS, PackManager.POTIONS, PackManager.POTION_TYPES, PackManager.ENCHANTMENTS, PackManager.VILLAGERS, PackManager.BIOMES, PackManager.DIMENSIONS, PackManager.CELESTIAL, PackManager.ENTITIES, PackManager.TOOLTIPS, PackManager.HUD, PackManager.SCRIPTS + "/client")) {
                     List<String> skipped = pack.files(folder, PackManager.JSON);
                     if (skipped.isEmpty()) { continue; }
                     ContentLog.LOGGER.warn("Pack '{}' provides {} {} file(s), skipped because content.vanillaClients is on: {}", pack.getName(), skipped.size(), folder, String.join(", ", skipped));

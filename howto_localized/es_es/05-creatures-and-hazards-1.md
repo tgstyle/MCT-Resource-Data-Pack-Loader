@@ -908,6 +908,8 @@ Los valores se guardan en el guardado del mundo: los de un jugador bajo su id y 
 
 `/rdplserver data` lee y asigna valores, véase [Comandos de datos sincronizados](11-reference.md#comandos-de-datos-sincronizados), y un script los alcanza con `sync` y `synced`, véase [El objeto rdpl](09-control-1.md#el-objeto-rdpl).
 
+Un elemento del HUD se muestra u oculta según un valor sincronizado mediante la clave `synced` de su bloque `show`, véase [Archivos de HUD](09-control-1.md#archivos-de-hud).
+
 ### Red
 
 *variantes de entidades*

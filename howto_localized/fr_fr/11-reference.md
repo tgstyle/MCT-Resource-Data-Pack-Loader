@@ -169,6 +169,87 @@ Les passages s'appliquent aux joueurs. Un joueur qui n'a pas débloqué la cible
 
 **Mondes Rubic** — `rubicWorld`, `worldMinHeight`, `worldMaxHeight`, `rubicWorldDimensions`, `rubicWorldDimensionsAreBlacklist` et `terrainOffset` sont aussi des clés de `terrain` : voir [Mondes Rubic](06-the-world-2.md#mondes-rubic).
 
+## Clés de touche, de HUD et d'événement client
+
+*référence*
+
+Les clés des trois fichiers de pack qui s'exécutent sur le client. Chaque section a ses propres règles, dans [Fichiers de touches](09-control-1.md#fichiers-de-touches), [Fichiers de HUD](09-control-1.md#fichiers-de-hud) et [Événements client](09-control-1.md#événements-client).
+
+### Clés de touche
+
+```json
+{ "key": "key.keyboard.g", "name": "Open the guild board", "category": "My Pack", "runs": "mypack:board/open", "cooldown": 20, "command": "board" }
+```
+
+| Clé        | Requis | Valeur            | Défaut | Rôle                                                                              |
+| ---------- | ------ | ----------------- | ------ | --------------------------------------------------------------------------------- |
+| `requires` | non    | liste de chaînes  | aucun  | Mods, espaces de noms ou options `config:` qui doivent être présents              |
+| `key`      | oui    | nom de touche     | aucun  | La touche pressée, comme `key.keyboard.g`                                         |
+| `name`     | oui    | texte             | aucun  | L'étiquette dans l'écran des commandes ; une clé de langue est traduite           |
+| `category` | non    | texte             | `RDPL` | Le groupe de l'écran des commandes                                                |
+| `runs`     | non    | texte             | aucun  | Démarré pour le joueur à chaque appui                                             |
+| `cooldown` | non    | entier, ticks     | `0`    | Le délai minimal entre deux appuis                                                |
+| `command`  | non    | nom en minuscules | aucun  | Une commande de pack pour la même action ; demande un `runs` qui est une fonction |
+
+### Clés du HUD
+
+```json
+{ "anchor": "top_right", "offset": [-8, 8], "show": { "synced": "mana", "above": 0 }, "parts": [ { "type": "text", "text": "{mana} / {mana_max}" } ] }
+```
+
+| Où        | Clé                                   | Valeur                                                                                             | Défaut               | Rôle                                                                 |
+| --------- | ------------------------------------- | -------------------------------------------------------------------------------------------------- | -------------------- | -------------------------------------------------------------------- |
+| fichier   | `requires`                            | liste de chaînes                                                                                   | aucun                | Mods, espaces de noms ou options `config:` qui doivent être présents |
+| fichier   | `anchor`                              | `top_left`, `top`, `top_right`, `left`, `center`, `right`, `bottom_left`, `bottom`, `bottom_right` | `top_left`           | Où se place la rangée                                                |
+| fichier   | `offset`                              | `[x, y]`                                                                                           | `[0, 0]`             | Déplace la rangée depuis son ancrage, en pixels                      |
+| fichier   | `show`                                | objet                                                                                              | toujours             | Quand la rangée s'affiche                                            |
+| fichier   | `parts`                               | liste                                                                                              | aucun                | Les parties, dessinées de gauche à droite                            |
+| affichage | `synced`                              | nom de valeur synchronisée                                                                         | aucun                | La valeur synchronisée que testent les clés ci-dessous               |
+| affichage | `is`, `isNot`                         | texte, nombre ou vrai/faux                                                                         | aucun                | Égal à, ou différent de                                              |
+| affichage | `atLeast`, `atMost`, `above`, `below` | nombre                                                                                             | aucun                | Bornes numériques ; `above` et `below` sont strictes                 |
+| affichage | `set`                                 | booléen                                                                                            | `true`               | `false` n'affiche que tant que la valeur n'est pas définie           |
+| affichage | `data`                                | une vérification, ou une liste                                                                     | aucun                | Vérifications comme dans les données synchronisées                   |
+| affichage | `stage`, `notStage`                   | nom d'étape, ou liste                                                                              | aucun                | Affichée avec, ou sans, ces étapes                                   |
+| affichage | `holds`                               | id d'objet, tag `#` ou `*`                                                                         | aucun                | Affichée tant qu'une main tient un objet correspondant               |
+| affichage | `screen`                              | `none`, `any`, ou un nom de classe d'écran                                                         | any                  | Quel écran peut être ouvert                                          |
+| partie    | `type`                                | `text`, `icon`, `bar`, `item`, `rectangle`, `gradient`, `line`                                     | aucun                | La partie à dessiner                                                 |
+| partie    | `text`                                | texte avec `{name}`                                                                                | vide                 | Texte d'une partie texte                                             |
+| partie    | `texture`                             | `namespace:path`                                                                                   | aucun                | Image d'une icône, ou d'un rectangle                                 |
+| partie    | `item`                                | id d'objet                                                                                         | aucun                | Objet d'une partie objet                                             |
+| partie    | `value`, `max`                        | nombre ou `{name}`                                                                                 | `0`, `100`           | Remplissage de la barre, par rapport à `max`                         |
+| partie    | `color`                               | couleur hexadécimale                                                                               | `#FFFFFF`            | Couleur de la barre, du rectangle ou de la ligne                     |
+| partie    | `back`                                | couleur hexadécimale                                                                               | `#000000`            | Fond d'une barre                                                     |
+| partie    | `from`, `to`                          | couleurs hexadécimales pour un dégradé                                                             | `#FFFFFF`, `#000000` | Début et fin du dégradé                                              |
+| partie    | `to`                                  | `[x, y]` pour une ligne                                                                            | aucun                | Point d'arrivée d'une ligne, relatif à la partie                     |
+| partie    | `direction`                           | `vertical` ou `horizontal`                                                                         | `vertical`           | Sens du dégradé                                                      |
+| partie    | `width`, `height`                     | pixels entiers                                                                                     | selon le type        | Taille de la partie                                                  |
+| partie    | `x`, `y`, `alpha`                     | pixels entiers ; 0 à 1                                                                             | `0`, `1`             | Décalage et transparence                                             |
+
+### Clés d'événement client
+
+```json
+{ "event": "block_highlight", "filter": { "dimension": "0" }, "color": "#3366FF", "alpha": 0.5, "sound": "minecraft:block.note.pling" }
+```
+
+| Clé        | Requis                        | Valeur                                                                                          | Défaut    | Rôle                                                                 |
+| ---------- | ----------------------------- | ----------------------------------------------------------------------------------------------- | --------- | -------------------------------------------------------------------- |
+| `requires` | non                           | liste de chaînes                                                                                | aucun     | Mods, espaces de noms ou options `config:` qui doivent être présents |
+| `event`    | oui                           | `client_start`, `client_login`, `client_logout`, `client_tick`, `debug_text`, `block_highlight` | aucun     | Le type                                                              |
+| `every`    | non                           | entier de ticks, au moins 1                                                                     | `20`      | Seulement pour `client_tick`                                         |
+| `filter`   | non                           | `dimension` ; aussi `block` et `item` pour `block_highlight`                                    | tous      | Quels événements comptent                                            |
+| `when`     | non                           | objet                                                                                           | aucun     | Conditions que le client peut tester ; les autres refusent l'entrée  |
+| `show`     | non                           | liste d'identifiants de fichiers HUD                                                            | aucun     | Éléments du HUD à afficher                                           |
+| `hide`     | non                           | liste d'identifiants de fichiers HUD                                                            | aucun     | Éléments du HUD à masquer                                            |
+| `sound`    | non                           | id d'événement sonore                                                                           | aucun     | Son à jouer                                                          |
+| `volume`   | non                           | nombre                                                                                          | `1.0`     | Volume du son                                                        |
+| `pitch`    | non                           | nombre                                                                                          | `1.0`     | Hauteur du son                                                       |
+| `line`     | obligatoire pour `debug_text` | texte avec `{name}`                                                                             | aucun     | Ligne F3 ajoutée                                                     |
+| `side`     | non                           | `left` ou `right`                                                                               | `left`    | Colonne F3 de la ligne                                               |
+| `color`    | non                           | couleur hexadécimale                                                                            | `#000000` | Couleur de la boîte pour `block_highlight`                           |
+| `alpha`    | non                           | 0 à 1                                                                                           | `0.4`     | Transparence de la boîte pour `block_highlight`                      |
+
+Les clés `when` que le client ne peut pas lire refusent l'entrée d'événement client : `environments`, `season`, `structures`, `caveRegions`, `gate`, `portway`, `network`, `via`, et les clés d'équipe, de score et de régime.
+
 ## Liste des dossiers
 
 *référence*

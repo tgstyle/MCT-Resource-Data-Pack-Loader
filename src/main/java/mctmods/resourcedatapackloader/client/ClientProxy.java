@@ -1,5 +1,6 @@
 package mctmods.resourcedatapackloader.client;
 
+import mctmods.resourcedatapackloader.client.events.ClientEventRunner;
 import mctmods.resourcedatapackloader.client.gui.CreateWorldPack;
 import mctmods.resourcedatapackloader.client.gui.GammaLock;
 import mctmods.resourcedatapackloader.client.gui.HideRecipeBook;
@@ -10,12 +11,14 @@ import mctmods.resourcedatapackloader.client.gui.hud.CardOverlay;
 import mctmods.resourcedatapackloader.client.gui.hud.CenterCard;
 import mctmods.resourcedatapackloader.client.gui.hud.HeartsHud;
 import mctmods.resourcedatapackloader.client.gui.hud.HoldView;
+import mctmods.resourcedatapackloader.client.gui.hud.PackHud;
 import mctmods.resourcedatapackloader.client.gui.hud.PackTooltips;
 import mctmods.resourcedatapackloader.client.gui.hud.ShadowHandOverlay;
 import mctmods.resourcedatapackloader.client.gui.hud.WeightHud;
 import mctmods.resourcedatapackloader.client.gui.hud.ProspectTooltip;
 import mctmods.resourcedatapackloader.client.gui.packlist.PackListEntries;
 import mctmods.resourcedatapackloader.client.models.bedrock.BedrockModels;
+import mctmods.resourcedatapackloader.client.keybinds.ClientKeybinds;
 import mctmods.resourcedatapackloader.client.renderer.WornContainers;
 import mctmods.resourcedatapackloader.client.renderer.sky.ContentDimensionAmbience;
 import mctmods.resourcedatapackloader.client.renderer.sky.ContentFogSampler;
@@ -61,6 +64,10 @@ public class ClientProxy {
         MinecraftForge.EVENT_BUS.register(PackListClient.class);
         MinecraftForge.EVENT_BUS.register(WeightHud.class);
         MinecraftForge.EVENT_BUS.register(ShadowHandOverlay.class);
+        MinecraftForge.EVENT_BUS.register(ClientKeybinds.class);
+        MinecraftForge.EVENT_BUS.register(PackHud.class);
+        MinecraftForge.EVENT_BUS.register(ClientEventRunner.class);
+        ClientKeybinds.sync();
         if (ContentContainerItem.baubled()) {
             PouchKey.register();
             MinecraftForge.EVENT_BUS.register(WornContainers.class);

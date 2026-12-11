@@ -77,6 +77,7 @@ import mctmods.resourcedatapackloader.common.gates.ContentGates;
 import mctmods.resourcedatapackloader.common.gates.GateEvents;
 import mctmods.resourcedatapackloader.common.gates.GateLoot;
 import mctmods.resourcedatapackloader.common.gates.GateSync;
+import mctmods.resourcedatapackloader.common.stages.StageSync;
 import mctmods.resourcedatapackloader.common.syncdata.SyncData;
 import mctmods.resourcedatapackloader.common.syncdata.SyncDataEvents;
 import mctmods.resourcedatapackloader.common.gates.VanillaPortalLink;
@@ -396,6 +397,7 @@ public class ModSetup {
         registerWhen(ContentGates::looting, GateLoot.class);
         MinecraftForge.EVENT_BUS.register(GateSync.class);
         MinecraftForge.EVENT_BUS.register(SyncDataEvents.class);
+        MinecraftForge.EVENT_BUS.register(StageSync.class);
         MinecraftForge.EVENT_BUS.register(ItemLockSync.class);
         MinecraftForge.EVENT_BUS.register(ContentSleepingBags.class);
         MinecraftForge.EVENT_BUS.register(ContentSleep.class);

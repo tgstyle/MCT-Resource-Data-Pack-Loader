@@ -14,6 +14,7 @@ import mctmods.resourcedatapackloader.common.util.loot.Stacks;
 import java.util.Collections;
 import java.util.List;
 import net.minecraft.entity.Entity;
+import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.entity.player.EntityPlayerMP;
 import net.minecraft.item.ItemStack;
 import net.minecraft.util.ResourceLocation;
@@ -67,9 +68,10 @@ public final class CardWhen {
     private boolean worldFails(World world, BlockPos place) {
         if (placeFails(world, place)) { return true; }
         if (!seasons.isEmpty() && WorldWhere.outsideSeasons(world, dimension, seasons)) { return true; }
-        if (timeFrom >= 0 && timeTo >= 0 && !CardPlace.within(CardPlace.timeOfDay(world), timeFrom, timeTo)) { return true; }
-        return dayAtLeast >= 0L && CardPlace.day(world) < dayAtLeast;
+        return clockFails(world);
     }
+
+    public boolean clockFails(World world) { return timeFrom >= 0 && timeTo >= 0 && !CardPlace.within(CardPlace.timeOfDay(world), timeFrom, timeTo) || dayAtLeast >= 0L && CardPlace.day(world) < dayAtLeast; }
 
     private boolean tagsFail(Entity entity) { return !entity.getTags().containsAll(tag) || !Collections.disjoint(entity.getTags(), noTag); }
 
@@ -90,7 +92,7 @@ public final class CardWhen {
         return !holds.isEmpty() && !holding(player);
     }
 
-    private boolean holding(EntityPlayerMP player) {
+    public boolean holding(EntityPlayer player) {
         return held(holds, player.getHeldItemMainhand()) || held(holds, player.getHeldItemOffhand());
     }
 

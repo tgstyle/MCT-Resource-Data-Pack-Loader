@@ -1,5 +1,6 @@
 package mctmods.resourcedatapackloader.common.command.custom;
 
+import mctmods.resourcedatapackloader.common.keybinds.Keybinds;
 import mctmods.resourcedatapackloader.common.util.entity.Functions;
 
 import java.util.Collections;
@@ -12,6 +13,7 @@ import net.minecraft.command.CommandBase;
 import net.minecraft.command.CommandException;
 import net.minecraft.command.ICommandSender;
 import net.minecraft.command.WrongUsageException;
+import net.minecraft.entity.player.EntityPlayerMP;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.util.math.BlockPos;
 
@@ -43,6 +45,11 @@ final class PackCommand extends CommandBase {
     @Override public void execute(@Nonnull MinecraftServer server, @Nonnull ICommandSender sender, @Nonnull String[] given) throws CommandException {
         CommandDef def = def();
         if (def == null) { throw new CommandException("The command /" + name + " is no longer defined by any pack"); }
+        if (def.keybind != null) {
+            if (!(sender instanceof EntityPlayerMP)) { throw new CommandException("The command /" + name + " needs a player"); }
+            Keybinds.press((EntityPlayerMP) sender, def.keybind);
+            return;
+        }
         int required = 0;
         for (CommandArg arg : def.args) {
             if (!arg.optional) { required++; }

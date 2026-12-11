@@ -1,5 +1,7 @@
 package mctmods.resourcedatapackloader.common.command.custom;
 
+import mctmods.resourcedatapackloader.common.keybinds.KeybindDef;
+import mctmods.resourcedatapackloader.common.keybinds.Keybinds;
 import mctmods.resourcedatapackloader.common.pack.definitions.scripts.ScriptRef;
 import mctmods.resourcedatapackloader.common.scripts.ScriptEvents;
 import mctmods.resourcedatapackloader.common.pack.loading.ContentRegistry;
@@ -29,7 +31,7 @@ import net.minecraft.util.ResourceLocation;
 import net.minecraftforge.fml.common.event.FMLServerStartingEvent;
 
 public final class PackCommands {
-    private static final Pattern NAME = Pattern.compile("[a-z0-9_]+");
+    public static final Pattern NAME = Pattern.compile("[a-z0-9_]+");
     private static final List<String> COMMAND_KEYS = Collections.unmodifiableList(Arrays.asList("requires", "runs", "script", "scriptFile", "name", "permission", "args"));
     private static final List<String> ARG_KEYS = Collections.unmodifiableList(Arrays.asList("name", "optional", "type", "default"));
     private static final List<String> TYPES = Arrays.asList(CommandArg.PLAYER, CommandArg.INT, CommandArg.NUMBER, CommandArg.STRING, CommandArg.TEXT);
@@ -49,6 +51,7 @@ public final class PackCommands {
         CommandHandler handler = (CommandHandler) server.getCommandManager();
         Map<String, CommandDef> found = new LinkedHashMap<>();
         Json.eachObject(PackManager.COMMANDS, "command file", (key, json) -> read(handler, found, key, json));
+        for (KeybindDef def : Keybinds.commands()) { add(handler, found, def); }
         for (Map.Entry<String, PackCommand> entry : INSTANCES.entrySet()) {
             if (!found.containsKey(entry.getKey()) && handler.getCommands().get(entry.getKey()) == entry.getValue()) { handler.getCommands().remove(entry.getKey()); }
         }
@@ -90,13 +93,23 @@ public final class PackCommands {
             ContentLog.LOGGER.error("Command file {} has the name '{}', which is not lowercase letters, digits and underscores, ignoring it", key, name);
             return;
         }
-        if (found.containsKey(name) || handler.getCommands().containsKey(name) && handler.getCommands().get(name) != INSTANCES.get(name)) {
+        if (taken(handler, found, name)) {
             ContentLog.LOGGER.error("Command file {} names the command /{}, which another command already uses, ignoring it", key, name);
             return;
         }
         List<CommandArg> args = arguments(key, json, hasScript);
         if (!hasScript) { warnPlaceholders(key, runs, args); }
-        found.put(name, new CommandDef(name, permission(key, json), args, hasScript ? null : runs, script));
+        found.put(name, new CommandDef(name, permission(key, json), args, hasScript ? null : runs, script, null));
+    }
+
+    private static boolean taken(CommandHandler handler, Map<String, CommandDef> found, String name) { return found.containsKey(name) || handler.getCommands().containsKey(name) && handler.getCommands().get(name) != INSTANCES.get(name); }
+
+    private static void add(CommandHandler handler, Map<String, CommandDef> found, KeybindDef def) {
+        if (taken(handler, found, def.command)) {
+            ContentLog.LOGGER.error("Keybind file {} names the command /{}, which another command already uses, ignoring the command", def.id, def.command);
+            return;
+        }
+        found.put(def.command, new CommandDef(def.command, 0, Collections.emptyList(), null, null, def.id));
     }
 
     private static int permission(ResourceLocation key, JsonObject json) {

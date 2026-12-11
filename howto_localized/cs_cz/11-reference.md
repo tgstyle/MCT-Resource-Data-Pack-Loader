@@ -169,6 +169,87 @@ Brány platí pro hráče. Hráč, který neodemkl cíl, dostane zprávu o odmí
 
 **Světy rubic**: `rubicWorld`, `worldMinHeight`, `worldMaxHeight`, `rubicWorldDimensions`, `rubicWorldDimensionsAreBlacklist` a `terrainOffset` jsou také klíče `terrain`: viz [Světy Rubic](06-the-world-2.md#světy-rubic).
 
+## Klíče keybind, HUD a událostí klienta
+
+*reference*
+
+Klíče tří souborů balíčku, které běží na klientu. Každá sekce má svá pravidla v [Soubory keybind](09-control-1.md#soubory-keybind), [Soubory HUD](09-control-1.md#soubory-hud) a [Události klienta](09-control-1.md#události-klienta).
+
+### Klíče keybind
+
+```json
+{ "key": "key.keyboard.g", "name": "Open the guild board", "category": "My Pack", "runs": "mypack:board/open", "cooldown": 20, "command": "board" }
+```
+
+| Klíč       | Povinné | Hodnota             | Výchozí | Co dělá                                                                  |
+| ---------- | ------- | ------------------- | ------- | ------------------------------------------------------------------------ |
+| `requires` | ne      | seznam řetězců      | žádný   | Mody, jmenné prostory nebo možnosti `config:`, které musejí být přítomny |
+| `key`      | ano     | název klávesy       | žádný   | Stisknutá klávesa, například `key.keyboard.g`                            |
+| `name`     | ano     | text                | žádný   | Popisek v nastavení ovládání; jazykový klíč se přeloží                   |
+| `category` | ne      | text                | `RDPL`  | Skupina v nastavení ovládání                                             |
+| `runs`     | ne      | text                | žádný   | Spustí se pro hráče při stisku                                           |
+| `cooldown` | ne      | celé číslo, ticky   | `0`     | Nejkratší čas mezi dvěma stisky                                          |
+| `command`  | ne      | malé písmeno, název | žádný   | Příkaz balíčku se stejnou akcí; potřebuje funkci v `runs`                |
+
+### Klíče HUD
+
+```json
+{ "anchor": "top_right", "offset": [-8, 8], "show": { "synced": "mana", "above": 0 }, "parts": [ { "type": "text", "text": "{mana} / {mana_max}" } ] }
+```
+
+| Kde       | Klíč                                  | Hodnota                                                                                            | Výchozí              | Co dělá                                                                  |
+| --------- | ------------------------------------- | -------------------------------------------------------------------------------------------------- | -------------------- | ------------------------------------------------------------------------ |
+| soubor    | `requires`                            | seznam řetězců                                                                                     | žádný                | Mody, jmenné prostory nebo možnosti `config:`, které musejí být přítomny |
+| soubor    | `anchor`                              | `top_left`, `top`, `top_right`, `left`, `center`, `right`, `bottom_left`, `bottom`, `bottom_right` | `top_left`           | Kde řádek na obrazovce stojí                                             |
+| soubor    | `offset`                              | `[x, y]`                                                                                           | `[0, 0]`             | Posun řádku od ukotvení, v pixelech                                      |
+| soubor    | `show`                                | objekt                                                                                             | vždy                 | Kdy se řádek ukazuje                                                     |
+| soubor    | `parts`                               | seznam                                                                                             | žádný                | Části, zleva doprava                                                     |
+| zobrazení | `synced`                              | název synchronizované hodnoty                                                                      | žádný                | Hodnota, kterou testují klíče níže                                       |
+| zobrazení | `is`, `isNot`                         | text, číslo nebo true/false                                                                        | žádný                | Rovná se, nebo nerovná se                                                |
+| zobrazení | `atLeast`, `atMost`, `above`, `below` | číslo                                                                                              | žádný                | Číselné meze; `above` a `below` jsou ostré                               |
+| zobrazení | `set`                                 | logická hodnota                                                                                    | `true`               | `false` ukáže jen při nenastavené hodnotě                                |
+| zobrazení | `data`                                | jedna kontrola, nebo seznam                                                                        | žádný                | Kontroly jako v synchronizovaných datech                                 |
+| zobrazení | `stage`, `notStage`                   | název fáze, nebo seznam                                                                            | žádný                | Ukáže se s těmito fázemi, nebo bez nich                                  |
+| zobrazení | `holds`                               | id předmětu, tag `#`, nebo `*`                                                                     | žádný                | Ukáže se, když ruka drží odpovídající předmět                            |
+| zobrazení | `screen`                              | `none`, `any`, nebo název třídy obrazovky                                                          | any                  | Která obrazovka smí být otevřená                                         |
+| část      | `type`                                | `text`, `icon`, `bar`, `item`, `rectangle`, `gradient`, `line`                                     | žádný                | Část, která se kreslí                                                    |
+| část      | `text`                                | text s `{name}`                                                                                    | prázdné              | Text textové části                                                       |
+| část      | `texture`                             | `namespace:path`                                                                                   | žádný                | Obrázek ikony, nebo obdélníku                                            |
+| část      | `item`                                | id předmětu                                                                                        | žádný                | Předmět položkové části                                                  |
+| část      | `value`, `max`                        | číslo nebo `{name}`                                                                                | `0`, `100`           | Naplnění ukazatele vůči `max`                                            |
+| část      | `color`                               | hex barva                                                                                          | `#FFFFFF`            | Barva výplně ukazatele, obdélníku nebo čáry                              |
+| část      | `back`                                | hex barva                                                                                          | `#000000`            | Pozadí ukazatele                                                         |
+| část      | `from`, `to`                          | hex barvy pro přechod                                                                              | `#FFFFFF`, `#000000` | Začátek a konec přechodu                                                 |
+| část      | `to`                                  | `[x, y]` pro čáru                                                                                  | žádný                | Koncový bod čáry, vzhledem k části                                       |
+| část      | `direction`                           | `vertical` nebo `horizontal`                                                                       | `vertical`           | Směr přechodu                                                            |
+| část      | `width`, `height`                     | celé pixely                                                                                        | podle typu           | Velikost části                                                           |
+| část      | `x`, `y`, `alpha`                     | celé pixely; 0 až 1                                                                                | `0`, `1`             | Posun a průhlednost                                                      |
+
+### Klíče události klienta
+
+```json
+{ "event": "block_highlight", "filter": { "dimension": "0" }, "color": "#3366FF", "alpha": 0.5, "sound": "minecraft:block.note.pling" }
+```
+
+| Klíč       | Povinné              | Hodnota                                                                                         | Výchozí   | Co dělá                                                                  |
+| ---------- | -------------------- | ----------------------------------------------------------------------------------------------- | --------- | ------------------------------------------------------------------------ |
+| `requires` | ne                   | seznam řetězců                                                                                  | žádný     | Mody, jmenné prostory nebo možnosti `config:`, které musejí být přítomny |
+| `event`    | ano                  | `client_start`, `client_login`, `client_logout`, `client_tick`, `debug_text`, `block_highlight` | žádný     | Druh události                                                            |
+| `every`    | ne                   | celé číslo ticků, alespoň 1                                                                     | `20`      | Jen pro `client_tick`                                                    |
+| `filter`   | ne                   | `dimension`; u `block_highlight` také `block` a `item`                                          | všechny   | Které události se počítají                                               |
+| `when`     | ne                   | objekt                                                                                          | žádný     | Podmínky, které klient umí otestovat; ostatní odmítnou záznam            |
+| `show`     | ne                   | seznam id souborů HUD                                                                           | žádný     | Prvky HUD k zobrazení                                                    |
+| `hide`     | ne                   | seznam id souborů HUD                                                                           | žádný     | Prvky HUD ke skrytí                                                      |
+| `sound`    | ne                   | id zvukové události                                                                             | žádný     | Zvuk k přehrání                                                          |
+| `volume`   | ne                   | číslo                                                                                           | `1.0`     | Hlasitost zvuku                                                          |
+| `pitch`    | ne                   | číslo                                                                                           | `1.0`     | Výška zvuku                                                              |
+| `line`     | `debug_text` povinné | text s `{name}`                                                                                 | žádný     | Přidaný řádek F3                                                         |
+| `side`     | ne                   | `left` nebo `right`                                                                             | `left`    | Sloupec F3 pro řádek                                                     |
+| `color`    | ne                   | hex barva                                                                                       | `#000000` | Barva krabice pro `block_highlight`                                      |
+| `alpha`    | ne                   | 0 až 1                                                                                          | `0.4`     | Průhlednost krabice pro `block_highlight`                                |
+
+Klíče `when` události klienta, které klient nedokáže přečíst, odmítnou záznam: `environments`, `season`, `structures`, `caveRegions`, `gate`, `portway`, `network`, `via` a klíče týmu, skóre a stravy.
+
 ## Seznam složek
 
 *reference*

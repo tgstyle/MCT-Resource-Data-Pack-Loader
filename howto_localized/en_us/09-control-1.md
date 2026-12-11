@@ -407,6 +407,7 @@ Filter keys:
 | `command`     | command name                       | The command name, for `command_run`                                                                                                      |
 | `advancement` | advancement id                     | The advancement id, for `advancement`                                                                                                    |
 | `button`      | `left` or `right`                  | The mouse button, for `block_click`                                                                                                      |
+| `keybind`     | keybind id, such as `mypack:board` | The keybind pressed, for `key_press`. See Keybind files                                                                                  |
 
 An event that has no block never matches a `block` filter, so an `entity_hurt`, `entity_spawn`, `entity_despawn` or `player_login` entry with a `block` key never runs.
 
@@ -503,6 +504,7 @@ Event kinds:
 | `dialog_end`         | A talk ends, after its `closes` function runs                                                                                                                                                                                                | `rdpl`, `dialog`, `node`                                                                                                                                        | No                                    |
 | `environment_change` | An environment turns on or off in a dimension, by a command or a season. Loading a saved world never fires it                                                                                                                                | `rdpl`, `dimension`, `environment` (the first environment that turned on, or empty), `entered` and `left` (lists of names), `pos` (the dimension's spawn point) | No                                    |
 | `dice_roll`          | A roll of `/rdplserver game` or of an item that `rolls` is announced, after its card rules                                                                                                                                                   | `rdpl`, `pos`, `player` (none for the console or a command block), `what`, `total`                                                                              | No                                    |
+| `key_press`          | A player presses a keybind of a pack, after the keybind's `runs` has started. The keybind's `cooldown` applies first, so a press inside it fires nothing. See Keybind files                                                                  | `rdpl`, `player`, `keybind` (the keybind's id)                                                                                                                  | No                                    |
 
 A script whose final value is the string `"cancel"` cancels the event, for the events the table marks. If a zone rule or another mod already canceled an event, no script sees it. `entity_despawn` does not fire for kills, chunk unloads or `/kill`.
 
@@ -518,6 +520,7 @@ A script whose final value is the string `"cancel"` cancels the event, for the e
 - `biomes` and `caveRegions` are also read by every kind above that reads `dimension` except `mod_event`.
 - `mod_event` reads `dimension` and `rank`.
 - `server_tick` reads none.
+- `key_press` reads `dimension` and `keybind`.
 - `rocket_launch` and `rocket_land` read `dimension` and `entity`.
 
 `rank` takes a rank definition's key, or a list of keys, and matches when the entity the event is about carries one of those ranks. A key without a namespace takes the namespace of the pack file the filter is in. Events whose entity has no rank never match a filter with `rank`. `rdpl.rank(entity)` gives a script the same key as text, or an empty string for an entity without a rank. A mob's rank is rolled when it joins the world, and `entity_spawn` runs after that, so `rdpl.rank(entity)` already answers in an `entity_spawn` script.
@@ -659,6 +662,152 @@ A class that is not loaded yet, or a field that has no value yet before the serv
 | Queue full                           | `Script hooks: 256 calls are already waiting for the server thread, dropping the new ones`, once per burst |
 
 In these lines `<id>` is the pack namespace and the entry file, and `<key>` is the class, the field if any, and the method written as `class.field#method`, such as `mymod.api.MyBus.INSTANCE#register`.
+
+### Keybind files
+
+`<namespace>/keybinds/*.json` (RDPL client)
+
+The file name is yours to choose, only the folder is read, and several files stack. Each file declares one key. The client adds it to the controls screen under its `category`.
+
+```json
+{ "key": "key.keyboard.g", "name": "Open the guild board", "category": "My Pack", "runs": "mypack:board/open", "cooldown": 20, "command": "board" }
+```
+
+When the player presses the key, the client sends only the keybind's id to the server. The server then starts `runs` for that player, if there is one, and fires any `key_press` script entry for the keybind. Both wait for `cooldown`, counted in ticks and checked on the client and on the server. The client can only say which declared key was pressed, so a keybind needs no client script and no list of accepted values.
+
+The keybind's id is its namespace and file name without `.json`, such as `mypack:board`. A `key_press` entry names it with the `keybind` filter key.
+
+`command` gives vanilla clients the same action through a pack command: running it does what a press does, with the same cooldown, the same function and the same `key_press` entry.
+
+A keybind is an RDPL client feature, like a texture, so a vanilla client does not get the key. On 1.12.2 a keybind added by a resource reload appears without a restart.
+
+| Key        | Required | Value           | Default | What it does                                                                                                                                                                                                              |
+| ---------- | -------- | --------------- | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `key`      | yes      | key name        | none    | A key the game knows, such as `key.keyboard.g`. An unknown name is logged and the key is not registered                                                                                                                   |
+| `name`     | yes      | text            | none    | The label in the controls screen. A language key such as `key.mypack.board` is translated there, plain text shows as written. A name with a colon, or one another keybind already uses, is logged and the file is ignored |
+| `category` | no       | text            | `RDPL`  | The group the key sits under in the controls screen                                                                                                                                                                       |
+| `runs`     | no       | text            | none    | Started for the player on a press, in the forms a script event's `runs` takes: a function, `card:<id>`, `dialog:<id>` or `command:<line>`                                                                                 |
+| `cooldown` | no       | int ticks       | `0`     | The least time between two presses of this key. A value below `0` counts as `0`                                                                                                                                           |
+| `command`  | no       | lowercase name  | none    | A pack command with this name, made of lowercase letters, digits and underscores. It needs a `runs` that is a function. Otherwise the command is logged and dropped, and the keybind still works                          |
+| `requires` | no       | list of strings | none    | Mod ids, pack namespaces or `config:` options that must be present, as in any definition                                                                                                                                  |
+
+A file with no `key` or no `name` is logged and ignored.
+
+### HUD files
+
+`<namespace>/hud/*.json` (RDPL client)
+
+The file name is yours to choose, only the folder is read, and several files stack. Each file draws one row of parts on the in-game HUD. The client draws it from synced values the server sends, so a server script that sets a synced value moves the bar. No script runs on the client for it.
+
+```json
+{
+  "anchor": "top_right", "offset": [-8, 8],
+  "show": { "synced": "mana", "above": 0 },
+  "parts": [
+    { "type": "icon", "texture": "mypack:textures/gui/mana.png" },
+    { "type": "bar", "value": "{mana}", "max": "{mana_max}", "color": "#3366FF", "width": 80 },
+    { "type": "text", "text": "{mana} / {mana_max}" }
+  ]
+}
+```
+
+The parts sit in one row, left to right, with a small gap between them. A `line` takes no room in the row. Each part's `x` and `y` move it from its place. The file's `offset` moves the whole row from its anchor. A part that is not usable is logged and skipped, and a file with no usable part is logged and ignored.
+
+In `value` and `max`, a `{name}` that is the whole value reads the synced number of that name. In `text`, `{name}` is replaced by the synced value, and `{name|fallback}` shows the fallback while nothing is set.
+
+File keys:
+
+| Key        | Required | Value                                                                                                | Default      | What it does                                                                                |
+| ---------- | -------- | ---------------------------------------------------------------------------------------------------- | ------------ | ------------------------------------------------------------------------------------------- |
+| `requires` | no       | list of strings                                                                                      | none         | Mod ids, pack namespaces or `config:` options that must be present                          |
+| `anchor`   | no       | `top_left`, `top`, `top_right`, `left`, `center`, `right`, `bottom_left`, `bottom` or `bottom_right` | `top_left`   | Where the row sits on the screen. Any other value is logged and the file is ignored         |
+| `offset`   | no       | `[x, y]`, two whole numbers                                                                          | `[0, 0]`     | Moves the row from its anchor, in pixels. Any other count is logged and the file is ignored |
+| `show`     | no       | object                                                                                               | always shown | When the row shows, with the show keys below                                                |
+| `parts`    | yes      | list of objects                                                                                      | none         | The parts, drawn left to right. See the part keys below                                     |
+
+Show keys. Without a `show` the row is always shown, and every key is tested when the row is drawn:
+
+| Key        | Required | Value                                 | Default | What it does                                                                                                                                  |
+| ---------- | -------- | ------------------------------------- | ------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
+| `synced`   | no       | synced value name                     | none    | The synced value the keys below test. Without `synced` they test nothing                                                                      |
+| `is`       | no       | text, number or true/false            | none    | With `synced`: the value must equal this                                                                                                      |
+| `isNot`    | no       | text, number or true/false            | none    | With `synced`: the value must not equal this                                                                                                  |
+| `atLeast`  | no       | number                                | none    | With `synced`: the value must be a number, equal to or above this                                                                             |
+| `atMost`   | no       | number                                | none    | With `synced`: the value must be a number, equal to or below this                                                                             |
+| `above`    | no       | number                                | none    | With `synced`: the value must be a number strictly above this                                                                                 |
+| `below`    | no       | number                                | none    | With `synced`: the value must be a number strictly below this                                                                                 |
+| `set`      | no       | boolean                               | `true`  | With `synced`: `true` needs the value set, by a default too. `false` shows the row only while the value is not set                            |
+| `data`     | no       | one check or a list of them           | none    | Checks as in the synced data section, every one must hold                                                                                     |
+| `stage`    | no       | stage name, or a list                 | none    | Shown only while the client holds every listed stage                                                                                          |
+| `notStage` | no       | stage name, or a list                 | none    | Hidden while the client holds any listed stage                                                                                                |
+| `holds`    | no       | item id, `#` tag, or `*`              | none    | Shown only while the main or the off hand holds a matching item                                                                               |
+| `screen`   | no       | `none`, `any`, or a screen class name | any     | `none` shows only with no screen open, `any` only while one is open. A class name, such as `GuiInventory`, matches that screen, ignoring case |
+
+Part keys. Every part takes `type` (required), `x`, `y` (whole numbers, default `0`) and `alpha` (0 to 1, default `1`):
+
+| Key         | Used by                               | Value                                                            | Default                                                  | What it does                                                                                                                  |
+| ----------- | ------------------------------------- | ---------------------------------------------------------------- | -------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
+| `type`      | every part                            | `text`, `icon`, `bar`, `item`, `rectangle`, `gradient` or `line` | none                                                     | Which part to draw. Any other value is logged and the part skipped                                                            |
+| `text`      | `text`                                | text with `{name}` or `{name\|fallback}`                         | empty                                                    | The text drawn. Its width is measured from the text                                                                           |
+| `texture`   | `icon` required, `rectangle` optional | texture path, `namespace:path`                                   | none                                                     | The picture drawn. An icon with no texture is logged and skipped. A rectangle with one draws the picture instead of its color |
+| `item`      | `item` required                       | item id                                                          | none                                                     | The item drawn. An item with no item is logged and skipped                                                                    |
+| `value`     | `bar`                                 | number, or `{name}` for a synced number                          | `0`                                                      | How full the bar is, against `max`                                                                                            |
+| `max`       | `bar`                                 | number, or `{name}` for a synced number                          | `100`                                                    | The value that fills the bar                                                                                                  |
+| `color`     | `bar`, `rectangle`, `line`            | hex color                                                        | `#FFFFFF`                                                | The fill of a bar, the color of a rectangle or of a line                                                                      |
+| `back`      | `bar`                                 | hex color                                                        | `#000000`                                                | The background behind a bar                                                                                                   |
+| `from`      | `gradient`                            | hex color                                                        | `#FFFFFF`                                                | The start color of a gradient                                                                                                 |
+| `to`        | `gradient`; `line` required           | hex color for a gradient; `[x, y]` for a line                    | `#000000` for a gradient                                 | For a line, the end point, relative to the part's place                                                                       |
+| `direction` | `gradient`                            | `vertical` or `horizontal`                                       | `vertical`                                               | The way the gradient runs. Any other value reads as `vertical`                                                                |
+| `width`     | every part but text                   | whole number of pixels                                           | bar `80`; icon, item, rectangle, gradient `16`; line `1` | The width of the part                                                                                                         |
+| `height`    | every part but text and line          | whole number of pixels                                           | bar `8`; others `16`                                     | The height of the part                                                                                                        |
+
+A hex color takes the same form as anywhere else in a definition, with or without a leading `#`.
+
+### Client events
+
+`assets/<namespace>/scripts/client/*.json` (RDPL client)
+
+The file name is yours to choose, only the folder is read, and several files stack. A client event runs on the client with no script. Each entry names an event kind and at least one action: show or hide HUD elements, play a sound, add a debug line, or set a block highlight color. An entry with none of those is logged and ignored. A client event sends nothing to the server and has no `runs` or `cooldown`; for a press use a keybind, and for a message a client script's `rdpl.send`.
+
+```json
+{ "event": "client_tick", "every": 10, "when": { "dimension": "minecraft:overworld" }, "hide": ["mypack:mana"] }
+```
+
+```json
+{ "event": "debug_text", "line": "Mana {mana} / {mana_max}", "side": "right" }
+```
+
+| Kind              | Fires                                                                                                                                      |
+| ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
+| `client_start`    | Once, on the first client tick after the game starts. It has no player, so an entry with `when` never runs                                 |
+| `client_login`    | Each time the client joins a world                                                                                                         |
+| `client_logout`   | When the client leaves a world. It has no player, so an entry with `when` never runs                                                       |
+| `client_tick`     | Every `every` client ticks, for the player. `every` defaults to `20` and must be at least `1`                                              |
+| `debug_text`      | Each time the F3 screen is built, while debug info shows. Its `line` is added to the left, or the right with `side`                        |
+| `block_highlight` | Each time the outline of a block is about to be drawn. The entry draws a box in its `color` at its `alpha` in place of the vanilla outline |
+
+A client event takes a `filter` with `dimension`, and `block` and `item` for `block_highlight`. `every` counts only on `client_tick`; on any other kind it is logged and ignored.
+
+Client event keys:
+
+| Key        | Required              | Value                           | Default   | What it does                                                                                                 |
+| ---------- | --------------------- | ------------------------------- | --------- | ------------------------------------------------------------------------------------------------------------ |
+| `requires` | no                    | list of strings                 | none      | Mod ids, pack namespaces or `config:` options that must be present                                           |
+| `event`    | yes                   | one of the six kinds above      | none      | The kind of event. An unknown or missing kind is logged and the entry ignored                                |
+| `every`    | no                    | int ticks, at least 1           | `20`      | Client ticks between runs, for `client_tick` only                                                            |
+| `filter`   | no                    | object                          | all       | The filter keys above                                                                                        |
+| `when`     | no                    | object                          | none      | Conditions the client can test. A key it cannot read refuses the entry and the log names the key (see below) |
+| `show`     | no                    | list of HUD file ids            | none      | Shows these HUD elements again, such as `mypack:mana`                                                        |
+| `hide`     | no                    | list of HUD file ids            | none      | Hides these HUD elements until a `show` for the same id runs                                                 |
+| `sound`    | no                    | sound event id                  | none      | Plays this sound. An unregistered id is logged once and plays nothing                                        |
+| `volume`   | no                    | number                          | `1.0`     | The volume of the sound                                                                                      |
+| `pitch`    | no                    | number                          | `1.0`     | The pitch of the sound                                                                                       |
+| `line`     | `debug_text` required | text with `{name}` placeholders | none      | The F3 line added. Only allowed on `debug_text`, and required there                                          |
+| `side`     | no                    | `left` or `right`               | `left`    | Which F3 column the line goes in. Only for `debug_text`                                                      |
+| `color`    | no                    | hex color                       | `#000000` | The color of the box. Only for `block_highlight`                                                             |
+| `alpha`    | no                    | number from 0 to 1              | `0.4`     | The see-through level of the box. Only for `block_highlight`                                                 |
+
+Each `when` key the client cannot read makes the entry refused, and the log names it: `environments`, `season`, `structures`, `caveRegions`, `gate`, `portway`, `network`, `via`, and the team, score and diet keys. Such an entry is logged as `when keys ... are only testable on the server, so a client event cannot use them; ignoring the entry`. Use the rest of the `when` keys as on the server.
 
 ### Registry scripts
 

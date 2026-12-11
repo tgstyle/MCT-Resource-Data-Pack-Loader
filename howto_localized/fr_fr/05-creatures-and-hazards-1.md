@@ -908,6 +908,8 @@ Les valeurs sont sauvegardées dans la sauvegarde du monde : celles d'un joueur 
 
 `/rdplserver data` lit et définit les valeurs, voir [Commandes de données synchronisées](11-reference.md#commandes-de-données-synchronisées), et un script les atteint avec `sync` et `synced`, voir [L'objet rdpl](09-control-1.md#lobjet-rdpl).
 
+Un élément du HUD s'affiche ou se masque selon une valeur synchronisée, grâce à la clé `synced` de son bloc `show`, voir [Fichiers de HUD](09-control-1.md#fichiers-de-hud).
+
 ### Réseau
 
 *variantes d'entités*

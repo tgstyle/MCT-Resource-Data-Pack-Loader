@@ -10,13 +10,15 @@ final class CommandDef {
     final List<CommandArg> args;
     @Nullable final String runs;
     @Nullable final ScriptRef script;
+    @Nullable final String keybind;
     final String usage;
 
-    CommandDef(String name, int permission, List<CommandArg> args, @Nullable String runs, @Nullable ScriptRef script) {
+    CommandDef(String name, int permission, List<CommandArg> args, @Nullable String runs, @Nullable ScriptRef script, @Nullable String keybind) {
         this.permission = permission;
         this.args = args;
         this.runs = runs;
         this.script = script;
+        this.keybind = keybind;
         StringBuilder text = new StringBuilder("/").append(name);
         for (CommandArg arg : args) { text.append(arg.optional ? " [" : " <").append(arg.name).append(arg.optional ? "]" : ">"); }
         this.usage = text.toString();

@@ -15,6 +15,7 @@ import mctmods.resourcedatapackloader.client.util.ClientClaims;
 import mctmods.resourcedatapackloader.client.util.ClientDiet;
 import mctmods.resourcedatapackloader.client.util.ClientItemLocks;
 import mctmods.resourcedatapackloader.client.util.ClientRecipeLocks;
+import mctmods.resourcedatapackloader.client.util.ClientStages;
 import mctmods.resourcedatapackloader.client.util.ClientSyncData;
 import mctmods.resourcedatapackloader.client.util.ClientWeights;
 import mctmods.resourcedatapackloader.common.anvils.AnvilCosts;
@@ -104,6 +105,8 @@ public final class RDPLNetwork {
         registerClient(() -> ClientClaims.Handler.class, ClaimMessage.class);
         registerClient(() -> HoldView.BarHandler.class, BarMessage.class);
         registerMessage(PickBlockMessage.Handler.class, PickBlockMessage.class);
+        registerMessage(KeyPressMessage.Handler.class, KeyPressMessage.class);
+        registerClient(() -> ClientStages.Handler.class, StageTagsMessage.class);
     }
 
     private static <REQ extends IMessage> void registerClient(Supplier<Class<? extends IMessageHandler<REQ, IMessage>>> client, Class<REQ> messageClass) {
@@ -204,4 +207,8 @@ public final class RDPLNetwork {
     public static void askClaim(BlockPos pos) { toServer(new ClaimAskMessage(pos)); }
 
     public static void pickBlock(BlockPos pos) { toServer(new PickBlockMessage(pos)); }
+
+    public static void pressKey(String id) { toServer(new KeyPressMessage(id)); }
+
+    public static boolean sendStages(EntityPlayerMP player, Collection<String> tags) { return reached(player, new StageTagsMessage(tags)); }
 }

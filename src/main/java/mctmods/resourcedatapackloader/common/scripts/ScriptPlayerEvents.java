@@ -43,6 +43,11 @@ public final class ScriptPlayerEvents {
         ScriptEventHandlers.fireWith(ScriptEventDef.BLOCK_PICK, world, pos, state, player, item, player, ScriptEvents.POS, pos, ScriptEvents.STATE, state, ScriptEvents.ITEM, item, ScriptEvents.PLAYER, player);
     }
 
+    public static void keyPressed(EntityPlayerMP player, String id) {
+        if (!ScriptEvents.has(ScriptEventDef.KEY_PRESS)) { return; }
+        ScriptEventHandlers.fireWith(ScriptEventDef.KEY_PRESS, player.world, player.getPosition(), null, player, ScriptEventHandlers.held(player), player, "keybind", id, ScriptEvents.PLAYER, player);
+    }
+
     @SubscribeEvent public static void onLogin(PlayerEvent.PlayerLoggedInEvent event) { attach(event.player); }
 
     @SubscribeEvent public static void onRespawn(PlayerEvent.PlayerRespawnEvent event) { attach(event.player); }

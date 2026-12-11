@@ -407,6 +407,7 @@ Filterschlüssel:
 | `command`     | Befehlsname                                  | Der Befehlsname, für `command_run`                                                                                                                    |
 | `advancement` | Fortschritts-ID                              | Die Fortschritts-ID, für `advancement`                                                                                                                |
 | `button`      | `left` oder `right`                          | Die Maustaste, für `block_click`                                                                                                                      |
+| `keybind`     | Tasten-ID, etwa `mypack:board`               | Die gedrückte Tastenbelegung, für `key_press`. Siehe Tastenbelegungs-Dateien                                                                          |
 
 Ein Ereignis ohne Block passt nie zu einem `block`-Filter, daher läuft ein Eintrag mit einem `block`-Schlüssel bei `entity_hurt`, `entity_spawn`, `entity_despawn` oder `player_login` nie.
 
@@ -503,6 +504,7 @@ Ereignisarten:
 | `dialog_end`         | Ein Gespräch endet, nachdem seine Funktion `closes` gelaufen ist                                                                                                                                                                                                              | `rdpl`, `dialog`, `node`                                                                                                                                                    | Nein                                             |
 | `environment_change` | Eine Umgebung wird in einer Dimension an- oder ausgeschaltet, durch einen Befehl oder eine Jahreszeit. Das Laden einer gespeicherten Welt löst es nie aus                                                                                                                     | `rdpl`, `dimension`, `environment` (die erste Umgebung, die angeschaltet wurde, oder leer), `entered` und `left` (Listen von Namen), `pos` (der Spawn-Punkt der Dimension)  | Nein                                             |
 | `dice_roll`          | Ein Wurf von `/rdplserver game` oder eines Items, das `rolls` hat, wird bekanntgegeben, nachdem seine Kartenregeln gelaufen sind                                                                                                                                              | `rdpl`, `pos`, `player` (keiner für die Konsole oder einen Befehlsblock), `what`, `total`                                                                                   | Nein                                             |
+| `key_press`          | Ein Spieler drückt eine Tastenbelegung eines Packs, nachdem deren `runs` gestartet ist. Zuerst greift die `cooldown` der Tastenbelegung, daher feuert ein Druck innerhalb davon nichts. Siehe Tastenbelegungs-Dateien                                                         | `rdpl`, `player`, `keybind` (die ID der Tastenbelegung)                                                                                                                     | Nein                                             |
 
 Ein Skript, dessen Endwert der Text `"cancel"` ist, bricht das Ereignis ab, überall dort, wo die Tabelle sagt, dass es wirkt. Ein Ereignis, das eine Zonenregel oder ein anderer Mod schon abgebrochen hat, erreicht nie ein Skript. `entity_despawn` feuert nicht bei Abschüssen, beim Entladen von Chunks oder bei `/kill`.
 
@@ -518,6 +520,7 @@ Ein Skript, dessen Endwert der Text `"cancel"` ist, bricht das Ereignis ab, übe
 - `biomes` und `caveRegions` werden außerdem von jeder oben genannten Art gelesen, die `dimension` liest, außer `mod_event`.
 - `mod_event` liest `dimension` und `rank`.
 - `server_tick` liest keinen Schlüssel.
+- `key_press` liest `dimension` und `keybind`.
 - `rocket_launch` und `rocket_land` lesen `dimension` und `entity`.
 
 `rank` nimmt den Schlüssel einer Rang-Definition oder eine Liste von Schlüsseln und trifft zu, wenn die Entität, um die es im Ereignis geht, einen dieser Ränge trägt. Ein Schlüssel ohne Namensraum nimmt den Namensraum der Pack-Datei, in der der Filter steht. Ereignisse, deren Entität keinen Rang hat, treffen nie auf einen Filter mit `rank` zu. `rdpl.rank(entity)` gibt einem Skript denselben Schlüssel als Text, oder einen leeren Text für eine Entität ohne Rang. Der Rang eines Mobs wird ausgewürfelt, wenn er in die Welt kommt, und `entity_spawn` läuft danach, sodass `rdpl.rank(entity)` schon in einem `entity_spawn`-Skript antwortet.
@@ -662,6 +665,152 @@ Eine Klasse, die noch nicht geladen ist, oder ein Feld, das vor dem Serverstart 
 | Warteschlange voll                        | `Script hooks: 256 calls are already waiting for the server thread, dropping the new ones`, einmal pro Schwall |
 
 In diesen Zeilen ist `<id>` der Pack-Namespace und die Eintragsdatei, und `<key>` ist die Klasse, das Feld, falls vorhanden, und die Methode, geschrieben als `class.field#method`, etwa `mymod.api.MyBus.INSTANCE#register`.
+
+### Tastenbelegungs-Dateien
+
+`<namespace>/keybinds/*.json` (RDPL-Client)
+
+Der Dateiname ist frei wählbar, gelesen wird nur der Ordner, und mehrere Dateien addieren sich. Jede Datei deklariert eine Taste. Der Client trägt sie unter ihrer `category` in den Steuerungsbildschirm ein.
+
+```json
+{ "key": "key.keyboard.g", "name": "Open the guild board", "category": "My Pack", "runs": "mypack:board/open", "cooldown": 20, "command": "board" }
+```
+
+Drückt der Spieler die Taste, schickt der Client nur die ID der Tastenbelegung an den Server. Der Server startet dann `runs` für diesen Spieler, falls vorhanden, und löst jeden `key_press`-Eintrag der Tastenbelegung aus. Beides wartet auf `cooldown`, in Ticks gezählt und auf dem Client wie auf dem Server geprüft. Der Client kann nur sagen, welche deklarierte Taste gedrückt wurde, daher braucht eine Tastenbelegung kein Client-Skript und keine Liste erlaubter Werte.
+
+Die ID der Tastenbelegung ist ihr Namensraum und Dateiname ohne `.json`, etwa `mypack:board`. Ein `key_press`-Eintrag nennt sie mit dem Filterschlüssel `keybind`.
+
+`command` gibt Vanilla-Clients dieselbe Aktion über einen Pack-Befehl: Ihn auszuführen tut, was ein Druck tut, mit derselben Abklingzeit, derselben Funktion und demselben `key_press`-Eintrag.
+
+Eine Tastenbelegung ist ein Merkmal des RDPL-Clients, wie eine Textur, daher bekommt ein Vanilla-Client die Taste nicht. Auf 1.12.2 erscheint eine Tastenbelegung, die ein Neuladen der Ressourcen hinzufügt, ohne Neustart.
+
+| Schlüssel  | Pflicht | Wert             | Standard | Was er macht                                                                                                                                                                                                                                                                 |
+| ---------- | ------- | ---------------- | -------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `key`      | ja      | Tastenname       | keine    | Eine Taste, die das Spiel kennt, etwa `key.keyboard.g`. Ein unbekannter Name wird geloggt, und die Taste wird nicht registriert                                                                                                                                              |
+| `name`     | ja      | Text             | keine    | Die Beschriftung im Steuerungsbildschirm. Ein Sprachschlüssel wie `key.mypack.board` wird dort übersetzt, Klartext wird wie geschrieben gezeigt. Ein Name mit Doppelpunkt oder einer, die schon eine andere Tastenbelegung nutzt, wird geloggt, und die Datei wird ignoriert |
+| `category` | nein    | Text             | `RDPL`   | Die Gruppe, unter der die Taste im Steuerungsbildschirm steht                                                                                                                                                                                                                |
+| `runs`     | nein    | Text             | keine    | Wird bei einem Druck für den Spieler gestartet, in den Formen, die `runs` eines Skriptereignisses nimmt: `card:<id>`, `dialog:<id>`, `command:<line>` oder eine Funktion                                                                                                     |
+| `cooldown` | nein    | ganze Ticks      | `0`      | Die kürzeste Zeit zwischen zwei Drücken dieser Taste. Ein Wert unter `0` zählt als `0`                                                                                                                                                                                       |
+| `command`  | nein    | Kleinbuchstaben  | keine    | Ein Pack-Befehl mit diesem Namen, aus Kleinbuchstaben, Ziffern und Unterstrichen. Er braucht ein `runs`, das eine Funktion ist. Sonst wird der Befehl geloggt und verworfen, und die Tastenbelegung funktioniert trotzdem                                                    |
+| `requires` | nein    | Liste von Texten | keine    | Mod-IDs, Pack-Namensräume oder `config:`-Optionen, die vorhanden sein müssen, wie bei jeder Definition                                                                                                                                                                       |
+
+Eine Datei ohne `key` oder ohne `name` wird geloggt und ignoriert.
+
+### HUD-Dateien
+
+`<namespace>/hud/*.json` (RDPL-Client)
+
+Der Dateiname ist frei wählbar, gelesen wird nur der Ordner, und mehrere Dateien addieren sich. Jede Datei zeichnet eine Reihe von Teilen auf die HUD im Spiel. Der Client zeichnet sie aus synchronisierten Werten, die der Server schickt, daher bewegt ein Serverskript, das einen synchronisierten Wert setzt, den Balken. Dafür läuft kein Skript auf dem Client.
+
+```json
+{
+  "anchor": "top_right", "offset": [-8, 8],
+  "show": { "synced": "mana", "above": 0 },
+  "parts": [
+    { "type": "icon", "texture": "mypack:textures/gui/mana.png" },
+    { "type": "bar", "value": "{mana}", "max": "{mana_max}", "color": "#3366FF", "width": 80 },
+    { "type": "text", "text": "{mana} / {mana_max}" }
+  ]
+}
+```
+
+Die Teile stehen in einer Reihe, von links nach rechts, mit einem kleinen Abstand dazwischen. Eine `line` braucht keinen Platz in der Reihe. Die Schlüssel `x` und `y` jedes Teils verschieben es von seinem Platz. Das `offset` der Datei verschiebt die ganze Reihe von ihrem Anker. Ein nicht brauchbares Teil wird geloggt und übersprungen, und eine Datei ohne brauchbares Teil wird geloggt und ignoriert.
+
+In `value` und `max` liest ein `{name}`, das den ganzen Wert ausmacht, die synchronisierte Zahl dieses Namens. In `text` wird `{name}` durch den synchronisierten Wert ersetzt, und `{name|fallback}` zeigt den Ersatz, solange nichts gesetzt ist.
+
+Dateischlüssel:
+
+| Schlüssel  | Pflicht | Wert                                                                                                   | Standard   | Was er macht                                                                                                   |
+| ---------- | ------- | ------------------------------------------------------------------------------------------------------ | ---------- | -------------------------------------------------------------------------------------------------------------- |
+| `requires` | nein    | Liste von Texten                                                                                       | keine      | Mod-IDs, Pack-Namensräume oder `config:`-Optionen, die vorhanden sein müssen                                   |
+| `anchor`   | nein    | `top_left`, `top`, `top_right`, `left`, `center`, `right`, `bottom_left`, `bottom` oder `bottom_right` | `top_left` | Wo die Reihe auf dem Bildschirm sitzt. Jeder andere Wert wird geloggt, und die Datei wird ignoriert            |
+| `offset`   | nein    | `[x, y]`, zwei ganze Zahlen                                                                            | `[0, 0]`   | Verschiebt die Reihe von ihrem Anker, in Pixeln. Jede andere Anzahl wird geloggt, und die Datei wird ignoriert |
+| `show`     | nein    | Objekt                                                                                                 | immer      | Wann die Reihe gezeigt wird, mit den Anzeigeschlüsseln unten                                                   |
+| `parts`    | ja      | Liste von Objekten                                                                                     | keine      | Die Teile, von links nach rechts gezeichnet. Siehe die Teilschlüssel unten                                     |
+
+Anzeigeschlüssel. Ohne `show` wird die Reihe immer gezeigt, und jeder Schlüssel wird beim Zeichnen der Reihe geprüft:
+
+| Schlüssel  | Pflicht | Wert                               | Standard | Was er macht                                                                                                                                                                 |
+| ---------- | ------- | ---------------------------------- | -------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `synced`   | nein    | Name eines synchronisierten Werts  | keine    | Der synchronisierte Wert, den die Schlüssel unten prüfen. Ohne `synced` prüfen sie nichts                                                                                    |
+| `is`       | nein    | Text, Zahl oder true/false         | keine    | Mit `synced`: der Wert muss dem gleich sein                                                                                                                                  |
+| `isNot`    | nein    | Text, Zahl oder true/false         | keine    | Mit `synced`: der Wert darf dem nicht gleich sein                                                                                                                            |
+| `atLeast`  | nein    | Zahl                               | keine    | Mit `synced`: der Wert muss eine Zahl sein, gleich diesem oder darüber                                                                                                       |
+| `atMost`   | nein    | Zahl                               | keine    | Mit `synced`: der Wert muss eine Zahl sein, gleich diesem oder darunter                                                                                                      |
+| `above`    | nein    | Zahl                               | keine    | Mit `synced`: der Wert muss eine Zahl sein, strikt über diesem                                                                                                               |
+| `below`    | nein    | Zahl                               | keine    | Mit `synced`: der Wert muss eine Zahl sein, strikt unter diesem                                                                                                              |
+| `set`      | nein    | Wahrheitswert                      | `true`   | Mit `synced`: `true` verlangt, dass der Wert gesetzt ist, auch durch einen Standard. `false` zeigt die Reihe nur, solange der Wert nicht gesetzt ist                         |
+| `data`     | nein    | eine Prüfung oder eine Liste davon | keine    | Prüfungen wie im Abschnitt synchronisierte Daten, jede muss gelten                                                                                                           |
+| `stage`    | nein    | Stufenname oder eine Liste         | keine    | Nur gezeigt, solange der Client jede genannte Stufe hält                                                                                                                     |
+| `notStage` | nein    | Stufenname oder eine Liste         | keine    | Verborgen, solange der Client eine der genannten Stufen hält                                                                                                                 |
+| `holds`    | nein    | Item-ID, `#`-Tag oder `*`          | keine    | Nur gezeigt, solange Haupt- oder Nebenhand ein passendes Item hält                                                                                                           |
+| `screen`   | nein    | `none`, `any` oder ein Klassenname | jeder    | `none` zeigt nur, wenn kein Screen offen ist, `any` nur, während einer offen ist. Ein Klassenname, etwa `GuiInventory`, trifft diesen Screen, ohne Groß- und Kleinschreibung |
+
+Teilschlüssel. Jedes Teil nimmt `type` (Pflicht), `x`, `y` (ganze Zahlen, Standard `0`) und `alpha` (0 bis 1, Standard `1`):
+
+| Schlüssel   | Gilt für                             | Wert                                                               | Standard                                                    | Was er macht                                                                                                                          |
+| ----------- | ------------------------------------ | ------------------------------------------------------------------ | ----------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
+| `type`      | jedes Teil                           | `text`, `icon`, `bar`, `item`, `rectangle`, `gradient` oder `line` | keine                                                       | Welches Teil gezeichnet wird. Jeder andere Wert wird geloggt, und das Teil übersprungen                                               |
+| `text`      | `text`                               | Text mit `{name}` oder `{name\|fallback}`                          | leer                                                        | Der gezeichnete Text. Seine Breite wird aus dem Text gemessen                                                                         |
+| `texture`   | `icon` Pflicht, `rectangle` optional | Texturpfad, `namespace:path`                                       | keine                                                       | Das gezeichnete Bild. Ein Icon ohne Textur wird geloggt und übersprungen; ein Rechteck mit einer zeichnet das Bild statt seiner Farbe |
+| `item`      | `item` Pflicht                       | Item-ID                                                            | keine                                                       | Das gezeichnete Item. Ein Item-Teil ohne Item wird geloggt und übersprungen                                                           |
+| `value`     | `bar`                                | Zahl oder `{name}` für eine synchronisierte Zahl                   | `0`                                                         | Wie voll der Balken ist, gegen `max`                                                                                                  |
+| `max`       | `bar`                                | Zahl oder `{name}` für eine synchronisierte Zahl                   | `100`                                                       | Der Wert, der den Balken füllt                                                                                                        |
+| `color`     | `bar`, `rectangle`, `line`           | Hexfarbe                                                           | `#FFFFFF`                                                   | Die Füllung eines Balkens, die Farbe eines Rechtecks oder einer Linie                                                                 |
+| `back`      | `bar`                                | Hexfarbe                                                           | `#000000`                                                   | Der Hintergrund hinter einem Balken                                                                                                   |
+| `from`      | `gradient`                           | Hexfarbe                                                           | `#FFFFFF`                                                   | Die Anfangsfarbe eines Verlaufs                                                                                                       |
+| `to`        | `gradient`; `line` Pflicht           | Hexfarbe für einen Verlauf; `[x, y]` für eine Linie                | `#000000` für einen Verlauf                                 | Bei einer Linie der Endpunkt, relativ zum Platz des Teils                                                                             |
+| `direction` | `gradient`                           | `vertical` oder `horizontal`                                       | `vertical`                                                  | Die Richtung des Verlaufs. Jeder andere Wert gilt als `vertical`                                                                      |
+| `width`     | jedes Teil außer `text`              | ganze Zahl in Pixeln                                               | Balken `80`; icon, item, rectangle, gradient `16`; line `1` | Die Breite des Teils                                                                                                                  |
+| `height`    | jedes Teil außer `text` und `line`   | ganze Zahl in Pixeln                                               | Balken `8`; übrige `16`                                     | Die Höhe des Teils                                                                                                                    |
+
+Eine Hexfarbe nimmt dieselbe Form wie überall in einer Definition, mit oder ohne führendes `#`.
+
+### Client-Ereignisse
+
+`assets/<namespace>/scripts/client/*.json` (RDPL-Client)
+
+Der Dateiname ist frei wählbar, gelesen wird nur der Ordner, und mehrere Dateien addieren sich. Ein Client-Ereignis läuft auf dem Client ohne Skript. Jeder Eintrag nennt eine Ereignisart und mindestens eine Aktion: HUD-Elemente ein- oder ausblenden, einen Ton abspielen, eine Debug-Zeile hinzufügen oder eine Farbe für die Blockmarkierung setzen. Ein Eintrag ohne eine davon wird geloggt und ignoriert. Ein Client-Ereignis sendet nichts an den Server und hat kein `runs` und kein `cooldown`; für einen Druck nimmt man eine Tastenbelegung, für eine Nachricht das `rdpl.send` eines Client-Skripts.
+
+```json
+{ "event": "client_tick", "every": 10, "when": { "dimension": "minecraft:overworld" }, "hide": ["mypack:mana"] }
+```
+
+```json
+{ "event": "debug_text", "line": "Mana {mana} / {mana_max}", "side": "right" }
+```
+
+| Art               | Feuert                                                                                                                                                         |
+| ----------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `client_start`    | Einmal, beim ersten Client-Tick nach dem Start des Spiels. Es hat keinen Spieler, daher läuft ein Eintrag mit `when` nie                                       |
+| `client_login`    | Jedes Mal, wenn der Client einer Welt beitritt                                                                                                                 |
+| `client_logout`   | Wenn der Client eine Welt verlässt. Es hat keinen Spieler, daher läuft ein Eintrag mit `when` nie                                                              |
+| `client_tick`     | Alle `every` Client-Ticks, für den Spieler. `every` ist standardmäßig `20` und muss mindestens `1` sein                                                        |
+| `debug_text`      | Jedes Mal, wenn der F3-Bildschirm gebaut wird, solange Debug-Infos angezeigt werden. Seine `line` wird links hinzugefügt, oder rechts mit `side`               |
+| `block_highlight` | Jedes Mal, bevor der Umriss eines Blocks gezeichnet wird. Der Eintrag zeichnet einen Kasten in seiner `color` mit seinem `alpha` anstelle des Vanilla-Umrisses |
+
+Ein Client-Ereignis nimmt einen `filter` mit `dimension`, dazu `block` und `item` bei `block_highlight`. `every` zählt nur bei `client_tick`; bei jeder anderen Art wird es geloggt und ignoriert.
+
+Client-Ereignisschlüssel:
+
+| Schlüssel  | Pflicht              | Wert                           | Standard  | Was er macht                                                                                                                                 |
+| ---------- | -------------------- | ------------------------------ | --------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
+| `requires` | nein                 | Liste von Texten               | keine     | Mod-IDs, Pack-Namensräume oder `config:`-Optionen, die vorhanden sein müssen                                                                 |
+| `event`    | ja                   | eine der sechs Arten oben      | keine     | Die Art des Ereignisses. Eine unbekannte oder fehlende Art wird geloggt, und der Eintrag ignoriert                                           |
+| `every`    | nein                 | ganze Ticks, mindestens 1      | `20`      | Client-Ticks zwischen den Läufen, nur für `client_tick`                                                                                      |
+| `filter`   | nein                 | Objekt                         | alle      | Die Filterschlüssel oben                                                                                                                     |
+| `when`     | nein                 | Objekt                         | keine     | Bedingungen, die der Client prüfen kann. Ein Schlüssel, den er nicht lesen kann, verweigert den Eintrag, und das Log nennt ihn (siehe unten) |
+| `show`     | nein                 | Liste von HUD-Datei-IDs        | keine     | Zeigt diese HUD-Elemente wieder, etwa `mypack:mana`                                                                                          |
+| `hide`     | nein                 | Liste von HUD-Datei-IDs        | keine     | Blendet diese HUD-Elemente aus, bis ein `show` derselben ID läuft                                                                            |
+| `sound`    | nein                 | Sound-Ereignis-ID              | keine     | Spielt diesen Sound. Eine nicht registrierte ID wird einmal geloggt und spielt nichts                                                        |
+| `volume`   | nein                 | Zahl                           | `1.0`     | Die Lautstärke des Sounds                                                                                                                    |
+| `pitch`    | nein                 | Zahl                           | `1.0`     | Die Tonhöhe des Sounds                                                                                                                       |
+| `line`     | `debug_text` Pflicht | Text mit `{name}`-Platzhaltern | keine     | Die F3-Zeile, die hinzukommt. Nur bei `debug_text` erlaubt, dort Pflicht                                                                     |
+| `side`     | nein                 | `left` oder `right`            | `left`    | Welche F3-Spalte die Zeile bekommt. Nur für `debug_text`                                                                                     |
+| `color`    | nein                 | Hexfarbe                       | `#000000` | Die Farbe des Kastens. Nur für `block_highlight`                                                                                             |
+| `alpha`    | nein                 | Zahl von 0 bis 1               | `0.4`     | Die Durchsichtigkeit des Kastens. Nur für `block_highlight`                                                                                  |
+
+Jeder `when`-Schlüssel, den der Client nicht lesen kann, verweigert den Eintrag, und das Log nennt ihn: `environments`, `season`, `structures`, `caveRegions`, `gate`, `portway`, `network`, `via` sowie die Team-, Punkte- und Diät-Schlüssel. Ein solcher Eintrag wird geloggt als `when keys ... are only testable on the server, so a client event cannot use them; ignoring the entry`. Die übrigen `when`-Schlüssel verwendet man wie auf dem Server.
 
 ### Registry-Skripte
 

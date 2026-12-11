@@ -908,6 +908,8 @@
 
 `/rdplserver data`로 값을 읽고 설정합니다. [동기화 데이터 명령어](11-reference.md#동기화-데이터-명령어)를 참고하세요. 스크립트는 `sync`와 `synced`로 값에 닿으며, [rdpl 객체](09-control-1.md#rdpl-객체)를 참고하세요.
 
+HUD 요소는 `show` 블록의 `synced` 키로 동기화 값에 따라 보이거나 숨습니다. [HUD 파일](09-control-1.md#hud-파일)을 참고하세요.
+
 ### 네트워크
 
 *엔티티 변형*

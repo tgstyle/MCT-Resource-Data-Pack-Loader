@@ -169,6 +169,87 @@
 
 **Rubic 世界**——`rubicWorld`、`worldMinHeight`、`worldMaxHeight`、`rubicWorldDimensions`、`rubicWorldDimensionsAreBlacklist` 和 `terrainOffset` 同样是 `terrain` 键：参见 [Rubic 世界](06-the-world-2.md#rubic-世界)。
 
+## 键位、HUD 与客户端事件键
+
+*参考*
+
+这三类在客户端上运行的包文件的键。各自的规则见[键位文件](09-control-1.md#键位文件)、[HUD 文件](09-control-1.md#hud-文件)和[客户端事件](09-control-1.md#客户端事件)。
+
+### 键位键
+
+```json
+{ "key": "key.keyboard.g", "name": "Open the guild board", "category": "My Pack", "runs": "mypack:board/open", "cooldown": 20, "command": "board" }
+```
+
+| 键         | 必需 | 值         | 默认值 | 作用                                        |
+| ---------- | ---- | ---------- | ------ | ------------------------------------------- |
+| `requires` | 否   | 字符串列表 | 无     | 必须存在的模组、命名空间或 `config:` 选项   |
+| `key`      | 是   | 按键名称   | 无     | 被按下的键，如 `key.keyboard.g`             |
+| `name`     | 是   | 文本       | 无     | 控制界面中的标签；语言键会被翻译            |
+| `category` | 否   | 文本       | `RDPL` | 控制界面中的分组                            |
+| `runs`     | 否   | 文本       | 无     | 按下时为玩家开始                            |
+| `cooldown` | 否   | 整数，刻   | `0`    | 两次按下之间的最短间隔                      |
+| `command`  | 否   | 小写名称   | 无     | 执行相同动作的包命令；需要函数形式的 `runs` |
+
+### HUD 键
+
+```json
+{ "anchor": "top_right", "offset": [-8, 8], "show": { "synced": "mana", "above": 0 }, "parts": [ { "type": "text", "text": "{mana} / {mana_max}" } ] }
+```
+
+| 位置 | 键                                    | 值                                                                                                 | 默认值               | 作用                                      |
+| ---- | ------------------------------------- | -------------------------------------------------------------------------------------------------- | -------------------- | ----------------------------------------- |
+| 文件 | `requires`                            | 字符串列表                                                                                         | 无                   | 必须存在的模组、命名空间或 `config:` 选项 |
+| 文件 | `anchor`                              | `top_left`、`top`、`top_right`、`left`、`center`、`right`、`bottom_left`、`bottom`、`bottom_right` | `top_left`           | 该行在屏幕上的位置                        |
+| 文件 | `offset`                              | `[x, y]`                                                                                           | `[0, 0]`             | 将该行从其锚点移动，单位为像素            |
+| 文件 | `show`                                | 对象                                                                                               | 始终显示             | 该行何时显示                              |
+| 文件 | `parts`                               | 列表                                                                                               | 无                   | 部件，从左到右绘制                        |
+| 显示 | `synced`                              | 同步值名称                                                                                         | 无                   | 下面各键所检查的同步值                    |
+| 显示 | `is`、`isNot`                         | 文本、数字或 true/false                                                                            | 无                   | 等于，或不等于                            |
+| 显示 | `atLeast`、`atMost`、`above`、`below` | 数字                                                                                               | 无                   | 数值界限；`above` 和 `below` 为严格比较   |
+| 显示 | `set`                                 | 布尔值                                                                                             | `true`               | `false` 仅在该值未设置时显示              |
+| 显示 | `data`                                | 一项检查或列表                                                                                     | 无                   | 与同步数据中的检查相同                    |
+| 显示 | `stage`、`notStage`                   | 阶段名称或列表                                                                                     | 无                   | 在持有或不持有这些阶段时显示              |
+| 显示 | `holds`                               | 物品 ID、`#` 标签或 `*`                                                                            | 无                   | 当某只手持有匹配的物品时显示              |
+| 显示 | `screen`                              | `none`、`any` 或界面类名                                                                           | any                  | 允许哪种界面处于打开状态                  |
+| 部件 | `type`                                | `text`、`icon`、`bar`、`item`、`rectangle`、`gradient`、`line`                                     | 无                   | 要绘制的部件                              |
+| 部件 | `text`                                | 含 `{name}` 的文本                                                                                 | 空                   | 文本部件的文字                            |
+| 部件 | `texture`                             | `namespace:path`                                                                                   | 无                   | icon 或 rectangle 的图片                  |
+| 部件 | `item`                                | 物品 ID                                                                                            | 无                   | item 部件的物品                           |
+| 部件 | `value`、`max`                        | 数字或 `{name}`                                                                                    | `0`、`100`           | 进度条的填充值，相对于 `max`              |
+| 部件 | `color`                               | 十六进制颜色                                                                                       | `#FFFFFF`            | 进度条填充、矩形或线条的颜色              |
+| 部件 | `back`                                | 十六进制颜色                                                                                       | `#000000`            | 进度条的背景                              |
+| 部件 | `from`、`to`                          | 渐变的十六进制颜色                                                                                 | `#FFFFFF`、`#000000` | 渐变的起点和终点                          |
+| 部件 | `to`                                  | 线条的 `[x, y]`                                                                                    | 无                   | 线条的终点，相对于该部件                  |
+| 部件 | `direction`                           | `vertical` 或 `horizontal`                                                                         | `vertical`           | 渐变的走向                                |
+| 部件 | `width`、`height`                     | 整数像素                                                                                           | 视类型而定           | 部件的尺寸                                |
+| 部件 | `x`、`y`、`alpha`                     | 整数像素；0 到 1                                                                                   | `0`、`1`             | 微调位置及透明度                          |
+
+### 客户端事件键
+
+```json
+{ "event": "block_highlight", "filter": { "dimension": "0" }, "color": "#3366FF", "alpha": 0.5, "sound": "minecraft:block.note.pling" }
+```
+
+| 键         | 必需              | 值                                                                                              | 默认值    | 作用                                         |
+| ---------- | ----------------- | ----------------------------------------------------------------------------------------------- | --------- | -------------------------------------------- |
+| `requires` | 否                | 字符串列表                                                                                      | 无        | 必须存在的模组、命名空间或 `config:` 选项    |
+| `event`    | 是                | `client_start`、`client_login`、`client_logout`、`client_tick`、`debug_text`、`block_highlight` | 无        | 事件类型                                     |
+| `every`    | 否                | 整数刻，至少为 1                                                                                | `20`      | 仅用于 `client_tick`                         |
+| `filter`   | 否                | `dimension`；`block_highlight` 另有 `block` 和 `item`                                           | 全部      | 哪些事件计入                                 |
+| `when`     | 否                | 对象                                                                                            | 无        | 客户端能够检查的条件；其他键会使该条目被拒绝 |
+| `show`     | 否                | HUD 文件 ID 列表                                                                                | 无        | 要显示的 HUD 元素                            |
+| `hide`     | 否                | HUD 文件 ID 列表                                                                                | 无        | 要隐藏的 HUD 元素                            |
+| `sound`    | 否                | 声音事件 ID                                                                                     | 无        | 要播放的声音                                 |
+| `volume`   | 否                | 数字                                                                                            | `1.0`     | 声音的音量                                   |
+| `pitch`    | 否                | 数字                                                                                            | `1.0`     | 声音的音调                                   |
+| `line`     | `debug_text` 必需 | 含 `{name}` 的文本                                                                              | 无        | 添加的 F3 行                                 |
+| `side`     | 否                | `left` 或 `right`                                                                               | `left`    | 该行所在的 F3 列                             |
+| `color`    | 否                | 十六进制颜色                                                                                    | `#000000` | `block_highlight` 的方框颜色                 |
+| `alpha`    | 否                | 0 到 1                                                                                          | `0.4`     | `block_highlight` 方框的透明度               |
+
+客户端事件的 `when` 键若客户端无法读取，则会使该条目被拒绝：`environments`、`season`、`structures`、`caveRegions`、`gate`、`portway`、`network`、`via`，以及队伍、计分和饮食键。
+
 ## 文件夹列表
 
 *参考*
