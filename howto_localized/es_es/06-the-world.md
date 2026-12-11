@@ -216,6 +216,28 @@ Una entrada de aparición admite `entity` (obligatoria), `type` (`creature`, uno
 
 `spawnRates` trata solo de los mobs hostiles, y de nada más. Admite cuatro claves y ninguna otra: `surfaceDay` y `surfaceNight` para donde se ve el cielo, `undergroundDay` y `undergroundNight` para donde no. Cada una es un multiplicador de la frecuencia con la que se permite aparecer a un mob hostil, `1` es la tasa normal, `0` los detiene por completo, por debajo de 1 se rechazan algunos intentos, y por encima de 1 se dejan pasar intentos que el juego habría rechazado, así que `2` es el doble. Una clave omitida significa que el bioma no decide, y se usa en su lugar el ajuste global para ese momento y lugar. Cualquier otra cosa escrita aquí no es una clave y se ignora, así que una tasa con el nombre de un tipo de criatura no hace nada en absoluto.
 
+### Editar un bioma existente
+
+*biomas*
+
+Un archivo de bioma con el nombre de un bioma que ya existe, como `minecraft/biomes/plains.json` para `minecraft:plains`, no define un bioma nuevo. Cambia el que existe. Se puede editar cualquier bioma existente, incluido el de otro mod. Un archivo con el nombre de un bioma de `minecraft` o de un mod cargado que no existe se registra en el log y se ignora.
+
+```json
+{
+  "spawns": [
+    { "entity": "minecraft:ghast", "type": "monster", "weight": 5, "min": 1, "max": 2 }
+  ],
+  "decoration": { "trees": 0 }
+}
+```
+
+| Clave        | Obligatorio | Valor            | Por defecto | Qué hace                                                                                                                                                                                                                                                 |
+| ------------ | ----------- | ---------------- | ----------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `spawns`     | no          | lista de objetos | ninguno     | Entradas que se añaden a las listas de aparición del bioma. Lo que el bioma ya hace aparecer se mantiene, y `keepDefaultSpawns` no tiene efecto aquí. Una entrada va a la categoría de su propia entidad, diga lo que diga `type`                        |
+| `decoration` | no          | objeto           | como estaba | Solo `trees` se aplica, y solo como `0`, que quita las características de árbol del bioma. Cualquier otro recuento no tiene forma en esta línea y se registra y se ignora. `pumpkins`, `desertwells`, `ice`, `fossils` y `rocks` son para un bioma nuevo |
+
+Cualquier otra clave es para un bioma nuevo y se registra en el log y se ignora aquí.
+
 ### Dónde se genera
 
 *biomas*
@@ -1449,11 +1471,18 @@ Todas las claves, mostradas a la vez. Un archivo real escribe solo las que neces
     "team": "red",
     "objective": "quests",
     "scoreAtLeast": 5,
-    "teamAndScore": "alone"
+    "teamAndScore": "alone",
+    "data": { "name": "quest.stage", "atLeast": 2 }
   },
   "unlockedMessage": "%dim% is now open",
   "blockedMessage": "You need %item% to enter %dim%",
   "safeReturn": true,
+  "stayMinutes": 20,
+  "stayReset": "day",
+  "stayMessage": "%dim%: %time% left",
+  "stayWarn": [60, 30, 10, 5],
+  "onExpire": { "exit": true, "function": "mypack:time_up", "message": "Your time in %dim% is up" },
+  "dropOnLeave": { "keep": ["mypack:ruby_key"], "enderChest": true, "message": "Loot from %dim% stays behind" },
   "portalBlocks": ["mypack:ruby_portal"],
   "requires": ["mypack"]
 }

@@ -30,6 +30,8 @@ Estes são os nomes que o analisador aceita sempre que as tabelas acima dizem "u
 
 **Tonalidades.** `biome`, `none`, ou uma cor hexadecimal de seis dígitos. As cores em qualquer parte de uma definição são hexadecimais, com ou sem `#` à frente.
 
+**Seletores de itens.** Onde quer que uma lista receba nomes de itens (um ficheiro de desativação ou de bloqueio, os `inputs` de um ficheiro de receitas, uma lista de dicas de ferramenta), `"@tab:<id>"` representa todos os itens do separador criativo com esse id, como `"@tab:building_blocks"` ou `"@tab:minecraft:tools_and_utilities"`. Sem espaço de nomes, entende-se `minecraft`. Um separador desconhecido regista um erro que indica o seletor e os separadores conhecidos, e não seleciona nada.
+
 **Comportamentos** para `behavesAs`. `till`, `path`, `bush`, `animals`.
 
 **Tipos de planta** para `plantTypes`. `plains`, `desert`, `beach`, `cave`, `water`, `nether`, `crop`. Só na 1.20.1; a 1.21.1 lê a chave e ignora-a.
@@ -47,6 +49,24 @@ Estes são os nomes que o analisador aceita sempre que as tabelas acima dizem "u
 **Tipos de dano** para o `immuneTo` de uma variante de entidade, em qualquer capitalização e com ou sem sublinhados. Os nomes da 1.12.2, cada um abrangendo o que abrangia aí: `inFire` (uma fogueira também), `onFire` (uma bola de fogo que ninguém disparou também), `lava`, `hotFloor`, `inWall` (o limite do mundo também), `cramming`, `drown`, `starve`, `cactus`, `fall`, `flyIntoWall`, `outOfWorld` (`/kill` também), `generic`, `magic`, `indirectMagic`, `wither`, `anvil`, `fallingBlock`, `dragonBreath`, `fireworks`, `lightningBolt`, `thorns`, `arrow`, `fireball`, `thrown`, `mob` para o golpe de uma criatura, o cuspo de uma lama, a bala de um shulker ou a caveira de um wither, `player` para o golpe de um jogador, `explosion` para uma explosão que ninguém provocou, como uma cama, e `explosion.player` para uma explosão que uma criatura ou um jogador provocou, um creeper ou TNT aceso. O dano próprio desta versão também tem nomes: `fire` para qualquer dos dois tipos de queimadura, `lightning`, `void`, `freeze`, `dryOut` e `sweetBerry`. Qualquer outra coisa é lida como id de tipo de dano, `minecraft:sonic_boom` ou o de um mod.
 
 **Nomes de som** para os `sounds` de uma variante de entidade, o `openSound` de um cofre e o `sound` de um portal: qualquer evento de som registado, do jogo, de um mod ou acrescentado por um pacote através de `sounds`. Um nome da 1.12.2 é lido como o nome que esse som tem agora, pelo que `entity.endermen.scream` toca `entity.enderman.scream`, `block.cloth.step` toca `block.wool.step`, `entity.small_slime.squish` toca `entity.slime.squish_small` e `record.cat` toca `music_disc.cat`. As quatro imitações de papagaio que esta versão deixou cair, do enderman, do urso polar, do lobo e do zombie pigman, não tocam nada.
+
+### Entradas de listas de biomas
+
+*listas de valores*
+
+Cada entrada de `biomeNames`, `biomeWhitelist` e `flatBedrockBiomes` é um nome simples ou um destes objetos.
+
+```json
+["minecraft:badlands", "#minecraft:is_ocean", {"regex": ".*ocean.*"}, {"and": [{"regex": ".*ocean.*"}, {"or": ["#minecraft:is_deep_ocean", "minecraft:cold_ocean"]}]}]
+```
+
+| Forma                    | Corresponde a                                                                                   |
+| ------------------------ | ----------------------------------------------------------------------------------------------- |
+| `"name"`                 | Um nome amigável ou um nome de registo completo                                                 |
+| `"#tag"`                 | Biomas numa tag de bioma, como `#minecraft:is_ocean`, ou uma palavra de tipo de bioma, `#ocean` |
+| `{"regex": "<pattern>"}` | Biomas cujo nome de registo completo, como `minecraft:ocean`, corresponde ao padrão inteiro     |
+| `{"and": [<entries>]}`   | Biomas que todas as entradas dentro correspondem                                                |
+| `{"or": [<entries>]}`    | Biomas que pelo menos uma entrada dentro corresponde                                            |
 
 ## Lista de pastas
 

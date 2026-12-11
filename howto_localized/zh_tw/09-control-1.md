@@ -106,6 +106,24 @@ seen.set("visits", visits);
 rdpl.actionbar("Shrine pack: visit " + visits + (rdpl.hasStage("shrine_blessed") ? ", blessed" : ", not blessed"));
 ```
 
+只想在玩家加入時發放物品的資源包不需要事件項目。`starting_items/` 中的檔案會在玩家登入時發放其物品：
+
+```json
+{
+  "items": [
+    { "item": "minecraft:bread", "count": 4 }
+  ],
+  "once": true
+}
+```
+
+| 鍵      | 類型   | 預設值 | 意義                                                                                                                                 |
+| ------- | ------ | ------ | ------------------------------------------------------------------------------------------------------------------------------------ |
+| `items` | 清單   | 無     | 要發放的物品堆。每項包含一個 `item`（例如 `minecraft:bread`，可附帶額外資料，寫法與其他地方相同）與一個 `count`，為 1 以上，預設為 1 |
+| `once`  | 布林值 | `true` | `true`：檔案出現後，每位玩家在第一次登入時拿到物品，之後不再發放。`false`：每次登入都發放                                            |
+
+`once` 旗標依玩家與資源包及檔案名稱分別保存，因此之後才加入的檔案，會把物品發給已經加入過的玩家。放不進背包的物品會掉在玩家腳邊。沒有物品或物品未知的項目，會連同檔案名稱與該項目一起記錄在日誌中，然後略過。
+
 `rdpl.schedule` 會在稍後執行一個函式。`scripts/altar_placed.js` 會在玩家於主世界放置金塊時執行。它會為世界、玩家與隊伍儲存資料，生成一隻綿羊，放置一個結構，並在五秒後顯示第二則動作列訊息：
 
 ```json
@@ -152,6 +170,20 @@ drops.add("minecraft:emerald", 1);
 ```
 
 迴圈從後往前計數，如此移除一個堆疊時，不會讓尚未檢查的堆疊位移。
+
+`loot_roll` 腳本作用於任何戰利品表的結果，不只限於生物。這個範例會對資源包的箱子戰利品表 `data/shrine/loot_table/chests/vault.json` 的每一次擲骰加入一顆綠寶石，腳本為 `data/shrine/scripts/vault_roll.js`：
+
+```json
+{
+  "event": "loot_roll",
+  "filter": { "table": "shrine:chests/vault" },
+  "scriptFile": "scripts/vault_roll.js"
+}
+```
+
+```js
+drops.add("minecraft:emerald", 1);
+```
 
 登錄表腳本會在遊戲載入時加入一個物品。它的項目放在 `scripts/registries/`，而不是 `scripts/events/`：
 
@@ -264,11 +296,13 @@ if (id === "minecraft:gold_block" && player.isCreative()) { rdpl.actionbar("Crea
 | `from`, `to` | `dimension_change`、`entity_travel` | 以文字表示的維度名稱，例如 `minecraft:overworld` 或 `minecraft:the_nether` |
 | `tick`       | `server_tick`、`entity_tick`        | 世界時間，`server_tick` 取主世界的時間                                     |
 | `event`      | `mod_event`                         | `class` 所指定類別的事件物件；其公開方法可以使用                           |
-| `drops`      | `loot_drop`                         | 掉落物清單，說明見事件種類表下方                                           |
+| `drops`      | `loot_drop`、`loot_roll`            | 掉落物清單，說明見事件種類表下方                                           |
+| `table`      | `loot_roll`                         | 被擲骰的戰利品表 id，例如 `minecraft:chests/simple_dungeon`                |
 | `dimension`  | `entity_tick`                       | 實體所在的維度 ID，例如 `minecraft:overworld`                              |
 | `shooter`    | `projectile_hit`                    | 射出拋射物的實體，沒有時為 `null`                                          |
 | `target`     | `projectile_hit`                    | 拋射物擊中的實體，擊中方塊時為 `null`                                      |
 | `hit`        | `projectile_hit`                    | `"entity"` 或 `"block"`，拋射物擊中的是什麼                                |
+| `targetType` | `loot_roll`                         | 此表是為何而設，取自其路徑開頭，見下文                                     |
 
 `rdpl.level` 是伺服器世界。`rdpl.level.getBlockState(pos)` 回傳方塊狀態，`rdpl.level.getGameTime()` 回傳世界時間。
 
@@ -368,6 +402,7 @@ if (id === "minecraft:gold_block" && player.isCreative()) { rdpl.actionbar("Crea
 | `server_tick`       | 每 `every` 刻一次，對伺服器執行一次，於該刻之後                                                                                                      | `rdpl`（主世界）、`tick`（世界時間）                                                                               | 否                     |
 | `dimension_change`  | 玩家已抵達另一個維度                                                                                                                                 | `rdpl`、`player`、`from`、`to`（維度名稱，例如 `minecraft:the_nether`）                                            | 否                     |
 | `loot_drop`         | 生物已死亡，其掉落物即將出現                                                                                                                         | `rdpl`、`entity`、`attacker`、`damageType`（傷害類型的訊息 id）、`drops`                                           | 否                     |
+| `loot_roll`         | 戰利品表被擲骰、其掉落物即將出現，適用於箱子、方塊、生物、釣魚收穫、禮物、交易或挖掘。回傳 `"cancel"` 會清除掉落物                                   | `rdpl`、`pos`、`entity`、`player`、`drops`、`table`、`targetType`                                                  | 是，並會清除掉落物     |
 | `entity_travel`     | 實體即將前往另一個維度                                                                                                                               | `rdpl`、`entity`、`from`、`to`（維度名稱，例如 `minecraft:the_nether`）                                            | 是，實體留在原地       |
 | `mod_event`         | 伺服器上由 `class` 指定的事件被觸發                                                                                                                  | `rdpl`、`event`、`player`                                                                                          | 是，當該事件可被取消時 |
 | `block_click`       | 玩家左鍵或右鍵點擊方塊（`"cancel"` 會阻止點擊）                                                                                                      | `rdpl`、`pos`、`state`、`player`、`hand`、`button`                                                                 | 是                     |
@@ -392,6 +427,7 @@ if (id === "minecraft:gold_block" && player.isCreative()) { rdpl.actionbar("Crea
 
 - `player_tick` 與 `dimension_change` 讀取 `dimension` 與 `item`。
 - `loot_drop` 與 `entity_travel` 讀取 `dimension`、`entity` 與 `item`。
+- `loot_roll` 讀取 `dimension`、`entity`、`table` 與 `targetType`。
 - `entity_tick` 會讀取 `dimension`、`entity`、`biomes` 與 `caveRegions`；`projectile_hit` 會讀取 `dimension`、`entity` 與 `biomes`，其中 `entity` 指的是拋射物。
 - `server_tick` 與 `mod_event` 不讀取任何篩選鍵。
 
@@ -401,12 +437,15 @@ if (id === "minecraft:gold_block" && player.isCreative()) { rdpl.actionbar("Crea
 
 - `entity` 接受 id，以及 `#monster`、`#creature`、`#ambient` 與 `#water_creature` 這些種類。
 - 在 `loot_drop` 中，`entity` 是死亡的生物，`item` 是擊殺者手持的物品。在 `entity_travel` 中，`entity` 是正在移動的實體。
+- `loot_roll` 會對任何經由 `getRandomItems` 擲骰的戰利品表觸發，不包括 `getRandomItemsRaw`。它會在被丟棄的停用物品與被擲出的移除項目都剔除之後才執行，因此腳本看到的是最終清單。生物死亡會同時觸發 `loot_drop` 與 `loot_roll`。`entity` 是該戰利品表所屬的生物，箱子的則為空。`player` 是擊殺生物或開啟箱子的玩家，沒有玩家造成擲骰時為空。`pos` 是生物的位置，否則是玩家的位置，再否則是世界原點。
+- `table` 與 `targetType` 可接受一個值或一份清單。`table` 會符合完整 id（`shrine:chests/vault`）或不含命名空間的 id（`chests/vault`）。
+- `loot_roll` 腳本不會因為自己的指令造成的擲骰而再次觸發。
 - 除非 `every` 另有設定，`player_tick` 與 `server_tick` 每 20 刻執行一次。
 - `server_tick` 對伺服器執行一次（不是每位玩家一次），以主世界的時鐘為準，且沒有玩家。
 
 較新種類（`player_tick`、`server_tick`、`dimension_change`、`loot_drop`、`entity_travel`、`mod_event`）的腳本若失敗或超過時間限制，會被關閉直到下次重新載入，日誌會顯示 `Script <name> is turned off until the next reload`。較舊種類的腳本則照常執行。
 
-`loot_drop` 中的 `drops` 是生物掉落物的清單：
+`loot_drop` 中的 `drops` 是生物掉落物的清單，在 `loot_roll` 中則是該戰利品表擲出的清單，方法相同：
 
 - `drops.size()` 回傳清單中的堆疊數。
 - `drops.stack(index)` 回傳該索引處的物品堆疊。
@@ -414,7 +453,9 @@ if (id === "minecraft:gold_block" && player.isCreative()) { rdpl.actionbar("Crea
 - `drops.clear()` 移除全部。
 - `drops.add(item, count)` 新增一個堆疊，會出現在生物死亡的位置。
 
-每次死亡，腳本最多只能新增 32 個堆疊。超過時，腳本會以錯誤 `A loot_drop script can add at most 32 stacks` 停止。未知的物品或小於 1 的數量，會以 `Unknown item` 停止。兩者都會和其他腳本錯誤一樣記錄到日誌。
+每次死亡，腳本最多只能新增 32 個堆疊。超過時，腳本會以錯誤 `A loot_drop script can add at most 32 stacks` 停止。未知的物品或小於 1 的數量，會以 `Unknown item` 停止。兩者都會和其他腳本錯誤一樣記錄到日誌。`loot_roll` 的 32 個堆疊上限是每次擲骰計算，超過時錯誤為 `A loot_roll script can add at most 32 stacks`。
+
+`targetType` 為 `chest`、`block`、`entity`、`fishing`、`gift`、`barter` 或 `archaeology` 其中之一，取自被擲骰戰利品表路徑的開頭。路徑為其他開頭的表，其類型為 `other`。
 
 `mod_event` 讓腳本監聽其他模組或遊戲本身的事件，依類別名稱指定。請把完整類別名稱放在 `class`。腳本只在伺服器執行緒上執行，並在事件實體或世界所在的世界中執行；若事件兩者皆無，則在主世界中執行。由腳本本身引發的同類別事件，不會再次執行它。腳本會取得 `rdpl`、`event`（事件物件）與 `player`（事件相關的玩家，若無則為 `null`）。`every` 與其他鍵的作用與其他事件相同。事件可以取消時，`"cancel"` 的結果會取消該事件。
 
@@ -672,6 +713,57 @@ if (rdpl.score("altar") < 3) { rdpl.setScore("altar", rdpl.score("altar") + 1); 
 | `biomeNamesAreBlacklist`           | 布林值       | `true`                    | `true`：`biomeNames` 中的名稱被阻止。`false`：只有這些名稱會生成                                                                                                                                                                                                     |
 | `blockBiomeDimensions`             | 清單         | `["minecraft:overworld"]` | 生態域阻止適用的維度。留空表示所有維度                                                                                                                                                                                                                               |
 | `blockBiomeDimensionsAreBlacklist` | 布林值       | `false`                   | `true`：阻止會略過所列維度。`false`：只對它們生效                                                                                                                                                                                                                    |
+
+`biomeNames`、`biomeWhitelist` 與 `flatBedrockBiomes` 除了純名稱外，也接受模式與組合項目。以下範例會阻止荒原，以及登錄名稱以 `ocean` 結尾的所有生態域，還有名稱含 `ocean` 且為深海或寒冷海洋的生態域：
+
+```json
+{
+  "settings": {
+    "biomeNames": [
+      "minecraft:badlands",
+      {"regex": "minecraft:.*ocean"},
+      {"and": [{"regex": ".*ocean.*"}, {"or": ["minecraft:deep_ocean", "minecraft:cold_ocean"]}]}
+    ],
+    "biomeNamesAreBlacklist": true
+  }
+}
+```
+
+| 項目                     | 符合                                                                                                                               |
+| ------------------------ | ---------------------------------------------------------------------------------------------------------------------------------- |
+| `"name"`                 | 友善名稱或完整的登錄名稱，不分大小寫                                                                                               |
+| `"#tag"`                 | 生態域標籤中的生態域，例如 `#minecraft:is_ocean`，或生態域類型詞，例如 `#ocean`。不用於 `biomeWhitelist`                           |
+| `{"regex": "<pattern>"}` | 完整登錄名稱（如 `minecraft:deep_ocean`）整個與該模式相符的生態域。在 `biomeWhitelist` 中，該項目比對的是生態域本身，而非其模組 id |
+| `{"and": [<entries>]}`   | 內部每個項目都符合的生態域                                                                                                         |
+| `{"or": [<entries>]}`    | 內部至少一個項目符合的生態域                                                                                                       |
+
+`and` 或 `or` 之內的項目可以是單純名稱，也可以是另一個物件。不是有效正規表示式的模式會連同檔案、清單與模式一併記錄，該項目則被忽略。不符合任何已登錄生態域的模式也會被記錄。完整表格參見參考頁面。
+
+#### 依生態域的地物與湖泊
+
+*各群組的作用*
+
+**生態域項目可以移除世界地物，並加入湖泊。** `settings` 中的 `biomes` 物件，為每個生態域取一個項目，以其 id 或友善名稱指定。`remove_features` 列出在該項目所指生態域中停止生成的地物。`lakes` 則在其中加入以指定方塊構成的湖泊。
+
+```json
+{
+  "settings": {
+    "biomes": {
+      "minecraft:plains": {
+        "remove_features": ["minecraft:trees_plains", "minecraft:flower_plains"],
+        "lakes": { "block": "minecraft:lava", "chance": 6 }
+      }
+    }
+  }
+}
+```
+
+| 鍵                | 類型       | 預設 | 作用                                                                                                                                                   |
+| ----------------- | ---------- | ---- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `remove_features` | 清單（id） | 無   | 在項目所指生態域中停止生成的已放置地物，以 id 指定，例如 `minecraft:trees_plains`。遊戲、模組或資源包中沒有任何已放置地物對應的 id，會被記錄一次並忽略 |
+| `lakes`           | 物件       | 無   | 在項目所指生態域中，以 `block` 加入一座湖泊，作為獨立的已放置地物。岩漿湖位於地下，其他方塊的湖則位於地表                                              |
+| `lakes.block`     | 方塊 id    | 無   | 湖泊所填入的方塊，`minecraft:water`、`minecraft:lava` 或其他任何方塊。必填                                                                             |
+| `lakes.chance`    | 整數       | `4`  | 每這麼多個區塊中有一個會生成湖泊。`1` 表示每個區塊都有。不是 1 以上整數的值會被記錄，並改用 `4`                                                        |
 
 ### 生成器
 

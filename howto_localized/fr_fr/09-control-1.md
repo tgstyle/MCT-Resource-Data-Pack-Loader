@@ -106,6 +106,24 @@ seen.set("visits", visits);
 rdpl.actionbar("Shrine pack: visit " + visits + (rdpl.hasStage("shrine_blessed") ? ", blessed" : ", not blessed"));
 ```
 
+Un pack qui veut seulement donner des objets à un joueur à sa connexion n'a besoin d'aucune entrée d'événement. Un fichier placé dans `starting_items/` donne ses objets quand un joueur se connecte :
+
+```json
+{
+  "items": [
+    { "item": "minecraft:bread", "count": 4 }
+  ],
+  "once": true
+}
+```
+
+| Clé     | Type    | Défaut | Rôle                                                                                                                                                              |
+| ------- | ------- | ------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `items` | liste   | aucun  | Les piles à donner. Chaque entrée a un `item` (comme `minecraft:bread`, avec des données supplémentaires comme ailleurs) et un `count` d'au moins 1, 1 par défaut |
+| `once`  | booléen | `true` | `true` : chaque joueur reçoit les objets à sa première connexion après l'apparition du fichier, et jamais plus. `false` : chaque connexion les donne              |
+
+Le drapeau `once` est gardé par joueur, sous le nom du pack et du fichier, donc un fichier ajouté plus tard donne ses objets aux joueurs déjà venus. Ce qui ne rentre pas dans l'inventaire tombe aux pieds du joueur. Une entrée sans objet, ou avec un objet inconnu, est journalisée avec le nom du fichier et l'entrée, puis ignorée.
+
 `rdpl.schedule` exécute une fonction plus tard. `scripts/altar_placed.js` s'exécute quand un joueur pose un bloc d'or dans la Surface. Il enregistre des données pour le monde, le joueur et une équipe, fait apparaître un mouton, place une structure, et affiche un second message dans la barre d'action cinq secondes plus tard :
 
 ```json
@@ -152,6 +170,20 @@ drops.add("minecraft:emerald", 1);
 ```
 
 La boucle compte à rebours, pour que retirer une pile ne décale pas celles qui restent à vérifier.
+
+Un script `loot_roll` agit sur le résultat de n'importe quelle table de butin, pas seulement celui d'un mob. Celui-ci ajoute une émeraude à chaque tirage de la table de coffre du pack, `data/shrine/loot_table/chests/vault.json`, depuis le script `data/shrine/scripts/vault_roll.js` :
+
+```json
+{
+  "event": "loot_roll",
+  "filter": { "table": "shrine:chests/vault" },
+  "scriptFile": "scripts/vault_roll.js"
+}
+```
+
+```js
+drops.add("minecraft:emerald", 1);
+```
 
 Un script de registre ajoute un objet pendant le chargement du jeu. Son entrée se trouve dans `scripts/registries/`, et non dans `scripts/events/` :
 
@@ -263,12 +295,14 @@ Valeurs simples :
 | `amount`     | `entity_hurt`                       | Les dégâts, sous forme de nombre                                                                            |
 | `from`, `to` | `dimension_change`, `entity_travel` | Noms de dimension en texte, comme `minecraft:overworld` ou `minecraft:the_nether`                           |
 | `tick`       | `server_tick`, `entity_tick`        | Le temps du monde : celui de la Surface pour `server_tick`                                                  |
+| `event`      | `mod_event`                         | L'objet d'événement de la classe nommée dans `class` ; ses méthodes publiques fonctionnent                  |
+| `drops`      | `loot_drop`, `loot_roll`            | La liste des objets lâchés, décrite sous le tableau des types d'événements                                  |
+| `table`      | `loot_roll`                         | L'id de la table de butin qui a été tirée, comme `minecraft:chests/simple_dungeon`                          |
 | `dimension`  | `entity_tick`                       | L'identifiant de la dimension où se trouve l'entité, comme `minecraft:overworld`                            |
 | `shooter`    | `projectile_hit`                    | L'entité qui a tiré le projectile, ou `null` quand il n'en a pas                                            |
 | `target`     | `projectile_hit`                    | L'entité que le projectile a touchée, ou `null` quand il a touché un bloc                                   |
 | `hit`        | `projectile_hit`                    | `"entity"` ou `"block"`, ce que le projectile a touché                                                      |
-| `event`      | `mod_event`                         | L'objet événement de la classe nommée dans `class` ; ses méthodes publiques fonctionnent                    |
-| `drops`      | `loot_drop`                         | La liste des objets lâchés, voir sous le tableau des types d'événements                                     |
+| `targetType` | `loot_roll`                         | Ce à quoi sert la table, pris au début de son chemin, décrit sous le tableau des types d'événements         |
 
 `rdpl.level` est le monde du serveur. `rdpl.level.getBlockState(pos)` donne un état de bloc, et `rdpl.level.getGameTime()` donne l'heure du monde.
 
@@ -368,6 +402,7 @@ Types d'événements :
 | `projectile_hit`    | Une flèche, une boule de feu ou un objet lancé touche une entité ou un bloc. `entity` est le projectile, donc le filtre `entity` le nomme, comme `minecraft:arrow`. Filtres : `entity`, `dimension`, `biomes` | `rdpl`, `entity` (le projectile), `shooter`, `target`, `hit` (`"entity"` ou `"block"`), `pos`, `player` (quand un joueur l'a tiré) | Oui, et l'impact s'arrête                 |
 | `dimension_change`  | Un joueur vient d'arriver dans une autre dimension                                                                                                                                                            | `rdpl`, `player`, `from`, `to` (noms de dimension comme `minecraft:the_nether`)                                                    | Non                                       |
 | `loot_drop`         | Un mob est mort, et son butin est sur le point d'apparaître                                                                                                                                                   | `rdpl`, `entity`, `attacker`, `damageType` (l'id du message de dégât), `drops`                                                     | Non                                       |
+| `loot_roll`         | Une table de butin est tirée et ses objets sont sur le point d'apparaître, pour un coffre, un bloc, un mob, une prise de pêche, un cadeau, un troc ou une fouille. `"cancel"` les efface                      | `rdpl`, `pos`, `entity`, `player`, `drops`, `table`, `targetType`                                                                  | Oui, et cela efface les objets            |
 | `entity_travel`     | Une entité est sur le point d'aller dans une autre dimension                                                                                                                                                  | `rdpl`, `entity`, `from`, `to` (noms de dimension comme `minecraft:the_nether`)                                                    | Oui, et l'entité reste où elle est        |
 | `mod_event`         | L'événement nommé par `class` se déclenche sur le serveur                                                                                                                                                     | `rdpl`, `event`, `player`                                                                                                          | Oui, quand cet événement peut être annulé |
 | `block_click`       | Un joueur fait un clic gauche ou droit sur un bloc (`"cancel"` l'arrête)                                                                                                                                      | `rdpl`, `pos`, `state`, `player`, `hand`, `button`                                                                                 | Oui                                       |
@@ -415,6 +450,8 @@ Un script d'un nouveau type (`player_tick`, `server_tick`, `dimension_change`, `
 - `drops.add(item, count)` ajoute une pile qui apparaît à l'endroit où le mob est mort.
 
 Un script peut ajouter au plus 32 piles par mort. En ajouter davantage arrête le script avec `A loot_drop script can add at most 32 stacks`, et un objet inconnu ou un nombre inférieur à 1 l'arrête avec `Unknown item`. Les deux sont journalisées comme toute erreur de script.
+
+`targetType` vaut `chest`, `block`, `entity`, `fishing`, `gift`, `barter` ou `archaeology`, selon le début du chemin de la table tirée. Une table dont le chemin commence autrement a le type `other`.
 
 `mod_event` permet à un script d'écouter un événement d'un autre mod, ou d'un événement du jeu lui-même, par son nom de classe. Mettez le nom complet de la classe dans `class`. Le script ne tourne que sur le thread du serveur. Il s'exécute dans le monde de l'entité ou du monde de l'événement, ou dans la Surface quand l'événement n'en a aucun. Un événement de la même classe que celui que le script provoque lui-même ne le relance pas. Le script reçoit `rdpl`, `event` (l'objet événement) et `player` (le joueur concerné par l'événement, ou `null`). `every` et les autres clés fonctionnent comme pour tout événement. Un résultat `"cancel"` annule l'événement quand celui-ci peut être annulé.
 
@@ -672,6 +709,57 @@ Chaque réglage ci-dessous est lu via son groupe, c'est donc la clé `control` d
 | `biomeNamesAreBlacklist`           | booléen            | `true`                    | `true` : les noms de `biomeNames` sont bloqués. `false` : seuls ces noms sont générés                                                                                                                                                                                                                                                                                                            |
 | `blockBiomeDimensions`             | liste              | `["minecraft:overworld"]` | Les dimensions auxquelles s'applique le blocage des biomes. Vide signifie toutes                                                                                                                                                                                                                                                                                                                 |
 | `blockBiomeDimensionsAreBlacklist` | booléen            | `false`                   | `true` : le blocage saute les dimensions listées. `false` : il ne s'applique qu'à elles                                                                                                                                                                                                                                                                                                          |
+
+`biomeNames`, `biomeWhitelist` et `flatBedrockBiomes` acceptent aussi des entrées à motif et combinées, à côté des noms simples. Ceci bloque le badlands et chaque biome dont le nom de registre finit par `ocean`, ainsi que chaque biome dont le nom contient `ocean` et qui est soit l'océan profond, soit l'océan froid :
+
+```json
+{
+  "settings": {
+    "biomeNames": [
+      "minecraft:badlands",
+      {"regex": "minecraft:.*ocean"},
+      {"and": [{"regex": ".*ocean.*"}, {"or": ["minecraft:deep_ocean", "minecraft:cold_ocean"]}]}
+    ],
+    "biomeNamesAreBlacklist": true
+  }
+}
+```
+
+| Entrée                 | Correspond à                                                                                                                                                                |
+| ---------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `"name"`               | Un nom convivial ou un nom de registre complet, quelle que soit la casse                                                                                                    |
+| `"#tag"`               | Les biomes d'un tag de biome comme `#minecraft:is_ocean`, ou un mot de type de biome comme `#ocean`. Pas dans `biomeWhitelist`                                              |
+| `{"regex": "<motif>"}` | Les biomes dont le nom de registre complet, comme `minecraft:deep_ocean`, correspond à tout le motif. Dans `biomeWhitelist`, l'entrée teste le biome et non l'id de son mod |
+| `{"and": [<entrées>]}` | Les biomes que toutes les entrées contenues correspondent                                                                                                                   |
+| `{"or": [<entrées>]}`  | Les biomes que correspond au moins une entrée contenue                                                                                                                      |
+
+Une entrée dans `and` ou `or` est un nom simple ou un autre objet. Un motif qui n'est pas une expression régulière valide est signalé dans le journal avec le fichier, la liste et le motif, et son entrée est ignorée. Un motif qui ne correspond à aucun biome enregistré est lui aussi signalé. Voir la page de référence pour le tableau complet.
+
+#### Caractéristiques et lacs par biome
+
+*ce que fait chaque groupe*
+
+**Une entrée de biome peut retirer des caractéristiques du monde et ajouter un lac.** L'objet `biomes` dans `settings` prend une entrée par biome, nommé par son id ou par un nom convivial. `remove_features` liste les caractéristiques qui cessent de se générer dans les biomes que l'entrée nomme. `lakes` ajoute un lac d'un bloc choisi dans ces biomes.
+
+```json
+{
+  "settings": {
+    "biomes": {
+      "minecraft:plains": {
+        "remove_features": ["minecraft:trees_plains", "minecraft:flower_plains"],
+        "lakes": { "block": "minecraft:lava", "chance": 6 }
+      }
+    }
+  }
+}
+```
+
+| Clé               | Type          | Défaut | Rôle                                                                                                                                                                                                                                                           |
+| ----------------- | ------------- | ------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `remove_features` | liste d'ids   | aucun  | Caractéristiques placées qui cessent de se générer dans les biomes que l'entrée nomme, par id comme `minecraft:trees_plains`. Un id qu'aucune caractéristique placée du jeu, d'un mod ou d'un pack ne reconnaît est signalé une fois dans le journal et ignoré |
+| `lakes`           | objet         | aucun  | Ajoute un lac de `block` dans les biomes que l'entrée nomme, comme une caractéristique placée à part. Un lac de lave se trouve sous terre, un lac de tout autre bloc en surface                                                                                |
+| `lakes.block`     | id de bloc    | aucun  | Le bloc dont le lac est rempli, `minecraft:water`, `minecraft:lava` ou tout autre bloc. Obligatoire                                                                                                                                                            |
+| `lakes.chance`    | nombre entier | `4`    | Un chunk sur ce nombre reçoit un lac. `1` donne un lac dans chaque chunk. Une valeur qui n'est pas un nombre entier de 1 ou plus est signalée dans le journal, et `4` est utilisé                                                                              |
 
 ### Générateurs
 

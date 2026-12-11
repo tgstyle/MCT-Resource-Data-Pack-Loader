@@ -1039,6 +1039,7 @@ Pravidlo `worn` je živý měřák, například pro ukazatel výdrže nebo řád
   "atMost": 12,
   "objective": "kills",
   "score": 5,
+  "every": 40,
   "requires": ["mypack"]
 }
 ```
@@ -1085,7 +1086,7 @@ Pravidlo `worn` je živý měřák, například pro ukazatel výdrže nebo řád
 `when` obsahuje podmínky, které musí všechny platit ve chvíli, kdy se spouštěč spustí.
 
 ```json
-{ "when": { "season": ["winter", "spring"], "dimension": "minecraft:overworld" } }
+{ "when": { "season": ["winter", "spring"], "dimension": "minecraft:overworld", "worn": "mypack:miner_helmet", "data": { "name": "quest.stage", "atLeast": 2 } } }
 ```
 
 | Nastavení                   | Typ                | Co kontroluje                                                                                                                                                                                                                                                             |

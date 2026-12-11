@@ -1039,6 +1039,7 @@ Eine `worn`-Regel ist ein Live-Messer, etwa für eine Haltbarkeitsleiste oder ei
   "atMost": 12,
   "objective": "kills",
   "score": 5,
+  "every": 40,
   "requires": ["mypack"]
 }
 ```
@@ -1085,7 +1086,7 @@ Eine `worn`-Regel ist ein Live-Messer, etwa für eine Haltbarkeitsleiste oder ei
 `when` enthält Bedingungen, die alle in dem Moment erfüllt sein müssen, in dem der Auslöser auslöst.
 
 ```json
-{ "when": { "season": ["winter", "spring"], "dimension": "minecraft:overworld" } }
+{ "when": { "season": ["winter", "spring"], "dimension": "minecraft:overworld", "worn": "mypack:miner_helmet", "data": { "name": "quest.stage", "atLeast": 2 } } }
 ```
 
 | Einstellung                 | Typ               | Was sie prüft                                                                                                                                                                                                                                                                                   |

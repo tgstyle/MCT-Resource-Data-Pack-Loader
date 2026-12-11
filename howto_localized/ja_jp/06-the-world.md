@@ -216,6 +216,28 @@
 
 `spawnRates` は敵対的モブだけを対象とし、ほかには何も影響しません。キーは4つだけで、それ以外は取りません。空が見える場所用の `surfaceDay` と `surfaceNight`、見えない場所用の `undergroundDay` と `undergroundNight` です。それぞれ敵対的モブの出現を許可する頻度にかける倍率で、`1` が通常の頻度、`0` は完全に止め、1未満は一部の試行を減らし、1を超えるとゲームなら拒否する試行も通すので、`2` なら2倍になります。キーを省略すると、そのバイオームでは決めず、その時間と場所の全体設定が代わりに使われます。ここにそれ以外を書いてもキーとは見なされず無視されるので、生物の種類にちなんだ名前の頻度はまったく効果がありません。
 
+### 既存のバイオームを編集する
+
+*バイオーム*
+
+`minecraft/biomes/plains.json` のように、既存のバイオーム名を付けたファイルは、新しいバイオームを定義しません。既存のバイオームを変更します。どの既存バイオームも編集でき、他のMODのものも含みます。`minecraft` のバイオーム、または読み込まれたMODのバイオームで、存在しない名前を付けたファイルは、ログに記録されて無視されます。
+
+```json
+{
+  "spawns": [
+    { "entity": "minecraft:ghast", "type": "monster", "weight": 5, "min": 1, "max": 2 }
+  ],
+  "decoration": { "trees": 0 }
+}
+```
+
+| キー         | 必須   | 値                   | デフォルト | 説明                                                                                                                                                                                                                                            |
+| ------------ | ------ | -------------------- | ---------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `spawns`     | いいえ | オブジェクトのリスト | なし       | バイオームのスポーンリストに追加されるエントリ。バイオームがすでにスポーンするものは残り、ここでは `keepDefaultSpawns` は効果がありません。エントリは `type` の指定にかかわらず、そのエンティティ自身のカテゴリに入ります                       |
+| `decoration` | いいえ | オブジェクト         | 元のまま   | 適用されるのは `trees` だけで、かつ `0` の場合のみです。バイオームの木のフィーチャーを取り除きます。ほかの数はこの行には書式がなく、ログに記録されて無視されます。`pumpkins`、`desertwells`、`ice`、`fossils`、`rocks` は新しいバイオーム用です |
+
+それ以外のキーは新しいバイオーム用で、ここではログに記録されて無視されます。
+
 ### 生成される場所
 
 *バイオーム*
@@ -1449,11 +1471,18 @@
     "team": "red",
     "objective": "quests",
     "scoreAtLeast": 5,
-    "teamAndScore": "alone"
+    "teamAndScore": "alone",
+    "data": { "name": "quest.stage", "atLeast": 2 }
   },
   "unlockedMessage": "%dim% is now open",
   "blockedMessage": "You need %item% to enter %dim%",
   "safeReturn": true,
+  "stayMinutes": 20,
+  "stayReset": "day",
+  "stayMessage": "%dim%: %time% left",
+  "stayWarn": [60, 30, 10, 5],
+  "onExpire": { "exit": true, "function": "mypack:time_up", "message": "Your time in %dim% is up" },
+  "dropOnLeave": { "keep": ["mypack:ruby_key"], "enderChest": true, "message": "Loot from %dim% stays behind" },
   "portalBlocks": ["mypack:ruby_portal"],
   "requires": ["mypack"]
 }

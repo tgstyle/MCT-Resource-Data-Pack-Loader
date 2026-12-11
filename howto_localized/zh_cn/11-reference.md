@@ -30,6 +30,8 @@
 
 **染色。** `biome`、`none`，或六位十六进制颜色。定义中任何位置的颜色都是十六进制，开头的 `#` 可有可无。
 
+**物品选择器。** 凡列表接受物品名称之处（禁用或锁定文件、配方文件的 `inputs`、提示列表），`"@tab:<id>"` 代表创造模式标签页中带有该 id 的每件物品，例如 `"@tab:building_blocks"` 或 `"@tab:minecraft:tools_and_utilities"`。没有命名空间则视为 `minecraft`。遇到未知的标签页时，会记录一条错误，其中写明该选择器和已知的标签页，且不选择任何物品。
+
 用于 `behavesAs` 的**行为**。`till`、`path`、`bush`、`animals`。
 
 用于 `plantTypes` 的**植物类型**。`plains`、`desert`、`beach`、`cave`、`water`、`nether`、`crop`。仅限 1.20.1；1.21.1 会读取该键但忽略它。
@@ -47,6 +49,24 @@
 实体变种 `immuneTo` 的**伤害类型**，不论大小写，带不带下划线均可。1.12.2 的名称，各自涵盖当时所涵盖的内容：`inFire`（营火也算）、`onFire`（无人发射的火球也算）、`lava`、`hotFloor`、`inWall`（世界边界也算）、`cramming`、`drown`、`starve`、`cactus`、`fall`、`flyIntoWall`、`outOfWorld`（`/kill` 也算）、`generic`、`magic`、`indirectMagic`、`wither`、`anvil`、`fallingBlock`、`dragonBreath`、`fireworks`、`lightningBolt`、`thorns`、`arrow`、`fireball`、`thrown`，`mob` 用于生物的攻击、羊驼的唾沫、潜影贝的子弹或凋灵的头颅，`player` 用于玩家的攻击，`explosion` 用于无人引爆的爆炸，例如床，`explosion.player` 用于由生物或玩家引爆的爆炸，如苦力怕或点燃的 TNT。本版本自己的伤害也有名称：`fire` 指两种燃烧中的任一种，另有 `lightning`、`void`、`freeze`、`dryOut` 和 `sweetBerry`。其他任何内容都会被读作伤害类型 id，如 `minecraft:sonic_boom` 或某个模组自己的类型。
 
 实体变种的 `sounds`、上锁箱的 `openSound` 和传送门的 `sound` 所用的**音效名称**：任何已注册的音效事件，无论是游戏的、模组的，还是资源包通过 `sounds` 添加的。1.12.2 的名称会被读作该音效现在的名称，因此 `entity.endermen.scream` 会播放 `entity.enderman.scream`，`block.cloth.step` 会播放 `block.wool.step`，`entity.small_slime.squish` 会播放 `entity.slime.squish_small`，`record.cat` 会播放 `music_disc.cat`。本版本取消的四种鹦鹉模仿音，即末影人、北极熊、狼和僵尸猪人，不会播放任何声音。
+
+### 生物群系列表条目
+
+*值列表*
+
+`biomeNames`、`biomeWhitelist` 和 `flatBedrockBiomes` 的每个条目都是普通名称，或以下对象之一。
+
+```json
+["minecraft:badlands", "#minecraft:is_ocean", {"regex": ".*ocean.*"}, {"and": [{"regex": ".*ocean.*"}, {"or": ["#minecraft:is_deep_ocean", "minecraft:cold_ocean"]}]}]
+```
+
+| 形式                     | 匹配                                                                              |
+| ------------------------ | --------------------------------------------------------------------------------- |
+| `"name"`                 | 友好名称或完整的注册名                                                            |
+| `"#tag"`                 | 位于生物群系标签中的生物群系，如 `#minecraft:is_ocean`，或生物群系类型词 `#ocean` |
+| `{"regex": "<pattern>"}` | 完整注册名（如 `minecraft:ocean`）与整个模式相匹配的生物群系                      |
+| `{"and": [<entries>]}`   | 内部每个条目都匹配的生物群系                                                      |
+| `{"or": [<entries>]}`    | 内部至少一个条目匹配的生物群系                                                    |
 
 ## 文件夹列表
 

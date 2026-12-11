@@ -216,6 +216,28 @@ Ein Spawn-Eintrag nimmt `entity` (Pflicht), `type` (`creature`, einer von `monst
 
 Bei `spawnRates` geht es ausschließlich um feindliche Mobs, um sonst nichts. Es nimmt vier Schlüssel und keine anderen: `surfaceDay` und `surfaceNight` für Orte, an denen der Himmel zu sehen ist, `undergroundDay` und `undergroundNight` für Orte, an denen er es nicht ist. Jeder ist ein Faktor darauf, wie oft ein feindlicher Mob erscheinen darf: `1` ist die gewöhnliche Rate, `0` unterbindet sie ganz, unter 1 weist einen Teil der Versuche ab, und über 1 lässt Versuche durch, die das Spiel sonst abgelehnt hätte, `2` sind also doppelt so viele. Ein weggelassener Schlüssel heißt, dass das Biom nicht entscheidet, und es gilt die globale Einstellung für diese Zeit und diesen Ort. Alles andere, was hier steht, ist kein Schlüssel und wird ignoriert, eine Rate, die nach einem Kreaturtyp benannt ist, tut also überhaupt nichts.
 
+### Bestehendes Biom bearbeiten
+
+*biome*
+
+Eine Biomdatei, die nach einem schon vorhandenen Biom benannt ist, etwa `minecraft/biomes/plains.json` für `minecraft:plains`, definiert kein neues Biom. Sie ändert das vorhandene. Jedes bestehende Biom lässt sich bearbeiten, auch das eines anderen Mods. Eine Datei, die nach einem Biom von `minecraft` oder eines geladenen Mods benannt ist, das es nicht gibt, wird ins Log geschrieben und ignoriert.
+
+```json
+{
+  "spawns": [
+    { "entity": "minecraft:ghast", "type": "monster", "weight": 5, "min": 1, "max": 2 }
+  ],
+  "decoration": { "trees": 0 }
+}
+```
+
+| Schlüssel    | Pflicht | Wert               | Standard   | Was er macht                                                                                                                                                                                                                                     |
+| ------------ | ------- | ------------------ | ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `spawns`     | nein    | Liste von Objekten | keine      | Einträge, die zu den Spawn-Listen des Bioms hinzukommen. Was das Biom ohnehin spawnt, bleibt, und `keepDefaultSpawns` hat hier keine Wirkung. Ein Eintrag landet in der eigenen Kategorie seines Mobs, egal was `type` sagt                      |
+| `decoration` | nein    | Objekt             | wie bisher | Nur `trees` gilt, und nur als `0`, das die Baumfeatures des Bioms entfernt. Jede andere Anzahl hat hier keine Form und wird ins Log geschrieben und ignoriert. `pumpkins`, `desertwells`, `ice`, `fossils` und `rocks` gelten für ein neues Biom |
+
+Jeder andere Schlüssel gilt für ein neues Biom und wird hier ins Log geschrieben und ignoriert.
+
 ### Wo es generiert
 
 *biome*
@@ -1449,11 +1471,18 @@ Alle Schlüssel auf einmal. Eine echte Datei schreibt nur die, die sie braucht.
     "team": "red",
     "objective": "quests",
     "scoreAtLeast": 5,
-    "teamAndScore": "alone"
+    "teamAndScore": "alone",
+    "data": { "name": "quest.stage", "atLeast": 2 }
   },
   "unlockedMessage": "%dim% is now open",
   "blockedMessage": "You need %item% to enter %dim%",
   "safeReturn": true,
+  "stayMinutes": 20,
+  "stayReset": "day",
+  "stayMessage": "%dim%: %time% left",
+  "stayWarn": [60, 30, 10, 5],
+  "onExpire": { "exit": true, "function": "mypack:time_up", "message": "Your time in %dim% is up" },
+  "dropOnLeave": { "keep": ["mypack:ruby_key"], "enderChest": true, "message": "Loot from %dim% stays behind" },
   "portalBlocks": ["mypack:ruby_portal"],
   "requires": ["mypack"]
 }

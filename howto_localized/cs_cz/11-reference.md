@@ -30,6 +30,8 @@ Toto jsou názvy, které parser přijímá všude, kde tabulky výše říkají 
 
 **Odstíny.** `biome`, `none` nebo šestimístná hexadecimální barva. Barvy kdekoli v definici jsou hexadecimální, s úvodním `#` nebo bez něj.
 
+**Výběr předmětů.** Všude, kde seznam bere názvy předmětů (soubor zakázání nebo zámku, `inputs` souboru receptu, seznam popisku), `"@tab:<id>"` znamená každý předmět v kreativní záložce s tímto id, například `"@tab:building_blocks"` nebo `"@tab:minecraft:tools_and_utilities"`. Bez jmenného prostoru se bere `minecraft`. Neznámá záložka zaloguje jednu chybu, která jmenuje výběr a známé záložky, a nevybere nic.
+
 **Chování** pro `behavesAs`. `till`, `path`, `bush`, `animals`.
 
 **Typy rostlin** pro `plantTypes`. `plains`, `desert`, `beach`, `cave`, `water`, `nether`, `crop`. Jen 1.20.1; 1.21.1 klíč přečte a ignoruje.
@@ -47,6 +49,24 @@ Toto jsou názvy, které parser přijímá všude, kde tabulky výše říkají 
 **Typy poškození** pro `immuneTo` varianty entity, v jakékoli velikosti písmen a s podtržítky či bez nich. Názvy z 1.12.2, každý pokrývá to, co tam: `inFire` (i ohniště), `onFire` (i ohnivá koule, kterou nikdo nevystřelil), `lava`, `hotFloor`, `inWall` (i hranice světa), `cramming`, `drown`, `starve`, `cactus`, `fall`, `flyIntoWall`, `outOfWorld` (i `/kill`), `generic`, `magic`, `indirectMagic`, `wither`, `anvil`, `fallingBlock`, `dragonBreath`, `fireworks`, `lightningBolt`, `thorns`, `arrow`, `fireball`, `thrown`, `mob` pro úder tvora, plivanec lamy, střelu shulkera nebo lebku witheru, `player` pro úder hráče, `explosion` pro výbuch, který nikdo nespustil, třeba postel, a `explosion.player` pro výbuch, který spustil tvor nebo hráč, creeper či zapálené TNT. Poškození této verze má také vlastní názvy: `fire` pro oba druhy hoření, `lightning`, `void`, `freeze`, `dryOut` a `sweetBerry`. Cokoli jiného se čte jako id typu poškození, `minecraft:sonic_boom` nebo vlastní id módu.
 
 **Názvy zvuků** pro `sounds` varianty entity, `openSound` zamykatelné schránky a `sound` portálu: libovolná registrovaná zvuková událost, hry, módu nebo taková, kterou balíček přidá přes `sounds`. Název z 1.12.2 se čte jako název, který ten zvuk má nyní, takže `entity.endermen.scream` přehraje `entity.enderman.scream`, `block.cloth.step` přehraje `block.wool.step`, `entity.small_slime.squish` přehraje `entity.slime.squish_small` a `record.cat` přehraje `music_disc.cat`. Čtyři papouščí napodobeniny, které tato verze zrušila, endermana, ledního medvěda, vlka a zombie pigmana, nepřehrají nic.
+
+### Položky seznamu biomů
+
+*seznamy hodnot*
+
+Každá položka `biomeNames`, `biomeWhitelist` a `flatBedrockBiomes` je prosté jméno, nebo jeden z těchto objektů.
+
+```json
+["minecraft:badlands", "#minecraft:is_ocean", {"regex": ".*ocean.*"}, {"and": [{"regex": ".*ocean.*"}, {"or": ["#minecraft:is_deep_ocean", "minecraft:cold_ocean"]}]}]
+```
+
+| Tvar                     | Odpovídá                                                                                 |
+| ------------------------ | ---------------------------------------------------------------------------------------- |
+| `"name"`                 | Přátelské jméno nebo celé jméno v registru                                               |
+| `"#tag"`                 | Biomy v tagu biomu, například `#minecraft:is_ocean`, nebo ve slově typu biomu, `#ocean`  |
+| `{"regex": "<pattern>"}` | Biomy, jejichž celé jméno v registru, například `minecraft:ocean`, odpovídá celému vzoru |
+| `{"and": [<entries>]}`   | Biomy, na které sedí každá položka uvnitř                                                |
+| `{"or": [<entries>]}`    | Biomy, na které sedí alespoň jedna položka uvnitř                                        |
 
 ## Seznam složek
 
@@ -419,12 +439,12 @@ Název souboru si zvolíte sami, čte se jen složka a několik souborů se sč�
 }
 ```
 
-| Klíč      | Povinné | Hodnota          | Výchozí                        | Co dělá                                                                                                                                                                                                            |
-| --------- | ------- | ---------------- | ------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `guard`   | ano     | název příkazu    |                                | Příkaz, který se zastaví, napsaný bez lomítka, například `home` nebo `tp`. Počítá se i alias příkazu. Soubor bez názvu se přeskočí. `rdpl` a `rdplserver` strážce mít nemohou a soubor se přeskočí s řádkem v logu |
-| `when`    | ne      | objekt           | vždy                           | Strážce zastaví příkaz jen dokud platí tyto podmínky. Stejné klíče jako [Kdy](08-game-modes.md#kdy) u karty                                                                                                        |
-| `unless`  | ne      | objekt           | žádný                          | Strážce pustí příkaz, dokud platí tyto podmínky, a jinak ho zastaví. Stejné klíče jako `when`                                                                                                                      |
-| `message` | no      | lang key or text | vanilla's unknown command text | Ukáže se červeně hráči, který je zastaven. Text bez mezery, který obsahuje tečku, se čte jako klíč jazyka, cokoli jiného se ukáže tak, jak je                                                                      |
+| Klíč      | Povinné | Hodnota               | Výchozí                        | Co dělá                                                                                                                                                                                                            |
+| --------- | ------- | --------------------- | ------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `guard`   | ano     | název příkazu         |                                | Příkaz, který se zastaví, napsaný bez lomítka, například `home` nebo `tp`. Počítá se i alias příkazu. Soubor bez názvu se přeskočí. `rdpl` a `rdplserver` strážce mít nemohou a soubor se přeskočí s řádkem v logu |
+| `when`    | ne      | objekt                | vždy                           | Strážce zastaví příkaz jen dokud platí tyto podmínky. Stejné klíče jako [Kdy](08-game-modes.md#kdy) u karty                                                                                                        |
+| `unless`  | ne      | objekt                | žádný                          | Strážce pustí příkaz, dokud platí tyto podmínky, a jinak ho zastaví. Stejné klíče jako `when`                                                                                                                      |
+| `message` | ne      | klíč jazyka nebo text | vanilla text neznámého příkazu | Ukáže se červeně hráči, který je zastaven. Text bez mezery, který obsahuje tečku, se čte jako klíč jazyka, cokoli jiného se ukáže tak, jak je                                                                      |
 
 Příkaz je zastaven, když platí `when`, nebo není zadán, a neplatí `unless`, nebo není zadán. Soubor bez obou klíčů zastaví příkaz pro všechny a log na to upozorní. Prázdné `when` nebo `unless` se zaloguje a ignoruje. Strážci platí jen pro hráče: konzole a příkazové bloky se nikdy nezastaví a log zaznamená každé zastavení se souborem, příkazem a hráčem. Mluví jen první strážce, který příkaz zastaví. U `unless` uveďte podmínku, kterou musí hráč splnit, aby příkaz mohl použít; u `when` podmínku, za které je příkaz zavřený.
 

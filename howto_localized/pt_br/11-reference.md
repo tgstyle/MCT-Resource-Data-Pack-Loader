@@ -30,6 +30,8 @@ Estes são os nomes que o parser aceita sempre que as tabelas acima dizem "um do
 
 **Tonalidades.** `biome`, `none`, ou uma cor hex de seis dígitos. As cores em qualquer parte de uma definição são hexadecimais, com ou sem um `#` na frente.
 
+**Seletores de itens.** Onde uma lista recebe nomes de itens (um arquivo de desativação ou de bloqueio, o `inputs` de um arquivo de receita, uma lista de dicas de ferramenta), `"@tab:<id>"` representa todos os itens da aba criativa com esse id, como `"@tab:building_blocks"` ou `"@tab:minecraft:tools_and_utilities"`. Sem namespace, vale `minecraft`. Uma aba desconhecida registra um erro que cita o seletor e as abas conhecidas, e não seleciona nada.
+
 **Comportamentos** para `behavesAs`. `till`, `path`, `bush`, `animals`.
 
 **Tipos de planta** para `plantTypes`. `plains`, `desert`, `beach`, `cave`, `water`, `nether`, `crop`. Apenas 1.20.1; a 1.21.1 lê a chave e a ignora.
@@ -47,6 +49,24 @@ Estes são os nomes que o parser aceita sempre que as tabelas acima dizem "um do
 **Tipos de dano** para o `immuneTo` de uma variante de entidade, em qualquer caixa e com ou sem sublinhados. Os nomes da 1.12.2, cada um cobrindo o que cobria lá: `inFire` (uma fogueira também), `onFire` (uma bola de fogo que ninguém lançou também), `lava`, `hotFloor`, `inWall` (a borda do mundo também), `cramming`, `drown`, `starve`, `cactus`, `fall`, `flyIntoWall`, `outOfWorld` (`/kill` também), `generic`, `magic`, `indirectMagic`, `wither`, `anvil`, `fallingBlock`, `dragonBreath`, `fireworks`, `lightningBolt`, `thorns`, `arrow`, `fireball`, `thrown`, `mob` para o golpe de uma criatura, a cuspida de uma lhama, o projétil de um shulker ou a caveira de um wither, `player` para o golpe de um jogador, `explosion` para uma explosão que ninguém causou, como a de uma cama, e `explosion.player` para uma explosão que uma criatura ou um jogador causou, um creeper ou TNT aceso. O dano desta versão também tem nomes próprios: `fire` para os dois tipos de queimadura, `lightning`, `void`, `freeze`, `dryOut` e `sweetBerry`. Qualquer outra coisa é lida como id de um tipo de dano, `minecraft:sonic_boom` ou um próprio de um mod.
 
 **Nomes de som** para os `sounds` de uma variante de entidade, o `openSound` de um cofre trancado e o `sound` de um portal: qualquer evento de som registrado, do jogo, de um mod ou um que um pacote adicione por meio de `sounds`. Um nome da 1.12.2 é lido como o nome que esse som tem agora, então `entity.endermen.scream` toca `entity.enderman.scream`, `block.cloth.step` toca `block.wool.step`, `entity.small_slime.squish` toca `entity.slime.squish_small` e `record.cat` toca `music_disc.cat`. As quatro imitações de papagaio que esta versão descartou, do enderman, do urso-polar, do lobo e do zombie pigman, não tocam nada.
+
+### Entradas de lista de biomas
+
+*listas de valores*
+
+Cada entrada de `biomeNames`, `biomeWhitelist` e `flatBedrockBiomes` é um nome simples ou um destes objetos.
+
+```json
+["minecraft:badlands", "#minecraft:is_ocean", {"regex": ".*ocean.*"}, {"and": [{"regex": ".*ocean.*"}, {"or": ["#minecraft:is_deep_ocean", "minecraft:cold_ocean"]}]}]
+```
+
+| Forma                   | Casa com                                                                                          |
+| ----------------------- | ------------------------------------------------------------------------------------------------- |
+| `"name"`                | Um nome amigável ou um nome de registro completo                                                  |
+| `"#tag"`                | Biomas em uma tag de bioma, como `#minecraft:is_ocean`, ou uma palavra de tipo de bioma, `#ocean` |
+| `{"regex": "<padrão>"}` | Biomas cujo nome de registro completo, como `minecraft:ocean`, casa com o padrão inteiro          |
+| `{"and": [<entradas>]}` | Biomas que casam com todas as entradas dentro                                                     |
+| `{"or": [<entradas>]}`  | Biomas que casam com pelo menos uma entrada dentro                                                |
 
 ## Lista de pastas
 

@@ -106,6 +106,24 @@ seen.set("visits", visits);
 rdpl.actionbar("Shrine pack: visit " + visits + (rdpl.hasStage("shrine_blessed") ? ", blessed" : ", not blessed"));
 ```
 
+无需事件条目，只想在玩家加入时发放物品的资源包即可实现。`starting_items/` 中的文件会在玩家登录时发放其中的物品：
+
+```json
+{
+  "items": [
+    { "item": "minecraft:bread", "count": 4 }
+  ],
+  "once": true
+}
+```
+
+| 键      | 类型   | 默认值 | 含义                                                                                                                          |
+| ------- | ------ | ------ | ----------------------------------------------------------------------------------------------------------------------------- |
+| `items` | 列表   | 无     | 要发放的物品堆。每个条目有一个 `item`（如 `minecraft:bread`，可附带其他数据，写法同其他处）和一个 `count`（1 或更大，默认 1） |
+| `once`  | 布尔值 | `true` | `true`：每位玩家在文件出现后的第一次登录时获得物品，之后不再获得。`false`：每次登录都会发放                                   |
+
+`once` 标记按玩家保存，键由资源包与文件名组成，因此之后添加的文件会把物品发放给已经加入过的玩家。物品栏放不下的部分会掉落在玩家脚下。没有 `item` 或物品未知的条目会连同文件名与该条目一起记入日志，并被跳过。
+
 `rdpl.schedule` 可以让函数稍后再运行。`scripts/altar_placed.js` 在玩家于主世界放置金块时运行。它为世界、玩家和队伍保存数据，生成一只羊，放置一个结构，并在五秒后再显示一条动作栏消息：
 
 ```json
@@ -152,6 +170,20 @@ drops.add("minecraft:emerald", 1);
 ```
 
 循环从后往前计数，这样移除某个堆叠时，不会使仍需检查的堆叠发生位移。
+
+`loot_roll` 脚本作用于任何战利品表的抽取结果，而不只是生物的掉落物。下面这个例子让资源包的箱子战利品表 `data/shrine/loot_table/chests/vault.json` 每抽取一次都额外加入一个绿宝石，脚本为 `data/shrine/scripts/vault_roll.js`：
+
+```json
+{
+  "event": "loot_roll",
+  "filter": { "table": "shrine:chests/vault" },
+  "scriptFile": "scripts/vault_roll.js"
+}
+```
+
+```js
+drops.add("minecraft:emerald", 1);
+```
 
 注册表脚本在游戏加载时添加一个物品。它的条目位于 `scripts/registries/` 中，而不是 `scripts/events/`：
 
@@ -264,11 +296,13 @@ if (id === "minecraft:gold_block" && player.isCreative()) { rdpl.actionbar("Crea
 | `from`, `to` | `dimension_change`、`entity_travel` | 以文本表示的维度名称，例如 `minecraft:overworld` 或 `minecraft:the_nether` |
 | `tick`       | `server_tick`、`entity_tick`        | 世界时间；对 `server_tick` 而言为主世界的时间                              |
 | `event`      | `mod_event`                         | 由 `class` 指定的类的事件对象；其公开方法可用                              |
-| `drops`      | `loot_drop`                         | 掉落物列表，见事件类型表之后                                               |
+| `drops`      | `loot_drop`、`loot_roll`            | 掉落物列表，见事件类型表之后的说明                                         |
+| `table`      | `loot_roll`                         | 被抽取的战利品表的 id，如 `minecraft:chests/simple_dungeon`                |
 | `dimension`  | `entity_tick`                       | 实体所在的维度 ID，如 `minecraft:overworld`                                |
 | `shooter`    | `projectile_hit`                    | 射出弹射物的实体，没有则为 `null`                                          |
 | `target`     | `projectile_hit`                    | 弹射物击中的实体，若击中方块则为 `null`                                    |
 | `hit`        | `projectile_hit`                    | `"entity"` 或 `"block"`，即弹射物击中的是什么                              |
+| `targetType` | `loot_roll`                         | 该表用于什么，取自其路径的开头，见事件类型表之后的说明                     |
 
 `rdpl.level` 为服务器世界。`rdpl.level.getBlockState(pos)` 返回方块状态，`rdpl.level.getGameTime()` 返回世界时间。
 
@@ -368,6 +402,7 @@ if (id === "minecraft:gold_block" && player.isCreative()) { rdpl.actionbar("Crea
 | `server_tick`       | 每 `every` 刻一次，整体运行一次，在该刻之后                                                                                                        | `rdpl`（主世界）、`tick`（世界时间）                                                                               | 否                     |
 | `dimension_change`  | 玩家已抵达另一个维度                                                                                                                               | `rdpl`、`player`、`from`、`to`（维度名称，例如 `minecraft:the_nether`）                                            | 否                     |
 | `loot_drop`         | 生物已死亡，其掉落物即将出现                                                                                                                       | `rdpl`、`entity`、`attacker`、`damageType`（伤害类型的消息 id）、`drops`                                           | 否                     |
+| `loot_roll`         | 战利品表被抽取，其掉落物即将出现，适用于箱子、方块、生物、钓鱼、礼物、交易或挖掘。`"cancel"` 会清空这些掉落物                                      | `rdpl`、`pos`、`entity`、`player`、`drops`、`table`、`targetType`                                                  | 是，并清空掉落物       |
 | `entity_travel`     | 实体即将前往另一个维度                                                                                                                             | `rdpl`、`entity`、`from`、`to`（维度名称，例如 `minecraft:the_nether`）                                            | 是，实体留在原地       |
 | `mod_event`         | 由 `class` 指定的事件在服务器上触发                                                                                                                | `rdpl`、`event`、`player`                                                                                          | 是，当该事件可以取消时 |
 | `block_click`       | 玩家左键或右键点击方块（`"cancel"` 会阻止它）                                                                                                      | `rdpl`、`pos`、`state`、`player`、`hand`、`button`                                                                 | 是                     |
@@ -392,6 +427,7 @@ if (id === "minecraft:gold_block" && player.isCreative()) { rdpl.actionbar("Crea
 
 - `player_tick` 和 `dimension_change` 读取 `dimension` 和 `item`。
 - `loot_drop` 和 `entity_travel` 读取 `dimension`、`entity` 和 `item`。
+- `loot_roll` 读取 `dimension`、`entity`、`table` 和 `targetType`。
 - `entity_tick` 读取 `dimension`、`entity`、`biomes` 和 `caveRegions`；`projectile_hit` 读取 `dimension`、`entity` 和 `biomes`，其中 `entity` 指弹射物。
 - `server_tick` 和 `mod_event` 不读取任何过滤键。
 
@@ -401,12 +437,15 @@ if (id === "minecraft:gold_block" && player.isCreative()) { rdpl.actionbar("Crea
 
 - `entity` 接受 ID，以及类别 `#monster`、`#creature`、`#ambient` 和 `#water_creature`。
 - 在 `loot_drop` 中，`entity` 为死亡的生物，`item` 为其击杀者手持的物品。在 `entity_travel` 中，`entity` 为旅行者。
+- `loot_roll` 会为任何通过 `getRandomItems` 抽取的战利品表触发，不会为 `getRandomItemsRaw` 触发。它在禁用物品的掉落物被去除、抽取的移除完成之后运行，因此脚本看到的是最终列表。生物死亡会同时触发 `loot_drop` 和 `loot_roll`。`entity` 为该战利品表所属的生物，箱子则为空。`player` 为击杀生物或打开箱子的玩家，若没有玩家引起这次抽取则为空。`pos` 为生物的位置，否则为玩家的位置，再否则为世界原点。
+- `table` 与 `targetType` 接受一个值或一个列表。`table` 匹配完整 id（`shrine:chests/vault`），或去掉命名空间后的 id（`chests/vault`）。
+- `loot_roll` 脚本不会为其自身命令引起的抽取再次触发。
 - `player_tick` 和 `server_tick` 默认每 20 刻运行一次，除非 `every` 另有设定。
 - `server_tick` 为整个服务器运行一次，使用主世界的时钟，没有玩家，而不是每名玩家运行一次。
 
 新增类型（`player_tick`、`server_tick`、`dimension_change`、`loot_drop`、`entity_travel`、`mod_event`）的脚本若失败或超过时间限制，会被关闭直到下次重新加载，日志中会写明 `Script <name> is turned off until the next reload`。旧类型的脚本则继续运行。
 
-`drops` 在 `loot_drop` 中是该生物掉落物的列表：
+`drops` 在 `loot_drop` 中是该生物掉落物的列表，在 `loot_roll` 中则是该表抽取出的列表，二者的方法相同。32 个堆叠的上限针对每次抽取，错误消息为 `A loot_roll script can add at most 32 stacks`。方法如下：
 
 - `drops.size()` 返回列表中的堆叠数量。
 - `drops.stack(index)` 返回该位置的物品堆叠。
@@ -415,6 +454,8 @@ if (id === "minecraft:gold_block" && player.isCreative()) { rdpl.actionbar("Crea
 - `drops.add(item, count)` 添加一个堆叠，它会出现在生物死亡的位置。
 
 每次死亡，脚本最多可添加 32 个堆叠。超出时脚本会停止，并报错 `A loot_drop script can add at most 32 stacks`。未知物品或数量小于 1 则会以 `Unknown item` 停止。两者都与其他脚本错误一样记入日志。
+
+`targetType` 为 `chest`、`block`、`entity`、`fishing`、`gift`、`barter` 或 `archaeology`，取自被抽取的表的路径开头。路径为其他任何内容的表，其类型为 `other`。
 
 `mod_event` 让脚本可以按类名监听其他模组或游戏本身的某个事件。将完整类名填入 `class`。脚本只在服务器线程上运行，运行在事件的实体或世界所在的世界中；若事件两者都没有，则在主世界运行。由脚本自己引起的同类事件不会再次运行该脚本。脚本获得 `rdpl`、`event`（事件对象）和 `player`（事件相关的玩家，若无则为 `null`）。`every` 及其他键的作用与任何事件相同。当事件可以取消时，返回 `"cancel"` 会取消该事件。
 
@@ -550,14 +591,14 @@ if (rdpl.score("altar") < 3) { rdpl.setScore("altar", rdpl.score("altar") + 1); 
 }
 ```
 
-| 设置                    | Type                           | Default | 作用                                                                                                                                                                                                                                  |
-| ----------------------- | ------------------------------ | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `disableOnError`        | list of event kinds, or `none` | empty   | 脚本失败或运行过久时，使其在下次重载前停用的事件类型。留空则保持默认值：除 `block_place`、`block_break`、`entity_hurt`、`entity_spawn`、`entity_despawn` 和 `player_login` 之外的所有类型。`none` 不停用任何脚本。 列表会替换默认集合 |
-| `errorLogLimit`         | whole number, `0` for no limit | `0`     | 日志为一个脚本记录的错误数量。达到上限时，会有一行提示该脚本已记录了这么多错误，之后的错误在下次重载前不再记录                                                                                                                        |
-| `timeLimitMs`           | milliseconds, at least 1       | `50`    | 一次脚本运行在被停止前最多可以用的时间                                                                                                                                                                                                |
-| `tickBudgetMs`          | milliseconds, `0` for no limit | `0`     | 所有脚本在一个服务器刻内合计最多可以用的时间。若某次脚本运行要在此之后才开始，则等到下一刻；到期的计划函数则在队列中等待                                                                                                              |
-| `maxScheduledPerScript` | whole number, `0` for no limit | `0`     | 一个脚本同时等待中的计划函数数量上限。超出的会被丢弃                                                                                                                                                                                  |
-| `respectClaims`         | `true` or `false`              | `false` | `true`：`placeStructure`、`summon`、位置形式的 `capability` 以及 `scanAt` 会拒绝脚本玩家不能建造的声明范围内的位置。没有玩家时，任何声明都会拒绝。`false`：忽略声明                                                                   |
+| 设置                    | Type                      | Default | 作用                                                                                                                                                                                                                                  |
+| ----------------------- | ------------------------- | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `disableOnError`        | 事件类型的列表，或 `none` | empty   | 脚本失败或运行过久时，使其在下次重载前停用的事件类型。留空则保持默认值：除 `block_place`、`block_break`、`entity_hurt`、`entity_spawn`、`entity_despawn` 和 `player_login` 之外的所有类型。`none` 不停用任何脚本。 列表会替换默认集合 |
+| `errorLogLimit`         | 整数，`0` 表示无上限      | `0`     | 日志为一个脚本记录的错误数量。达到上限时，会有一行提示该脚本已记录了这么多错误，之后的错误在下次重载前不再记录                                                                                                                        |
+| `timeLimitMs`           | milliseconds, at least 1  | `50`    | 一次脚本运行在被停止前最多可以用的时间                                                                                                                                                                                                |
+| `tickBudgetMs`          | 毫秒，`0` 表示无上限      | `0`     | 所有脚本在一个服务器刻内合计最多可以用的时间。若某次脚本运行要在此之后才开始，则等到下一刻；到期的计划函数则在队列中等待                                                                                                              |
+| `maxScheduledPerScript` | 整数，`0` 表示无上限      | `0`     | 一个脚本同时等待中的计划函数数量上限。超出的会被丢弃                                                                                                                                                                                  |
+| `respectClaims`         | `true` or `false`         | `false` | `true`：`placeStructure`、`summon`、位置形式的 `capability` 以及 `scanAt` 会拒绝脚本玩家不能建造的声明范围内的位置。没有玩家时，任何声明都会拒绝。`false`：忽略声明                                                                   |
 
 ## 控制层
 
@@ -672,6 +713,57 @@ if (rdpl.score("altar") < 3) { rdpl.setScore("altar", rdpl.score("altar") + 1); 
 | `biomeNamesAreBlacklist`           | 布尔值       | `true`                    | `true`：`biomeNames` 中的名称被阻止。`false`：只有这些名称会生成                                                                                                                                                                                                                 |
 | `blockBiomeDimensions`             | 列表         | `["minecraft:overworld"]` | 生物群系阻止适用的维度。留空表示每一个                                                                                                                                                                                                                                           |
 | `blockBiomeDimensionsAreBlacklist` | 布尔值       | `false`                   | `true`：阻止会跳过所列维度。`false`：只对它们生效                                                                                                                                                                                                                                |
+
+`biomeNames`、`biomeWhitelist` 和 `flatBedrockBiomes` 除普通名称外，还接受模式条目和组合条目。下面的例子阻止恶地，以及注册名以 `ocean` 结尾的每个生物群系，还有名称中含 `ocean` 且为深海或冷海的每个生物群系：
+
+```json
+{
+  "settings": {
+    "biomeNames": [
+      "minecraft:badlands",
+      {"regex": "minecraft:.*ocean"},
+      {"and": [{"regex": ".*ocean.*"}, {"or": ["minecraft:deep_ocean", "minecraft:cold_ocean"]}]}
+    ],
+    "biomeNamesAreBlacklist": true
+  }
+}
+```
+
+| 条目                     | 匹配                                                                                                                                   |
+| ------------------------ | -------------------------------------------------------------------------------------------------------------------------------------- |
+| `"name"`                 | 友好名称或完整的注册名，不区分大小写                                                                                                   |
+| `"#tag"`                 | 位于生物群系标签中的生物群系，如 `#minecraft:is_ocean`，或生物群系类型词，如 `#ocean`。不适用于 `biomeWhitelist`                       |
+| `{"regex": "<pattern>"}` | 完整注册名（如 `minecraft:deep_ocean`）与整个模式相匹配的生物群系。在 `biomeWhitelist` 中，该条目测试的是生物群系本身，而不是其模组 id |
+| `{"and": [<entries>]}`   | 内部每个条目都匹配的生物群系                                                                                                           |
+| `{"or": [<entries>]}`    | 内部至少一个条目匹配的生物群系                                                                                                         |
+
+`and` 或 `or` 内部的条目可以是普通名称，也可以是另一个对象。无效的正则表达式会连同文件、列表和模式一起记入日志，并忽略其条目。不匹配任何已注册生物群系的模式同样会被记入日志。完整的表格见参考页。
+
+#### 按生物群系的地物与湖泊
+
+*各分组的作用*
+
+**生物群系条目可以移除世界地物并添加湖泊。** `settings` 内的 `biomes` 对象为每个生物群系接受一个条目，以其 id 或友好名称指定。`remove_features` 列出在该条目所指定的生物群系中不再生成的地物。`lakes` 会在其中添加由所选方块构成的湖泊。
+
+```json
+{
+  "settings": {
+    "biomes": {
+      "minecraft:plains": {
+        "remove_features": ["minecraft:trees_plains", "minecraft:flower_plains"],
+        "lakes": { "block": "minecraft:lava", "chance": 6 }
+      }
+    }
+  }
+}
+```
+
+| 键                | 类型    | 默认值 | 作用                                                                                                                                                  |
+| ----------------- | ------- | ------ | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `remove_features` | id 列表 | 无     | 在该条目所指定的生物群系中不再生成的放置特征，按 id 指定，如 `minecraft:trees_plains`。游戏、模组或资源包中没有对应放置特征的 id 会记入日志一次并忽略 |
+| `lakes`           | 对象    | 无     | 在该条目所指定的生物群系中，作为其自身的放置特征添加由 `block` 构成的湖泊。岩浆湖位于地下，其他任何方块的湖位于地表                                   |
+| `lakes.block`     | 方块 id | 无     | 湖泊所填充的方块，`minecraft:water`、`minecraft:lava` 或其他任何方块。必填                                                                            |
+| `lakes.chance`    | 整数    | `4`    | 每这么多个区块中有一个会生成湖泊。`1` 表示每个区块都生成。不是 1 或更大整数的值会记入日志，并改用 `4`                                                 |
 
 ### 生成器
 

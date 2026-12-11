@@ -109,6 +109,14 @@ Resource Data Pack Loader（RDPL）會讀取單一資料夾 `rdploader`，並負
 | `<namespace>/tree_growth/*.json`             | 原版與其他模組的樹苗，每次會長出幾格的樹。[樹木生長規則](04-crafting-loot-and-trade.md#樹木生長規則)                                           |
 | `<namespace>/flower_spreads/*.json`          | 在草或其他方塊上使用骨粉時，其周圍額外放置的花。[花朵擴散](04-crafting-loot-and-trade.md#花朵擴散)                                             |
 | `<namespace>/paired_doors/*.json`            | 鉸鏈鏡像對稱的相鄰門會隨之開關。[成對的門](04-crafting-loot-and-trade.md#成對的門)                                                             |
+| `<namespace>/piston_conversions/*.json`      | 被活塞推動時會變成另一種方塊的方塊。[活塞轉換](04-crafting-loot-and-trade.md#活塞轉換)                                                         |
+| `<namespace>/item_in_fluid/*.json`           | 掉落物浸泡在流體中後會變成另一種物品。[世界中的物品轉換](04-crafting-loot-and-trade.md#世界中的物品轉換)                                       |
+| `<namespace>/burn_conversions/*.json`        | 掉落物著火時會變成另一種物品。[世界中的物品轉換](04-crafting-loot-and-trade.md#世界中的物品轉換)                                               |
+| `<namespace>/dispenser_behaviors/*.json`     | 發射器對物品的處理方式。[發射器行為](04-crafting-loot-and-trade.md#發射器行為)                                                                 |
+| `<namespace>/explosion_conversions/*.json`   | 爆炸會把方塊和掉落物變成其他東西。[爆炸轉換](04-crafting-loot-and-trade.md#爆炸轉換)                                                           |
+| `<namespace>/wandering_traders/*.json`       | 加入或移除流浪商人的交易。[流浪商人](04-crafting-loot-and-trade.md#流浪商人)                                                                   |
+| `<namespace>/compostables/*.json`            | 堆肥桶會接受的物品，以及每種物品提升堆肥等級的機率。[可堆肥物](03-blocks-and-items-2.md#可堆肥物)                                              |
+| `<namespace>/grass_seeds/*.json`             | 打破草時可能掉落的種子。[從草取得的種子](03-blocks-and-items-2.md#從草取得的種子)                                                              |
 | `<namespace>/advancements/*.json`            | 進度。[可以覆寫的內容](02-how-packs-work.md#可以覆寫的內容)                                                                                    |
 | `<namespace>/functions/*.mcfunction`         | 函數檔案。[可以覆寫的內容](02-how-packs-work.md#可以覆寫的內容)                                                                                |
 | `<namespace>/tags/<kind>/*.json`             | 標籤，使用遊戲自己的格式。[材料、分頁、音效、標籤](03-blocks-and-items-2.md#材料分頁音效標籤)                                                  |

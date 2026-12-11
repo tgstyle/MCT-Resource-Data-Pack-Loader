@@ -216,6 +216,28 @@ Une entrée d'apparition accepte `entity` (requis), `type` (`creature`, l'un de 
 
 `spawnRates` ne concerne que les mobs hostiles, et rien d'autre. Elle accepte quatre clés et aucune autre : `surfaceDay` et `surfaceNight` pour les endroits où l'on voit le ciel, `undergroundDay` et `undergroundNight` pour ceux où on ne le voit pas. Chacune est un multiplicateur de la fréquence à laquelle un mob hostile a le droit d'apparaître : `1` est le taux ordinaire, `0` les arrête complètement, une valeur inférieure à 1 refuse certaines tentatives, et une valeur supérieure à 1 laisse passer des tentatives que le jeu aurait autrement refusées, si bien que `2` donne deux fois plus d'apparitions. Une clé omise signifie que le biome ne décide pas, et c'est le réglage global pour ce moment et ce lieu qui est utilisé. Tout ce qui est écrit d'autre ici n'est pas une clé et est ignoré : un taux nommé d'après un type de créature ne fait donc rien du tout.
 
+### Modifier un biome existant
+
+*biomes*
+
+Un fichier de biome nommé pour un biome qui existe déjà, comme `minecraft/biomes/plains.json` pour `minecraft:plains`, ne définit pas un nouveau biome. Il modifie celui qui existe. N'importe quel biome existant peut être modifié, y compris celui d'un autre mod. Un fichier nommé pour un biome de `minecraft` ou d'un mod chargé qui n'existe pas est signalé dans le journal et ignoré.
+
+```json
+{
+  "spawns": [
+    { "entity": "minecraft:ghast", "type": "monster", "weight": 5, "min": 1, "max": 2 }
+  ],
+  "decoration": { "trees": 0 }
+}
+```
+
+| Clé          | Requis | Valeur         | Défaut   | Rôle                                                                                                                                                                                                                                                             |
+| ------------ | ------ | -------------- | -------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `spawns`     | non    | liste d'objets | aucun    | Entrées ajoutées aux listes d'apparition du biome. Ce que le biome fait déjà apparaître reste, et `keepDefaultSpawns` n'a aucun effet ici. Une entrée va dans la catégorie de son entité, quel que soit son `type`                                               |
+| `decoration` | non    | objet          | tel quel | Seul `trees` s'applique, et seulement à `0`, ce qui retire les arbres du biome. Tout autre nombre n'a pas de forme sur cette ligne : il est signalé dans le journal et ignoré. `pumpkins`, `desertwells`, `ice`, `fossils` et `rocks` sont pour un nouveau biome |
+
+Toute autre clé est destinée à un nouveau biome et est signalée dans le journal et ignorée ici.
+
 ### Où il se génère
 
 *biomes*
@@ -1449,11 +1471,18 @@ Toutes les clés, montrées d'un coup. Un vrai fichier n'écrit que celles dont 
     "team": "red",
     "objective": "quests",
     "scoreAtLeast": 5,
-    "teamAndScore": "alone"
+    "teamAndScore": "alone",
+    "data": { "name": "quest.stage", "atLeast": 2 }
   },
   "unlockedMessage": "%dim% is now open",
   "blockedMessage": "You need %item% to enter %dim%",
   "safeReturn": true,
+  "stayMinutes": 20,
+  "stayReset": "day",
+  "stayMessage": "%dim%: %time% left",
+  "stayWarn": [60, 30, 10, 5],
+  "onExpire": { "exit": true, "function": "mypack:time_up", "message": "Your time in %dim% is up" },
+  "dropOnLeave": { "keep": ["mypack:ruby_key"], "enderChest": true, "message": "Loot from %dim% stays behind" },
   "portalBlocks": ["mypack:ruby_portal"],
   "requires": ["mypack"]
 }

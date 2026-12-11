@@ -322,6 +322,16 @@ Der Pfad benennt das Ziel: Alles nach `overrides/` ist Namespace und Name des Bl
 
 Alles andere in diesem Kapitel ersetzt eine Datei oder fügt eine hinzu. Ein Override tut keins von beidem: Es ändert die Eigenschaften eines Blocks, Items oder Tranktyps, den es schon gibt, Vanilla oder Mod, ohne eine seiner Dateien anzufassen. Der Pfad benennt das Ziel: `overrides/minecraft/stone.json` ändert `minecraft:stone`, und `overrides/tconstruct/<name>.json` ändert den Block dieses Mods auf dieselbe Weise.
 
+Eine Override-Datei kann statt eines Pfads einen Selektor nehmen: `"items": [...]` oder `"blocks": [...]`, eins von beiden. Mit einem Selektor benennt der Pfad das Ziel nicht mehr, er benennt nur die Datei. Item-Schlüssel erreichen dann jedes ausgewählte Item, Block-Schlüssel jeden ausgewählten Block. Selektor-Einträge sind Item- oder Blocknamen, `ns:*`, `#tag` und `@tab:<name>`. `effects` bleibt nur über den Pfad und wird in einer Selektor-Datei mit einem Fehler ignoriert. `weight` bezieht sich auf die eigene ID jedes Items, funktioniert also auch mit Selektoren.
+
+```json
+{
+  "items": ["mypack:*", "minecraft:iron_sword"],
+  "fireResistant": true,
+  "rarity": "rare"
+}
+```
+
 Alle Schlüssel auf einmal. Eine echte Datei schreibt nur die, die sie braucht.
 
 ```json
@@ -337,6 +347,10 @@ Alle Schlüssel auf einmal. Eine echte Datei schreibt nur die, die sie braucht.
   "harvestToolLevel": 2,
   "flammability": 5,
   "fireSpread": 5,
+  "randomTick": { "becomes": "minecraft:obsidian", "chance": 0.05 },
+  "collision": false,
+  "speedFactor": 0.4,
+  "jumpFactor": 1.8,
   "maxStackSize": 16,
   "maxDamage": 250,
   "containerItem": "minecraft:bucket",
@@ -360,16 +374,20 @@ Alle Schlüssel auf einmal. Eine echte Datei schreibt nur die, die sie braucht.
 
 Jeder Schlüssel ist optional und eine Datei ändert nur, was sie benennt: Eine Datei unter `overrides/minecraft/stone.json` mit `hardness`, `light` und `soundType` allein lässt Stein fast sofort abbauen, leuchten und wie Glas klingen. Eine Datei trägt Block-, Item- und Trankschlüssel zusammen. Diese gelten, wenn das Ziel ein Block ist:
 
-| Schlüssel      | Wert                                           | Was er macht                                                                                                                                                                                                                                                   |
-| -------------- | ---------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `hardness`     | float                                          | Abbauzeit, dieselbe Zahl wie in einer Blockdefinition. Ohne `resistance` hebt sie auch den Explosionswiderstand auf mindestens dieselbe Zahl, wie in 1.12.2                                                                                                    |
-| `resistance`   | float                                          | Explosionswiderstand, so wie 1.12.2 ihn liest: Der Block behält drei Fünftel der Zahl, `10` ergibt also die `6` von Stein                                                                                                                                      |
-| `slipperiness` | float                                          | `0.6` ist normaler Boden, `0.98` ist Eis                                                                                                                                                                                                                       |
-| `light`        | `0` bis `15`                                   | Abgegebenes Licht                                                                                                                                                                                                                                              |
-| `lightOpacity` | `0` bis `15`                                   | Wie viel Licht der Block schluckt                                                                                                                                                                                                                              |
-| `soundType`    | einer der Sound-Typen                          | Schritt-, Setz- und Abbaugeräusche                                                                                                                                                                                                                             |
-| `harvestTool`  | `pickaxe`, `axe`, `shovel`, `hoe` oder `sword` | Womit er schnell abgebaut wird, in die Werkzeug-Tags geschrieben; `harvestToolLevel`, Standard `0`, setzt die Stufe: 1 Stein, 2 Eisen, 3 Diamant, ab 4 Netherit. Ob der Block ohne das richtige Werkzeug etwas fallen lässt, bleibt, wie der Block es festlegt |
-| `flammability` | int                                            | Wie bereitwillig er verbrennt; `fireSpread`, Standard `5`, wie bereitwillig Feuer ihn erreicht                                                                                                                                                                 |
+| Schlüssel      | Wert                                           | Was er macht                                                                                                                                                                                                                                                              |
+| -------------- | ---------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `hardness`     | float                                          | Abbauzeit, dieselbe Zahl wie in einer Blockdefinition. Ohne `resistance` hebt sie auch den Explosionswiderstand auf mindestens dieselbe Zahl, wie in 1.12.2                                                                                                               |
+| `resistance`   | float                                          | Explosionswiderstand, so wie 1.12.2 ihn liest: Der Block behält drei Fünftel der Zahl, `10` ergibt also die `6` von Stein                                                                                                                                                 |
+| `slipperiness` | float                                          | `0.6` ist normaler Boden, `0.98` ist Eis                                                                                                                                                                                                                                  |
+| `light`        | `0` bis `15`                                   | Abgegebenes Licht                                                                                                                                                                                                                                                         |
+| `lightOpacity` | `0` bis `15`                                   | Wie viel Licht der Block schluckt                                                                                                                                                                                                                                         |
+| `soundType`    | einer der Sound-Typen                          | Schritt-, Setz- und Abbaugeräusche                                                                                                                                                                                                                                        |
+| `harvestTool`  | `pickaxe`, `axe`, `shovel`, `hoe` oder `sword` | Womit er schnell abgebaut wird, in die Werkzeug-Tags geschrieben; `harvestToolLevel`, Standard `0`, setzt die Stufe: 1 Stein, 2 Eisen, 3 Diamant, ab 4 Netherit. Ob der Block ohne das richtige Werkzeug etwas fallen lässt, bleibt, wie der Block es festlegt            |
+| `flammability` | int                                            | Wie bereitwillig er verbrennt; `fireSpread`, Standard `5`, wie bereitwillig Feuer ihn erreicht                                                                                                                                                                            |
+| `randomTick`   | Objekt                                         | Der Block wird bei seinem Zufallstick zu einem anderen Block, mit denselben `becomes`, `chance` und `sound` wie bei [`randomTick`](03-blocks-and-items-1.md#dateischlüssel) in einer Blockdefinition. Der eigene Zufallstick des Blocks, falls er einen hat, läuft zuerst |
+| `collision`    | `false` oder sechs Zahlen, 0 bis 1             | Ersetzt, woran Wesen stoßen, geschrieben wie das [`collision`](03-blocks-and-items-1.md#dateischlüssel) einer Blockdefinition. `false` lässt sie hindurchgehen. Funktioniert bei Blöcken, die ihre Boxen selbst bauen, etwa Zäune, Treppen und Scheiben                   |
+| `speedFactor`  | Zahl, 0 oder mehr                              | Bei jedem Tick, den ein Wesen auf dem Block verbringt, wird seine Geschwindigkeit damit multipliziert, wie beim [`speedFactor`](03-blocks-and-items-1.md#dateischlüssel) einer Blockdefinition. Ersetzt den eigenen Wert des Blocks, etwa den von Seelensand              |
+| `jumpFactor`   | Zahl, 0 oder mehr                              | Multipliziert den Sprung eines Mobs oder Spielers, der vom Block springt, wie beim [`jumpFactor`](03-blocks-and-items-1.md#dateischlüssel) einer Blockdefinition. Ersetzt den eigenen Wert des Blocks, etwa den von Honig                                                 |
 
 ### Item-Eigenschaften
 
@@ -383,14 +401,19 @@ Ein Item bekommt mit `tool` eine Werkzeugregel: Die Datei `overrides/minecraft/i
 }
 ```
 
-| Schlüssel       | Wert         | Was er macht                                                                                                                                                                                                                                                                                                                                                            |
-| --------------- | ------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `tool`          | Objekt       | Fügt eine Abbauregel vor den vorhandenen Werkzeugregeln des Items hinzu: Es baut die Blöcke unter dem Block-Tag `minesWith` mit `speed` ab und gilt als das richtige Werkzeug für deren Beute. Was das Item schon abbaute, bleibt samt seinen anderen Werkzeugeinstellungen (Schaden pro Block, Standardtempo). Beide Schlüssel sind nötig, und das Tag muss existieren |
-| `maxStackSize`  | `1` bis `64` | Stapelgröße                                                                                                                                                                                                                                                                                                                                                             |
-| `maxDamage`     | int          | Haltbarkeit                                                                                                                                                                                                                                                                                                                                                             |
-| `containerItem` | Itemname     | Bleibt im Handwerksfeld zurück, wie ein Eimer                                                                                                                                                                                                                                                                                                                           |
-| `food`          | Objekt       | Macht das Item essbar, siehe unten                                                                                                                                                                                                                                                                                                                                      |
-| `weight`        | Zahl ab 0    | Traggewicht eines dieser Items (bei einem Block das seines Items), in der Einheit der Gewichtsdateien. Schlägt jeden Eintrag in den Gewichtsdateien. Siehe [Item-Gewichte](04-crafting-loot-and-trade.md#item-gewichte)                                                                                                                                                 |
+| Schlüssel       | Wert                                        | Was er macht                                                                                                                                                                                                                                                                                                                                                                                                 |
+| --------------- | ------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `tool`          | Objekt                                      | Fügt eine Abbauregel vor den vorhandenen Werkzeugregeln des Items hinzu: Es baut die Blöcke unter dem Block-Tag `minesWith` mit `speed` ab und gilt als das richtige Werkzeug für deren Beute. Was das Item schon abbaute, bleibt samt seinen anderen Werkzeugeinstellungen (Schaden pro Block, Standardtempo). Beide Schlüssel sind nötig, und das Tag muss existieren                                      |
+| `maxStackSize`  | `1` bis `64`                                | Stapelgröße                                                                                                                                                                                                                                                                                                                                                                                                  |
+| `maxDamage`     | int                                         | Haltbarkeit                                                                                                                                                                                                                                                                                                                                                                                                  |
+| `containerItem` | Itemname                                    | Bleibt im Handwerksfeld zurück, wie ein Eimer                                                                                                                                                                                                                                                                                                                                                                |
+| `food`          | Objekt                                      | Macht das Item essbar, siehe unten                                                                                                                                                                                                                                                                                                                                                                           |
+| `weight`        | Zahl ab 0                                   | Traggewicht eines dieser Items (bei einem Block das seines Items), in der Einheit der Gewichtsdateien. Schlägt jeden Eintrag in den Gewichtsdateien. Siehe [Item-Gewichte](04-crafting-loot-and-trade.md#item-gewichte)                                                                                                                                                                                      |
+| `fireResistant` | `true` oder `false`                         | Das abgelegte Item brennt nicht in Feuer oder Lava. `false` entfernt die Feuerschadensresistenz. Ersetzt den Wert des Items für diesen einen Schlüssel.                                                                                                                                                                                                                                                      |
+| `rarity`        | `common`, `uncommon`, `rare` oder `epic`    | Ersetzt die Seltenheit des Items für diesen einen Schlüssel. Schlägt die eigene `rarity` jeder Variante. Ein unbekannter Name meldet einen Fehler im Log, und das Item wird `common`                                                                                                                                                                                                                         |
+| `attributes`    | Objekt                                      | Ersetzt die `attributes` des Pack-Items für diesen einen Schlüssel. Nimmt dieselben Formen wie eine Item-Datei: `{"attackDamage": 4}`, oder die lange Form mit `amount`, `operation` (`0` bis `2`) und `slot` (`mainhand`, `offhand`, `feet`, `legs`, `chest` oder `head`). Ohne Slot gilt der natürliche Slot des Items                                                                                     |
+| `repair`        | `false`, oder eine Item-ID, `#tag` oder `*` | Ersetzt die `repair` des Pack-Items für diesen einen Schlüssel. `false` entfernt die reparierbare Komponente, sodass die Reparatur am Amboss verweigert wird. Jede andere Item-ID, `#tag` oder `*` setzt sie. `true` oder ein leerer Text meldet einen Fehler im Log und lässt die Reparatur unberührt.                                                                                                      |
+| `components`    | Objekt                                      | Item-Komponenten nach ID, so geschrieben, wie die `components` eines abgeleiteten Items geschrieben werden, etwa `{"minecraft:max_stack_size": 16}`. Ein `null`-Wert entfernt die Komponente. Sie wird nach den anderen Item-Schlüsseln angewendet und gewinnt daher gegen sie. Eine Komponente, die es nicht gibt oder die sich nicht dekodieren lässt, schreibt einen Fehler ins Log und wird ausgelassen. |
 
 Ein Name, der zugleich Block und Item ist, und das ist das Item jedes setzbaren Blocks, nimmt beide Gruppen aus einer Datei:
 
@@ -440,6 +463,8 @@ Ein Ziel, das einem anderen Mod gehört, sollte diesen Mod in `requires` tragen,
 ```
 
 Overrides sind live. Die ursprünglichen Werte werden vor der ersten Änderung festgehalten, also springt nach dem Deaktivieren des Packs und `/rdplserver reload` alles auf den alten Stand zurück, ganz ohne Neustart; dasselbe passiert bei jedem Betreten einer Welt. Eine Datei pro Ziel: Überschreiben zwei Packs dasselbe, ersetzt die Datei des späteren Packs die frühere komplett, und das Log sagt es.
+
+Das gilt auch für `randomTick`: Eine Regel, die ein Reload hinzufügt oder entfernt, wirkt sofort, in bereits geladenen Chunks ebenso wie in neuen.
 
 Zwei Grenzen, die man kennen sollte. Ein Block oder Item, dessen eigener Code eine Eigenschaft berechnet, ignoriert das Feld dahinter: Das Override greift, ändert aber nichts; Vanilla macht das nur beim Explosionswiderstand von Treppen, Mods dürfen es überall. Und essbar gemachte Items funktionieren nur bei Items ohne eigenes Rechtsklick-Verhalten: Ein Item, das beim Benutzen schon etwas tut, tut das weiterhin.
 
@@ -604,6 +629,65 @@ Schalte `worldgenDebug` ein, dann wird jede Härtegruppe beim Betreten einer Wel
 *härtegruppen*
 
 Nur das Abbauen durch einen Spieler wird verändert. Maschinen, die Blöcke abbauen, lesen die Härte des Blocks direkt und merken nichts davon. Blöcke, die ein Spieler setzt, werden wie alle anderen gewürfelt, denn der Wurf gehört zum Ort und nicht zum Block, und ein anderswohin getragener Block nimmt an, was sein neuer Ort sagt.
+
+## Kompostierbare Items
+
+*blöcke und items*
+
+`<namespace>/compostables/*.json`
+
+Der Dateiname steht nur im Log, sonst liest ihn niemand, daher stapeln sich mehrere Dateien.
+
+Ändert, welche Items ein Komposter annimmt und wie wahrscheinlich jedes davon ihn um eine Stufe füllt. Ein Pack fügt eigene Items hinzu oder nimmt die von Vanilla heraus. Der Loader schreibt das Ergebnis als Datamap `neoforge:compostables`, sodass der Komposter und die Dorfbewohner sie so lesen, wie sie jede Datamap lesen.
+
+```json
+{
+  "add": [
+    { "item": "mypack:husk", "chance": 0.65 },
+    { "item": "#minecraft:flowers", "chance": 0.65 }
+  ],
+  "remove": ["minecraft:poisonous_potato"],
+  "requires": ["mypack"]
+}
+```
+
+| Schlüssel      | Typ              | Standard | Was er macht                                                                                                                                                                                   |
+| -------------- | ---------------- | -------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `add`          | Liste            | keine    | Items, die kompostierbar werden. Jeder Eintrag ist ein Objekt mit den Schlüsseln unten.                                                                                                        |
+| `add[].item`   | Item-ID oder Tag | keine    | Das Item als `namespace:name`, oder ein Item-Tag als `#namespace:name`. Ein unbekanntes Item schreibt eine Zeile ins Log, die Datei und ID nennt, und der Eintrag wird übersprungen.           |
+| `add[].chance` | Zahl             | keine    | Die Chance von 0 bis 1, dass ein Item den Komposter um eine Stufe hebt. Ein Eintrag ohne Chance oder mit einer Chance außerhalb von 0 bis 1 schreibt eine Zeile ins Log und wird übersprungen. |
+| `remove`       | Liste von Items  | keine    | Items oder `#`-Tags, die aus der Tabelle genommen werden, auch die von Vanilla. Ein unbekanntes Item schreibt eine Zeile ins Log und wird übersprungen.                                        |
+| `requires`     | Liste            | keine    | Pack-IDs, die alle geladen sein müssen, damit die Datei gilt.                                                                                                                                  |
+
+Wenn zwei Einträge dasselbe Item nennen, gewinnt der, der zuletzt gelesen wird. Beim Laden schreibt das Log `Loaded N compostable(s) and M compostable removal(s)`. Wird eine Datei entfernt, verschwinden ihre Einträge beim nächsten Lesen der Packs.
+
+## Grassamen
+
+*blöcke und items*
+
+`<namespace>/grass_seeds/*.json`
+
+Der Dateiname steht nur im Log, sonst liest ihn niemand, daher stapeln sich mehrere Dateien.
+
+Ändert die Samen, die beim Abbauen von Gras fallen können. Ein Pack fügt seinen eigenen Samen zur Liste hinzu oder nimmt einen Vanilla-Samen heraus. Der Loader bearbeitet die Beutetabellen `minecraft:blocks/short_grass` und `minecraft:blocks/tall_grass`: Wo eine Tabelle Weizensamen fallen lässt, wählt sie nun einen Samen aus einer gewichteten Liste, wobei die eigene Chance der Tabelle, der Glücksbonus und die Explosionsregeln weiterhin auf die Auswahl angewendet werden.
+
+```json
+{
+  "add": [ { "item": "mypack:rice", "weight": 10 } ],
+  "remove": ["minecraft:wheat_seeds"],
+  "requires": ["mypack"]
+}
+```
+
+| Schlüssel      | Typ                | Standard | Was er macht                                                                                                                                                                                            |
+| -------------- | ------------------ | -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `add`          | Liste              | keine    | Hinzuzufügende Samen. Jeder Eintrag ist ein Objekt mit den Schlüsseln unten.                                                                                                                            |
+| `add[].item`   | Item-ID            | keine    | Das Samen-Item als `namespace:name`. Ein unbekanntes Item schreibt eine Zeile ins Log, die Datei und ID nennt, und der Eintrag wird übersprungen.                                                       |
+| `add[].weight` | Zahl               | `10`     | Wie wahrscheinlich der Samen gegenüber den anderen in der Liste ist. Vanilla-Weizensamen wiegen 10. Nie unter 1.                                                                                        |
+| `remove`       | Liste von Item-IDs | keine    | Samen-Items, die aus der Liste genommen werden, auch Vanilla-Samen. Nur Weizensamen stehen von Anfang an darin; ein `remove`, das keinen Eintrag trifft, schreibt ins Log, dass nichts getroffen wurde. |
+| `requires`     | Liste              | keine    | Pack-IDs, die alle geladen sein müssen, damit die Datei gilt.                                                                                                                                           |
+
+Alle Entfernungen einer Datei laufen zuerst, danach alle Hinzufügungen, daher ist ein Samen, der in einer Datei entfernt und in einer anderen hinzugefügt wird, vorhanden. Die Tabellen werden bei jedem Laden aus denen des Spiels neu aufgebaut, sodass das Entfernen eines Packs Weizensamen wiederherstellt. Ein Laden schreibt `Loaded N grass seed(s)` ins Log.
 
 ---
 
