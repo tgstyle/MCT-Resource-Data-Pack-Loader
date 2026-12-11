@@ -21,6 +21,7 @@ import mctmods.resourcedatapackloader.common.generated.ContentGenerated;
 import mctmods.resourcedatapackloader.common.items.ContentPotionItem;
 import mctmods.resourcedatapackloader.common.items.derived.DerivedBlocks;
 import mctmods.resourcedatapackloader.common.items.derived.DerivedItems;
+import mctmods.resourcedatapackloader.common.keybinds.Keybinds;
 import mctmods.resourcedatapackloader.common.ownership.OwnedBlocksStore;
 import mctmods.resourcedatapackloader.common.pack.definitions.blocks.BlockDef;
 import mctmods.resourcedatapackloader.common.pack.definitions.blocks.BlockVariant;
@@ -281,6 +282,7 @@ public final class ContentEvents {
         ContentWorldShape.generate();
         ContentDimensions.generate();
         ContentWorldgen.generate();
+        Keybinds.generateLang();
     }
 
     private static void resolveSoils() {

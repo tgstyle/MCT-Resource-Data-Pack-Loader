@@ -1,5 +1,7 @@
 package mctmods.resourcedatapackloader.common.pack.io;
 
+import com.google.gson.JsonObject;
+import com.google.gson.JsonParser;
 import net.minecraft.server.packs.PackType;
 import java.nio.charset.StandardCharsets;
 import java.util.Collections;
@@ -16,6 +18,7 @@ public final class GeneratedResources {
     private static final Map<PackType, Map<String, Map<String, byte[]>>> HELD = new EnumMap<>(PackType.class);
     private static final Map<PackType, Map<String, Map<String, Supplier<byte[]>>>> LATER = new EnumMap<>(PackType.class);
     private static final Map<PackType, Map<String, Set<String>>> DEFERRED = new EnumMap<>(PackType.class);
+    private static final String LANG = "lang/en_us.json";
 
     static {
         for (PackType type : PackType.values()) {
@@ -30,6 +33,13 @@ public final class GeneratedResources {
     public static void put(PackType type, String namespace, String path, String contents) { HELD.get(type).computeIfAbsent(namespace, _ -> new ConcurrentHashMap<>()).put(path, contents.getBytes(StandardCharsets.UTF_8)); }
 
     public static void put(PackType type, String namespace, String path, byte[] contents) { HELD.get(type).computeIfAbsent(namespace, _ -> new ConcurrentHashMap<>()).put(path, contents.clone()); }
+
+    public static void putLang(String namespace, String key, String text) {
+        Map<String, byte[]> paths = HELD.get(PackType.CLIENT_RESOURCES).computeIfAbsent(namespace, _ -> new ConcurrentHashMap<>());
+        JsonObject lang = paths.containsKey(LANG) ? JsonParser.parseString(new String(paths.get(LANG), StandardCharsets.UTF_8)).getAsJsonObject() : new JsonObject();
+        lang.addProperty(key, text);
+        paths.put(LANG, lang.toString().getBytes(StandardCharsets.UTF_8));
+    }
 
     public static void putLater(PackType type, String namespace, String path, Supplier<byte[]> contents) { LATER.get(type).computeIfAbsent(namespace, _ -> new ConcurrentHashMap<>()).put(path, contents); }
 

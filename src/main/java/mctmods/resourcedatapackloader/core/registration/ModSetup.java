@@ -110,6 +110,7 @@ import mctmods.resourcedatapackloader.common.loot.LootRolled;
 import mctmods.resourcedatapackloader.common.loot.MobDrops;
 import mctmods.resourcedatapackloader.common.loot.PlayerLoot;
 import mctmods.resourcedatapackloader.common.soulbound.SoulboundDeath;
+import mctmods.resourcedatapackloader.common.stages.StageSync;
 import mctmods.resourcedatapackloader.common.ownership.DissolvePass;
 import mctmods.resourcedatapackloader.common.ownership.OwnershipEvents;
 import mctmods.resourcedatapackloader.common.ownership.OwnershipSettings;
@@ -453,6 +454,7 @@ public class ModSetup {
         NeoForge.EVENT_BUS.addListener(ContentDimensions::onClone);
         NeoForge.EVENT_BUS.addListener(ContentDimensions::onRespawn);
         NeoForge.EVENT_BUS.addListener(PlayerLogout::onLogout);
+        NeoForge.EVENT_BUS.addListener(StageSync::onTick);
         NeoForge.EVENT_BUS.register(GateLoot.class);
         NeoForge.EVENT_BUS.addListener(GateSync::onTick);
         NeoForge.EVENT_BUS.addListener(GateSync::onLogin);

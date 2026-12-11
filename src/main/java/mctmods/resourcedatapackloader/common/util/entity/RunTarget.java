@@ -56,6 +56,8 @@ public final class RunTarget {
         else { Functions.runAt(level, pos, value, owner); }
     }
 
+    @Nullable public String function() { return kind.isEmpty() ? value : null; }
+
     public boolean needsPlayer() { return kind.equals(CARD) || kind.equals(DIALOG); }
 
     public void check(String named) {

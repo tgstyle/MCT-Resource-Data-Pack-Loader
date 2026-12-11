@@ -381,15 +381,16 @@ if (id === "minecraft:gold_block" && player.isCreative()) { rdpl.actionbar("Crea
 
 필터 키:
 
-| 키            | 값                      | 맞는 것                                                    |
-| ------------- | ----------------------- | ---------------------------------------------------------- |
-| `dimension`   | 차원 id 또는 그 목록    | 이벤트가 일어나는 차원                                     |
-| `block`       | 블록 id 또는 `#` 형식   | 놓이거나 부서진 블록                                       |
-| `entity`      | 엔티티 id               | 이벤트가 관련된 엔티티                                     |
-| `item`        | 아이템 id 또는 `#` 형식 | 플레이어, 공격자 또는 설치자가 주손에 든 아이템(아래 참고) |
-| `command`     | 명령 이름               | 명령 이름, `command_run`에서 씁니다                        |
-| `advancement` | 발전 과제 id            | 발전 과제 id, `advancement`에서 씁니다                     |
-| `button`      | `left` 또는 `right`     | 마우스 버튼, `block_click`에서 씁니다                      |
+| 키            | 값                               | 맞는 것                                                         |
+| ------------- | -------------------------------- | --------------------------------------------------------------- |
+| `dimension`   | 차원 id 또는 그 목록             | 이벤트가 일어나는 차원                                          |
+| `block`       | 블록 id 또는 `#` 형식            | 놓이거나 부서진 블록                                            |
+| `entity`      | 엔티티 id                        | 이벤트가 관련된 엔티티                                          |
+| `item`        | 아이템 id 또는 `#` 형식          | 플레이어, 공격자 또는 설치자가 주손에 든 아이템(아래 참고)      |
+| `command`     | 명령 이름                        | 명령 이름, `command_run`에서 씁니다                             |
+| `advancement` | 발전 과제 id                     | 발전 과제 id, `advancement`에서 씁니다                          |
+| `button`      | `left` 또는 `right`              | 마우스 버튼, `block_click`에서 씁니다                           |
+| `keybind`     | 키 바인드 id, 예: `mypack:board` | 눌린 키 바인드, `key_press`에서 씁니다. 키 바인드 파일을 보세요 |
 
 이벤트에 블록이 없으면 `block` 필터와 결코 맞지 않으므로, `block` 키가 있는 `entity_hurt`, `entity_spawn`, `entity_despawn`, `player_login` 항목은 결코 실행되지 않습니다.
 
@@ -401,38 +402,39 @@ if (id === "minecraft:gold_block" && player.isCreative()) { rdpl.actionbar("Crea
 
 이벤트 종류:
 
-| 이벤트              | 발생 시점                                                                                                                                                                               | 스크립트가 받는 값                                                                                                   | `"cancel"` 작동                       |
-| ------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------- | ------------------------------------- |
-| `block_place`       | 블록이 놓일 때                                                                                                                                                                          | `rdpl`, `pos`, `state`, `entity`(놓은 쪽)                                                                            | 예                                    |
-| `block_break`       | 플레이어가 블록을 부술 때                                                                                                                                                               | `rdpl`, `pos`, `state`, `player`                                                                                     | 예                                    |
-| `entity_hurt`       | 플레이어를 포함한 살아 있는 모든 엔티티가 피해를 받기 직전. 그 피해에 무적이거나, 이미 죽었거나, 화염 피해에 대해 화염 저항 중인 엔티티에는 실행되지 않음                               | `rdpl`, `entity`, `attacker`, `damageType`, `amount`                                                                 | 예                                    |
-| `entity_spawn`      | 몹이 처음으로 월드에 들어올 때(플레이어 제외)                                                                                                                                           | `rdpl`, `entity`                                                                                                     | 예, 그리고 엔티티는 나타나지 않습니다 |
-| `entity_despawn`    | 몹이 디스폰될 때, 또는 엔티티 변형의 시간제 제거가 그것을 끝낼 때                                                                                                                       | `rdpl`, `entity`                                                                                                     | 아니요                                |
-| `entity_tick`       | 플레이어가 아닌 로드된 엔티티마다 `every` 틱(20)에 한 번씩 발생합니다. 필터: `entity`, `dimension`, `biomes`, `caveRegions`                                                             | `rdpl`, `entity`, `pos`, `tick`, `dimension`                                                                         | 아니요                                |
-| `projectile_hit`    | 화살, 화염구 또는 던진 아이템이 엔티티나 블록에 맞을 때입니다. `entity`는 발사체이므로 `entity` 필터는 `minecraft:arrow`처럼 발사체를 지정합니다. 필터: `entity`, `dimension`, `biomes` | `rdpl`, `entity`(발사체), `shooter`, `target`, `hit`(`"entity"` 또는 `"block"`), `pos`, `player`(플레이어가 쏜 경우) | 예, 그리고 충돌이 멈춥니다            |
-| `player_login`      | 플레이어가 접속할 때                                                                                                                                                                    | `rdpl`, `player`                                                                                                     | 아니요                                |
-| `player_tick`       | 플레이어마다 `every` 틱마다, 틱이 끝난 뒤                                                                                                                                               | `rdpl`, `player`, `pos`                                                                                              | 아니요                                |
-| `server_tick`       | 서버에서 `every` 틱마다 한 번, 틱이 끝난 뒤                                                                                                                                             | `rdpl`(오버월드), `tick`(월드 시간)                                                                                  | 아니요                                |
-| `dimension_change`  | 플레이어가 다른 차원에 도착함                                                                                                                                                           | `rdpl`, `player`, `from`, `to`(`minecraft:the_nether`처럼 차원 이름)                                                 | 아니요                                |
-| `loot_drop`         | 몹이 죽어 그 드롭이 곧 나타남                                                                                                                                                           | `rdpl`, `entity`, `attacker`, `damageType`(피해 종류의 메시지 ID), `drops`                                           | 아니요                                |
-| `loot_roll`         | 전리품 테이블이 굴려져 그 드롭이 곧 나타날 때입니다. 상자, 블록, 몹, 낚시, 선물, 물물교환 또는 채굴에 해당합니다. `"cancel"`이면 드롭을 비웁니다                                        | `rdpl`, `pos`, `entity`, `player`, `drops`, `table`, `targetType`                                                    | 예, 그리고 드롭을 비웁니다            |
-| `entity_travel`     | 엔티티가 다른 차원으로 가려 함                                                                                                                                                          | `rdpl`, `entity`, `from`, `to`(`minecraft:the_nether`처럼 차원 이름)                                                 | 예, 엔티티는 제자리에 남음            |
-| `mod_event`         | `class`가 가리키는 이벤트가 서버에서 일어날 때                                                                                                                                          | `rdpl`, `event`, `player`                                                                                            | 예, 취소할 수 있는 이벤트일 때        |
-| `block_click`       | 플레이어가 블록을 왼쪽 또는 오른쪽으로 클릭할 때(`"cancel"`이면 멈춥니다)                                                                                                               | `rdpl`, `pos`, `state`, `player`, `hand`, `button`                                                                   | 예                                    |
-| `entity_interact`   | 플레이어가 엔티티를 우클릭할 때(`"cancel"`이면 멈춥니다)                                                                                                                                | `rdpl`, `entity`, `player`, `hand`                                                                                   | 예                                    |
-| `chat`              | 플레이어가 채팅 메시지를 보낼 때. 텍스트 `"cancel"`을 돌려주는 스크립트는 메시지를 취소하며, 그 밖에 돌려준 텍스트는 메시지를 대신합니다                                                | `rdpl`, `player`, `message`                                                                                          | 예                                    |
-| `command_run`       | 명령이 실행되려 할 때(`"cancel"`이면 멈춥니다)                                                                                                                                          | `rdpl`, `command`, `args`, `sender`, `player`(플레이어가 보냈을 때)                                                  | 예                                    |
-| `explosion`         | 폭발이 블록을 부수려 할 때. `"cancel"`이면 블록을 남기며, 엔티티는 여전히 피해를 받습니다                                                                                               | `rdpl`, `pos`, `blocks`, `entity`                                                                                    | 예                                    |
-| `advancement`       | 플레이어가 발전 과제를 얻을 때                                                                                                                                                          | `rdpl`, `player`, `id`                                                                                               | 아니요                                |
-| `container_close`   | 플레이어가 팩 컨테이너 블록을 닫을 때                                                                                                                                                   | `rdpl`, `pos`, `player`, `container`                                                                                 | 아니요                                |
-| `inventory_change`  | 플레이어 인벤토리의 슬롯이 바뀔 때. 상자 같은 창이 열려 있으면 변화는 그 창이 닫힐 때 보고됩니다                                                                                        | `rdpl`, `player`, `slot`, `item`                                                                                     | 아니요                                |
-| `server_started`    | 서버가 시작되었을 때                                                                                                                                                                    | `rdpl`(오버월드)                                                                                                     | 아니요                                |
-| `server_stopping`   | 서버가 곧 멈출 때                                                                                                                                                                       | `rdpl`(오버월드)                                                                                                     | 아니요                                |
-| `level_tick`        | 각 차원에서 `every` 틱마다(20)                                                                                                                                                          | `rdpl`, `tick`, `dimension`                                                                                          | 아니요                                |
-| `block_random_tick` | 블록이 무작위 틱을 받을 때                                                                                                                                                              | `rdpl`, `pos`, `state`                                                                                               | 아니요                                |
-| `block_fall_start`  | 블록이 떨어지기 시작할 때                                                                                                                                                               | `rdpl`, `pos`, `state`, `entity`                                                                                     | 아니요                                |
-| `block_fall_end`    | 떨어지던 블록이 착지하여 착지 지점에 놓일 때. 블록이 대신 부서지면 발생하지 않습니다                                                                                                    | `rdpl`, `pos`, `state`, `entity`                                                                                     | 아니요                                |
-| `block_pick`        | 크리에이티브 플레이어가 가운데 버튼으로 블록을 고를 때                                                                                                                                  | `rdpl`, `pos`, `state`, `item`, `player`                                                                             | 아니요                                |
+| 이벤트              | 발생 시점                                                                                                                                                                                                | 스크립트가 받는 값                                                                                                   | `"cancel"` 작동                       |
+| ------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------- | ------------------------------------- |
+| `block_place`       | 블록이 놓일 때                                                                                                                                                                                           | `rdpl`, `pos`, `state`, `entity`(놓은 쪽)                                                                            | 예                                    |
+| `block_break`       | 플레이어가 블록을 부술 때                                                                                                                                                                                | `rdpl`, `pos`, `state`, `player`                                                                                     | 예                                    |
+| `entity_hurt`       | 플레이어를 포함한 살아 있는 모든 엔티티가 피해를 받기 직전. 그 피해에 무적이거나, 이미 죽었거나, 화염 피해에 대해 화염 저항 중인 엔티티에는 실행되지 않음                                                | `rdpl`, `entity`, `attacker`, `damageType`, `amount`                                                                 | 예                                    |
+| `entity_spawn`      | 몹이 처음으로 월드에 들어올 때(플레이어 제외)                                                                                                                                                            | `rdpl`, `entity`                                                                                                     | 예, 그리고 엔티티는 나타나지 않습니다 |
+| `entity_despawn`    | 몹이 디스폰될 때, 또는 엔티티 변형의 시간제 제거가 그것을 끝낼 때                                                                                                                                        | `rdpl`, `entity`                                                                                                     | 아니요                                |
+| `entity_tick`       | 플레이어가 아닌 로드된 엔티티마다 `every` 틱(20)에 한 번씩 발생합니다. 필터: `entity`, `dimension`, `biomes`, `caveRegions`                                                                              | `rdpl`, `entity`, `pos`, `tick`, `dimension`                                                                         | 아니요                                |
+| `projectile_hit`    | 화살, 화염구 또는 던진 아이템이 엔티티나 블록에 맞을 때입니다. `entity`는 발사체이므로 `entity` 필터는 `minecraft:arrow`처럼 발사체를 지정합니다. 필터: `entity`, `dimension`, `biomes`                  | `rdpl`, `entity`(발사체), `shooter`, `target`, `hit`(`"entity"` 또는 `"block"`), `pos`, `player`(플레이어가 쏜 경우) | 예, 그리고 충돌이 멈춥니다            |
+| `player_login`      | 플레이어가 접속할 때                                                                                                                                                                                     | `rdpl`, `player`                                                                                                     | 아니요                                |
+| `player_tick`       | 플레이어마다 `every` 틱마다, 틱이 끝난 뒤                                                                                                                                                                | `rdpl`, `player`, `pos`                                                                                              | 아니요                                |
+| `server_tick`       | 서버에서 `every` 틱마다 한 번, 틱이 끝난 뒤                                                                                                                                                              | `rdpl`(오버월드), `tick`(월드 시간)                                                                                  | 아니요                                |
+| `dimension_change`  | 플레이어가 다른 차원에 도착함                                                                                                                                                                            | `rdpl`, `player`, `from`, `to`(`minecraft:the_nether`처럼 차원 이름)                                                 | 아니요                                |
+| `loot_drop`         | 몹이 죽어 그 드롭이 곧 나타남                                                                                                                                                                            | `rdpl`, `entity`, `attacker`, `damageType`(피해 종류의 메시지 ID), `drops`                                           | 아니요                                |
+| `loot_roll`         | 전리품 테이블이 굴려져 그 드롭이 곧 나타날 때입니다. 상자, 블록, 몹, 낚시, 선물, 물물교환 또는 채굴에 해당합니다. `"cancel"`이면 드롭을 비웁니다                                                         | `rdpl`, `pos`, `entity`, `player`, `drops`, `table`, `targetType`                                                    | 예, 그리고 드롭을 비웁니다            |
+| `entity_travel`     | 엔티티가 다른 차원으로 가려 함                                                                                                                                                                           | `rdpl`, `entity`, `from`, `to`(`minecraft:the_nether`처럼 차원 이름)                                                 | 예, 엔티티는 제자리에 남음            |
+| `mod_event`         | `class`가 가리키는 이벤트가 서버에서 일어날 때                                                                                                                                                           | `rdpl`, `event`, `player`                                                                                            | 예, 취소할 수 있는 이벤트일 때        |
+| `block_click`       | 플레이어가 블록을 왼쪽 또는 오른쪽으로 클릭할 때(`"cancel"`이면 멈춥니다)                                                                                                                                | `rdpl`, `pos`, `state`, `player`, `hand`, `button`                                                                   | 예                                    |
+| `entity_interact`   | 플레이어가 엔티티를 우클릭할 때(`"cancel"`이면 멈춥니다)                                                                                                                                                 | `rdpl`, `entity`, `player`, `hand`                                                                                   | 예                                    |
+| `chat`              | 플레이어가 채팅 메시지를 보낼 때. 텍스트 `"cancel"`을 돌려주는 스크립트는 메시지를 취소하며, 그 밖에 돌려준 텍스트는 메시지를 대신합니다                                                                 | `rdpl`, `player`, `message`                                                                                          | 예                                    |
+| `command_run`       | 명령이 실행되려 할 때(`"cancel"`이면 멈춥니다)                                                                                                                                                           | `rdpl`, `command`, `args`, `sender`, `player`(플레이어가 보냈을 때)                                                  | 예                                    |
+| `explosion`         | 폭발이 블록을 부수려 할 때. `"cancel"`이면 블록을 남기며, 엔티티는 여전히 피해를 받습니다                                                                                                                | `rdpl`, `pos`, `blocks`, `entity`                                                                                    | 예                                    |
+| `advancement`       | 플레이어가 발전 과제를 얻을 때                                                                                                                                                                           | `rdpl`, `player`, `id`                                                                                               | 아니요                                |
+| `container_close`   | 플레이어가 팩 컨테이너 블록을 닫을 때                                                                                                                                                                    | `rdpl`, `pos`, `player`, `container`                                                                                 | 아니요                                |
+| `inventory_change`  | 플레이어 인벤토리의 슬롯이 바뀔 때. 상자 같은 창이 열려 있으면 변화는 그 창이 닫힐 때 보고됩니다                                                                                                         | `rdpl`, `player`, `slot`, `item`                                                                                     | 아니요                                |
+| `server_started`    | 서버가 시작되었을 때                                                                                                                                                                                     | `rdpl`(오버월드)                                                                                                     | 아니요                                |
+| `server_stopping`   | 서버가 곧 멈출 때                                                                                                                                                                                        | `rdpl`(오버월드)                                                                                                     | 아니요                                |
+| `level_tick`        | 각 차원에서 `every` 틱마다(20)                                                                                                                                                                           | `rdpl`, `tick`, `dimension`                                                                                          | 아니요                                |
+| `block_random_tick` | 블록이 무작위 틱을 받을 때                                                                                                                                                                               | `rdpl`, `pos`, `state`                                                                                               | 아니요                                |
+| `block_fall_start`  | 블록이 떨어지기 시작할 때                                                                                                                                                                                | `rdpl`, `pos`, `state`, `entity`                                                                                     | 아니요                                |
+| `block_fall_end`    | 떨어지던 블록이 착지하여 착지 지점에 놓일 때. 블록이 대신 부서지면 발생하지 않습니다                                                                                                                     | `rdpl`, `pos`, `state`, `entity`                                                                                     | 아니요                                |
+| `block_pick`        | 크리에이티브 플레이어가 가운데 버튼으로 블록을 고를 때                                                                                                                                                   | `rdpl`, `pos`, `state`, `item`, `player`                                                                             | 아니요                                |
+| `key_press`         | 플레이어가 팩의 키 바인드를 누를 때입니다. 키 바인드의 `runs`가 시작된 뒤에 발생합니다. 키 바인드의 `cooldown`이 먼저 적용되므로, 쿨다운 안의 누름은 아무것도 실행하지 않습니다. 키 바인드 파일을 보세요 | `rdpl`, `player`, `keybind` (키 바인드의 id)                                                                         | 아니요                                |
 
 최종 값이 텍스트 `"cancel"`인 스크립트는 위 표에서 작동한다고 적힌 곳의 이벤트를 취소합니다. 구역 규칙이나 다른 모드가 이미 취소한 이벤트는 스크립트에 닿지 않습니다. `entity_despawn`은 처치, 청크 언로드, `/kill`로는 실행되지 않습니다.
 
@@ -441,7 +443,8 @@ if (id === "minecraft:gold_block" && player.isCreative()) { rdpl.actionbar("Crea
 - `player_tick`과 `dimension_change`는 `dimension`과 `item`을 읽습니다.
 - `loot_drop`과 `entity_travel`은 `dimension`, `entity`, `item`을 읽습니다.
 - `entity_tick`은 `dimension`, `entity`, `biomes`, `caveRegions`를 읽으며, `projectile_hit`는 `dimension`, `entity`, `biomes`를 읽습니다. 여기서 `entity`는 발사체를 가리킵니다.
-- `server_tick`과 `mod_event`는 아무 필터 키도 읽지 않습니다.
+- `server_tick`과 `mod_event`는 필터 키를 읽지 않습니다.
+- `key_press`는 `dimension`과 `keybind`를 읽습니다.
 
 이벤트가 읽지 않는 필터 키가 있는 항목은 건너뛰며, 로그에 `the <event> event does not read the filter key '<key>', skipping the entry`라고 남습니다.
 
@@ -523,6 +526,152 @@ if (id === "minecraft:gold_block" && player.isCreative()) { rdpl.actionbar("Crea
 | 대기열이 가득 참             | `Script hooks: 256 calls are already waiting for the server thread, dropping the new ones`, 몰릴 때마다 한 번 |
 
 이 줄들에서 `<id>`는 팩 네임스페이스와 항목 파일이고, `<key>`는 클래스, 있으면 필드, 그리고 `class.field#method` 형태로 쓴 메서드입니다. 예를 들어 `mymod.api.MyBus.INSTANCE#register`와 같습니다.
+
+### 키 바인드 파일
+
+`data/<namespace>/keybinds/*.json` (RDPL 클라이언트)
+
+파일 이름은 자유롭게 정하며, 폴더만 읽고, 여러 파일이 쌓입니다. 각 파일은 키 하나를 선언합니다. 클라이언트는 그 키를 `category` 아래 조작 설정 화면에 추가합니다.
+
+```json
+{ "key": "key.keyboard.g", "name": "Open the guild board", "category": "My Pack", "runs": "mypack:board/open", "cooldown": 20, "command": "board" }
+```
+
+플레이어가 키를 누르면 클라이언트는 키 바인드의 id만 서버에 보냅니다. 서버는 `runs`가 있으면 그 플레이어에 대해 시작하고, 그 키 바인드에 대한 `key_press` 스크립트 항목이 있으면 그것도 실행합니다. 둘 다 `cooldown`을 기다리며, 틱 단위로 세고 클라이언트와 서버에서 모두 확인합니다. 클라이언트는 선언된 키 중 무엇이 눌렸는지만 알려 줄 수 있으므로, 키 바인드에는 클라이언트 스크립트도 허용 값 목록도 필요 없습니다.
+
+키 바인드의 id는 네임스페이스와 `.json`을 뺀 파일 이름이며, 예를 들어 `mypack:board`입니다. `key_press` 항목은 `keybind` 필터 키로 이 id를 지정합니다.
+
+`command`는 바닐라 클라이언트에게 팩 명령어로 같은 동작을 줍니다. 그 명령을 실행하면 누른 것과 같이 작동합니다. 같은 쿨다운, 같은 함수, 같은 `key_press` 항목을 씁니다. 이 명령은 `/reload` 또는 재시작 뒤에 나타나며, `/rdplserver reload`만으로는 나타나지 않습니다.
+
+키 바인드는 RDPL 클라이언트 기능이므로, 텍스처와 같이 바닐라 클라이언트는 그 키를 받지 못합니다. 게임이 실행 중일 때 키 바인드 파일을 추가하거나 제거하면 재시작이 필요합니다.
+
+| 키         | 필수   | 값             | 기본값 | 역할                                                                                                                                                                                                              |
+| ---------- | ------ | -------------- | ------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `key`      | 예     | 바닐라 키 이름 | 없음   | 바닐라 키 이름, 예: `key.keyboard.g` 또는 `key.mouse.left`. 마우스 버튼도 됩니다. 알 수 없는 이름은 로그에 남고 키가 등록되지 않습니다                                                                            |
+| `name`     | 예     | 텍스트         | 없음   | 조작 설정 화면의 이름표입니다. `key.mypack.board` 같은 언어 키는 그곳에서 번역되며, 평범한 텍스트는 적힌 그대로 보입니다. 콜론이 있는 이름이나 다른 키 바인드가 이미 쓰는 이름은 로그에 남고 그 파일은 무시됩니다 |
+| `category` | 아니요 | 텍스트         | `RDPL` | 조작 설정 화면에서 키가 놓이는 그룹                                                                                                                                                                               |
+| `runs`     | 아니요 | 텍스트         | 없음   | 누를 때 플레이어에 대해 시작됩니다. 스크립트 이벤트의 `runs`가 받는 형식을 따릅니다. 함수, `card:<id>`, `dialog:<id>` 또는 `command:<line>`                                                                       |
+| `cooldown` | 아니요 | 정수, 틱       | `0`    | 같은 키를 두 번 누르는 사이의 최소 시간입니다. `0`보다 작은 값은 `0`으로 칩니다                                                                                                                                   |
+| `command`  | 아니요 | 소문자 이름    | 없음   | 소문자, 숫자, 밑줄로 이루어진 이 이름의 팩 명령어입니다. 함수인 `runs`가 필요합니다. 그렇지 않으면 명령은 로그에 남고 버려지며, 키 바인드는 그대로 작동합니다                                                     |
+| `requires` | 아니요 | 문자열 목록    | 없음   | 있어야 하는 모드 id, 팩 네임스페이스 또는 `config:` 옵션입니다. 다른 정의와 같습니다                                                                                                                              |
+
+키 또는 이름이 없는 파일은 로그에 남고 무시됩니다.
+
+### HUD 파일
+
+`data/<namespace>/hud/*.json` (RDPL 클라이언트)
+
+파일 이름은 자유롭게 정하며, 폴더만 읽고, 여러 파일이 쌓입니다. 각 파일은 게임 화면의 HUD에 부품 한 줄을 그립니다. 클라이언트는 서버가 보내는 동기화 값으로 그리므로, 동기화 값을 설정하는 서버 스크립트가 막대를 움직입니다. 이를 위해 클라이언트에서 실행되는 스크립트는 없습니다.
+
+```json
+{
+  "anchor": "top_right", "offset": [-8, 8],
+  "show": { "synced": "mana", "above": 0 },
+  "parts": [
+    { "type": "icon", "texture": "mypack:textures/gui/mana.png" },
+    { "type": "bar", "value": "{mana}", "max": "{mana_max}", "color": "#3366FF", "width": 80 },
+    { "type": "text", "text": "{mana} / {mana_max}" }
+  ]
+}
+```
+
+부품은 한 줄에 왼쪽에서 오른쪽으로, 작은 간격을 두고 놓입니다. `line`은 줄에서 자리를 차지하지 않습니다. 각 부품의 `x`와 `y`는 제자리에서 옮깁니다. 파일의 `offset`은 줄 전체를 기준점에서 옮깁니다. 쓸 수 없는 부품은 로그에 남고 건너뛰며, 쓸 수 있는 부품이 하나도 없는 파일은 로그에 남고 무시됩니다.
+
+`value`와 `max`에서 값 전체인 `{name}`은 그 이름의 동기화된 숫자를 읽습니다. `text`에서 `{name}`은 동기화 값으로 바뀌고, `{name|fallback}`은 값이 설정되지 않은 동안 대체 텍스트를 보여 줍니다.
+
+파일 키:
+
+| 키         | 필수   | 값                                                                                                     | 기본값     | 역할                                                                            |
+| ---------- | ------ | ------------------------------------------------------------------------------------------------------ | ---------- | ------------------------------------------------------------------------------- |
+| `requires` | 아니요 | 문자열 목록                                                                                            | 없음       | 있어야 하는 모드 id, 팩 네임스페이스 또는 `config:` 옵션                        |
+| `anchor`   | 아니요 | `top_left`, `top`, `top_right`, `left`, `center`, `right`, `bottom_left`, `bottom` 또는 `bottom_right` | `top_left` | 줄이 화면의 어디에 놓이는지. 다른 값은 로그에 남고 파일은 무시됩니다            |
+| `offset`   | 아니요 | `[x, y]`, 두 정수                                                                                      | `[0, 0]`   | 기준점에서 줄을 픽셀 단위로 옮깁니다. 다른 개수는 로그에 남고 파일은 무시됩니다 |
+| `show`     | 아니요 | 객체                                                                                                   | 항상 보임  | 줄이 언제 보이는지, 아래 show 키로 정합니다                                     |
+| `parts`    | 예     | 객체 목록                                                                                              | 없음       | 그릴 부품이며, 왼쪽에서 오른쪽으로 그립니다. 아래 부품 키를 보세요              |
+
+show 키. `show`가 없으면 줄은 항상 보이며, 그릴 때마다 모든 키를 검사합니다:
+
+| 키         | 필수   | 값                                  | 기본값 | 역할                                                                                                                                                  |
+| ---------- | ------ | ----------------------------------- | ------ | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `synced`   | 아니요 | 동기화 값 이름                      | 없음   | 아래 키가 검사하는 동기화 값입니다. `synced`가 없으면 아래 키는 아무것도 검사하지 않습니다                                                            |
+| `is`       | 아니요 | 텍스트, 숫자 또는 true/false        | 없음   | `synced`와 함께: 값이 이것과 같아야 합니다                                                                                                            |
+| `isNot`    | 아니요 | 텍스트, 숫자 또는 true/false        | 없음   | `synced`와 함께: 값이 이것과 같으면 안 됩니다                                                                                                         |
+| `atLeast`  | 아니요 | 숫자                                | 없음   | `synced`와 함께: 값이 숫자이고, 이것과 같거나 그 이상이어야 합니다                                                                                    |
+| `atMost`   | 아니요 | 숫자                                | 없음   | `synced`와 함께: 값이 숫자이고, 이것과 같거나 그 이하여야 합니다                                                                                      |
+| `above`    | 아니요 | 숫자                                | 없음   | `synced`와 함께: 값이 숫자이고, 이것보다 엄격하게 커야 합니다                                                                                         |
+| `below`    | 아니요 | 숫자                                | 없음   | `synced`와 함께: 값이 숫자이고, 이것보다 엄격하게 작아야 합니다                                                                                       |
+| `set`      | 아니요 | 불리언                              | `true` | `synced`와 함께: `true`는 값이 설정되어 있어야 함을 뜻하며, 기본값으로 설정된 것도 칩니다. `false`는 값이 설정되지 않은 동안에만 줄을 보입니다        |
+| `data`     | 아니요 | 검사 하나 또는 그 목록              | 없음   | 동기화 데이터 절의 검사와 같으며, 모든 검사가 성립해야 합니다                                                                                         |
+| `stage`    | 아니요 | 단계 이름 또는 목록                 | 없음   | 클라이언트가 나열된 단계를 모두 가진 동안에만 보입니다                                                                                                |
+| `notStage` | 아니요 | 단계 이름 또는 목록                 | 없음   | 클라이언트가 나열된 단계 중 하나라도 가지면 숨습니다                                                                                                  |
+| `holds`    | 아니요 | 아이템 id, `#` 태그 또는 `*`        | 없음   | 주 손 또는 보조 손이 맞는 아이템을 든 동안에만 보입니다                                                                                               |
+| `screen`   | 아니요 | `none`, `any` 또는 화면 클래스 이름 | any    | `none`은 열린 화면이 없을 때만, `any`는 화면이 열려 있을 때만 보입니다. `GuiInventory` 같은 클래스 이름은 그 화면과 맞으며 대소문자를 가리지 않습니다 |
+
+부품 키. 모든 부품은 `type`(필수), `x`, `y`(정수, 기본값 `0`)와 `alpha`(0부터 1까지, 기본값 `1`)를 받습니다:
+
+| 키          | 쓰는 곳                           | 값                                                                 | 기본값                                                    | 역할                                                                                                                |
+| ----------- | --------------------------------- | ------------------------------------------------------------------ | --------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------- |
+| `type`      | 모든 부품                         | `text`, `icon`, `bar`, `item`, `rectangle`, `gradient` 또는 `line` | 없음                                                      | 그릴 부품입니다. 다른 값은 로그에 남고 부품은 건너뜁니다                                                            |
+| `text`      | `text`                            | `{name}` 또는 `{name\|fallback}`이 있는 텍스트                     | 빈 값                                                     | 그려지는 텍스트입니다. 너비는 텍스트에서 잽니다                                                                     |
+| `texture`   | `icon`은 필수, `rectangle`은 선택 | 텍스처 경로, `namespace:path`                                      | 없음                                                      | 그려지는 그림입니다. 텍스처가 없는 icon은 로그에 남고 건너뜁니다. 텍스처가 있는 rectangle은 색 대신 그림을 그립니다 |
+| `item`      | `item`은 필수                     | 아이템 id                                                          | 없음                                                      | 그려지는 아이템입니다. 아이템이 없으면 로그에 남고 건너뜁니다                                                       |
+| `value`     | `bar`                             | 숫자, 또는 동기화 숫자를 위한 `{name}`                             | `0`                                                       | `max`에 대해 막대가 얼마나 찼는지입니다                                                                             |
+| `max`       | `bar`                             | 숫자, 또는 동기화 숫자를 위한 `{name}`                             | `100`                                                     | 막대를 채우는 값입니다                                                                                              |
+| `color`     | `bar`, `rectangle`, `line`        | 16진수 색상                                                        | `#FFFFFF`                                                 | 막대의 채움, 사각형의 색 또는 선의 색입니다                                                                         |
+| `back`      | `bar`                             | 16진수 색상                                                        | `#000000`                                                 | 막대 뒤의 배경입니다                                                                                                |
+| `from`      | `gradient`                        | 16진수 색상                                                        | `#FFFFFF`                                                 | 그라데이션의 시작 색입니다                                                                                          |
+| `to`        | `gradient`; `line`은 필수         | 그라데이션은 16진수 색상, 선은 `[x, y]`                            | 그라데이션은 `#000000`                                    | 선의 경우 끝점이며, 부품의 자리를 기준으로 합니다                                                                   |
+| `direction` | `gradient`                        | `vertical` 또는 `horizontal`                                       | `vertical`                                                | 그라데이션이 달리는 방향입니다. 다른 값은 `vertical`로 읽습니다                                                     |
+| `width`     | 텍스트를 뺀 모든 부품             | 픽셀 단위 정수                                                     | 막대 `80`; icon, item, rectangle, gradient `16`; line `1` | 부품의 너비입니다                                                                                                   |
+| `height`    | 텍스트와 line을 뺀 모든 부품      | 픽셀 단위 정수                                                     | 막대 `8`; 그 밖은 `16`                                    | 부품의 높이입니다                                                                                                   |
+
+16진수 색상은 정의의 다른 곳과 같은 형식으로, `#`이 있거나 없거나 모두 됩니다.
+
+### 클라이언트 이벤트
+
+`data/<namespace>/scripts/client/*.json` (RDPL 클라이언트)
+
+파일 이름은 자유롭게 정하며, 폴더만 읽고, 여러 파일이 쌓입니다. 클라이언트 이벤트는 스크립트 없이 클라이언트에서 실행됩니다. 각 항목은 이벤트 종류 하나와 적어도 한 가지 동작을 이름 붙입니다. 동작은 HUD 요소 보이기 또는 숨기기, 소리 재생, 디버그 줄 추가, 블록 윤곽선 색 지정입니다. 이 중 하나도 없는 항목은 로그에 남고 무시됩니다. 클라이언트 이벤트는 서버에 아무것도 보내지 않으며 `runs`나 `cooldown`이 없습니다. 누름에 반응하려면 키 바인드를, 메시지를 보내려면 클라이언트 스크립트의 `rdpl.send`를 쓰세요.
+
+```json
+{ "event": "client_tick", "every": 10, "when": { "dimension": "minecraft:overworld" }, "hide": ["mypack:mana"] }
+```
+
+```json
+{ "event": "debug_text", "line": "Mana {mana} / {mana_max}", "side": "right" }
+```
+
+| 종류              | 발생 시점                                                                                                                    |
+| ----------------- | ---------------------------------------------------------------------------------------------------------------------------- |
+| `client_start`    | 게임이 시작된 뒤 첫 클라이언트 틱에 한 번 발생합니다. 플레이어가 없으므로 `when`이 있는 항목은 결코 실행되지 않습니다        |
+| `client_login`    | 클라이언트가 월드에 들어올 때마다 발생합니다                                                                                 |
+| `client_logout`   | 클라이언트가 월드를 떠날 때 발생합니다. 플레이어가 없으므로 `when`이 있는 항목은 결코 실행되지 않습니다                      |
+| `client_tick`     | 플레이어에 대해 `every` 클라이언트 틱마다 발생합니다. `every`의 기본값은 `20`이며 1 이상이어야 합니다                        |
+| `debug_text`      | F3 화면이 만들어질 때마다, 디버그 정보가 보이는 동안 발생합니다. `line`은 왼쪽에 추가되며, `side`를 주면 오른쪽에 추가됩니다 |
+| `block_highlight` | 블록의 윤곽선을 그리려 할 때마다 발생합니다. 항목은 바닐라 윤곽선 대신 `color` 색으로 `alpha` 투명도의 상자를 그립니다       |
+
+클라이언트 이벤트는 `dimension`을 담은 `filter`를 받으며, `block_highlight`에서는 `block`과 `item`도 받습니다. `every`는 `client_tick`에서만 세며, 다른 종류에서는 로그에 남고 무시됩니다.
+
+클라이언트 이벤트 키:
+
+| 키         | 필수                  | 값                                | 기본값    | 역할                                                                                                                            |
+| ---------- | --------------------- | --------------------------------- | --------- | ------------------------------------------------------------------------------------------------------------------------------- |
+| `requires` | 아니요                | 문자열 목록                       | 없음      | 있어야 하는 모드 id, 팩 네임스페이스 또는 `config:` 옵션                                                                        |
+| `event`    | 예                    | 위의 여섯 종류 중 하나            | 없음      | 이벤트 종류입니다. 알 수 없거나 없는 종류는 로그에 남고 항목은 무시됩니다                                                       |
+| `every`    | 아니요                | 정수 틱, 1 이상                   | `20`      | 실행 사이의 클라이언트 틱 수입니다. `client_tick`에서만 씁니다                                                                  |
+| `filter`   | 아니요                | 객체                              | 전부      | 위의 필터 키입니다                                                                                                              |
+| `when`     | 아니요                | 객체                              | 없음      | 클라이언트가 검사할 수 있는 조건입니다. 클라이언트가 읽을 수 없는 키는 항목을 거부하며, 로그에 그 키가 적힙니다 (아래를 보세요) |
+| `show`     | 아니요                | HUD 파일 id 목록                  | 없음      | 이 HUD 요소를 다시 보이게 합니다. 예: `mypack:mana`                                                                             |
+| `hide`     | 아니요                | HUD 파일 id 목록                  | 없음      | 같은 id의 `show`가 실행되기 전까지 이 HUD 요소를 숨깁니다                                                                       |
+| `sound`    | 아니요                | 소리 이벤트 id                    | 없음      | UI 카테고리로, 위치 없이 이 소리를 재생합니다. 등록되지 않은 id는 한 번 로그에 남고 아무것도 재생하지 않습니다                  |
+| `volume`   | 아니요                | 숫자                              | `1.0`     | 소리의 음량입니다                                                                                                               |
+| `pitch`    | 아니요                | 숫자                              | `1.0`     | 소리의 음높이입니다                                                                                                             |
+| `line`     | `debug_text`에서 필수 | `{name}` 자리표시자가 있는 텍스트 | 없음      | 추가되는 F3 줄입니다. `debug_text`에서만 쓰며, 거기서는 필수입니다                                                              |
+| `side`     | 아니요                | `left` 또는 `right`               | `left`    | 줄이 들어갈 F3 열입니다. `debug_text`에서만 씁니다                                                                              |
+| `color`    | 아니요                | 16진수 색상                       | `#000000` | 상자의 색입니다. `block_highlight`에서만 씁니다                                                                                 |
+| `alpha`    | 아니요                | 0부터 1까지 숫자                  | `0.4`     | 상자의 투명도입니다. `block_highlight`에서만 씁니다                                                                             |
+
+클라이언트가 읽을 수 없는 `when` 키가 있으면 그 항목은 거부되고 로그에 그 이름이 남습니다. 목록은 `environments`, `season`, `structures`, `caveRegions`, `gate`, `portway`, `network`, `via`, 그리고 팀, 점수, 식단 키입니다. 이런 항목은 `when keys ... are only testable on the server, so a client event cannot use them; ignoring the entry`라고 로그에 남습니다. 나머지 `when` 키는 서버에서와 같이 쓰세요.
 
 ### 레지스트리 스크립트
 

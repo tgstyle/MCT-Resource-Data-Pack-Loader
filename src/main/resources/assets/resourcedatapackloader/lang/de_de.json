@@ -554,5 +554,7 @@
   "rdpl.command.portalremembered": "%s kennt %s Portal(e):",
   "rdpl.command.portalat": "  Dimension %s: %s",
   "rdpl.command.portalowned": "Dimension %s enthält %s Portal(e) des Spielers: %s",
-  "death.attack.rdpl.darkness": "%1$s wurde von der Dunkelheit verschluckt"
+  "death.attack.rdpl.darkness": "%1$s wurde von der Dunkelheit verschluckt",
+  "text.betterf3.module.debugtextleft": "RDPL-Debugtext (links)",
+  "text.betterf3.module.debugtextright": "RDPL-Debugtext (rechts)"
 }

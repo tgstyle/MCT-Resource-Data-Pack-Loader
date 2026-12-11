@@ -825,6 +825,8 @@
 
 `/rdplserver data` 用于读取和设置值，见[同步数据命令](11-reference.md#同步数据命令)；脚本通过 `sync` 和 `synced` 访问它们，见[rdpl 对象](09-control-1.md#rdpl-对象)。
 
+HUD 元素可以通过其 `show` 块中的 `synced` 键，依据某个同步值显示或隐藏，见[HUD 文件](09-control-1.md#hud-文件)。
+
 ### 网络
 
 *实体变种*

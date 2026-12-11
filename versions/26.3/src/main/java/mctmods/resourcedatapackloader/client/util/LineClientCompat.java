@@ -53,6 +53,8 @@ public final class LineClientCompat {
 
     public static InputConstants.Key keyV() { return InputConstants.Type.KEYBOARD.getOrCreate(InputConstants.KEY_V); }
 
+    public static void registerDebugModules() {}
+
     public static void writeUniform(PostPass pass, String group, float... values) {
         Map<String, GpuBuffer> uniforms = pass.customUniforms;
         GpuBuffer buffer = uniforms.get(group);

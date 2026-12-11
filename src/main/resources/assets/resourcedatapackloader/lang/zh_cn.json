@@ -554,5 +554,7 @@
   "rdpl.command.portalremembered": "%s 记录了 %s 个传送门：",
   "rdpl.command.portalat": "  维度 %s：%s",
   "rdpl.command.portalowned": "维度 %s 中有 %s 个属于该玩家的传送门：%s",
-  "death.attack.rdpl.darkness": "%1$s 被黑暗吞没了"
+  "death.attack.rdpl.darkness": "%1$s 被黑暗吞没了",
+  "text.betterf3.module.debugtextleft": "RDPL 调试文本（左）",
+  "text.betterf3.module.debugtextright": "RDPL 调试文本（右）"
 }

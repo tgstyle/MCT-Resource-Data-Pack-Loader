@@ -554,5 +554,7 @@
   "rdpl.command.portalremembered": "%s 記得 %s 座傳送門：",
   "rdpl.command.portalat": "  維度 %s：%s",
   "rdpl.command.portalowned": "維度 %s 內有 %s 座屬於該玩家的傳送門：%s",
-  "death.attack.rdpl.darkness": "%1$s 被黑暗吞噬了"
+  "death.attack.rdpl.darkness": "%1$s 被黑暗吞噬了",
+  "text.betterf3.module.debugtextleft": "RDPL 除錯文字（左）",
+  "text.betterf3.module.debugtextright": "RDPL 除錯文字（右）"
 }

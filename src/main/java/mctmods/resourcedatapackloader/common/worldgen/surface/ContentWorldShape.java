@@ -170,9 +170,7 @@ public final class ContentWorldShape {
         values.add(shape.id().toString());
         tag.add("values", values);
         GeneratedResources.put(PackType.SERVER_DATA, "minecraft", "tags/worldgen/world_preset/normal.json", tag.toString());
-        JsonObject lang = new JsonObject();
-        lang.addProperty("generator." + namespace + "." + shape.id().getPath(), shape.name());
-        GeneratedResources.put(PackType.CLIENT_RESOURCES, namespace, "lang/en_us.json", lang.toString());
+        GeneratedResources.putLang(namespace, "generator." + namespace + "." + shape.id().getPath(), shape.name());
         presetId = shape.id();
         presetName = shape.name();
         Summary.info("worldshape", "Generated world preset " + shape.id() + " (" + shape.name() + ") on " + shape.base()[0] + ": overworld " + shape.minY() + ".." + shape.maxY()

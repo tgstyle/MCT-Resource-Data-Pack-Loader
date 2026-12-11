@@ -381,15 +381,16 @@ if (id === "minecraft:gold_block" && player.isCreative()) { rdpl.actionbar("Crea
 
 篩選鍵：
 
-| 鍵            | 值                   | 符合                                     |
-| ------------- | -------------------- | ---------------------------------------- |
-| `dimension`   | 維度 id，或其清單    | 事件發生的維度                           |
-| `block`       | 方塊 id，或 `#` 形式 | 被放置或破壞的方塊                       |
-| `entity`      | 實體 id              | 事件所涉及的實體                         |
-| `item`        | 物品 id，或 `#` 形式 | 玩家、攻擊者或放置者主手上的物品，見下方 |
-| `command`     | 指令名稱             | 指令名稱，用於 `command_run`             |
-| `advancement` | 進度 id              | 進度 id，用於 `advancement`              |
-| `button`      | `left` 或 `right`    | 滑鼠按鍵，用於 `block_click`             |
+| 鍵            | 值                               | 符合                                             |
+| ------------- | -------------------------------- | ------------------------------------------------ |
+| `dimension`   | 維度 id，或其清單                | 事件發生的維度                                   |
+| `block`       | 方塊 id，或 `#` 形式             | 被放置或破壞的方塊                               |
+| `entity`      | 實體 id                          | 事件所涉及的實體                                 |
+| `item`        | 物品 id，或 `#` 形式             | 玩家、攻擊者或放置者主手上的物品，見下方         |
+| `command`     | 指令名稱                         | 指令名稱，用於 `command_run`                     |
+| `advancement` | 進度 id                          | 進度 id，用於 `advancement`                      |
+| `button`      | `left` 或 `right`                | 滑鼠按鍵，用於 `block_click`                     |
+| `keybind`     | 按鍵綁定 ID，例如 `mypack:board` | 被按下的按鍵綁定，用於 `key_press`。見按鍵綁定檔 |
 
 沒有方塊的事件永遠不會符合 `block` 篩選器，因此帶有 `block` 鍵的 `entity_hurt`、`entity_spawn`、`entity_despawn` 或 `player_login` 項目永遠不會執行。
 
@@ -433,6 +434,7 @@ if (id === "minecraft:gold_block" && player.isCreative()) { rdpl.actionbar("Crea
 | `block_fall_start`  | 方塊開始掉落                                                                                                                                         | `rdpl`、`pos`、`state`、`entity`                                                                                   | 否                     |
 | `block_fall_end`    | 掉落的方塊落地，並放置在其落點。方塊改為破壞時不會觸發                                                                                               | `rdpl`、`pos`、`state`、`entity`                                                                                   | 否                     |
 | `block_pick`        | 創造模式的玩家以中鍵選取方塊                                                                                                                         | `rdpl`、`pos`、`state`、`item`、`player`                                                                           | 否                     |
+| `key_press`         | 玩家按下資源包的按鍵綁定，於該綁定的 `runs` 開始之後。按鍵綁定的 `cooldown` 先套用，因此冷卻時間內的按下不會觸發任何事件。見按鍵綁定檔               | `rdpl`、`player`、`keybind`（按鍵綁定的 ID）                                                                       | 否                     |
 
 當腳本的最後一個值是文字 `"cancel"`，且表中標示 cancel 有效的事件，就會取消該事件。已被區域規則或其他模組取消的事件永遠不會傳給腳本。`entity_despawn` 不會因擊殺、區塊卸載或 `/kill` 而觸發。
 
@@ -440,9 +442,9 @@ if (id === "minecraft:gold_block" && player.isCreative()) { rdpl.actionbar("Crea
 
 - `player_tick` 與 `dimension_change` 讀取 `dimension` 與 `item`。
 - `loot_drop` 與 `entity_travel` 讀取 `dimension`、`entity` 與 `item`。
-- `loot_roll` 讀取 `dimension`、`entity`、`table` 與 `targetType`。
 - `entity_tick` 會讀取 `dimension`、`entity`、`biomes` 與 `caveRegions`；`projectile_hit` 會讀取 `dimension`、`entity` 與 `biomes`，其中 `entity` 指的是拋射物。
 - `server_tick` 與 `mod_event` 不讀取任何篩選鍵。
+- `key_press` 會讀取 `dimension` 與 `keybind`。
 
 含有其事件不讀取之篩選鍵的項目會被略過，日誌會顯示 `the <event> event does not read the filter key '<key>', skipping the entry`。
 
@@ -527,6 +529,152 @@ if (id === "minecraft:gold_block" && player.isCreative()) { rdpl.actionbar("Crea
 | 佇列已滿                             | `Script hooks: 256 calls are already waiting for the server thread, dropping the new ones`，每次爆發記錄一次 |
 
 在這些日誌行中，`<id>` 為資源包命名空間與項目檔案，`<key>` 為類別、欄位（若有）與方法，寫成 `class.field#method`，例如 `mymod.api.MyBus.INSTANCE#register`。
+
+### 按鍵綁定檔
+
+`data/<namespace>/keybinds/*.json`（RDPL 用戶端）
+
+檔名由你決定，只會讀取該資料夾，多個檔案會疊加。每個檔案宣告一個按鍵。用戶端會把它加入控制設定畫面，歸在其 `category` 之下。
+
+```json
+{ "key": "key.keyboard.g", "name": "Open the guild board", "category": "My Pack", "runs": "mypack:board/open", "cooldown": 20, "command": "board" }
+```
+
+按下按鍵時，用戶端只會把按鍵綁定的 ID 送到伺服器。伺服器接著為該玩家開始 `runs`（若有設定），並觸發該按鍵綁定的所有 `key_press` 腳本項目。兩者都會等待 `cooldown`，以刻計算，並在用戶端與伺服器上各自檢查。用戶端只能回報哪一個已宣告的按鍵被按下，因此按鍵綁定不需要用戶端腳本，也不需要接受值的清單。
+
+按鍵綁定的 ID 是其命名空間加上不含 `.json` 的檔名，例如 `mypack:board`。`key_press` 項目用 `keybind` 篩選鍵指定它。
+
+`command` 讓原版用戶端也能透過資源包指令做同一件事：執行它等同於按下按鍵，具有相同的冷卻、相同的函式與相同的 `key_press` 項目。該指令在 `/reload` 或重新啟動後出現，單獨的 `/rdplserver reload` 不會出現。
+
+按鍵綁定是 RDPL 用戶端的功能，和材質一樣，因此原版用戶端不會有這個按鍵。在遊戲執行期間新增或移除按鍵綁定檔，需要重新啟動。
+
+| 鍵         | 必要 | 值           | 預設   | 作用                                                                                                                                                          |
+| ---------- | ---- | ------------ | ------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `key`      | 是   | 原版按鍵名稱 | 無     | 原版按鍵名稱，例如 `key.keyboard.g` 或 `key.mouse.left`；滑鼠按鍵也可以。無法識別的名稱會寫入日誌，且不註冊該按鍵                                             |
+| `name`     | 是   | 文字         | 無     | 控制設定畫面中的標籤。`key.mypack.board` 這類語言鍵會在該處翻譯，一般文字照原樣顯示。含冒號的名稱，或已被另一個按鍵綁定使用的名稱，會寫入日誌，且該檔案被忽略 |
+| `category` | 否   | 文字         | `RDPL` | 按鍵在控制設定畫面中所屬的分組                                                                                                                                |
+| `runs`     | 否   | 文字         | 無     | 按下時為玩家開始，寫法與腳本事件的 `runs` 相同：函式、`card:<id>`、`dialog:<id>` 或 `command:<line>`                                                          |
+| `cooldown` | 否   | 整數，刻     | `0`    | 同一按鍵兩次按下之間的最短時間。小於 `0` 的值視為 `0`                                                                                                         |
+| `command`  | 否   | 小寫名稱     | 無     | 指令的名稱，由小寫字母、數字與底線組成。需要 `runs` 為函式，否則指令會寫入日誌並捨棄，按鍵綁定仍可使用                                                        |
+| `requires` | 否   | 字串清單     | 無     | 必須存在的模組 ID、資源包命名空間或 `config:` 選項，與任何定義相同                                                                                            |
+
+沒有 `key` 或沒有 `name` 的檔案會寫入日誌並被忽略。
+
+### HUD 檔
+
+`data/<namespace>/hud/*.json`（RDPL 用戶端）
+
+檔名由你決定，只會讀取該資料夾，多個檔案會疊加。每個檔案在遊戲畫面的 HUD 上繪製一列部件。用戶端根據伺服器送來的同步值繪製，因此伺服器腳本設定同步值就會移動進度條。用戶端上不執行任何腳本。
+
+```json
+{
+  "anchor": "top_right", "offset": [-8, 8],
+  "show": { "synced": "mana", "above": 0 },
+  "parts": [
+    { "type": "icon", "texture": "mypack:textures/gui/mana.png" },
+    { "type": "bar", "value": "{mana}", "max": "{mana_max}", "color": "#3366FF", "width": 80 },
+    { "type": "text", "text": "{mana} / {mana_max}" }
+  ]
+}
+```
+
+部件在一列中由左至右排列，部件之間留有少量間距。`line` 不佔用列中的空間。每個部件的 `x` 與 `y` 會使其偏離原位。檔案的 `offset` 會使整列偏離其錨點。不可用的部件會寫入日誌並略過；沒有任何可用部件的檔案會寫入日誌並被忽略。
+
+在 `value` 與 `max` 中，整個值為 `{name}` 時會讀取該名稱的同步數字。在 `text` 中，`{name}` 會被替換為同步值，而 `{name|fallback}` 在未設定任何值時顯示備用文字。
+
+檔案鍵：
+
+| 鍵         | 必要 | 值                                                                                                   | 預設       | 作用                                                             |
+| ---------- | ---- | ---------------------------------------------------------------------------------------------------- | ---------- | ---------------------------------------------------------------- |
+| `requires` | 否   | 字串清單                                                                                             | 無         | 必須存在的模組 ID、資源包命名空間或 `config:` 選項               |
+| `anchor`   | 否   | `top_left`、`top`、`top_right`、`left`、`center`、`right`、`bottom_left`、`bottom` 或 `bottom_right` | `top_left` | 整列在螢幕上的位置。其他值會寫入日誌，且該檔案被忽略             |
+| `offset`   | 否   | `[x, y]`，兩個整數                                                                                   | `[0, 0]`   | 使整列從錨點偏移，單位為像素。其他數量會寫入日誌，且該檔案被忽略 |
+| `show`     | 否   | 物件                                                                                                 | 永遠顯示   | 何時顯示此列，使用下方的顯示鍵                                   |
+| `parts`    | 是   | 物件清單                                                                                             | 無         | 部件，由左至右繪製。見下方的部件鍵                               |
+
+顯示鍵。沒有 `show` 時此列永遠顯示，繪製時會檢查每個鍵：
+
+| 鍵         | 必要 | 值                            | 預設   | 作用                                                                                                                   |
+| ---------- | ---- | ----------------------------- | ------ | ---------------------------------------------------------------------------------------------------------------------- |
+| `synced`   | 否   | 同步值名稱                    | 無     | 下方各鍵所測試的同步值。沒有 `synced` 時，下方各鍵不測試任何東西                                                       |
+| `is`       | 否   | 文字、數字或真假值            | 無     | 搭配 `synced`：值必須等於此值                                                                                          |
+| `isNot`    | 否   | 文字、數字或真假值            | 無     | 搭配 `synced`：值不可等於此值                                                                                          |
+| `atLeast`  | 否   | 數字                          | 無     | 搭配 `synced`：值必須是數字，且等於或大於此值                                                                          |
+| `atMost`   | 否   | 數字                          | 無     | 搭配 `synced`：值必須是數字，且等於或小於此值                                                                          |
+| `above`    | 否   | 數字                          | 無     | 搭配 `synced`：值必須是數字，且嚴格大於此值                                                                            |
+| `below`    | 否   | 數字                          | 無     | 搭配 `synced`：值必須是數字，且嚴格小於此值                                                                            |
+| `set`      | 否   | 布林值                        | `true` | 搭配 `synced`：`true` 需要該值已設定，包括由預設值設定。`false` 只在該值未設定時顯示此列                               |
+| `data`     | 否   | 一項檢查或其清單              | 無     | 檢查寫法與同步資料一節相同，每一項都必須成立                                                                           |
+| `stage`    | 否   | 階段名稱，或清單              | 無     | 只在用戶端持有所列的每個階段時顯示                                                                                     |
+| `notStage` | 否   | 階段名稱，或清單              | 無     | 用戶端持有任一所列階段時隱藏                                                                                           |
+| `holds`    | 否   | 物品 ID、`#` 標籤或 `*`       | 無     | 只在主手或副手持有符合的物品時顯示                                                                                     |
+| `screen`   | 否   | `none`、`any`，或畫面類別名稱 | any    | `none` 只在沒有開啟任何畫面時顯示，`any` 只在有開啟畫面時顯示。類別名稱（例如 `GuiInventory`）會比對該畫面，不分大小寫 |
+
+部件鍵。每個部件都接受 `type`（必要）、`x`、`y`（整數，預設 `0`）與 `alpha`（0 到 1，預設 `1`）：
+
+| 鍵          | 用於                          | 值                                                               | 預設                                                              | 作用                                                                                         |
+| ----------- | ----------------------------- | ---------------------------------------------------------------- | ----------------------------------------------------------------- | -------------------------------------------------------------------------------------------- |
+| `type`      | 每個部件                      | `text`、`icon`、`bar`、`item`、`rectangle`、`gradient` 或 `line` | 無                                                                | 要繪製的部件。其他值會寫入日誌，且略過該部件                                                 |
+| `text`      | `text`                        | 含 `{name}` 或 `{name\|fallback}` 的文字                         | 空                                                                | 繪製的文字。其寬度依文字量測                                                                 |
+| `texture`   | `icon` 必要，`rectangle` 可選 | 材質路徑，`namespace:path`                                       | 無                                                                | 繪製的圖片。沒有材質的 `icon` 會寫入日誌並略過。`rectangle` 若有材質，會繪製該圖片而非其顏色 |
+| `item`      | `item` 必要                   | 物品 ID                                                          | 無                                                                | 繪製的物品。沒有物品的 `item` 會寫入日誌並略過                                               |
+| `value`     | `bar`                         | 數字，或 `{name}` 表示同步數字                                   | `0`                                                               | 進度條的填滿程度，相對於 `max`                                                               |
+| `max`       | `bar`                         | 數字，或 `{name}` 表示同步數字                                   | `100`                                                             | 使進度條填滿的值                                                                             |
+| `color`     | `bar`、`rectangle`、`line`    | 十六進位顏色                                                     | `#FFFFFF`                                                         | 進度條的填色、矩形的顏色，或線條的顏色                                                       |
+| `back`      | `bar`                         | 十六進位顏色                                                     | `#000000`                                                         | 進度條後方的底色                                                                             |
+| `from`      | `gradient`                    | 十六進位顏色                                                     | `#FFFFFF`                                                         | 漸層的起始顏色                                                                               |
+| `to`        | `gradient`；`line` 必要       | 漸層為十六進位顏色；線條為 `[x, y]`                              | 漸層為 `#000000`                                                  | 線條的終點，相對於部件的位置                                                                 |
+| `direction` | `gradient`                    | `vertical` 或 `horizontal`                                       | `vertical`                                                        | 漸層的方向。其他值一律視為 `vertical`                                                        |
+| `width`     | 除 text 外的每個部件          | 整數像素                                                         | 進度條 `80`；icon、item、rectangle、gradient 為 `16`；line 為 `1` | 部件的寬度                                                                                   |
+| `height`    | 除 text 與 line 外的每個部件  | 整數像素                                                         | 進度條 `8`；其他為 `16`                                           | 部件的高度                                                                                   |
+
+十六進位顏色的寫法與定義中其他地方相同，有無開頭的 `#` 皆可。
+
+### 用戶端事件
+
+`data/<namespace>/scripts/client/*.json`（RDPL 用戶端）
+
+檔名由你決定，只會讀取該資料夾，多個檔案會疊加。用戶端事件在用戶端上執行，不需要腳本。每個項目指定一種事件種類，以及至少一個動作：顯示或隱藏 HUD 元素、播放音效、新增除錯行，或設定方塊高亮的顏色。沒有任何動作的項目會寫入日誌並被忽略。用戶端事件不會傳送任何資料到伺服器，也沒有 `runs` 與 `cooldown`；按下按鍵請用按鍵綁定，訊息則用用戶端腳本的 `rdpl.send`。
+
+```json
+{ "event": "client_tick", "every": 10, "when": { "dimension": "minecraft:overworld" }, "hide": ["mypack:mana"] }
+```
+
+```json
+{ "event": "debug_text", "line": "Mana {mana} / {mana_max}", "side": "right" }
+```
+
+| 種類              | 觸發時機                                                                                       |
+| ----------------- | ---------------------------------------------------------------------------------------------- |
+| `client_start`    | 遊戲開始後的第一個用戶端刻，只一次。沒有玩家，因此帶有 `when` 的項目永遠不會執行               |
+| `client_login`    | 用戶端每次加入世界時                                                                           |
+| `client_logout`   | 用戶端離開世界時。沒有玩家，因此帶有 `when` 的項目永遠不會執行                                 |
+| `client_tick`     | 每 `every` 個用戶端刻，針對該玩家。`every` 預設為 `20`，且至少為 `1`                           |
+| `debug_text`      | 每次建立 F3 畫面時，於顯示除錯資訊期間。其 `line` 會加在左側，或在 `side` 指定為右側時加在右側 |
+| `block_highlight` | 每次即將繪製方塊的外框時。該項目以其 `color` 與 `alpha` 繪製一個方框，取代原版外框             |
+
+用戶端事件可接受 `filter`，其中有 `dimension`，`block_highlight` 另可用 `block` 與 `item`。`every` 只在 `client_tick` 上計算；用在其他種類時會寫入日誌並忽略。
+
+用戶端事件的鍵：
+
+| 鍵         | 必要              | 值                       | 預設      | 作用                                                                           |
+| ---------- | ----------------- | ------------------------ | --------- | ------------------------------------------------------------------------------ |
+| `requires` | 否                | 字串清單                 | 無        | 必須存在的模組 ID、資源包命名空間或 `config:` 選項                             |
+| `event`    | 是                | 上表六種種類之一         | 無        | 事件種類。未知或缺少的種類會寫入日誌，且該項目被忽略                           |
+| `every`    | 否                | 整數刻，至少為 1         | `20`      | 用戶端刻之間的執行間隔，只用於 `client_tick`                                   |
+| `filter`   | 否                | 物件                     | 全部      | 上述的篩選鍵                                                                   |
+| `when`     | 否                | 物件                     | 無        | 用戶端可測試的條件。用戶端無法讀取的鍵會拒絕該項目，日誌會寫出此鍵（見下方）   |
+| `show`     | 否                | HUD 檔 ID 清單           | 無        | 再次顯示這些 HUD 元素，例如 `mypack:mana`                                      |
+| `hide`     | 否                | HUD 檔 ID 清單           | 無        | 隱藏這些 HUD 元素，直到同一 ID 的 `show` 執行為止                              |
+| `sound`    | 否                | 音效事件 ID              | 無        | 在 UI 類別中播放此音效，不帶位置。未註冊的 ID 會寫入日誌一次，且不播放任何聲音 |
+| `volume`   | 否                | 數字                     | `1.0`     | 音效的音量                                                                     |
+| `pitch`    | 否                | 數字                     | `1.0`     | 音效的音調                                                                     |
+| `line`     | `debug_text` 必要 | 含 `{name}` 佔位符的文字 | 無        | 加入 F3 畫面的行。只允許用於 `debug_text`，且在該種類中必要                    |
+| `side`     | 否                | `left` 或 `right`        | `left`    | 這行放在 F3 畫面的哪一欄。只用於 `debug_text`                                  |
+| `color`    | 否                | 十六進位顏色             | `#000000` | 方框的顏色。只用於 `block_highlight`                                           |
+| `alpha`    | 否                | 0 到 1 的數字            | `0.4`     | 方框的透明度。只用於 `block_highlight`                                         |
+
+用戶端無法讀取的每個 `when` 鍵都會使項目被拒絕，日誌會寫出該鍵的名稱：`environments`、`season`、`structures`、`caveRegions`、`gate`、`portway`、`network`、`via`，以及隊伍、計分與飲食的鍵。此類項目會寫入如下日誌：`when keys ... are only testable on the server, so a client event cannot use them; ignoring the entry`。其餘的 `when` 鍵與伺服器端相同。
 
 ### 登錄表腳本
 

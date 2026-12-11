@@ -554,5 +554,7 @@
   "rdpl.command.portalremembered": "%s a mémorisé %s portail(s) :",
   "rdpl.command.portalat": "  dimension %s : %s",
   "rdpl.command.portalowned": "La dimension %s compte %s portail(s) du joueur : %s",
-  "death.attack.rdpl.darkness": "%1$s a été englouti par les ténèbres"
+  "death.attack.rdpl.darkness": "%1$s a été englouti par les ténèbres",
+  "text.betterf3.module.debugtextleft": "Texte de débogage RDPL (gauche)",
+  "text.betterf3.module.debugtextright": "Texte de débogage RDPL (droite)"
 }

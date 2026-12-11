@@ -554,5 +554,7 @@
   "rdpl.command.portalremembered": "%s님이 차원문 %s개를 기억합니다:",
   "rdpl.command.portalat": "  차원 %s: %s",
   "rdpl.command.portalforgot": "%s님이 기억하던 차원문 %s개를 잊었습니다",
-  "rdpl.command.portalowned": "차원 %s에 있는 차원문 %s개는 플레이어 %s의 것입니다"
+  "rdpl.command.portalowned": "차원 %s에 있는 차원문 %s개는 플레이어 %s의 것입니다",
+  "text.betterf3.module.debugtextleft": "RDPL 디버그 텍스트 (왼쪽)",
+  "text.betterf3.module.debugtextright": "RDPL 디버그 텍스트 (오른쪽)"
 }

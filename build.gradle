@@ -211,6 +211,7 @@ subprojects {
         }
         if (version_betterf3 != null) {
             runtimeOnly "maven.modrinth:betterf3:${version_betterf3}"
+            compileOnly "maven.modrinth:betterf3:${version_betterf3}"
         }
         runtimeOnly "maven.modrinth:cloth-config:${version_cloth}"
         compileOnly "curse.maven:ftb-teams-404468:9405340"

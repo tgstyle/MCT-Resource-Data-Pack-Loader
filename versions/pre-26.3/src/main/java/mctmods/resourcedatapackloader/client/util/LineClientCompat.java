@@ -1,5 +1,6 @@
 package mctmods.resourcedatapackloader.client.util;
 
+import mctmods.resourcedatapackloader.client.integration.betterf3.DebugTextModule;
 
 import com.mojang.blaze3d.buffers.GpuBuffer;
 import com.mojang.blaze3d.buffers.Std140Builder;
@@ -21,6 +22,7 @@ import net.minecraft.world.attribute.EnvironmentAttributes;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.Vec3;
+import net.neoforged.fml.ModList;
 import net.neoforged.neoforge.client.event.ViewportEvent;
 import org.joml.Vector3f;
 import org.lwjgl.system.MemoryStack;
@@ -51,6 +53,8 @@ public final class LineClientCompat {
     public static List<PreparableReloadListener> postEffectListeners() { return List.of(); }
 
     public static InputConstants.Key keyV() { return InputConstants.Type.KEYSYM.getOrCreate(InputConstants.KEY_V); }
+
+    public static void registerDebugModules() { if (ModList.get().isLoaded("betterf3")) { DebugTextModule.register(); } }
 
     public static void writeUniform(PostPass pass, String group, float... values) {
         Map<String, GpuBuffer> uniforms = pass.customUniforms;

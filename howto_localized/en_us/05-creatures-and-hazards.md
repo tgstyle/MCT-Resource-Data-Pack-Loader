@@ -825,6 +825,8 @@ Values are saved in the world save, a player's under their id, except the ones d
 
 `/rdplserver data` reads and sets values, see [Synced data commands](11-reference.md#synced-data-commands), and a script reaches them with `sync` and `synced`, see [The rdpl object](09-control-1.md#the-rdpl-object).
 
+A HUD element shows or hides on a synced value through the `synced` key of its `show` block, see [HUD files](09-control-1.md#hud-files).
+
 ### Network
 
 *entity variants*

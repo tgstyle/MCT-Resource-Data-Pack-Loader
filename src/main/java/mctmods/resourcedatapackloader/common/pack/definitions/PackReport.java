@@ -40,8 +40,8 @@ public final class PackReport {
         collect(off, Config.content.hardness(), "content.hardness", PackManager.JSON, PackManager.HARDNESS);
         collect(off, Config.content.disabled(), "content.disabled", PackManager.JSON, PackManager.DISABLED);
         collect(off, Config.content.itemLocks(), "content.itemLocks", PackManager.JSON, PackManager.ITEM_LOCKS);
-        collect(off, !Config.content.loadOff(), "content.load", PackManager.JSON, PackManager.GATES, PackManager.CARDS, PackManager.DIALOGS, PackManager.WORLDINTRO, PackManager.FLUID_RULES);
-        clientSide(off, !Config.content.loadOff(), "content.load", PackManager.WORLDTEMPLATES, PackManager.SYNCDATA);
+        collect(off, !Config.content.loadOff(), "content.load", PackManager.JSON, PackManager.GATES, PackManager.CARDS, PackManager.DIALOGS, PackManager.WORLDINTRO, PackManager.FLUID_RULES, PackManager.KEYBINDS);
+        clientSide(off, !Config.content.loadOff(), "content.load", PackManager.WORLDTEMPLATES, PackManager.SYNCDATA, PackManager.HUD, PackManager.SCRIPTS + "/client");
         collect(off, Config.content.fluidRules(), "content.fluidRules", PackManager.JSON, PackManager.FLUID_RULES);
         collect(off, Config.recipes.swaps(), "recipes.swaps", PackManager.JSON, PackManager.RECIPE_SWAPS, PackManager.CRAFT_RULES);
         collect(off, Config.content.overrides(), "content.overrides", PackManager.JSON, PackManager.OVERRIDES, PackManager.ENTITY_OVERRIDES);
