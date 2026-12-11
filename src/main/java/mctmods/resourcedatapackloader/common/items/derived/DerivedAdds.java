@@ -36,7 +36,7 @@ public final class DerivedAdds {
     public static void run() {
         for (Pending each : PENDING) {
             try { add(each); }
-            catch (ReflectiveOperationException | RuntimeException | LinkageError e) { ContentLog.LOGGER.error("Derived item {} could not be added to {}: {}", each.owner, each.target, e.toString()); }
+            catch (ReflectiveOperationException | RuntimeException | LinkageError e) { ContentLog.LOGGER.error("Derived {} {} could not be added to {}: {}", DerivedLog.kind(each.owner), each.owner, each.target, e.toString()); }
         }
         PENDING.clear();
     }

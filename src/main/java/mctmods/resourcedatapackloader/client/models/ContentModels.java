@@ -62,6 +62,7 @@ import net.minecraftforge.fml.relauncher.SideOnly;
     private ContentModels() {}
 
     @SubscribeEvent public static void registerModels(ModelRegistryEvent event) {
+        DerivedBlockModels.register();
         for (Registered<Block, BlockDef> entry : ContentRegistry.definedBlocks()) {
             Block block = entry.getValue();
             BlockDef def = entry.def;

@@ -1,5 +1,6 @@
 package mctmods.resourcedatapackloader.common.items.derived;
 
+import mctmods.resourcedatapackloader.common.pack.definitions.scripts.ScriptRef;
 import mctmods.resourcedatapackloader.common.stacks.ContentStacks;
 import mctmods.resourcedatapackloader.core.util.ContentLog;
 import mctmods.resourcedatapackloader.core.util.Enums;
@@ -26,18 +27,26 @@ import net.minecraftforge.registries.IForgeRegistryEntry;
 public final class ItemOverrides {
     private ItemOverrides() {}
 
-    public static List<ItemClassMaker.Override> plan(Class<?> base, ResourceLocation key, JsonObject returns, @Nullable Object source) {
+    public static List<ItemClassMaker.Override> plan(Class<?> base, ResourceLocation key, JsonObject returns, @Nullable Object source) { return plan(base, key, returns, new JsonObject(), source); }
+
+    public static List<ItemClassMaker.Override> plan(Class<?> base, ResourceLocation key, JsonObject returns, JsonObject calls, @Nullable Object source) {
         List<ItemClassMaker.Override> planned = new ArrayList<>();
+        Set<Method> called = planCalls(base, key, calls, planned);
         Set<Method> seen = new HashSet<>();
         for (Map.Entry<String, JsonElement> entry : returns.entrySet()) {
             if (clientOnly(base, entry.getKey())) { continue; }
             Method method = MemberNames.method(base, entry.getKey());
             if (method == null) { continue; }
+            if (called.contains(method)) {
+                ContentLog.LOGGER.error("Derived {} {} gives {} in both returns and calls, the calls wins", DerivedLog.kind(key), key, entry.getKey());
+                continue;
+            }
             if (!seen.add(method)) {
-                ContentLog.LOGGER.error("Derived item {} returns a constant for {} twice, leaving the second out", key, entry.getKey());
+                ContentLog.LOGGER.error("Derived {} {} returns a constant for {} twice, leaving the second out", DerivedLog.kind(key), key, entry.getKey());
                 continue;
             }
             String problem = refusal(method, base);
+            if (problem == null && method.getReturnType() == void.class) { problem = "returns nothing"; }
             if (problem != null) {
                 DerivedLog.skip(key, "returns a constant for {}, which {}", entry.getKey(), problem);
                 continue;
@@ -46,6 +55,33 @@ public final class ItemOverrides {
             if (constant != null) { planned.add(new ItemClassMaker.Override(method, constant, planned.size())); }
         }
         return planned;
+    }
+
+    private static Set<Method> planCalls(Class<?> base, ResourceLocation key, JsonObject calls, List<ItemClassMaker.Override> planned) {
+        Set<Method> called = new HashSet<>();
+        for (Map.Entry<String, JsonElement> entry : calls.entrySet()) {
+            if (clientOnly(base, entry.getKey())) { continue; }
+            Method method = MemberNames.method(base, entry.getKey());
+            if (method == null) { continue; }
+            if (!called.add(method)) {
+                ContentLog.LOGGER.error("Derived {} {} calls a script for {} twice, leaving the second out", DerivedLog.kind(key), key, entry.getKey());
+                continue;
+            }
+            String problem = refusal(method, base);
+            if (problem != null) {
+                DerivedLog.skip(key, "calls a script for {}, which {}", entry.getKey(), problem);
+                called.remove(method);
+                continue;
+            }
+            ScriptRef script = entry.getValue().isJsonObject() ? ScriptRef.read(key, entry.getValue().getAsJsonObject()) : null;
+            if (script == null) {
+                DerivedLog.skip(key, "calls {} without a valid script or scriptFile", entry.getKey());
+                called.remove(method);
+                continue;
+            }
+            planned.add(new ItemClassMaker.Override(method, null, planned.size(), new DerivedCalls.Call(method, script, entry.getKey())));
+        }
+        return called;
     }
 
     @Nullable public static Class<?> makeStored(Class<?> base, ResourceLocation key, List<ItemClassMaker.Override> planned) {
@@ -57,8 +93,13 @@ public final class ItemOverrides {
 
     private static void store(ResourceLocation key, List<ItemClassMaker.Override> planned) {
         Object[] values = new Object[planned.size()];
-        for (ItemClassMaker.Override each : planned) { values[each.slot] = each.constant; }
+        DerivedCalls.Call[] calls = new DerivedCalls.Call[planned.size()];
+        for (ItemClassMaker.Override each : planned) {
+            values[each.slot] = each.constant;
+            calls[each.slot] = each.call;
+        }
         DerivedConstants.put(key.toString(), values);
+        DerivedCalls.put(key.toString(), calls);
     }
 
     private static boolean clientOnly(Class<?> base, String key) {
@@ -75,7 +116,6 @@ public final class ItemOverrides {
         if (Modifier.isFinal(modifiers)) { return "is final in " + declaring.getName(); }
         if (Modifier.isPrivate(modifiers)) { return "is private in " + declaring.getName(); }
         if (!Modifier.isPublic(modifiers) && !Modifier.isProtected(modifiers) && !packageOf(declaring).equals(packageOf(base))) { return "is package-private in " + declaring.getName(); }
-        if (method.getReturnType() == void.class) { return "returns nothing"; }
         return null;
     }
 
@@ -129,7 +169,7 @@ public final class ItemOverrides {
             return ObjectPatch.nested(current, spec, key, "returns." + name);
         }
         catch (InvocationTargetException | IllegalAccessException e) {
-            ContentLog.LOGGER.error("Derived item {} could not read {} to copy it, leaving it out: {}", key, name, e.toString());
+            ContentLog.LOGGER.error("Derived {} {} could not read {} to copy it, leaving it out: {}", DerivedLog.kind(key), key, name, e.toString());
             return null;
         }
     }

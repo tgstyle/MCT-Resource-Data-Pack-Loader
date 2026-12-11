@@ -16,6 +16,7 @@ import mctmods.resourcedatapackloader.common.containers.ContentContainerUpgrades
 import mctmods.resourcedatapackloader.common.entities.ContentEntityTypes;
 import mctmods.resourcedatapackloader.common.fireworks.ContentFireworks;
 import mctmods.resourcedatapackloader.common.items.ItemKeys;
+import mctmods.resourcedatapackloader.common.items.derived.DerivedBlocks;
 import mctmods.resourcedatapackloader.common.items.derived.DerivedItems;
 import mctmods.resourcedatapackloader.common.pack.definitions.PackOptions;
 import mctmods.resourcedatapackloader.common.pack.definitions.blocks.BlockDef;
@@ -182,7 +183,7 @@ public final class ContentRegistry {
         parseWorldgen();
     }
 
-    @Nullable private static BlockDef block(ResourceLocation key, String contents) { return ContentCompressables.read(key, contents) ? null : ContentParser.block(key, contents); }
+    @Nullable private static BlockDef block(ResourceLocation key, String contents) { return ContentCompressables.read(key, contents) || DerivedBlocks.read(key, contents) ? null : ContentParser.block(key, contents); }
 
     private static <T> void parseAll(String folder, String what, BiFunction<ResourceLocation, String, T> parse, Map<ResourceLocation, T> into) {
         for (Map.Entry<ResourceLocation, String> held : ContentInherits.collect(folder).entrySet()) {
@@ -314,6 +315,7 @@ public final class ContentRegistry {
                 FLUID_BLOCKS.put(key, block);
             });
         }
+        BLOCKS_BY_NAME.putAll(DerivedBlocks.register(event.getRegistry()));
     }
 
     @SubscribeEvent(priority = EventPriority.LOWEST) public static void registerEntities(RegistryEvent.Register<EntityEntry> event) { ContentEntityTypes.register(event.getRegistry()); }
@@ -591,8 +593,5 @@ public final class ContentRegistry {
 
     @Nullable public static ItemDef itemDef(ResourceLocation key) { return ITEM_DEFS.get(key); }
 
-    @Nullable public static ItemDef itemDef(Item item) {
-        ResourceLocation key = item.getRegistryName();
-        return key == null ? null : ITEM_DEFS.get(key);
-    }
+    @Nullable public static ItemDef itemDef(Item item) { return ITEM_DEFS.get(item.getRegistryName()); }
 }

@@ -57,6 +57,7 @@ public final class ScriptEvents {
     public static void load() {
         EVENTS.clear();
         ScriptModEvents.clear();
+        ScriptHooks.clear();
         Json.eachObject(PackManager.SCRIPTS + "/events", "script event file", ScriptEvents::read);
         ScriptEngine.reload();
         int count = 0;
@@ -101,7 +102,8 @@ public final class ScriptEvents {
 
     private static void read(ResourceLocation key, JsonObject json) {
         ScriptEventDef def = ScriptEventDef.read(key, json);
-        if (def != null && ScriptEventDef.MOD_EVENT.equals(def.kind)) { ScriptModEvents.accept(key, def); }
+        if (def != null && def.hook != null) { ScriptHooks.accept(key, def); }
+        else if (def != null && ScriptEventDef.MOD_EVENT.equals(def.kind)) { ScriptModEvents.accept(key, def); }
         else if (def != null) { EVENTS.computeIfAbsent(def.kind, kind -> new ArrayList<>()).add(def); }
     }
 }

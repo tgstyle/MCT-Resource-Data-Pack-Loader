@@ -76,7 +76,7 @@ public final class ScriptRegistries {
             entry.fired = true;
             Map<String, Object> bindings = new HashMap<>();
             bindings.put("registry", new ScriptRegistrar(entry.key, ScriptEngine.sourceName(entry.script), event.getName(), event.getRegistry()));
-            ContentOwners.as(entry.key.getNamespace(), () -> ScriptEngine.run(entry.script, bindings, true, true));
+            ContentOwners.as(entry.key.getNamespace(), () -> ScriptEngine.run(entry.script, bindings, true));
         }
     }
 

@@ -434,7 +434,7 @@ Os corantes na grade dão as cores, como no vanilla. Um item de estrela de pacot
 
 `<namespace>/items/*.json`
 
-Um item derivado é um item próprio que roda sobre o comportamento de outro item. Dê o nome da base com `item`, do mesmo jeito que uma variante de entidade nomeia a sua com `entity`, e o arquivo recebe uma cópia da classe e dos campos desse item sob o nome de registro próprio. O item base não muda. A partir daí você altera campos com `set`, faz métodos devolverem valores fixos com `returns` e põe o item numa coleção de outra classe do mod com `addTo`. Funciona só com itens: um item de bloco como base é registrado no log e deixado de fora, e não existem blocos derivados. O item pega o modelo de `assets/<ns>/models/item/<name>.json` como qualquer outro item.
+Um item derivado é um item próprio que roda sobre o comportamento de outro item. Dê o nome da base com `item`, do mesmo jeito que uma variante de entidade nomeia a sua com `entity`, e o arquivo recebe uma cópia da classe e dos campos desse item sob o nome de registro próprio. O item base não muda. A partir daí você altera campos com `set`, faz métodos devolverem valores fixos com `returns` e põe o item numa coleção de outra classe do mod com `addTo`. Um item de bloco como base é registrado no log e deixado de fora: copie o bloco com um bloco derivado, veja abaixo. O item pega o modelo de `assets/<ns>/models/item/<name>.json` como qualquer outro item.
 
 ```json
 {
@@ -457,6 +457,7 @@ Um item derivado é um item próprio que roda sobre o comportamento de outro ite
 | `item`        | sim         | `<mod>:<item>`                                  |        | O item a copiar. Ele precisa estar registrado quando o item derivado carrega, então use `requires` para um mod que o fornece                     |
 | `set`         | não         | objeto de caminho de campo com ponto para valor | nenhum | Escreve campos da cópia. Veja `set` abaixo                                                                                                       |
 | `returns`     | não         | objeto de nome de método para constante         | nenhum | Faz métodos da cópia devolverem uma constante. Veja `returns` abaixo                                                                             |
+| `calls`       | não         | objeto de nome de método para script            | nenhum | Roda um script quando um método é chamado. Veja `calls` abaixo                                                                                   |
 | `addTo`       | não         | `<fully.qualified.Class>.<member>`              | nenhum | Adiciona o item novo a uma coleção estática de outra classe. Veja `addTo` abaixo                                                                 |
 | `name`        | não         | texto                                           | nenhum | O nome de exibição, como nas variantes de entidade. Uma entrada `returns` para `getItemStackDisplayName` tem prioridade sobre ele, e o log avisa |
 | `creativeTab` | não         | nome da aba                                     | nenhum | A aba em que aparece                                                                                                                             |
@@ -504,6 +505,31 @@ Uma string `"<ns>:<item>"` no lugar de um objeto reaproveita o objeto daquele it
 
 Um método é recusado, e a entrada deixada de fora, quando é estático, final, privado, de pacote fora do pacote da base, ou não tem valor de retorno. Uma constante do tipo errado também é recusada. Um objeto aninhado em `returns` funciona só para métodos sem argumentos: é uma cópia do que o método devolve, ajustada como um objeto de `set` aninhado, e a cópia é o que o método devolve.
 
+#### `calls`
+
+`calls` roda um script quando o jogo chama um método, em vez de devolver uma constante. As chaves nomeiam métodos como em `returns`, com os tipos dos parâmetros quando o nome é sobrecarregado. Cada valor é um script escrito como qualquer outro script do RDPL: `script` para código inline ou `scriptFile` para um arquivo em `scripts/`.
+
+```json
+{
+  "item": "minecraft:iron_pickaxe",
+  "name": "Script Pick",
+  "calls": {
+    "onItemRightClick": { "scriptFile": "scripts/items/pick_use.js" },
+    "getDestroySpeed(ItemStack,IBlockState)": { "script": "args[0].getCount() > 0 ? 12.5 : 1" }
+  }
+}
+```
+
+| Nome   | O que o script recebe                                                                                                                 |
+| ------ | ------------------------------------------------------------------------------------------------------------------------------------- |
+| `self` | O próprio item                                                                                                                        |
+| `args` | Um array JavaScript dos argumentos do método, em ordem                                                                                |
+| `rdpl` | A API de script. O mundo dela é o mundo entre os argumentos, se houver um, senão a overworld, e o jogador dela é o jogador entre eles |
+
+O valor com que o script termina vira o resultado do método, convertido para o tipo de retorno: um número para um tipo numérico, `true` ou `false` para um booleano, um objeto da classe certa, ou uma string para uma pilha de item, um enum ou uma entrada de registro, do jeito que `returns` lê. Um script que termina sem valor (`undefined`), que falha ou que devolve um valor do tipo errado deixa o método base rodar, e o log diz isso uma vez por método. Um método sem valor de retorno é aceito aqui: o script roda no lugar dele, e o método base só roda se o script falhar.
+
+O script roda só no servidor lógico. Quando um método é chamado no cliente, o método base roda. Um método é recusado, e a entrada deixada de fora, quando é estático, final, privado, ou de pacote fora do pacote da base. Quando um método é citado em `returns` e em `calls`, `calls` vence e o log diz isso.
+
 #### `addTo`
 
 `addTo` é `<fully.qualified.Class>.<member>`. O membro é um campo estático `Collection`, ou um getter estático sem argumentos escrito com os parênteses vazios, como `com.example.Registry.items()`. Quando tudo estiver registrado, o item novo é adicionado a essa coleção se ainda não estiver nela, e só quando o tipo de elemento da coleção aceita o item. Use para um mod que mantém a sua própria lista de itens, para que a cópia seja tratada como o original.
@@ -523,7 +549,7 @@ Uma base com subtipos os mantém, com um modelo no metadado 0. Defina `"hasSubty
 
 Um item derivado cuja base é outro item derivado, ou que reaproveita o objeto de outro, é construído depois dele. Se itens derivados dependerem uns dos outros em um ciclo, todos são registrados no log e deixados de fora. Um item derivado cujo `requires` não é atendido é pulado, então uma base de outro mod precisa do mesmo `requires`. Um nome de item já registrado é pulado.
 
-Três coisas deixam o item inteiro de fora: a base não existe, a base é um item de bloco, ou a classe base é final. Uma classe carregada por um class loader que não enxerga o RDPL também fica de fora.
+Três coisas deixam o item inteiro de fora: a base não existe, a base é um item de bloco (use um bloco derivado para isso), ou a classe base é final. Uma classe carregada por um class loader que não enxerga o RDPL também fica de fora.
 
 #### Exemplo: item de Mod que guarda seus atributos em campos
 
@@ -554,52 +580,112 @@ Alguns mods guardam os números de um item em campos simples, ou num material qu
 
 O item base mantém os seus próprios números. Coloque o ícone da cópia em `assets/mypack/textures/items/power_blade_plus.png` e o modelo em `assets/mypack/models/item/power_blade_plus.json`. A cópia não recebe receitas nem entradas do ore dictionary do base, então dê as suas próprias.
 
+#### Blocos derivados
+
+`<namespace>/blocks/*.json`
+
+Um bloco derivado é um bloco próprio que roda sobre o comportamento de outro bloco. Funciona como um item derivado, com `block` no lugar de `item`: o arquivo recebe uma cópia da classe e dos campos do bloco base sob o nome de registro próprio, e o bloco base não muda. Um arquivo em `blocks/` com a chave `block` é lido como bloco derivado. O bloco é desenhado com o blockstate e os modelos do bloco base, e o item de um bloco derivado é uma cópia do item de bloco da base, sob o mesmo nome de registro, e mostra o modelo do item base. Uma base sem item gera um bloco derivado sem item.
+
+```json
+{
+  "block": "minecraft:stone",
+  "name": "Hard Stone",
+  "set": { "blockHardness": 12.0, "blockResistance": 60.0, "lightValue": 4 }
+}
+```
+
+| Chave         | Obrigatória | Valor                                            | Padrão | O que faz                                                                                                                      |
+| ------------- | ----------- | ------------------------------------------------ | ------ | ------------------------------------------------------------------------------------------------------------------------------ |
+| `block`       | sim         | `<mod>:<block>`                                  |        | O bloco a copiar. Ele precisa estar registrado quando o bloco derivado carrega, então use `requires` para um mod que o fornece |
+| `set`         | não         | objeto de caminho de campo pontilhado para valor | nenhum | Escreve campos da cópia, escrito como `set` em um item derivado                                                                |
+| `returns`     | não         | objeto de nome de método para constante          | nenhum | Faz métodos da cópia devolverem uma constante, escrito como `returns` em um item derivado                                      |
+| `calls`       | não         | objeto de nome de método para script             | nenhum | Roda um script quando o jogo chama um método da cópia, escrito como `calls` em um item derivado                                |
+| `addTo`       | não         | `<fully.qualified.Class>.<member>`               | nenhum | Adiciona o novo bloco a uma coleção estática de outra classe, escrito como `addTo` em um item derivado                         |
+| `name`        | não         | texto                                            | nenhum | O nome de exibição. Uma entrada `returns` para `getLocalizedName()` prevalece sobre ele                                        |
+| `creativeTab` | não         | nome da aba                                      | nenhum | A aba em que aparece                                                                                                           |
+| `requires`    | não         | array de ids de mod                              | nenhum | Deixa o bloco de fora quando um mod listado não está carregado                                                                 |
+| `inherits`    | não         | o arquivo do bloco pai                           | nenhum | Recebe as chaves do pai. Um `set` do filho substitui o do pai inteiro, não é mesclado                                          |
+
+Nomes de campo e de método, objetos aninhados e as regras do que uma cópia não recebe são os de um item derivado acima. Um nome de bloco já registrado é ignorado. Um bloco derivado não precisa de arquivos de modelo próprios, e uma entrada de receita ou de dicionário de minérios da base não é copiada.
+
+`calls` em um bloco derivado nomeia métodos da classe do bloco pelos seus nomes em tempo de execução, com os tipos dos parâmetros quando o nome é sobrecarregado, e cada valor é um script, exatamente como em um item derivado. O bloco abaixo responde a um clique direito e define a própria dureza por um script.
+
+```json
+{
+  "block": "minecraft:stone",
+  "name": "Script Stone",
+  "calls": {
+    "onBlockActivated": { "script": "rdpl.actionbar('Clicked'); true" },
+    "getBlockHardness(IBlockState,World,BlockPos)": { "script": "4.5" }
+  }
+}
+```
+
+| Nome   | O que o script recebe                                                                                                                                                                     |
+| ------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `self` | O bloco derivado                                                                                                                                                                          |
+| `args` | Um array JavaScript dos argumentos do método, em ordem                                                                                                                                    |
+| `rdpl` | A API de script. O mundo dela é o mundo entre os argumentos (um `World`, ou um `IBlockAccess` que seja um mundo) se houver um, senão a overworld, e o jogador dela é o jogador entre eles |
+
+O resultado é convertido para o tipo de retorno do método, e um script que devolve `undefined`, que falha ou que devolve o tipo errado deixa o método base rodar, como em um item derivado. O script roda só no servidor lógico; uma chamada feita no cliente roda o método base.
+
 #### Mensagens do log
 
-`{}` representa um nome ou valor que o log preenche.
+`{}` representa um nome ou valor que o log preenche. Para um bloco derivado, as linhas que dizem `Derived item {}` passam a ler `Derived block {}`.
 
-| Mensagem                                                                                                                  | O que significa                                                                   |
-| ------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------- |
-| `Derived item {} names no item to copy, ignoring it`                                                                      | `item` está ausente ou não é um nome de item                                      |
-| `The {} of derived item {} is not an object, so it is treated as empty`                                                   | `set` ou `returns` não é um objeto                                                |
-| `The derived item {} sets {}, which needs an RDPL item class, so the key is ignored`                                      | Uma chave da lista acima está num item derivado                                   |
-| `An item named {} is already registered, skipping the pack definition`                                                    | O nome de registro já está em uso                                                 |
-| `Derived item {} is based on {}, which nothing registers, leaving it out`                                                 | O item base não existe; adicione `requires` para o mod dele                       |
-| `Derived item {} is based on {}, a block item, and derived blocks are not supported, leaving it out`                      | A base é um item de bloco                                                         |
-| `Derived item {} is based on {}, a final class, so it cannot be copied`                                                   | A classe base é final                                                             |
-| `Derived item {} is based on {}, which is loaded by a class loader that cannot see RDPL, so it cannot be copied`          | A classe base vem de um loader que o RDPL não alcança                             |
-| `Could not make a class for derived item {}`                                                                              | Falhou a definição da classe da cópia; o stack trace segue                        |
-| `Derived item {} could not be made, leaving it out`                                                                       | Outro erro impediu o item; o stack trace segue                                    |
-| `Derived items depend on each other in a loop, {}{}, leaving them out`                                                    | Um ciclo entre bases ou objetos reaproveitados; cada item nele é deixado de fora  |
-| `Derived item {} gives both a name and returns for {}, the returns wins`                                                  | `name` e uma entrada `getItemStackDisplayName` em `returns` estão ambos definidos |
-| `{} has no field named {}`                                                                                                | Um caminho em `set` não nomeia campo algum                                        |
-| `{} has no method named {}`                                                                                               | Um nome em `returns` não corresponde a método algum                               |
-| `{} has several methods named {} ({}), name one with its parameter types`                                                 | Um método sobrecarregado precisa de `name(type,type)`                             |
-| `Derived item {} returns a constant for {} twice, leaving the second out`                                                 | Duas chaves de `returns` nomeiam o mesmo método                                   |
-| `Derived item {} returns a constant for {}, which {}, leaving it out`                                                     | O método é recusado: é estático, final, privado, de pacote, ou não devolve nada   |
-| `Derived item {} returns {} for {}, which is {}, leaving it out`                                                          | A constante é do tipo errado para o método                                        |
-| `Derived item {} returns {}, which is not registered, the base behavior stays`                                            | Uma pilha ou entrada de registro em `returns` cita algo que nunca foi registrado  |
-| `Derived item {} returns an object for {}, which takes arguments, and only methods without arguments can, leaving it out` | Um objeto aninhado em um método com parâmetros                                    |
-| `Derived item {} returns an object for {}, which has no object to copy, leaving it out`                                   | Não há objeto de origem para copiar                                               |
-| `Derived item {} returns an object for {}, which returns nothing to copy, leaving it out`                                 | O método devolveu null na base                                                    |
-| `Derived item {} could not read {} to copy it, leaving it out: {}`                                                        | Chamar o método na base falhou                                                    |
-| `Derived item {} could not set {}, leaving it out: {}`                                                                    | Escrever um campo falhou; a causa segue                                           |
-| `Derived item {} sets below {}, which holds nothing, leaving it out`                                                      | Um caminho passa por um campo que é null                                          |
-| `Derived item {} sets {}, but static fields are shared by every item, not written, leaving it out`                        | O caminho termina em um campo estático                                            |
-| `Derived item {} sets {} to an object, but it holds nothing to copy, leaving it out`                                      | Um objeto aninhado em um campo que é null                                         |
-| `{} sets {} to {}, which is {}, leaving it out`                                                                           | O valor não cabe no tipo do campo; veja a tabela de valores                       |
-| `Derived item {} sets {} to the object of {}, which is no derived item that built a {} there, leaving it out`             | Um objeto reaproveitado não existe naquele caminho                                |
-| `Derived item {} reaches {} through an array or collection, but paths do not go through arrays, leaving it out`           | Um caminho ou objeto aninhado entra em um array ou coleção                        |
-| `Derived item {} changes {}, a {}, which cannot be copied, leaving it out`                                                | Um enum que não é material, ou um objeto `java.`, como objeto aninhado            |
-| `Derived item {} has an unknown key {} under {}, ignoring it`                                                             | Um objeto aninhado tem uma chave além de `set`, `returns` e `addTo`               |
-| `The {} of {} in derived item {} is not an object, so it is treated as empty`                                             | Um `set` ou `returns` aninhado não é um objeto                                    |
-| `Could not make a material named {} for derived item {}`                                                                  | Falhou a cópia do material de ferramenta ou armadura                              |
-| `Derived item {} adds itself to {}, which is not written <Class>.<member>, leaving it out`                                | `addTo` não tem classe e membro                                                   |
-| `Derived item {} adds itself to {}, which is no static field or static getter without arguments, leaving it out`          | O membro não foi encontrado                                                       |
-| `Derived item {} adds itself to {}, which holds no collection, leaving it out`                                            | O membro não é uma coleção                                                        |
-| `Derived item {} adds itself to {}, which holds {}, not {}, leaving it out`                                               | O tipo de elemento da coleção não aceita o item                                   |
-| `Derived item {} could not be added to {}: {}`                                                                            | `addTo` falhou, por exemplo a classe não existe                                   |
-| `Registered {} derived item(s) from packs`                                                                                | A linha de resumo, com a quantidade de itens criados                              |
+| Mensagem                                                                                                                  | O que significa                                                                                 |
+| ------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------- |
+| `Derived item {} names no item to copy, ignoring it`                                                                      | `item` está ausente ou não é um nome de item                                                    |
+| `The {} of derived item {} is not an object, so it is treated as empty`                                                   | `set` ou `returns` não é um objeto                                                              |
+| `The derived item {} sets {}, which needs an RDPL item class, so the key is ignored`                                      | Uma chave da lista acima está num item derivado                                                 |
+| `An item named {} is already registered, skipping the pack definition`                                                    | O nome de registro já está em uso                                                               |
+| `Derived item {} is based on {}, which nothing registers, leaving it out`                                                 | O item base não existe; adicione `requires` para o mod dele                                     |
+| `Derived item {} is based on {}, a block item; make a derived block from its block instead, leaving it out`               | A base é um item de bloco; faça um bloco derivado a partir do bloco dela                        |
+| `Derived item {} is based on {}, a final class, so it cannot be copied`                                                   | A classe base é final                                                                           |
+| `Derived item {} is based on {}, which is loaded by a class loader that cannot see RDPL, so it cannot be copied`          | A classe base vem de um loader que o RDPL não alcança                                           |
+| `Could not make a class for derived item {}`                                                                              | Falhou a definição da classe da cópia; o stack trace segue                                      |
+| `Derived item {} could not be made, leaving it out`                                                                       | Outro erro impediu o item; o stack trace segue                                                  |
+| `Derived items depend on each other in a loop, {}{}, leaving them out`                                                    | Um ciclo entre bases ou objetos reaproveitados; cada item nele é deixado de fora                |
+| `Derived item {} gives both a name and returns for {}, the returns wins`                                                  | `name` e uma entrada `getItemStackDisplayName` em `returns` estão ambos definidos               |
+| `{} has no field named {}`                                                                                                | Um caminho em `set` não nomeia campo algum                                                      |
+| `{} has no method named {}`                                                                                               | Um nome em `returns` ou `calls` não corresponde a método algum                                  |
+| `{} has several methods named {} ({}), name one with its parameter types`                                                 | Um método sobrecarregado precisa de `name(type,type)`                                           |
+| `Derived item {} returns a constant for {} twice, leaving the second out`                                                 | Duas chaves de `returns` nomeiam o mesmo método                                                 |
+| `Derived item {} returns a constant for {}, which {}, leaving it out`                                                     | O método é recusado: é estático, final, privado, de pacote, ou não devolve nada                 |
+| `Derived item {} returns {} for {}, which is {}, leaving it out`                                                          | A constante é do tipo errado para o método                                                      |
+| `Derived item {} returns {}, which is not registered, the base behavior stays`                                            | Uma pilha ou entrada de registro em `returns` cita algo que nunca foi registrado                |
+| `Derived item {} returns an object for {}, which takes arguments, and only methods without arguments can, leaving it out` | Um objeto aninhado em um método com parâmetros                                                  |
+| `Derived item {} returns an object for {}, which has no object to copy, leaving it out`                                   | Não há objeto de origem para copiar                                                             |
+| `Derived item {} calls a script for {}, which {}, leaving it out`                                                         | O método é recusado: é estático, final, privado ou de pacote                                    |
+| `Derived item {} calls {} without a valid script or scriptFile, leaving it out`                                           | O valor de `calls` não é um objeto com um `script` ou um `scriptFile`                           |
+| `Derived item {} gives {} in both returns and calls, the calls wins`                                                      | Um método é citado nas duas chaves, e só o script roda                                          |
+| `Derived item {} calls a script for {} twice, leaving the second out`                                                     | Duas chaves de `calls` citam o mesmo método                                                     |
+| `Derived item {} calls a script for {}, but its script failed, so the base behavior runs`                                 | O script não compilou ou gerou um erro, registrado uma vez por método                           |
+| `Derived item {} calls a script for {}, but its script returned {}, which is not a {}, so the base behavior runs`         | O valor não pode ser convertido para o tipo de retorno do método, registrado uma vez por método |
+| `Derived item {} returns an object for {}, which returns nothing to copy, leaving it out`                                 | O método devolveu null na base                                                                  |
+| `Derived item {} could not read {} to copy it, leaving it out: {}`                                                        | Chamar o método na base falhou                                                                  |
+| `Derived item {} could not set {}, leaving it out: {}`                                                                    | Escrever um campo falhou; a causa segue                                                         |
+| `Derived item {} sets below {}, which holds nothing, leaving it out`                                                      | Um caminho passa por um campo que é null                                                        |
+| `Derived item {} sets {}, but static fields are shared by every item, not written, leaving it out`                        | O caminho termina em um campo estático                                                          |
+| `Derived item {} sets {} to an object, but it holds nothing to copy, leaving it out`                                      | Um objeto aninhado em um campo que é null                                                       |
+| `{} sets {} to {}, which is {}, leaving it out`                                                                           | O valor não cabe no tipo do campo; veja a tabela de valores                                     |
+| `Derived item {} sets {} to the object of {}, which is no derived item that built a {} there, leaving it out`             | Um objeto reaproveitado não existe naquele caminho                                              |
+| `Derived item {} reaches {} through an array or collection, but paths do not go through arrays, leaving it out`           | Um caminho ou objeto aninhado entra em um array ou coleção                                      |
+| `Derived item {} changes {}, a {}, which cannot be copied, leaving it out`                                                | Um enum que não é material, ou um objeto `java.`, como objeto aninhado                          |
+| `Derived item {} has an unknown key {} under {}, ignoring it`                                                             | Um objeto aninhado tem uma chave além de `set`, `returns` e `addTo`                             |
+| `The {} of {} in derived item {} is not an object, so it is treated as empty`                                             | Um `set` ou `returns` aninhado não é um objeto                                                  |
+| `Could not make a material named {} for derived item {}`                                                                  | Falhou a cópia do material de ferramenta ou armadura                                            |
+| `Derived item {} adds itself to {}, which is not written <Class>.<member>, leaving it out`                                | `addTo` não tem classe e membro                                                                 |
+| `Derived item {} adds itself to {}, which is no static field or static getter without arguments, leaving it out`          | O membro não foi encontrado                                                                     |
+| `Derived item {} adds itself to {}, which holds no collection, leaving it out`                                            | O membro não é uma coleção                                                                      |
+| `Derived item {} adds itself to {}, which holds {}, not {}, leaving it out`                                               | O tipo de elemento da coleção não aceita o item                                                 |
+| `Derived item {} could not be added to {}: {}`                                                                            | `addTo` falhou, por exemplo a classe não existe                                                 |
+| `Registered {} derived item(s) from packs`                                                                                | A linha de resumo, com a quantidade de itens criados                                            |
+| `Derived block {} is based on {}, which nothing registers, leaving it out`                                                | O bloco base não existe, adicione `requires` para o mod dele                                    |
+| `A block named {} is already registered, skipping the pack definition`                                                    | O nome de registro do bloco já está em uso                                                      |
+| `An item named {} is already registered, the derived block keeps no item of its own`                                      | O nome de registro de um bloco derivado já está em uso por um item                              |
+| `Derived block {} has no item, because its base {} has no block item, leaving it out`                                     | O bloco base não tem item, então o bloco derivado não ganha nenhum                              |
+| `Registered {} derived block(s) from packs`                                                                               | A linha de resumo, com a quantidade de blocos criados                                           |
 
 ### Chaves de variantes de itens
 

@@ -2,7 +2,6 @@ package mctmods.resourcedatapackloader.common.items.derived;
 
 import mctmods.resourcedatapackloader.core.util.MemberNames;
 
-import java.lang.reflect.Constructor;
 import java.lang.reflect.Field;
 import java.util.HashMap;
 import java.util.Map;
@@ -12,18 +11,12 @@ import net.minecraft.util.ResourceLocation;
 import net.minecraft.util.registry.RegistrySimple;
 
 public final class ItemCopier {
-    private static final String DELEGATE = "net.minecraftforge.registries.RegistryDelegate";
-
     private ItemCopier() {}
 
     public static Item copy(Item base, Class<?> type, ResourceLocation key) {
         Item copy = (Item) FieldCopy.copy(base, type);
         try {
-            Constructor<?> made = Class.forName(DELEGATE).getDeclaredConstructor(Object.class, Class.class);
-            made.setAccessible(true);
-            write(copy, "delegate", made.newInstance(copy, Item.class));
-            write(copy, "registryName", null);
-            copy.setRegistryName(key);
+            FieldCopy.rename(copy, Item.class, key);
             copy.setTranslationKey(key.toString());
             write(copy, "properties", properties(base));
             write(copy, "toolClasses", new HashMap<>(toolClasses(base)));

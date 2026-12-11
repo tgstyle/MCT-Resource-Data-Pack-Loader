@@ -105,7 +105,7 @@ public final class ScriptEventDef {
         PLAYER_TICK, SERVER_TICK, DIMENSION_CHANGE, LOOT_DROP, ENTITY_TRAVEL, MOD_EVENT, MAP_RESET, PREGEN_DONE, GATE_OPEN, CARD_SHOW, PLAYER_LOGOUT, PLAYER_RESPAWN, PLAYER_DEATH, ENTITY_DEATH, ENTITY_PHASE, BLOCK_INTERACT,
         STRUCTURE_PLACE, STRUCTURE_RESPAWN, ENVIRONMENT_CHANGE, ITEM_USE, ITEM_CONSUME, ITEM_CRAFT, ITEM_PICKUP, ITEM_TOSS, BLOCK_HARVEST, TRADE, WEIGHT_TIER, FIREWORK_BURST, BELL_RING, ORDER_DONE,
         HEARTS_CHANGE, PLAYER_DOWNED, PLAYER_REVIVED, EXPOSURE_LEVEL, RAID_START, RAID_WAVE, RAID_END, DIALOG_PICK, DIALOG_END, ROCKET_LAUNCH, ROCKET_LAND, PORTAL_LIT, PORTAL_TRAVEL, GATE_UNLOCK, GATE_REFUSED, PORTWAY_ACTIVATE, PORTWAY_TRAVEL, CONTAINER_OPEN, ROUND_START, ROUND_END, TEAM_JOIN, TEAM_LEAVE, INTRO_DONE, DICE_ROLL, BOARD_MOVE, BOARD_END));
-    private static final List<String> EVENT_KEYS = Collections.unmodifiableList(Arrays.asList("requires", KIND, "every", "filter", "scriptFile", "script", "class", "bus", "subclasses", "when", "runs", "cancel", "deny"));
+    private static final List<String> EVENT_KEYS = Collections.unmodifiableList(Arrays.asList("requires", KIND, "every", "filter", "scriptFile", "script", "class", "bus", "subclasses", "hook", "when", "runs", "cancel", "deny"));
     private static final Set<String> NO_KEYS = Collections.emptySet();
     private static final Set<String> NEW_KINDS = new HashSet<>(Arrays.asList(PLAYER_TICK, SERVER_TICK, DIMENSION_CHANGE, LOOT_DROP, ENTITY_TRAVEL, MOD_EVENT,
         MAP_RESET, PREGEN_DONE, GATE_OPEN, CARD_SHOW, PLAYER_LOGOUT, PLAYER_RESPAWN, PLAYER_DEATH, ENTITY_DEATH, ENTITY_PHASE, BLOCK_INTERACT, STRUCTURE_PLACE, STRUCTURE_RESPAWN, ENVIRONMENT_CHANGE,
@@ -126,12 +126,13 @@ public final class ScriptEventDef {
     @Nullable public final String className;
     @Nullable public final String busName;
     public final boolean subclasses;
+    @Nullable public final ScriptHookDef hook;
     @Nullable public final CardWhen when;
     @Nullable public final RunTarget runs;
     public final boolean cancel;
     @Nullable public final String deny;
 
-    private ScriptEventDef(ResourceLocation owner, String kind, int every, EventFilter filter, @Nullable ScriptRef script, @Nullable String className, @Nullable String busName, boolean subclasses, @Nullable CardWhen when, @Nullable RunTarget runs, boolean cancel, @Nullable String deny) {
+    private ScriptEventDef(ResourceLocation owner, String kind, int every, EventFilter filter, @Nullable ScriptRef script, @Nullable String className, @Nullable String busName, boolean subclasses, @Nullable ScriptHookDef hook, @Nullable CardWhen when, @Nullable RunTarget runs, boolean cancel, @Nullable String deny) {
         this.id = owner.toString();
         this.kind = kind;
         this.every = every;
@@ -140,6 +141,7 @@ public final class ScriptEventDef {
         this.className = className;
         this.busName = busName;
         this.subclasses = subclasses;
+        this.hook = hook;
         this.when = when;
         this.runs = runs;
         this.cancel = cancel;
@@ -297,11 +299,21 @@ public final class ScriptEventDef {
             ContentLog.LOGGER.error("{}: runs needs a player and the {} event has none, ignoring the entry", owner, kind);
             return null;
         }
+        if (json.has("hook") && !MOD_EVENT.equals(kind)) {
+            ContentLog.LOGGER.error("{}: hook is only read for a mod_event, ignoring the entry", owner);
+            return null;
+        }
+        if (json.has("hook") && json.has("class")) {
+            ContentLog.LOGGER.error("{}: a mod_event takes a class or a hook, not both, ignoring it", owner);
+            return null;
+        }
+        ScriptHookDef hook = json.has("hook") ? ScriptHookDef.read(owner, Json.object(json, "hook")) : null;
+        if (json.has("hook") && hook == null) { return null; }
         CardWhen when = json.has("when") ? CardParser.when(Json.object(json, "when"), owner, KIND) : null;
         String deny = json.has("deny") ? Json.text(json, "deny", "") : null;
         String className = MOD_EVENT.equals(kind) ? Json.text(json, "class", "").trim() : null;
         String busName = MOD_EVENT.equals(kind) ? Json.text(json, "bus", "forge") : null;
         boolean subclasses = MOD_EVENT.equals(kind) && Json.getBoolean(json, "subclasses", false);
-        return new ScriptEventDef(owner, kind, every, filter, script, className, busName, subclasses, when, runs, cancel, deny);
+        return new ScriptEventDef(owner, kind, every, filter, script, className, busName, subclasses, hook, when, runs, cancel, deny);
     }
 }

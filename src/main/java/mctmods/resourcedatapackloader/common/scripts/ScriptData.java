@@ -9,14 +9,10 @@ import java.util.List;
 import javax.annotation.Nonnull;
 import javax.annotation.Nullable;
 import net.minecraft.entity.player.EntityPlayer;
-import net.minecraft.nbt.NBTBase;
 import net.minecraft.nbt.NBTTagCompound;
-import net.minecraft.nbt.NBTTagString;
-import net.minecraft.nbt.NBTTagDouble;
-import net.minecraft.nbt.NBTTagByte;
 import net.minecraft.world.World;
+import net.minecraftforge.common.DimensionManager;
 import net.minecraft.world.storage.WorldSavedData;
-import net.minecraftforge.common.util.Constants;
 
 public final class ScriptData extends WorldSavedData {
     private static final String NAME = "rdpl_script_data";
@@ -32,6 +28,11 @@ public final class ScriptData extends WorldSavedData {
 
     @Nullable public static ScriptData get(World world) {
         return SavedData.overworld(world, ScriptData.class, NAME, ScriptData::new);
+    }
+
+    public static void preload() {
+        World overworld = DimensionManager.getWorld(0);
+        if (overworld != null) { get(overworld); }
     }
 
     public View world() { return new View(this, world); }
@@ -83,18 +84,11 @@ public final class ScriptData extends WorldSavedData {
 
         @Nullable public Object get(String key) {
             if (!values.hasKey(key)) { return null; }
-            NBTBase tag = values.getTag(key);
-            if (tag.getId() == Constants.NBT.TAG_STRING) { return ((NBTTagString) tag).getString(); }
-            if (tag.getId() == Constants.NBT.TAG_DOUBLE) { return ((NBTTagDouble) tag).getDouble(); }
-            if (tag.getId() == Constants.NBT.TAG_BYTE) { return ((NBTTagByte) tag).getByte() != 0; }
-            return null;
+            return ScriptValues.fromTag(values.getTag(key));
         }
 
         public void set(String key, Object value) {
-            if (value instanceof String) { values.setString(key, (String) value); }
-            else if (value instanceof Number) { values.setDouble(key, ((Number) value).doubleValue()); }
-            else if (value instanceof Boolean) { values.setBoolean(key, (Boolean) value); }
-            else { throw new IllegalArgumentException("Script data holds text, numbers and true/false only"); }
+            values.setTag(key, ScriptValues.toTag(key, value));
             owner.markDirty();
         }
 

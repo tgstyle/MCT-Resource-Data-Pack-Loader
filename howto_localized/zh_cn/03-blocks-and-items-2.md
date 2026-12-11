@@ -434,7 +434,7 @@
 
 `<namespace>/items/*.json`
 
-派生物品是一个独立的真正物品，其行为取自另一个物品。用 `item` 指定基础物品，写法与实体变种用 `entity` 指定基础实体相同：该文件会得到基础物品的类和字段的一份副本，并以自己的注册名注册。基础物品保持不变。之后可以用 `set` 修改字段，用 `returns` 让方法返回固定值，并用 `addTo` 把该物品加入模组的某个集合。它只适用于物品：以方块物品为基础时会记录日志并跳过，没有派生方块。该物品的模型与其他物品一样，取自 `assets/<ns>/models/item/<name>.json`。
+派生物品是一个独立的真正物品，其行为取自另一个物品。用 `item` 指定基础物品，写法与实体变种用 `entity` 指定基础实体相同：该文件会得到基础物品的类和字段的一份副本，并以自己的注册名注册。基础物品保持不变。之后可以用 `set` 修改字段，用 `returns` 让方法返回固定值，并用 `addTo` 把该物品加入模组的某个集合。以方块物品为基础时会记录日志并跳过：请用派生方块复制其方块，见下文。该物品的模型与其他物品一样，取自 `assets/<ns>/models/item/<name>.json`。
 
 ```json
 {
@@ -457,6 +457,7 @@
 | `item`        | 是   | `<mod>:<item>`                     |        | 要复制的物品。派生物品加载时它必须已经注册，因此对于提供它的模组请使用 `requires`                         |
 | `set`         | 否   | 点分字段路径到值的对象             | 无     | 写入副本的字段。见下方的 `set`                                                                            |
 | `returns`     | 否   | 方法名到常量的对象                 | 无     | 让副本的方法返回一个常量。见下方的 `returns`                                                              |
+| `calls`       | 否   | 方法名到脚本的对象                 | 无     | 游戏调用某个方法时运行脚本。见下方的 `calls`                                                              |
 | `addTo`       | 否   | `<fully.qualified.Class>.<member>` | 无     | 把新物品加入另一个类的静态集合。见下方的 `addTo`                                                          |
 | `name`        | 否   | 文本                               | 无     | 显示名称，与实体变种相同。`returns` 中针对 `getItemStackDisplayName` 的设置优先于它，并会在日志中给出警告 |
 | `creativeTab` | 否   | 标签页名称                         | 无     | 它出现在哪个标签页中                                                                                      |
@@ -504,6 +505,31 @@
 
 当方法是静态的、final 的、私有的、位于基础物品包之外的包级私有方法，或没有返回值时，该方法会被拒绝，并略去该条目。类型不符的常量同样会被拒绝。`returns` 下的嵌套对象仅适用于无参数的方法：它是该方法返回值的副本，修改方式与嵌套的 `set` 对象相同，而方法返回的就是这份副本。
 
+#### `calls`
+
+`calls` 在游戏调用某个方法时运行脚本，而不是返回常量。键的写法与 `returns` 相同，方法重载时写明参数类型。每个值都是一个脚本，写法与其他 RDPL 脚本相同：内联代码用 `script`，`scripts/` 下的文件用 `scriptFile`。
+
+```json
+{
+  "item": "minecraft:iron_pickaxe",
+  "name": "Script Pick",
+  "calls": {
+    "onItemRightClick": { "scriptFile": "scripts/items/pick_use.js" },
+    "getDestroySpeed(ItemStack,IBlockState)": { "script": "args[0].getCount() > 0 ? 12.5 : 1" }
+  }
+}
+```
+
+| 名称   | 脚本获得的内容                                                             |
+| ------ | -------------------------------------------------------------------------- |
+| `self` | 物品本身                                                                   |
+| `args` | 方法参数组成的 JavaScript 数组，按顺序排列                                 |
+| `rdpl` | 脚本 API。其世界为参数中的世界（若有），否则为主世界；其玩家为参数中的玩家 |
+
+脚本的最后一个值成为方法的结果，并转换为返回类型：数字类型为数字，布尔类型为 `true` 或 `false`，对象则为该类的对象，物品堆叠、枚举或注册表条目则为字符串，与 `returns` 的读取方式相同。以无值（`undefined`）结束、失败或返回错误类型值的脚本，会让基础方法运行，并且每个方法只记录一次日志。这里允许没有返回值的方法：脚本代替它运行，只有脚本失败时才运行基础方法。
+
+脚本只在逻辑服务器上运行。在客户端上调用方法时，运行基础方法。以下方法会被拒绝，并略去该条目：静态、final、私有，或位于基础物品包之外的包级私有方法。同一方法同时出现在 `returns` 和 `calls` 中时，`calls` 优先，并会在日志中说明。
+
 #### `addTo`
 
 `addTo` 的写法为 `<fully.qualified.Class>.<member>`。成员可以是静态的 `Collection` 字段，也可以是不带参数的静态 getter，并写上空括号，例如 `com.example.Registry.items()`。所有物品注册完成后，若新物品尚未在该集合中，则将其加入；并且只有当集合的元素类型接受该物品时才会加入。当模组自行维护一份物品列表时使用它，这样副本就会被与原物品同样对待。
@@ -523,7 +549,7 @@
 
 以另一个派生物品为基础，或复用了另一个派生物品对象的派生物品，会在它之后构建。若派生物品之间形成循环依赖，它们全部都会记录日志并被略去。`requires` 不满足的派生物品会被跳过，因此来自其他模组的基础物品需要相同的 `requires`。已注册的物品名称会被跳过。
 
-有三种情况会整体略去该物品：基础物品不存在、基础物品是方块物品，或基础类是 final 的。由无法访问 RDPL 的类加载器加载的类同样会被略去。
+有三种情况会整体略去该物品：基础物品不存在、基础物品是方块物品（此时请改用派生方块），或基础类是 final 的。由无法访问 RDPL 的类加载器加载的类同样会被略去。
 
 #### 示例：将属性保存在字段中的模组物品
 
@@ -554,9 +580,58 @@
 
 基础物品保留自己的数值。将副本的图标放在 `assets/mypack/textures/items/power_blade_plus.png`，模型放在 `assets/mypack/models/item/power_blade_plus.json`。副本不会继承基础物品的任何配方或矿物词典条目，因此需要为它单独添加。
 
+#### 派生方块
+
+`<namespace>/blocks/*.json`
+
+派生方块是一个独立的真正方块，其行为取自另一个方块。它的用法与派生物品相同，只是以 `block` 代替 `item`：该文件会得到基础方块的类和字段的一份副本，并以自己的注册名注册，基础方块保持不变。`blocks/` 下带有 `block` 键的文件会被读作派生方块。该方块使用基础方块的方块状态和模型进行渲染；派生方块的物品是基础方块物品的副本，使用相同的注册名，并显示基础物品的模型。没有物品的基础方块所对应的派生方块也没有物品。
+
+```json
+{
+  "block": "minecraft:stone",
+  "name": "Hard Stone",
+  "set": { "blockHardness": 12.0, "blockResistance": 60.0, "lightValue": 4 }
+}
+```
+
+| 键            | 必填 | 值                                 | 默认值 | 作用                                                                          |
+| ------------- | ---- | ---------------------------------- | ------ | ----------------------------------------------------------------------------- |
+| `block`       | 是   | `<mod>:<block>`                    |        | 要复制的方块。它必须在派生方块加载时已注册，因此对提供它的模组使用 `requires` |
+| `set`         | 否   | 点分字段路径到值的对象             | 无     | 写入副本的字段，写法与派生物品上的 `set` 相同                                 |
+| `returns`     | 否   | 方法名到常量的对象                 | 无     | 让副本的方法返回一个常量，写法与派生物品上的 `returns` 相同                   |
+| `calls`       | 否   | 方法名到脚本的对象                 | 无     | 游戏调用副本的某个方法时运行脚本，写法与派生物品上的 `calls` 相同             |
+| `addTo`       | 否   | `<fully.qualified.Class>.<member>` | 无     | 把新方块加入另一个类的静态集合，写法与派生物品上的 `addTo` 相同               |
+| `name`        | 否   | 文本                               | 无     | 显示名称。`returns` 中针对 `getLocalizedName()` 的设置优先于它                |
+| `creativeTab` | 否   | 标签页名称                         | 无     | 方块出现的标签页                                                              |
+| `requires`    | 否   | 模组 ID 数组                       | 无     | 列出的模组未加载时略去该方块                                                  |
+| `inherits`    | 否   | 父方块文件                         | 无     | 继承父级的键。子级的 `set` 会整体替换父级的 `set`，而不是合并                 |
+
+字段与方法的命名、嵌套对象，以及副本不会获得的内容的规则，与上面的派生物品相同。注册名已被占用的方块会被跳过。派生方块不需要自己的模型文件，基础方块的配方或矿物词典条目也不会被复制。
+
+`calls` 在派生方块上按方块类的运行时名称指定方法，方法重载时写明参数类型，每个值都是脚本，与派生物品上完全相同。下面的方块在被右键点击时显示提示，并通过脚本设置自己的硬度。
+
+```json
+{
+  "block": "minecraft:stone",
+  "name": "Script Stone",
+  "calls": {
+    "onBlockActivated": { "script": "rdpl.actionbar('Clicked'); true" },
+    "getBlockHardness(IBlockState,World,BlockPos)": { "script": "4.5" }
+  }
+}
+```
+
+| 名称   | 脚本获得的内容                                                                                                                       |
+| ------ | ------------------------------------------------------------------------------------------------------------------------------------ |
+| `self` | 派生方块本身                                                                                                                         |
+| `args` | 方法参数组成的 JavaScript 数组，按顺序排列                                                                                           |
+| `rdpl` | 脚本 API。其世界为参数中的世界（`World`，或是一个本身即为世界的 `IBlockAccess`），若有参数则如此，否则为主世界；其玩家为参数中的玩家 |
+
+结果会转换为方法的返回类型。返回 `undefined`、失败或返回错误类型值的脚本，会让基础方法运行，与派生物品相同。脚本只在逻辑服务器上运行；在客户端上的调用会运行基础方法。
+
 #### 日志消息
 
-`{}` 代表日志填入的名称或数值。
+`{}` 代表日志填入的名称或数值。对于派生方块，写有 `Derived item {}` 的各行改为 `Derived block {}`。
 
 | 消息                                                                                                                      | 含义                                                               |
 | ------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------ |
@@ -565,7 +640,7 @@
 | `The derived item {} sets {}, which needs an RDPL item class, so the key is ignored`                                      | 派生物品上有上表中的某个键                                         |
 | `An item named {} is already registered, skipping the pack definition`                                                    | 注册名已被占用                                                     |
 | `Derived item {} is based on {}, which nothing registers, leaving it out`                                                 | 基础物品不存在，为其模组添加 `requires`                            |
-| `Derived item {} is based on {}, a block item, and derived blocks are not supported, leaving it out`                      | 基础物品是方块物品                                                 |
+| `Derived item {} is based on {}, a block item; make a derived block from its block instead, leaving it out`               | 基础物品是方块物品                                                 |
 | `Derived item {} is based on {}, a final class, so it cannot be copied`                                                   | 基础类是 final 的                                                  |
 | `Derived item {} is based on {}, which is loaded by a class loader that cannot see RDPL, so it cannot be copied`          | 基础类来自 RDPL 无法访问的类加载器                                 |
 | `Could not make a class for derived item {}`                                                                              | 副本的类定义失败，堆栈跟踪紧随其后                                 |
@@ -573,7 +648,7 @@
 | `Derived items depend on each other in a loop, {}{}, leaving them out`                                                    | 基础或复用对象形成循环，其中每个物品都被略去                       |
 | `Derived item {} gives both a name and returns for {}, the returns wins`                                                  | 同时设置了 `name` 和 `returns` 中的 `getItemStackDisplayName`      |
 | `{} has no field named {}`                                                                                                | `set` 中的某个路径没有对应字段                                     |
-| `{} has no method named {}`                                                                                               | `returns` 中的某个名称与任何方法都不匹配                           |
+| `{} has no method named {}`                                                                                               | `returns` 或 `calls` 中的某个名称与任何方法都不匹配                |
 | `{} has several methods named {} ({}), name one with its parameter types`                                                 | 重载方法需要写成 `name(type,type)`                                 |
 | `Derived item {} returns a constant for {} twice, leaving the second out`                                                 | 两个 `returns` 键指向同一个方法                                    |
 | `Derived item {} returns a constant for {}, which {}, leaving it out`                                                     | 方法被拒绝：它是静态的、final 的、私有的、包级私有的，或没有返回值 |
@@ -581,6 +656,12 @@
 | `Derived item {} returns {}, which is not registered, the base behavior stays`                                            | `returns` 中的物品堆叠或注册表条目指向从未注册的内容               |
 | `Derived item {} returns an object for {}, which takes arguments, and only methods without arguments can, leaving it out` | 在带参数的方法上使用了嵌套对象                                     |
 | `Derived item {} returns an object for {}, which has no object to copy, leaving it out`                                   | 没有可复制的源对象                                                 |
+| `Derived item {} calls a script for {}, which {}, leaving it out`                                                         | 方法被拒绝：它是静态的、final 的、私有的或包级私有的               |
+| `Derived item {} calls {} without a valid script or scriptFile, leaving it out`                                           | `calls` 的值不是只含一个 `script` 或 `scriptFile` 的对象           |
+| `Derived item {} gives {} in both returns and calls, the calls wins`                                                      | 同一方法同时出现在 `returns` 和 `calls` 中，只运行脚本             |
+| `Derived item {} calls a script for {} twice, leaving the second out`                                                     | 两个 `calls` 键指向同一方法                                        |
+| `Derived item {} calls a script for {}, but its script failed, so the base behavior runs`                                 | 脚本无法编译或抛出错误，每个方法记录一次                           |
+| `Derived item {} calls a script for {}, but its script returned {}, which is not a {}, so the base behavior runs`         | 返回值无法转换为方法的返回类型，每个方法记录一次                   |
 | `Derived item {} returns an object for {}, which returns nothing to copy, leaving it out`                                 | 方法在基础物品上返回了 null                                        |
 | `Derived item {} could not read {} to copy it, leaving it out: {}`                                                        | 在基础物品上调用该方法失败                                         |
 | `Derived item {} could not set {}, leaving it out: {}`                                                                    | 写入字段失败，原因紧随其后                                         |
@@ -600,6 +681,11 @@
 | `Derived item {} adds itself to {}, which holds {}, not {}, leaving it out`                                               | 集合的元素类型不接受该物品                                         |
 | `Derived item {} could not be added to {}: {}`                                                                            | `addTo` 失败，例如类不存在                                         |
 | `Registered {} derived item(s) from packs`                                                                                | 汇总行，含制作的物品数量                                           |
+| `Derived block {} is based on {}, which nothing registers, leaving it out`                                                | 基础方块不存在，为其模组添加 `requires`                            |
+| `A block named {} is already registered, skipping the pack definition`                                                    | 方块的注册名已被占用                                               |
+| `An item named {} is already registered, the derived block keeps no item of its own`                                      | 派生方块的注册名已被物品占用                                       |
+| `Derived block {} has no item, because its base {} has no block item, leaving it out`                                     | 基础方块没有物品，因此派生方块也没有物品                           |
+| `Registered {} derived block(s) from packs`                                                                               | 汇总行，含制作的方块数量                                           |
 
 ### 物品变种键
 

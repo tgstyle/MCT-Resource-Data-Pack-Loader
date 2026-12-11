@@ -118,6 +118,8 @@ public final class MemberNames {
         return String.join("; ", shown);
     }
 
+    public static void preload() { table(); }
+
     private static Map<String, String[]> table() {
         Map<String, String[]> table = names;
         return table == null ? load() : table;

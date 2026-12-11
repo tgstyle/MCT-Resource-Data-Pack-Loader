@@ -434,7 +434,7 @@ Barviva v mřížce dávají barvy jako ve vanille. Hvězdový předmět z balí
 
 `<namespace>/items/*.json`
 
-Odvozený předmět je samostatný předmět s vlastním názvem, který funguje podle chování jiného předmětu. Základ uvedeš klíčem `item`, stejně jako varianta entity uvádí svou `entity`, a soubor dostane kopii třídy a polí toho předmětu pod svým registračním názvem. Základní předmět zůstane beze změny. Odtud měň pole pomocí `set`, nech metody vracet pevné hodnoty pomocí `returns` a přidej předmět do seznamu modu pomocí `addTo`. Funguje jen pro předměty: blokový předmět jako základ se zaloguje a vynechá, odvozené bloky neexistují. Předmět získá model z `assets/<ns>/models/item/<name>.json` jako každý jiný předmět.
+Odvozený předmět je samostatný předmět s vlastním názvem, který funguje podle chování jiného předmětu. Základ uvedeš klíčem `item`, stejně jako varianta entity uvádí svou `entity`, a soubor dostane kopii třídy a polí toho předmětu pod svým registračním názvem. Základní předmět zůstane beze změny. Odtud měň pole pomocí `set`, nech metody vracet pevné hodnoty pomocí `returns` a přidej předmět do seznamu modu pomocí `addTo`. Funguje jen pro předměty: blokový předmět jako základ se zaloguje a vynechá; zkopíruj jeho blok pomocí odvozeného bloku, viz níže. Předmět získá model z `assets/<ns>/models/item/<name>.json` jako každý jiný předmět.
 
 ```json
 {
@@ -457,6 +457,7 @@ Odvozený předmět je samostatný předmět s vlastním názvem, který funguje
 | `item`        | ano     | `<mod>:<item>`                           |         | Předmět ke zkopírování. Musí být zaregistrován, když se odvozený předmět načítá, takže pro modu, která ho poskytuje, použij `requires` |
 | `set`         | ne      | objekt cesty k poli s tečkami a hodnotou | žádný   | Zapisuje pole kopie. Viz `set` níže                                                                                                    |
 | `returns`     | ne      | objekt názvu metody a konstanty          | žádný   | Nechá metody kopie vracet konstantu. Viz `returns` níže                                                                                |
+| `calls`       | ne      | objekt názvu metody a skriptu            | žádný   | Spustí skript, když hra zavolá metodu. Viz `calls` níže                                                                                |
 | `addTo`       | ne      | `<fully.qualified.Class>.<member>`       | žádný   | Přidá nový předmět do statické kolekce jiné třídy. Viz `addTo` níže                                                                    |
 | `name`        | ne      | text                                     | žádný   | Zobrazovaný název, jako u variant entit. Položka `returns` pro `getItemStackDisplayName` má přednost a log to hlásí                    |
 | `creativeTab` | ne      | název záložky                            | žádný   | Záložka, ve které se předmět objeví                                                                                                    |
@@ -504,6 +505,31 @@ Text `"<ns>:<item>"` místo objektu znovupoužije objekt toho odvozeného předm
 
 Metoda je odmítnuta a položka vynechána, když je statická, final, private, package-private mimo balíček základu, nebo nemá návratovou hodnotu. Konstanta špatného typu je rovněž odmítnuta. Vnořený objekt pod `returns` funguje jen pro metody bez argumentů: je to kopie toho, co metoda vrací, upravená jako vnořený objekt `set`, a kopie je to, co metoda vrací.
 
+#### `calls`
+
+`calls` spustí skript, když hra zavolá metodu, místo aby vrátila konstantu. Klíče pojmenují metody stejně jako u `returns`, s typy parametrů, když je název přetížený. Každá hodnota je skript napsaný jako každý jiný skript RDPL: `script` pro vložený kód nebo `scriptFile` pro soubor pod `scripts/`.
+
+```json
+{
+  "item": "minecraft:iron_pickaxe",
+  "name": "Script Pick",
+  "calls": {
+    "onItemRightClick": { "scriptFile": "scripts/items/pick_use.js" },
+    "getDestroySpeed(ItemStack,IBlockState)": { "script": "args[0].getCount() > 0 ? 12.5 : 1" }
+  }
+}
+```
+
+| Název  | Co skript dostane                                                                                                |
+| ------ | ---------------------------------------------------------------------------------------------------------------- |
+| `self` | Předmět sám                                                                                                      |
+| `args` | Pole JavaScriptu s argumenty metody v pořadí                                                                     |
+| `rdpl` | Skriptové API. Jeho svět je svět mezi argumenty, pokud nějaký je, jinak overworld, a jeho hráč je hráč mezi nimi |
+
+Hodnota, kterou skript skončí, se stane výsledkem metody, převedeným na návratový typ: číslo pro číselný typ, `true` nebo `false` pro booleany, objekt správné třídy, nebo text pro stack předmětů, výčet či položku registru, stejně jako je čte `returns`. Skript, který skončí bez hodnoty (`undefined`), selže, nebo vrátí hodnotu špatného typu, nechá běžet základní metodu a log to hlásí jednou pro každou metodu. Metoda bez návratové hodnoty je zde povolena: skript běží na jejím místě a základní metoda běží jen tehdy, když skript selže.
+
+Skript běží jen na logickém serveru. Tam, kde se metoda volá na klientu, běží základní metoda. Metoda je odmítnuta a položka vynechána, když je statická, final, private, nebo package-private mimo balíček základu. Když je jedna metoda pojmenována v `returns` i v `calls`, `calls` vyhrává a log to řekne.
+
 #### `addTo`
 
 `addTo` je `<fully.qualified.Class>.<member>`. Členem je statické pole `Collection`, nebo statický getter bez argumentů zapsaný s prázdnými závorkami, například `com.example.Registry.items()`. Jakmile se vše zaregistruje, nový předmět se přidá do té kolekce, pokud v ní ještě není, a jen když typ prvků kolekce předmět přijímá. Použij to pro modu, která vede vlastní seznam předmětů, aby se s kopií zacházelo jako s originálem.
@@ -523,7 +549,7 @@ Základ s podtypy si je ponechá, s jedním modelem u metadat 0. Je-li kopie jed
 
 Odvozený předmět, jehož základ je jiný odvozený předmět, nebo který znovupoužívá cizí objekt, se staví až po něm. Závisí-li odvozené předměty na sobě v cyklu, všechny se zalogují a vynechají. Odvozený předmět, jehož `requires` není splněno, se přeskočí, takže základ z jiné mody potřebuje stejné `requires`. Název předmětu, který je už zaregistrován, se přeskočí.
 
-Tři věci vynechají celý předmět: chybí základ, základ je blokový předmět, nebo je třída základu final. Vynechána je i třída načtená z class loaderu, který RDPL nevidí.
+Tři věci vynechají celý předmět: chybí základ, základ je blokový předmět (k tomu použij odvozený blok), nebo je třída základu final. Vynechána je i třída načtená z class loaderu, který RDPL nevidí.
 
 #### Příklad: předmět z modu, který drží své hodnoty v polích
 
@@ -554,9 +580,58 @@ Některé mody drží čísla předmětu v obyčejných polích nebo v materiál
 
 Základní předmět si nechá svá vlastní čísla. Ikonu kopie dej do `assets/mypack/textures/items/power_blade_plus.png` a její model do `assets/mypack/models/item/power_blade_plus.json`. Kopie nedostane recepty ani položky ore dictionary základu, takže jí dej vlastní.
 
+#### Odvozené bloky
+
+`<namespace>/blocks/*.json`
+
+Odvozený blok je samostatný blok s vlastním názvem, který funguje podle chování jiného bloku. Funguje jako odvozený předmět, jen místo `item` je tu `block`: soubor dostane kopii třídy a polí základního bloku pod svým registračním názvem a základní blok zůstane beze změny. Soubor v `blocks/` s klíčem `block` se čte jako odvozený blok. Blok se vykresluje podle blockstate a modelů základního bloku a předmět odvozeného bloku je kopie blokového předmětu základu pod stejným registračním názvem a ukazuje model předmětu základu. Základ bez předmětu dá odvozený blok bez předmětu.
+
+```json
+{
+  "block": "minecraft:stone",
+  "name": "Hard Stone",
+  "set": { "blockHardness": 12.0, "blockResistance": 60.0, "lightValue": 4 }
+}
+```
+
+| Klíč          | Povinné | Hodnota                                  | Výchozí | Co dělá                                                                                                                        |
+| ------------- | ------- | ---------------------------------------- | ------- | ------------------------------------------------------------------------------------------------------------------------------ |
+| `block`       | ano     | `<mod>:<block>`                          |         | Blok ke kopírování. Musí být zaregistrován, když se odvozený blok načítá, takže pro mod, který ho poskytuje, použij `requires` |
+| `set`         | ne      | objekt cesty k poli s tečkami a hodnotou | žádný   | Zapisuje pole kopie, psáno jako `set` u odvozeného předmětu                                                                    |
+| `returns`     | ne      | objekt názvu metody a konstanty          | žádný   | Nechá metody kopie vracet konstantu, psáno jako `returns` u odvozeného předmětu                                                |
+| `calls`       | ne      | objekt názvu metody a skriptu            | žádný   | Spustí skript, když hra zavolá metodu kopie, psáno jako `calls` u odvozeného předmětu                                          |
+| `addTo`       | ne      | `<fully.qualified.Class>.<member>`       | žádný   | Přidá nový blok do statické kolekce jiné třídy, psáno jako `addTo` u odvozeného předmětu                                       |
+| `name`        | ne      | text                                     | žádný   | Zobrazovaný název. Položka `returns` pro `getLocalizedName()` má přednost před ním                                             |
+| `creativeTab` | ne      | název záložky                            | žádný   | Záložka, ve které se objeví                                                                                                    |
+| `requires`    | ne      | pole id modů                             | žádný   | Vynechá blok, když některý uvedený mod není načten                                                                             |
+| `inherits`    | ne      | soubor rodičovského bloku                | žádný   | Převezme klíče rodiče. `set` dítěte nahradí celý `set` rodiče, neslučuje se                                                    |
+
+Názvy polí a metod, vnořené objekty a pravidla pro to, co kopie nedostane, jsou stejné jako u odvozeného předmětu výše. Název bloku, který je už zaregistrován, se přeskočí. Odvozený blok nepotřebuje vlastní soubory modelů a receptura ani záznam ore dictionary základu se nekopíruje.
+
+`calls` u odvozeného bloku pojmenovává metody třídy bloku jejich názvy za běhu, s typy parametrů, když je název přetížený, a každá hodnota je skript, přesně jako u odvozeného předmětu. Blok níže odpoví na pravé kliknutí a nastaví si tvrdost ze skriptu.
+
+```json
+{
+  "block": "minecraft:stone",
+  "name": "Script Stone",
+  "calls": {
+    "onBlockActivated": { "script": "rdpl.actionbar('Clicked'); true" },
+    "getBlockHardness(IBlockState,World,BlockPos)": { "script": "4.5" }
+  }
+}
+```
+
+| Název  | Co skript dostane                                                                                                                                                |
+| ------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `self` | Odvozený blok                                                                                                                                                    |
+| `args` | Pole JavaScriptu s argumenty metody v pořadí                                                                                                                     |
+| `rdpl` | Skriptové API. Jeho svět je svět mezi argumenty (`World`, nebo `IBlockAccess`, který je světem), pokud nějaký je, jinak overworld, a jeho hráč je hráč mezi nimi |
+
+Výsledek se převede na návratový typ metody a skript, který vrátí `undefined`, selže nebo vrátí hodnotu špatného typu, nechá běžet základní metodu, jako u odvozeného předmětu. Skript běží jen na logickém serveru; volání na klientu spustí základní metodu.
+
 #### Zprávy logu
 
-`{}` znamená název nebo hodnotu, kterou log doplní.
+`{}` znamená název nebo hodnotu, kterou log doplní. U odvozeného bloku řádky, které mluví o `Derived item {}`, čtou místo toho `Derived block {}`.
 
 | Zpráva                                                                                                                    | Co to znamená                                                                             |
 | ------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------- |
@@ -565,7 +640,7 @@ Základní předmět si nechá svá vlastní čísla. Ikonu kopie dej do `assets
 | `The derived item {} sets {}, which needs an RDPL item class, so the key is ignored`                                      | Klíč z výše uvedeného seznamu je u odvozeného předmětu                                    |
 | `An item named {} is already registered, skipping the pack definition`                                                    | Registrační název je už obsazen                                                           |
 | `Derived item {} is based on {}, which nothing registers, leaving it out`                                                 | Základní předmět neexistuje, přidej `requires` pro jeho modu                              |
-| `Derived item {} is based on {}, a block item, and derived blocks are not supported, leaving it out`                      | Základ je blokový předmět                                                                 |
+| `Derived item {} is based on {}, a block item; make a derived block from its block instead, leaving it out`               | Základ je blokový předmět                                                                 |
 | `Derived item {} is based on {}, a final class, so it cannot be copied`                                                   | Třída základu je final                                                                    |
 | `Derived item {} is based on {}, which is loaded by a class loader that cannot see RDPL, so it cannot be copied`          | Třída základu pochází z loaderu, ke kterému RDPL nemá přístup                             |
 | `Could not make a class for derived item {}`                                                                              | Třídu kopie se nepodařilo definovat, následuje stack trace                                |
@@ -573,7 +648,7 @@ Základní předmět si nechá svá vlastní čísla. Ikonu kopie dej do `assets
 | `Derived items depend on each other in a loop, {}{}, leaving them out`                                                    | Cyklus přes základy nebo znovupoužité objekty, každý předmět v cyklu se vynechá           |
 | `Derived item {} gives both a name and returns for {}, the returns wins`                                                  | `name` i položka `getItemStackDisplayName` v `returns` jsou nastaveny                     |
 | `{} has no field named {}`                                                                                                | Cesta v `set` nepojmenovává žádné pole                                                    |
-| `{} has no method named {}`                                                                                               | Název v `returns` neodpovídá žádné metodě                                                 |
+| `{} has no method named {}`                                                                                               | Název v `returns` nebo `calls` neodpovídá žádné metodě                                    |
 | `{} has several methods named {} ({}), name one with its parameter types`                                                 | Přetížená metoda vyžaduje `name(type,type)`                                               |
 | `Derived item {} returns a constant for {} twice, leaving the second out`                                                 | Dva klíče `returns` pojmenovávají tutéž metodu                                            |
 | `Derived item {} returns a constant for {}, which {}, leaving it out`                                                     | Metoda je odmítnuta: je statická, final, private, package-private, nebo nic nevrací       |
@@ -581,6 +656,12 @@ Základní předmět si nechá svá vlastní čísla. Ikonu kopie dej do `assets
 | `Derived item {} returns {}, which is not registered, the base behavior stays`                                            | Zásobník nebo položka registru v `returns` pojmenovává něco, co se nikdy nezaregistrovalo |
 | `Derived item {} returns an object for {}, which takes arguments, and only methods without arguments can, leaving it out` | Vnořený objekt u metody s parametry                                                       |
 | `Derived item {} returns an object for {}, which has no object to copy, leaving it out`                                   | Není zdrojový objekt, ze kterého by se kopírovalo                                         |
+| `Derived item {} calls a script for {}, which {}, leaving it out`                                                         | Metoda je odmítnuta: je statická, final, private nebo package-private                     |
+| `Derived item {} calls {} without a valid script or scriptFile, leaving it out`                                           | Hodnota `calls` není objekt s jedním `script` nebo `scriptFile`                           |
+| `Derived item {} gives {} in both returns and calls, the calls wins`                                                      | Jedna metoda je v obou klíčích a běží jen skript                                          |
+| `Derived item {} calls a script for {} twice, leaving the second out`                                                     | Dva klíče `calls` pojmenují tutéž metodu                                                  |
+| `Derived item {} calls a script for {}, but its script failed, so the base behavior runs`                                 | Skript se nezkompiloval nebo vyhodil chybu, zapsáno jednou pro každou metodu              |
+| `Derived item {} calls a script for {}, but its script returned {}, which is not a {}, so the base behavior runs`         | Hodnotu nelze převést na návratový typ metody, zapsáno jednou pro každou metodu           |
 | `Derived item {} returns an object for {}, which returns nothing to copy, leaving it out`                                 | Metoda na základu vrátila null                                                            |
 | `Derived item {} could not read {} to copy it, leaving it out: {}`                                                        | Volání metody na základu selhalo                                                          |
 | `Derived item {} could not set {}, leaving it out: {}`                                                                    | Zápis do pole selhal, následuje příčina                                                   |
@@ -600,6 +681,11 @@ Základní předmět si nechá svá vlastní čísla. Ikonu kopie dej do `assets
 | `Derived item {} adds itself to {}, which holds {}, not {}, leaving it out`                                               | Typ prvků kolekce předmět nepřijímá                                                       |
 | `Derived item {} could not be added to {}: {}`                                                                            | `addTo` selhalo, například třída neexistuje                                               |
 | `Registered {} derived item(s) from packs`                                                                                | Souhrnný řádek s počtem vytvořených předmětů                                              |
+| `Derived block {} is based on {}, which nothing registers, leaving it out`                                                | Základní blok neexistuje, přidej `requires` pro jeho mod                                  |
+| `A block named {} is already registered, skipping the pack definition`                                                    | Registrační název bloku je obsazen                                                        |
+| `An item named {} is already registered, the derived block keeps no item of its own`                                      | Registrační název odvozeného bloku je obsazen předmětem                                   |
+| `Derived block {} has no item, because its base {} has no block item, leaving it out`                                     | Základní blok nemá blokový předmět, takže odvozený blok žádný nedostane                   |
+| `Registered {} derived block(s) from packs`                                                                               | Souhrnný řádek s počtem vytvořených bloků                                                 |
 
 ### Klíče variant předmětů
 

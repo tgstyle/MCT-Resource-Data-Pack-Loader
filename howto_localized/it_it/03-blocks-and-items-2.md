@@ -434,7 +434,7 @@ I coloranti nella griglia danno i colori, come in vanilla. Un oggetto stella del
 
 `<namespace>/items/*.json`
 
-Un oggetto derivato è un oggetto vero e proprio, con un nome suo, che funziona secondo il comportamento di un altro oggetto. Indica la base con `item`, come una variante di entità indica la sua `entity`, e il file ottiene una copia della classe e dei campi di quell'oggetto sotto il proprio nome di registro. L'oggetto base resta invariato. Da lì cambi i campi con `set`, fai restituire valori fissi ai metodi con `returns` e inserisci l'oggetto nella collezione di una mod con `addTo`. Funziona solo sugli oggetti: un oggetto blocco come base viene registrato nel log e lasciato fuori, e non esistono oggetti derivati di blocchi. L'oggetto prende il suo modello da `assets/<ns>/models/item/<name>.json` come ogni altro oggetto.
+Un oggetto derivato è un oggetto vero e proprio, con un nome suo, che funziona secondo il comportamento di un altro oggetto. Indica la base con `item`, come una variante di entità indica la sua `entity`, e il file ottiene una copia della classe e dei campi di quell'oggetto sotto il proprio nome di registro. L'oggetto base resta invariato. Da lì cambi i campi con `set`, fai restituire valori fissi ai metodi con `returns` e inserisci l'oggetto nella collezione di una mod con `addTo`. Un oggetto blocco come base viene registrato nel log e lasciato fuori: copia il suo blocco con un blocco derivato, vedi sotto. L'oggetto prende il suo modello da `assets/<ns>/models/item/<name>.json` come ogni altro oggetto.
 
 ```json
 {
@@ -457,6 +457,7 @@ Un oggetto derivato è un oggetto vero e proprio, con un nome suo, che funziona 
 | `item`        | sì           | `<mod>:<item>`                                  |             | L'oggetto da copiare. Deve essere registrato quando l'oggetto derivato viene caricato, quindi usa `requires` per una mod che lo fornisce |
 | `set`         | no           | oggetto da percorso di campo con punti a valore | nessuno     | Scrive i campi della copia. Vedi `set` più sotto                                                                                         |
 | `returns`     | no           | oggetto da nome di metodo a costante            | nessuno     | Fa restituire una costante ai metodi della copia. Vedi `returns` più sotto                                                               |
+| `calls`       | no           | oggetto da nome di metodo a script              | nessuno     | Esegue uno script quando viene chiamato un metodo. Vedi `calls` più sotto                                                                |
 | `addTo`       | no           | `<fully.qualified.Class>.<member>`              | nessuno     | Aggiunge il nuovo oggetto a una collezione statica di un'altra classe. Vedi `addTo` più sotto                                            |
 | `name`        | no           | testo                                           | nessuno     | Il nome visualizzato, come sulle varianti di entità. Una voce `returns` per `getItemStackDisplayName` ha la precedenza, e il log avvisa  |
 | `creativeTab` | no           | nome della scheda                               | nessuno     | La scheda in cui compare                                                                                                                 |
@@ -504,6 +505,31 @@ Un testo `"<ns>:<item>"` al posto di un oggetto riutilizza l'oggetto di quell'og
 
 Un metodo viene rifiutato, e la voce lasciata fuori, quando è statico, final, private, package-private fuori dal pacchetto della base, o non ha un valore di ritorno. Anche una costante del tipo sbagliato viene rifiutata. Un oggetto annidato sotto `returns` funziona solo per i metodi senza argomenti: è una copia di ciò che il metodo restituisce, corretta come un oggetto `set` annidato, e la copia è ciò che il metodo restituisce.
 
+#### `calls`
+
+`calls` esegue uno script quando il gioco chiama un metodo, invece di restituire una costante. Le chiavi indicano i metodi come fa `returns`, con i tipi dei parametri quando il nome è sovraccarico. Ogni valore è uno script scritto come ogni altro script RDPL: `script` per il codice in linea o `scriptFile` per un file sotto `scripts/`.
+
+```json
+{
+  "item": "minecraft:iron_pickaxe",
+  "name": "Script Pick",
+  "calls": {
+    "onItemRightClick": { "scriptFile": "scripts/items/pick_use.js" },
+    "getDestroySpeed(ItemStack,IBlockState)": { "script": "args[0].getCount() > 0 ? 12.5 : 1" }
+  }
+}
+```
+
+| Nome   | Cosa riceve lo script                                                                                                          |
+| ------ | ------------------------------------------------------------------------------------------------------------------------------ |
+| `self` | L'oggetto stesso                                                                                                               |
+| `args` | Un array JavaScript degli argomenti del metodo, in ordine                                                                      |
+| `rdpl` | L'API di script. Il suo mondo è quello tra gli argomenti, se c'è, altrimenti l'overworld, e il suo giocatore è quello tra loro |
+
+Il valore con cui termina lo script diventa il risultato del metodo, convertito nel tipo di ritorno: un numero per un tipo numerico, `true` o `false` per un booleano, un oggetto della classe giusta, oppure un testo per una pila di oggetti, un enum o una voce di registro, come le leggono `returns`. Uno script che termina senza valore (`undefined`), che fallisce, o che restituisce un valore del tipo sbagliato lascia girare il metodo base, e il log lo dice una volta per metodo. Un metodo senza valore di ritorno è ammesso qui: lo script gira al suo posto, e il metodo base gira solo se lo script fallisce.
+
+Lo script gira solo sul server logico. Dove un metodo viene chiamato su un client, gira il metodo base. Un metodo viene rifiutato, e la voce lasciata fuori, quando è statico, final, private, o package-private fuori dal pacchetto della base. Quando un metodo è nominato sia in `returns` sia in `calls`, vince `calls` e il log lo dice.
+
 #### `addTo`
 
 `addTo` è `<fully.qualified.Class>.<member>`. Il membro è un campo statico `Collection`, oppure un getter statico senza argomenti scritto con le parentesi vuote, come `com.example.Registry.items()`. Quando tutto si è registrato, il nuovo oggetto viene aggiunto a quella collezione se non ci è già, e solo se il tipo degli elementi della collezione accetta l'oggetto. Usalo per una mod che tiene una propria lista di oggetti, così la copia viene trattata come l'originale.
@@ -523,7 +549,7 @@ Una base con sottotipi li mantiene, con un modello per il metadato 0. Imposta `"
 
 Un oggetto derivato la cui base è un altro oggetto derivato, o che riutilizza l'oggetto di un altro, viene costruito dopo di esso. Se gli oggetti derivati dipendono l'uno dall'altro in un ciclo, vengono tutti registrati nel log e lasciati fuori. Un oggetto derivato il cui `requires` non è soddisfatto viene saltato, quindi una base di un'altra mod ha bisogno dello stesso `requires`. Un nome di oggetto già registrato viene saltato.
 
-Tre cose lasciano fuori l'intero oggetto: la base manca, la base è un oggetto blocco, oppure la classe base è final. Anche una classe caricata da un class loader che non vede RDPL viene lasciata fuori.
+Tre cose lasciano fuori l'intero oggetto: la base manca, la base è un oggetto blocco (per quello si usa un blocco derivato), oppure la classe base è final. Anche una classe caricata da un class loader che non vede RDPL viene lasciata fuori.
 
 #### Esempio di un oggetto della mod che tiene le statistiche nei campi
 
@@ -554,9 +580,58 @@ Alcune mod tengono i numeri di un oggetto in campi semplici, oppure in un materi
 
 L'oggetto base mantiene i suoi numeri. Metti l'icona della copia in `assets/mypack/textures/items/power_blade_plus.png` e il suo modello in `assets/mypack/models/item/power_blade_plus.json`. Una copia non riceve nessuna ricetta né voce del dizionario dei minerali della base, quindi dagliene di proprie.
 
+#### Blocchi derivati
+
+`<namespace>/blocks/*.json`
+
+Un blocco derivato è un blocco vero e proprio, con un nome suo, che funziona secondo il comportamento di un altro blocco. Funziona come un oggetto derivato, con `block` al posto di `item`: il file ottiene una copia della classe e dei campi del blocco base sotto il proprio nome di registro, e il blocco base resta invariato. Un file in `blocks/` con una chiave `block` viene letto come blocco derivato. Il blocco si disegna con i blockstate e i modelli del blocco base, e l'oggetto di un blocco derivato è una copia dell'oggetto blocco della base, sotto lo stesso nome di registro, che mostra il modello dell'oggetto base. Una base senza oggetto dà un blocco derivato senza oggetto.
+
+```json
+{
+  "block": "minecraft:stone",
+  "name": "Hard Stone",
+  "set": { "blockHardness": 12.0, "blockResistance": 60.0, "lightValue": 4 }
+}
+```
+
+| Chiave        | Obbligatoria | Valore                                | Predefinito | Cosa fa                                                                                                                             |
+| ------------- | ------------ | ------------------------------------- | ----------- | ----------------------------------------------------------------------------------------------------------------------------------- |
+| `block`       | sì           | `<mod>:<block>`                       |             | Il blocco da copiare. Deve essere registrato quando il blocco derivato si carica, quindi usa `requires` per una mod che lo fornisce |
+| `set`         | no           | oggetto da percorso di campo a valore | nessuno     | Scrive i campi della copia, come `set` su un oggetto derivato                                                                       |
+| `returns`     | no           | oggetto da nome di metodo a costante  | nessuno     | Fa restituire una costante ai metodi della copia, come `returns` su un oggetto derivato                                             |
+| `calls`       | no           | oggetto da nome di metodo a script    | nessuno     | Esegue uno script quando il gioco chiama un metodo della copia, come `calls` su un oggetto derivato                                 |
+| `addTo`       | no           | `<fully.qualified.Class>.<member>`    | nessuno     | Aggiunge il nuovo blocco a una collezione statica di un'altra classe, come `addTo` su un oggetto derivato                           |
+| `name`        | no           | testo                                 | nessuno     | Il nome visualizzato. Una voce `returns` per `getLocalizedName()` ha la precedenza                                                  |
+| `creativeTab` | no           | nome della scheda                     | nessuno     | La scheda in cui compare                                                                                                            |
+| `requires`    | no           | elenco di id di mod                   | nessuno     | Lascia fuori il blocco quando una mod elencata non è caricata                                                                       |
+| `inherits`    | no           | il file del blocco padre              | nessuno     | Prende le chiavi del padre. Un `set` del figlio sostituisce quello del padre per intero, non viene unito                            |
+
+Nomi dei campi e dei metodi, oggetti annidati e le regole su ciò che una copia non riceve sono quelli di un oggetto derivato sopra. Un nome di blocco già registrato viene saltato. Un blocco derivato non ha bisogno di file di modello propri, e una ricetta o una voce del dizionario dei minerali della base non viene copiata.
+
+`calls` su un blocco derivato nomina i metodi della classe del blocco con i loro nomi a runtime, con i tipi dei parametri quando il nome è sovraccarico, e ogni valore è uno script, esattamente come su un oggetto derivato. Il blocco sotto risponde a un clic destro e imposta la propria durezza da uno script.
+
+```json
+{
+  "block": "minecraft:stone",
+  "name": "Script Stone",
+  "calls": {
+    "onBlockActivated": { "script": "rdpl.actionbar('Clicked'); true" },
+    "getBlockHardness(IBlockState,World,BlockPos)": { "script": "4.5" }
+  }
+}
+```
+
+| Nome   | Cosa riceve lo script                                                                                                                                                          |
+| ------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `self` | Il blocco derivato                                                                                                                                                             |
+| `args` | Un array JavaScript degli argomenti del metodo, in ordine                                                                                                                      |
+| `rdpl` | L'API di script. Il suo mondo è quello tra gli argomenti (un `World`, o un `IBlockAccess` che è un mondo) se c'è, altrimenti l'overworld, e il suo giocatore è quello tra loro |
+
+Il risultato viene convertito nel tipo di ritorno del metodo, e uno script che restituisce `undefined`, fallisce o restituisce il tipo sbagliato lascia girare il metodo base, come su un oggetto derivato. Lo script gira solo sul server logico; una chiamata fatta su un client esegue il metodo base.
+
 #### Messaggi del log
 
-`{}` sta per un nome o un valore che il log riempie.
+`{}` sta per un nome o un valore che il log riempie. Per un blocco derivato le righe che dicono `Derived item {}` leggono invece `Derived block {}`.
 
 | Messaggio                                                                                                                 | Cosa significa                                                                               |
 | ------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------- |
@@ -565,7 +640,7 @@ L'oggetto base mantiene i suoi numeri. Metti l'icona della copia in `assets/mypa
 | `The derived item {} sets {}, which needs an RDPL item class, so the key is ignored`                                      | Una chiave dell'elenco sopra è su un oggetto derivato                                        |
 | `An item named {} is already registered, skipping the pack definition`                                                    | Il nome di registro è già preso                                                              |
 | `Derived item {} is based on {}, which nothing registers, leaving it out`                                                 | L'oggetto base non esiste, aggiungi `requires` per la sua mod                                |
-| `Derived item {} is based on {}, a block item, and derived blocks are not supported, leaving it out`                      | La base è un oggetto blocco                                                                  |
+| `Derived item {} is based on {}, a block item; make a derived block from its block instead, leaving it out`               | La base è un oggetto blocco                                                                  |
 | `Derived item {} is based on {}, a final class, so it cannot be copied`                                                   | La classe base è final                                                                       |
 | `Derived item {} is based on {}, which is loaded by a class loader that cannot see RDPL, so it cannot be copied`          | La classe base arriva da un class loader che RDPL non raggiunge                              |
 | `Could not make a class for derived item {}`                                                                              | La classe della copia non si è definita, segue la stack trace                                |
@@ -573,7 +648,7 @@ L'oggetto base mantiene i suoi numeri. Metti l'icona della copia in `assets/mypa
 | `Derived items depend on each other in a loop, {}{}, leaving them out`                                                    | Un ciclo tra basi o oggetti riutilizzati, ogni oggetto del ciclo viene lasciato fuori        |
 | `Derived item {} gives both a name and returns for {}, the returns wins`                                                  | `name` e una voce `getItemStackDisplayName` in `returns` sono entrambi impostati             |
 | `{} has no field named {}`                                                                                                | Un percorso in `set` non nomina nessun campo                                                 |
-| `{} has no method named {}`                                                                                               | Un nome in `returns` non corrisponde a nessun metodo                                         |
+| `{} has no method named {}`                                                                                               | Un nome in `returns` o `calls` non corrisponde a nessun metodo                               |
 | `{} has several methods named {} ({}), name one with its parameter types`                                                 | Un metodo sovraccaricato richiede `name(type,type)`                                          |
 | `Derived item {} returns a constant for {} twice, leaving the second out`                                                 | Due chiavi `returns` nominano lo stesso metodo                                               |
 | `Derived item {} returns a constant for {}, which {}, leaving it out`                                                     | Il metodo è rifiutato: è statico, final, private, package-private, o non restituisce nulla   |
@@ -581,6 +656,12 @@ L'oggetto base mantiene i suoi numeri. Metti l'icona della copia in `assets/mypa
 | `Derived item {} returns {}, which is not registered, the base behavior stays`                                            | Uno stack o una voce di registro in `returns` nomina qualcosa che non è mai stato registrato |
 | `Derived item {} returns an object for {}, which takes arguments, and only methods without arguments can, leaving it out` | Un oggetto annidato su un metodo con parametri                                               |
 | `Derived item {} returns an object for {}, which has no object to copy, leaving it out`                                   | Non c'è un oggetto sorgente da copiare                                                       |
+| `Derived item {} calls a script for {}, which {}, leaving it out`                                                         | Il metodo è rifiutato: è statico, final, private o package-private                           |
+| `Derived item {} calls {} without a valid script or scriptFile, leaving it out`                                           | Il valore di `calls` non è un oggetto con un solo `script` o `scriptFile`                    |
+| `Derived item {} gives {} in both returns and calls, the calls wins`                                                      | Un metodo è nominato in entrambe le chiavi, e gira solo lo script                            |
+| `Derived item {} calls a script for {} twice, leaving the second out`                                                     | Due chiavi `calls` nominano lo stesso metodo                                                 |
+| `Derived item {} calls a script for {}, but its script failed, so the base behavior runs`                                 | Lo script non si è compilato o ha lanciato un errore, registrato una volta per metodo        |
+| `Derived item {} calls a script for {}, but its script returned {}, which is not a {}, so the base behavior runs`         | Il valore non può diventare il tipo di ritorno del metodo, registrato una volta per metodo   |
 | `Derived item {} returns an object for {}, which returns nothing to copy, leaving it out`                                 | Il metodo ha restituito null sulla base                                                      |
 | `Derived item {} could not read {} to copy it, leaving it out: {}`                                                        | La chiamata del metodo sulla base non è riuscita                                             |
 | `Derived item {} could not set {}, leaving it out: {}`                                                                    | La scrittura di un campo non è riuscita, segue la causa                                      |
@@ -600,6 +681,11 @@ L'oggetto base mantiene i suoi numeri. Metti l'icona della copia in `assets/mypa
 | `Derived item {} adds itself to {}, which holds {}, not {}, leaving it out`                                               | Il tipo degli elementi della collezione non accetta l'oggetto                                |
 | `Derived item {} could not be added to {}: {}`                                                                            | `addTo` non è riuscito, per esempio la classe non esiste                                     |
 | `Registered {} derived item(s) from packs`                                                                                | La riga di riepilogo, con il numero di oggetti creati                                        |
+| `Derived block {} is based on {}, which nothing registers, leaving it out`                                                | Il blocco base non esiste, aggiungi `requires` per la sua mod                                |
+| `A block named {} is already registered, skipping the pack definition`                                                    | Il nome di registro del blocco è già preso                                                   |
+| `An item named {} is already registered, the derived block keeps no item of its own`                                      | Il nome di registro di un blocco derivato è già preso da un oggetto                          |
+| `Derived block {} has no item, because its base {} has no block item, leaving it out`                                     | Il blocco base non ha un oggetto, quindi il blocco derivato non ne ottiene uno               |
+| `Registered {} derived block(s) from packs`                                                                               | La riga di riepilogo, con il numero di blocchi creati                                        |
 
 ### Chiavi delle varianti degli oggetti
 

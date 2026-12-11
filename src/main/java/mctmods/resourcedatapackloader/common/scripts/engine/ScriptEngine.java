@@ -2,10 +2,15 @@ package mctmods.resourcedatapackloader.common.scripts.engine;
 
 import mctmods.resourcedatapackloader.common.pack.definitions.scripts.ScriptRef;
 import mctmods.resourcedatapackloader.common.pack.loading.PackManager;
+import mctmods.resourcedatapackloader.common.scripts.RdplApi;
+import mctmods.resourcedatapackloader.common.scripts.ScriptData;
+import mctmods.resourcedatapackloader.common.scripts.ScriptMemory;
+import mctmods.resourcedatapackloader.common.scripts.ScriptValues;
 import mctmods.resourcedatapackloader.core.config.Config;
 import mctmods.resourcedatapackloader.core.rhino.ClassCache;
 import mctmods.resourcedatapackloader.core.rhino.Context;
 import mctmods.resourcedatapackloader.core.rhino.Function;
+import mctmods.resourcedatapackloader.core.rhino.NativeJavaClass;
 import mctmods.resourcedatapackloader.core.rhino.RhinoException;
 import mctmods.resourcedatapackloader.core.rhino.Script;
 import mctmods.resourcedatapackloader.core.rhino.Scriptable;
@@ -13,21 +18,28 @@ import mctmods.resourcedatapackloader.core.rhino.ScriptableObject;
 import mctmods.resourcedatapackloader.core.rhino.Undefined;
 import mctmods.resourcedatapackloader.core.rhino.Wrapper;
 import mctmods.resourcedatapackloader.core.util.ContentLog;
+import mctmods.resourcedatapackloader.core.util.MemberNames;
 
 import javax.annotation.Nullable;
 import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
+import net.minecraft.entity.player.EntityPlayerMP;
 import net.minecraft.item.ItemStack;
+import net.minecraft.nbt.NBTTagCompound;
+import net.minecraft.nbt.NBTTagString;
+import net.minecraft.world.WorldServer;
 
 public final class ScriptEngine {
     public static final String CANCEL = "cancel";
+    static final Object FAILED_CALL = new Object();
     private static final ScriptFactory FACTORY = new ScriptFactory();
     private static final Map<String, Script> COMPILED = new ConcurrentHashMap<>();
     private static final Set<String> FAILED = ConcurrentHashMap.newKeySet();
     private static final Map<String, Integer> ERRORS = new ConcurrentHashMap<>();
     private static volatile ScriptableObject sharedScope;
     private static String current = "";
+    @Nullable private static Scriptable running;
     private static int depth;
     private static long usedNanos;
     private static boolean tripped;
@@ -36,12 +48,23 @@ public final class ScriptEngine {
     }
 
     public static void reload() {
+        MemberNames.preload();
         COMPILED.clear();
         FAILED.clear();
         ERRORS.clear();
         try (Context cx = FACTORY.enterContext()) {
             sharedScope = cx.initSafeStandardObjects(null, true);
             ClassCache.get(sharedScope).setMemberRemapper(ScriptNames.get());
+            Context.javaToJS(ItemStack.EMPTY, sharedScope);
+            Context.javaToJS(new NBTTagCompound(), sharedScope);
+            Context.javaToJS(new RdplApi(null, null), sharedScope);
+            ScriptValues.fromTag(new NBTTagString(""));
+            Context.javaToJS(new ScriptData("rdpl_warm").world(), sharedScope);
+            Context.javaToJS(ScriptMemory.shared(), sharedScope);
+            new NativeJavaClass(sharedScope, EntityPlayerMP.class);
+            new NativeJavaClass(sharedScope, WorldServer.class);
+            ScriptValues.fromTag(ScriptValues.toTag("warm", ItemStack.EMPTY));
+            ScriptValues.fromTag(ScriptValues.toTag("warm", cx.newArray(sharedScope, new Object[] {1.0D, "a"})));
         }
     }
 
@@ -92,22 +115,17 @@ public final class ScriptEngine {
 
     @Nullable
     public static String run(@Nullable ScriptRef ref, Map<String, Object> bindings, boolean disableOnError) {
-        return execute(ref, bindings, disableOnError, false).verdict;
-    }
-
-    @Nullable
-    public static String run(@Nullable ScriptRef ref, Map<String, Object> bindings, boolean disableOnError, boolean classAccess) {
-        return execute(ref, bindings, disableOnError, classAccess).verdict;
+        return execute(ref, bindings, disableOnError).verdict;
     }
 
     public static boolean failed(@Nullable ScriptRef ref, Map<String, Object> bindings) {
-        return execute(ref, bindings, false, false).failed;
+        return execute(ref, bindings, false).failed;
     }
 
     @Nullable
     public static ItemStack stack(@Nullable ScriptRef ref, Map<String, Object> bindings) {
         if (ref == null) { return null; }
-        Outcome outcome = execute(ref, bindings, false, false);
+        Outcome outcome = execute(ref, bindings, false);
         if (outcome.verdict != null) { return ItemStack.EMPTY; }
         Object value = outcome.result instanceof Wrapper ? ((Wrapper) outcome.result).unwrap() : outcome.result;
         if (value instanceof ItemStack) { return (ItemStack) value; }
@@ -116,9 +134,24 @@ public final class ScriptEngine {
     }
 
     @Nullable
+    public static Object result(ScriptRef ref, Map<String, Object> bindings, Object failure) {
+        if (overBudget()) { return failure; }
+        Outcome outcome = execute(ref, bindings, false);
+        return outcome.failed ? failure : outcome.result;
+    }
+
+    @Nullable
+    public static Object toJava(Object value, Class<?> type) {
+        try (Context cx = FACTORY.enterContext()) {
+            ScriptFactory.arm(cx);
+            return Context.jsToJava(value, type);
+        }
+    }
+
+    @Nullable
     public static String text(@Nullable ScriptRef ref, Map<String, Object> bindings) {
         if (ref == null) { return null; }
-        Outcome outcome = execute(ref, bindings, false, false);
+        Outcome outcome = execute(ref, bindings, false);
         if (outcome.verdict != null) { return CANCEL; }
         Object value = outcome.result instanceof Wrapper ? ((Wrapper) outcome.result).unwrap() : outcome.result;
         if (value instanceof CharSequence) { return value.toString(); }
@@ -138,7 +171,7 @@ public final class ScriptEngine {
         }
     }
 
-    private static Outcome execute(@Nullable ScriptRef ref, Map<String, Object> bindings, boolean disableOnError, boolean classAccess) {
+    private static Outcome execute(@Nullable ScriptRef ref, Map<String, Object> bindings, boolean disableOnError) {
         if (ref == null) {
             return new Outcome(null, false);
         }
@@ -150,17 +183,20 @@ public final class ScriptEngine {
         if (overBudget()) { return new Outcome(null, false); }
         String name = sourceName(ref);
         String outer = current;
-        long started = enter(name);
+        Scriptable outerScope = running;
+        long started = enter(name, shared);
         try (Context cx = FACTORY.enterContext()) {
             ScriptFactory.arm(cx);
-            Scriptable scope = cx.newObject(shared);
-            scope.setPrototype(shared);
-            scope.setParentScope(null);
+            Scriptable runScope = cx.newObject(shared);
+            runScope.setPrototype(shared);
+            runScope.setParentScope(null);
+            running = runScope;
             for (Map.Entry<String, Object> binding : bindings.entrySet()) {
-                ScriptableObject.putProperty(scope, binding.getKey(), Context.javaToJS(binding.getValue(), scope));
+                Object bound = binding.getValue();
+                ScriptableObject.putProperty(runScope, binding.getKey(), bound instanceof Object[] ? array(cx, runScope, (Object[]) bound) : Context.javaToJS(bound, runScope));
             }
-            if (classAccess) { ScriptableObject.putProperty(scope, "java", new ScriptJavaFunction()); }
-            return new Outcome(script.exec(cx, scope, scope), false);
+            ScriptableObject.putProperty(runScope, "java", new ScriptJavaFunction());
+            return new Outcome(script.exec(cx, runScope, runScope), false);
         } catch (RhinoException e) {
             logFailure(name, e);
             turnOff(ref, disableOnError);
@@ -169,9 +205,19 @@ public final class ScriptEngine {
             logTimeout("Script " + name);
             turnOff(ref, disableOnError);
             return new Outcome(null, true);
+        } catch (LinkageError e) {
+            logLinkage(name, e);
+            turnOff(ref, disableOnError);
+            return new Outcome(null, true);
         } finally {
-            leave(outer, started);
+            leave(outer, outerScope, started);
         }
+    }
+
+    private static Scriptable array(Context cx, Scriptable scope, Object[] elements) {
+        Object[] wrapped = new Object[elements.length];
+        for (int i = 0; i < elements.length; i++) { wrapped[i] = Context.javaToJS(elements[i], scope); }
+        return cx.newArray(scope, wrapped);
     }
 
     public static String current() { return current; }
@@ -191,17 +237,21 @@ public final class ScriptEngine {
         return true;
     }
 
-    private static long enter(String name) {
+    @Nullable public static Scriptable scope() { return running; }
+
+    private static long enter(String name, Scriptable entered) {
         current = name;
+        running = entered;
         return depth++ == 0 ? System.nanoTime() : 0L;
     }
 
-    private static void leave(String outer, long started) {
+    private static void leave(String outer, @Nullable Scriptable outerScope, long started) {
         current = outer;
+        running = outerScope;
         if (--depth == 0) { usedNanos += System.nanoTime() - started; }
     }
 
-    private static boolean mayLog(String name) {
+    static boolean mayLog(String name) {
         int limit = Config.scripts.errorLogLimit;
         if (limit <= 0) { return true; }
         int count = ERRORS.merge(name, 1, Integer::sum);
@@ -225,7 +275,8 @@ public final class ScriptEngine {
             return null;
         }
         String outer = current;
-        long started = enter(script);
+        Scriptable outerScope = running;
+        long started = enter(script, scope);
         try (Context cx = FACTORY.enterContext()) {
             ScriptFactory.arm(cx);
             return verdict(fn.call(cx, scope, scope, args));
@@ -235,14 +286,47 @@ public final class ScriptEngine {
         } catch (ScriptTimeout e) {
             logTimeout("Script scheduled function of " + script);
             return null;
+        } catch (LinkageError e) {
+            logLinkage("scheduled function of " + script, e);
+            return null;
         } finally {
-            leave(outer, started);
+            leave(outer, outerScope, started);
+        }
+    }
+
+    @Nullable
+    static Object invoke(Function fn, Object[] args, String script) {
+        if (overBudget()) { return FAILED_CALL; }
+        String outer = current;
+        Scriptable outerScope = running;
+        Scriptable scope = fn.getParentScope();
+        long started = enter(script, scope);
+        try (Context cx = FACTORY.enterContext()) {
+            ScriptFactory.arm(cx);
+            Object[] converted = new Object[args.length];
+            for (int i = 0; i < args.length; i++) { converted[i] = Context.javaToJS(args[i], scope); }
+            return fn.call(cx, scope, scope, converted);
+        } catch (RhinoException e) {
+            logFailure("function of " + script, e);
+            return FAILED_CALL;
+        } catch (ScriptTimeout e) {
+            logTimeout("Script function of " + script);
+            return FAILED_CALL;
+        } catch (LinkageError e) {
+            logLinkage("function of " + script, e);
+            return FAILED_CALL;
+        } finally {
+            leave(outer, outerScope, started);
         }
     }
 
     @Nullable
     private static String verdict(Object result) {
         return CANCEL.equals(Context.toString(result)) ? CANCEL : null;
+    }
+
+    private static void logLinkage(String sourceName, LinkageError e) {
+        if (mayLog(sourceName)) { ContentLog.LOGGER.error("Script {} failed: a class it uses cannot be loaded on this side: {}", sourceName, e.toString()); }
     }
 
     private static void logFailure(String sourceName, RhinoException e) {

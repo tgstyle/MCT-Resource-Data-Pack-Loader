@@ -24,11 +24,12 @@ import net.minecraftforge.fml.common.registry.ForgeRegistries;
 import net.minecraftforge.registries.IForgeRegistry;
 
 public final class DerivedItems {
-    private static final String DISPLAY_NAME = "getItemStackDisplayName";
+    static final String DISPLAY_NAME = "getItemStackDisplayName(ItemStack)";
 
     private DerivedItems() {}
 
     public static void register(IForgeRegistry<Item> registry) {
+        DerivedBlocks.registerItems(registry);
         List<ItemDef> defs = new ArrayList<>();
         for (ItemDef def : ContentRegistry.itemDefs()) {
             if (def.derived != null) { defs.add(def); }
@@ -66,10 +67,10 @@ public final class DerivedItems {
             return null;
         }
         if (base instanceof ItemBlock) {
-            DerivedLog.skip(key, "is based on {}, a block item, and derived blocks are not supported", derived.base);
+            DerivedLog.skip(key, "is based on {}, a block item; make a derived block from its block instead", derived.base);
             return null;
         }
-        List<ItemClassMaker.Override> overrides = ItemOverrides.plan(base.getClass(), key, returns(derived, key), base);
+        List<ItemClassMaker.Override> overrides = ItemOverrides.plan(base.getClass(), key, returns(derived.returns, derived.name, DISPLAY_NAME, key), derived.calls, base);
         Class<?> type = ItemOverrides.makeStored(base.getClass(), key, overrides);
         if (type == null) { return null; }
         Item item = ItemCopier.copy(base, type, key);
@@ -81,17 +82,18 @@ public final class DerivedItems {
         return item;
     }
 
-    private static JsonObject returns(DerivedDef derived, ResourceLocation key) {
-        if (derived.name.isEmpty()) { return derived.returns; }
-        for (Map.Entry<String, JsonElement> entry : derived.returns.entrySet()) {
-            if (entry.getKey().startsWith(DISPLAY_NAME)) {
-                ContentLog.LOGGER.warn("Derived item {} gives both a name and returns for {}, the returns wins", key, DISPLAY_NAME);
-                return derived.returns;
+    static JsonObject returns(JsonObject returns, String name, String method, ResourceLocation key) {
+        if (name.isEmpty()) { return returns; }
+        String bare = method.substring(0, method.indexOf('('));
+        for (Map.Entry<String, JsonElement> entry : returns.entrySet()) {
+            if (entry.getKey().startsWith(bare)) {
+                ContentLog.LOGGER.warn("Derived {} {} gives both a name and returns for {}, the returns wins", DerivedLog.kind(key), key, bare);
+                return returns;
             }
         }
         JsonObject all = new JsonObject();
-        for (Map.Entry<String, JsonElement> entry : derived.returns.entrySet()) { all.add(entry.getKey(), entry.getValue()); }
-        all.add(DISPLAY_NAME + "(ItemStack)", new JsonPrimitive(derived.name));
+        for (Map.Entry<String, JsonElement> entry : returns.entrySet()) { all.add(entry.getKey(), entry.getValue()); }
+        all.add(method, new JsonPrimitive(name));
         return all;
     }
 }

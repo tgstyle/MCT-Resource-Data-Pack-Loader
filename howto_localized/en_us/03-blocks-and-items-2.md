@@ -434,7 +434,7 @@ The dyes in the grid give the colors, as in vanilla. A pack star item shows the 
 
 `<namespace>/items/*.json`
 
-A derived item is a real item of its own that runs on another item's behavior. Name the base with `item`, the way an entity variant names its `entity`, and the file gets a copy of that item's class and fields under its own registry name. The base item is left unchanged. From there you change fields with `set`, make methods return fixed values with `returns`, and list the item in a mod's collection with `addTo`. It works on items only: a block item as the base is logged and left out, and there are no derived blocks. The item takes its model from `assets/<ns>/models/item/<name>.json` like any other item.
+A derived item is a real item of its own that runs on another item's behavior. Name the base with `item`, the way an entity variant names its `entity`, and the file gets a copy of that item's class and fields under its own registry name. The base item is left unchanged. From there you change fields with `set`, make methods return fixed values with `returns`, and list the item in a mod's collection with `addTo`. A block item as the base is logged and left out: copy its block with a derived block, see below. The item takes its model from `assets/<ns>/models/item/<name>.json` like any other item.
 
 ```json
 {
@@ -457,6 +457,7 @@ A derived item is a real item of its own that runs on another item's behavior. N
 | `item`        | yes      | `<mod>:<item>`                       |         | The item to copy. It must be registered when the derived item loads, so use `requires` for a mod that provides it        |
 | `set`         | no       | object of dotted field path to value | none    | Writes fields of the copy. See `set` below                                                                               |
 | `returns`     | no       | object of method name to constant    | none    | Makes methods of the copy return a constant. See `returns` below                                                         |
+| `calls`       | no       | object of method name to script      | none    | Runs a script when a method is called. See `calls` below                                                                 |
 | `addTo`       | no       | `<fully.qualified.Class>.<member>`   | none    | Adds the new item to a static collection of another class. See `addTo` below                                             |
 | `name`        | no       | text                                 | none    | The display name, as on entity variants. A `returns` entry for `getItemStackDisplayName` wins over it, and the log warns |
 | `creativeTab` | no       | tab name                             | none    | The tab it appears in                                                                                                    |
@@ -504,6 +505,31 @@ A string `"<ns>:<item>"` in the place of an object reuses the object of that der
 
 A method is refused, and the entry left out, when it is static, final, private, package-private outside the base's package, or has no return value. A constant of the wrong type is refused too. A nested object under `returns` works for methods without arguments only: it is a copy of what the method returns, patched like a nested `set` object, and the copy is what the method hands back.
 
+#### `calls`
+
+`calls` runs a script when the game calls a method, instead of returning a constant. The keys name methods the way `returns` does, with the parameter types when the name is overloaded. Each value is a script written like any other RDPL script: `script` for inline code or `scriptFile` for a file under `scripts/`.
+
+```json
+{
+  "item": "minecraft:iron_pickaxe",
+  "name": "Script Pick",
+  "calls": {
+    "onItemRightClick": { "scriptFile": "scripts/items/pick_use.js" },
+    "getDestroySpeed(ItemStack,IBlockState)": { "script": "args[0].getCount() > 0 ? 12.5 : 1" }
+  }
+}
+```
+
+| Name   | What the script gets                                                                                                                         |
+| ------ | -------------------------------------------------------------------------------------------------------------------------------------------- |
+| `self` | The item itself                                                                                                                              |
+| `args` | A JavaScript array of the method's arguments, in order                                                                                       |
+| `rdpl` | The script API. Its world is the world among the arguments if there is one, otherwise the overworld, and its player is the player among them |
+
+The value the script ends with becomes the method's result, converted to the return type: a number for a number type, `true` or `false` for a boolean, an object of the right class, or a string for an item stack, an enum or a registry entry, the way `returns` reads them. A script that ends with no value (`undefined`), fails, or returns a value of the wrong type leaves the base method to run, and the log says so once per method. A method with no return value is allowed here: the script runs in its place, and the base method runs only if the script fails.
+
+The script runs on the logical server only. Where a method is called on a client, the base method runs. A method is refused, and the entry left out, when it is static, final, private, or package-private outside the base's package. When one method is named in both `returns` and `calls`, `calls` wins and the log says so.
+
 #### `addTo`
 
 `addTo` is `<fully.qualified.Class>.<member>`. The member is a static `Collection` field, or a static getter without arguments written with the empty parentheses, such as `com.example.Registry.items()`. Once everything has registered, the new item is added to that collection if it is not already in it, and only when the collection's element type accepts the item. Use it for a mod that keeps its own list of items, so the copy is treated like the original.
@@ -523,7 +549,7 @@ A base with subtypes keeps them, with one model at metadata 0. Set `"hasSubtypes
 
 A derived item whose base is another derived item, or that reuses another one's object, is built after it. If derived items depend on each other in a loop, all of them are logged and left out. A derived item whose `requires` is not met is skipped, so a base from another mod needs the same `requires`. An item name that is already registered is skipped.
 
-Three things leave the whole item out: the base is missing, the base is a block item, or the base class is final. A class that was loaded by a class loader that cannot see RDPL is left out too.
+Three things leave the whole item out: the base is missing, the base is a block item (use a derived block for that), or the base class is final. A class that was loaded by a class loader that cannot see RDPL is left out too.
 
 #### Example: a mod item that keeps its stats in fields
 
@@ -554,9 +580,58 @@ Some mods keep an item's numbers in plain fields, or in a material the item hold
 
 The base item keeps its own numbers. Put the copy's icon in `assets/mypack/textures/items/power_blade_plus.png` and its model in `assets/mypack/models/item/power_blade_plus.json`. A copy gets none of the base's recipes or ore dictionary entries, so give it its own.
 
+#### Derived blocks
+
+`<namespace>/blocks/*.json`
+
+A derived block is a real block of its own that runs on another block's behavior. It works like a derived item, with `block` in place of `item`: the file gets a copy of the base block's class and fields under its own registry name, and the base block is left unchanged. A file in `blocks/` with a `block` key is read as a derived block. The block draws with the base block's blockstate and models, and the item of a derived block is a copy of the base's block item under the same registry name and shows the base item's model. A base with no item gives a derived block with no item.
+
+```json
+{
+  "block": "minecraft:stone",
+  "name": "Hard Stone",
+  "set": { "blockHardness": 12.0, "blockResistance": 60.0, "lightValue": 4 }
+}
+```
+
+| Key           | Required | Value                                | Default | What it does                                                                                                        |
+| ------------- | -------- | ------------------------------------ | ------- | ------------------------------------------------------------------------------------------------------------------- |
+| `block`       | yes      | `<mod>:<block>`                      |         | The block to copy. It must be registered when the derived block loads, so use `requires` for a mod that provides it |
+| `set`         | no       | object of dotted field path to value | none    | Writes fields of the copy, written like `set` on a derived item                                                     |
+| `returns`     | no       | object of method name to constant    | none    | Makes methods of the copy return a constant, written like `returns` on a derived item                               |
+| `calls`       | no       | object of method name to script      | none    | Runs a script when the game calls a method of the copy, written like `calls` on a derived item                      |
+| `addTo`       | no       | `<fully.qualified.Class>.<member>`   | none    | Adds the new block to a static collection of another class, written like `addTo` on a derived item                  |
+| `name`        | no       | text                                 | none    | The display name. A `returns` entry for `getLocalizedName()` wins over it                                           |
+| `creativeTab` | no       | tab name                             | none    | The tab it appears in                                                                                               |
+| `requires`    | no       | array of mod ids                     | none    | Leaves the block out when a listed mod is not loaded                                                                |
+| `inherits`    | no       | the parent block file                | none    | Takes the parent's keys. A child `set` replaces the parent's whole, it is not merged                                |
+
+Field and method names, nested objects and the rules for what a copy does not get are the ones of a derived item above. A block name that is already registered is skipped. A derived block needs no model files of its own, and a recipe or ore dictionary entry of the base is not copied.
+
+`calls` on a derived block names methods of the block class by their runtime names, with the parameter types when the name is overloaded, and each value is a script, exactly as on a derived item. The block below answers a right click and sets its own hardness from a script.
+
+```json
+{
+  "block": "minecraft:stone",
+  "name": "Script Stone",
+  "calls": {
+    "onBlockActivated": { "script": "rdpl.actionbar('Clicked'); true" },
+    "getBlockHardness(IBlockState,World,BlockPos)": { "script": "4.5" }
+  }
+}
+```
+
+| Name   | What the script gets                                                                                                                                                                           |
+| ------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `self` | The derived block                                                                                                                                                                              |
+| `args` | A JavaScript array of the method's arguments, in order                                                                                                                                         |
+| `rdpl` | The script API. Its world is the world among the arguments (a `World`, or an `IBlockAccess` that is a world) if there is one, otherwise the overworld, and its player is the player among them |
+
+The result is converted to the method's return type, and a script that returns `undefined`, fails or returns the wrong type leaves the base method to run, as on a derived item. The script runs on the logical server only; a call made on a client runs the base method.
+
 #### Log messages
 
-`{}` stands for a name or value the log fills in.
+`{}` stands for a name or value the log fills in. For a derived block the rows that say `Derived item {}` read `Derived block {}` instead.
 
 | Message                                                                                                                   | What it means                                                                            |
 | ------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------- |
@@ -565,7 +640,7 @@ The base item keeps its own numbers. Put the copy's icon in `assets/mypack/textu
 | `The derived item {} sets {}, which needs an RDPL item class, so the key is ignored`                                      | A key from the list above is on a derived item                                           |
 | `An item named {} is already registered, skipping the pack definition`                                                    | The registry name is taken                                                               |
 | `Derived item {} is based on {}, which nothing registers, leaving it out`                                                 | The base item does not exist, add `requires` for its mod                                 |
-| `Derived item {} is based on {}, a block item, and derived blocks are not supported, leaving it out`                      | The base is a block item                                                                 |
+| `Derived item {} is based on {}, a block item; make a derived block from its block instead, leaving it out`               | The base is a block item                                                                 |
 | `Derived item {} is based on {}, a final class, so it cannot be copied`                                                   | The base class is final                                                                  |
 | `Derived item {} is based on {}, which is loaded by a class loader that cannot see RDPL, so it cannot be copied`          | The base class comes from a loader RDPL cannot reach                                     |
 | `Could not make a class for derived item {}`                                                                              | The copy's class failed to define, the stack trace follows                               |
@@ -573,7 +648,7 @@ The base item keeps its own numbers. Put the copy's icon in `assets/mypack/textu
 | `Derived items depend on each other in a loop, {}{}, leaving them out`                                                    | A loop through bases or reused objects, every item in it is left out                     |
 | `Derived item {} gives both a name and returns for {}, the returns wins`                                                  | `name` and a `getItemStackDisplayName` entry in `returns` are both set                   |
 | `{} has no field named {}`                                                                                                | A path in `set` names no field                                                           |
-| `{} has no method named {}`                                                                                               | A name in `returns` matches no method                                                    |
+| `{} has no method named {}`                                                                                               | A name in `returns` or `calls` matches no method                                         |
 | `{} has several methods named {} ({}), name one with its parameter types`                                                 | An overloaded method needs `name(type,type)`                                             |
 | `Derived item {} returns a constant for {} twice, leaving the second out`                                                 | Two `returns` keys name the same method                                                  |
 | `Derived item {} returns a constant for {}, which {}, leaving it out`                                                     | The method is refused: it is static, final, private, package-private, or returns nothing |
@@ -581,6 +656,12 @@ The base item keeps its own numbers. Put the copy's icon in `assets/mypack/textu
 | `Derived item {} returns {}, which is not registered, the base behavior stays`                                            | A stack or registry entry in `returns` names something that never registered             |
 | `Derived item {} returns an object for {}, which takes arguments, and only methods without arguments can, leaving it out` | A nested object on a method with parameters                                              |
 | `Derived item {} returns an object for {}, which has no object to copy, leaving it out`                                   | There is no source object to copy from                                                   |
+| `Derived item {} calls a script for {}, which {}, leaving it out`                                                         | The method is refused: it is static, final, private or package-private                   |
+| `Derived item {} calls {} without a valid script or scriptFile, leaving it out`                                           | The `calls` value is not an object with one `script` or `scriptFile`                     |
+| `Derived item {} gives {} in both returns and calls, the calls wins`                                                      | One method is named in both keys, and only the script runs                               |
+| `Derived item {} calls a script for {} twice, leaving the second out`                                                     | Two `calls` keys name the same method                                                    |
+| `Derived item {} calls a script for {}, but its script failed, so the base behavior runs`                                 | The script did not compile or threw an error, logged once per method                     |
+| `Derived item {} calls a script for {}, but its script returned {}, which is not a {}, so the base behavior runs`         | The value cannot be turned into the method's return type, logged once per method         |
 | `Derived item {} returns an object for {}, which returns nothing to copy, leaving it out`                                 | The method returned null on the base                                                     |
 | `Derived item {} could not read {} to copy it, leaving it out: {}`                                                        | Calling the method on the base failed                                                    |
 | `Derived item {} could not set {}, leaving it out: {}`                                                                    | Writing a field failed, the cause follows                                                |
@@ -600,6 +681,11 @@ The base item keeps its own numbers. Put the copy's icon in `assets/mypack/textu
 | `Derived item {} adds itself to {}, which holds {}, not {}, leaving it out`                                               | The collection's element type does not accept the item                                   |
 | `Derived item {} could not be added to {}: {}`                                                                            | `addTo` failed, for example the class does not exist                                     |
 | `Registered {} derived item(s) from packs`                                                                                | The summary line, with the count of items made                                           |
+| `Derived block {} is based on {}, which nothing registers, leaving it out`                                                | The base block does not exist, add `requires` for its mod                                |
+| `A block named {} is already registered, skipping the pack definition`                                                    | The block's registry name is taken                                                       |
+| `An item named {} is already registered, the derived block keeps no item of its own`                                      | A derived block's registry name is taken by an item                                      |
+| `Derived block {} has no item, because its base {} has no block item, leaving it out`                                     | The base block has no item, so the derived block gets none                               |
+| `Registered {} derived block(s) from packs`                                                                               | The summary line, with the count of blocks made                                          |
 
 ### Item variant keys
 

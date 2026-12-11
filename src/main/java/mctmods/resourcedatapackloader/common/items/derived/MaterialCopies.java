@@ -20,7 +20,7 @@ final class MaterialCopies {
         Object made = null;
         if (value instanceof Item.ToolMaterial) { made = tool((Item.ToolMaterial) value, name); }
         else if (value instanceof ItemArmor.ArmorMaterial) { made = armor((ItemArmor.ArmorMaterial) value, name); }
-        if (made == null) { ContentLog.LOGGER.error("Could not make a material named {} for derived item {}", name, owner); }
+        if (made == null) { ContentLog.LOGGER.error("Could not make a material named {} for derived {} {}", name, DerivedLog.kind(owner), owner); }
         return made;
     }
 

@@ -160,6 +160,8 @@ import mctmods.resourcedatapackloader.common.scoring.ContentTeams;
 import mctmods.resourcedatapackloader.common.scoring.ScoringState;
 import mctmods.resourcedatapackloader.common.scripts.ScriptEventHandlers;
 import mctmods.resourcedatapackloader.common.scripts.ScriptEvents;
+import mctmods.resourcedatapackloader.common.scripts.ScriptData;
+import mctmods.resourcedatapackloader.common.scripts.ScriptHooks;
 import mctmods.resourcedatapackloader.common.scripts.ScriptInputEvents;
 import mctmods.resourcedatapackloader.common.scripts.ScriptModEvents;
 import mctmods.resourcedatapackloader.common.scripts.ScriptPlayerEvents;
@@ -442,7 +444,10 @@ public class ModSetup {
             MinecraftForge.EVENT_BUS.register(ContentEntityTicks.class);
             MinecraftForge.EVENT_BUS.register(ContentChunkWatch.class);
         }
-        if (SideUtils.isClient()) { ClientProxy.init(); }
+        if (SideUtils.isClient()) {
+            ClientProxy.init();
+            ScriptHooks.clientThread(ClientProxy::onClientThread);
+        }
     }
 
     public static void interModComms() {
@@ -528,6 +533,7 @@ public class ModSetup {
 
     public static void onServerStarted() {
         MinecraftServer server = FMLCommonHandler.instance().getMinecraftServerInstance();
+        ScriptData.preload();
         PackSchedules.restart();
         ContentCelestial.serverStarted();
         ContentBoards.rebuild(server);
@@ -540,6 +546,7 @@ public class ModSetup {
         ContentWeights.report(server);
         FunctionOverrides.serverStarted(server);
         ScriptWorldEvents.serverStarted(server);
+        ScriptHooks.started();
     }
 
     public static void onServerStopping() {
@@ -550,6 +557,7 @@ public class ModSetup {
     public static void onIdMapping() { ContentCompressables.mapOrphanMetas(); }
 
     public static void onServerStopped() {
+        ScriptHooks.stopped();
         ContentStructureSearch.forget();
         ContentWeapons.clear();
         ContentEnvironments.serverStopped();

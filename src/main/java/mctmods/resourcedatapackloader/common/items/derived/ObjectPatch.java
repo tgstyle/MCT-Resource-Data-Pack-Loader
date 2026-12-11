@@ -36,13 +36,13 @@ public final class ObjectPatch {
         owned.add(target);
         for (Map.Entry<String, JsonElement> entry : set.entrySet()) {
             try { assign(target, entry.getKey().split("\\."), entry.getValue(), owned, owner, path); }
-            catch (ReflectiveOperationException | RuntimeException e) { ContentLog.LOGGER.error("Derived item {} could not set {}, leaving it out: {}", owner, join(path, entry.getKey()), e.toString()); }
+            catch (ReflectiveOperationException | RuntimeException e) { ContentLog.LOGGER.error("Derived {} {} could not set {}, leaving it out: {}", DerivedLog.kind(owner), owner, join(path, entry.getKey()), e.toString()); }
         }
         if (addTo != null) { DerivedAdds.queue(addTo, target, owner); }
     }
 
     @Nullable static Object nested(Object source, JsonObject spec, ResourceLocation owner, String path) {
-        Json.within("derived item", owner, () -> {
+        Json.within("derived " + DerivedLog.kind(owner), owner, () -> {
             Json.unknownKeys(spec, path, SPEC_KEYS);
             return null;
         });
@@ -123,8 +123,8 @@ public final class ObjectPatch {
         Object found = null;
         try { found = DerivedObjects.get(new ResourceLocation(text), path); }
         catch (RuntimeException notAName) { ContentLog.LOGGER.debug("{} is not an item name", text); }
-        if (found == null || !type.isInstance(found)) {
-            DerivedLog.skip(owner, "sets {} to the object of {}, which is no derived item that built a {} there", path, text, type.getSimpleName());
+        if (!type.isInstance(found)) {
+            DerivedLog.skip(owner, "sets {} to the object of {}, which is no derived " + DerivedLog.kind(owner) + " that built a {} there", path, text, type.getSimpleName());
             return DerivedConstants.MISSING;
         }
         return found;
@@ -143,6 +143,7 @@ public final class ObjectPatch {
         }
         if (returns.size() != 0) {
             ResourceLocation key = new ResourceLocation(owner.getNamespace(), owner.getPath() + "_" + IdNames.javaSafe(path));
+            DerivedLog.same(key, owner);
             List<ItemClassMaker.Override> overrides = ItemOverrides.plan(type, key, returns, value);
             if (!overrides.isEmpty()) {
                 Class<?> made = ItemOverrides.makeStored(type, key, overrides);
@@ -156,7 +157,7 @@ public final class ObjectPatch {
     private static JsonObject member(JsonObject spec, String name, ResourceLocation owner, String path) {
         if (!spec.has(name)) { return NONE; }
         if (!spec.get(name).isJsonObject()) {
-            ContentLog.LOGGER.error("The {} of {} in derived item {} is not an object, so it is treated as empty", name, path, owner);
+            ContentLog.LOGGER.error("The {} of {} in derived {} {} is not an object, so it is treated as empty", name, path, DerivedLog.kind(owner), owner);
             return NONE;
         }
         return spec.getAsJsonObject(name);

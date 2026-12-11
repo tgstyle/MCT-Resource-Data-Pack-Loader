@@ -17,7 +17,18 @@ final class ScriptJavaFunction extends BaseFunction {
             found = Class.forName(name, true, ScriptJavaFunction.class.getClassLoader());
         } catch (ClassNotFoundException e) {
             throw Context.reportRuntimeError("The class " + name + " was not found");
+        } catch (LinkageError e) {
+            throw unusable(name, e);
         }
-        return new NativeJavaClass(ScriptableObject.getTopLevelScope(scope), found);
+        try {
+            return new NativeJavaClass(ScriptableObject.getTopLevelScope(scope), found);
+        } catch (LinkageError e) {
+            throw unusable(name, e);
+        }
+    }
+
+    private static RuntimeException unusable(String name, LinkageError e) {
+        String missing = e.getMessage() == null ? e.getClass().getName() : e.getMessage().replace('/', '.');
+        return Context.reportRuntimeError("The class " + name + " cannot be used on this side, it needs " + missing + ", which is not here");
     }
 }

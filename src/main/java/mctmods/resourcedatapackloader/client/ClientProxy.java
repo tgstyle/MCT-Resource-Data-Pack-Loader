@@ -29,6 +29,7 @@ import mctmods.resourcedatapackloader.client.util.PouchKey;
 import mctmods.resourcedatapackloader.common.items.ContentContainerItem;
 import mctmods.resourcedatapackloader.core.config.Config;
 
+import net.minecraft.client.Minecraft;
 import net.minecraftforge.common.MinecraftForge;
 
 public class ClientProxy {
@@ -70,4 +71,6 @@ public class ClientProxy {
         ContentSkyRenderers.reload();
         BedrockModels.reload();
     }
+
+    public static boolean onClientThread() { return Minecraft.getMinecraft().isCallingFromMinecraftThread(); }
 }
