@@ -3,7 +3,7 @@ import java.security.MessageDigest
 plugins {
     id 'idea'
     id 'java'
-    id 'com.gtnewhorizons.retrofuturagradle' version '2.0.2'
+    id 'com.gtnewhorizons.retrofuturagradle'
 }
 
 class JarStamp {
@@ -56,7 +56,7 @@ base { archivesName = modarchivename }
 
 java {
     toolchain {
-        languageVersion = JavaLanguageVersion.of(8)
+        languageVersion = JavaLanguageVersion.of(common.jdkv_version)
         vendor = JvmVendorSpec.ADOPTIUM
     }
 }
@@ -195,8 +195,8 @@ dependencies {
     if (companion('mantle')) { runtimeOnly deobf("curse.maven:${common.mant_version}") }
     if (companion('ftblib')) { runtimeOnly deobf("curse.maven:${common.ftbl_version}") }
     if (companion('ftbutilities')) { runtimeOnly deobf("curse.maven:${common.ftbu_version}") }
-    if (companion('galaxyspace')) { runtimeOnly deobf('curse.maven:galaxy-space-addon-for-galacticraft-238770:7005609') }
-    if (companion('asmodeuscore')) { runtimeOnly deobf('curse.maven:asmodeuscore-303101:7180991') }
+    if (companion('galaxyspace')) { runtimeOnly deobf("curse.maven:${common.gspc_version}") }
+    if (companion('asmodeuscore')) { runtimeOnly deobf("curse.maven:${common.asmc_version}") }
     if (companion('paperfixes')) {
         runtimeOnly deobf("curse.maven:${common.pfix_version}")
     }
@@ -214,13 +214,13 @@ dependencies {
     }
     if (companion('codechickenlib')) {
         runtimeOnly deobf("curse.maven:${common.ccli_version}")
-        runtimeOnly 'codechicken:ChickenASM:1.12-1.0.2.9'
+        runtimeOnly common.cken_version
     }
     if (companion('dynamictrees')) { runtimeOnly deobf("curse.maven:${common.dytr_version}") }
     if (companion('biomesoplenty')) { runtimeOnly deobf("curse.maven:${common.bopl_version}") }
     if (companion('grue')) {
-        runtimeOnly deobf('curse.maven:grue-235133:3425511')
-        runtimeOnly deobf('curse.maven:darknesslib-349174:3672570')
+        runtimeOnly deobf("curse.maven:${common.grue_version}")
+        runtimeOnly deobf("curse.maven:${common.dlib_version}")
     }
     if (companion('crafttweaker')) { runtimeOnly deobf("${common.ctwk_version}") }
     if (companion('aether')) { runtimeOnly deobf("curse.maven:${common.aeth_version}") }
@@ -245,14 +245,14 @@ dependencies {
     if (companion('ivtoolkit')) {
         runtimeOnly deobf("curse.maven:${common.ivtk_version}")
     }
-    if (companion('universaltweaks')) { runtimeOnly deobf('curse.maven:universal-tweaks-705000:8941250') }
+    if (companion('universaltweaks')) { runtimeOnly deobf("curse.maven:${common.utwk_version}") }
     if (companion('theoneprobe')) { runtimeOnly deobf("curse.maven:${common.mtop_version}") }
     if (companion('hwyla')) { runtimeOnly deobf("curse.maven:${common.hwya_version}") }
 
-    annotationProcessor 'org.ow2.asm:asm-debug-all:5.2'
-    annotationProcessor 'com.google.guava:guava:33.8.0-jre'
-    annotationProcessor 'com.google.code.gson:gson:2.8.9'
-    String mixinBooter = modUtils.enableMixins('zone.rong:mixinbooter:10.7', 'mixins.resourcedatapackloader.refmap.json')
+    annotationProcessor common.asmd_version
+    annotationProcessor common.guav_version
+    annotationProcessor common.gson_version
+    String mixinBooter = modUtils.enableMixins(common.mxbt_version, 'mixins.resourcedatapackloader.refmap.json')
     api(mixinBooter) { transitive = false }
     annotationProcessor(mixinBooter) { transitive = false }
 }
