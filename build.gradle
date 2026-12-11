@@ -3,23 +3,23 @@ import groovy.json.JsonSlurper
 import java.security.MessageDigest
 
 plugins {
-    id 'net.neoforged.moddev' version '2.0.147' apply false
+    id 'net.neoforged.moddev' apply false
     id 'idea'
-    id 'org.jetbrains.gradle.plugin.idea-ext' version '1.1.6'
+    id 'org.jetbrains.gradle.plugin.idea-ext'
 }
 
 class JarStamp {
-    static String hash(Set<File> files, File versionProps, File root) {
+    static String hash(Set<File> files, List<File> versionProps, File root) {
         def digest = MessageDigest.getInstance('SHA-256')
         files.sort { it.path }.each { File file ->
             digest.update(root.toPath().relativize(file.toPath()).toString().getBytes('UTF-8'))
             digest.update(file.bytes)
         }
-        versionProps.readLines().findAll { !it.startsWith('#') && !it.startsWith('build_number=') }.sort().each { digest.update(it.getBytes('UTF-8')) }
+        versionProps.collectMany { it.readLines() }.findAll { !it.startsWith('#') && !it.startsWith('build_number=') }.sort().each { digest.update(it.getBytes('UTF-8')) }
         digest.digest().encodeHex().toString()
     }
 
-    static boolean changed(Set<File> files, File versionProps, File root, File stamp) { !stamp.isFile() || stamp.text != hash(files, versionProps, root) }
+    static boolean changed(Set<File> files, List<File> versionProps, File root, File stamp) { !stamp.isFile() || stamp.text != hash(files, versionProps, root) }
 }
 
 tasks.named('wrapper', Wrapper).configure {
@@ -34,6 +34,8 @@ subprojects {
     apply plugin: 'idea'
 
     def versionProps = new Properties()
+    def commonProps = rootProject.file("../common/common-${project.name}.properties")
+    commonProps.withInputStream { versionProps.load(it) }
     file('gradle.properties').withInputStream { versionProps.load(it) }
 
     def gradleProps = new Properties()
@@ -53,7 +55,7 @@ subprojects {
 
     base { archivesName = rootProject.name }
 
-    java.toolchain.languageVersion = JavaLanguageVersion.of(25)
+    java.toolchain.languageVersion = JavaLanguageVersion.of(versionProps['version_java'] as int)
 
     tasks.withType(Jar).configureEach {
         archiveVersion.set(newVersion)
@@ -78,6 +80,8 @@ subprojects {
         mod_description = gradleProps['mod_description']
         mod_url = gradleProps['mod_url']
     }
+
+    versionProps.stringPropertyNames().findAll { !ext.has(it) && !project.hasProperty(it) }.each { ext.set(it, versionProps[it]) }
 
     def version_replaces = [
             'version'             : project.version,
@@ -161,7 +165,7 @@ subprojects {
     if (bpSource == null) { logger.warn('No Blast Plaster devSync pin: set devsync_bp in versions/' + project.name + '/gradle.properties to a snapshot in the devsync cache') }
 
     def stampInputs = files(sourceSets.main.java.srcDirs, sourceSets.main.resources.srcDirs, rootProject.file('gradle.properties'), rootProject.file('build.gradle'), rootProject.file('custom.gradle'), rootProject.files('LICENSE', 'LICENSE_ASSETS.txt', 'LICENSE_THIRD_PARTY.txt'), bpJar == null ? [] : bpJar).asFileTree
-    def stampProps = file('gradle.properties')
+    def stampProps = [commonProps, file('gradle.properties')]
     def stampRoot = rootDir
     def stampFile = layout.buildDirectory.file('jar-inputs.sha256')
     def builtJar = rootProject.layout.buildDirectory.file("libs/MCT-ResourceDataPackLoader-${version_minecraft_label}-${baseVersion}-b${currentBuild}-${stage}.jar")
@@ -173,7 +177,7 @@ subprojects {
         maven { name = 'Curios' ; url = 'https://maven.theillusivec4.top/' ; content { includeGroup 'top.theillusivec4.curios' } }
         maven { name = 'CurseMaven' ; url = 'https://www.cursemaven.com' ; content { includeGroup 'curse.maven' } }
         maven { name = 'Modrinth' ; url = 'https://api.modrinth.com/maven' ; content { includeGroup 'maven.modrinth' } }
-        maven { name = 'JEI' ; url = 'https://maven.blamejared.com' ; content { includeGroup 'mezz.jei' } }
+        maven { name = 'JEI' ; url = 'https://maven.blamejared.com' ; content { includeGroup 'mezz.jei' ; includeGroup 'net.mezzdev.config' } }
     }
 
     configurations {
@@ -185,26 +189,26 @@ subprojects {
             runtimeOnly "mezz.jei:jei-${version_minecraft}-neoforge:${version_jei}"
         }
         if (companion('ftbteams')) {
-            runtimeOnly "curse.maven:ftb-teams-404468:9405340"
+            runtimeOnly "curse.maven:${version_ftb_teams_curse}"
         }
         if (companion('ftbchunks')) {
-            runtimeOnly "curse.maven:ftb-chunks-314906:9374016"
+            runtimeOnly "curse.maven:${version_ftb_chunks_curse}"
         }
         if (companion('ftblibrary')) {
-            runtimeOnly "curse.maven:ftb-library-404465:9361489"
+            runtimeOnly "curse.maven:${version_ftb_library_curse}"
         }
         if (companion('dynamictrees')) {
-            runtimeOnly "curse.maven:dynamictrees-252818:8412738"
+            runtimeOnly "curse.maven:${version_dynamictrees_curse}"
         }
         if (companion('biomesoplenty')) {
-            runtimeOnly "curse.maven:biomes-o-plenty-220318:8239932"
-            runtimeOnly "curse.maven:terrablender-940057:8384529"
-            runtimeOnly "curse.maven:glitchcore-955399:8109770"
+            runtimeOnly "curse.maven:${version_biomes_o_plenty_curse}"
+            runtimeOnly "curse.maven:${version_terrablender_curse}"
+            runtimeOnly "curse.maven:${version_glitchcore_curse}"
         }
-        if (companion('kubejs') && version_minecraft == '26.1.2') {
-            runtimeOnly "curse.maven:kubejs-238086:8299241"
-            runtimeOnly "curse.maven:rhino-416294:8218748"
-            runtimeOnly "curse.maven:better-advanced-tooltips-1637623:9148547"
+        if (companion('kubejs') && versionProps['version_kubejs_curse'] != null) {
+            runtimeOnly "curse.maven:${version_kubejs_curse}"
+            runtimeOnly "curse.maven:${version_rhino_curse}"
+            runtimeOnly "curse.maven:${version_better_advanced_tooltips_curse}"
         }
         if (version_curios != null) {
             runtimeOnly "top.theillusivec4.curios:curios-neoforge:${version_curios}"
@@ -214,9 +218,9 @@ subprojects {
             compileOnly "maven.modrinth:betterf3:${version_betterf3}"
         }
         runtimeOnly "maven.modrinth:cloth-config:${version_cloth}"
-        compileOnly "curse.maven:ftb-teams-404468:9405340"
-        compileOnly "curse.maven:ftb-chunks-314906:9374016"
-        compileOnly "curse.maven:ftb-library-404465:9361489"
+        compileOnly "curse.maven:${version_ftb_teams_curse}"
+        compileOnly "curse.maven:${version_ftb_chunks_curse}"
+        compileOnly "curse.maven:${version_ftb_library_curse}"
         compileOnly "mezz.jei:jei-${version_minecraft}-common-api:${version_jei}"
         compileOnly "mezz.jei:jei-${version_minecraft}-neoforge-api:${version_jei}"
         if (bpJar != null) {
