@@ -44,6 +44,8 @@ public final class RunTarget {
         return new RunTarget(kind, value, owner.toString());
     }
 
+    @Nullable public String function() { return kind.isEmpty() ? value : null; }
+
     public void start(@Nullable ServerPlayer player, ServerLevel level, BlockPos pos) {
         if (kind.equals(CARD)) {
             CardRule card = CardRules.find(value);

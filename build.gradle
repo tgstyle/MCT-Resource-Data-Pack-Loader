@@ -195,6 +195,7 @@ dependencies {
     }
     if (companion('crafttweaker')) { modRuntimeOnly "curse.maven:crafttweaker-239197:7772873" }
     modRuntimeOnly "top.theillusivec4.curios:curios-forge:${version_curios}"
+    modCompileOnly 'maven.modrinth:betterf3:xo6HmgWj'
     modRuntimeOnly 'maven.modrinth:betterf3:xo6HmgWj'
     modRuntimeOnly 'maven.modrinth:cloth-config:t8TXrZvZ'
     modCompileOnly "mezz.jei:jei-${version_minecraft}-common-api:15.20.0.112"

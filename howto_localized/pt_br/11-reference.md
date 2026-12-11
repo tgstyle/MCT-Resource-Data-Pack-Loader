@@ -68,6 +68,87 @@ Cada entrada de `biomeNames`, `biomeWhitelist` e `flatBedrockBiomes` é um nome 
 | `{"and": [<entradas>]}` | Biomas que casam com todas as entradas dentro                                                     |
 | `{"or": [<entradas>]}`  | Biomas que casam com pelo menos uma entrada dentro                                                |
 
+## Chaves de atalho, HUD e eventos do cliente
+
+*referência*
+
+As chaves dos três arquivos de pacote que rodam no cliente. Cada seção tem suas regras em [Arquivos de atalho](09-control-1.md#arquivos-de-atalho), [Arquivos de HUD](09-control-1.md#arquivos-de-hud) e [Eventos do cliente](09-control-1.md#eventos-do-cliente).
+
+### Chaves de atalho
+
+```json
+{ "key": "key.keyboard.g", "name": "Open the guild board", "category": "My Pack", "runs": "mypack:board/open", "cooldown": 20, "command": "board" }
+```
+
+| Chave      | Obrigatória | Valor              | Padrão | O que faz                                                                                                                     |
+| ---------- | ----------- | ------------------ | ------ | ----------------------------------------------------------------------------------------------------------------------------- |
+| `requires` | não         | lista de textos    | nenhum | Mods, namespaces ou opções `config:` que precisam estar presentes                                                             |
+| `key`      | sim         | nome da tecla      | nenhum | A tecla apertada, como `key.keyboard.g` ou `key.mouse.left`                                                                   |
+| `name`     | sim         | texto              | nenhum | O rótulo na tela de controles; uma chave de idioma é traduzida                                                                |
+| `category` | não         | texto              | `RDPL` | O grupo da tela de controles                                                                                                  |
+| `runs`     | não         | texto              | nenhum | Iniciado para o jogador num aperto                                                                                            |
+| `cooldown` | não         | int, ticks         | `0`    | O menor tempo entre dois apertos                                                                                              |
+| `command`  | não         | nome em minúsculas | nenhum | Um comando do pacote para a mesma ação; precisa de um `runs` de função. Aparece depois de `/reload` ou de uma reinicialização |
+
+### Chaves de HUD
+
+```json
+{ "anchor": "top_right", "offset": [-8, 8], "show": { "synced": "mana", "above": 0 }, "parts": [ { "type": "text", "text": "{mana} / {mana_max}" } ] }
+```
+
+| Onde     | Chave                                 | Valor                                                                                              | Padrão               | O que faz                                                         |
+| -------- | ------------------------------------- | -------------------------------------------------------------------------------------------------- | -------------------- | ----------------------------------------------------------------- |
+| arquivo  | `requires`                            | lista de textos                                                                                    | nenhum               | Mods, namespaces ou opções `config:` que precisam estar presentes |
+| arquivo  | `anchor`                              | `top_left`, `top`, `top_right`, `left`, `center`, `right`, `bottom_left`, `bottom`, `bottom_right` | `top_left`           | Onde a linha fica                                                 |
+| arquivo  | `offset`                              | `[x, y]`                                                                                           | `[0, 0]`             | Move a linha a partir da âncora, em pixels                        |
+| arquivo  | `show`                                | objeto                                                                                             | sempre               | Quando a linha aparece                                            |
+| arquivo  | `parts`                               | lista                                                                                              | nenhum               | As partes, desenhadas da esquerda para a direita                  |
+| exibição | `synced`                              | nome de valor sincronizado                                                                         | nenhum               | O valor sincronizado que as chaves abaixo testam                  |
+| exibição | `is`, `isNot`                         | texto, número ou verdadeiro/falso                                                                  | nenhum               | Igual a, ou diferente de                                          |
+| exibição | `atLeast`, `atMost`, `above`, `below` | número                                                                                             | nenhum               | Limites numéricos; `above` e `below` são estritos                 |
+| exibição | `set`                                 | booleano                                                                                           | `true`               | `false` mostra só enquanto o valor não está definido              |
+| exibição | `data`                                | uma verificação ou uma lista                                                                       | nenhum               | Verificações como em dados sincronizados                          |
+| exibição | `stage`, `notStage`                   | nome de estágio ou lista                                                                           | nenhum               | Mostrado com, ou sem, estes estágios                              |
+| exibição | `holds`                               | id de item, tag `#` ou `*`                                                                         | nenhum               | Mostrado enquanto uma mão segura um item que combine              |
+| exibição | `screen`                              | `none`, `any`, ou nome de classe de tela                                                           | `any`                | Qual tela pode estar aberta                                       |
+| parte    | `type`                                | `text`, `icon`, `bar`, `item`, `rectangle`, `gradient`, `line`                                     | nenhum               | A parte a desenhar                                                |
+| parte    | `text`                                | texto com `{name}`                                                                                 | vazio                | Texto de uma parte de texto                                       |
+| parte    | `texture`                             | `namespace:path`                                                                                   | nenhum               | Imagem de um ícone, ou de um retângulo                            |
+| parte    | `item`                                | id de item                                                                                         | nenhum               | Item de uma parte de item                                         |
+| parte    | `value`, `max`                        | número ou `{name}`                                                                                 | `0`, `100`           | Preenchimento da barra, em relação a `max`                        |
+| parte    | `color`                               | cor hexadecimal                                                                                    | `#FFFFFF`            | Cor da barra, do retângulo ou da linha                            |
+| parte    | `back`                                | cor hexadecimal                                                                                    | `#000000`            | Fundo de uma barra                                                |
+| parte    | `from`, `to`                          | cores hexadecimais para gradiente                                                                  | `#FFFFFF`, `#000000` | Início e fim de um gradiente                                      |
+| parte    | `to`                                  | `[x, y]` para linha                                                                                | nenhum               | Ponto final de uma linha, relativo à parte                        |
+| parte    | `direction`                           | `vertical` ou `horizontal`                                                                         | `vertical`           | Sentido em que um gradiente corre                                 |
+| parte    | `width`, `height`                     | pixels inteiros                                                                                    | por tipo             | Tamanho da parte                                                  |
+| parte    | `x`, `y`, `alpha`                     | pixels inteiros; 0 a 1                                                                             | `0`, `1`             | Ajuste e nível de transparência                                   |
+
+### Chaves de evento do cliente
+
+```json
+{ "event": "block_highlight", "filter": { "dimension": "0" }, "color": "#3366FF", "alpha": 0.5, "sound": "minecraft:block.note.pling" }
+```
+
+| Chave      | Obrigatória              | Valor                                                                                           | Padrão    | O que faz                                                            |
+| ---------- | ------------------------ | ----------------------------------------------------------------------------------------------- | --------- | -------------------------------------------------------------------- |
+| `requires` | não                      | lista de textos                                                                                 | nenhum    | Mods, namespaces ou opções `config:` que precisam estar presentes    |
+| `event`    | sim                      | `client_start`, `client_login`, `client_logout`, `client_tick`, `debug_text`, `block_highlight` | nenhum    | O tipo                                                               |
+| `every`    | não                      | int, ticks, no mínimo 1                                                                         | `20`      | Só para `client_tick`                                                |
+| `filter`   | não                      | `dimension`; também `block` e `item` para `block_highlight`                                     | todos     | Quais eventos contam                                                 |
+| `when`     | não                      | objeto                                                                                          | nenhum    | Condições que o cliente consegue testar; as demais recusam a entrada |
+| `show`     | não                      | lista de ids de HUD                                                                             | nenhum    | Elementos do HUD a mostrar                                           |
+| `hide`     | não                      | lista de ids de HUD                                                                             | nenhum    | Elementos do HUD a esconder                                          |
+| `sound`    | não                      | id de evento de som                                                                             | nenhum    | Som a tocar, na categoria UI, sem posição                            |
+| `volume`   | não                      | número                                                                                          | `1.0`     | Volume do som                                                        |
+| `pitch`    | não                      | número                                                                                          | `1.0`     | Tom do som                                                           |
+| `line`     | `debug_text` obrigatória | texto com `{name}`                                                                              | nenhum    | Linha F3 acrescentada                                                |
+| `side`     | não                      | `left` ou `right`                                                                               | `left`    | Coluna F3 da linha                                                   |
+| `color`    | não                      | cor hexadecimal                                                                                 | `#000000` | Cor da caixa de `block_highlight`                                    |
+| `alpha`    | não                      | 0 a 1                                                                                           | `0.4`     | Transparência da caixa de `block_highlight`                          |
+
+Chaves de `when` do evento do cliente que o cliente não consegue ler recusam a entrada: `environments`, `season`, `structures`, `caveRegions`, `gate`, `portway`, `network`, `via`, e as chaves de equipe, placar e dieta.
+
 ## Lista de pastas
 
 *referência*

@@ -1,5 +1,7 @@
 package mctmods.resourcedatapackloader.common.command.custom;
 
+import mctmods.resourcedatapackloader.common.keybinds.KeybindDef;
+import mctmods.resourcedatapackloader.common.keybinds.Keybinds;
 import mctmods.resourcedatapackloader.common.pack.definitions.scripts.ScriptRef;
 import mctmods.resourcedatapackloader.common.pack.loading.ContentRegistry;
 import mctmods.resourcedatapackloader.common.pack.loading.PackManager;
@@ -23,7 +25,7 @@ import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.resources.ResourceLocation;
 
 public final class PackCommands {
-    private static final Pattern NAME = Pattern.compile("[a-z0-9_]+");
+    public static final Pattern NAME = Pattern.compile("[a-z0-9_]+");
     private static final List<String> COMMAND_KEYS = List.of("requires", "runs", "script", "scriptFile", "name", "permission", "args");
     private static final List<String> ARG_KEYS = List.of("name", "optional", "type", "default");
     private static final List<String> TYPES = List.of(CommandArg.PLAYER, CommandArg.INT, CommandArg.NUMBER, CommandArg.STRING, CommandArg.TEXT);
@@ -32,6 +34,7 @@ public final class PackCommands {
 
     public static void register(CommandDispatcher<CommandSourceStack> dispatcher) {
         Json.eachObject(PackManager.COMMANDS, "command file", (key, json) -> read(dispatcher, key, json));
+        for (KeybindDef def : Keybinds.commands()) { add(dispatcher, def); }
     }
 
     private static void read(CommandDispatcher<CommandSourceStack> dispatcher, ResourceLocation key, JsonObject json) {
@@ -57,13 +60,23 @@ public final class PackCommands {
             ContentLog.LOGGER.error("Command file {} has the name '{}', which is not lowercase letters, digits and underscores, ignoring it", key, name);
             return;
         }
-        if (dispatcher.getRoot().getChild(name) != null) {
+        if (taken(dispatcher, name)) {
             ContentLog.LOGGER.error("Command file {} names the command /{}, which another command already uses, ignoring it", key, name);
             return;
         }
         List<CommandArg> args = arguments(key, json, hasScript);
         if (!hasScript) { warnPlaceholders(key, runs, args); }
-        dispatcher.register(new PackCommand(name, permission(key, json), args, hasScript ? null : runs, script).build());
+        dispatcher.register(new PackCommand(name, permission(key, json), args, hasScript ? null : runs, script, null).build());
+    }
+
+    private static boolean taken(CommandDispatcher<CommandSourceStack> dispatcher, String name) { return dispatcher.getRoot().getChild(name) != null; }
+
+    private static void add(CommandDispatcher<CommandSourceStack> dispatcher, KeybindDef def) {
+        if (taken(dispatcher, def.command)) {
+            ContentLog.LOGGER.error("Keybind file {} names the command /{}, which another command already uses, ignoring the command", def.id, def.command);
+            return;
+        }
+        dispatcher.register(new PackCommand(def.command, 0, List.of(), null, null, def.id).build());
     }
 
     private static int permission(ResourceLocation key, JsonObject json) {

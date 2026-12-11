@@ -1,5 +1,6 @@
 package mctmods.resourcedatapackloader.client;
 
+import mctmods.resourcedatapackloader.client.events.ClientEventRunner;
 import mctmods.resourcedatapackloader.client.gui.ContentWorldScreen;
 import mctmods.resourcedatapackloader.client.gui.GammaLock;
 import mctmods.resourcedatapackloader.client.gui.HideRecipeBook;
@@ -10,12 +11,15 @@ import mctmods.resourcedatapackloader.client.gui.hud.CardOverlay;
 import mctmods.resourcedatapackloader.client.gui.hud.CenterCard;
 import mctmods.resourcedatapackloader.client.gui.hud.HeartsHud;
 import mctmods.resourcedatapackloader.client.gui.hud.HoldView;
+import mctmods.resourcedatapackloader.client.gui.hud.PackHud;
 import mctmods.resourcedatapackloader.client.gui.hud.PackTooltips;
 import mctmods.resourcedatapackloader.client.gui.hud.ShadowHandOverlay;
 import mctmods.resourcedatapackloader.client.gui.hud.ProspectTooltip;
 import mctmods.resourcedatapackloader.client.gui.hud.WeightHud;
 import mctmods.resourcedatapackloader.client.integration.adastra.AdAstraSystemMap;
 import mctmods.resourcedatapackloader.client.models.bedrock.BedrockModels;
+import mctmods.resourcedatapackloader.client.integration.betterf3.DebugTextModule;
+import mctmods.resourcedatapackloader.client.keybinds.ClientKeybinds;
 import mctmods.resourcedatapackloader.client.renderer.WornContainers;
 import mctmods.resourcedatapackloader.client.renderer.sky.ContentFogSampler;
 import mctmods.resourcedatapackloader.client.renderer.sky.ContentHeatShimmer;
@@ -29,6 +33,7 @@ import mctmods.resourcedatapackloader.client.util.ClientDiet;
 import mctmods.resourcedatapackloader.client.util.ClientItemLocks;
 import mctmods.resourcedatapackloader.client.util.ClientPotionSprint;
 import mctmods.resourcedatapackloader.client.util.ClientRecipeLocks;
+import mctmods.resourcedatapackloader.client.util.ClientStages;
 import mctmods.resourcedatapackloader.client.util.ClientSyncData;
 import mctmods.resourcedatapackloader.client.util.ClientWeights;
 import mctmods.resourcedatapackloader.client.util.ContentClient;
@@ -60,6 +65,8 @@ import net.minecraftforge.event.TagsUpdatedEvent;
 import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.eventbus.api.EventPriority;
 import net.minecraftforge.eventbus.api.IEventBus;
+import net.minecraftforge.fml.ModList;
+import net.minecraftforge.fml.event.lifecycle.FMLClientSetupEvent;
 
 public class ClientSetup {
     public static void pouchKeys() {
@@ -68,12 +75,20 @@ public class ClientSetup {
     }
 
     public static void clientHooks(IEventBus modBus) {
+        if (ModList.get().isLoaded("betterf3")) { modBus.addListener((FMLClientSetupEvent event) -> event.enqueueWork(DebugTextModule::register)); }
         Generators.assets();
         ScriptHooks.clientThread(() -> Minecraft.getInstance().isSameThread());
         modBus.addListener((RegisterClientReloadListenersEvent held) -> held.registerReloadListener(FaceCacheReset.INSTANCE));
         modBus.addListener((RegisterClientReloadListenersEvent held) -> held.registerReloadListener((ResourceManagerReloadListener) manager -> BedrockModels.reload()));
         modBus.addListener(WornContainers::onLayers);
         modBus.addListener((RegisterGuiOverlaysEvent event) -> event.registerBelow(VanillaGuiOverlay.CHAT_PANEL.id(), "pregen_bar", HoldView::drawBar));
+        modBus.addListener(ClientKeybinds::onRegister);
+        modBus.addListener((RegisterGuiOverlaysEvent event) -> event.registerAboveAll("pack_hud", PackHud::onOverlay));
+        MinecraftForge.EVENT_BUS.addListener(ClientKeybinds::onTick);
+        MinecraftForge.EVENT_BUS.addListener(ClientEventRunner::onTick);
+        MinecraftForge.EVENT_BUS.addListener(ClientEventRunner::onLogout);
+        MinecraftForge.EVENT_BUS.addListener(ClientEventRunner::onText);
+        MinecraftForge.EVENT_BUS.addListener(ClientEventRunner::onHighlight);
         MinecraftForge.EVENT_BUS.addListener(ShadowHandOverlay::onClientTick);
         MinecraftForge.EVENT_BUS.addListener(ShadowHandOverlay::onHud);
         MinecraftForge.EVENT_BUS.addListener(ClientPotionSprint::onInput);
@@ -135,6 +150,7 @@ public class ClientSetup {
             ClientItemLocks.clear();
             ClientDiet.clear();
             ClientSyncData.clear();
+            ClientStages.clear();
             ClientWeights.clear();
             SleepScreen.clear();
         });

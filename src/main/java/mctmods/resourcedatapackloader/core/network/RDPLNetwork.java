@@ -16,6 +16,7 @@ import mctmods.resourcedatapackloader.client.util.BlastHush;
 import mctmods.resourcedatapackloader.client.util.ClientDiet;
 import mctmods.resourcedatapackloader.client.util.ClientItemLocks;
 import mctmods.resourcedatapackloader.client.util.ClientRecipeLocks;
+import mctmods.resourcedatapackloader.client.util.ClientStages;
 import mctmods.resourcedatapackloader.client.util.ClientSyncData;
 import mctmods.resourcedatapackloader.client.util.ClientWeights;
 import mctmods.resourcedatapackloader.client.util.ContentRuleClient;
@@ -33,6 +34,7 @@ import mctmods.resourcedatapackloader.common.sleeping.ContentSleep;
 import mctmods.resourcedatapackloader.common.util.messages.Says;
 import mctmods.resourcedatapackloader.core.config.Config;
 
+import java.util.Collection;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -119,6 +121,11 @@ public final class RDPLNetwork {
             ServerPlayer player = context.get().getSender();
             if (player != null) { PickBlockMessage.apply(player, message.pos()); }
         }).add();
+        channel.messageBuilder(KeyPressMessage.class, 29, NetworkDirection.PLAY_TO_SERVER).encoder(KeyPressMessage::write).decoder(KeyPressMessage::read).consumerMainThread((message, context) -> {
+            ServerPlayer player = context.get().getSender();
+            if (player != null) { KeyPressMessage.receive(player, message.id()); }
+        }).add();
+        channel.messageBuilder(StageTagsMessage.class, 30, NetworkDirection.PLAY_TO_CLIENT).encoder(StageTagsMessage::write).decoder(StageTagsMessage::read).consumerMainThread((message, context) -> { if (FMLEnvironment.dist == Dist.CLIENT) { ClientStages.receive(message.tags()); } }).add();
     }
 
     public static boolean sendSyncData(ServerPlayer player, SyncDataMessage message) { return !Config.content.vanillaClients() && toPlayer(player, message); }
@@ -136,6 +143,10 @@ public final class RDPLNetwork {
     public static void renamePouch(String name) { if (channel != null) { channel.sendToServer(new PouchRenameMessage(name)); } }
 
     public static void pickBlock(BlockPos pos) { if (channel != null) { channel.sendToServer(new PickBlockMessage(pos)); } }
+
+    public static void pressKey(String id) { if (channel != null) { channel.sendToServer(new KeyPressMessage(id)); } }
+
+    public static boolean sendStages(ServerPlayer player, Collection<String> tags) { return toPlayer(player, new StageTagsMessage(List.copyOf(tags))); }
 
     private static <MSG> boolean toPlayer(ServerPlayer player, MSG message) {
         if (channel == null || !reaches(player)) { return false; }

@@ -111,6 +111,7 @@ import mctmods.resourcedatapackloader.common.loot.MobDrops;
 import mctmods.resourcedatapackloader.common.loot.PlayerLoot;
 import mctmods.resourcedatapackloader.common.loot.compat.ToggleTooltipsFunction;
 import mctmods.resourcedatapackloader.common.soulbound.SoulboundDeath;
+import mctmods.resourcedatapackloader.common.stages.StageSync;
 import mctmods.resourcedatapackloader.common.ownership.DissolvePass;
 import mctmods.resourcedatapackloader.common.ownership.OwnershipEvents;
 import mctmods.resourcedatapackloader.common.ownership.OwnershipSettings;
@@ -473,6 +474,7 @@ public class ModSetup {
         MinecraftForge.EVENT_BUS.addListener(ContentDimensions::onClone);
         MinecraftForge.EVENT_BUS.addListener(ContentDimensions::onRespawn);
         MinecraftForge.EVENT_BUS.addListener(PlayerLogout::onLogout);
+        MinecraftForge.EVENT_BUS.addListener(StageSync::onTick);
         MinecraftForge.EVENT_BUS.addListener(GateSync::onTick);
         MinecraftForge.EVENT_BUS.addListener(GateSync::onLogin);
         MinecraftForge.EVENT_BUS.addListener(GateSync::onDimension);

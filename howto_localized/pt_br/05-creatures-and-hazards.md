@@ -825,6 +825,8 @@ Os valores são salvos no save do mundo, os de cada jogador sob o id dele, excet
 
 `/rdplserver data` lê e define valores, veja [Comandos de dados sincronizados](11-reference.md#comandos-de-dados-sincronizados), e um script os acessa com `sync` e `synced`, veja [O objeto rdpl](09-control-1.md#o-objeto-rdpl).
 
+Um elemento do HUD mostra ou esconde por um valor sincronizado, pela chave `synced` do seu bloco `show`, veja [Arquivos de HUD](09-control-1.md#arquivos-de-hud).
+
 ### Rede
 
 *variantes de entidade*

@@ -393,6 +393,7 @@ Chaves de filtro:
 | `command`     | nome de comando                             | O nome do comando, em `command_run`                                                                                             |
 | `advancement` | id de conquista                             | O id da conquista, em `advancement`                                                                                             |
 | `button`      | `left` ou `right`                           | O botão do mouse, em `block_click`                                                                                              |
+| `keybind`     | id de atalho, como `mypack:board`           | A tecla apertada, em `key_press`. Veja Arquivos de atalho                                                                       |
 
 Um evento sem bloco nunca casa com o filtro `block`. Por isso, uma entrada `entity_hurt`, `entity_spawn`, `entity_despawn` ou `player_login` com a chave `block` nunca roda.
 
@@ -436,6 +437,7 @@ Tipos de evento:
 | `block_fall_start`  | Um bloco começa a cair                                                                                                                                                                                     | `rdpl`, `pos`, `state`, `entity`                                                                                                    | Não                                        |
 | `block_fall_end`    | Um bloco que cai pousa e é colocado no ponto de pouso. Não dispara quando o bloco quebra em vez disso                                                                                                      | `rdpl`, `pos`, `state`, `entity`                                                                                                    | Não                                        |
 | `block_pick`        | Um jogador no modo criativo escolhe um bloco com o botão do meio                                                                                                                                           | `rdpl`, `pos`, `state`, `item`, `player`                                                                                            | Não                                        |
+| `key_press`         | Um jogador aperta um atalho de um pacote, depois que o `runs` do atalho começou. O `cooldown` do atalho vale primeiro, então um aperto dentro dele não dispara nada. Veja Arquivos de atalho               | `rdpl`, `player`, `keybind` (o id do atalho)                                                                                        | Não                                        |
 
 Um script cujo valor final é o texto `"cancel"` cancela o evento onde a tabela diz que funciona. Um evento que uma regra de zona ou outro mod já cancelou nunca chega a um script. `entity_despawn` não dispara para mortes, descarregamento de chunks nem `/kill`.
 
@@ -444,7 +446,8 @@ Os novos tipos leem só algumas chaves de filtro:
 - `player_tick` e `dimension_change` leem `dimension` e `item`.
 - `loot_drop` e `entity_travel` leem `dimension`, `entity` e `item`.
 - `entity_tick` lê `dimension`, `entity`, `biomes` e `caveRegions`; `projectile_hit` lê `dimension`, `entity` e `biomes`, em que `entity` nomeia o projétil.
-- `server_tick` e `mod_event` não leem nenhuma chave de filtro.
+- `server_tick` e `mod_event` não leem nenhuma.
+- `key_press` lê `dimension` e `keybind`.
 
 Se o filtro tiver uma chave que o evento não lê, a entrada é pulada, e o log diz `the <event> event does not read the filter key '<key>', skipping the entry`.
 
@@ -532,6 +535,152 @@ Uma classe que ainda não foi carregada, ou um campo que ainda não tem valor an
 | Fila cheia                                  | `Script hooks: 256 calls are already waiting for the server thread, dropping the new ones`, uma vez por rajada |
 
 Nas linhas acima, `<id>` é o namespace do pack e o arquivo da entrada, e `<key>` é a classe, o campo se houver, e o método escrito como `class.field#method`, como `mymod.api.MyBus.INSTANCE#register`.
+
+### Arquivos de atalho
+
+`data/<namespace>/keybinds/*.json` (cliente RDPL)
+
+O nome do arquivo é você quem escolhe, só a pasta é lida, e vários arquivos se somam. Cada arquivo declara uma tecla. O cliente a adiciona à tela de controles, no grupo `category`.
+
+```json
+{ "key": "key.keyboard.g", "name": "Open the guild board", "category": "My Pack", "runs": "mypack:board/open", "cooldown": 20, "command": "board" }
+```
+
+Quando o jogador aperta a tecla, o cliente envia ao servidor só o id do atalho. O servidor então inicia o `runs` para esse jogador, se houver um, e dispara qualquer entrada `key_press` de script do atalho. Os dois esperam o `cooldown`, contado em ticks e checado no cliente e no servidor. O cliente só consegue dizer qual tecla declarada foi apertada, então um atalho não precisa de script no cliente nem de uma lista de valores aceitos.
+
+O id do atalho é o namespace e o nome do arquivo sem `.json`, como `mypack:board`. Uma entrada `key_press` o nomeia com a chave de filtro `keybind`.
+
+`command` dá aos clientes vanilla a mesma ação por meio de um comando do pacote: rodá-lo faz o que um aperto faz, com o mesmo cooldown, a mesma função e a mesma entrada `key_press`. O comando aparece depois de `/reload` ou de uma reinicialização, não só depois de `/rdplserver reload`.
+
+Um atalho é um recurso do cliente RDPL, como uma textura, então um cliente vanilla não recebe a tecla. Um arquivo de atalho adicionado ou removido enquanto o jogo roda precisa de uma reinicialização.
+
+| Chave      | Obrigatória | Valor              | Padrão | O que faz                                                                                                                                                                                                                             |
+| ---------- | ----------- | ------------------ | ------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `key`      | sim         | nome da tecla      | nenhum | Uma tecla de vanilla, como `key.keyboard.g` ou `key.mouse.left`; botões do mouse também funcionam. Um nome desconhecido é registrado no log e a tecla não é registrada                                                                |
+| `name`     | sim         | texto              | nenhum | O rótulo na tela de controles. Uma chave de idioma como `key.mypack.board` é traduzida ali; um texto simples aparece como escrito. Um nome com dois-pontos, ou um que outro atalho já usa, é registrado no log e o arquivo é ignorado |
+| `category` | não         | texto              | `RDPL` | O grupo em que a tecla fica na tela de controles                                                                                                                                                                                      |
+| `runs`     | não         | texto              | nenhum | Iniciado para o jogador num aperto, nas formas que o `runs` de um evento de script aceita: uma função, `card:<id>`, `dialog:<id>` ou `command:<linha>`                                                                                |
+| `cooldown` | não         | int, ticks         | `0`    | O menor tempo entre dois apertos desta tecla. Um valor abaixo de `0` conta como `0`                                                                                                                                                   |
+| `command`  | não         | nome em minúsculas | nenhum | Um comando do pacote com este nome, feito de letras minúsculas, dígitos e sublinhados. Precisa de um `runs` que seja uma função. Senão, o comando é registrado no log e descartado, e o atalho continua funcionando                   |
+| `requires` | não         | lista de textos    | nenhum | Ids de mods, namespaces de pacote ou opções `config:` que precisam estar presentes, como em qualquer definição                                                                                                                        |
+
+Um arquivo sem `key` ou sem `name` é registrado no log e ignorado.
+
+### Arquivos de HUD
+
+`data/<namespace>/hud/*.json` (cliente RDPL)
+
+O nome do arquivo é você quem escolhe, só a pasta é lida, e vários arquivos se somam. Cada arquivo desenha uma linha de partes no HUD do jogo. O cliente a desenha a partir dos valores sincronizados que o servidor envia, então um script do servidor que define um valor sincronizado move a barra. Nenhum script roda no cliente para isso.
+
+```json
+{
+  "anchor": "top_right", "offset": [-8, 8],
+  "show": { "synced": "mana", "above": 0 },
+  "parts": [
+    { "type": "icon", "texture": "mypack:textures/gui/mana.png" },
+    { "type": "bar", "value": "{mana}", "max": "{mana_max}", "color": "#3366FF", "width": 80 },
+    { "type": "text", "text": "{mana} / {mana_max}" }
+  ]
+}
+```
+
+As partes ficam numa linha só, da esquerda para a direita, com um pequeno espaço entre elas. Um `line` não ocupa espaço nessa linha. O `x` e o `y` de cada parte a movem a partir do seu lugar. O `offset` do arquivo move a linha inteira a partir da sua âncora. Uma parte que não serve é registrada no log e pulada, e um arquivo sem nenhuma parte utilizável é registrado e ignorado.
+
+Em `value` e `max`, um `{name}` que é o valor inteiro lê o número sincronizado de mesmo nome. Em `text`, `{name}` é trocado pelo valor sincronizado, e `{name|reserva}` mostra a reserva enquanto nada estiver definido.
+
+Chaves do arquivo:
+
+| Chave      | Obrigatória | Valor                                                                                                | Padrão          | O que faz                                                                                               |
+| ---------- | ----------- | ---------------------------------------------------------------------------------------------------- | --------------- | ------------------------------------------------------------------------------------------------------- |
+| `requires` | não         | lista de textos                                                                                      | nenhum          | Ids de mods, namespaces de pacote ou opções `config:` que precisam estar presentes                      |
+| `anchor`   | não         | `top_left`, `top`, `top_right`, `left`, `center`, `right`, `bottom_left`, `bottom` ou `bottom_right` | `top_left`      | Onde a linha fica na tela. Qualquer outro valor é registrado no log e o arquivo é ignorado              |
+| `offset`   | não         | `[x, y]`, dois números inteiros                                                                      | `[0, 0]`        | Move a linha a partir da âncora, em pixels. Outra quantidade é registrada no log e o arquivo é ignorado |
+| `show`     | não         | objeto                                                                                               | sempre mostrado | Quando a linha aparece, com as chaves de exibição abaixo                                                |
+| `parts`    | sim         | lista de objetos                                                                                     | nenhum          | As partes, desenhadas da esquerda para a direita. Veja as chaves de parte abaixo                        |
+
+Chaves de exibição. Sem `show` a linha é sempre mostrada, e cada chave é testada quando a linha é desenhada:
+
+| Chave      | Obrigatória | Valor                                    | Padrão | O que faz                                                                                                                                              |
+| ---------- | ----------- | ---------------------------------------- | ------ | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `synced`   | não         | nome de valor sincronizado               | nenhum | O valor sincronizado que as chaves abaixo testam. Sem `synced` elas não testam nada                                                                    |
+| `is`       | não         | texto, número ou verdadeiro/falso        | nenhum | Com `synced`: o valor precisa ser igual a este                                                                                                         |
+| `isNot`    | não         | texto, número ou verdadeiro/falso        | nenhum | Com `synced`: o valor não pode ser igual a este                                                                                                        |
+| `atLeast`  | não         | número                                   | nenhum | Com `synced`: o valor precisa ser um número igual ou acima deste                                                                                       |
+| `atMost`   | não         | número                                   | nenhum | Com `synced`: o valor precisa ser um número igual ou abaixo deste                                                                                      |
+| `above`    | não         | número                                   | nenhum | Com `synced`: o valor precisa ser um número estritamente acima deste                                                                                   |
+| `below`    | não         | número                                   | nenhum | Com `synced`: o valor precisa ser um número estritamente abaixo deste                                                                                  |
+| `set`      | não         | booleano                                 | `true` | Com `synced`: `true` exige o valor definido, inclusive por um padrão. `false` mostra a linha só enquanto o valor não estiver definido                  |
+| `data`     | não         | uma verificação, ou uma lista delas      | nenhum | Verificações como na seção de dados sincronizados; todas precisam valer                                                                                |
+| `stage`    | não         | nome de estágio, ou uma lista            | nenhum | Mostrado só enquanto o cliente tiver todos os estágios listados                                                                                        |
+| `notStage` | não         | nome de estágio, ou uma lista            | nenhum | Escondido enquanto o cliente tiver qualquer um dos estágios listados                                                                                   |
+| `holds`    | não         | id de item, tag `#`, ou `*`              | nenhum | Mostrado só enquanto a mão principal ou a secundária segura um item que combine                                                                        |
+| `screen`   | não         | `none`, `any`, ou nome de classe de tela | `any`  | `none` mostra só sem tela aberta, `any` só com uma tela aberta. Um nome de classe, como `GuiInventory`, casa com essa tela, sem diferenciar maiúsculas |
+
+Chaves de parte. Toda parte recebe `type` (obrigatória), `x`, `y` (números inteiros, padrão `0`) e `alpha` (de 0 a 1, padrão `1`):
+
+| Chave       | Usada por                                | Valor                                                            | Padrão                                                        | O que faz                                                                                                                  |
+| ----------- | ---------------------------------------- | ---------------------------------------------------------------- | ------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------- |
+| `type`      | toda parte                               | `text`, `icon`, `bar`, `item`, `rectangle`, `gradient` ou `line` | nenhum                                                        | Qual parte desenhar. Outro valor é registrado no log e a parte é pulada                                                    |
+| `text`      | `text`                                   | texto com `{name}` ou `{name\|reserva}`                          | vazio                                                         | O texto desenhado. A largura é medida pelo próprio texto                                                                   |
+| `texture`   | `icon` obrigatória, `rectangle` opcional | caminho de textura, `namespace:path`                             | nenhum                                                        | A imagem desenhada. Um ícone sem textura é registrado no log e pulado. Um retângulo com uma desenha a imagem em vez da cor |
+| `item`      | `item` obrigatória                       | id de item                                                       | nenhum                                                        | O item desenhado. Uma parte sem item é registrada no log e pulada                                                          |
+| `value`     | `bar`                                    | número, ou `{name}` para um número sincronizado                  | `0`                                                           | Quanto a barra está cheia, em relação a `max`                                                                              |
+| `max`       | `bar`                                    | número, ou `{name}` para um número sincronizado                  | `100`                                                         | O valor que enche a barra                                                                                                  |
+| `color`     | `bar`, `rectangle`, `line`               | cor hexadecimal                                                  | `#FFFFFF`                                                     | O preenchimento de uma barra, a cor de um retângulo ou de uma linha                                                        |
+| `back`      | `bar`                                    | cor hexadecimal                                                  | `#000000`                                                     | O fundo atrás de uma barra                                                                                                 |
+| `from`      | `gradient`                               | cor hexadecimal                                                  | `#FFFFFF`                                                     | A cor inicial de um gradiente                                                                                              |
+| `to`        | `gradient`; `line` obrigatória           | cor hexadecimal para gradiente; `[x, y]` para linha              | `#000000` para gradiente                                      | Numa linha, o ponto final, relativo ao lugar da parte                                                                      |
+| `direction` | `gradient`                               | `vertical` ou `horizontal`                                       | `vertical`                                                    | O sentido em que o gradiente corre. Qualquer outro valor é lido como `vertical`                                            |
+| `width`     | toda parte menos texto                   | número inteiro de pixels                                         | barra `80`; ícone, item, retângulo, gradiente `16`; linha `1` | A largura da parte                                                                                                         |
+| `height`    | toda parte menos texto e linha           | número inteiro de pixels                                         | barra `8`; as outras `16`                                     | A altura da parte                                                                                                          |
+
+Uma cor hexadecimal aceita a mesma forma que em qualquer outro lugar de uma definição, com ou sem o `#` no início.
+
+### Eventos do cliente
+
+`data/<namespace>/scripts/client/*.json` (cliente RDPL)
+
+O nome do arquivo é você quem escolhe, só a pasta é lida, e vários arquivos se somam. Um evento do cliente roda no cliente, sem script. Cada entrada nomeia um tipo de evento e pelo menos uma ação: mostrar ou esconder elementos do HUD, tocar um som, adicionar uma linha de depuração ou definir a cor do contorno de um bloco. Uma entrada sem nenhuma dessas é registrada no log e ignorada. Um evento do cliente não envia nada ao servidor e não tem `runs` nem `cooldown`; para um aperto use um atalho, e para uma mensagem o `rdpl.send` de um script do cliente.
+
+```json
+{ "event": "client_tick", "every": 10, "when": { "dimension": "minecraft:overworld" }, "hide": ["mypack:mana"] }
+```
+
+```json
+{ "event": "debug_text", "line": "Mana {mana} / {mana_max}", "side": "right" }
+```
+
+| Tipo              | Dispara                                                                                                                                                       |
+| ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `client_start`    | Uma vez, no primeiro tick do cliente depois que o jogo começa. Não tem jogador, então uma entrada com `when` nunca roda                                       |
+| `client_login`    | Cada vez que o cliente entra num mundo                                                                                                                        |
+| `client_logout`   | Quando o cliente sai de um mundo. Não tem jogador, então uma entrada com `when` nunca roda                                                                    |
+| `client_tick`     | A cada `every` ticks do cliente, para o jogador. `every` padrão é `20` e precisa ser pelo menos `1`                                                           |
+| `debug_text`      | Cada vez que a tela F3 é montada, enquanto as informações de depuração aparecem. Sua `line` é acrescentada à esquerda, ou à direita com `side`                |
+| `block_highlight` | Cada vez que o contorno de um bloco está prestes a ser desenhado. A entrada desenha uma caixa na sua `color`, com o seu `alpha`, no lugar do contorno vanilla |
+
+Um evento do cliente aceita um `filter` com `dimension`, e `block` e `item` para `block_highlight`. `every` só conta em `client_tick`; em qualquer outro tipo é registrado no log e ignorado.
+
+Chaves do evento do cliente:
+
+| Chave      | Obrigatória              | Valor                          | Padrão    | O que faz                                                                                                                    |
+| ---------- | ------------------------ | ------------------------------ | --------- | ---------------------------------------------------------------------------------------------------------------------------- |
+| `requires` | não                      | lista de textos                | nenhum    | Ids de mods, namespaces de pacote ou opções `config:` que precisam estar presentes                                           |
+| `event`    | sim                      | um dos seis tipos acima        | nenhum    | O tipo do evento. Um tipo desconhecido ou ausente é registrado no log e a entrada é ignorada                                 |
+| `every`    | não                      | int, ticks, no mínimo 1        | `20`      | Ticks do cliente entre execuções, só para `client_tick`                                                                      |
+| `filter`   | não                      | objeto                         | todos     | As chaves de filtro acima                                                                                                    |
+| `when`     | não                      | objeto                         | nenhum    | Condições que o cliente consegue testar. Uma chave que ele não consegue ler recusa a entrada, e o log diz qual (veja abaixo) |
+| `show`     | não                      | lista de ids de arquivo de HUD | nenhum    | Mostra de novo estes elementos do HUD, como `mypack:mana`                                                                    |
+| `hide`     | não                      | lista de ids de arquivo de HUD | nenhum    | Esconde estes elementos do HUD até que um `show` do mesmo id rode                                                            |
+| `sound`    | não                      | id de evento de som            | nenhum    | Toca este som na categoria de interface (UI), sem posição. Um id não registrado é registrado no log uma vez e não toca nada  |
+| `volume`   | não                      | número                         | `1.0`     | O volume do som                                                                                                              |
+| `pitch`    | não                      | número                         | `1.0`     | O tom do som                                                                                                                 |
+| `line`     | `debug_text` obrigatória | texto com marcadores `{name}`  | nenhum    | A linha F3 acrescentada. Só permitida em `debug_text`, e obrigatória ali                                                     |
+| `side`     | não                      | `left` ou `right`              | `left`    | Em qual coluna do F3 a linha vai. Só para `debug_text`                                                                       |
+| `color`    | não                      | cor hexadecimal                | `#000000` | A cor da caixa. Só para `block_highlight`                                                                                    |
+| `alpha`    | não                      | número de 0 a 1                | `0.4`     | O nível de transparência da caixa. Só para `block_highlight`                                                                 |
+
+Cada chave de `when` que o cliente não consegue ler torna a entrada recusada, e o log diz qual: `environments`, `season`, `structures`, `caveRegions`, `gate`, `portway`, `network`, `via`, e as chaves de equipe, placar e dieta. Essa entrada é registrada no log como `when keys ... are only testable on the server, so a client event cannot use them; ignoring the entry`. Use as demais chaves de `when` como no servidor.
 
 ### Scripts de registro
 

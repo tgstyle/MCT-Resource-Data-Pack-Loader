@@ -553,5 +553,7 @@
   "rdpl.sleep.asleep": "%1$s spí (%2$s z %3$s)",
   "rdpl.sleep.awake": "%1$s vstal z postele (spí %2$s z %3$s)",
   "rdpl.sleep.morning": "Noc uběhla. Dobré ráno!",
-  "death.attack.rdpl.darkness": "%1$s byl pohlcen tmou"
+  "death.attack.rdpl.darkness": "%1$s byl pohlcen tmou",
+  "text.betterf3.module.debugtextleft": "RDPL ladicí text (vlevo)",
+  "text.betterf3.module.debugtextright": "RDPL ladicí text (vpravo)"
 }

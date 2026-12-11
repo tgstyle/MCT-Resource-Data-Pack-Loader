@@ -553,5 +553,7 @@
   "rdpl.sleep.awake": "%1$s 님이 일어났습니다 (%3$s명 중 %2$s명 수면 중)",
   "rdpl.sleep.morning": "밤이 지났습니다. 좋은 아침입니다!",
   "death.attack.rdpl.darkness": "%1$s님이 어둠에 삼켜졌습니다",
-  "tile.bed.explode": "여기서는 잠들 수 없습니다"
+  "tile.bed.explode": "여기서는 잠들 수 없습니다",
+  "text.betterf3.module.debugtextleft": "RDPL 디버그 텍스트 (왼쪽)",
+  "text.betterf3.module.debugtextright": "RDPL 디버그 텍스트 (오른쪽)"
 }

@@ -553,5 +553,7 @@
   "rdpl.sleep.asleep": "%1$s спит (%2$s из %3$s)",
   "rdpl.sleep.awake": "%1$s встаёт с кровати (спят %2$s из %3$s)",
   "rdpl.sleep.morning": "Ночь прошла. Доброе утро!",
-  "death.attack.rdpl.darkness": "%1$s поглощён тьмой"
+  "death.attack.rdpl.darkness": "%1$s поглощён тьмой",
+  "text.betterf3.module.debugtextleft": "Отладочный текст RDPL (слева)",
+  "text.betterf3.module.debugtextright": "Отладочный текст RDPL (справа)"
 }

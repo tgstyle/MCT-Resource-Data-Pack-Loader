@@ -146,6 +146,8 @@ public final class PackManager {
     public static final String RANKS = "ranks";
     public static final String CELESTIAL = "celestial";
     public static final String SYNCDATA = "syncdata";
+    public static final String KEYBINDS = "keybinds";
+    public static final String HUD = "hud";
     public static final String STARTING_ITEMS = "starting_items";
     public static final String GRASS_SEEDS = "grass_seeds";
     public static final String DISPENSER_BEHAVIORS = "dispenser_behaviors";

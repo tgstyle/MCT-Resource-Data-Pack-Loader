@@ -18,6 +18,7 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 
@@ -67,9 +68,10 @@ public final class CardWhen {
     private boolean worldFails(Level level, BlockPos place) {
         if (placeFails(level, place)) { return true; }
         if (!seasons.isEmpty() && WorldWhere.outsideSeasons(level, dimension, seasons)) { return true; }
-        if (timeFrom >= 0 && timeTo >= 0 && !CardPlace.within(CardPlace.timeOfDay(level), timeFrom, timeTo)) { return true; }
-        return dayAtLeast >= 0L && CardPlace.day(level) < dayAtLeast;
+        return clockFails(level);
     }
+
+    public boolean clockFails(Level level) { return timeFrom >= 0 && timeTo >= 0 && !CardPlace.within(CardPlace.timeOfDay(level), timeFrom, timeTo) || dayAtLeast >= 0L && CardPlace.day(level) < dayAtLeast; }
 
     private boolean tagsFail(Entity entity) { return !entity.getTags().containsAll(tag) || !Collections.disjoint(entity.getTags(), noTag); }
 
@@ -90,7 +92,7 @@ public final class CardWhen {
         return !holds.isEmpty() && !holding(player);
     }
 
-    private boolean holding(ServerPlayer player) { return held(holds, player.getMainHandItem()) || held(holds, player.getOffhandItem()); }
+    public boolean holding(Player player) { return held(holds, player.getMainHandItem()) || held(holds, player.getOffhandItem()); }
 
     private static boolean held(ItemStack wanted, ItemStack hand) { return Stacks.matches(wanted, hand) && hand.getCount() >= wanted.getCount(); }
 }

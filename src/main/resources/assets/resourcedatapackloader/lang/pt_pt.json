@@ -553,5 +553,7 @@
   "rdpl.sleep.asleep": "%1$s está a dormir (%2$s de %3$s)",
   "rdpl.sleep.awake": "%1$s levantou-se (%2$s de %3$s a dormir)",
   "rdpl.sleep.morning": "A noite passou. Bom dia!",
-  "tile.bed.explode": "Não podes dormir aqui"
+  "tile.bed.explode": "Não podes dormir aqui",
+  "text.betterf3.module.debugtextleft": "Texto de depuração do RDPL (esquerda)",
+  "text.betterf3.module.debugtextright": "Texto de depuração do RDPL (direita)"
 }

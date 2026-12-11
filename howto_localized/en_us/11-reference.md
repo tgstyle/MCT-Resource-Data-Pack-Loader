@@ -68,6 +68,87 @@ Every entry of `biomeNames`, `biomeWhitelist` and `flatBedrockBiomes` is a plain
 | `{"and": [<entries>]}`   | Biomes every entry inside matches                                                     |
 | `{"or": [<entries>]}`    | Biomes at least one entry inside matches                                              |
 
+## Keybind, HUD and client event keys
+
+*reference*
+
+The keys of the three pack files that run on the client. Each section has its own rules in [Keybind files](09-control-1.md#keybind-files), [HUD files](09-control-1.md#hud-files) and [Client events](09-control-1.md#client-events).
+
+### Keybind keys
+
+```json
+{ "key": "key.keyboard.g", "name": "Open the guild board", "category": "My Pack", "runs": "mypack:board/open", "cooldown": 20, "command": "board" }
+```
+
+| Key        | Required | Value           | Default | What it does                                                                                         |
+| ---------- | -------- | --------------- | ------- | ---------------------------------------------------------------------------------------------------- |
+| `requires` | no       | list of strings | none    | Mods, namespaces or `config:` options that must be present                                           |
+| `key`      | yes      | key name        | none    | The key pressed, such as `key.keyboard.g` or `key.mouse.left`                                        |
+| `name`     | yes      | text            | none    | The label in the controls screen; a language key is translated                                       |
+| `category` | no       | text            | `RDPL`  | The controls screen group                                                                            |
+| `runs`     | no       | text            | none    | Started for the player on a press                                                                    |
+| `cooldown` | no       | int ticks       | `0`     | The least time between two presses                                                                   |
+| `command`  | no       | lowercase name  | none    | A pack command for the same action; needs a function `runs`. It appears after `/reload` or a restart |
+
+### HUD keys
+
+```json
+{ "anchor": "top_right", "offset": [-8, 8], "show": { "synced": "mana", "above": 0 }, "parts": [ { "type": "text", "text": "{mana} / {mana_max}" } ] }
+```
+
+| Where | Key                                   | Value                                                                                              | Default              | What it does                                               |
+| ----- | ------------------------------------- | -------------------------------------------------------------------------------------------------- | -------------------- | ---------------------------------------------------------- |
+| file  | `requires`                            | list of strings                                                                                    | none                 | Mods, namespaces or `config:` options that must be present |
+| file  | `anchor`                              | `top_left`, `top`, `top_right`, `left`, `center`, `right`, `bottom_left`, `bottom`, `bottom_right` | `top_left`           | Where the row sits                                         |
+| file  | `offset`                              | `[x, y]`                                                                                           | `[0, 0]`             | Moves the row from its anchor, in pixels                   |
+| file  | `show`                                | object                                                                                             | always               | When the row shows                                         |
+| file  | `parts`                               | list                                                                                               | none                 | The parts, drawn left to right                             |
+| show  | `synced`                              | synced value name                                                                                  | none                 | The synced value the keys below test                       |
+| show  | `is`, `isNot`                         | text, number or true/false                                                                         | none                 | Equal to, or not equal to                                  |
+| show  | `atLeast`, `atMost`, `above`, `below` | number                                                                                             | none                 | Numeric bounds; `above` and `below` are strict             |
+| show  | `set`                                 | boolean                                                                                            | `true`               | `false` shows only while the value is unset                |
+| show  | `data`                                | one check or a list                                                                                | none                 | Checks as in synced data                                   |
+| show  | `stage`, `notStage`                   | stage name or list                                                                                 | none                 | Shown with, or without, these stages                       |
+| show  | `holds`                               | item id, `#` tag or `*`                                                                            | none                 | Shown while a hand holds a match                           |
+| show  | `screen`                              | `none`, `any`, or a screen class name                                                              | any                  | Which screen may be open                                   |
+| part  | `type`                                | `text`, `icon`, `bar`, `item`, `rectangle`, `gradient`, `line`                                     | none                 | The part to draw                                           |
+| part  | `text`                                | text with `{name}`                                                                                 | empty                | Text of a text part                                        |
+| part  | `texture`                             | `namespace:path`                                                                                   | none                 | Picture of an icon, or of a rectangle                      |
+| part  | `item`                                | item id                                                                                            | none                 | Item of an item part                                       |
+| part  | `value`, `max`                        | number or `{name}`                                                                                 | `0`, `100`           | Bar fill, against `max`                                    |
+| part  | `color`                               | hex color                                                                                          | `#FFFFFF`            | Bar fill, rectangle or line color                          |
+| part  | `back`                                | hex color                                                                                          | `#000000`            | Background of a bar                                        |
+| part  | `from`, `to`                          | hex colors for a gradient                                                                          | `#FFFFFF`, `#000000` | Gradient start and end                                     |
+| part  | `to`                                  | `[x, y]` for a line                                                                                | none                 | End point of a line, relative to the part                  |
+| part  | `direction`                           | `vertical` or `horizontal`                                                                         | `vertical`           | Way a gradient runs                                        |
+| part  | `width`, `height`                     | whole pixels                                                                                       | by type              | Size of the part                                           |
+| part  | `x`, `y`, `alpha`                     | whole pixels; 0 to 1                                                                               | `0`, `1`             | Nudge and see-through level                                |
+
+### Client event keys
+
+```json
+{ "event": "block_highlight", "filter": { "dimension": "0" }, "color": "#3366FF", "alpha": 0.5, "sound": "minecraft:block.note.pling" }
+```
+
+| Key        | Required              | Value                                                                                           | Default   | What it does                                                |
+| ---------- | --------------------- | ----------------------------------------------------------------------------------------------- | --------- | ----------------------------------------------------------- |
+| `requires` | no                    | list of strings                                                                                 | none      | Mods, namespaces or `config:` options that must be present  |
+| `event`    | yes                   | `client_start`, `client_login`, `client_logout`, `client_tick`, `debug_text`, `block_highlight` | none      | The kind                                                    |
+| `every`    | no                    | int ticks, at least 1                                                                           | `20`      | Only for `client_tick`                                      |
+| `filter`   | no                    | `dimension`; also `block` and `item` for `block_highlight`                                      | all       | Which events count                                          |
+| `when`     | no                    | object                                                                                          | none      | Conditions the client can test; the others refuse the entry |
+| `show`     | no                    | list of HUD file ids                                                                            | none      | HUD elements to show                                        |
+| `hide`     | no                    | list of HUD file ids                                                                            | none      | HUD elements to hide                                        |
+| `sound`    | no                    | sound event id                                                                                  | none      | Sound to play, in the UI category, without a position       |
+| `volume`   | no                    | number                                                                                          | `1.0`     | Sound volume                                                |
+| `pitch`    | no                    | number                                                                                          | `1.0`     | Sound pitch                                                 |
+| `line`     | `debug_text` required | text with `{name}`                                                                              | none      | F3 line added                                               |
+| `side`     | no                    | `left` or `right`                                                                               | `left`    | F3 column for the line                                      |
+| `color`    | no                    | hex color                                                                                       | `#000000` | Box color for `block_highlight`                             |
+| `alpha`    | no                    | 0 to 1                                                                                          | `0.4`     | Box see-through level for `block_highlight`                 |
+
+Client event `when` keys the client cannot read refuse the entry: `environments`, `season`, `structures`, `caveRegions`, `gate`, `portway`, `network`, `via`, and the team, score and diet keys.
+
 ## Folder list
 
 *reference*
