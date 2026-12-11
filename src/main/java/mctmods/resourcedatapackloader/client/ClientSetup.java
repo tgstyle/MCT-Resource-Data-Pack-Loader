@@ -16,6 +16,7 @@ import mctmods.resourcedatapackloader.client.gui.hud.ProspectTooltip;
 import mctmods.resourcedatapackloader.client.gui.hud.ShadowHandOverlay;
 import mctmods.resourcedatapackloader.client.gui.hud.WeightHud;
 import mctmods.resourcedatapackloader.client.integration.adastra.AdAstraSystemMap;
+import mctmods.resourcedatapackloader.client.models.bedrock.BedrockModels;
 import mctmods.resourcedatapackloader.client.renderer.WornContainers;
 import mctmods.resourcedatapackloader.client.renderer.particle.FireworkBurstParticle;
 import mctmods.resourcedatapackloader.client.renderer.sky.ContentDimensionAmbience;
@@ -51,6 +52,7 @@ import mctmods.resourcedatapackloader.core.config.Config;
 
 import java.util.Map;
 import net.minecraft.client.Minecraft;
+import net.minecraft.server.packs.resources.ResourceManagerReloadListener;
 import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent;
@@ -71,6 +73,7 @@ public class ClientSetup {
     public static void register(IEventBus modBus) {
         modBus.addListener((RegisterParticleProvidersEvent held) -> held.registerSpecial(FireworkParticles.BURST.get(), new FireworkBurstParticle.Provider()));
         modBus.addListener((RegisterClientReloadListenersEvent held) -> held.registerReloadListener(FaceCacheReset.INSTANCE));
+        modBus.addListener((RegisterClientReloadListenersEvent held) -> held.registerReloadListener((ResourceManagerReloadListener) manager -> BedrockModels.reload()));
         modBus.addListener(WornContainers::onLayers);
         NeoForge.EVENT_BUS.addListener(ShadowHandOverlay::onClientTick);
         NeoForge.EVENT_BUS.addListener(ShadowHandOverlay::onHud);

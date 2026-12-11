@@ -12,6 +12,7 @@ import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParseException;
+import com.google.gson.JsonParser;
 import com.google.gson.JsonPrimitive;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -198,6 +199,18 @@ public final class Json {
     }
 
     public static JsonObject object(JsonObject parent, String key) { return GsonHelper.isObjectNode(parent, key) ? parent.getAsJsonObject(key) : new JsonObject(); }
+
+    public static JsonElement parse(String text) { return JsonParser.parseString(text); }
+
+    public static JsonArray array(JsonObject parent, String key) { return GsonHelper.isArrayNode(parent, key) ? parent.getAsJsonArray(key) : new JsonArray(); }
+
+    public static List<String> present(JsonObject json, Collection<String> keys) {
+        List<String> found = new ArrayList<>();
+        for (String key : keys) {
+            if (json.has(key)) { found.add(key); }
+        }
+        return found;
+    }
 
     @Nullable public static JsonObject optionalObject(JsonObject parent, String key) { return GsonHelper.isObjectNode(parent, key) ? parent.getAsJsonObject(key) : null; }
 
