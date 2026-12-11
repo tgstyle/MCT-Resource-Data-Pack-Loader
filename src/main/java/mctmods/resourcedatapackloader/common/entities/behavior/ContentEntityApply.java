@@ -91,6 +91,7 @@ public final class ContentEntityApply {
         if (ContentEntityOverrides.sets(def, "pathPriorities")) { priorities(mob, def); }
         if (ContentEntityOverrides.sets(def, "hostile")) { ContentEntityBehavior.behavior(mob, def); }
         if (ContentEntityOverrides.tasksDue(mob, def)) { ContentTasks.apply(mob, def); }
+        if (ContentEntityOverrides.sets(def, "brain")) { ContentBrains.apply(mob, def); }
     }
 
     private static void stands(LivingEntity living, EntityVariantDef def) {

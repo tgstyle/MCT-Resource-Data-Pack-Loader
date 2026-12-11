@@ -424,7 +424,7 @@
 }
 ```
 
-목록은 `hostile`, `passive`와 위의 행동들이 할 일을 마친 뒤에 적용되므로 마지막 말을 가집니다. 몸을 움직이는 작업은 서로를 밀어냅니다. 우선순위가 앞선 다른 작업이 생물을 움직이고 있으면 뒤의 작업은 실행되지 않습니다. 몹이 기본으로 가진 공격은 2에 있으므로, 좀비에게 도약이나 도주를 주려면 우선순위 1이 필요합니다. 그렇지 않으면 차례가 오지 않습니다. 거미와 늑대도 같은 이유로 도약을 공격보다 앞에 둡니다. 기반이 이미 실행하는 작업은 대체되지 않고 한 번 더 더해지므로, 먼저 기존 작업을 빼세요. 어떤 작업은 그것을 구동할 것이 있는 기반에서만 의미가 있습니다. 활 전투에는 쏘는 기반이, 앉기에는 길들일 수 있는 기반이, 거래에는 주민이 필요합니다. 그것을 실을 수 없는 기반에 요청하면 로그가 필요한 기반을 알려 주고, 변형은 그 작업 없이 만들어집니다. 이 버전의 주민은 작업 대신 게임의 뇌로 움직이므로, 아래의 주민 행은 뇌가 작업에 남겨 둔 것에만 닿습니다.
+목록은 `hostile`, `passive`와 위의 행동들이 할 일을 마친 뒤에 적용되므로 마지막 말을 가집니다. 몸을 움직이는 작업은 서로를 밀어냅니다. 우선순위가 앞선 다른 작업이 생물을 움직이고 있으면 뒤의 작업은 실행되지 않습니다. 몹이 기본으로 가진 공격은 2에 있으므로, 좀비에게 도약이나 도주를 주려면 우선순위 1이 필요합니다. 그렇지 않으면 차례가 오지 않습니다. 거미와 늑대도 같은 이유로 도약을 공격보다 앞에 둡니다. 기반이 이미 실행하는 작업은 대체되지 않고 한 번 더 더해지므로, 먼저 기존 작업을 빼세요. 어떤 작업은 그것을 구동할 것이 있는 기반에서만 의미가 있습니다. 활 전투에는 쏘는 기반이, 앉기에는 길들일 수 있는 기반이, 거래에는 주민이 필요합니다. 그것을 실을 수 없는 기반에 요청하면 로그가 필요한 기반을 알려 주고, 변형은 그 작업 없이 만들어집니다. 이 버전의 주민은 작업이 아니라 게임의 브레인으로 작동하므로, 아래의 주민 행은 `tasks`에서 거부되며, 각 행은 같은 일을 하는 브레인 동작을 가리킵니다(아래 브레인 참고).
 
 ```json
 {
@@ -457,75 +457,193 @@
 | `shoots`      | object             | none             | `attackRanged`가 쏘는 발사체입니다. 키가 없으면 `attackRanged`는 기반이 쏘는 것을 쏩니다. 키가 있는데 `attackRanged` 작업이 없으면 로그에 그렇게 나오고 아무것도 쏘지 않습니다                                                                                                                                                                                                                                                                                         |
 | `chargeTicks` | int, ticks         | `0`              | 매 발사 전에 서서 충전하는 틱이며, 눈 위치에 `particles`가 나타납니다. `0`이면 즉시 발사합니다                                                                                                                                                                                                                                                                                                                                                                         |
 
-`List` 열은 작업이 어디에 속하는지 보여 줍니다. `tasks`는 생물이 하는 일이고, `targets`는 쫓을 대상을 고르는 방법입니다. 맞는 공격과 짝이 없는 대상 작업은 혼자서는 아무 일도 하지 않습니다.
+`List` 열은 작업이 어디에 속하는지 보여 줍니다. `tasks`는 생물이 하는 일이고, `targets`는 쫓을 대상을 고르는 방법입니다. 맞는 공격과 짝이 없는 대상 작업은 혼자서는 아무 일도 하지 않습니다. `거부됨`은 이 버전에서 `tasks`가 받지 않는 작업을 표시합니다.
 
-| 작업                      | 필요한 기반                | 목록      | 읽는 키                                    | 설명                                                                                           |
-| ------------------------- | -------------------------- | --------- | ------------------------------------------ | ---------------------------------------------------------------------------------------------- |
-| `attackMelee`             | 걸어 다니는 생물           | `tasks`   | `speed`, `memory`                          | 대상에게 걸어가 때립니다                                                                       |
-| `attackRanged`            | 쏠 수 있는 기반            | `tasks`   | `speed`, `cooldown`, `distance`            | 거리를 유지하며 기반이 쏘는 것을 쏩니다                                                        |
-| `attackRangedBow`         | 활을 쏘는 몬스터           | `tasks`   | `speed`, `cooldown`, `distance`            | 스켈레톤의 활 전투입니다. 좌우로 움직이며 활을 당겨 쏩니다                                     |
-| `avoidEntity`             | 걸어 다니는 생물           | `tasks`   | `entity`, `distance`, `speed`, `nearSpeed` | `distance` 안에 들어오면 지정한 엔티티에게서 도망칩니다                                        |
-| `beg`                     | 늑대                       | `tasks`   | `distance`                                 | 음식을 내미는 플레이어에게 구걸합니다                                                          |
-| `breakDoor`               | 모든 기반                  | `tasks`   |                                            | 어려움 난이도에서 길을 막는 나무 문을 부숩니다                                                 |
-| `breathAir`               | 길 찾기를 하는 몹          | `tasks`   |                                            | 숨이 부족해지면 공기가 있는 곳으로 향합니다                                                    |
-| `climbOnPowderedSnow`     | 모든 기반                  | `tasks`   |                                            | 가루눈에 빠지는 대신 그 위로 올라갑니다                                                        |
-| `creeperSwell`            | 크리퍼                     | `tasks`   |                                            | 쉿 소리를 내며 대상 곁에서 부풀어 터집니다                                                     |
-| `defendVillage`           | 철 골렘                    | `targets` |                                            | 주민을 공격한 자를 쫓습니다                                                                    |
-| `eatGrass`                | 모든 기반                  | `tasks`   |                                            | 양처럼 풀을 뜯어 먹습니다                                                                      |
-| `findEntityNearest`       | 모든 기반                  | `targets` | `entity`                                   | 슬라임이나 가스트처럼, 지정한 엔티티 중 가장 가까운 것을 대상으로 삼습니다                     |
-| `findEntityNearestPlayer` | 모든 기반                  | `targets` |                                            | 닿을 수 있는 가장 가까운 플레이어를 대상으로 삼습니다                                          |
-| `fleeSun`                 | 걸어 다니는 생물           | `tasks`   | `speed`                                    | 햇빛을 받으면 그늘을 찾습니다                                                                  |
-| `follow`                  | 모든 기반                  | `tasks`   | `speed`, `near`, `distance`                | 같은 종류의 다른 생물을 따라다닙니다                                                           |
-| `followBoat`              | 길 찾기를 하는 몹          | `tasks`   |                                            | 가까이 떠 있는 보트를 따라갑니다                                                               |
-| `followGolem`             | 주민                       | `tasks`   |                                            | 양귀비를 내미는 철 골렘을 따라갑니다                                                           |
-| `followOwner`             | 길들일 수 있는 기반        | `tasks`   | `speed`, `near`, `distance`                | 주인을 따라다니며, 많이 뒤처지면 주인 쪽으로 순간이동합니다                                    |
-| `followOwnerFlying`       | 길들일 수 있는 기반        | `tasks`   | `speed`, `near`, `distance`                | 같지만 날아서 따라갑니다                                                                       |
-| `followParent`            | 동물                       | `tasks`   | `speed`                                    | 새끼는 같은 종류의 다 자란 개체 가까이에 머뭅니다                                              |
-| `harvestFarmland`         | 주민                       | `tasks`   | `speed`                                    | 익은 작물을 수확하고 다시 심습니다                                                             |
-| `hurtByTarget`            | 걸어 다니는 생물           | `targets` | `help`                                     | 자신을 때린 대상에게 맞서 싸웁니다                                                             |
-| `landOnOwnersShoulder`    | 앵무새                     | `tasks`   |                                            | 주인의 어깨 위에 올라탑니다                                                                    |
-| `leapAtTarget`            | 모든 기반                  | `tasks`   | `leap`                                     | 가까이서 대상을 향해 뛰어오릅니다                                                              |
-| `llamaFollowCaravan`      | 라마                       | `tasks`   | `speed`                                    | 이끌리는 라마 뒤에 따라 붙습니다                                                               |
-| `lookAtTradePlayer`       | 주민                       | `tasks`   |                                            | 거래 중인 플레이어를 바라봅니다                                                                |
-| `lookAtVillager`          | 철 골렘                    | `tasks`   |                                            | 가끔 양귀비를 주민에게 내밀고 그쪽을 바라봅니다                                                |
-| `lookIdle`                | 모든 기반                  | `tasks`   |                                            | 가끔 주변을 둘러봅니다                                                                         |
-| `mate`                    | 동물                       | `tasks`   | `speed`, `entity`                          | 사랑에 빠지면 같은 종류 또는 지정한 `entity`와 번식합니다                                      |
-| `moveBackToVillage`       | 모든 기반                  | `tasks`   | `speed`                                    | 마을을 벗어나면 걸어서 마을 안으로 되돌아갑니다                                                |
-| `moveIndoors`             | 걸어 다니는 생물           | `tasks`   |                                            | 밤이 되면 마을 집 안으로 들어갑니다                                                            |
-| `moveThroughVillage`      | 걸어 다니는 생물           | `tasks`   | `speed`, `nocturnal`                       | 마을 길을 따라 문에서 문으로 걸어 다닙니다                                                     |
-| `moveTowardsRestriction`  | 걸어 다니는 생물           | `tasks`   | `speed`                                    | 벗어나면 자신의 거처 자리 쪽으로 되돌아갑니다                                                  |
-| `moveTowardsTarget`       | 걸어 다니는 생물           | `tasks`   | `speed`, `distance`                        | 멀리 있는 대상에게 가까이 다가갑니다                                                           |
-| `nearestAttackableTarget` | 걸어 다니는 생물           | `targets` | `entity`, `sight`, `nearby`                | 지정한 엔티티 중 가장 가까운 것을 대상으로 삼습니다                                            |
-| `ocelotAttack`            | 모든 기반                  | `tasks`   |                                            | 고양이가 살금살금 다가가 덮치는 행동입니다                                                     |
-| `ocelotSit`               | 고양이                     | `tasks`   | `speed`                                    | 상자, 침대, 불이 켜진 화로 위에 앉습니다. 길들인 오셀롯은 고양이가 되므로 고양이 기반을 씁니다 |
-| `openDoor`                | 모든 기반                  | `tasks`   | `close`                                    | 지나가며 나무 문을 엽니다                                                                      |
-| `ownerHurtByTarget`       | 길들일 수 있는 기반        | `targets` |                                            | 주인을 때린 것을 쫓습니다                                                                      |
-| `ownerHurtTarget`         | 길들일 수 있는 기반        | `targets` |                                            | 주인이 때린 것을 쫓습니다                                                                      |
-| `panic`                   | 걸어 다니는 생물           | `tasks`   | `speed`                                    | 다치거나 불이 붙으면 달아납니다                                                                |
-| `play`                    | 주민                       | `tasks`   | `speed`                                    | 아이들이 서로 술래잡기를 합니다                                                                |
-| `randomSwimming`          | 모든 기반                  | `tasks`   | `speed`, `chance`                          | 물속의 임의의 지점까지 헤엄칩니다. `chance`는 간격입니다                                       |
-| `removeBlock`             | 모든 기반                  | `tasks`   | `speed`, `distance`                        | 근처의 거북 알을 부숩니다. `distance`는 세로 탐색 범위입니다                                   |
-| `resetUniversalAnger`     | 중립 몹                    | `targets` | `help`                                     | 자신을 화나게 한 대상을 노립니다. `help`는 같은 종류의 다른 몹에게 알립니다                    |
-| `restrictOpenDoor`        | 걸어 다니는 생물           | `tasks`   |                                            | 밤에는 마을 문 안에 머뭅니다                                                                   |
-| `restrictSun`             | 걸어 다니는 생물           | `tasks`   |                                            | 낮에는 그늘에 머뭅니다                                                                         |
-| `runAroundLikeCrazy`      | 말, 당나귀, 노새 또는 라마 | `tasks`   | `speed`                                    | 아직 믿지 못하는 탑승자를 떨어뜨리려 날뜁니다                                                  |
-| `sit`                     | 길들일 수 있는 기반        | `tasks`   |                                            | 명령을 받으면 앉습니다                                                                         |
-| `skeletonRiders`          | 스켈레톤 말                | `tasks`   |                                            | 플레이어가 가까이 오면 함정 말인 스켈레톤 기수들을 불러옵니다                                  |
-| `strollThroughVillage`    | 모든 기반                  | `tasks`   | `speed`                                    | 마을 길을 따라 산책합니다                                                                      |
-| `swimming`                | 모든 기반                  | `tasks`   |                                            | 머리를 물 위에 유지합니다                                                                      |
-| `targetNonTamed`          | 길들일 수 있는 기반        | `targets` | `entity`, `sight`                          | 아직 길들이지 않은 동안 지정한 엔티티를 대상으로 삼습니다                                      |
-| `tempt`                   | 걸어 다니는 생물           | `tasks`   | `items`, `speed`, `scared`                 | `items` 중 하나를 내미는 플레이어를 따라갑니다                                                 |
-| `tradePlayer`             | 주민                       | `tasks`   |                                            | 거래하는 동안 가만히 서 있습니다                                                               |
-| `tryFindWater`            | 길 찾기를 하는 몹          | `tasks`   |                                            | 되돌아갈 물을 찾습니다                                                                         |
-| `useItem`                 | 모든 기반                  | `tasks`   | `items`, `nocturnal`                       | `items` 중 첫 번째 것을 쓰며, `nocturnal`이 참이면 밤에, 아니면 낮에 씁니다                    |
-| `villagerInteract`        | 주민                       | `tasks`   |                                            | 다른 주민들과 대화합니다                                                                       |
-| `villagerMate`            | 주민                       | `tasks`   |                                            | 마을에 자리가 있으면 번식합니다                                                                |
-| `wander`                  | 걸어 다니는 생물           | `tasks`   | `speed`, `chance`                          | 여기저기 배회합니다                                                                            |
-| `wanderAvoidWater`        | 걸어 다니는 생물           | `tasks`   | `speed`, `chance`                          | 물을 피하며 배회합니다                                                                         |
-| `wanderAvoidWaterFlying`  | 걸어 다니는 생물           | `tasks`   | `speed`                                    | 공중을 배회하며 나무 위에 내려앉습니다                                                         |
-| `watchClosest`            | 모든 기반                  | `tasks`   | `entity`, `distance`, `chance`             | 지정한 엔티티 중 가장 가까운 것을 바라봅니다. 지정하지 않으면 플레이어를 봅니다                |
-| `watchClosest2`           | 모든 기반                  | `tasks`   | `entity`, `distance`, `chance`             | 같지만, 다른 작업이 도는 동안에도 계속 바라봅니다                                              |
-| `zombieAttack`            | 좀비                       | `tasks`   | `speed`, `memory`                          | 좀비의 공격입니다. 팔을 들고 덮칩니다                                                          |
+| 작업                      | 필요한 기반                | 목록      | 읽는 키                                    | 설명                                                                                                      |
+| ------------------------- | -------------------------- | --------- | ------------------------------------------ | --------------------------------------------------------------------------------------------------------- |
+| `attackMelee`             | 걸어 다니는 생물           | `tasks`   | `speed`, `memory`                          | 대상에게 걸어가 때립니다                                                                                  |
+| `attackRanged`            | 쏠 수 있는 기반            | `tasks`   | `speed`, `cooldown`, `distance`            | 거리를 유지하며 기반이 쏘는 것을 쏩니다                                                                   |
+| `attackRangedBow`         | 활을 쏘는 몬스터           | `tasks`   | `speed`, `cooldown`, `distance`            | 스켈레톤의 활 전투입니다. 좌우로 움직이며 활을 당겨 쏩니다                                                |
+| `avoidEntity`             | 걸어 다니는 생물           | `tasks`   | `entity`, `distance`, `speed`, `nearSpeed` | `distance` 안에 들어오면 지정한 엔티티에게서 도망칩니다                                                   |
+| `beg`                     | 늑대                       | `tasks`   | `distance`                                 | 음식을 내미는 플레이어에게 구걸합니다                                                                     |
+| `breakDoor`               | 모든 기반                  | `tasks`   |                                            | 어려움 난이도에서 길을 막는 나무 문을 부숩니다                                                            |
+| `breathAir`               | 길 찾기를 하는 몹          | `tasks`   |                                            | 숨이 부족해지면 공기가 있는 곳으로 향합니다                                                               |
+| `climbOnPowderedSnow`     | 모든 기반                  | `tasks`   |                                            | 가루눈에 빠지는 대신 그 위로 올라갑니다                                                                   |
+| `creeperSwell`            | 크리퍼                     | `tasks`   |                                            | 쉿 소리를 내며 대상 곁에서 부풀어 터집니다                                                                |
+| `defendVillage`           | 철 골렘                    | `targets` |                                            | 주민을 공격한 자를 쫓습니다                                                                               |
+| `eatGrass`                | 모든 기반                  | `tasks`   |                                            | 양처럼 풀을 뜯어 먹습니다                                                                                 |
+| `findEntityNearest`       | 모든 기반                  | `targets` | `entity`                                   | 슬라임이나 가스트처럼, 지정한 엔티티 중 가장 가까운 것을 대상으로 삼습니다                                |
+| `findEntityNearestPlayer` | 모든 기반                  | `targets` |                                            | 닿을 수 있는 가장 가까운 플레이어를 대상으로 삼습니다                                                     |
+| `fleeSun`                 | 걸어 다니는 생물           | `tasks`   | `speed`                                    | 햇빛을 받으면 그늘을 찾습니다                                                                             |
+| `follow`                  | 모든 기반                  | `tasks`   | `speed`, `near`, `distance`                | 같은 종류의 다른 생물을 따라다닙니다                                                                      |
+| `followBoat`              | 길 찾기를 하는 몹          | `tasks`   |                                            | 가까이 떠 있는 보트를 따라갑니다                                                                          |
+| `followOwner`             | 길들일 수 있는 기반        | `tasks`   | `speed`, `near`, `distance`                | 주인을 따라다니며, 많이 뒤처지면 주인 쪽으로 순간이동합니다                                               |
+| `followOwnerFlying`       | 길들일 수 있는 기반        | `tasks`   | `speed`, `near`, `distance`                | 같지만 날아서 따라갑니다                                                                                  |
+| `followParent`            | 동물                       | `tasks`   | `speed`                                    | 새끼는 같은 종류의 다 자란 개체 가까이에 머뭅니다                                                         |
+| `harvestFarmland`         | 주민                       | 거부됨    |                                            | 주민은 브레인으로 생각합니다. 브레인 동작 `harvestFarmland`를 쓰세요. 활동은 `work`이며 농부만 해당합니다 |
+| `hurtByTarget`            | 걸어 다니는 생물           | `targets` | `help`                                     | 자신을 때린 대상에게 맞서 싸웁니다                                                                        |
+| `landOnOwnersShoulder`    | 앵무새                     | `tasks`   |                                            | 주인의 어깨 위에 올라탑니다                                                                               |
+| `leapAtTarget`            | 모든 기반                  | `tasks`   | `leap`                                     | 가까이서 대상을 향해 뛰어오릅니다                                                                         |
+| `llamaFollowCaravan`      | 라마                       | `tasks`   | `speed`                                    | 이끌리는 라마 뒤에 따라 붙습니다                                                                          |
+| `lookAtTradePlayer`       | 주민                       | `tasks`   |                                            | 거래 중인 플레이어를 바라봅니다                                                                           |
+| `lookAtVillager`          | 철 골렘                    | `tasks`   |                                            | 가끔 양귀비를 주민에게 내밀고 그쪽을 바라봅니다                                                           |
+| `lookIdle`                | 모든 기반                  | `tasks`   |                                            | 가끔 주변을 둘러봅니다                                                                                    |
+| `mate`                    | 동물                       | `tasks`   | `speed`, `entity`                          | 사랑에 빠지면 같은 종류 또는 지정한 `entity`와 번식합니다                                                 |
+| `moveBackToVillage`       | 모든 기반                  | `tasks`   | `speed`                                    | 마을을 벗어나면 걸어서 마을 안으로 되돌아갑니다                                                           |
+| `moveIndoors`             | 주민                       | 거부됨    |                                            | 주민은 브레인으로 생각합니다. 브레인 동작 `setClosestHomeAsWalkTarget`을 쓰세요(별칭 `moveIndoors`)       |
+| `moveThroughVillage`      | 걸어 다니는 생물           | `tasks`   | `speed`, `nocturnal`                       | 마을 길을 따라 문에서 문으로 걸어 다닙니다                                                                |
+| `moveTowardsRestriction`  | 걸어 다니는 생물           | `tasks`   | `speed`                                    | 벗어나면 자신의 거처 자리 쪽으로 되돌아갑니다                                                             |
+| `moveTowardsTarget`       | 걸어 다니는 생물           | `tasks`   | `speed`, `distance`                        | 멀리 있는 대상에게 가까이 다가갑니다                                                                      |
+| `nearestAttackableTarget` | 걸어 다니는 생물           | `targets` | `entity`, `sight`, `nearby`                | 지정한 엔티티 중 가장 가까운 것을 대상으로 삼습니다                                                       |
+| `ocelotAttack`            | 모든 기반                  | `tasks`   |                                            | 고양이가 살금살금 다가가 덮치는 행동입니다                                                                |
+| `ocelotSit`               | 고양이                     | `tasks`   | `speed`                                    | 상자, 침대, 불이 켜진 화로 위에 앉습니다. 길들인 오셀롯은 고양이가 되므로 고양이 기반을 씁니다            |
+| `openDoor`                | 모든 기반                  | `tasks`   | `close`                                    | 지나가며 나무 문을 엽니다                                                                                 |
+| `ownerHurtByTarget`       | 길들일 수 있는 기반        | `targets` |                                            | 주인을 때린 것을 쫓습니다                                                                                 |
+| `ownerHurtTarget`         | 길들일 수 있는 기반        | `targets` |                                            | 주인이 때린 것을 쫓습니다                                                                                 |
+| `panic`                   | 걸어 다니는 생물           | `tasks`   | `speed`                                    | 다치거나 불이 붙으면 달아납니다                                                                           |
+| `play`                    | 주민                       | 거부됨    |                                            | 주민은 브레인으로 생각합니다. 브레인 동작 `playTagWithOtherKids`를 쓰세요(별칭 `play`)                    |
+| `randomSwimming`          | 모든 기반                  | `tasks`   | `speed`, `chance`                          | 물속의 임의의 지점까지 헤엄칩니다. `chance`는 간격입니다                                                  |
+| `removeBlock`             | 모든 기반                  | `tasks`   | `speed`, `distance`                        | 근처의 거북 알을 부숩니다. `distance`는 세로 탐색 범위입니다                                              |
+| `resetUniversalAnger`     | 중립 몹                    | `targets` | `help`                                     | 자신을 화나게 한 대상을 노립니다. `help`는 같은 종류의 다른 몹에게 알립니다                               |
+| `restrictSun`             | 걸어 다니는 생물           | `tasks`   |                                            | 낮에는 그늘에 머뭅니다                                                                                    |
+| `runAroundLikeCrazy`      | 말, 당나귀, 노새 또는 라마 | `tasks`   | `speed`                                    | 아직 믿지 못하는 탑승자를 떨어뜨리려 날뜁니다                                                             |
+| `sit`                     | 길들일 수 있는 기반        | `tasks`   |                                            | 명령을 받으면 앉습니다                                                                                    |
+| `skeletonRiders`          | 스켈레톤 말                | `tasks`   |                                            | 플레이어가 가까이 오면 함정 말인 스켈레톤 기수들을 불러옵니다                                             |
+| `strollThroughVillage`    | 모든 기반                  | `tasks`   | `speed`                                    | 마을 길을 따라 산책합니다                                                                                 |
+| `swimming`                | 모든 기반                  | `tasks`   |                                            | 머리를 물 위에 유지합니다                                                                                 |
+| `targetNonTamed`          | 길들일 수 있는 기반        | `targets` | `entity`, `sight`                          | 아직 길들이지 않은 동안 지정한 엔티티를 대상으로 삼습니다                                                 |
+| `tempt`                   | 걸어 다니는 생물           | `tasks`   | `items`, `speed`, `scared`                 | `items` 중 하나를 내미는 플레이어를 따라갑니다                                                            |
+| `tradePlayer`             | 주민                       | `tasks`   |                                            | 거래하는 동안 가만히 서 있습니다                                                                          |
+| `tryFindWater`            | 길 찾기를 하는 몹          | `tasks`   |                                            | 되돌아갈 물을 찾습니다                                                                                    |
+| `useItem`                 | 모든 기반                  | `tasks`   | `items`, `nocturnal`                       | `items` 중 첫 번째 것을 쓰며, `nocturnal`이 참이면 밤에, 아니면 낮에 씁니다                               |
+| `villagerInteract`        | 주민                       | 거부됨    |                                            | 주민은 브레인으로 생각합니다. 브레인 동작 `tradeWithVillager`를 쓰세요(별칭 `villagerInteract`)           |
+| `villagerMate`            | 주민                       | 거부됨    |                                            | 주민은 브레인으로 생각합니다. 브레인 동작 `villagerMakeLove`를 쓰세요(별칭 `villagerMate`)                |
+| `wander`                  | 걸어 다니는 생물           | `tasks`   | `speed`, `chance`                          | 여기저기 배회합니다                                                                                       |
+| `wanderAvoidWater`        | 걸어 다니는 생물           | `tasks`   | `speed`, `chance`                          | 물을 피하며 배회합니다                                                                                    |
+| `wanderAvoidWaterFlying`  | 걸어 다니는 생물           | `tasks`   | `speed`                                    | 공중을 배회하며 나무 위에 내려앉습니다                                                                    |
+| `watchClosest`            | 모든 기반                  | `tasks`   | `entity`, `distance`, `chance`             | 지정한 엔티티 중 가장 가까운 것을 바라봅니다. 지정하지 않으면 플레이어를 봅니다                           |
+| `watchClosest2`           | 모든 기반                  | `tasks`   | `entity`, `distance`, `chance`             | 같지만, 다른 작업이 도는 동안에도 계속 바라봅니다                                                         |
+| `zombieAttack`            | 좀비                       | `tasks`   | `speed`, `memory`                          | 좀비의 공격입니다. 팔을 들고 덮칩니다                                                                     |
+
+### 브레인
+
+*엔티티 변형*
+
+주민, 피글린, 아홀로틀, 개구리와 몇몇 다른 몹은 목표 대신 게임의 브레인으로 생각합니다. `brain` 키는 새 종류의 브레인을 만들거나, 변형이나 엔티티 재정의에서 몹이 이미 가진 브레인을 고칩니다. 예:
+
+```json
+{
+  "entity": "minecraft:villager",
+  "brain": {
+    "memories": ["minecraft:mobs"],
+    "sensors": ["minecraft:nearest_living_entities"],
+    "activities": {
+      "work": [
+        "-harvestFarmland",
+        { "task": "randomStroll", "priority": 5, "speed": 0.6 }
+      ],
+      "idle": [
+        "-*",
+        { "task": "setEntityLookTarget", "priority": 2, "entity": "minecraft:player", "distance": 6 },
+        { "task": "villageBoundRandomStroll", "priority": 4, "speed": 0.5 }
+      ]
+    }
+  }
+}
+```
+
+브레인으로 생각하는 새 종류는 `ai`를 설정합니다:
+
+```json
+{
+  "kind": "mob", "ai": "brain", "hostile": true,
+  "brain": {
+    "sensors": ["minecraft:nearest_living_entities"],
+    "activities": {
+      "core": [
+        { "task": "swim", "priority": 0 },
+        { "task": "lookAtTargetSink", "priority": 1 },
+        { "task": "moveToTargetSink", "priority": 2 }
+      ],
+      "idle": [
+        { "task": "startAttacking", "priority": 0 },
+        { "task": "randomStroll", "priority": 1, "speed": 0.8 }
+      ],
+      "fight": [
+        { "task": "stopAttackingIfTargetInvalid", "priority": 0 },
+        { "task": "setWalkTargetFromAttackTargetIfTargetOutOfReach", "priority": 1, "speed": 1.2 },
+        { "task": "meleeAttack", "priority": 2, "cooldown": 20 }
+      ]
+    }
+  }
+}
+```
+
+| 키                            | 위치                      | 값                   | 설명                                                                                                                                                 |
+| ----------------------------- | ------------------------- | -------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `ai`                          | 엔티티 종류               | `tasks` 또는 `brain` | 새 종류가 어떤 AI로 생각하는지 정합니다. 기본값은 `tasks`입니다                                                                                      |
+| `brain`                       | 엔티티 종류, 변형, 재정의 | 객체                 | 새 종류를 위해 만들거나, 이미 브레인이 있는 몹에서 고칠 브레인입니다. 재정의는 객체를 그대로 받으며 `add`와 `remove` 래퍼가 없습니다                 |
+| `brain.memories`              | 같음                      | 메모리 ID의 목록     | 브레인이 유지하는 메모리이며, 동작과 센서가 필요로 하는 것에 더해집니다                                                                              |
+| `brain.sensors`               | 같음                      | 센서 ID의 목록       | 매 틱 메모리를 채우는 센서입니다                                                                                                                     |
+| `brain.activities`            | 같음                      | 목록을 가진 객체     | 활동 ID와 그것이 실행하는 동작입니다. 각 항목은 작업 항목과 같은 모양입니다. 이미 있는 몹에서는 `"-name"`과 `"-*"`로 제거합니다(아래 참고)           |
+| `brain.activities.<a>[].task` | 같음                      | 동작 이름            | 아래 동작 표의 이름입니다                                                                                                                            |
+| `brain.activities.<a>[].runs` | 같음                      | 스크립트 이름        | `"task": "script"`일 때 쓰입니다. 예약되어 있어 이 버전에서는 거부됩니다. 엔진에 아직 그 API가 없기 때문이며, 로그에 예약된 이름과 `runs`가 나옵니다 |
+
+네임스페이스가 없는 ID와 이름은 `minecraft:`로 간주합니다. 항목은 작업 항목의 키를 받습니다. `task`와 `priority`는 둘 다 필수이며, 여기에 `speed`, `distance`, `near`, `chance`, `cooldown`, `entity`, `items`와 `runs`를 더할 수 있습니다. 각 동작은 그중 일부만 읽으며, 아래 표가 보여 주듯 나머지는 무시됩니다. 표에 없는 이름은 오류이며 그 항목은 버려집니다.
+
+**메모리와 센서.** 메모리 ID는 레지스트리 ID이며, 게임 이름에서 짐작되는 것과 다른 것도 몇 있습니다. 가장 가까운 살아 있는 엔티티의 메모리는 `minecraft:mobs`이고, 볼 수 있는 것만 담는 메모리는 `minecraft:visible_mobs`입니다. 아래 메모리 열은 `minecraft:`를 뺀 같은 ID를 씁니다. 메모리를 채우는 센서가 없는 메모리가 필요한 동작은 아무것도 하지 않으므로, 그것을 채우는 센서를 나열하세요. 목록의 동작이 읽는 메모리는 자동으로 추가됩니다.
+
+**새 종류.** 브레인 전체는 목록으로 만들어집니다. `core`는 핵심 활동이고 `idle`은 기본 활동입니다. 활동을 고를 때마다 실행할 수 있는 것 중 첫 번째를 고릅니다. 공격 대상이 기억되어 있으면 `fight`, 밤이면 `rest`, 그 밖에는 `idle`입니다. 새 종류는 `core`, `idle`, `fight`, `rest`만 받으며, 다른 활동은 오류입니다. `ai` 키가 없는 종류는 `tasks`를 유지하고, 그 위의 `brain`은 무시됩니다.
+
+**변형이나 재정의.** 활동은 등록된 활동 ID이면 무엇이든 될 수 있습니다: `work`, `play`, `meet`, `panic`, `rest` 등. 몹의 브레인에 그 활동의 요구 사항이 없으면, RDPL은 경고와 함께 그것을 추가합니다. 몹이 그 활동에 들어가지 않기 때문입니다. RDPL은 살아 있는 브레인을 제자리에서 고치며 다시 만들지 않습니다. 게임이 브레인을 바꿀 때마다, 즉 몹이 로드되거나, 자라거나, 직업이 바뀔 때마다 고침을 다시 적용합니다.
+
+**제거.** `"-name"`은 RDPL이 그 이름으로 직접 더한 것과, 그 종류의 게임 자체 최상위 동작을 제거합니다. 그룹 안에 중첩된 동작, 즉 게임이 주민의 대부분을 두는 방식은 `"-*"`로만 닿습니다. 이것은 활동을 비우고, 함께 나열된 항목을 그다음 더합니다. 아무것도 맞지 않는 제거는 경고를 기록합니다.
+
+**브레인 몹의 작업.** 브레인이 있는 몹에서 `tasks` 아래의 작업은 여전히 실행되며, 몹 종류와 작업마다 한 번씩 경고합니다. 뛰거나, 바라보거나, 대상만 정하는 작업은 동작합니다. 몹을 움직이는 작업은 브레인 자체의 걷기와 충돌하므로, 대신 아래 표의 동작을 쓰세요.
+
+| 동작                                              | 필요 조건      | 읽는 값                                                            | 메모리                                                                                             | 설명                                                                                                                                                |
+| ------------------------------------------------- | -------------- | ------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `swim`                                            | 모든 몹        | `chance` (`0.8`)                                                   |                                                                                                    | 물이나 용암 안에 있는 동안 매 틱 그 확률로 뜁니다                                                                                                   |
+| `lookAtTargetSink`                                | 모든 몹        |                                                                    | `look_target`                                                                                      | 45~90 틱 동안 바라보기 목표 쪽으로 머리를 돌리며, 더 이상 보이지 않으면 목표를 버립니다                                                             |
+| `moveToTargetSink`                                | 모든 몹        |                                                                    | `walk_target`, `cant_reach_walk_target_since`, `path`                                              | 걷기 목표까지의 경로를 찾아 따라갑니다. 닿을 수 없는 목표는 포기합니다. 이것이 없으면 브레인에서 몹을 움직이는 것이 없습니다                        |
+| `interactWithDoor`                                | 모든 몹        |                                                                    | `path`, `doors_to_close`, `mobs`                                                                   | 경로를 따라가는 동안 그 위의 문을 열고, 지나간 뒤 다시 닫습니다                                                                                     |
+| `wakeUp`                                          | 모든 몹        |                                                                    |                                                                                                    | 브레인이 휴식 활동이 아닐 때 잠든 몹을 침대에서 깨웁니다                                                                                            |
+| `updateActivityFromSchedule`                      | 모든 몹        |                                                                    |                                                                                                    | 활동을 몹의 일정이 낮과 밤의 시간에 맞춰 정한 것으로 바꿉니다                                                                                       |
+| `animalPanic`                                     | 걷는 생물      | `speed` (`2.0`)                                                    | `is_panicking`, `hurt_by`, `walk_target`                                                           | 패닉을 일으키는 피해를 입은 뒤나 불이 붙었을 때 100~120 틱 동안 달아나며, 물을 찾을 수 있으면 그쪽으로 갑니다                                       |
+| `stopBeingAngryIfTargetDead`                      | 모든 몹        |                                                                    | `angry_at`                                                                                         | 화를 낸 대상이 죽으면 즉시 잊습니다(죽은 플레이어는 죽은 플레이어 용서 게임 규칙이 켜져 있을 때만)                                                  |
+| `randomStroll`                                    | 걷는 생물      | `speed` (`1.0`)                                                    | `walk_target`                                                                                      | 걷기 목표가 없으면 가로 10블록, 세로 7블록 이내의 임의 지점까지 산책합니다                                                                          |
+| `flyingRandomStroll`                              | 걷는 생물      | `speed` (`1.0`)                                                    | `walk_target`                                                                                      | 걷기 목표가 없으면 공중이나 물에서 앞쪽의 임의 지점까지 산책합니다. 가로 10블록, 세로 7블록 이내                                                    |
+| `randomSwim`                                      | 걷는 생물      | `speed` (`1.0`)                                                    | `walk_target`                                                                                      | 물속에 있을 때만 임의 지점까지 헤엄칩니다                                                                                                           |
+| `villageBoundRandomStroll`                        | 걷는 생물      | `speed` (`0.5`)                                                    | `walk_target`                                                                                      | 가로 10블록, 세로 7블록 이내를 산책합니다. 마을 밖에서는 가장 가까운 마을 쪽으로 기웁니다                                                           |
+| `insideBrownianWalk`                              | 걷는 생물      | `speed` (`0.5`)                                                    | `walk_target`                                                                                      | 하늘이 보이지 않는 동안 이웃 블록으로 조금씩 움직입니다                                                                                             |
+| `tryFindWater`                                    | 걷는 생물      | `distance` (`8`), `speed` (`1.0`)                                  | `attack_target`, `walk_target`, `look_target`                                                      | 물 밖에 있고 공격 목표나 걷기 목표가 없으면 `distance` 안의 물까지 걸어갑니다. 아홀로틀이 하는 방식입니다                                           |
+| `moveToSkySeeingSpot`                             | 걷는 생물      | `speed` (`0.5`)                                                    | `walk_target`                                                                                      | 하늘이 보이지 않는 동안, 10블록 안에서 하늘이 보이는 임의 지점까지 걷습니다                                                                         |
+| `setEntityLookTarget`                             | 모든 몹        | `entity` (player), `distance` (`8`)                                | `look_target`, `visible_mobs`                                                                      | `distance` 안에서 보이는 그 종류의 가장 가까운 엔티티를 바라봅니다                                                                                  |
+| `setWalkTargetFromLookTarget`                     | 모든 몹        | `speed` (`0.5`), `near` (`2`)                                      | `walk_target`, `look_target`                                                                       | 바라보고 있는 것을 향해 걷되, `near` 안까지 갑니다                                                                                                  |
+| `doNothing`                                       | 모든 몹        |                                                                    |                                                                                                    | 30~60 틱 동안 아무것도 하지 않습니다                                                                                                                |
+| `jumpOnBed`                                       | 모든 몹        | `speed` (`0.5`)                                                    | `nearest_bed`, `walk_target`                                                                       | 아이가 가장 가까운 침대까지 걸어가 3~6번 뛰어오릅니다                                                                                               |
+| `babyFollowAdult`                                 | 나이를 먹는 몹 | `speed` (`1.25`)                                                   | `nearest_visible_adult`, `look_target`, `walk_target`                                              | 보이는 가장 가까운 어른에게서 5블록보다 멀고 17블록 안에 있으면 그쪽으로 걷습니다                                                                   |
+| `animalMakeLove`                                  | 동물           | `entity` (자기 종류), `speed` (`1.0`)                              | `breed_target`, `visible_mobs`, `walk_target`, `look_target`, `is_panicking`                       | 사랑에 빠졌고 그 종류의 짝도 그럴 때 그쪽으로 걷고, 60~110 틱 뒤에 번식합니다                                                                       |
+| `goToWantedItem`                                  | 모든 몹        | `speed` (`1.0`), `distance` (`9`)                                  | `look_target`, `walk_target`, `nearest_visible_wanted_item`, `item_pickup_cooldown_ticks`          | `distance` 안에서 보이는 바닥의 원하는 아이템까지 걸어갑니다                                                                                        |
+| `startAttacking`                                  | 모든 몹        | `entity` (플레이어)                                                | `attack_target`, `cant_reach_walk_target_since`, `visible_mobs`                                    | 공격 목표가 없으면 공격할 수 있는 보이는 그 엔티티 중 가장 가까운 것을 공격 목표로 고릅니다                                                         |
+| `stopAttackingIfTargetInvalid`                    | 모든 몹        |                                                                    | `attack_target`, `cant_reach_walk_target_since`                                                    | 죽었거나, 다른 차원에 있거나, 더 이상 공격할 수 없거나, 200 틱 넘게 닿을 수 없는 목표를 버립니다                                                    |
+| `setWalkTargetFromAttackTargetIfTargetOutOfReach` | 모든 몹        | `speed` (`1.0`)                                                    | `walk_target`, `look_target`, `attack_target`, `visible_mobs`                                      | 공격 목표를 바라보고 그쪽으로 걷습니다. 목표가 보이고 공격 범위 안에 들어가면 걷기 목표를 지웁니다                                                  |
+| `meleeAttack`                                     | 모든 몹        | `cooldown` (`20`)                                                  | `look_target`, `attack_target`, `attack_cooling_down`, `visible_mobs`                              | 보이는 공격 목표를 근접 거리에서 때립니다. 쓸 수 있는 활이나 석궁을 들고 있으면 `cooldown` 틱을 기다립니다                                          |
+| `backUpIfTooClose`                                | 모든 몹        | `distance` (`5`), `speed` (`0.75`)                                 | `walk_target`, `look_target`, `attack_target`, `visible_mobs`                                      | 걷기 목표가 없을 때, 보이는 공격 목표가 `distance`보다 가까우면 뒤로 물러납니다                                                                     |
+| `sleepInBed`                                      | 모든 몹        |                                                                    | `home`, `last_woken`, `doors_to_close`, `mobs`                                                     | `home` 메모리가 가리키는 침대에서 2블록 안에 들어오고 침대가 비어 있으면 잠을 잡니다. 그쪽으로 걷지는 않으며, 몹이 휴식 활동에 있는 동안 유지됩니다 |
+| `setClosestHomeAsWalkTarget`                      | 걷는 생물      | `speed` (`0.5`)                                                    | `walk_target`, `home`                                                                              | 걷기 목표와 `home` 메모리가 없으면 48블록 안에서 가장 가까운 집 관심 지점까지 걷습니다. 별칭 `moveIndoors`                                          |
+| `locateHidingPlace`                               | 모든 몹        | `distance` (`24`), `speed` (`0.7`), `near` (`1`)                   | `walk_target`, `home`, `hiding_place`, `path`, `look_target`, `breed_target`, `interaction_target` | 근처의 집 지점, `distance` 안의 지점, 또는 자신의 `home` 중 하나를 숨을 곳으로 고르고 그쪽으로 걸어갑니다. 경로와 다른 목표는 버립니다              |
+| `interactWith`                                    | 모든 몹        | `entity` (player), `distance` (`8`), `speed` (`0.5`), `near` (`2`) | `interaction_target`, `visible_mobs`, `look_target`, `walk_target`                                 | 걷기 목표가 없으면 `distance` 안에서 보이는 그 종류의 가장 가까운 엔티티를 상호작용 목표로 삼고, 그쪽을 바라보며 `near` 안까지 걷습니다             |
+| `setLookAndInteract`                              | 모든 몹        | `entity` (player), `distance` (`4`)                                | `look_target`, `interaction_target`, `visible_mobs`                                                | `distance` 안에서 그 종류의 엔티티를 바라보고 상호작용 목표로 삼습니다                                                                              |
+| `harvestFarmland`                                 | 주민           |                                                                    | `look_target`, `walk_target`, `secondary_job_site`                                                 | 농부는 몹 피해가 허용되면 1블록 안의 다 자란 작물을 부수고 빈 농지에 씨앗을 심습니다. 활동 `work`, 농부만 해당합니다                                |
+| `useBonemeal`                                     | 주민           |                                                                    | `look_target`, `walk_target`                                                                       | 인벤토리에 뼛가루가 있으면 1블록 안의 덜 자란 작물에 씁니다                                                                                         |
+| `showTradesToPlayer`                              | 주민           |                                                                    | `interaction_target`, `look_target`                                                                | 성인이 상호작용 목표인 플레이어를 바라보며 자기가 파는 것을 들어 보입니다                                                                           |
+| `playTagWithOtherKids`                            | 걷는 생물      |                                                                    | `visible_villager_babies`, `walk_target`, `look_target`, `interaction_target`                      | 걷기 목표가 없으면 마을 안에서 보이는 다른 마을 아이를 쫓거나 그 아이에게 쫓깁니다. 별칭 `play`                                                     |
+| `tradeWithVillager`                               | 주민           |                                                                    | `interaction_target`, `visible_mobs`                                                               | 상호작용 목표인 다른 주민을 바라보고, 소문을 나누며, 여분의 음식이나 밀, 또는 직업이 원하는 아이템을 건넵니다. 별칭 `villagerInteract`              |
+| `villagerMakeLove`                                | 주민           |                                                                    | `breed_target`, `visible_mobs`, `home`                                                             | 번식 목표를 약 275~325 틱 동안 바라본 뒤, 빈 침대를 쓸 수 있으면 새끼를 낳습니다. 별칭 `villagerMate`                                               |
+| `script`                                          | 모든 몹        | `runs`                                                             |                                                                                                    | 예약됨. 이 버전에서는 거부됩니다. 로그에 예약된 이름과 `runs`가 나오며, 그 항목은 버려집니다                                                        |
+
+필요 열이 말하는 것이 아닌 몹에 요청된 동작은 로그에 오류와 함께 건너뛰어지며, 로그에는 "asks for the behavior X, which needs a villager; minecraft:cow is not one" 형식으로 나옵니다. 활동의 나머지는 그대로 적용됩니다.
 
 ### 스폰과 디스폰
 
@@ -1064,6 +1182,7 @@ Ad Astra 로켓의 변형은 등급, 연료 탱크, 화물, 페이로드를 바�
 | `entities`                                                                                                                                                                                                                                                                                                                                                                                              | 예     | ID의 목록                           | 재정의를 적용할 몹입니다. 각 항목은 전체 ID, `minecraft:`로 간주하는 이름만 쓴 것, 모드의 모든 몹을 뜻하는 `@modid`, 또는 전체 ID에 맞춰 보는 `/regex/`입니다. 한 목록에 섞어 쓸 수 있습니다. 팀, 태그, 종류 선택자는 받지 않습니다                                                                 |
 | `requires`                                                                                                                                                                                                                                                                                                                                                                                              | 아니요 | 모드 ID 또는 팩 네임스페이스의 목록 | 모두 있을 때만 재정의가 적용되며, 하나라도 없으면 빠집니다                                                                                                                                                                                                                                          |
 | `attributes`                                                                                                                                                                                                                                                                                                                                                                                            | 아니요 | 객체                                | 몹의 속성을 정하는 변형 키입니다. 예를 들어 `max_health`가 있습니다. `max_health`, `maxHealth`, `generic.maxHealth` 모두 동작합니다                                                                                                                                                                 |
+| `brain`                                                                                                                                                                                                                                                                                                                                                                                                 | 아니요 | 객체                                | 브레인이 있는 몹, 예를 들어 주민이나 피글린의 브레인을 제자리에서 고칩니다: `memories`, `sensors`, `activities`이며, 활동 안에서 `"-name"`과 `"-*"`로 제거합니다. `add`와 `remove` 래퍼 없이 객체를 그대로 받습니다. 작업 아래의 브레인 항목을 보세요.                                              |
 | `tasks`                                                                                                                                                                                                                                                                                                                                                                                                 | 아니요 | 객체                                | `remove`: 작업 이름의 목록이며, `*`는 먼저 모든 작업과 대상 작업을 지웁니다. `add`: 작업 객체의 목록으로, 엔티티 변형의 작업 표와 같습니다                                                                                                                                                          |
 | `sounds`                                                                                                                                                                                                                                                                                                                                                                                                | 아니요 | 객체                                | 이벤트별 소리입니다. 엔티티 변형의 sounds 아래와 같습니다                                                                                                                                                                                                                                           |
 | `silent`, `glowing`, `invisible`, `fireproof`, `invulnerable`, `noAI`, `leftHanded`, `persistent`, `name`, `showName`, `scale`, `immuneTo`, `ignoresEffects`, `jumpMultiplier`, `fallDamage`, `hitFire`, `teleports`, `leashable`, `steerable`, `effects`, `equipment`, `absorption`, `hurtResistance`, `stepHeight`, `knockback`, `climbs`, `pathPriorities`, `despawns`, `despawnAfter`, `experience` | 아니요 | 변형에서와 같음                     | 각각 엔티티 변형에서와 같은 뜻입니다                                                                                                                                                                                                                                                                |
@@ -1098,6 +1217,7 @@ Ad Astra 로켓의 변형은 등급, 연료 탱크, 화물, 페이로드를 바�
 | `model`                                                                        | 아니요 | `.geo.json` 파일의 리소스 위치                                    | 없음        | `modelBase` 대신 그려지는 Blockbench 모델입니다. living, mob, animal 종류에서만 쓰입니다. 아래 "Blockbench 모델과 애니메이션"을 보세요                                           |
 | `animations`                                                                   | 아니요 | `.animation.json` 파일의 리소스 위치                              | 없음        | `model`의 애니메이션입니다. `model`이 필요합니다                                                                                                                                 |
 | `animationStates`                                                              | 아니요 | 객체                                                              | 없음        | 언제 어떤 애니메이션이 재생되는지 정합니다: `idle`, `walk`, `attack`, `hurt`, `death`, 각각 파일 안의 애니메이션 전체 이름입니다. `animations`가 필요합니다                      |
+| `ai`                                                                           | 아니요 | `tasks` 또는 `brain`                                              | `tasks`     | 새 종류가 어떤 AI로 생각하는지 정합니다. `brain`은 `brain`으로 브레인 전체를 만듭니다. 작업 아래의 브레인 항목을 보세요. 몹과 동물 종류에서 쓰입니다                             |
 | `width`, `height`                                                              | 아니요 | 소수                                                              | 종류별      | 히트박스 크기입니다                                                                                                                                                              |
 | `lifespan`                                                                     | 아니요 | 초                                                                | `0`         | 발사체, 화살, nonliving 종류는 이 시간이 지나면 사라집니다                                                                                                                       |
 | `damage`                                                                       | 아니요 | 소수                                                              | `2`         | 발사체와 화살의 피해량입니다                                                                                                                                                     |

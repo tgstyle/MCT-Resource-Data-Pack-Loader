@@ -56,6 +56,7 @@ import mctmods.resourcedatapackloader.common.entities.ProjectileLaunchers;
 import mctmods.resourcedatapackloader.common.entities.ai.RankBreakDoorGoal;
 import mctmods.resourcedatapackloader.common.entities.behavior.ContentEntityTicks;
 import mctmods.resourcedatapackloader.common.entities.behavior.ContentBlink;
+import mctmods.resourcedatapackloader.common.entities.behavior.ContentBrains;
 import mctmods.resourcedatapackloader.common.entities.behavior.ContentMobExperience;
 import mctmods.resourcedatapackloader.common.entities.behavior.ContentRanks;
 import mctmods.resourcedatapackloader.common.entities.behavior.ContentThreat;
@@ -765,6 +766,7 @@ public class ModSetup {
         ContentRanks.load();
         ContentOverrides.reload();
         ContentEntityOverrides.reload();
+        ContentBrains.reload();
         ContentCompostables.generate();
         ContentGrassSeeds.generate();
         ContentLeafDecay.refresh();

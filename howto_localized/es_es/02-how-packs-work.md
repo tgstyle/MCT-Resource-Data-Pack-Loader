@@ -170,7 +170,7 @@ El padre de una dimensión o de un bioma puede ser una plantilla del mismo modo,
 - **Botín de jugadores**: sortea una tabla de botín cuando muere un jugador, además de lo que llevaba encima o en su lugar
 - **Objetos ligados al alma**: conservan los objetos marcados al morir y al reaparecer
 - **Propiedades de bloques, ítems y pociones existentes**: dureza, luz, tamaños de pila, comida en cualquier cosa, los efectos de una poción, véase [Sobrescritura de propiedades](03-blocks-and-items-2.md#sobrescritura-de-propiedades)
-- **Mobs existentes**, atributos, tareas, sonidos, banderas y apariciones de un mob que el juego o un mod ya tiene, véase [Cambiar un mob existente](05-creatures-and-hazards.md#cambiar-un-mob-existente)
+- **Mobs existentes**, atributos, tareas, cerebros, sonidos, banderas y apariciones de un mob que el juego o un mod ya tiene, véase [Cambiar un mob existente](05-creatures-and-hazards.md#cambiar-un-mob-existente)
 - **Recetas de horno, tiempos de combustión de combustibles, pestañas creativas y eventos de sonido**
 
 Lo que suelta un bloque es su tabla de botín en esta versión: para cambiar lo que suelta la piedra, incluye `data/minecraft/loot_tables/blocks/stone.json`, y para añadirle algo sin sustituirla, una inyección de botín o una regla de [drops de bloques](04-crafting-loot-and-trade.md#drops-de-bloques), que también puede dar experiencia.

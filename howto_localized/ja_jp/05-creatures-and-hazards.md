@@ -424,7 +424,7 @@
 }
 ```
 
-この一覧は、`hostile`、`passive` と上の動きが働いたあとに適用されるので、最後の言葉を持ちます。体を動かすタスク同士は互いを締め出します。優先度で前にあるタスクがモブを動かしていないときだけ、そのタスクは動けます。モンスターに最初からある攻撃は優先度2に置かれているため、ゾンビの跳躍や逃走には優先度1が必要です。さもないと順番が回ってきません。同じ理由で、クモとオオカミは攻撃より前に跳躍を置きます。ベースがすでに動かしているタスクは、置き換えではなく2回目として加えられます。古いほうを先に外してください。タスクには、それが動かす対象を持つベースでのみ意味のあるものがあります。弓での戦いには射撃するベースが、座るには飼いならせるベースが、取引には村人が必要です。対応できないベースで頼むと、ログに必要なベースが書かれ、バリアントはそれなしで動きます。このバージョンの村人はタスクではなくゲームの頭脳で動くため、下の村人の行は、頭脳がタスクに任せたものにしか届きません。
+この一覧は、`hostile`、`passive` と上の動きが働いたあとに適用されるので、最後の言葉を持ちます。体を動かすタスク同士は互いを締め出します。優先度で前にあるタスクがモブを動かしていないときだけ、そのタスクは動けます。モンスターに最初からある攻撃は優先度2に置かれているため、ゾンビの跳躍や逃走には優先度1が必要です。さもないと順番が回ってきません。同じ理由で、クモとオオカミは攻撃より前に跳躍を置きます。ベースがすでに動かしているタスクは、置き換えではなく2回目として加えられます。古いほうを先に外してください。タスクには、それが動かす対象を持つベースでのみ意味のあるものがあります。弓での戦いには射撃するベースが、座るには飼いならせるベースが、取引には村人が必要です。対応できないベースで頼むと、ログに必要なベースが書かれ、バリアントはそれなしで動きます。このバージョンの村人はタスクではなくゲームのブレインで動くため、下の村人の行は `tasks` では拒否されます。それぞれ、同じ仕事をするブレインの挙動を指しています（下の「ブレイン」を参照）。
 
 ```json
 {
@@ -457,75 +457,193 @@
 | `shoots`      | オブジェクト       | なし           | `attackRanged` が撃つ弾。キーがなければ `attackRanged` はベースが撃つものを撃ちます。キーがあるのに `attackRanged` タスクがない場合は、ログにその旨が書かれ、何も撃ちません                                           |
 | `chargeTicks` | 整数、ティック     | `0`            | 各発射の前に立ち止まって溜める時間（ティック）。目の位置に `particles` が出ます。`0`：すぐに撃ちます                                                                                                                  |
 
-「一覧」列は、タスクがどこに置かれるかを示します。`tasks` はモブがすることで、`targets` はモブが追う相手の選び方です。対応する攻撃のない標的タスクは、それだけでは何もしません。
+「一覧」列は、タスクがどこに置かれるかを示します。`tasks` はモブがすることで、`targets` はモブが追う相手の選び方です。対応する攻撃のない標的タスクは、それだけでは何もしません。`refused` は、このバージョンで `tasks` が受け付けないタスクを示します。
 
-| タスク                    | 必要な基本           | 一覧      | 参照キー                                   | 説明                                                                                                         |
-| ------------------------- | -------------------- | --------- | ------------------------------------------ | ------------------------------------------------------------------------------------------------------------ |
-| `attackMelee`             | 歩くモブ             | `tasks`   | `speed`, `memory`                          | 歩いて対象に近づき、殴ります                                                                                 |
-| `attackRanged`            | 射撃するベース       | `tasks`   | `speed`, `cooldown`, `distance`            | 距離を保ち、ベースが撃つものを撃ちます                                                                       |
-| `attackRangedBow`         | 射撃するモンスター   | `tasks`   | `speed`, `cooldown`, `distance`            | スケルトンの弓での戦いです。横に動き、弓を引いて放ちます                                                     |
-| `avoidEntity`             | 歩くモブ             | `tasks`   | `entity`, `distance`, `speed`, `nearSpeed` | `distance` 以内に入ると、指定したエンティティから逃げます                                                    |
-| `beg`                     | オオカミ             | `tasks`   | `distance`                                 | 食べ物を差し出すプレイヤーに、ねだります                                                                     |
-| `breakDoor`               | どのベースでも       | `tasks`   |                                            | 進路にある木のドアを、ハード難易度で壊します                                                                 |
-| `breathAir`               | 経路を探すモブ       | `tasks`   |                                            | 息が切れかけると、空気のある場所へ向かいます                                                                 |
-| `climbOnPowderedSnow`     | どのベースでも       | `tasks`   |                                            | 粉雪に沈む代わりに、その上によじ登ります                                                                     |
-| `creeperSwell`            | クリーパー           | `tasks`   |                                            | シューッと音を立て、標的のそばで爆発します                                                                   |
-| `defendVillage`           | アイアンゴーレム     | `targets` |                                            | 村人を攻撃した相手を追います                                                                                 |
-| `eatGrass`                | どのベースでも       | `tasks`   |                                            | ヒツジのように草を食べます                                                                                   |
-| `findEntityNearest`       | どのベースでも       | `targets` | `entity`                                   | 指定したエンティティのうち最も近いものを標的にします。スライムやガストの標的の取り方と同じです               |
-| `findEntityNearestPlayer` | どのベースでも       | `targets` |                                            | 届く範囲で最も近いプレイヤーを標的にします                                                                   |
-| `fleeSun`                 | 歩くモブ             | `tasks`   | `speed`                                    | 太陽に照らされると、日陰を探します                                                                           |
-| `follow`                  | どのベースでも       | `tasks`   | `speed`, `near`, `distance`                | 同じ種類の仲間についていきます                                                                               |
-| `followBoat`              | 経路を探すモブ       | `tasks`   |                                            | 近くに浮いているボートについていきます                                                                       |
-| `followGolem`             | 村人                 | `tasks`   |                                            | ポピーを差し出しているアイアンゴーレムについていきます                                                       |
-| `followOwner`             | 飼いならせるベース   | `tasks`   | `speed`, `near`, `distance`                | 持ち主についていき、大きく遅れると持ち主のところへテレポートします                                           |
-| `followOwnerFlying`       | 飼いならせるベース   | `tasks`   | `speed`, `near`, `distance`                | 同じですが、飛んでついていきます                                                                             |
-| `followParent`            | 動物                 | `tasks`   | `speed`                                    | 子どもは、同じ種類の大人のそばにいます                                                                       |
-| `harvestFarmland`         | 村人                 | `tasks`   | `speed`                                    | 実った作物を収穫して、植え直します                                                                           |
-| `hurtByTarget`            | 歩くモブ             | `targets` | `help`                                     | 自分を傷つけた相手に反撃します                                                                               |
-| `landOnOwnersShoulder`    | オウム               | `tasks`   |                                            | 持ち主の肩に乗ります                                                                                         |
-| `leapAtTarget`            | どのベースでも       | `tasks`   | `leap`                                     | 近くから標的に跳びかかります                                                                                 |
-| `llamaFollowCaravan`      | ラマ                 | `tasks`   | `speed`                                    | 引かれているラマの後ろにつきます                                                                             |
-| `lookAtTradePlayer`       | 村人                 | `tasks`   |                                            | 取引中のプレイヤーの方を向きます                                                                             |
-| `lookAtVillager`          | アイアンゴーレム     | `tasks`   |                                            | ときどき村人にポピーを差し出し、それを見ます                                                                 |
-| `lookIdle`                | どのベースでも       | `tasks`   |                                            | ときどき辺りを見回します                                                                                     |
-| `mate`                    | 動物                 | `tasks`   | `speed`, `entity`                          | 恋をすると、同じ種類か、指定した `entity` と繁殖します                                                       |
-| `moveBackToVillage`       | どのベースでも       | `tasks`   | `speed`                                    | 村から外れたとき、村の中へ歩いて戻ります                                                                     |
-| `moveIndoors`             | 歩くモブ             | `tasks`   |                                            | 夜になると村の家の中に入ります                                                                               |
-| `moveThroughVillage`      | 歩くモブ             | `tasks`   | `speed`, `nocturnal`                       | 村の道をドアからドアへ歩きます                                                                               |
-| `moveTowardsRestriction`  | 歩くモブ             | `tasks`   | `speed`                                    | 道から外れたときは、元いた場所へ戻ります                                                                     |
-| `moveTowardsTarget`       | 歩くモブ             | `tasks`   | `speed`, `distance`                        | 遠くにある標的へ近づきます                                                                                   |
-| `nearestAttackableTarget` | 歩くモブ             | `targets` | `entity`, `sight`, `nearby`                | 指定したエンティティのうち最も近いものを標的にします                                                         |
-| `ocelotAttack`            | どのベースでも       | `tasks`   |                                            | ネコの忍び寄りと飛びかかりです                                                                               |
-| `ocelotSit`               | ネコ                 | `tasks`   | `speed`                                    | チェスト、ベッド、点灯したかまどに座ります。飼いならされたヤマネコはネコになったため、ネコのベースが必要です |
-| `openDoor`                | どのベースでも       | `tasks`   | `close`                                    | 通り抜ける木のドアを開けます                                                                                 |
-| `ownerHurtByTarget`       | 飼いならせるベース   | `targets` |                                            | 持ち主を傷つけた相手を追います                                                                               |
-| `ownerHurtTarget`         | 飼いならせるベース   | `targets` |                                            | 持ち主が攻撃した相手を追います                                                                               |
-| `panic`                   | 歩くモブ             | `tasks`   | `speed`                                    | 傷を負ったときや燃えているときに逃げます                                                                     |
-| `play`                    | 村人                 | `tasks`   | `speed`                                    | 子どもどうしが鬼ごっこをします                                                                               |
-| `randomSwimming`          | どのベースでも       | `tasks`   | `speed`, `chance`                          | 水中のランダムな場所へ泳ぎます。`chance` は間隔です                                                          |
-| `removeBlock`             | どのベースでも       | `tasks`   | `speed`, `distance`                        | 近くにあるウミガメの卵を壊します。`distance` は上下の探索範囲です                                            |
-| `resetUniversalAnger`     | 中立のモブ           | `targets` | `help`                                     | 怒らせた相手を標的にします。`help` は同じ種類の仲間に知らせます                                              |
-| `restrictOpenDoor`        | 歩くモブ             | `tasks`   |                                            | 夜は村のドアの内側にとどまります                                                                             |
-| `restrictSun`             | 歩くモブ             | `tasks`   |                                            | 昼間は日陰にとどまります                                                                                     |
-| `runAroundLikeCrazy`      | 馬、ロバ、ラバ、ラマ | `tasks`   | `speed`                                    | まだ信用していない乗り手を振り落とそうと暴れます                                                             |
-| `sit`                     | 飼いならせるベース   | `tasks`   |                                            | 命じられると座ります                                                                                         |
-| `skeletonRiders`          | スケルトンの馬       | `tasks`   |                                            | プレイヤーが近づくと、罠の馬としてスケルトンの乗り手を呼び寄せます                                           |
-| `strollThroughVillage`    | どのベースでも       | `tasks`   | `speed`                                    | 村の道をぶらぶら歩きます                                                                                     |
-| `swimming`                | どのベースでも       | `tasks`   |                                            | 頭を水の上に保ちます                                                                                         |
-| `targetNonTamed`          | 飼いならせるベース   | `targets` | `entity`, `sight`                          | まだ飼いならされていない間、指定したエンティティを標的にします                                               |
-| `tempt`                   | 歩くモブ             | `tasks`   | `items`, `speed`, `scared`                 | `items` のどれかを差し出すプレイヤーについていきます                                                         |
-| `tradePlayer`             | 村人                 | `tasks`   |                                            | 取引中は立ち止まります                                                                                       |
-| `tryFindWater`            | 経路を探すモブ       | `tasks`   |                                            | 戻るための水を探します                                                                                       |
-| `useItem`                 | どのベースでも       | `tasks`   | `items`, `nocturnal`                       | `items` のうち最初のものを使います。`nocturnal` が true のときは夜に、そうでなければ昼に使います             |
-| `villagerInteract`        | 村人                 | `tasks`   |                                            | ほかの村人とおしゃべりします                                                                                 |
-| `villagerMate`            | 村人                 | `tasks`   |                                            | 村に余裕があるとき繁殖します                                                                                 |
-| `wander`                  | 歩くモブ             | `tasks`   | `speed`, `chance`                          | あてもなく歩き回ります                                                                                       |
-| `wanderAvoidWater`        | 歩くモブ             | `tasks`   | `speed`, `chance`                          | 水を避けながら歩き回ります                                                                                   |
-| `wanderAvoidWaterFlying`  | 歩くモブ             | `tasks`   | `speed`                                    | 空中を歩き回り、木にとまります                                                                               |
-| `watchClosest`            | どのベースでも       | `tasks`   | `entity`, `distance`, `chance`             | 指定したエンティティのうち最も近いものを見ます。指定がなければプレイヤーを見ます                             |
-| `watchClosest2`           | どのベースでも       | `tasks`   | `entity`, `distance`, `chance`             | 同じですが、ほかのタスクが動いている間も続けます                                                             |
-| `zombieAttack`            | ゾンビ               | `tasks`   | `speed`, `memory`                          | 腕を上げたゾンビの攻撃です                                                                                   |
+| タスク                    | 必要な基本           | 一覧      | 参照キー                                   | 説明                                                                                                           |
+| ------------------------- | -------------------- | --------- | ------------------------------------------ | -------------------------------------------------------------------------------------------------------------- |
+| `attackMelee`             | 歩くモブ             | `tasks`   | `speed`, `memory`                          | 歩いて対象に近づき、殴ります                                                                                   |
+| `attackRanged`            | 射撃するベース       | `tasks`   | `speed`, `cooldown`, `distance`            | 距離を保ち、ベースが撃つものを撃ちます                                                                         |
+| `attackRangedBow`         | 射撃するモンスター   | `tasks`   | `speed`, `cooldown`, `distance`            | スケルトンの弓での戦いです。横に動き、弓を引いて放ちます                                                       |
+| `avoidEntity`             | 歩くモブ             | `tasks`   | `entity`, `distance`, `speed`, `nearSpeed` | `distance` 以内に入ると、指定したエンティティから逃げます                                                      |
+| `beg`                     | オオカミ             | `tasks`   | `distance`                                 | 食べ物を差し出すプレイヤーに、ねだります                                                                       |
+| `breakDoor`               | どのベースでも       | `tasks`   |                                            | 進路にある木のドアを、ハード難易度で壊します                                                                   |
+| `breathAir`               | 経路を探すモブ       | `tasks`   |                                            | 息が切れかけると、空気のある場所へ向かいます                                                                   |
+| `climbOnPowderedSnow`     | どのベースでも       | `tasks`   |                                            | 粉雪に沈む代わりに、その上によじ登ります                                                                       |
+| `creeperSwell`            | クリーパー           | `tasks`   |                                            | シューッと音を立て、標的のそばで爆発します                                                                     |
+| `defendVillage`           | アイアンゴーレム     | `targets` |                                            | 村人を攻撃した相手を追います                                                                                   |
+| `eatGrass`                | どのベースでも       | `tasks`   |                                            | ヒツジのように草を食べます                                                                                     |
+| `findEntityNearest`       | どのベースでも       | `targets` | `entity`                                   | 指定したエンティティのうち最も近いものを標的にします。スライムやガストの標的の取り方と同じです                 |
+| `findEntityNearestPlayer` | どのベースでも       | `targets` |                                            | 届く範囲で最も近いプレイヤーを標的にします                                                                     |
+| `fleeSun`                 | 歩くモブ             | `tasks`   | `speed`                                    | 太陽に照らされると、日陰を探します                                                                             |
+| `follow`                  | どのベースでも       | `tasks`   | `speed`, `near`, `distance`                | 同じ種類の仲間についていきます                                                                                 |
+| `followBoat`              | 経路を探すモブ       | `tasks`   |                                            | 近くに浮いているボートについていきます                                                                         |
+| `followOwner`             | 飼いならせるベース   | `tasks`   | `speed`, `near`, `distance`                | 持ち主についていき、大きく遅れると持ち主のところへテレポートします                                             |
+| `followOwnerFlying`       | 飼いならせるベース   | `tasks`   | `speed`, `near`, `distance`                | 同じですが、飛んでついていきます                                                                               |
+| `followParent`            | 動物                 | `tasks`   | `speed`                                    | 子どもは、同じ種類の大人のそばにいます                                                                         |
+| `harvestFarmland`         | 村人                 | refused   |                                            | 村人はブレインで考えます。ブレインの挙動 `harvestFarmland` を使ってください（アクティビティ `work`、農家のみ） |
+| `hurtByTarget`            | 歩くモブ             | `targets` | `help`                                     | 自分を傷つけた相手に反撃します                                                                                 |
+| `landOnOwnersShoulder`    | オウム               | `tasks`   |                                            | 持ち主の肩に乗ります                                                                                           |
+| `leapAtTarget`            | どのベースでも       | `tasks`   | `leap`                                     | 近くから標的に跳びかかります                                                                                   |
+| `llamaFollowCaravan`      | ラマ                 | `tasks`   | `speed`                                    | 引かれているラマの後ろにつきます                                                                               |
+| `lookAtTradePlayer`       | 村人                 | `tasks`   |                                            | 取引中のプレイヤーの方を向きます                                                                               |
+| `lookAtVillager`          | アイアンゴーレム     | `tasks`   |                                            | ときどき村人にポピーを差し出し、それを見ます                                                                   |
+| `lookIdle`                | どのベースでも       | `tasks`   |                                            | ときどき辺りを見回します                                                                                       |
+| `mate`                    | 動物                 | `tasks`   | `speed`, `entity`                          | 恋をすると、同じ種類か、指定した `entity` と繁殖します                                                         |
+| `moveBackToVillage`       | どのベースでも       | `tasks`   | `speed`                                    | 村から外れたとき、村の中へ歩いて戻ります                                                                       |
+| `moveIndoors`             | 村人                 | refused   |                                            | 村人はブレインで考えます。ブレインの挙動 `setClosestHomeAsWalkTarget`（別名 `moveIndoors`）を使ってください    |
+| `moveThroughVillage`      | 歩くモブ             | `tasks`   | `speed`, `nocturnal`                       | 村の道をドアからドアへ歩きます                                                                                 |
+| `moveTowardsRestriction`  | 歩くモブ             | `tasks`   | `speed`                                    | 道から外れたときは、元いた場所へ戻ります                                                                       |
+| `moveTowardsTarget`       | 歩くモブ             | `tasks`   | `speed`, `distance`                        | 遠くにある標的へ近づきます                                                                                     |
+| `nearestAttackableTarget` | 歩くモブ             | `targets` | `entity`, `sight`, `nearby`                | 指定したエンティティのうち最も近いものを標的にします                                                           |
+| `ocelotAttack`            | どのベースでも       | `tasks`   |                                            | ネコの忍び寄りと飛びかかりです                                                                                 |
+| `ocelotSit`               | ネコ                 | `tasks`   | `speed`                                    | チェスト、ベッド、点灯したかまどに座ります。飼いならされたヤマネコはネコになったため、ネコのベースが必要です   |
+| `openDoor`                | どのベースでも       | `tasks`   | `close`                                    | 通り抜ける木のドアを開けます                                                                                   |
+| `ownerHurtByTarget`       | 飼いならせるベース   | `targets` |                                            | 持ち主を傷つけた相手を追います                                                                                 |
+| `ownerHurtTarget`         | 飼いならせるベース   | `targets` |                                            | 持ち主が攻撃した相手を追います                                                                                 |
+| `panic`                   | 歩くモブ             | `tasks`   | `speed`                                    | 傷を負ったときや燃えているときに逃げます                                                                       |
+| `play`                    | 村人                 | refused   |                                            | 村人はブレインで考えます。ブレインの挙動 `playTagWithOtherKids`（別名 `play`）を使ってください                 |
+| `randomSwimming`          | どのベースでも       | `tasks`   | `speed`, `chance`                          | 水中のランダムな場所へ泳ぎます。`chance` は間隔です                                                            |
+| `removeBlock`             | どのベースでも       | `tasks`   | `speed`, `distance`                        | 近くにあるウミガメの卵を壊します。`distance` は上下の探索範囲です                                              |
+| `resetUniversalAnger`     | 中立のモブ           | `targets` | `help`                                     | 怒らせた相手を標的にします。`help` は同じ種類の仲間に知らせます                                                |
+| `restrictSun`             | 歩くモブ             | `tasks`   |                                            | 昼間は日陰にとどまります                                                                                       |
+| `runAroundLikeCrazy`      | 馬、ロバ、ラバ、ラマ | `tasks`   | `speed`                                    | まだ信用していない乗り手を振り落とそうと暴れます                                                               |
+| `sit`                     | 飼いならせるベース   | `tasks`   |                                            | 命じられると座ります                                                                                           |
+| `skeletonRiders`          | スケルトンの馬       | `tasks`   |                                            | プレイヤーが近づくと、罠の馬としてスケルトンの乗り手を呼び寄せます                                             |
+| `strollThroughVillage`    | どのベースでも       | `tasks`   | `speed`                                    | 村の道をぶらぶら歩きます                                                                                       |
+| `swimming`                | どのベースでも       | `tasks`   |                                            | 頭を水の上に保ちます                                                                                           |
+| `targetNonTamed`          | 飼いならせるベース   | `targets` | `entity`, `sight`                          | まだ飼いならされていない間、指定したエンティティを標的にします                                                 |
+| `tempt`                   | 歩くモブ             | `tasks`   | `items`, `speed`, `scared`                 | `items` のどれかを差し出すプレイヤーについていきます                                                           |
+| `tradePlayer`             | 村人                 | `tasks`   |                                            | 取引中は立ち止まります                                                                                         |
+| `tryFindWater`            | 経路を探すモブ       | `tasks`   |                                            | 戻るための水を探します                                                                                         |
+| `useItem`                 | どのベースでも       | `tasks`   | `items`, `nocturnal`                       | `items` のうち最初のものを使います。`nocturnal` が true のときは夜に、そうでなければ昼に使います               |
+| `villagerInteract`        | 村人                 | refused   |                                            | 村人はブレインで考えます。ブレインの挙動 `tradeWithVillager`（別名 `villagerInteract`）を使ってください        |
+| `villagerMate`            | 村人                 | refused   |                                            | 村人はブレインで考えます。ブレインの挙動 `villagerMakeLove`（別名 `villagerMate`）を使ってください             |
+| `wander`                  | 歩くモブ             | `tasks`   | `speed`, `chance`                          | あてもなく歩き回ります                                                                                         |
+| `wanderAvoidWater`        | 歩くモブ             | `tasks`   | `speed`, `chance`                          | 水を避けながら歩き回ります                                                                                     |
+| `wanderAvoidWaterFlying`  | 歩くモブ             | `tasks`   | `speed`                                    | 空中を歩き回り、木にとまります                                                                                 |
+| `watchClosest`            | どのベースでも       | `tasks`   | `entity`, `distance`, `chance`             | 指定したエンティティのうち最も近いものを見ます。指定がなければプレイヤーを見ます                               |
+| `watchClosest2`           | どのベースでも       | `tasks`   | `entity`, `distance`, `chance`             | 同じですが、ほかのタスクが動いている間も続けます                                                               |
+| `zombieAttack`            | ゾンビ               | `tasks`   | `speed`, `memory`                          | 腕を上げたゾンビの攻撃です                                                                                     |
+
+### ブレイン
+
+*エンティティのバリアント*
+
+村人、ピグリン、ウーパールーパー、カエル、そのほかの一部のモブは、ゴールではなくゲームのブレインで考えます。`brain` キーは、新しい種類のためにブレインを作るか、バリアントまたはエンティティのオーバーライドで、モブがすでに持つブレインを編集します。例:
+
+```json
+{
+  "entity": "minecraft:villager",
+  "brain": {
+    "memories": ["minecraft:mobs"],
+    "sensors": ["minecraft:nearest_living_entities"],
+    "activities": {
+      "work": [
+        "-harvestFarmland",
+        { "task": "randomStroll", "priority": 5, "speed": 0.6 }
+      ],
+      "idle": [
+        "-*",
+        { "task": "setEntityLookTarget", "priority": 2, "entity": "minecraft:player", "distance": 6 },
+        { "task": "villageBoundRandomStroll", "priority": 4, "speed": 0.5 }
+      ]
+    }
+  }
+}
+```
+
+ブレインで考える新しい種類は `ai` を設定します:
+
+```json
+{
+  "kind": "mob", "ai": "brain", "hostile": true,
+  "brain": {
+    "sensors": ["minecraft:nearest_living_entities"],
+    "activities": {
+      "core": [
+        { "task": "swim", "priority": 0 },
+        { "task": "lookAtTargetSink", "priority": 1 },
+        { "task": "moveToTargetSink", "priority": 2 }
+      ],
+      "idle": [
+        { "task": "startAttacking", "priority": 0 },
+        { "task": "randomStroll", "priority": 1, "speed": 0.8 }
+      ],
+      "fight": [
+        { "task": "stopAttackingIfTargetInvalid", "priority": 0 },
+        { "task": "setWalkTargetFromAttackTargetIfTargetOutOfReach", "priority": 1, "speed": 1.2 },
+        { "task": "meleeAttack", "priority": 2, "cooldown": 20 }
+      ]
+    }
+  }
+}
+```
+
+| キー                          | 場所                                           | 値                     | 説明                                                                                                                                                                 |
+| ----------------------------- | ---------------------------------------------- | ---------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `ai`                          | エンティティの種類                             | `tasks` または `brain` | 新しい種類が考えるAIです。既定は `tasks` です                                                                                                                        |
+| `brain`                       | エンティティの種類、バリアント、オーバーライド | オブジェクト           | 新しい種類のために作るブレイン、またはすでにブレインを持つモブで編集するブレインです。オーバーライドでは、`add` や `remove` で包まず、オブジェクトをそのまま書きます |
+| `brain.memories`              | 同じ                                           | メモリIDのリスト       | ブレインが保持するメモリです。挙動とセンサーが必要とするものに加えられます                                                                                           |
+| `brain.sensors`               | 同じ                                           | センサーIDのリスト     | 毎ティック、メモリを満たすセンサーです                                                                                                                               |
+| `brain.activities`            | 同じ                                           | リストのオブジェクト   | アクティビティIDと、それが実行する挙動です。各エントリはタスクエントリと同じ形をしています。既存のモブでは、`"-name"` と `"-*"` で取り除きます（下を参照）           |
+| `brain.activities.<a>[].task` | 同じ                                           | 挙動の名前             | 下の挙動の表にある名前                                                                                                                                               |
+| `brain.activities.<a>[].runs` | 同じ                                           | スクリプト名           | `"task": "script"` のとき: 予約済みです。このバージョンでは拒否されます。エンジンのAPIがまだないためです。ログには予約された名前と、その `runs` が出ます             |
+
+名前空間のないIDと名前は `minecraft:` として扱われます。エントリはタスクエントリのキーを取ります。`task` と `priority` は両方必須で、そのほかに `speed`、`distance`、`near`、`chance`、`cooldown`、`entity`、`items`、それに `runs` があります。各挙動はそのうちの一部だけを読み、残りは無視されます（下の表を参照）。表にない名前はエラーで、そのエントリは読み飛ばされます。
+
+**メモリとセンサー。** メモリIDはレジストリIDで、ゲーム自身の名前から想像されるものと違うものがいくつかあります。近くの生きているエンティティのメモリは `minecraft:mobs` で、見えているものだけを保持するメモリは `minecraft:visible_mobs` です。下のメモリ列は、`minecraft:` を除いた同じIDを使います。メモリを満たすセンサーがない挙動は何もしないので、それを満たすセンサーを必ず挙げてください。リストにある挙動が読むメモリは、自動で追加されます。
+
+**新しい種類。** ブレイン全体はリストから組み立てられます。`core` はコアのアクティビティで、`idle` は既定のアクティビティです。アクティビティを選ぶたびに、実行できる最初のものを取ります。攻撃ターゲットを覚えているあいだは `fight`、夜は `rest`、それ以外は `idle` です。新しい種類が使えるのは `core`、`idle`、`fight`、`rest` だけで、ほかのアクティビティはエラーです。`ai` キーのない種類は `tasks` のままで、そこの `brain` は無視されます。
+
+**バリアントまたはオーバーライド。** アクティビティは、登録されたアクティビティIDなら何でも使えます。例: `work`、`play`、`meet`、`panic`、`rest` など。モブのブレインにそのアクティビティの条件がない場合、RDPLは警告付きで追加します。モブがそこに入ることはないからです。RDPLは生きているブレインをその場で編集し、作り直すことはしません。ゲームがブレインを置き換えるたびに、つまりモブが読み込まれたとき、成長したとき、職業が変わったときに、編集を再び適用します。
+
+**取り除く。** `"-name"` は、RDPLがその名前で追加したものと、ゲーム自身のその種類のトップレベルの挙動を取り除きます。グループの中にある挙動（ゲームは村人のほとんどの挙動をこの形で持っています）は、`"-*"` でしか届きません。これはアクティビティを消去し、そのあとに一緒に書かれたエントリが加えられます。一致するものがない取り除きは警告を記録します。
+
+**ブレインのモブのゴール。** ブレインを持つモブの `tasks` にあるゴールも実行されます。その種類とタスクごとに一度だけ警告が出ます。跳んだり、見たり、ターゲットを設定したりするだけのゴールは動作します。モブを動かすゴールはブレインの歩行と競合するので、代わりに表の挙動を使ってください。
+
+| 挙動                                              | 必要なもの           | 読むもの                                                           | メモリ                                                                                             | 説明                                                                                                                                                                   |
+| ------------------------------------------------- | -------------------- | ------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `swim`                                            | どのモブでも         | `chance` (`0.8`)                                                   |                                                                                                    | 水中または溶岩の中にいるあいだ、毎ティック、その確率で跳びます                                                                                                         |
+| `lookAtTargetSink`                                | どのモブでも         |                                                                    | `look_target`                                                                                      | 視線のターゲットの方へ45〜90ティックのあいだ頭を向け、もう見えなくなるとターゲットを外します                                                                           |
+| `moveToTargetSink`                                | どのモブでも         |                                                                    | `walk_target`, `cant_reach_walk_target_since`, `path`                                              | 歩行ターゲットまでの経路を探して、それに従って進みます。届かないターゲットはあきらめます。これがないと、ブレインの中の何もモブを動かしません                           |
+| `interactWithDoor`                                | どのモブでも         |                                                                    | `path`, `doors_to_close`, `mobs`                                                                   | 経路に沿って進むあいだ、その上のドアを開け、通り過ぎたら閉めます                                                                                                       |
+| `wakeUp`                                          | どのモブでも         |                                                                    |                                                                                                    | ブレインがrestアクティビティにないとき、寝ているモブをベッドから起こします                                                                                             |
+| `updateActivityFromSchedule`                      | どのモブでも         |                                                                    |                                                                                                    | 時刻に応じて、モブのスケジュールが示すアクティビティに切り替えます                                                                                                     |
+| `animalPanic`                                     | 歩行するクリーチャー | `speed` (`2.0`)                                                    | `is_panicking`, `hurt_by`, `walk_target`                                                           | パニックを引き起こすダメージを受けたあとや、火がついているときに、100〜120ティックのあいだ走ります。水が見つかれば、そこへ向かいます                                   |
+| `stopBeingAngryIfTargetDead`                      | どのモブでも         |                                                                    | `angry_at`                                                                                         | 怒りの相手が死ぬとすぐに、その相手を忘れます（死んだプレイヤーは、死んだプレイヤーを許すゲームルールが有効なときだけ）                                                 |
+| `randomStroll`                                    | 歩行するクリーチャー | `speed` (`1.0`)                                                    | `walk_target`                                                                                      | 歩行ターゲットがないとき、横に10ブロック、上下に7ブロックまでのランダムな地点へ散歩します                                                                              |
+| `flyingRandomStroll`                              | 歩行するクリーチャー | `speed` (`1.0`)                                                    | `walk_target`                                                                                      | 歩行ターゲットがないとき、空中または水中で、自分の前方にあるランダムな地点へ散歩します。横に10ブロック、上下に7ブロックまで                                            |
+| `randomSwim`                                      | 歩行するクリーチャー | `speed` (`1.0`)                                                    | `walk_target`                                                                                      | ランダムな地点へ泳ぎます。水中にいるときだけ                                                                                                                           |
+| `villageBoundRandomStroll`                        | 歩行するクリーチャー | `speed` (`0.5`)                                                    | `walk_target`                                                                                      | 横に10ブロック、上下に7ブロックまで散歩します。村の外では、最も近い村のほうへ寄ります                                                                                  |
+| `insideBrownianWalk`                              | 歩行するクリーチャー | `speed` (`0.5`)                                                    | `walk_target`                                                                                      | 空が見えないあいだ、隣のブロックへ小刻みに動きます                                                                                                                     |
+| `tryFindWater`                                    | 歩行するクリーチャー | `distance` (`8`), `speed` (`1.0`)                                  | `attack_target`, `walk_target`, `look_target`                                                      | 水の外にいて、攻撃ターゲットも歩行ターゲットもないとき、`distance` 以内の水へ歩きます。ウーパールーパーと同じです                                                      |
+| `moveToSkySeeingSpot`                             | 歩行するクリーチャー | `speed` (`0.5`)                                                    | `walk_target`                                                                                      | 空が見えないあいだ、10ブロック以内で空が見えるランダムな地点へ歩きます                                                                                                 |
+| `setEntityLookTarget`                             | どのモブでも         | `entity` (player)、`distance` (`8`)                                | `look_target`, `visible_mobs`                                                                      | `distance` 以内にある、見えている最も近いその種類のエンティティを見ます                                                                                                |
+| `setWalkTargetFromLookTarget`                     | どのモブでも         | `speed` (`0.5`)、`near` (`2`)                                      | `walk_target`, `look_target`                                                                       | 見ているものへ向かい、`near` の範囲まで歩きます                                                                                                                        |
+| `doNothing`                                       | どのモブでも         |                                                                    |                                                                                                    | 30〜60ティックのあいだ、何もしません                                                                                                                                   |
+| `jumpOnBed`                                       | どのモブでも         | `speed` (`0.5`)                                                    | `nearest_bed`, `walk_target`                                                                       | 子供が最も近いベッドまで歩き、そこで3〜6回跳びはねます                                                                                                                 |
+| `babyFollowAdult`                                 | 成長するモブ         | `speed` (`1.25`)                                                   | `nearest_visible_adult`, `look_target`, `walk_target`                                              | 見えている最も近い大人から5ブロックより遠く、17ブロック以内にいる子供が、その大人へ歩きます                                                                            |
+| `animalMakeLove`                                  | 動物                 | `entity`（自分と同じ種類）、`speed` (`1.0`)                        | `breed_target`, `visible_mobs`, `walk_target`, `look_target`, `is_panicking`                       | 恋をしていて、同じ種類のパートナーも恋をしているとき、そこへ歩き、60〜110ティック後に繁殖します                                                                        |
+| `goToWantedItem`                                  | どのモブでも         | `speed` (`1.0`), `distance` (`9`)                                  | `look_target`, `walk_target`, `nearest_visible_wanted_item`, `item_pickup_cooldown_ticks`          | `distance` 以内の、地面にあって見える欲しいアイテムへ歩きます                                                                                                          |
+| `startAttacking`                                  | どのモブでも         | `entity` (players)                                                 | `attack_target`, `cant_reach_walk_target_since`, `visible_mobs`                                    | 攻撃ターゲットがないとき、攻撃できる、見えている最も近いその種類のエンティティを攻撃ターゲットに選びます                                                               |
+| `stopAttackingIfTargetInvalid`                    | どのモブでも         |                                                                    | `attack_target`, `cant_reach_walk_target_since`                                                    | 死んでいる、別の次元にいる、もう攻撃できない、または200ティック以上届かないターゲットを外します                                                                        |
+| `setWalkTargetFromAttackTargetIfTargetOutOfReach` | どのモブでも         | `speed` (`1.0`)                                                    | `walk_target`, `look_target`, `attack_target`, `visible_mobs`                                      | 攻撃ターゲットを見て、そこへ歩きます。ターゲットが見えて攻撃範囲に入ると、歩行ターゲットを消去します                                                                   |
+| `meleeAttack`                                     | どのモブでも         | `cooldown` (`20`)                                                  | `look_target`, `attack_target`, `attack_cooling_down`, `visible_mobs`                              | 使える弓やクロスボウを持っていない場合に限り、近接の範囲で見えている攻撃ターゲットを殴り、その後 `cooldown` ティック待ちます                                           |
+| `backUpIfTooClose`                                | どのモブでも         | `distance` (`5`), `speed` (`0.75`)                                 | `walk_target`, `look_target`, `attack_target`, `visible_mobs`                                      | 歩行ターゲットがないとき、見えている攻撃ターゲットが `distance` より近いあいだ、後ずさりします                                                                         |
+| `sleepInBed`                                      | どのモブでも         |                                                                    | `home`, `last_woken`, `doors_to_close`, `mobs`                                                     | `home` メモリが指すベッドに2ブロック以内まで近づき、そのベッドが空いていれば寝ます。そこまで歩くことはなく、モブがrestアクティビティにいるあいだ寝続けます             |
+| `setClosestHomeAsWalkTarget`                      | 歩行するクリーチャー | `speed` (`0.5`)                                                    | `walk_target`, `home`                                                                              | 歩行ターゲットも `home` メモリもないとき、48ブロック以内で最も近いホームのポイントへ歩きます。別名 `moveIndoors`                                                       |
+| `locateHidingPlace`                               | どのモブでも         | `distance` (`24`), `speed` (`0.7`), `near` (`1`)                   | `walk_target`, `home`, `hiding_place`, `path`, `look_target`, `breed_target`, `interaction_target` | 近くのホームのポイント、`distance` 以内のホームのポイント、または自分の `home` を隠れ場所に選び、そこへ歩きます。経路とほかのターゲットは捨てます                      |
+| `interactWith`                                    | どのモブでも         | `entity` (player)、`distance` (`8`)、`speed` (`0.5`)、`near` (`2`) | `interaction_target`, `visible_mobs`, `look_target`, `walk_target`                                 | 歩行ターゲットがないとき、`distance` 以内にある見えている最も近いその種類のエンティティを、インタラクションのターゲットにします。それを見て、`near` の範囲まで歩きます |
+| `setLookAndInteract`                              | どのモブでも         | `entity` (player)、`distance` (`4`)                                | `look_target`, `interaction_target`, `visible_mobs`                                                | `distance` 以内にあるその種類のエンティティを見て、インタラクションのターゲットにします                                                                                |
+| `harvestFarmland`                                 | 村人                 |                                                                    | `look_target`, `walk_target`, `secondary_job_site`                                                 | 農家は、モブのグリーフィングが許されていれば、1ブロック以内の実った作物を壊し、むき出しの農地に種をまきます。アクティビティ `work`、農家のみ                           |
+| `useBonemeal`                                     | 村人                 |                                                                    | `look_target`, `walk_target`                                                                       | 骨粉を持っていれば、1ブロック以内の未熟な作物にそれを使います                                                                                                          |
+| `showTradesToPlayer`                              | 村人                 |                                                                    | `interaction_target`, `look_target`                                                                | 大人は、インタラクションのターゲットであるプレイヤーの方を向いて、売っているものを掲げます                                                                             |
+| `playTagWithOtherKids`                            | 歩行するクリーチャー |                                                                    | `visible_villager_babies`, `walk_target`, `look_target`, `interaction_target`                      | 歩行ターゲットがないとき、子供は村の中で、見えている別の村の子供を追いかけるか、追いかけてくる子供から逃げます。別名 `play`                                            |
+| `tradeWithVillager`                               | 村人                 |                                                                    | `interaction_target`, `visible_mobs`                                                               | インタラクションのターゲットである別の村人の方を向き、噂を交換し、余分な食べ物、小麦、または職業が求めるアイテムを投げ渡します。別名 `villagerInteract`                |
+| `villagerMakeLove`                                | 村人                 |                                                                    | `breed_target`, `visible_mobs`, `home`                                                             | 繁殖のターゲットの方を約275〜325ティックのあいだ向き、そのあと空いているベッドを取れれば子供を作ります。別名 `villagerMate`                                            |
+| `script`                                          | どのモブでも         | `runs`                                                             |                                                                                                    | 予約済みです。このバージョンでは拒否されます。ログに予約された名前と `runs` が出て、そのエントリは読み飛ばされます                                                     |
+
+ある挙動が、その必要なもの（上の表の「必要なもの」列）に合わないモブに要求された場合、「asks for the behavior X, which needs a villager; minecraft:cow is not one」の形のエラーがログに出て、その挙動は読み飛ばされます。そのアクティビティのほかの部分は、引き続き適用されます。
 
 ### スポーンとデスポーン
 
@@ -1064,6 +1182,7 @@ Ad Astra のロケットのバリアントは、ティア、燃料タンク、�
 | `entities`                                                                                                                                                                                                                                                                                                                                                                                              | はい   | IDのリスト                          | 適用先のモブです。各エントリは完全なID、`minecraft:` と見なされる単独の名前、Modのすべてのモブを表す `@modid`、または完全なIDと照合される `/正規表現/` のいずれかです。リストには混ぜて書けます。チーム、タグ、種類のセレクターは受け付けません                                                                                              |
 | `requires`                                                                                                                                                                                                                                                                                                                                                                                              | いいえ | ModIDまたはパックの名前空間のリスト | すべてが存在しない限り、そのオーバーライドは読み飛ばされます                                                                                                                                                                                                                                                                                 |
 | `attributes`                                                                                                                                                                                                                                                                                                                                                                                            | いいえ | オブジェクト                        | `max_health` など、モブの属性を設定するバリアントのキーです。`max_health`、`maxHealth`、`generic.maxHealth` がすべて使えます                                                                                                                                                                                                                 |
+| `brain`                                                                                                                                                                                                                                                                                                                                                                                                 | いいえ | オブジェクト                        | ブレインを持つモブ（村人やピグリンなど）のブレインを、その場で編集します。`memories`、`sensors`、`activities` があり、アクティビティ内では `"-name"` と `"-*"` で取り除けます。`add` や `remove` で包まず、オブジェクトをそのまま書きます。「タスク」の中の「ブレイン」を参照してください                                                    |
 | `tasks`                                                                                                                                                                                                                                                                                                                                                                                                 | いいえ | オブジェクト                        | `remove`: タスク名のリストです。`*` は最初にすべてのタスクとターゲットタスクを消去します。`add`: エンティティのバリアントのタスク表と同じ、タスクオブジェクトのリストです                                                                                                                                                                    |
 | `sounds`                                                                                                                                                                                                                                                                                                                                                                                                | いいえ | オブジェクト                        | イベントごとのサウンドです。エンティティのバリアントの sounds と同じです                                                                                                                                                                                                                                                                     |
 | `silent`、`glowing`、`invisible`、`fireproof`、`invulnerable`、`noAI`、`leftHanded`、`persistent`、`name`、`showName`、`scale`、`immuneTo`、`ignoresEffects`、`jumpMultiplier`、`fallDamage`、`hitFire`、`teleports`、`leashable`、`steerable`、`effects`、`equipment`、`absorption`、`hurtResistance`、`stepHeight`、`knockback`、`climbs`、`pathPriorities`、`despawns`、`despawnAfter`、`experience` | いいえ | バリアントと同じ                    | それぞれ、エンティティのバリアントと同じ意味を持ちます                                                                                                                                                                                                                                                                                       |
@@ -1098,6 +1217,7 @@ Ad Astra のロケットのバリアントは、ティア、燃料タンク、�
 | `model`                                                                        | いいえ | `.geo.json` ファイルのリソースロケーション                          | なし         | `modelBase` の代わりに描かれる Blockbench のモデルです。living、mob、animal の種類だけで使えます。下の「Blockbench のモデルとアニメーション」を参照してください               |
 | `animations`                                                                   | いいえ | `.animation.json` ファイルのリソースロケーション                    | なし         | `model` のアニメーションです。`model` が必要です                                                                                                                              |
 | `animationStates`                                                              | いいえ | オブジェクト                                                        | なし         | どのアニメーションをいつ再生するかです。`idle`、`walk`、`attack`、`hurt`、`death` があり、それぞれファイル内のアニメーションの完全な名前を指定します。`animations` が必要です |
+| `ai`                                                                           | いいえ | `tasks` または `brain`                                              | `tasks`      | 新しい種類が考えるAIです。`brain` は `brain` からブレイン全体を作ります。「タスク」の中の「ブレイン」を参照してください。モブとアニマルの種類                                 |
 | `width`、`height`                                                              | いいえ | 小数                                                                | 種類ごと     | 当たり判定の大きさです                                                                                                                                                        |
 | `lifespan`                                                                     | いいえ | 秒                                                                  | `0`          | 発射物、矢、nonliving の種類は、この時間が過ぎると消えます                                                                                                                    |
 | `damage`                                                                       | いいえ | 小数                                                                | `2`          | 発射物と矢のダメージです                                                                                                                                                      |
