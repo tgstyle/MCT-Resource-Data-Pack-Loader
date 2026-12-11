@@ -152,6 +152,40 @@ Blast Plaster(이 모드의 의존성)는 폭발 이후의 동작을 처리합�
 
 따로 설정할 것이 없습니다. `player_loot` 아이템은 어떤 무덤 모드가 읽기 전에 일반 사망 드롭에 합류하므로, 인벤토리와 함께 무덤에 들어갑니다. Gravestone, GraveStone Mod, Corail Tombstone을 비롯해 사망 시 드롭 목록을 읽는 모든 모드와 작동합니다. 항목별로 `dropLoose`는 드롭 목록을 우회하여 아이템이 무덤에 들어가는 대신 처치한 사람을 위해 땅에 놓이게 합니다. 키와 `dropLoose` 주의 사항은 [플레이어 전리품](04-crafting-loot-and-trade.md#플레이어-전리품)을 참고하세요.
 
+## 레시피 뷰어 파일
+
+*다른 모드*
+
+`<namespace>/viewer/*.json` (RDPL 클라이언트)
+
+파일 이름은 직접 정하면 되며, 읽히는 것은 폴더뿐이고 여러 파일이 쌓입니다. 뷰어 파일은 게임을 바꾸지 않고 JEI가 보여 주는 내용을 조정합니다. 설명 페이지를 추가하고, 아이템, 유체, 레시피, 카테고리 전체를 숨기고, 아이템 스택을 더하고, 아이템의 변형을 구분하고, 촉매를 지정합니다. JEI가 없으면 아무 일도 하지 않습니다. Had Enough Items도 JEI 플러그인을 쓰므로 이 파일을 함께 읽습니다.
+
+```json
+{
+  "info": [ { "items": ["mypack:rune_blade"], "text": "mypack.info.rune_blade" } ],
+  "hide_recipes": { "names": ["minecraft:crafting_table"], "types": ["minecraft.fuel"] },
+  "add_items": ["minecraft:diamond_sword{tier:2}"],
+  "hide_items": ["minecraft:bedrock", "#ingotCopper"],
+  "hide_fluids": ["lava"],
+  "subtypes": { "minecraft:diamond_sword": ["tier"] },
+  "catalysts": [ { "category": "minecraft.smelting", "items": ["mypack:forge"] } ]
+}
+```
+
+| 키             | 동작                                                                                                                                                                                                                                                                                                                                                     |
+| -------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `requires`     | 있어야 하는 모드, 네임스페이스 또는 `config:` 옵션으로, 모든 팩 파일과 같습니다                                                                                                                                                                                                                                                                          |
+| `info`         | 각 항목은 `items`와 `text`를 나열합니다. text는 언어 키이며, 페이지를 그릴 때 팩의 `assets/<namespace>/lang`에서 번역됩니다. `#name`으로 적은 아이템은 그 광물 사전 이름의 모든 아이템을 뜻합니다                                                                                                                                                        |
+| `hide_recipes` | 레시피 선택자의 키(`names`, `namespaces`, `regex`, `inputs`, `outputs`, `groups`, `match`)는 id로 조합법을 숨깁니다. JEI는 조합법의 id만 가지므로 그 밖의 레시피는 카테고리로 숨깁니다. 이 줄의 `types`는 `minecraft.fuel` 같은 JEI 카테고리 id를 나열하며, 각각을 그 레시피와 함께 숨깁니다. 등록되지 않은 id는 기록되고 카테고리는 이전처럼 표시됩니다 |
+| `add_items`    | 아이템 목록에 추가할 아이템 스택으로, 아이템 id에 선택적 `{nbt}`를 붙여 적습니다. 예: `minecraft:diamond_sword{tier:2}`. JEI는 아이템당 항목 하나만 보여 주므로, 평범한 아이템과 NBT만 다른 스택은 해당 아이템의 `subtypes`에 그 NBT 키를 적어야 나타납니다. 알 수 없는 아이템은 기록되고 건너뜁니다                                                     |
+| `hide_items`   | 아이템 목록에서 숨기는 아이템입니다. 이름은 비활성 파일의 `names`에 적는 방식과 같고, `#name`은 광물 사전 이름을 받습니다. 아이템은 게임에 그대로 남습니다                                                                                                                                                                                               |
+| `hide_fluids`  | JEI에서 숨길 유체를 `lava` 같은 유체 이름으로 지정합니다. 등록되지 않은 유체 이름은 기록되고 건너뜁니다                                                                                                                                                                                                                                                  |
+| `subtypes`     | 아이템 id에서 최상위 NBT 키 목록으로 가는 객체입니다. 나열한 값이 서로 다른 그 아이템의 스택은 JEI에서 자기 항목과 자기 조합법 조회를 따로 가집니다                                                                                                                                                                                                      |
+| `catalysts`    | 각 항목은 JEI `category` id와 그 카테고리의 촉매로 보일 `items`를 지정합니다. 그러면 그 카테고리의 조합법 페이지에 촉매가 나타나고, 촉매로 검색하면 카테고리가 찾아집니다                                                                                                                                                                                |
+| `groups`       | JEI에는 아이템 그룹 API가 없으므로, 그룹을 나열하는 파일은 리로드마다 한 번 기록되고 그룹은 표시되지 않습니다                                                                                                                                                                                                                                            |
+
+파일은 `/rdpl reload`로 다시 읽힙니다. JEI는 리소스가 다시 로드될 때마다 스스로 재시작하기 때문이며, F3+T도 같은 일을 합니다.
+
 ---
 
 [목차](../../HOWTO.md#한국어) · [← 이전](09-control-2.md) · [다음 →](11-reference.md)

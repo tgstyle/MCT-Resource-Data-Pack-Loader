@@ -38,6 +38,10 @@ public final class PackOptions {
     private static final Map<String, Map<String, Boolean>> HIDDEN = new LinkedHashMap<>();
     private static final Map<String, Map<String, String>> ABOUT = new LinkedHashMap<>();
     private static final List<String> OPTION_KEYS = Collections.unmodifiableList(Arrays.asList("default", "description", "hide"));
+    private static final String STAGES = "stages";
+    private static final List<String> STAGE_KEYS = Collections.singletonList("provider");
+    private static final List<String> PROVIDERS = Collections.unmodifiableList(Arrays.asList("gamestages", "tags"));
+    @Nullable private static String stagesProvider;
     private static Path HOME;
 
     private PackOptions() {}
@@ -47,6 +51,7 @@ public final class PackOptions {
         LOADED.clear();
         HIDDEN.clear();
         ABOUT.clear();
+        stagesProvider = null;
         Path home = packRoot.resolve(PackManager.CONFIG);
         HOME = home;
         for (RDPLPack pack : packs) {
@@ -134,7 +139,8 @@ public final class PackOptions {
             JsonObject defaults = new JsonObject();
             for (Map.Entry<String, JsonElement> entry : read.entrySet()) {
                 JsonElement held = entry.getValue();
-                if (isBoolean(held)) { defaults.add(entry.getKey(), held); }
+                if (STAGES.equals(entry.getKey()) && held.isJsonObject()) { readStages(pack, fileName, held.getAsJsonObject()); }
+                else if (isBoolean(held)) { defaults.add(entry.getKey(), held); }
                 else if (held.isJsonObject() && isBoolean(held.getAsJsonObject().get("default"))) {
                     Json.within("Pack options file", pack.getName() + "/config/" + fileName, () -> {
                         Json.unknownKeys(held.getAsJsonObject(), entry.getKey(), OPTION_KEYS);
@@ -153,6 +159,22 @@ public final class PackOptions {
             return null;
         }
     }
+
+    private static void readStages(RDPLPack pack, String fileName, JsonObject stages) {
+        Json.within("Pack options file", pack.getName() + "/config/" + fileName, () -> {
+            Json.unknownKeys(stages, STAGES, STAGE_KEYS);
+            return null;
+        });
+        String named = Json.getString(stages, "provider", "").trim();
+        if (!PROVIDERS.contains(named)) {
+            ContentLog.LOGGER.warn("Pack '{}' sets stages provider '{}' in config/{}, which is not gamestages or tags, so it is ignored", pack.getName(), named, fileName);
+            return;
+        }
+        if (stagesProvider == null) { stagesProvider = named; }
+        else if (!stagesProvider.equals(named)) { ContentLog.LOGGER.warn("Pack '{}' sets stages provider '{}' in config/{}, but an earlier pack set '{}', which stays", pack.getName(), named, fileName, stagesProvider); }
+    }
+
+    @Nullable public static String stagesProvider() { return stagesProvider; }
 
     private static String note(String fileKey) { return "Options for " + fileKey + ". Changes apply on the next game start."; }
 

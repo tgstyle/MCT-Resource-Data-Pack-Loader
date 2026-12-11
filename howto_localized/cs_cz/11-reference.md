@@ -173,7 +173,7 @@ Brány platí pro hráče. Hráč, který neodemkl cíl, dostane zprávu o odmí
 
 *reference*
 
-Klíče tří souborů balíčku, které běží na klientu. Každá sekce má svá pravidla v [Soubory keybind](09-control-1.md#soubory-keybind), [Soubory HUD](09-control-1.md#soubory-hud) a [Události klienta](09-control-1.md#události-klienta).
+Klíče čtyř souborů balíčku, které běží na klientu. Každá sekce má svá pravidla v [Soubory keybind](09-control-1.md#soubory-keybind), [Soubory HUD](09-control-1.md#soubory-hud), [Události klienta](09-control-1.md#události-klienta) a [Soubory prohlížeče JEI](10-other-mods.md#soubory-prohlížeče-jei).
 
 ### Klíče keybind
 
@@ -249,6 +249,24 @@ Klíče tří souborů balíčku, které běží na klientu. Každá sekce má s
 | `alpha`    | ne                   | 0 až 1                                                                                          | `0.4`     | Průhlednost krabice pro `block_highlight`                                |
 
 Klíče `when` události klienta, které klient nedokáže přečíst, odmítnou záznam: `environments`, `season`, `structures`, `caveRegions`, `gate`, `portway`, `network`, `via` a klíče týmu, skóre a stravy.
+
+### Klíče prohlížeče
+
+```json
+{ "info": [ { "items": ["mypack:rune_blade"], "text": "mypack.info.rune_blade" } ], "hide_recipes": { "names": ["minecraft:crafting_table"], "types": ["minecraft.fuel"] }, "add_items": ["minecraft:diamond_sword{tier:2}"], "subtypes": { "minecraft:diamond_sword": ["tier"] } }
+```
+
+| Klíč           | Povinné | Hodnota                                           | Výchozí | Co dělá                                                                                       |
+| -------------- | ------- | ------------------------------------------------- | ------- | --------------------------------------------------------------------------------------------- |
+| `requires`     | ne      | seznam řetězců                                    | žádný   | Mody, jmenné prostory nebo možnosti `config:`, které musejí být přítomny                      |
+| `info`         | ne      | seznam objektů s `items` a `text`                 | žádný   | Stránka popisu v JEI pro uvedené předměty; `text` je jazykový klíč                            |
+| `hide_recipes` | ne      | výběr receptu, plus `types` jako id kategorií JEI | žádný   | Skryje crafting recepty, které výběr zachytí, a každou kategorii uvedenou v `types`           |
+| `add_items`    | ne      | seznam id předmětů, `{nbt}` je povoleno           | žádný   | Svazky předmětů přidané do seznamu předmětů JEI; svazek lišící se jen NBT vyžaduje `subtypes` |
+| `hide_items`   | ne      | seznam názvů bloků a předmětů, `#ore` je povoleno | žádný   | Předměty skryté v seznamu předmětů JEI                                                        |
+| `hide_fluids`  | ne      | seznam názvů tekutin                              | žádný   | Tekutiny skryté v seznamu ingrediencí JEI                                                     |
+| `subtypes`     | ne      | objekt, id předmětu k seznamu klíčů NBT           | žádný   | Klíče NBT, podle kterých se svazky předmětu počítají jako různé položky                       |
+| `catalysts`    | ne      | seznam objektů s `category` a `items`             | žádný   | Předměty zobrazené jako katalyzátory kategorie JEI                                            |
+| `groups`       | ne      | seznam objektů                                    | žádný   | Pod JEI nepodporováno: zaloguje se jednou a nezobrazí se                                      |
 
 ## Seznam složek
 

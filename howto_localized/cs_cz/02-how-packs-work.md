@@ -68,17 +68,23 @@ Každý klíč, který soubor voleb přijímá:
     "default": false,
     "hide": true,
     "description": "Zaregistruje bloky poražených"
+  },
+  "stages": {
+    "provider": "tags"
   }
 }
 ```
 
-| Klíč                      | Povinné | Hodnota             | Výchozí | Co dělá                                                                                                                                                                                                                         |
-| ------------------------- | ------- | ------------------- | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| název volby               | ano     | boolean nebo objekt |         | `true`: volba začíná jako `true` a její obsah je od začátku v hře. `false`: začíná jako `false` a obsah zůstane vyřazen, dokud ji uživatel nepřepne. Objekt nese tři klíče níže                                                 |
-| `hide` na nejvyšší úrovni | ne      | boolean             | `false` | `true`: volby tohoto balíčku zcela vypadnou z obrazovky voleb i z generovaného souboru, zatímco dál řídí obsah podle svých výchozích hodnot. `false`: volby se zobrazí na obrazovce voleb a zapisují se do generovaného souboru |
-| `default`                 | ano     | boolean             |         | Hodnota volby, dokud ji uživatel nezmění. Objekt bez booleanu `default` se ignoruje a vypíše se varování                                                                                                                        |
-| `hide` uvnitř volby       | ne      | boolean             | `false` | `true`: skryje tu jednu volbu, takže ji nelze přepnout a zůstane na výchozí hodnotě. `false`: volbu zobrazí na obrazovce voleb, kde ji lze přepnout                                                                             |
-| `description`             | ne      | řetězec             | žádný   | Zobrazí se pod názvem volby na obrazovce voleb                                                                                                                                                                                  |
+| Klíč                        | Povinné | Hodnota             | Výchozí                      | Co dělá                                                                                                                                                                                                                         |
+| --------------------------- | ------- | ------------------- | ---------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| název volby                 | ano     | boolean nebo objekt |                              | `true`: volba začíná jako `true` a její obsah je od začátku v hře. `false`: začíná jako `false` a obsah zůstane vyřazen, dokud ji uživatel nepřepne. Objekt nese tři klíče níže                                                 |
+| `hide` na nejvyšší úrovni   | ne      | boolean             | `false`                      | `true`: volby tohoto balíčku zcela vypadnou z obrazovky voleb i z generovaného souboru, zatímco dál řídí obsah podle svých výchozích hodnot. `false`: volby se zobrazí na obrazovce voleb a zapisují se do generovaného souboru |
+| `default`                   | ano     | boolean             |                              | Hodnota volby, dokud ji uživatel nezmění. Objekt bez booleanu `default` se ignoruje a vypíše se varování                                                                                                                        |
+| `hide` uvnitř volby         | ne      | boolean             | `false`                      | `true`: skryje tu jednu volbu, takže ji nelze přepnout a zůstane na výchozí hodnotě. `false`: volbu zobrazí na obrazovce voleb, kde ji lze přepnout                                                                             |
+| `description`               | ne      | řetězec             | žádný                        | Zobrazí se pod názvem volby na obrazovce voleb                                                                                                                                                                                  |
+| `stages` na nejvyšší úrovni | ne      | objekt              | `{"provider": "gamestages"}` | Není to volba: určuje, kde stage žijí. `provider` je `gamestages` nebo `tags`; viz odstavec níže                                                                                                                                |
+
+Nejvyšší úroveň `stages` se nečte jako volba. Určuje, jaké jsou stage, se kterými pracují `hasStage`, `addStage`, `removeStage` a podmínky stage. `gamestages`, výchozí hodnota, z nich dělá stage GameStages, je-li GameStages nainstalován, takže je vidí vlastní příkazy GameStages i kontroly stage jiných módů. `tags`, nebo hra bez GameStages, z nich dělá značky na hráči. Rozhoduje první balíček, který nastaví `provider`: pozdější balíček, který uvede jiný, se zaznamená do logu a ignoruje, stejně jako neznámá hodnota. Kořenový balíček se pro to nečte.
 
 Při spuštění se soubory voleb balíčku stanou jedním skutečným konfiguračním souborem, který vlastní uživatel, pojmenovaným podle balíčku, `rdploader/config/PackA.json`, vytvořeným s výchozími hodnotami balíčku a slučovaným při aktualizacích balíčku, takže nové volby přibudou, aniž by se dotkly toho, co uživatel už nastavil. Změny se projeví při dalším spuštění hry, kromě voleb, které čte jen [jazyková brána](04-crafting-loot-and-trade.md#jazykové-brány) – ty platí hned po stisku Hotovo. Volby patří jen pojmenovaným balíčkům, tedy zipům, protože generovaný soubor nese název balíčku; volné soubory pod `rdploader/assets` nemají název balíčku a žádné volby nenesou, takže pokud potřebuje přepínač, zabal volný obsah do pojmenovaného balíčku.
 

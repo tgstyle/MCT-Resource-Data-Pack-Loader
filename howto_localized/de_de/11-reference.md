@@ -173,7 +173,7 @@ Tore gelten für Spieler. Wer das Ziel nicht freigeschaltet hat, bekommt die Mel
 
 *referenz*
 
-Die Schlüssel der drei Pack-Dateien, die auf dem Client laufen. Jeder Abschnitt hat seine eigenen Regeln in [Tastenbelegungs-Dateien](09-control-1.md#tastenbelegungs-dateien), [HUD-Dateien](09-control-1.md#hud-dateien) und [Client-Ereignisse](09-control-1.md#client-ereignisse).
+Die Schlüssel der vier Pack-Dateien, die auf dem Client laufen. Jeder Abschnitt hat seine eigenen Regeln in [Tastenbelegungs-Dateien](09-control-1.md#tastenbelegungs-dateien), [HUD-Dateien](09-control-1.md#hud-dateien), [Client-Ereignisse](09-control-1.md#client-ereignisse) sowie [Rezept-Viewer-Dateien](10-other-mods.md#rezept-viewer-dateien).
 
 ### Tastenbelegungs-Schlüssel
 
@@ -249,6 +249,24 @@ Die Schlüssel der drei Pack-Dateien, die auf dem Client laufen. Jeder Abschnitt
 | `alpha`    | nein                 | 0 bis 1                                                                                         | `0.4`     | Durchsichtigkeit des Kastens bei `block_highlight`                          |
 
 Client-Ereignis-`when`-Schlüssel, die der Client nicht lesen kann, verweigern den Eintrag: `environments`, `season`, `structures`, `caveRegions`, `gate`, `portway`, `network`, `via` sowie die Team-, Punkte- und Diät-Schlüssel.
+
+### Viewer-Schlüssel
+
+```json
+{ "info": [ { "items": ["mypack:rune_blade"], "text": "mypack.info.rune_blade" } ], "hide_recipes": { "names": ["minecraft:crafting_table"], "types": ["minecraft.fuel"] }, "add_items": ["minecraft:diamond_sword{tier:2}"], "subtypes": { "minecraft:diamond_sword": ["tier"] } }
+```
+
+| Schlüssel      | Pflicht | Wert                                                  | Standard | Was er macht                                                                                                                        |
+| -------------- | ------- | ----------------------------------------------------- | -------- | ----------------------------------------------------------------------------------------------------------------------------------- |
+| `requires`     | nein    | Liste von Zeichenketten                               | keine    | Mods, Namensräume oder `config:`-Optionen, die vorhanden sein müssen                                                                |
+| `info`         | nein    | Liste von Objekten mit `items` und `text`             | keine    | Eine Beschreibungsseite in JEI für die aufgelisteten Gegenstände; `text` ist ein Sprachschlüssel                                    |
+| `hide_recipes` | nein    | Rezeptauswahl, dazu `types` als JEI-Kategorie-IDs     | keine    | Blendet die Crafting-Rezepte aus, die die Auswahl trifft, und jede Kategorie in `types`                                             |
+| `add_items`    | nein    | Liste von Gegenstands-IDs, `{nbt}` erlaubt            | keine    | Gegenstandsstapel, die der JEI-Gegenstandsliste hinzugefügt werden; einer, der sich nur durch NBT unterscheidet, braucht `subtypes` |
+| `hide_items`   | nein    | Liste von Block- und Gegenstandsnamen, `#ore` erlaubt | keine    | Gegenstände, die aus der JEI-Gegenstandsliste ausgeblendet werden                                                                   |
+| `hide_fluids`  | nein    | Liste von Flüssigkeitsnamen                           | keine    | Flüssigkeiten, die aus der JEI-Zutatenliste ausgeblendet werden                                                                     |
+| `subtypes`     | nein    | Objekt, Gegenstands-ID auf Liste von NBT-Schlüsseln   | keine    | NBT-Schlüssel, die Stapel eines Gegenstands als verschiedene Einträge zählen lassen                                                 |
+| `catalysts`    | nein    | Liste von Objekten mit `category` und `items`         | keine    | Gegenstände, die als Katalysator einer JEI-Kategorie gezeigt werden                                                                 |
+| `groups`       | nein    | Liste von Objekten                                    | keine    | Unter JEI nicht unterstützt: einmal geloggt und nicht gezeigt                                                                       |
 
 ## Ordnerliste
 

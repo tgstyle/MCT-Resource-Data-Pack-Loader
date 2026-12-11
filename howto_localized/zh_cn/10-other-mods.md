@@ -152,6 +152,40 @@ Blast Plaster（本模组的依赖）负责爆炸后的行为：逐方块修复�
 
 无需任何设置。`player_loot` 物品会在任何墓碑模组读取之前加入普通的死亡掉落物，所以它们会与物品栏一同进入墓碑，适用于 Gravestone、GraveStone Mod、Corail Tombstone 以及任何读取死亡掉落列表的模组。逐条而言，`dropLoose` 会绕过掉落列表，使物品散落在地上留给击杀者，而不是进入墓碑。键以及 `dropLoose` 的注意事项：[玩家战利品](04-crafting-loot-and-trade.md#玩家战利品)。
 
+## 配方查看器文件
+
+*其他模组*
+
+`<namespace>/viewer/*.json`（RDPL 客户端）
+
+文件名由你自己选择，只读取这个文件夹，多个文件会叠加。查看器文件让配方查看器显示什么，而不改变游戏本身：它可以添加说明页面，隐藏物品、流体、配方和整个类别，添加物品堆叠，区分同一物品的不同变体，并指定催化剂。它需要 JEI 才有作用；Had Enough Items 接受 JEI 插件，因此也会读取这些文件。
+
+```json
+{
+  "info": [ { "items": ["mypack:rune_blade"], "text": "mypack.info.rune_blade" } ],
+  "hide_recipes": { "names": ["minecraft:crafting_table"], "types": ["minecraft.fuel"] },
+  "add_items": ["minecraft:diamond_sword{tier:2}"],
+  "hide_items": ["minecraft:bedrock", "#ingotCopper"],
+  "hide_fluids": ["lava"],
+  "subtypes": { "minecraft:diamond_sword": ["tier"] },
+  "catalysts": [ { "category": "minecraft.smelting", "items": ["mypack:forge"] } ]
+}
+```
+
+| 键             | 作用                                                                                                                                                                                                                                                                                                        |
+| -------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `requires`     | 必须存在的模组、命名空间或 `config:` 选项，与每个包文件一样                                                                                                                                                                                                                                                 |
+| `info`         | 每一项列出 `items` 和 `text`。文本是语言键，绘制页面时从资源包的 `assets/<namespace>/lang` 翻译。写成 `#name` 的物品代表该矿物词典名称下的所有物品                                                                                                                                                          |
+| `hide_recipes` | 配方选择器的键（`names`、`namespaces`、`regex`、`inputs`、`outputs`、`groups`、`match`）按 id 隐藏合成配方；JEI 只携带合成配方的 id，因此其他配方按其类别隐藏。本行的 `types` 列出 JEI 类别 id，如 `minecraft.fuel`，并连同其配方隐藏其中的每一个。没有任何已加载插件注册的 id 会记入日志，该类别仍照常显示 |
+| `add_items`    | 添加到物品列表中的物品堆叠，写成物品 id，可带可选的 `{nbt}`，如 `minecraft:diamond_sword{tier:2}`。JEI 每个物品只显示一个条目，因此仅因 NBT 与普通物品不同的物品堆叠，只有当 `subtypes` 为其物品列出了这些 NBT 键时才会显示。未知物品会记入日志并跳过                                                       |
+| `hide_items`   | 从物品列表中隐藏的物品。名称的写法与禁用文件的 `names` 相同，`#name` 取矿物词典名称。物品仍保留在游戏中                                                                                                                                                                                                     |
+| `hide_fluids`  | 从 JEI 中隐藏的流体，按流体名称，如 `lava`。不是已注册流体的名称会记入日志并跳过                                                                                                                                                                                                                            |
+| `subtypes`     | 一个对象，从物品 id 到顶层 NBT 键的列表。该物品中所列的值不同的堆叠，会在 JEI 中拥有各自的条目和各自的配方查询                                                                                                                                                                                              |
+| `catalysts`    | 每一项指定一个 JEI `category` id 以及作为其催化剂显示的 `items`，使该类别的配方页面显示它们，且对它们的查询能找到该类别                                                                                                                                                                                     |
+| `groups`       | JEI 没有物品分组的 API，因此列出分组的文件每次重载时记入一次日志，分组不予显示                                                                                                                                                                                                                              |
+
+每次 `/rdpl reload` 都会重新读取这些文件，因为 JEI 会在资源重新加载时自行重启；F3+T 的效果相同。
+
 ---
 
 [目录](../../HOWTO.md#简体中文) · [← 上一页](09-control-2.md) · [下一页 →](11-reference.md)

@@ -152,6 +152,40 @@ Not pack keys: Blast Plaster's debug logging and its log-to-leaves pairing (tree
 
 No setup needed. `player_loot` items join the ordinary death drops before any grave mod reads them, so they end up in the grave with the inventory — works with Gravestone, GraveStone Mod, Corail Tombstone and anything else that reads the death's drop list. Per entry, `dropLoose` bypasses the drop list so the items lie on the ground for the killer instead of going into the grave. Keys and the `dropLoose` caveat: [Player loot](04-crafting-loot-and-trade.md#player-loot).
 
+## Recipe viewer files
+
+*other mods*
+
+`<namespace>/viewer/*.json` (RDPL client)
+
+The file name is yours to choose, only the folder is read, and several files stack. A viewer file shapes what JEI shows without changing the game: it adds description pages, hides items, fluids, recipes and whole categories, adds item stacks, tells variants of an item apart and names catalysts. It does nothing without JEI; Had Enough Items takes JEI plugins, so it reads the files too.
+
+```json
+{
+  "info": [ { "items": ["mypack:rune_blade"], "text": "mypack.info.rune_blade" } ],
+  "hide_recipes": { "names": ["minecraft:crafting_table"], "types": ["minecraft.fuel"] },
+  "add_items": ["minecraft:diamond_sword{tier:2}"],
+  "hide_items": ["minecraft:bedrock", "#ingotCopper"],
+  "hide_fluids": ["lava"],
+  "subtypes": { "minecraft:diamond_sword": ["tier"] },
+  "catalysts": [ { "category": "minecraft.smelting", "items": ["mypack:forge"] } ]
+}
+```
+
+| Key            | What it does                                                                                                                                                                                                                                                                                                                                                                                                                  |
+| -------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `requires`     | Mods, namespaces or `config:` options that must be present, as in every pack file                                                                                                                                                                                                                                                                                                                                             |
+| `info`         | Each entry lists `items` and a `text`. The text is a language key, translated from the pack's `assets/<namespace>/lang` when the page is drawn. An item written as `#name` is every item of that ore dictionary name                                                                                                                                                                                                          |
+| `hide_recipes` | The keys of a recipe selector (`names`, `namespaces`, `regex`, `inputs`, `outputs`, `groups`, `match`) hide crafting recipes by id; JEI carries the id of crafting recipes only, so other recipes are hidden by their category. `types` lists JEI category ids such as `minecraft.fuel` on this line, and hides each of them with its recipes. An id no loaded plugin registers is logged and the category is shown as before |
+| `add_items`    | Item stacks added to the item list, written as an item id with an optional `{nbt}`, such as `minecraft:diamond_sword{tier:2}`. JEI shows one entry per item, so a stack that differs from the plain item only by its NBT shows up only when `subtypes` names those NBT keys for its item. An unknown item is logged and skipped                                                                                               |
+| `hide_items`   | Items hidden from the item list. Names are written as in a disabled file's `names`, and `#name` takes an ore dictionary name. The items stay in the game                                                                                                                                                                                                                                                                      |
+| `hide_fluids`  | Fluids hidden from JEI, by fluid name such as `lava`. A name that is not a registered fluid is logged and skipped                                                                                                                                                                                                                                                                                                             |
+| `subtypes`     | An object from item id to a list of top-level NBT keys. Stacks of that item whose listed values differ get their own entries and their own recipe lookups in JEI                                                                                                                                                                                                                                                              |
+| `catalysts`    | Each entry names a JEI `category` id and the `items` shown as its catalysts, so the recipe page of that category shows them and a lookup on them finds the category                                                                                                                                                                                                                                                           |
+| `groups`       | JEI has no API for item groups, so a file that lists them is logged once per reload and the groups are not shown                                                                                                                                                                                                                                                                                                              |
+
+The files are read again by `/rdpl reload`, because JEI restarts itself whenever resources reload; F3+T does the same.
+
 ---
 
 [Contents](../../HOWTO.md#english) · [← Previous](09-control-2.md) · [Next →](11-reference.md)

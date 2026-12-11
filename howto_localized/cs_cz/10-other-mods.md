@@ -152,6 +152,40 @@ Nejsou to klíče balíčku: ladicí logování Blast Plasteru a jeho párován�
 
 Není třeba žádné nastavení. Předměty z `player_loot` se připojí k běžným dropům po smrti dřív, než je přečte jakýkoli mód s hroby, takže skončí v hrobě spolu s inventářem. Funguje s Gravestone, GraveStone Mod, Corail Tombstone a čímkoli jiným, co čte seznam dropů po smrti. U jednotlivé položky `dropLoose` obejde seznam dropů, takže předměty leží na zemi pro zabijáka, místo aby šly do hrobu. Klíče a upozornění k `dropLoose`: [Kořist hráčů](04-crafting-loot-and-trade.md#kořist-hráčů).
 
+## Soubory prohlížeče JEI
+
+*další módy*
+
+`<namespace>/viewer/*.json` (klient RDPL)
+
+Název souboru si zvolíš sám, čte se jen složka a více souborů se skládá na sebe. Soubor prohlížeče mění, co JEI ukazuje, aniž by měnil hru: přidá stránky s popisem, skryje předměty, tekutiny, recepty a celé kategorie, přidá svazky předmětů, rozliší varianty předmětu a pojmenuje katalyzátory. Bez JEI nedělá nic; Had Enough Items bere pluginy JEI, takže soubory čte také.
+
+```json
+{
+  "info": [ { "items": ["mypack:rune_blade"], "text": "mypack.info.rune_blade" } ],
+  "hide_recipes": { "names": ["minecraft:crafting_table"], "types": ["minecraft.fuel"] },
+  "add_items": ["minecraft:diamond_sword{tier:2}"],
+  "hide_items": ["minecraft:bedrock", "#ingotCopper"],
+  "hide_fluids": ["lava"],
+  "subtypes": { "minecraft:diamond_sword": ["tier"] },
+  "catalysts": [ { "category": "minecraft.smelting", "items": ["mypack:forge"] } ]
+}
+```
+
+| Klíč           | Co dělá                                                                                                                                                                                                                                                                                                                                                                                                          |
+| -------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `requires`     | Módy, jmenné prostory nebo volby `config:`, které musí být přítomny, jako u každého souboru balíčku                                                                                                                                                                                                                                                                                                              |
+| `info`         | Každý záznam uvádí `items` a `text`. Text je klíč jazyka, který se při vykreslení stránky přeloží z `assets/<namespace>/lang` balíčku. Předmět zapsaný jako `#name` znamená každý předmět s tímto názvem ze slovníku rud                                                                                                                                                                                         |
+| `hide_recipes` | Klíče výběru receptu (`names`, `namespaces`, `regex`, `inputs`, `outputs`, `groups`, `match`) skryjí crafting recepty podle id; JEI nese id jen u crafting receptů, takže ostatní recepty se skryjí podle kategorie. `types` uvádí id kategorií JEI, například `minecraft.fuel`, a skryje každou z nich i s recepty. Id, které žádný načtený plugin nezaregistruje, se zaloguje a kategorie se zobrazí jako dřív |
+| `add_items`    | Svazky předmětů přidané do seznamu předmětů, zapsané jako id předmětu s volitelným `{nbt}`, například `minecraft:diamond_sword{tier:2}`. JEI ukazuje jednu položku na předmět, takže svazek, který se od prostého předmětu liší jen NBT, se ukáže jen tehdy, když `subtypes` uvádí klíče NBT pro jeho předmět. Neznámý předmět se zaloguje a přeskočí                                                            |
+| `hide_items`   | Předměty skryté v seznamu předmětů. Názvy se píšou jako `names` ve vypnutém souboru a `#name` bere název ze slovníku rud. Předměty ve hře zůstávají                                                                                                                                                                                                                                                              |
+| `hide_fluids`  | Tekutiny skryté v JEI podle názvu tekutiny, například `lava`. Název, který není registrovanou tekutinou, se zaloguje a přeskočí                                                                                                                                                                                                                                                                                  |
+| `subtypes`     | Objekt od id předmětu k seznamu klíčů NBT nejvyšší úrovně. Svazky tohoto předmětu, jejichž uvedené hodnoty se liší, dostanou vlastní položky a vlastní vyhledávání receptů v JEI                                                                                                                                                                                                                                 |
+| `catalysts`    | Každý záznam uvádí id `category` JEI a `items`, které se ukážou jako katalyzátory, takže stránka receptu dané kategorie je ukáže a vyhledání podle nich najde kategorii                                                                                                                                                                                                                                          |
+| `groups`       | JEI nemá API pro skupiny předmětů, takže soubor, který je vypisuje, se zaloguje jednou při každém načtení a skupiny se nezobrazí                                                                                                                                                                                                                                                                                 |
+
+Soubory znovu načte `/rdpl reload`, protože JEI se restartuje pokaždé, když se načtou zdroje; F3+T dělá totéž.
+
 ---
 
 [Obsah](../../HOWTO.md#čeština) · [← Předchozí](09-control-2.md) · [Další →](11-reference.md)

@@ -187,9 +187,13 @@ dependencies {
     compileOnly deobf("curse.maven:${common.mjrl_version}")
     compileOnly deobf("curse.maven:${common.indc_version}")
     compileOnly deobf("curse.maven:${common.opcm_version}")
+    compileOnly deobf("curse.maven:${common.gstg_version}")
+    compileOnly deobf("curse.maven:${common.bkshf_version}")
 
     clientRuntime deobf("curse.maven:${common.bf3r_version}")
     if (companion('vintagefix')) { runtimeOnly deobf("curse.maven:${common.vfix_version}") }
+    if (companion('gamestages')) { runtimeOnly deobf("curse.maven:${common.gstg_version}") }
+    if (companion('bookshelf')) { runtimeOnly deobf("curse.maven:${common.bkshf_version}") }
     if (companion('tconstruct')) { runtimeOnly deobf("curse.maven:${common.tcon_version}") }
     if (companion('biomesoplenty')) { runtimeOnly deobf("curse.maven:${common.bopl_version}") }
     if (companion('mantle')) { runtimeOnly deobf("curse.maven:${common.mant_version}") }

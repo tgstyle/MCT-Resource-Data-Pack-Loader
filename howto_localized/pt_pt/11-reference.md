@@ -173,7 +173,7 @@ As passagens aplicam-se aos jogadores. Um jogador que não desbloqueou o destino
 
 *referência*
 
-As chaves dos três ficheiros de pacote que correm no cliente. Cada secção tem as suas próprias regras em [Ficheiros de atalhos](09-control-1.md#ficheiros-de-atalhos), [Ficheiros de HUD](09-control-1.md#ficheiros-de-hud) e [Eventos do cliente](09-control-1.md#eventos-do-cliente).
+As chaves dos quatro ficheiros de pacote que correm no cliente. Cada secção tem as suas próprias regras em [Ficheiros de atalhos](09-control-1.md#ficheiros-de-atalhos), [Ficheiros de HUD](09-control-1.md#ficheiros-de-hud), [Eventos do cliente](09-control-1.md#eventos-do-cliente) e [Ficheiros de visualizador do JEI](10-other-mods.md#ficheiros-de-visualizador-do-jei).
 
 ### Chaves de atalho
 
@@ -249,6 +249,24 @@ As chaves dos três ficheiros de pacote que correm no cliente. Cada secção tem
 | `alpha`    | não                         | 0 a 1                                                                                           | `0.4`        | Nível de transparência da caixa em `block_highlight`                 |
 
 As chaves de `when` que o cliente não consegue ler recusam a entrada de evento do cliente: `environments`, `season`, `structures`, `caveRegions`, `gate`, `portway`, `network`, `via`, e as chaves de equipa, pontuação e dieta.
+
+### Chaves do visualizador
+
+```json
+{ "info": [ { "items": ["mypack:rune_blade"], "text": "mypack.info.rune_blade" } ], "hide_recipes": { "names": ["minecraft:crafting_table"], "types": ["minecraft.fuel"] }, "add_items": ["minecraft:diamond_sword{tier:2}"], "subtypes": { "minecraft:diamond_sword": ["tier"] } }
+```
+
+| Chave          | Obrigatório | Valor                                                          | Predefinição | O que faz                                                                                               |
+| -------------- | ----------- | -------------------------------------------------------------- | ------------ | ------------------------------------------------------------------------------------------------------- |
+| `requires`     | não         | lista de textos                                                | nenhum       | Mods, namespaces ou opções `config:` que têm de estar presentes                                         |
+| `info`         | não         | lista de objetos com `items` e `text`                          | nenhum       | Uma página de descrição no JEI para os itens indicados; `text` é uma chave de idioma                    |
+| `hide_recipes` | não         | seletor de receitas, mais `types` com ids de categorias do JEI | nenhum       | Esconde as receitas de fabrico que o seletor escolhe, e cada categoria em `types`                       |
+| `add_items`    | não         | lista de ids de itens, `{nbt}` permitido                       | nenhum       | Pilhas de itens acrescentadas à lista de itens do JEI; uma que difira só pelo NBT precisa de `subtypes` |
+| `hide_items`   | não         | lista de nomes de blocos e itens, `#minério` permitido         | nenhum       | Itens escondidos da lista de itens do JEI                                                               |
+| `hide_fluids`  | não         | lista de nomes de fluidos                                      | nenhum       | Fluidos escondidos da lista de ingredientes do JEI                                                      |
+| `subtypes`     | não         | objeto, id do item para lista de chaves NBT                    | nenhum       | Chaves NBT que fazem as pilhas de um item contar como entradas diferentes                               |
+| `catalysts`    | não         | lista de objetos com `category` e `items`                      | nenhum       | Itens mostrados como catalisador de uma categoria do JEI                                                |
+| `groups`       | não         | lista de objetos                                               | nenhum       | Não suportado no JEI: registado no log uma vez e não mostrado                                           |
 
 ## Lista de pastas
 

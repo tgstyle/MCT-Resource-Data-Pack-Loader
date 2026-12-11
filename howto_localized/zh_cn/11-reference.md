@@ -173,7 +173,7 @@
 
 *参考*
 
-这三类在客户端上运行的包文件的键。各自的规则见[键位文件](09-control-1.md#键位文件)、[HUD 文件](09-control-1.md#hud-文件)和[客户端事件](09-control-1.md#客户端事件)。
+这四类在客户端上运行的包文件的键。各自的规则见[键位文件](09-control-1.md#键位文件)、[HUD 文件](09-control-1.md#hud-文件)、[客户端事件](09-control-1.md#客户端事件)和[配方查看器文件](10-other-mods.md#配方查看器文件)。
 
 ### 键位键
 
@@ -249,6 +249,24 @@
 | `alpha`    | 否                | 0 到 1                                                                                          | `0.4`     | `block_highlight` 方框的透明度               |
 
 客户端事件的 `when` 键若客户端无法读取，则会使该条目被拒绝：`environments`、`season`、`structures`、`caveRegions`、`gate`、`portway`、`network`、`via`，以及队伍、计分和饮食键。
+
+### 查看器键
+
+```json
+{ "info": [ { "items": ["mypack:rune_blade"], "text": "mypack.info.rune_blade" } ], "hide_recipes": { "names": ["minecraft:crafting_table"], "types": ["minecraft.fuel"] }, "add_items": ["minecraft:diamond_sword{tier:2}"], "subtypes": { "minecraft:diamond_sword": ["tier"] } }
+```
+
+| 键             | 必需 | 值                                          | 默认值 | 作用                                                              |
+| -------------- | ---- | ------------------------------------------- | ------ | ----------------------------------------------------------------- |
+| `requires`     | 否   | 字符串列表                                  | 无     | 必须存在的模组、命名空间或 `config:` 选项                         |
+| `info`         | 否   | 含 `items` 与 `text` 的对象列表             | 无     | 为所列物品在 JEI 中显示的说明页面；`text` 为语言键                |
+| `hide_recipes` | 否   | 配方选择器，另加作为 JEI 类别 id 的 `types` | 无     | 隐藏选择器选中的合成配方，以及 `types` 中的每个类别               |
+| `add_items`    | 否   | 物品 id 列表，允许 `{nbt}`                  | 无     | 添加到 JEI 物品列表中的物品堆叠；仅 NBT 不同的堆叠需要 `subtypes` |
+| `hide_items`   | 否   | 方块和物品名称列表，允许 `#矿物词典名称`    | 无     | 从 JEI 物品列表中隐藏的物品                                       |
+| `hide_fluids`  | 否   | 流体名称列表                                | 无     | 从 JEI 配料列表中隐藏的流体                                       |
+| `subtypes`     | 否   | 对象，物品 id 到 NBT 键列表                 | 无     | 使物品堆叠被计为不同条目的 NBT 键                                 |
+| `catalysts`    | 否   | 含 `category` 与 `items` 的对象列表         | 无     | 作为 JEI 类别催化剂显示的物品                                     |
+| `groups`       | 否   | 对象列表                                    | 无     | JEI 下不受支持：记入日志一次，且不予显示                          |
 
 ## 文件夹列表
 

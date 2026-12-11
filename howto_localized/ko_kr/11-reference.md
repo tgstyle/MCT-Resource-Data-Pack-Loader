@@ -173,7 +173,7 @@
 
 *참조*
 
-세 팩 파일의 키이며, 모두 클라이언트에서 실행됩니다. 각 절의 규칙은 [키 바인드 파일](09-control-1.md#키-바인드-파일), [HUD 파일](09-control-1.md#hud-파일), [클라이언트 이벤트](09-control-1.md#클라이언트-이벤트)에 있습니다.
+네 팩 파일의 키이며, 모두 클라이언트에서 실행됩니다. 각 절의 규칙은 [키 바인드 파일](09-control-1.md#키-바인드-파일), [HUD 파일](09-control-1.md#hud-파일), [클라이언트 이벤트](09-control-1.md#클라이언트-이벤트), [레시피 뷰어 파일](10-other-mods.md#레시피-뷰어-파일)에 있습니다.
 
 ### 키 바인드 키
 
@@ -249,6 +249,24 @@
 | `alpha`    | 아니요                | 0부터 1까지                                                                                     | `0.4`     | `block_highlight` 상자의 투명도                                      |
 
 클라이언트가 검사할 수 없는 `when` 키는 항목을 거부합니다. 해당하는 키는 `environments`, `season`, `structures`, `caveRegions`, `gate`, `portway`, `network`, `via`, 그리고 팀, 점수, 식단 키입니다.
+
+### 뷰어 키
+
+```json
+{ "info": [ { "items": ["mypack:rune_blade"], "text": "mypack.info.rune_blade" } ], "hide_recipes": { "names": ["minecraft:crafting_table"], "types": ["minecraft.fuel"] }, "add_items": ["minecraft:diamond_sword{tier:2}"], "subtypes": { "minecraft:diamond_sword": ["tier"] } }
+```
+
+| 키             | 필수   | 값                                              | 기본값 | 설명                                                                        |
+| -------------- | ------ | ----------------------------------------------- | ------ | --------------------------------------------------------------------------- |
+| `requires`     | 아니오 | 문자열 목록                                     | 없음   | 있어야 하는 모드, 네임스페이스 또는 `config:` 옵션                          |
+| `info`         | 아니오 | `items`와 `text`를 가진 객체 목록               | 없음   | 나열한 아이템의 JEI 설명 페이지. `text`는 언어 키                           |
+| `hide_recipes` | 아니오 | 레시피 선택자, 그리고 JEI 카테고리 id인 `types` | 없음   | 선택자가 고른 조합법을 숨기고, `types`의 모든 카테고리를 숨김               |
+| `add_items`    | 아니오 | 아이템 id 목록, `{nbt}` 허용                    | 없음   | JEI 아이템 목록에 더하는 아이템 스택; NBT만 다른 스택은 `subtypes`가 필요함 |
+| `hide_items`   | 아니오 | 블록과 아이템 이름 목록, `#ore` 허용            | 없음   | JEI 아이템 목록에서 숨기는 아이템                                           |
+| `hide_fluids`  | 아니오 | 유체 이름 목록                                  | 없음   | JEI 재료 목록에서 숨기는 유체                                               |
+| `subtypes`     | 아니오 | 객체, 아이템 id에서 NBT 키 목록으로             | 없음   | 그 아이템의 스택을 서로 다른 항목으로 만드는 NBT 키                         |
+| `catalysts`    | 아니오 | `category`와 `items`를 가진 객체 목록           | 없음   | JEI 카테고리의 촉매로 보이는 아이템                                         |
+| `groups`       | 아니오 | 객체 목록                                       | 없음   | JEI에서는 지원하지 않음: 한 번 기록되고 표시되지 않음                       |
 
 ## 폴더 목록
 

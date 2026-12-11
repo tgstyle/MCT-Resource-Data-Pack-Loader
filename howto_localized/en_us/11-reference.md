@@ -173,7 +173,7 @@ Gates apply to players. A player who has not unlocked the target gets the gate's
 
 *reference*
 
-The keys of the three pack files that run on the client. Each section has its own rules in [Keybind files](09-control-1.md#keybind-files), [HUD files](09-control-1.md#hud-files) and [Client events](09-control-1.md#client-events).
+The keys of the four pack files that run on the client. Each section has its own rules in [Keybind files](09-control-1.md#keybind-files), [HUD files](09-control-1.md#hud-files), [Client events](09-control-1.md#client-events) and [Recipe viewer files](10-other-mods.md#recipe-viewer-files).
 
 ### Keybind keys
 
@@ -249,6 +249,24 @@ The keys of the three pack files that run on the client. Each section has its ow
 | `alpha`    | no                    | 0 to 1                                                                                          | `0.4`     | Box see-through level for `block_highlight`                 |
 
 Client event `when` keys the client cannot read refuse the entry: `environments`, `season`, `structures`, `caveRegions`, `gate`, `portway`, `network`, `via`, and the team, score and diet keys.
+
+### Viewer keys
+
+```json
+{ "info": [ { "items": ["mypack:rune_blade"], "text": "mypack.info.rune_blade" } ], "hide_recipes": { "names": ["minecraft:crafting_table"], "types": ["minecraft.fuel"] }, "add_items": ["minecraft:diamond_sword{tier:2}"], "subtypes": { "minecraft:diamond_sword": ["tier"] } }
+```
+
+| Key            | Required | Value                                             | Default | What it does                                                                       |
+| -------------- | -------- | ------------------------------------------------- | ------- | ---------------------------------------------------------------------------------- |
+| `requires`     | no       | list of strings                                   | none    | Mods, namespaces or `config:` options that must be present                         |
+| `info`         | no       | list of objects with `items` and `text`           | none    | A description page in JEI for the listed items; `text` is a language key           |
+| `hide_recipes` | no       | recipe selector, plus `types` as JEI category ids | none    | Hides crafting recipes the selector picks, and every category in `types`           |
+| `add_items`    | no       | list of item ids, `{nbt}` allowed                 | none    | Item stacks added to the JEI item list; one differing only by NBT needs `subtypes` |
+| `hide_items`   | no       | list of block and item names, `#ore` allowed      | none    | Items hidden from the JEI item list                                                |
+| `hide_fluids`  | no       | list of fluid names                               | none    | Fluids hidden from the JEI ingredient list                                         |
+| `subtypes`     | no       | object, item id to list of NBT keys               | none    | NBT keys that make stacks of an item count as different entries                    |
+| `catalysts`    | no       | list of objects with `category` and `items`       | none    | Items shown as the catalyst of a JEI category                                      |
+| `groups`       | no       | list of objects                                   | none    | Not supported under JEI: logged once and not shown                                 |
 
 ## Folder list
 

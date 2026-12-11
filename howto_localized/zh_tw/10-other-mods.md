@@ -152,6 +152,40 @@ Blast Plaster（本模組的相依項目）負責處理爆炸後的行為：逐�
 
 不需要任何設定。`player_loot` 物品會在任何墓碑模組讀取之前，併入一般的死亡掉落物，所以它們會跟著物品欄一起進入墓碑，Gravestone、GraveStone Mod、Corail Tombstone 以及其他任何讀取死亡掉落清單的模組都適用。每個項目中的 `dropLoose` 會繞過掉落清單，讓物品散落在地上給擊殺者，而不是進入墓碑。鍵以及 `dropLoose` 的注意事項：[玩家戰利品](04-crafting-loot-and-trade.md#玩家戰利品)。
 
+## 配方檢視檔
+
+*其他模組*
+
+`<namespace>/viewer/*.json`（RDPL 用戶端）
+
+檔案名稱由你決定，只會讀取這個資料夾，而且多個檔案會疊加。檢視檔會塑造 JEI 的顯示內容，但不會改變遊戲本身：它可以加入說明頁、隱藏物品、流體、配方與整個分類、加入物品堆、區分同一物品的不同變體，並指定催化劑。沒有 JEI 時它不起任何作用。Had Enough Items（HEI）採用 JEI 的外掛機制，因此也會讀取這些檔案。
+
+```json
+{
+  "info": [ { "items": ["mypack:rune_blade"], "text": "mypack.info.rune_blade" } ],
+  "hide_recipes": { "names": ["minecraft:crafting_table"], "types": ["minecraft.fuel"] },
+  "add_items": ["minecraft:diamond_sword{tier:2}"],
+  "hide_items": ["minecraft:bedrock", "#ingotCopper"],
+  "hide_fluids": ["lava"],
+  "subtypes": { "minecraft:diamond_sword": ["tier"] },
+  "catalysts": [ { "category": "minecraft.smelting", "items": ["mypack:forge"] } ]
+}
+```
+
+| 鍵             | 作用                                                                                                                                                                                                                                                                                                     |
+| -------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `requires`     | 必須存在的模組、命名空間或 `config:` 選項，與每個資源包檔案一樣                                                                                                                                                                                                                                          |
+| `info`         | 每一項列出 `items` 與 `text`。`text` 是語言鍵，在繪製頁面時由資源包的 `assets/<namespace>/lang` 翻譯。寫成 `#名稱` 的物品代表該礦物字典名稱下的每個物品                                                                                                                                                  |
+| `hide_recipes` | 配方選擇器的鍵（`names`、`namespaces`、`regex`、`inputs`、`outputs`、`groups`、`match`）依 id 隱藏合成配方；JEI 只帶有合成配方的 id，所以其他配方是依分類隱藏。`types` 在這一行列出 JEI 分類 id，例如 `minecraft.fuel`，並連同其配方隱藏每一個分類。沒有任何已載入外掛註冊的 id 會被記錄，該分類照常顯示 |
+| `add_items`    | 加入物品清單的物品堆，寫成物品 id，可選擇加上 `{nbt}`，例如 `minecraft:diamond_sword{tier:2}`。JEI 每個物品只顯示一項，所以只因 NBT 而與原版物品不同的物品堆，要在 `subtypes` 為該物品列出那些 NBT 鍵才會出現。未知的物品會被記錄並略過                                                                  |
+| `hide_items`   | 從物品清單隱藏的物品。名稱的寫法與停用檔的 `names` 相同，`#名稱` 代表礦物字典名稱。這些物品仍留在遊戲中                                                                                                                                                                                                  |
+| `hide_fluids`  | 從 JEI 隱藏的流體，以流體名稱書寫，例如 `lava`。不是已註冊流體的名稱會被記錄並略過                                                                                                                                                                                                                       |
+| `subtypes`     | 一個物件，從物品 id 對應到頂層 NBT 鍵的清單。該物品的堆，若所列的值不同，會各自擁有項目，以及在 JEI 中各自的配方查詢                                                                                                                                                                                     |
+| `catalysts`    | 每一項指名一個 JEI `category` id，以及作為其催化劑顯示的 `items`，所以該分類的配方頁會顯示它們，而對它們的查詢會找到該分類                                                                                                                                                                               |
+| `groups`       | JEI 沒有物品群組的 API，所以列出群組的檔案會在每次重新載入時記錄一次，群組也不會顯示                                                                                                                                                                                                                     |
+
+檢視檔會由 `/rdpl reload` 重新讀取，因為 JEI 每當資源重新載入時都會自行重新啟動；F3+T 也會做同樣的事。
+
 ---
 
 [目錄](../../HOWTO.md#繁體中文) · [← 上一頁](09-control-2.md) · [下一頁 →](11-reference.md)

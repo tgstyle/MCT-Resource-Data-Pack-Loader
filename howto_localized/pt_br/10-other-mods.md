@@ -152,6 +152,40 @@ Não são chaves de pacote: o log de depuração do Blast Plaster e o seu paream
 
 Nenhuma configuração necessária. Os itens de `player_loot` se juntam aos drops comuns da morte antes que qualquer mod de túmulo os leia, então acabam no túmulo junto com o inventário — funciona com Gravestone, GraveStone Mod, Corail Tombstone e qualquer outro que leia a lista de drops da morte. Por entrada, `dropLoose` contorna a lista de drops, de modo que os itens ficam no chão para quem matou em vez de irem para o túmulo. Chaves e a ressalva de `dropLoose`: [Saque de jogadores](04-crafting-loot-and-trade.md#saque-de-jogadores).
 
+## Arquivos de visualizador de receitas
+
+*outros mods*
+
+`<namespace>/viewer/*.json` (cliente RDPL)
+
+O nome do arquivo é você quem escolhe, só a pasta é lida, e vários arquivos se somam. Um arquivo de visualização molda o que o visualizador de receitas mostra sem mudar o jogo: acrescenta páginas de descrição, esconde itens, fluidos, receitas e categorias inteiras, adiciona pilhas de itens, diferencia variantes de um item e nomeia catalisadores. Sem o JEI ele não faz nada; o Had Enough Items aceita plugins do JEI, então ele também lê os arquivos.
+
+```json
+{
+  "info": [ { "items": ["mypack:rune_blade"], "text": "mypack.info.rune_blade" } ],
+  "hide_recipes": { "names": ["minecraft:crafting_table"], "types": ["minecraft.fuel"] },
+  "add_items": ["minecraft:diamond_sword{tier:2}"],
+  "hide_items": ["minecraft:bedrock", "#ingotCopper"],
+  "hide_fluids": ["lava"],
+  "subtypes": { "minecraft:diamond_sword": ["tier"] },
+  "catalysts": [ { "category": "minecraft.smelting", "items": ["mypack:forge"] } ]
+}
+```
+
+| Chave          | O que faz                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
+| -------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `requires`     | Mods, namespaces ou opções `config:` que precisam estar presentes, como em todo arquivo de pacote                                                                                                                                                                                                                                                                                                                                                                                  |
+| `info`         | Cada entrada lista `items` e um `text`. O texto é uma chave de idioma, traduzida a partir de `assets/<namespace>/lang` do pacote quando a página é desenhada. Um item escrito como `#nome` é todo item daquele dicionário de minérios                                                                                                                                                                                                                                              |
+| `hide_recipes` | As chaves de um seletor de receitas (`names`, `namespaces`, `regex`, `inputs`, `outputs`, `groups`, `match`) escondem receitas de criação pelo id; o JEI traz o id só das receitas de criação, então as demais são escondidas pela categoria. `types` lista ids de categoria do JEI, como `minecraft.fuel` nesta linha, e esconde cada uma delas com as suas receitas. Um id que nenhum plugin carregado registra é registrado no log e a categoria continua aparecendo como antes |
+| `add_items`    | Pilhas de itens adicionadas à lista de itens, escritas como um id de item com um `{nbt}` opcional, como `minecraft:diamond_sword{tier:2}`. O JEI mostra uma entrada por item, então uma pilha que difere do item simples apenas pelo NBT só aparece quando `subtypes` nomeia essas chaves NBT para o seu item. Um item desconhecido é registrado no log e ignorado                                                                                                                 |
+| `hide_items`   | Itens escondidos da lista de itens. Os nomes são escritos como no `names` de um arquivo `.disabled`, e `#name` aceita um nome de dicionário de minérios. Os itens continuam existindo no jogo                                                                                                                                                                                                                                                                                      |
+| `hide_fluids`  | Fluidos escondidos do JEI, pelo nome do fluido, como `lava`. Um nome que não é um fluido registrado é registrado no log e ignorado                                                                                                                                                                                                                                                                                                                                                 |
+| `subtypes`     | Um objeto que vai do id de um item a uma lista de chaves NBT de primeiro nível. Pilhas desse item cujos valores listados diferem ganham entradas próprias e buscas de receita próprias no JEI                                                                                                                                                                                                                                                                                      |
+| `catalysts`    | Cada entrada nomeia um id de `category` do JEI e os `items` mostrados como catalisadores, para que a página de receitas dessa categoria os mostre e uma busca por eles encontre a categoria                                                                                                                                                                                                                                                                                        |
+| `groups`       | O JEI não tem API para grupos de itens, então um arquivo que os lista é registrado no log uma vez por recarregamento e os grupos não são mostrados                                                                                                                                                                                                                                                                                                                                 |
+
+Os arquivos são lidos de novo por `/rdpl reload`, porque o JEI se reinicia sempre que os recursos recarregam; F3+T faz o mesmo.
+
 ---
 
 [Índice](../../HOWTO.md#português-brasil) · [← Anterior](09-control-2.md) · [Próximo →](11-reference.md)

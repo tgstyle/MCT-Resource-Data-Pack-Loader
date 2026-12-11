@@ -173,7 +173,7 @@ Las puertas se aplican a los jugadores. Un jugador que no ha desbloqueado el des
 
 *referencia*
 
-Las claves de los tres archivos del pack que se ejecutan en el cliente. Cada sección tiene sus propias reglas en [Archivos de teclas](09-control-1.md#archivos-de-teclas), [Archivos de HUD](09-control-1.md#archivos-de-hud) y [Eventos de cliente](09-control-1.md#eventos-de-cliente).
+Las claves de los cuatro archivos del pack que se ejecutan en el cliente. Cada sección tiene sus propias reglas en [Archivos de teclas](09-control-1.md#archivos-de-teclas), [Archivos de HUD](09-control-1.md#archivos-de-hud), [Eventos de cliente](09-control-1.md#eventos-de-cliente) y [Archivos de visor de recetas](10-other-mods.md#archivos-de-visor-de-recetas).
 
 ### Claves de tecla
 
@@ -249,6 +249,24 @@ Las claves de los tres archivos del pack que se ejecutan en el cliente. Cada sec
 | `alpha`    | no                       | de 0 a 1                                                                                        | `0.4`       | Transparencia de la caja para `block_highlight`                           |
 
 Las claves de `when` de un evento de cliente que el cliente no puede leer rechazan la entrada: `environments`, `season`, `structures`, `caveRegions`, `gate`, `portway`, `network`, `via`, y las claves de equipo, marcador y dieta.
+
+### Claves de visor
+
+```json
+{ "info": [ { "items": ["mypack:rune_blade"], "text": "mypack.info.rune_blade" } ], "hide_recipes": { "names": ["minecraft:crafting_table"], "types": ["minecraft.fuel"] }, "add_items": ["minecraft:diamond_sword{tier:2}"], "subtypes": { "minecraft:diamond_sword": ["tier"] } }
+```
+
+| Clave          | Obligatorio | Valor                                                         | Por defecto | Qué hace                                                                                              |
+| -------------- | ----------- | ------------------------------------------------------------- | ----------- | ----------------------------------------------------------------------------------------------------- |
+| `requires`     | no          | lista de cadenas                                              | ninguno     | Mods, namespaces u opciones `config:` que deben estar presentes                                       |
+| `info`         | no          | lista de objetos con `items` y `text`                         | ninguno     | Una página de descripción en JEI para los ítems listados; `text` es una clave de idioma               |
+| `hide_recipes` | no          | selector de recetas, más `types` como ids de categoría de JEI | ninguno     | Oculta las recetas de fabricación que elige el selector, y cada categoría de `types`                  |
+| `add_items`    | no          | lista de ids de ítem, `{nbt}` permitido                       | ninguno     | Stacks de ítems añadidos a la lista de ítems de JEI; uno que difiere solo por NBT necesita `subtypes` |
+| `hide_items`   | no          | lista de nombres de bloque e ítem, `#mineral` permitido       | ninguno     | Ítems ocultos de la lista de ítems de JEI                                                             |
+| `hide_fluids`  | no          | lista de nombres de fluido                                    | ninguno     | Fluidos ocultos de la lista de ingredientes de JEI                                                    |
+| `subtypes`     | no          | objeto, id de ítem a lista de claves NBT                      | ninguno     | Claves NBT que hacen que los stacks de un ítem cuenten como entradas distintas                        |
+| `catalysts`    | no          | lista de objetos con `category` e `items`                     | ninguno     | Ítems mostrados como catalizador de una categoría de JEI                                              |
+| `groups`       | no          | lista de objetos                                              | ninguno     | No soportado con JEI: se registra una vez y no se muestra                                             |
 
 ## Lista de carpetas
 

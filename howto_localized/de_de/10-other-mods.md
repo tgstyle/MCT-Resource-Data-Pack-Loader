@@ -152,6 +152,40 @@ Keine Pack-Schlüssel: Blast Plasters Debug-Log und seine Holz-zu-Laub-Paarung (
 
 Keine Einrichtung nötig. `player_loot`-Items kommen zu den normalen Todesdrops, bevor ein Grab-Mod sie liest, und landen darum mit dem Inventar im Grab – funktioniert mit Gravestone, GraveStone Mod, Corail Tombstone und allem anderen, was mit der Dropliste des Todes arbeitet. Pro Eintrag umgeht `dropLoose` die Dropliste, sodass die Items für den Killer auf dem Boden liegen, statt ins Grab zu wandern. Schlüssel und der `dropLoose`-Vorbehalt: [Spielerbeute](04-crafting-loot-and-trade.md#spielerbeute).
 
+## Rezept-Viewer-Dateien
+
+*andere mods*
+
+`<namespace>/viewer/*.json` (RDPL-Client)
+
+Der Dateiname ist frei wählbar, gelesen wird nur der Ordner, und mehrere Dateien addieren sich. Eine Viewer-Datei formt, was JEI zeigt, ohne das Spiel zu verändern: sie fügt Beschreibungsseiten hinzu, blendet Gegenstände, Flüssigkeiten, Rezepte und ganze Kategorien aus, fügt Gegenstandsstapel hinzu, unterscheidet Varianten eines Gegenstands und benennt Katalysatoren. Ohne JEI tut sie nichts; Had Enough Items übernimmt JEI-Plugins, darum liest es die Dateien ebenfalls.
+
+```json
+{
+  "info": [ { "items": ["mypack:rune_blade"], "text": "mypack.info.rune_blade" } ],
+  "hide_recipes": { "names": ["minecraft:crafting_table"], "types": ["minecraft.fuel"] },
+  "add_items": ["minecraft:diamond_sword{tier:2}"],
+  "hide_items": ["minecraft:bedrock", "#ingotCopper"],
+  "hide_fluids": ["lava"],
+  "subtypes": { "minecraft:diamond_sword": ["tier"] },
+  "catalysts": [ { "category": "minecraft.smelting", "items": ["mypack:forge"] } ]
+}
+```
+
+| Schlüssel      | Was er macht                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
+| -------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `requires`     | Mods, Namensräume oder `config:`-Optionen, die vorhanden sein müssen, wie in jeder Pack-Datei                                                                                                                                                                                                                                                                                                                                                                                       |
+| `info`         | Jeder Eintrag listet `items` und einen `text`. Der Text ist ein Sprachschlüssel, der beim Zeichnen der Seite aus dem `assets/<namespace>/lang` des Packs übersetzt wird. Ein Gegenstand als `#name` steht für jeden Gegenstand dieses Ore-Dictionary-Namens                                                                                                                                                                                                                         |
+| `hide_recipes` | Die Schlüssel einer Rezeptauswahl (`names`, `namespaces`, `regex`, `inputs`, `outputs`, `groups`, `match`) blenden Crafting-Rezepte anhand der ID aus; JEI führt die ID nur für Crafting-Rezepte, andere Rezepte werden darum über ihre Kategorie ausgeblendet. `types` listet hier JEI-Kategorie-IDs wie `minecraft.fuel` und blendet jede davon mit ihren Rezepten aus. Eine ID, die kein geladenes Plugin registriert, wird geloggt, und die Kategorie wird wie vorher angezeigt |
+| `add_items`    | Gegenstandsstapel, die der Gegenstandsliste hinzugefügt werden, als Gegenstands-ID mit optionalem `{nbt}` geschrieben, etwa `minecraft:diamond_sword{tier:2}`. JEI zeigt je Gegenstand nur einen Eintrag, daher erscheint ein Stapel, der sich vom einfachen Gegenstand nur durch sein NBT unterscheidet, nur dann, wenn `subtypes` für seinen Gegenstand diese NBT-Schlüssel nennt. Ein unbekannter Gegenstand wird geloggt und übersprungen                                       |
+| `hide_items`   | Gegenstände, die aus der Gegenstandsliste ausgeblendet werden. Namen werden so geschrieben wie in der `names` einer deaktivierten Datei, und `#name` nimmt einen Ore-Dictionary-Namen. Die Gegenstände bleiben im Spiel                                                                                                                                                                                                                                                             |
+| `hide_fluids`  | Flüssigkeiten, die aus JEI ausgeblendet werden, nach Flüssigkeitsname wie `lava`. Ein Name, der keine registrierte Flüssigkeit ist, wird geloggt und übersprungen                                                                                                                                                                                                                                                                                                                   |
+| `subtypes`     | Ein Objekt von Gegenstands-ID auf eine Liste oberster NBT-Schlüssel. Stapel dieses Gegenstands, deren aufgelistete Werte sich unterscheiden, bekommen eigene Einträge und eigene Rezeptsuchen in JEI                                                                                                                                                                                                                                                                                |
+| `catalysts`    | Jeder Eintrag nennt eine JEI-`category`-ID und die `items`, die als Katalysatoren dieser Kategorie gezeigt werden. So zeigt die Rezeptseite der Kategorie sie, und eine Suche nach ihnen findet die Kategorie                                                                                                                                                                                                                                                                       |
+| `groups`       | JEI hat keine Schnittstelle für Gegenstandsgruppen; eine Datei, die sie auflistet, wird einmal pro Neuladen geloggt, und die Gruppen werden nicht gezeigt                                                                                                                                                                                                                                                                                                                           |
+
+Die Dateien werden von `/rdpl reload` erneut gelesen, weil JEI sich bei jedem Neuladen der Ressourcen selbst neu startet; F3+T tut dasselbe.
+
 ---
 
 [Inhalt](../../HOWTO.md#deutsch) · [← Zurück](09-control-2.md) · [Weiter →](11-reference.md)

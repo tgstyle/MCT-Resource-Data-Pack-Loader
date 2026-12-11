@@ -173,7 +173,7 @@
 
 *參考資料*
 
-三種在用戶端執行的資源包檔案的鍵。各節的規則見[按鍵綁定檔](09-control-1.md#按鍵綁定檔)、[HUD 檔](09-control-1.md#hud-檔)與[用戶端事件](09-control-1.md#用戶端事件)。
+四種在用戶端執行的資源包檔案的鍵。各節的規則見[按鍵綁定檔](09-control-1.md#按鍵綁定檔)、[HUD 檔](09-control-1.md#hud-檔)、[用戶端事件](09-control-1.md#用戶端事件)與[配方檢視檔](10-other-mods.md#配方檢視檔)。
 
 ### 按鍵綁定的鍵
 
@@ -249,6 +249,24 @@
 | `alpha`    | 否                | 0 到 1                                                                                          | `0.4`     | `block_highlight` 方框的透明度            |
 
 用戶端無法讀取的 `when` 鍵會拒絕該項目：`environments`、`season`、`structures`、`caveRegions`、`gate`、`portway`、`network`、`via`，以及隊伍、計分與飲食的鍵。
+
+### 檢視檔的鍵
+
+```json
+{ "info": [ { "items": ["mypack:rune_blade"], "text": "mypack.info.rune_blade" } ], "hide_recipes": { "names": ["minecraft:crafting_table"], "types": ["minecraft.fuel"] }, "add_items": ["minecraft:diamond_sword{tier:2}"], "subtypes": { "minecraft:diamond_sword": ["tier"] } }
+```
+
+| 鍵             | 必要 | 值                                            | 預設 | 作用                                                              |
+| -------------- | ---- | --------------------------------------------- | ---- | ----------------------------------------------------------------- |
+| `requires`     | 否   | 字串清單                                      | 無   | 必須存在的模組、命名空間或 `config:` 選項                         |
+| `info`         | 否   | 含 `items` 與 `text` 的物件清單               | 無   | 為列出的物品在 JEI 中顯示的說明頁；`text` 是語言鍵                |
+| `hide_recipes` | 否   | 配方選擇器，另加以 JEI 分類 id 表示的 `types` | 無   | 隱藏選擇器挑出的合成配方，以及 `types` 中的每個分類               |
+| `add_items`    | 否   | 物品 id 清單，允許 `{nbt}`                    | 無   | 加入 JEI 物品清單的物品堆；只因 NBT 而不同的物品堆需要 `subtypes` |
+| `hide_items`   | 否   | 方塊與物品名稱清單，允許 `#礦物`              | 無   | 從 JEI 物品清單中隱藏的物品                                       |
+| `hide_fluids`  | 否   | 流體名稱清單                                  | 無   | 從 JEI 成分清單中隱藏的流體                                       |
+| `subtypes`     | 否   | 物件，物品 id 對應到 NBT 鍵的清單             | 無   | 讓物品堆的 NBT 鍵不同即算作不同項目的 NBT 鍵                      |
+| `catalysts`    | 否   | 含 `category` 與 `items` 的物件清單           | 無   | 作為 JEI 分類催化劑顯示的物品                                     |
+| `groups`       | 否   | 物件清單                                      | 無   | JEI 下不支援：記錄一次，不顯示                                    |
 
 ## 資料夾清單
 

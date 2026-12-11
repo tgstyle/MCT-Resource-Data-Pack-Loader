@@ -29,8 +29,8 @@ import net.minecraft.util.ResourceLocation;
 import net.minecraftforge.oredict.OreDictionary;
 import net.minecraftforge.registries.IForgeRegistry;
 
-final class RecipeSelector {
-    static final List<String> KEYS = Collections.unmodifiableList(Arrays.asList("names", "namespaces", "regex", "types", "inputs", "outputs", "groups", "paths", "match"));
+public final class RecipeSelector {
+    public static final List<String> KEYS = Collections.unmodifiableList(Arrays.asList("names", "namespaces", "regex", "types", "inputs", "outputs", "groups", "paths", "match"));
     private static final List<String> JUDGED = Collections.unmodifiableList(Arrays.asList("names", "namespaces", "regex", "inputs", "outputs", "groups"));
     private static final Set<ResourceLocation> UNREADABLE = new LinkedHashSet<>();
     private final List<ItemStack> outputs = new ArrayList<>();
@@ -54,7 +54,7 @@ final class RecipeSelector {
         return true;
     }
 
-    @Nullable static RecipeSelector scopeOf(String kind, ResourceLocation key, JsonObject json) {
+    @Nullable public static RecipeSelector scopeOf(String kind, ResourceLocation key, JsonObject json) {
         RecipeSelector scope = new RecipeSelector();
         scope.read(key, json);
         if (!scope.selectsNothing()) { return scope; }
@@ -72,7 +72,7 @@ final class RecipeSelector {
         }
     }
 
-    boolean selectsNothing() { return names.isEmpty() && namePrefixes.isEmpty() && spacePrefixes.isEmpty() && outputs.isEmpty() && outputOres.isEmpty() && patterns.isEmpty() && inputTexts.isEmpty() && groups.isEmpty(); }
+    public boolean selectsNothing() { return names.isEmpty() && namePrefixes.isEmpty() && spacePrefixes.isEmpty() && outputs.isEmpty() && outputOres.isEmpty() && patterns.isEmpty() && inputTexts.isEmpty() && groups.isEmpty(); }
 
     void read(ResourceLocation key, JsonObject json) {
         for (JsonElement element : array(json, "names")) {
@@ -120,7 +120,7 @@ final class RecipeSelector {
         catch (PatternSyntaxException ex) { ContentLog.LOGGER.error("The regex '{}' in {} is not valid, skipping it: {}", regex, key, ex.getDescription()); }
     }
 
-    boolean selects(ResourceLocation id, @Nullable IRecipe recipe) { return judge(id, recipe, null); }
+    public boolean selects(ResourceLocation id, @Nullable IRecipe recipe) { return judge(id, recipe, null); }
 
     boolean selectsCrafted(ResourceLocation id, IRecipe recipe, ItemStack crafted) { return judge(id, recipe, crafted); }
 
