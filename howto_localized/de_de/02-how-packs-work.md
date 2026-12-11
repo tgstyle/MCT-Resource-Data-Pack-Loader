@@ -51,17 +51,21 @@ Alle Schlüssel, die eine Optionsdatei annimmt:
     "default": false,
     "hide": true,
     "description": "Registers the loser blocks"
+  },
+  "stages": {
+    "provider": "tags"
   }
 }
 ```
 
-| Schlüssel                     | Pflicht | Wert                    | Standard | Was er macht                                                                                                                                                                                                                         |
-| ----------------------------- | ------- | ----------------------- | -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| ein Optionsname               | ja      | boolean oder ein Objekt |          | `true` oder `false` ist der Standard der Option: `true` startet sie auf `true`, `false` startet sie auf `false`. Ein Objekt trägt die drei Schlüssel darunter                                                                        |
-| `hide` auf oberster Ebene     | nein    | boolean                 | `false`  | `true` hält die Optionen dieses Packs komplett aus dem Optionsbildschirm und aus der erzeugten Datei heraus, während sie den Inhalt weiterhin mit ihren Standardwerten steuern. `false` zeigt sie im Optionsbildschirm wie üblich an |
-| `default`                     | ja      | boolean                 |          | Der Wert der Option, bis der Nutzer ihn ändert: `true` startet sie auf `true`, `false` startet sie auf `false`. Ein Objekt ohne `default` vom Typ boolean wird mit einer Warnung übergangen                                          |
-| `hide` innerhalb einer Option | nein    | boolean                 | `false`  | `true` versteckt nur diese eine Option, sie kann also nicht umgelegt werden und bleibt auf ihrem Standard. `false` zeigt sie im Optionsbildschirm, wo sie umgelegt werden kann                                                       |
-| `description`                 | nein    | Text                    | keiner   | Wird im Optionsbildschirm unter dem Namen der Option angezeigt                                                                                                                                                                       |
+| Schlüssel                     | Pflicht | Wert                    | Standard                     | Was er macht                                                                                                                                                                                                                         |
+| ----------------------------- | ------- | ----------------------- | ---------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| ein Optionsname               | ja      | boolean oder ein Objekt |                              | `true` oder `false` ist der Standard der Option: `true` startet sie auf `true`, `false` startet sie auf `false`. Ein Objekt trägt die drei Schlüssel darunter                                                                        |
+| `hide` auf oberster Ebene     | nein    | boolean                 | `false`                      | `true` hält die Optionen dieses Packs komplett aus dem Optionsbildschirm und aus der erzeugten Datei heraus, während sie den Inhalt weiterhin mit ihren Standardwerten steuern. `false` zeigt sie im Optionsbildschirm wie üblich an |
+| `default`                     | ja      | boolean                 |                              | Der Wert der Option, bis der Nutzer ihn ändert: `true` startet sie auf `true`, `false` startet sie auf `false`. Ein Objekt ohne `default` vom Typ boolean wird mit einer Warnung übergangen                                          |
+| `hide` innerhalb einer Option | nein    | boolean                 | `false`                      | `true` versteckt nur diese eine Option, sie kann also nicht umgelegt werden und bleibt auf ihrem Standard. `false` zeigt sie im Optionsbildschirm, wo sie umgelegt werden kann                                                       |
+| `description`                 | nein    | Text                    | keiner                       | Wird im Optionsbildschirm unter dem Namen der Option angezeigt                                                                                                                                                                       |
+| `stages` auf oberster Ebene   | nein    | Objekt                  | `{"provider": "gamestages"}` | Keine Option: Sie legt fest, wo die Stages liegen. `provider` ist `gamestages` oder `tags`, siehe den Absatz unten                                                                                                                   |
 
 Ein Pack kann neben seinem `assets` und `data` einen `config`-Ordner tragen, mit JSON-Dateien voller true/false-Optionen und ihren Standardwerten:
 
@@ -77,6 +81,8 @@ Da sich eine versteckte Option nicht umlegen lässt, ist eine versteckte Option 
 Eine Option kann auch ein Objekt mit einer Beschreibung sein, die im Optionsmenü unter ihrem Namen steht:
 
     { "enableTestingContent": { "default": true, "description": "Registers the test blocks and items" } }
+
+Das oberste `stages`-Objekt wird nicht als Option gelesen. Es bestimmt, was die Stages sind, mit denen `hasStage`, `addStage`, `removeStage` und die Stage-Bedingungen arbeiten. `gamestages`, der Standard, macht sie zu GameStages-Stages, wenn GameStages installiert ist, sodass auch die eigenen Befehle von GameStages und die Stage-Prüfungen anderer Mods sie sehen. `tags`, oder ein Spiel ohne GameStages, macht sie zu Tags am Spieler. Das erste Pack, das `provider` setzt, entscheidet: Ein späteres Pack, das einen anderen nennt, wird protokolliert und ignoriert, ebenso ein unbekannter Wert. Das Root-Pack wird dafür nicht gelesen.
 
 Beim Start werden die Optionsdateien eines Packs zu einer echten Config-Datei, die dem Nutzer gehört, benannt nach dem Pack: `rdploader/config/PackA.json`. Sie wird mit den Standardwerten des Packs angelegt und bei Pack-Updates zusammengeführt, sodass neue Optionen ankommen, ohne anzurühren, was der Nutzer schon eingestellt hat. Änderungen greifen beim nächsten Spielstart, außer bei einer Option, die nur [bedingte Sprachdateien](04-crafting-loot-and-trade.md#bedingte-sprachdateien) lesen: Sie greift, sobald du auf Fertig klickst, und die Schaltfläche Pack-Optionen auf den Bildschirmen Welt auswählen und Neue Welt erstellen ist der Ort, an dem ein Spieler sie umlegt. Optionen gehören nur benannten Packs, also Zips, weil die erzeugte Datei nach dem Pack benannt ist; lose Dateien unter `rdploader/assets` und `rdploader/data` haben keinen Pack-Namen und tragen keine Optionen, zippe losen Inhalt also zu einem benannten Pack, wenn er einen Schalter braucht.
 

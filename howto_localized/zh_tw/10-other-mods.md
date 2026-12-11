@@ -82,6 +82,54 @@ Blast Plaster 負責處理爆炸後的行為：逐方塊修復彈坑、考量樹
 
 不是資源包鍵的項目：Blast Plaster 的除錯日誌，以及它把原木對應到樹葉的配對（樹木的辨識在整個遊戲中必須只有一個答案）。兩者都留在 Blast Plaster 自己的設定檔中。
 
+## 配方檢視檔
+
+*其他模組*
+
+`data/<namespace>/viewer/*.json`（RDPL 用戶端）
+
+檔案名稱由你自行決定，只會讀取這個資料夾，多個檔案會疊加。檢視檔只改變配方檢視器的顯示，不改變遊戲本身：它會加入說明頁、隱藏物品、流體、配方與整個分類、加入物品堆、區分同一物品的不同變體、指定催化劑，並把物品收進群組。它適用於 JEI、REI 與 EMI，沒有其中任何一個時不起作用；鍵下方的表格說明每個檢視器讀取什麼。
+
+```json
+{
+  "info": [ { "items": ["mypack:rune_blade"], "text": "mypack.info.rune_blade" } ],
+  "hide_recipes": { "names": ["minecraft:crafting_table"], "types": ["minecraft:fuel"] },
+  "add_items": ["minecraft:diamond_sword{tier:2}"],
+  "hide_items": ["minecraft:bedrock", "#forge:ingots/copper"],
+  "hide_fluids": ["lava"],
+  "subtypes": { "minecraft:diamond_sword": ["tier"] },
+  "catalysts": [ { "category": "minecraft:smelting", "items": ["mypack:forge"] } ],
+  "groups": [ { "id": "mypack:runes", "name": "mypack.group.runes", "items": ["mypack:rune_blade"] } ]
+}
+```
+
+| 鍵             | 作用                                                                                                                                                                                                                                                                                                                |
+| -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `requires`     | 必須存在的模組、命名空間或 `config:` 選項，與其他資源包檔案相同                                                                                                                                                                                                                                                     |
+| `info`         | 每一項列出 `items` 與 `text`。`text` 是語言鍵，繪製頁面時會從資源包的 `assets/<namespace>/lang` 翻譯。寫成 `#name` 的物品代表該物品標籤中的每個物品                                                                                                                                                                 |
+| `hide_recipes` | 配方選擇器的鍵（`names`、`namespaces`、`regex`、`inputs`、`outputs`、`groups`、`paths`、`match`）依配方 id 隱藏合成配方，其他配方則依分類隱藏。`types` 列出 `minecraft:fuel` 這類的 id，並連同其配方一起隱藏每一個分類；下方的表格說明每個檢視器接受哪一種 id。沒有任何已載入外掛註冊的 id 會被記錄，該分類照常顯示 |
+| `add_items`    | 加入物品清單的物品堆，寫成物品 id 加上可選的 `{nbt}`，例如 `minecraft:diamond_sword{tier:2}`。JEI 每個物品只顯示一項，所以只與原物品差在 NBT 上的物品堆，要在 `subtypes` 中列出該物品的那些鍵才會顯示。無法辨識的物品會被記錄並略過                                                                                 |
+| `hide_items`   | 從物品清單中隱藏的物品。名稱寫法與停用檔案的 `names` 相同，`#name` 代表物品標籤。物品仍留在遊戲中                                                                                                                                                                                                                   |
+| `hide_fluids`  | 從 JEI 中隱藏的流體，依流體 id 指定，例如 `minecraft:lava`。沒有命名空間的名稱會當作 `minecraft`。不是已註冊流體的名稱會被記錄並略過                                                                                                                                                                                |
+| `subtypes`     | 一個物件，從物品 id 對應到頂層 NBT 鍵的清單。該物品的堆疊若在所列的值上不同，會在 JEI 中有各自的項目與配方查詢                                                                                                                                                                                                      |
+| `catalysts`    | 每一項指定 JEI 的 `category` 分類 id，以及作為其催化劑顯示的 `items`，讓該分類的配方頁顯示這些催化劑，查詢它們時也會找到該分類                                                                                                                                                                                      |
+| `groups`       | 每一項有 `id`、一個為語言鍵的 `name`，以及寫法與 `hide_items` 相同的 `items`。REI 會把群組顯示為可收合的項目。JEI 與 EMI 沒有物品群組的 API，所以列出群組的檔案會被記錄，群組不會顯示                                                                                                                               |
+
+各檢視器讀取的內容：
+
+| 鍵             | JEI                          | REI                                                                                                                | EMI                                                                               |
+| -------------- | ---------------------------- | ------------------------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------- |
+| `info`         | 是                           | 是                                                                                                                 | 是                                                                                |
+| `hide_recipes` | 是，`types` 接受 JEI 分類 id | 是，`types` 接受配方類型 id 或 REI 分類 id；JEI 原版 id 如 `minecraft:fuel` 對應到 REI 的 `minecraft:plugins/fuel` | 是，依選擇器的鍵或 `types` 作用於遊戲配方管理器的配方；`types` 也接受 EMI 分類 id |
+| `add_items`    | 是                           | 是                                                                                                                 | 是                                                                                |
+| `hide_items`   | 是                           | 是                                                                                                                 | 是                                                                                |
+| `hide_fluids`  | 是                           | 是                                                                                                                 | 是                                                                                |
+| `subtypes`     | 是                           | 是                                                                                                                 | 是                                                                                |
+| `catalysts`    | 是                           | 是                                                                                                                 | 是，`category` 接受 EMI 分類 id                                                   |
+| `groups`       | 否                           | 是，以可收合的項目顯示                                                                                             | 否，記錄為不支援                                                                  |
+
+每次檢視器啟動時都會讀取這些檔案，因此變更要在檢視器重新啟動後才會顯示。
+
 ---
 
 [目錄](../../HOWTO.md#繁體中文) · [← 上一頁](09-control-2.md) · [下一頁 →](11-reference.md)

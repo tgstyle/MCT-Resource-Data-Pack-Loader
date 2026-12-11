@@ -82,6 +82,54 @@ Alle Schlüssel auf einmal. Eine echte Datei schreibt nur die, die sie braucht.
 
 Keine Pack-Schlüssel: Blast Plasters Debug-Log und seine Holz-zu-Laub-Paarung (die Baumerkennung muss eine Antwort für das ganze Spiel sein). Beides bleibt in Blast Plasters eigener Config.
 
+## Rezept-Viewer-Dateien
+
+*andere mods*
+
+`data/<namespace>/viewer/*.json` (RDPL-Client)
+
+Der Dateiname ist deine Wahl, gelesen wird nur der Ordner, und mehrere Dateien addieren sich. Eine Viewer-Datei formt, was die Rezeptanzeige zeigt, ohne das Spiel zu ändern: Sie fügt Beschreibungsseiten hinzu, blendet Items, Flüssigkeiten, Rezepte und ganze Kategorien aus, fügt Item-Stacks hinzu, unterscheidet Varianten eines Items, benennt Katalysatoren und fasst Items zu Gruppen zusammen. Sie wirkt mit JEI, REI und EMI und tut ohne eine davon nichts; die Tabelle nach den Schlüsseln sagt, was jede Anzeige liest.
+
+```json
+{
+  "info": [ { "items": ["mypack:rune_blade"], "text": "mypack.info.rune_blade" } ],
+  "hide_recipes": { "names": ["minecraft:crafting_table"], "types": ["minecraft:fuel"] },
+  "add_items": ["minecraft:diamond_sword{tier:2}"],
+  "hide_items": ["minecraft:bedrock", "#forge:ingots/copper"],
+  "hide_fluids": ["lava"],
+  "subtypes": { "minecraft:diamond_sword": ["tier"] },
+  "catalysts": [ { "category": "minecraft:smelting", "items": ["mypack:forge"] } ],
+  "groups": [ { "id": "mypack:runes", "name": "mypack.group.runes", "items": ["mypack:rune_blade"] } ]
+}
+```
+
+| Schlüssel      | Was er macht                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
+| -------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `requires`     | Mods, Namensräume oder `config:`-Optionen, die vorhanden sein müssen, wie in jeder Pack-Datei                                                                                                                                                                                                                                                                                                                                                                                                         |
+| `info`         | Jeder Eintrag listet `items` und einen `text`. Der Text ist ein Sprachschlüssel, der aus `assets/<namespace>/lang` des Packs übersetzt wird, wenn die Seite gezeichnet wird. Ein Item, das als `#name` geschrieben ist, steht für jedes Item dieses Item-Tags                                                                                                                                                                                                                                         |
+| `hide_recipes` | Die Schlüssel einer Rezeptauswahl (`names`, `namespaces`, `regex`, `inputs`, `outputs`, `groups`, `paths`, `match`) blenden Crafting-Rezepte nach ID aus; andere Rezepte werden nach ihrer Kategorie ausgeblendet. `types` listet IDs wie `minecraft:fuel` und blendet jede davon samt ihren Rezepten aus; die Tabelle nach den Schlüsseln sagt, welche Art von ID jede Anzeige nimmt. Eine ID, die kein geladenes Plugin registriert, wird protokolliert, und die Kategorie wird wie zuvor angezeigt |
+| `add_items`    | Item-Stacks, die der Item-Liste hinzugefügt werden, als Item-ID mit optionalem `{nbt}`, etwa `minecraft:diamond_sword{tier:2}`. JEI zeigt je Item einen Eintrag, daher erscheint ein Stack, der sich vom einfachen Item nur durch NBT unterscheidet, nur wenn `subtypes` für dieses Item die Schlüssel nennt. Ein unbekanntes Item wird protokolliert und übersprungen                                                                                                                                |
+| `hide_items`   | Items, die aus der Item-Liste ausgeblendet werden. Namen werden wie in `names` einer deaktivierten Datei geschrieben, und `#name` nimmt ein Item-Tag. Die Items bleiben im Spiel                                                                                                                                                                                                                                                                                                                      |
+| `hide_fluids`  | Flüssigkeiten, die in JEI ausgeblendet werden, nach Flüssigkeits-ID wie `minecraft:lava`; ein Name ohne Namensraum wird als `minecraft` gelesen. Ein Name, der keine registrierte Flüssigkeit ist, wird protokolliert und übersprungen                                                                                                                                                                                                                                                                |
+| `subtypes`     | Ein Objekt von Item-ID zu einer Liste oberster NBT-Schlüssel. Stacks dieses Items, deren aufgelistete Werte sich unterscheiden, bekommen eigene Einträge und eigene Rezeptsuchen in JEI                                                                                                                                                                                                                                                                                                               |
+| `catalysts`    | Jeder Eintrag nennt eine JEI-`category`-ID und die `items`, die als ihre Katalysatoren gezeigt werden, damit die Rezeptseite dieser Kategorie sie zeigt und eine Suche nach ihnen die Kategorie findet                                                                                                                                                                                                                                                                                                |
+| `groups`       | Jeder Eintrag hat eine `id`, einen `name`, der ein Sprachschlüssel ist, und `items` wie bei `hide_items`. REI zeigt sie als einklappbare Einträge in der Item-Liste. JEI und EMI haben keine API für Item-Gruppen; eine Datei, die sie aufführt, wird protokolliert, und die Gruppen werden nicht gezeigt                                                                                                                                                                                             |
+
+Was jede Anzeige liest:
+
+| Schlüssel      | JEI                                 | REI                                                                                                                                                | EMI                                                                                                                               |
+| -------------- | ----------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------- |
+| `info`         | ja                                  | ja                                                                                                                                                 | ja                                                                                                                                |
+| `hide_recipes` | ja, `types` nimmt JEI-Kategorie-IDs | ja, `types` nimmt Rezepttyp-IDs oder REI-Kategorie-IDs; eine JEI-Vanilla-ID wie `minecraft:fuel` wird auf REIs `minecraft:plugins/fuel` abgebildet | ja, für Rezepte des Rezeptmanagers des Spiels, nach den Auswahlschlüsseln oder über `types`; `types` nimmt auch EMI-Kategorie-IDs |
+| `add_items`    | ja                                  | ja                                                                                                                                                 | ja                                                                                                                                |
+| `hide_items`   | ja                                  | ja                                                                                                                                                 | ja                                                                                                                                |
+| `hide_fluids`  | ja                                  | ja                                                                                                                                                 | ja                                                                                                                                |
+| `subtypes`     | ja                                  | ja                                                                                                                                                 | ja                                                                                                                                |
+| `catalysts`    | ja                                  | ja                                                                                                                                                 | ja, `category` nimmt eine EMI-Kategorie-ID                                                                                        |
+| `groups`       | nein                                | ja, als einklappbare Einträge                                                                                                                      | nein, protokolliert als nicht unterstützt                                                                                         |
+
+Die Dateien werden bei jedem Start der Rezeptanzeige gelesen, eine Änderung zeigt sich also erst nach einem Neustart der Anzeige.
+
 ---
 
 [Inhalt](../../HOWTO.md#deutsch) · [← Zurück](09-control-2.md) · [Weiter →](11-reference.md)

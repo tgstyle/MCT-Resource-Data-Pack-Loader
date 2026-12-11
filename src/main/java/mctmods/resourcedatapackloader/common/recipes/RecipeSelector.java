@@ -22,10 +22,11 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.crafting.Recipe;
 import net.minecraft.world.item.crafting.RecipeType;
 import net.minecraftforge.registries.ForgeRegistries;
 
-final class RecipeSelector {
+public final class RecipeSelector {
     private static final String NAMES = "names";
     private static final String NAMESPACES = "namespaces";
     private static final String OUTPUTS = "outputs";
@@ -35,7 +36,7 @@ final class RecipeSelector {
     private static final String GROUPS = "groups";
     private static final String PATHS = "paths";
     private static final String MATCH = "match";
-    static final List<String> KEYS = List.of(NAMES, NAMESPACES, REGEX, TYPES, INPUTS, OUTPUTS, GROUPS, PATHS, MATCH);
+    public static final List<String> KEYS = List.of(NAMES, NAMESPACES, REGEX, TYPES, INPUTS, OUTPUTS, GROUPS, PATHS, MATCH);
     private static final List<String> JUDGED = List.of(NAMES, NAMESPACES, REGEX, TYPES, INPUTS, OUTPUTS, GROUPS);
     private static final Set<ResourceLocation> UNREADABLE = new LinkedHashSet<>();
 
@@ -75,7 +76,7 @@ final class RecipeSelector {
         return true;
     }
 
-    @Nullable static RecipeSelector scopeOf(String kind, ResourceLocation key, JsonObject json) {
+    @Nullable public static RecipeSelector scopeOf(String kind, ResourceLocation key, JsonObject json) {
         RecipeSelector scope = new RecipeSelector();
         scope.read(key, json);
         if (!scope.selectsNothing()) { return scope; }
@@ -141,6 +142,8 @@ final class RecipeSelector {
     }
 
     boolean selects(ResourceLocation id, RecipeFacts facts) { return judge(id, facts, Phase.FULL) != Hit.NONE; }
+
+    public boolean selects(Recipe<?> recipe, ItemStack result) { return selects(recipe.getId(), RecipeFacts.of(recipe.getId(), recipe, result)); }
 
     boolean selectsResultOf(ItemStack stack) {
         if (badMatch) { return false; }

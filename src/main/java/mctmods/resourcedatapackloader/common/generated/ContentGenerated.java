@@ -37,6 +37,7 @@ import mctmods.resourcedatapackloader.common.util.plant.TallPlants;
 import mctmods.resourcedatapackloader.common.util.ContentMaterials;
 import mctmods.resourcedatapackloader.common.worldgen.feature.tree.ContentTreeTrunk;
 import mctmods.resourcedatapackloader.core.integration.curios.ContentCurioSlots;
+import mctmods.resourcedatapackloader.core.integration.emi.EMIFiles;
 import mctmods.resourcedatapackloader.core.util.ContentLog;
 import mctmods.resourcedatapackloader.core.util.Summary;
 import mctmods.resourcedatapackloader.core.util.json.Json;
@@ -96,6 +97,7 @@ public final class ContentGenerated {
         ContentGeneratedModels.blocksAtlas();
         CompressedAssets.generate();
         DerivedBlocks.generate();
+        EMIFiles.generate();
         if (GeneratedResources.count() > 0) { Summary.info("generated", "Generated " + GeneratedResources.count() + " blockstate, model, loot table, tag and feature file(s) that the packs did not ship themselves"); }
     }
 

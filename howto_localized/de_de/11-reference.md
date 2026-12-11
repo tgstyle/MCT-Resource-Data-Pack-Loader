@@ -72,7 +72,7 @@ Jeder Eintrag von `biomeNames`, `biomeWhitelist` und `flatBedrockBiomes` ist ein
 
 *referenz*
 
-Die Schlüssel der drei Pack-Dateien, die auf dem Client laufen. Jeder Abschnitt hat seine eigenen Regeln in [Tastenbelegungs-Dateien](09-control-1.md#tastenbelegungs-dateien), [HUD-Dateien](09-control-1.md#hud-dateien) und [Client-Ereignisse](09-control-1.md#client-ereignisse).
+Die Schlüssel der vier Pack-Dateien, die auf dem Client laufen. Jeder Abschnitt hat seine eigenen Regeln in [Tastenbelegungs-Dateien](09-control-1.md#tastenbelegungs-dateien), [HUD-Dateien](09-control-1.md#hud-dateien), [Client-Ereignisse](09-control-1.md#client-ereignisse) und [Rezept-Viewer-Dateien](10-other-mods.md#rezept-viewer-dateien).
 
 ### Tastenbelegungs-Schlüssel
 
@@ -148,6 +148,24 @@ Die Schlüssel der drei Pack-Dateien, die auf dem Client laufen. Jeder Abschnitt
 | `alpha`    | nein                 | 0 bis 1                                                                                         | `0.4`     | Durchsichtigkeit des Kastens bei `block_highlight`                          |
 
 Client-Ereignis-`when`-Schlüssel, die der Client nicht lesen kann, verweigern den Eintrag: `environments`, `season`, `structures`, `caveRegions`, `gate`, `portway`, `network`, `via`, sowie die Team-, Punkte- und Diät-Schlüssel.
+
+### Viewer-Schlüssel
+
+```json
+{ "info": [ { "items": ["mypack:rune_blade"], "text": "mypack.info.rune_blade" } ], "hide_recipes": { "names": ["minecraft:crafting_table"], "types": ["minecraft:fuel"] }, "add_items": ["minecraft:diamond_sword{tier:2}"], "subtypes": { "minecraft:diamond_sword": ["tier"] } }
+```
+
+| Schlüssel      | Pflicht | Wert                                              | Standard | Was er macht                                                                                                            |
+| -------------- | ------- | ------------------------------------------------- | -------- | ----------------------------------------------------------------------------------------------------------------------- |
+| `requires`     | nein    | Liste von Texten                                  | keine    | Mods, Namensräume oder `config:`-Optionen, die vorhanden sein müssen                                                    |
+| `info`         | nein    | Liste von Objekten mit `items` und `text`         | keine    | Eine Beschreibungsseite in JEI für die aufgelisteten Items; `text` ist ein Sprachschlüssel                              |
+| `hide_recipes` | nein    | Rezeptauswahl, dazu `types` als JEI-Kategorie-IDs | keine    | Blendet die Crafting-Rezepte aus, die die Auswahl trifft, und jede Kategorie in `types`                                 |
+| `add_items`    | nein    | Liste von Item-IDs, `{nbt}` erlaubt               | keine    | Item-Stacks, die der JEI-Item-Liste hinzugefügt werden; einer, der sich nur durch NBT unterscheidet, braucht `subtypes` |
+| `hide_items`   | nein    | Liste von Block- und Item-Namen, `#tag` erlaubt   | keine    | Items, die aus der JEI-Item-Liste ausgeblendet werden                                                                   |
+| `hide_fluids`  | nein    | Liste von Flüssigkeits-IDs                        | keine    | Flüssigkeiten, die aus der JEI-Zutatenliste ausgeblendet werden                                                         |
+| `subtypes`     | nein    | Objekt, Item-ID zu Liste von NBT-Schlüsseln       | keine    | NBT-Schlüssel, die Stacks eines Items zu verschiedenen Einträgen machen                                                 |
+| `catalysts`    | nein    | Liste von Objekten mit `category` und `items`     | keine    | Items, die als Katalysator einer JEI-Kategorie gezeigt werden                                                           |
+| `groups`       | nein    | Liste von Objekten                                | keine    | Unter JEI nicht unterstützt: einmal protokolliert und nicht gezeigt                                                     |
 
 ## Ordnerliste
 

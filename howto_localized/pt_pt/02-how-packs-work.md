@@ -51,17 +51,21 @@ Todas as chaves que um ficheiro de opções aceita:
     "default": false,
     "hide": true,
     "description": "Registers the loser blocks"
+  },
+  "stages": {
+    "provider": "tags"
   }
 }
 ```
 
-| Chave                      | Obrigatório | Valor                  | Predefinição | O que faz                                                                                                                                                                                                       |
-| -------------------------- | ----------- | ---------------------- | ------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| um nome de opção           | sim         | booleano, ou um objeto |              | `true` ou `false` é a predefinição da opção: com `true` começa em `true`, com `false` começa em `false`. Um objeto contém as três chaves abaixo                                                                 |
-| `hide` ao nível superior   | não         | booleano               | `false`      | `true`: Mantém as opções deste pacote fora do ecrã de opções e do ficheiro gerado, enquanto continuam a condicionar o conteúdo com as suas predefinições. `false`: Mostra-as no ecrã de opções, como de costume |
-| `default`                  | sim         | booleano               |              | O valor da opção até o utilizador o alterar: com `true` começa em `true`, com `false` começa em `false`. Um objeto sem um `default` booleano é ignorado, com um aviso                                           |
-| `hide` dentro de uma opção | não         | booleano               | `false`      | `true`: Oculta essa opção, que assim não pode ser alterada e fica na sua predefinição. `false`: Mostra-a no ecrã de opções, onde pode ser alterada                                                              |
-| `description`              | não         | texto                  | nenhum       | Mostrada por baixo do nome da opção no ecrã de opções                                                                                                                                                           |
+| Chave                      | Obrigatório | Valor                  | Predefinição                 | O que faz                                                                                                                                                                                                       |
+| -------------------------- | ----------- | ---------------------- | ---------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| um nome de opção           | sim         | booleano, ou um objeto |                              | `true` ou `false` é a predefinição da opção: com `true` começa em `true`, com `false` começa em `false`. Um objeto contém as três chaves abaixo                                                                 |
+| `hide` ao nível superior   | não         | booleano               | `false`                      | `true`: Mantém as opções deste pacote fora do ecrã de opções e do ficheiro gerado, enquanto continuam a condicionar o conteúdo com as suas predefinições. `false`: Mostra-as no ecrã de opções, como de costume |
+| `default`                  | sim         | booleano               |                              | O valor da opção até o utilizador o alterar: com `true` começa em `true`, com `false` começa em `false`. Um objeto sem um `default` booleano é ignorado, com um aviso                                           |
+| `hide` dentro de uma opção | não         | booleano               | `false`                      | `true`: Oculta essa opção, que assim não pode ser alterada e fica na sua predefinição. `false`: Mostra-a no ecrã de opções, onde pode ser alterada                                                              |
+| `description`              | não         | texto                  | nenhum                       | Mostrada por baixo do nome da opção no ecrã de opções                                                                                                                                                           |
+| `stages` ao nível superior | não         | objeto                 | `{"provider": "gamestages"}` | Não é uma opção: define onde vivem os estágios. `provider` é `gamestages` ou `tags`; ver o parágrafo abaixo                                                                                                     |
 
 Um pacote pode trazer uma pasta `config` ao lado de `assets` e `data`, com ficheiros JSON de opções verdadeiro/falso e as suas predefinições:
 
@@ -77,6 +81,8 @@ Como uma opção oculta não pode ser alterada, uma oculta com a predefinição 
 Uma opção também pode ser um objeto com uma descrição, mostrada por baixo do seu nome no ecrã de opções:
 
     { "enableTestingContent": { "default": true, "description": "Regista os blocos e itens de teste" } }
+
+O objeto `stages` ao nível superior não é lido como opção. Decide quais são os estágios com que `hasStage`, `addStage`, `removeStage` e as condições de estágio trabalham. `gamestages`, a predefinição, faz deles estágios do GameStages quando o GameStages está instalado, para que os comandos do próprio GameStages e as verificações de estágio de outros mods também os vejam. `tags`, ou um jogo sem GameStages, faz deles tags no jogador. O primeiro pacote que define `provider` decide: um pacote posterior que nomeie outro é registado e ignorado, e o mesmo acontece com um valor desconhecido. O pacote-raiz não é lido para isto.
 
 No arranque, os ficheiros de opções do pacote tornam-se um verdadeiro ficheiro de config que pertence ao utilizador, com o nome do pacote, `rdploader/config/PackA.json`, criado com as predefinições do pacote e fundido nas atualizações do pacote, para que as opções novas cheguem sem tocar no que o utilizador já definiu. As alterações aplicam-se no arranque seguinte do jogo, exceto uma opção que só as [entradas de idioma condicionais](04-crafting-loot-and-trade.md#entradas-de-idioma-condicionais) leem, que se aplica ao clicar em Concluído, e o botão Opções do pacote nos ecrãs de seleção de mundo e de criação de mundo é onde um jogador as altera. As opções pertencem apenas a pacotes com nome, isto é, a zips, já que o ficheiro gerado tem o nome do pacote; os ficheiros soltos em `rdploader/assets` e `rdploader/data` não têm nome de pacote e não trazem opções, por isso comprime o conteúdo solto num pacote com nome se precisar de um interruptor.
 

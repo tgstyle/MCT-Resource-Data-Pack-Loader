@@ -82,6 +82,54 @@ Zobrazeny jsou všechny klíče najednou. Skutečný soubor obsahuje jen ty, kte
 
 Nejsou to klíče balíčku: ladicí logování Blast Plasteru a jeho párování kmenů s listím (určení stromu musí být jedna odpověď pro celou hru). Obojí zůstává ve vlastní konfiguraci Blast Plasteru.
 
+## Soubory pro prohlížeč receptů
+
+*další módy*
+
+`data/<namespace>/viewer/*.json` (klient RDPL)
+
+Název souboru si zvolíš sám, čte se jen složka a více souborů se sčítá. Soubor prohlížeče mění, co prohlížeč receptů ukazuje, aniž by měnil hru: přidává popisné stránky, skrývá předměty, tekutiny, recepty a celé kategorie, přidává stacky předmětů, rozlišuje varianty předmětu, pojmenovává katalyzátory a seskupuje předměty do skupin. Funguje s JEI, REI a EMI a bez kteréhokoli z nich nedělá nic; tabulka za klíči říká, co který prohlížeč čte.
+
+```json
+{
+  "info": [ { "items": ["mypack:rune_blade"], "text": "mypack.info.rune_blade" } ],
+  "hide_recipes": { "names": ["minecraft:crafting_table"], "types": ["minecraft:fuel"] },
+  "add_items": ["minecraft:diamond_sword{tier:2}"],
+  "hide_items": ["minecraft:bedrock", "#forge:ingots/copper"],
+  "hide_fluids": ["lava"],
+  "subtypes": { "minecraft:diamond_sword": ["tier"] },
+  "catalysts": [ { "category": "minecraft:smelting", "items": ["mypack:forge"] } ],
+  "groups": [ { "id": "mypack:runes", "name": "mypack.group.runes", "items": ["mypack:rune_blade"] } ]
+}
+```
+
+| Klíč           | Co dělá                                                                                                                                                                                                                                                                                                                                                                                                                               |
+| -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `requires`     | Mody, jmenné prostory nebo možnosti `config:`, které musejí být přítomny, jako v každém souboru balíčku                                                                                                                                                                                                                                                                                                                               |
+| `info`         | Každá položka uvádí `items` a `text`. Text je klíč jazyka, přeložený z `assets/<namespace>/lang` balíčku, když se stránka vykresluje. Položka zapsaná jako `#název` je každý předmět toho tagu předmětů                                                                                                                                                                                                                               |
+| `hide_recipes` | Klíče výběru receptu (`names`, `namespaces`, `regex`, `inputs`, `outputs`, `groups`, `paths`, `match`) skryjí crafting recepty podle id; ostatní recepty se skrývají podle své kategorie. `types` uvádí id jako `minecraft:fuel` a skryje každé z nich i se svými recepty; tabulka za klíči říká, jaký druh id který prohlížeč bere. Id, které žádný načtený plugin nezaregistroval, se zapíše do logu a kategorie se ukáže jako dřív |
+| `add_items`    | Stacky předmětů přidané do seznamu předmětů, zapsané jako id předmětu s volitelným `{nbt}`, například `minecraft:diamond_sword{tier:2}`. JEI ukazuje jednu položku na předmět, takže stack, který se od prostého předmětu liší jen NBT, se ukáže, jen když `subtypes` u jeho předmětu uvede tyto klíče. Neznámý předmět se zapíše do logu a přeskočí                                                                                  |
+| `hide_items`   | Předměty skryté v seznamu předmětů. Názvy se píší jako v `names` zakázaného souboru a `#název` vezme tag předmětů. Předměty zůstávají ve hře                                                                                                                                                                                                                                                                                          |
+| `hide_fluids`  | Tekutiny skryté v JEI podle id tekutiny, například `minecraft:lava`; název bez jmenného prostoru se čte jako `minecraft`. Název, který není registrovanou tekutinou, se zapíše do logu a přeskočí                                                                                                                                                                                                                                     |
+| `subtypes`     | Objekt od id předmětu k seznamu klíčů NBT nejvyšší úrovně. Stacky toho předmětu, jejichž uvedené hodnoty se liší, dostanou vlastní položky a vlastní vyhledávání receptů v JEI                                                                                                                                                                                                                                                        |
+| `catalysts`    | Každá položka uvádí id kategorie JEI `category` a `items`, které se ukážou jako katalyzátory, takže stránka receptů té kategorie je ukáže a hledání podle nich kategorii najde                                                                                                                                                                                                                                                        |
+| `groups`       | Každá položka má `id`, `name`, což je klíč jazyka, a `items` zapsané jako v `hide_items`. REI je ukazuje jako sbalitelné položky v seznamu předmětů. JEI a EMI nemají API pro skupiny předmětů, takže soubor, který je uvádí, se zapíše do logu a skupiny se neukážou                                                                                                                                                                 |
+
+Co čte který prohlížeč:
+
+| Klíč           | JEI                                | REI                                                                                                                                  | EMI                                                                                                   |
+| -------------- | ---------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------- |
+| `info`         | ano                                | ano                                                                                                                                  | ano                                                                                                   |
+| `hide_recipes` | ano, `types` bere id kategorií JEI | ano, `types` bere id typů receptů nebo id kategorií REI; id z JEI, například `minecraft:fuel`, se mapuje na `minecraft:plugins/fuel` | ano, pro recepty správce receptů hry podle klíčů výběru nebo `types`; `types` bere i id kategorií EMI |
+| `add_items`    | ano                                | ano                                                                                                                                  | ano                                                                                                   |
+| `hide_items`   | ano                                | ano                                                                                                                                  | ano                                                                                                   |
+| `hide_fluids`  | ano                                | ano                                                                                                                                  | ano                                                                                                   |
+| `subtypes`     | ano                                | ano                                                                                                                                  | ano                                                                                                   |
+| `catalysts`    | ano                                | ano                                                                                                                                  | ano, `category` bere id kategorie EMI                                                                 |
+| `groups`       | ne                                 | ano, jako sbalitelné položky                                                                                                         | ne, zapíše se do logu jako nepodporované                                                              |
+
+Soubory se čtou pokaždé, když prohlížeč receptů startuje, takže změna se ukáže až po jeho restartu.
+
 ---
 
 [Obsah](../../HOWTO.md#čeština) · [← Předchozí](09-control-2.md) · [Další →](11-reference.md)

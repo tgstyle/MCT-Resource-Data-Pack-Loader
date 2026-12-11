@@ -72,7 +72,7 @@ Chaque entrée de `biomeNames`, `biomeWhitelist` et `flatBedrockBiomes` est un n
 
 *référence*
 
-Les clés des trois fichiers de pack qui s'exécutent sur le client. Chaque section a ses propres règles, dans [Fichiers de touches](09-control-1.md#fichiers-de-touches), [Fichiers de HUD](09-control-1.md#fichiers-de-hud) et [Événements client](09-control-1.md#événements-client).
+Les clés des quatre fichiers de pack qui s'exécutent sur le client. Chaque section a ses propres règles, dans [Fichiers de touches](09-control-1.md#fichiers-de-touches), [Fichiers de HUD](09-control-1.md#fichiers-de-hud), [Événements client](09-control-1.md#événements-client) et [Fichiers de visualisation](10-other-mods.md#fichiers-de-visualisation).
 
 ### Clés de touche
 
@@ -148,6 +148,24 @@ Les clés des trois fichiers de pack qui s'exécutent sur le client. Chaque sect
 | `alpha`    | non                           | 0 à 1                                                                                           | `0.4`     | Transparence de la boîte pour `block_highlight`                      |
 
 Les clés `when` que le client ne peut pas lire refusent l'entrée d'événement client : `environments`, `season`, `structures`, `caveRegions`, `gate`, `portway`, `network`, `via`, et les clés d'équipe, de score et de régime.
+
+### Clés de visualisation
+
+```json
+{ "info": [ { "items": ["mypack:rune_blade"], "text": "mypack.info.rune_blade" } ], "hide_recipes": { "names": ["minecraft:crafting_table"], "types": ["minecraft:fuel"] }, "add_items": ["minecraft:diamond_sword{tier:2}"], "subtypes": { "minecraft:diamond_sword": ["tier"] } }
+```
+
+| Clé            | Requis | Valeur                                                      | Défaut | Rôle                                                                                                             |
+| -------------- | ------ | ----------------------------------------------------------- | ------ | ---------------------------------------------------------------------------------------------------------------- |
+| `requires`     | non    | liste de chaînes                                            | aucun  | Mods, espaces de noms ou options `config:` qui doivent être présents                                             |
+| `info`         | non    | liste d'objets avec `items` et `text`                       | aucun  | Une page de description dans JEI pour les objets listés ; `text` est une clé de langue                           |
+| `hide_recipes` | non    | sélecteur de recette, plus `types` en ids de catégories JEI | aucun  | Cache les recettes de fabrication choisies par le sélecteur, et chaque catégorie de `types`                      |
+| `add_items`    | non    | liste d'ids d'objets, `{nbt}` permis                        | aucun  | Piles d'objets ajoutées à la liste d'objets JEI ; une pile qui ne diffère que par son NBT a besoin de `subtypes` |
+| `hide_items`   | non    | liste de noms de blocs et d'objets, `#tag` permis           | aucun  | Objets cachés de la liste d'objets JEI                                                                           |
+| `hide_fluids`  | non    | liste d'ids de fluides                                      | aucun  | Fluides cachés de la liste d'ingrédients JEI                                                                     |
+| `subtypes`     | non    | objet, id d'objet vers liste de clés NBT                    | aucun  | Clés NBT qui font compter les piles d'un objet comme entrées différentes                                         |
+| `catalysts`    | non    | liste d'objets avec `category` et `items`                   | aucun  | Objets montrés comme catalyseurs d'une catégorie JEI                                                             |
+| `groups`       | non    | liste d'objets                                              | aucun  | Non pris en charge sous JEI : journalisé une fois et non montré                                                  |
 
 ## Liste des dossiers
 

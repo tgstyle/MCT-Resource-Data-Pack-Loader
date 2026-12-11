@@ -51,17 +51,21 @@ Todas as chaves que um arquivo de opções aceita:
     "default": false,
     "hide": true,
     "description": "Registers the loser blocks"
+  },
+  "stages": {
+    "provider": "tags"
   }
 }
 ```
 
-| Chave                      | Obrigatória | Valor                 | Padrão  | O que faz                                                                                                                                                                                                            |
-| -------------------------- | ----------- | --------------------- | ------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| um nome de opção           | sim         | booleano ou um objeto |         | O padrão da opção. `true` registra o conteúdo que ela controla, `false` deixa esse conteúdo de fora. Um objeto traz as três chaves abaixo                                                                            |
-| `hide` no nível superior   | não         | booleano              | `false` | `true` mantém as opções deste pacote fora da tela de opções e do arquivo gerado por completo, enquanto elas ainda controlam conteúdo em seus padrões. `false` mostra as opções na tela de opções e no arquivo gerado |
-| `default`                  | sim         | booleano              |         | O valor da opção até o usuário alterá-lo: `true` registra o conteúdo que ela controla, `false` deixa esse conteúdo de fora. Um objeto sem um `default` booleano é ignorado, com um aviso                             |
-| `hide` dentro de uma opção | não         | booleano              | `false` | `true` oculta só essa opção, que então não pode ser alternada e fica no padrão. `false` mostra a opção na tela de opções, onde ela pode ser alternada                                                                |
-| `description`              | não         | texto                 | nenhum  | Exibida sob o nome da opção na tela de opções                                                                                                                                                                        |
+| Chave                      | Obrigatória | Valor                 | Padrão                       | O que faz                                                                                                                                                                                                            |
+| -------------------------- | ----------- | --------------------- | ---------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| um nome de opção           | sim         | booleano ou um objeto |                              | O padrão da opção. `true` registra o conteúdo que ela controla, `false` deixa esse conteúdo de fora. Um objeto traz as três chaves abaixo                                                                            |
+| `hide` no nível superior   | não         | booleano              | `false`                      | `true` mantém as opções deste pacote fora da tela de opções e do arquivo gerado por completo, enquanto elas ainda controlam conteúdo em seus padrões. `false` mostra as opções na tela de opções e no arquivo gerado |
+| `default`                  | sim         | booleano              |                              | O valor da opção até o usuário alterá-lo: `true` registra o conteúdo que ela controla, `false` deixa esse conteúdo de fora. Um objeto sem um `default` booleano é ignorado, com um aviso                             |
+| `hide` dentro de uma opção | não         | booleano              | `false`                      | `true` oculta só essa opção, que então não pode ser alternada e fica no padrão. `false` mostra a opção na tela de opções, onde ela pode ser alternada                                                                |
+| `description`              | não         | texto                 | nenhum                       | Exibida sob o nome da opção na tela de opções                                                                                                                                                                        |
+| `stages` no nível superior | não         | objeto                | `{"provider": "gamestages"}` | Não é uma opção: define onde ficam os estágios. `provider` é `gamestages` ou `tags`; veja o parágrafo abaixo                                                                                                         |
 
 Um pacote pode trazer uma pasta `config` ao lado de `assets` e `data`, com arquivos JSON de opções verdadeiro/falso e seus padrões:
 
@@ -77,6 +81,8 @@ Como uma opção oculta não pode ser alternada, uma oculta com o padrão `true`
 Uma opção também pode ser um objeto com uma descrição, exibida sob o nome dela na tela de opções:
 
     { "enableTestingContent": { "default": true, "description": "Registers the test blocks and items" } }
+
+O objeto `stages` do nível superior não é lido como uma opção. Ele decide o que são os estágios com que `hasStage`, `addStage`, `removeStage` e as condições de estágio trabalham. `gamestages`, o padrão, faz deles estágios do GameStages quando o GameStages está instalado, de modo que os comandos do próprio GameStages e as checagens de estágio de outros mods também os enxergam. `tags`, ou um jogo sem GameStages, faz deles tags no jogador. O primeiro pacote que define `provider` decide: um pacote posterior que nomeie outro é registrado em log e ignorado, e o mesmo vale para um valor desconhecido. O pacote raiz não é lido para isso.
 
 Na inicialização, os arquivos de opções do pacote viram um arquivo de config de verdade que pertence ao usuário, nomeado a partir do pacote, `rdploader/config/PackA.json`, criado com os padrões do pacote e mesclado nas atualizações do pacote, de modo que opções novas chegam sem tocar no que o usuário já definiu. As alterações valem na próxima inicialização do jogo, exceto uma opção que só as [entradas de idioma condicionais](04-crafting-loot-and-trade.md#entradas-de-idioma-condicionais) leem, que vale ao clicar em Concluído, e o botão Opções do pacote nas telas de seleção de mundo e de criação de mundo é onde um jogador as alterna. As opções pertencem apenas a pacotes nomeados, isto é, zips, já que o arquivo gerado leva o nome do pacote; arquivos soltos em `rdploader/assets` e `rdploader/data` não têm nome de pacote e não trazem opções, então compacte conteúdo solto em um pacote nomeado se ele precisar de um interruptor.
 

@@ -82,6 +82,54 @@ Todas las claves, mostradas a la vez. Un archivo real escribe solo las que neces
 
 No son claves de pack: el registro de depuración de Blast Plaster y su emparejamiento de tronco y hojas (la identificación de árboles debe tener una única respuesta en todo el juego). Ambos se quedan en la propia configuración de Blast Plaster.
 
+## Archivos de visor de recetas
+
+*otros mods*
+
+`data/<namespace>/viewer/*.json` (cliente RDPL)
+
+El nombre del archivo lo eliges tú; solo se lee la carpeta, y varios archivos se suman. Un archivo de visor cambia lo que muestra el visor de recetas sin cambiar el juego: añade páginas de descripción, oculta ítems, fluidos, recetas y categorías enteras, añade stacks de ítems, distingue variantes de un ítem, nombra catalizadores y reúne ítems en grupos. Funciona con JEI, REI y EMI, y no hace nada sin uno de ellos; la tabla de después de las claves dice qué lee cada visor.
+
+```json
+{
+  "info": [ { "items": ["mypack:rune_blade"], "text": "mypack.info.rune_blade" } ],
+  "hide_recipes": { "names": ["minecraft:crafting_table"], "types": ["minecraft:fuel"] },
+  "add_items": ["minecraft:diamond_sword{tier:2}"],
+  "hide_items": ["minecraft:bedrock", "#forge:ingots/copper"],
+  "hide_fluids": ["lava"],
+  "subtypes": { "minecraft:diamond_sword": ["tier"] },
+  "catalysts": [ { "category": "minecraft:smelting", "items": ["mypack:forge"] } ],
+  "groups": [ { "id": "mypack:runes", "name": "mypack.group.runes", "items": ["mypack:rune_blade"] } ]
+}
+```
+
+| Clave          | Qué hace                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
+| -------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `requires`     | Mods, espacios de nombres u opciones `config:` que deben estar presentes, como en cualquier archivo del pack                                                                                                                                                                                                                                                                                                                                                         |
+| `info`         | Cada entrada lista `items` y un `text`. El texto es una clave de idioma, traducida desde `assets/<namespace>/lang` del pack al dibujar la página. Un ítem escrito como `#nombre` es cada ítem de esa etiqueta de ítems                                                                                                                                                                                                                                               |
+| `hide_recipes` | Las claves de un selector de recetas (`names`, `namespaces`, `regex`, `inputs`, `outputs`, `groups`, `paths`, `match`) ocultan recetas de fabricación por id; las demás recetas se ocultan por su categoría. `types` lista ids como `minecraft:fuel` y oculta cada una con sus recetas; la tabla de después de las claves dice qué tipo de id acepta cada visor. Un id que ningún plugin cargado registra se registra en el log y la categoría se muestra como antes |
+| `add_items`    | Stacks de ítems añadidos a la lista de ítems, escritos como un id de ítem con `{nbt}` opcional, como `minecraft:diamond_sword{tier:2}`. JEI muestra una entrada por ítem, así que un stack que solo se diferencia del ítem simple por NBT aparece solo cuando `subtypes` nombra esas claves para su ítem. Un ítem desconocido se registra y se omite                                                                                                                 |
+| `hide_items`   | Ítems ocultos de la lista de ítems. Los nombres se escriben como en `names` de un archivo desactivado, y `#nombre` toma una etiqueta de ítems. Los ítems siguen en el juego                                                                                                                                                                                                                                                                                          |
+| `hide_fluids`  | Fluidos ocultos en JEI, por id de fluido como `minecraft:lava`; un nombre sin espacio de nombres se lee como `minecraft`. Un nombre que no es un fluido registrado se registra y se omite                                                                                                                                                                                                                                                                            |
+| `subtypes`     | Un objeto de id de ítem a una lista de claves NBT de primer nivel. Los stacks de ese ítem cuyos valores en esas claves difieren obtienen sus propias entradas y sus propias búsquedas de recetas en JEI                                                                                                                                                                                                                                                              |
+| `catalysts`    | Cada entrada nombra un id de `category` de JEI y los `items` que se muestran como sus catalizadores, así que la página de recetas de esa categoría los muestra y buscar uno de ellos encuentra la categoría                                                                                                                                                                                                                                                          |
+| `groups`       | Cada entrada tiene un `id`, un `name` que es una clave de idioma, e `items` escritos como en `hide_items`. REI los muestra como entradas plegables en la lista de ítems. JEI y EMI no tienen API para grupos de ítems, así que un archivo que los lista se registra en el log y los grupos no se muestran                                                                                                                                                            |
+
+Lo que lee cada visor:
+
+| Clave          | JEI                                      | REI                                                                                                                                                    | EMI                                                                                                                                           |
+| -------------- | ---------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------- |
+| `info`         | sí                                       | sí                                                                                                                                                     | sí                                                                                                                                            |
+| `hide_recipes` | sí, `types` toma ids de categoría de JEI | sí, `types` toma ids de tipo de receta o ids de categoría de REI; un id de JEI de vanilla como `minecraft:fuel` pasa a `minecraft:plugins/fuel` de REI | sí, para las recetas del gestor de recetas del juego, por las claves del selector o por `types`; `types` también toma ids de categoría de EMI |
+| `add_items`    | sí                                       | sí                                                                                                                                                     | sí                                                                                                                                            |
+| `hide_items`   | sí                                       | sí                                                                                                                                                     | sí                                                                                                                                            |
+| `hide_fluids`  | sí                                       | sí                                                                                                                                                     | sí                                                                                                                                            |
+| `subtypes`     | sí                                       | sí                                                                                                                                                     | sí                                                                                                                                            |
+| `catalysts`    | sí                                       | sí                                                                                                                                                     | sí, `category` toma un id de categoría de EMI                                                                                                 |
+| `groups`       | no                                       | sí, como entradas plegables                                                                                                                            | no, se registra como no soportado                                                                                                             |
+
+Los archivos se leen cada vez que arranca el visor de recetas, así que un cambio se ve cuando el visor se ha reiniciado.
+
 ---
 
 [Contenido](../../HOWTO.md#español) · [← Anterior](09-control-2.md) · [Siguiente →](11-reference.md)

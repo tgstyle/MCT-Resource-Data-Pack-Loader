@@ -51,17 +51,21 @@ Toutes les clés qu'accepte un fichier d'options :
     "default": false,
     "hide": true,
     "description": "Registers the loser blocks"
+  },
+  "stages": {
+    "provider": "tags"
   }
 }
 ```
 
-| Clé                        | Requis | Valeur               | Défaut  | Rôle                                                                                                                                                                                                                          |
-| -------------------------- | ------ | -------------------- | ------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| un nom d'option            | oui    | booléen, ou un objet |         | `true` ou `false` est la valeur par défaut de l'option : `true` la démarre activée, `false` la démarre désactivée. Un objet porte les trois clés ci-dessous                                                                   |
-| `hide` au niveau supérieur | non    | booléen              | `false` | `true` garde les options de ce pack hors de l'écran des options et du fichier généré, tout en continuant de conditionner le contenu à leurs valeurs par défaut. `false` les affiche comme d'habitude dans l'écran des options |
-| `default`                  | oui    | booléen              |         | La valeur de l'option jusqu'à ce que l'utilisateur la change : `true` la démarre activée, `false` la démarre désactivée. Un objet sans `default` booléen est ignoré, avec un avertissement                                    |
-| `hide` dans une option     | non    | booléen              | `false` | `true` masque cette seule option, qui ne peut donc pas être basculée et reste à sa valeur par défaut. `false` l'affiche dans l'écran des options, où elle peut être basculée                                                  |
-| `description`              | non    | texte                | aucun   | Affichée sous le nom de l'option dans l'écran des options                                                                                                                                                                     |
+| Clé                          | Requis | Valeur               | Défaut                       | Rôle                                                                                                                                                                                                                          |
+| ---------------------------- | ------ | -------------------- | ---------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| un nom d'option              | oui    | booléen, ou un objet |                              | `true` ou `false` est la valeur par défaut de l'option : `true` la démarre activée, `false` la démarre désactivée. Un objet porte les trois clés ci-dessous                                                                   |
+| `hide` au niveau supérieur   | non    | booléen              | `false`                      | `true` garde les options de ce pack hors de l'écran des options et du fichier généré, tout en continuant de conditionner le contenu à leurs valeurs par défaut. `false` les affiche comme d'habitude dans l'écran des options |
+| `default`                    | oui    | booléen              |                              | La valeur de l'option jusqu'à ce que l'utilisateur la change : `true` la démarre activée, `false` la démarre désactivée. Un objet sans `default` booléen est ignoré, avec un avertissement                                    |
+| `hide` dans une option       | non    | booléen              | `false`                      | `true` masque cette seule option, qui ne peut donc pas être basculée et reste à sa valeur par défaut. `false` l'affiche dans l'écran des options, où elle peut être basculée                                                  |
+| `description`                | non    | texte                | aucun                        | Affichée sous le nom de l'option dans l'écran des options                                                                                                                                                                     |
+| `stages` au niveau supérieur | non    | objet                | `{"provider": "gamestages"}` | Pas une option : elle choisit où vivent les stages. `provider` vaut `gamestages` ou `tags` ; voir le paragraphe ci-dessous                                                                                                    |
 
 Un pack peut contenir un dossier `config` à côté de ses `assets` et `data`, avec des fichiers JSON d'options vrai/faux et leurs valeurs par défaut :
 
@@ -77,6 +81,8 @@ Comme une option masquée ne peut pas être basculée, celle qui est masquée av
 Une option peut aussi être un objet portant une description, affichée sous son nom dans l'écran des options :
 
     { "enableTestingContent": { "default": true, "description": "Registers the test blocks and items" } }
+
+L'objet `stages` de premier niveau n'est pas lu comme une option. Il décide ce que sont les stages sur lesquels `hasStage`, `addStage`, `removeStage` et les conditions de stage agissent. `gamestages`, la valeur par défaut, en fait des stages GameStages lorsque GameStages est installé, de sorte que les commandes de GameStages et les vérifications de stage des autres mods les voient aussi. `tags`, ou un jeu sans GameStages, en fait des tags sur le joueur. Le premier pack qui définit `provider` décide : un pack ultérieur qui en nomme un autre est journalisé puis ignoré, de même qu'une valeur inconnue. Le pack racine n'est pas lu pour ce réglage.
 
 Au lancement, les fichiers d'options du pack deviennent un vrai fichier de configuration appartenant à l'utilisateur, nommé d'après le pack, `rdploader/config/PackA.json`, créé avec les valeurs par défaut du pack et fusionné lors des mises à jour du pack, de sorte que les nouvelles options arrivent sans toucher à ce que l'utilisateur a déjà réglé. Les changements s'appliquent au prochain démarrage du jeu, sauf pour une option que seules lisent les [entrées de langue conditionnelles](04-crafting-loot-and-trade.md#entrées-de-langue-conditionnelles) : elle s'applique dès que vous cliquez sur Terminé, et le bouton Options du pack sur les écrans de sélection et de création de monde est l'endroit où un joueur les bascule. Les options appartiennent uniquement aux packs nommés, c'est-à-dire aux zips, puisque le fichier généré porte le nom du pack ; les fichiers en vrac sous `rdploader/assets` et `rdploader/data` n'ont pas de nom de pack et ne portent aucune option, donc compressez le contenu en vrac dans un pack nommé s'il a besoin d'un interrupteur.
 

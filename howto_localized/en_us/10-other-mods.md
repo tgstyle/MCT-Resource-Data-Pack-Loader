@@ -82,6 +82,54 @@ Every key, shown at once. A real file writes only the ones it needs.
 
 Not pack keys: Blast Plaster's debug logging and its log-to-leaves pairing (tree identification must be one answer game-wide). Both stay in Blast Plaster's own config.
 
+## Recipe viewer files
+
+*other mods*
+
+`data/<namespace>/viewer/*.json` (RDPL client)
+
+The file name is yours to choose, only the folder is read, and several files stack. A viewer file shapes what the recipe viewer shows without changing the game: it adds description pages, hides items, fluids, recipes and whole categories, adds item stacks, tells variants of an item apart, names catalysts and collects items into groups. It works with JEI, REI and EMI, and does nothing without one of them; the table after the keys says what each viewer reads.
+
+```json
+{
+  "info": [ { "items": ["mypack:rune_blade"], "text": "mypack.info.rune_blade" } ],
+  "hide_recipes": { "names": ["minecraft:crafting_table"], "types": ["minecraft:fuel"] },
+  "add_items": ["minecraft:diamond_sword{tier:2}"],
+  "hide_items": ["minecraft:bedrock", "#forge:ingots/copper"],
+  "hide_fluids": ["lava"],
+  "subtypes": { "minecraft:diamond_sword": ["tier"] },
+  "catalysts": [ { "category": "minecraft:smelting", "items": ["mypack:forge"] } ],
+  "groups": [ { "id": "mypack:runes", "name": "mypack.group.runes", "items": ["mypack:rune_blade"] } ]
+}
+```
+
+| Key            | What it does                                                                                                                                                                                                                                                                                                                                                                                                                  |
+| -------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `requires`     | Mods, namespaces or `config:` options that must be present, as in every pack file                                                                                                                                                                                                                                                                                                                                             |
+| `info`         | Each entry lists `items` and a `text`. The text is a language key, translated from the pack's `assets/<namespace>/lang` when the page is drawn. An item written as `#name` is every item of that item tag                                                                                                                                                                                                                     |
+| `hide_recipes` | The keys of a recipe selector (`names`, `namespaces`, `regex`, `inputs`, `outputs`, `groups`, `paths`, `match`) hide crafting recipes by id; other recipes are hidden by their category. `types` lists ids such as `minecraft:fuel` and hides each of them with its recipes; the table after the keys says which kind of id each viewer takes. An id no loaded plugin registers is logged and the category is shown as before |
+| `add_items`    | Item stacks added to the item list, written as an item id with optional `{nbt}`, such as `minecraft:diamond_sword{tier:2}`. JEI shows one entry per item, so a stack that differs from the plain item only by NBT shows up only when `subtypes` names those keys for its item. An unknown item is logged and skipped                                                                                                          |
+| `hide_items`   | Items hidden from the item list. Names are written as in a disabled file's `names`, and `#name` takes an item tag. The items stay in the game                                                                                                                                                                                                                                                                                 |
+| `hide_fluids`  | Fluids hidden from JEI, by fluid id such as `minecraft:lava`; a name without a namespace is read as `minecraft`. A name that is not a registered fluid is logged and skipped                                                                                                                                                                                                                                                  |
+| `subtypes`     | An object from item id to a list of top-level NBT keys. Stacks of that item whose listed values differ get their own entries and their own recipe lookups in JEI                                                                                                                                                                                                                                                              |
+| `catalysts`    | Each entry names a JEI `category` id and the `items` shown as its catalysts, so the recipe page of that category shows them and a lookup on them finds the category                                                                                                                                                                                                                                                           |
+| `groups`       | Each entry has an `id`, a `name` that is a language key, and `items` written as in `hide_items`. REI shows them as collapsible entries in the item list. JEI and EMI have no API for item groups, so a file that lists them is logged and the groups are not shown                                                                                                                                                            |
+
+What each viewer reads:
+
+| Key            | JEI                                 | REI                                                                                                                                      | EMI                                                                                                                    |
+| -------------- | ----------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
+| `info`         | yes                                 | yes                                                                                                                                      | yes                                                                                                                    |
+| `hide_recipes` | yes, `types` takes JEI category ids | yes, `types` takes recipe type ids or REI category ids; a JEI vanilla id such as `minecraft:fuel` maps to REI's `minecraft:plugins/fuel` | yes, for recipes of the game's recipe manager, by the selector keys or by `types`; `types` also takes EMI category ids |
+| `add_items`    | yes                                 | yes                                                                                                                                      | yes                                                                                                                    |
+| `hide_items`   | yes                                 | yes                                                                                                                                      | yes                                                                                                                    |
+| `hide_fluids`  | yes                                 | yes                                                                                                                                      | yes                                                                                                                    |
+| `subtypes`     | yes                                 | yes                                                                                                                                      | yes                                                                                                                    |
+| `catalysts`    | yes                                 | yes                                                                                                                                      | yes, `category` takes an EMI category id                                                                               |
+| `groups`       | no                                  | yes, as collapsible entries                                                                                                              | no, logged as unsupported                                                                                              |
+
+The files are read each time the recipe viewer starts, so a change shows after the viewer has restarted.
+
 ---
 
 [Contents](../../HOWTO.md#english) · [← Previous](09-control-2.md) · [Next →](11-reference.md)
