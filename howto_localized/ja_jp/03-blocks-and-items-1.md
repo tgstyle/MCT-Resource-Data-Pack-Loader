@@ -1739,7 +1739,7 @@ PNG が常に優先されます。`panel.png` と `panel.png.json` の両方が�
 
 `<namespace>/items/*.json`
 
-派生アイテムは、ほかのアイテムの動作をもとに動く独立したアイテムです。エンティティのバリアントが `entity` で元を指定するのと同じように、`item` で元のアイテムを指定します。ファイルには元のアイテムのクラスとフィールドのコピーが入り、そのコピーは独自のレジストリ名で登録されます。元のアイテムは変更されません。そこから `set` でフィールドを変え、`returns` でメソッドが固定値を返すようにし、`addTo` でアイテムをModのコレクションに加えられます。対象はアイテムだけです。元がブロックアイテムの場合はログに記録されて除外され、派生ブロックはありません。アイテムのモデルは、ほかのアイテムと同じく `assets/<ns>/models/item/<name>.json` から読み込まれます。名前のキーは元のアイテムのものではなく、`item.<namespace>.<name>` になります。
+派生アイテムは、ほかのアイテムの動作をもとに動く独立したアイテムです。エンティティのバリアントが `entity` で元を指定するのと同じように、`item` で元のアイテムを指定します。ファイルには元のアイテムのクラスとフィールドのコピーが入り、そのコピーは独自のレジストリ名で登録されます。元のアイテムは変更されません。そこから `set` でフィールドを変え、`returns` でメソッドが固定値を返すようにし、`addTo` でアイテムをModのコレクションに加えられます。元がブロックアイテムの場合はログに記録されて除外されます。その場合は、そのブロックから派生ブロックを作ってください（下の「派生ブロック」を参照）。アイテムのモデルは、ほかのアイテムと同じく `assets/<ns>/models/item/<name>.json` から読み込まれます。名前のキーは元のアイテムのものではなく、`item.<namespace>.<name>` になります。
 
 ```json
 {
@@ -1758,16 +1758,17 @@ PNG が常に優先されます。`panel.png` と `panel.png.json` の両方が�
 }
 ```
 
-| キー          | 必須   | 値                                 | デフォルト | 動作                                                                                                                                |
-| ------------- | ------ | ---------------------------------- | ---------- | ----------------------------------------------------------------------------------------------------------------------------------- |
-| `item`        | はい   | `<mod>:<item>`                     |            | コピー元のアイテムです。派生アイテムの読み込み時に登録されている必要があるため、そのアイテムを提供するModには `requires` を使います |
-| `set`         | いいえ | フィールドパスと値のオブジェクト   | なし       | コピーのフィールドを書き換えます。下の `set` を参照してください                                                                     |
-| `returns`     | いいえ | メソッド名と定数のオブジェクト     | なし       | コピーのメソッドが定数を返すようにします。下の `returns` を参照してください                                                         |
-| `addTo`       | いいえ | `<fully.qualified.Class>.<member>` | なし       | 新しいアイテムを別のクラスの静的コレクションに加えます。下の `addTo` を参照してください                                             |
-| `name`        | いいえ | テキスト                           | なし       | 表示名です。エンティティのバリアントと同じです。`returns` の `getName` があるとそちらが優先され、ログに警告が出ます                 |
-| `creativeTab` | いいえ | タブ名                             | なし       | アイテムが表示されるタブです                                                                                                        |
-| `requires`    | いいえ | Mod ID の配列                      | なし       | 列挙したModのどれかが読み込まれていない場合、アイテムを除外します                                                                   |
-| `inherits`    | いいえ | 親のアイテムファイル               | なし       | 親のキーを引き継ぎます。子の `set` は親の `set` を丸ごと置き換えるもので、マージはされません                                        |
+| キー          | 必須   | 値                                   | デフォルト | 動作                                                                                                                                |
+| ------------- | ------ | ------------------------------------ | ---------- | ----------------------------------------------------------------------------------------------------------------------------------- |
+| `item`        | はい   | `<mod>:<item>`                       |            | コピー元のアイテムです。派生アイテムの読み込み時に登録されている必要があるため、そのアイテムを提供するModには `requires` を使います |
+| `set`         | いいえ | フィールドパスと値のオブジェクト     | なし       | コピーのフィールドを書き換えます。下の `set` を参照してください                                                                     |
+| `returns`     | いいえ | メソッド名と定数のオブジェクト       | なし       | コピーのメソッドが定数を返すようにします。下の `returns` を参照してください                                                         |
+| `calls`       | いいえ | メソッド名とスクリプトのオブジェクト | なし       | メソッドが呼ばれたときにスクリプトを実行します。下の `calls` を参照してください                                                     |
+| `addTo`       | いいえ | `<fully.qualified.Class>.<member>`   | なし       | 新しいアイテムを別のクラスの静的コレクションに加えます。下の `addTo` を参照してください                                             |
+| `name`        | いいえ | テキスト                             | なし       | 表示名です。エンティティのバリアントと同じです。`returns` の `getName` があるとそちらが優先され、ログに警告が出ます                 |
+| `creativeTab` | いいえ | タブ名                               | なし       | アイテムが表示されるタブです                                                                                                        |
+| `requires`    | いいえ | Mod ID の配列                        | なし       | 列挙したModのどれかが読み込まれていない場合、アイテムを除外します                                                                   |
+| `inherits`    | いいえ | 親のアイテムファイル                 | なし       | 親のキーを引き継ぎます。子の `set` は親の `set` を丸ごと置き換えるもので、マージはされません                                        |
 
 派生アイテムでも、次のキーは通常どおりの意味を保ちます: `curioSlot`、`wornEffects`、`wornAttributes`、`weight`、`attackReach`、`sweep`、`combo`、`fireSeconds`、`fireSkips`、`onHit`、`unbreakable`、`noBlockBreak`、`finisher`、`landingSlam`、`cooldown`、`firework`、`runs`、`script`、`scriptFile`、`needs`。`cooldown`、`firework`、`runs`、`script`、`scriptFile`、`needs` のいずれかを持つ派生アイテムは、右クリックで、空中でもブロックの上でも、基本アイテム自身の使用のあとにそれらを実行します。`"cancel"` を返すスクリプトは、クールダウンを飛ばします。
 
@@ -1821,6 +1822,31 @@ PNG が常に優先されます。`panel.png` と `panel.png.json` の両方が�
 `returns` は、メソッド名と、そのメソッドが今後返す定数のオブジェクトです。コピーはメソッドを上書きして、その値を返します。数値、真偽値、文字列はそのまま書きます。`Component` はプレーンテキストを取り、列挙型は定数名を取り、アイテムスタックやレジストリエントリは名前を文字列で取ります。これらは全アイテムの登録後に探されるため、あとで読み込まれるアイテムの名前も指定できます。最後まで登録されていない名前はログに記録され、元の動作が残ります。専用サーバーでは、どのメソッドにも一致しない名前はログを出さずに飛ばされます。クライアントだけのメソッドは、サーバーには存在しないためです。
 
 メソッドが静的、final、private、元のパッケージの外からのパッケージプライベート、または戻り値なしの場合は、拒否されてその項目は除外されます。型の違う定数も拒否されます。`returns` の下にあるネストしたオブジェクトは、引数のないメソッドにだけ使えます。メソッドが返すもののコピーで、ネストした `set` のオブジェクトと同じようにパッチされ、そのコピーをメソッドが返すようになります。
+
+#### `calls`
+
+`calls` は、定数を返す代わりに、ゲームがメソッドを呼んだときにスクリプトを実行します。キーは `returns` と同じようにメソッド名を指し、名前が多重定義されている場合は引数の型を付けます。各値は、ほかのRDPLスクリプトと同じように書くスクリプトです。インラインのコードには `script`、`scripts/` の下のファイルには `scriptFile` を使います。
+
+```json
+{
+  "item": "minecraft:iron_pickaxe",
+  "name": "Script Pick",
+  "calls": {
+    "useOn": { "scriptFile": "scripts/items/pick_use.js" },
+    "getDestroySpeed(ItemStack,BlockState)": { "script": "args[0].getCount() > 0 ? 12.5 : 1" }
+  }
+}
+```
+
+| 名前   | スクリプトが受け取るもの                                                                                                                      |
+| ------ | --------------------------------------------------------------------------------------------------------------------------------------------- |
+| `self` | アイテム自身                                                                                                                                  |
+| `args` | メソッドの引数を順番に並べたJavaScriptの配列                                                                                                  |
+| `rdpl` | スクリプトのAPIです。その世界は、引数にあればその中の世界、なければオーバーワールドです。そのプレイヤーは、引数にあればその中のプレイヤーです |
+
+スクリプトが最後に返した値が、メソッドの結果になり、戻り値の型に変換されます。数値型なら数値、真偽値なら `true` または `false`、正しいクラスのオブジェクト、アイテムスタック、列挙型、レジストリエントリなら文字列になります。`returns` が値を読むのと同じです。値がない（`undefined`）、失敗する、または型の違う値を返すスクリプトは、元のメソッドを実行したままにし、ログにはメソッドごとに1回だけ記録されます。戻り値のないメソッドもここでは使えます。その場合はスクリプトがメソッドの代わりに実行され、元のメソッドは、スクリプトが失敗したときにだけ実行されます。
+
+スクリプトはサーバーの論理サイドでだけ実行されます。クライアントでメソッドが呼ばれた場合は、元のメソッドが実行されます。静的、final、private、または元のパッケージの外からのパッケージプライベートのメソッドは拒否され、その項目は除外されます。1つのメソッドが `returns` と `calls` の両方に書かれている場合は `calls` が優先され、ログにそのことが記録されます。
 
 #### `addTo`
 
@@ -1906,52 +1932,85 @@ Immersive Engineering は、ドリルヘッドの数値をすべて、ヘッド�
 
 コピーは IE の鋼のヘッドのレシピを引き継がないため、新しいヘッドには独自のレシピを用意してください。
 
+#### 派生ブロック
+
+*blocks*
+
+`<namespace>/blocks/*.json`
+
+派生ブロックは、ほかのブロックの動作で動く独立したブロックです。`item` の代わりに `block` で元のブロックを指定します。ファイルには元のブロックのクラス、フィールド、状態のコピーが入り、独自のレジストリ名で登録されます。元のブロックは変わりません。`set`、`returns`、`calls`、`addTo`、`name`、`requires`、`inherits` は派生アイテムと同じように働き、ブロック自身のフィールドとメソッドを対象にします。`calls` のスクリプトは指定されたブロックのメソッドの裏で実行され、使える答えを返さない場合は元のブロックの動作が実行されます。`creativeTab` は、派生アイテムと同じように、ブロックのアイテムをクリエイティブタブに置きます。
+
+```json
+{
+  "block": "minecraft:stone",
+  "name": "Hard Stone"
+}
+```
+
+| キー    | 必須 | 値              | 既定値 | 働き                                                                                                                                      |
+| ------- | ---- | --------------- | ------ | ----------------------------------------------------------------------------------------------------------------------------------------- |
+| `block` | はい | `<mod>:<block>` |        | コピー元のブロックです。派生ブロックの読み込み時に登録されている必要があるため、そのブロックを提供するModには `requires` を使ってください |
+
+ブロックはアイテムより先に登録されるため、派生ブロックは、Modや別のパックファイルがそれより前に登録したどのブロックも指定できます。元のブロックにブロックアイテムがある場合、派生ブロックも同じ名前のブロックアイテムを持ち、元のブロックが既定の戦利品テーブルを使っていれば、壊されたときにそのアイテムをドロップします。ブロックステート、ブロックモデル、アイテムモデル、戦利品テーブルは元のブロックのものから生成され、同じパスに自分のファイルを置くと生成されたものが置き換えられます。派生ブロックは下のログに、アイテムの代わりに block という語を使って記録されます。例: `Derived block {} is based on {}, which nothing registers, leaving it out`
+
 #### ログのメッセージ
 
 `{}` は、ログが埋める名前または値を表します。
 
-| メッセージ                                                                                                                | 意味                                                                                 |
-| ------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------ |
-| `Derived item {} names no item to copy, ignoring it`                                                                      | `item` がない、またはアイテム名ではない                                              |
-| `The {} of derived item {} is not an object, so it is treated as empty`                                                   | `set` または `returns` がオブジェクトではない                                        |
-| `The derived item {} sets {}, which needs an RDPL item class, so the key is ignored`                                      | 上のリストにあるキーが派生アイテムに含まれている                                     |
-| `An item named {} is already registered, skipping the pack definition`                                                    | レジストリ名がすでに使われている                                                     |
-| `Derived item {} is based on {}, which nothing registers, leaving it out`                                                 | 元のアイテムが存在しない。そのModの `requires` を追加する                            |
-| `Derived item {} is based on {}, a block item, and derived blocks are not supported, leaving it out`                      | 元がブロックアイテムである                                                           |
-| `Derived item {} is based on {}, a final class, so it cannot be copied`                                                   | 元のクラスが final である                                                            |
-| `Derived item {} is based on {}, which is loaded by a class loader that cannot see RDPL, so it cannot be copied`          | 元のクラスが、RDPL から見えないクラスローダーで読み込まれている                      |
-| `Could not make a class for derived item {}`                                                                              | コピーのクラスの定義に失敗した。スタックトレースが続く                               |
-| `Derived item {} could not be made, leaving it out`                                                                       | 別のエラーでアイテムが止まった。スタックトレースが続く                               |
-| `Derived items depend on each other in a loop, {}{}, leaving them out`                                                    | 元や再利用オブジェクトをたどる循環。その中のすべてのアイテムが除外される             |
-| `Derived item {} gives both a name and returns for {}, the returns wins`                                                  | `name` と、`returns` の `getName` の両方が設定されている                             |
-| `{} has no field named {}`                                                                                                | `set` の経路が、どのフィールドにも一致しない                                         |
-| `{} has no method named {}`                                                                                               | `returns` の名前に一致するメソッドがない                                             |
-| `{} has several methods named {} ({}), name one with its parameter types`                                                 | 多重定義されたメソッドには `name(type,type)` が必要                                  |
-| `Derived item {} returns a constant for {} twice, leaving the second out`                                                 | `returns` の2つのキーが同じメソッドを指している                                      |
-| `Derived item {} returns a constant for {}, which {}, leaving it out`                                                     | メソッドが拒否された。静的、final、private、パッケージプライベート、または戻り値なし |
-| `Derived item {} returns {} for {}, which is {}, leaving it out`                                                          | 定数の型がメソッドに合わない                                                         |
-| `Derived item {} returns {}, which is not registered, the base behavior stays`                                            | `returns` のスタックかレジストリエントリが、登録されていないものを指している         |
-| `Derived item {} returns an object for {}, which takes arguments, and only methods without arguments can, leaving it out` | 引数のあるメソッドにネストしたオブジェクトを指定した                                 |
-| `Derived item {} returns an object for {}, which has no object to copy, leaving it out`                                   | コピー元のオブジェクトがない                                                         |
-| `Derived item {} returns an object for {}, which returns nothing to copy, leaving it out`                                 | 元のアイテムでメソッドが null を返した                                               |
-| `Derived item {} could not read {} to copy it, leaving it out: {}`                                                        | 元のアイテムでメソッドの呼び出しに失敗した                                           |
-| `Derived item {} could not set {}, leaving it out: {}`                                                                    | フィールドへの書き込みに失敗した。原因が続く                                         |
-| `Derived item {} sets below {}, which holds nothing, leaving it out`                                                      | 経路が null のフィールドを通っている                                                 |
-| `Derived item {} sets {}, but static fields are shared by every item, not written, leaving it out`                        | 経路が静的フィールドで終わっている                                                   |
-| `Derived item {} sets {} to an object, but it holds nothing to copy, leaving it out`                                      | null のフィールドにネストしたオブジェクトを指定した                                  |
-| `{} sets {} to {}, which is {}, leaving it out`                                                                           | 値がフィールドの型に合わない。値の表を参照                                           |
-| `Derived item {} sets {} to the object of {}, which is no derived item that built a {} there, leaving it out`             | 再利用するオブジェクトが、その場所に存在しない                                       |
-| `Derived item {} reaches {} through an array or collection, but paths do not go through arrays, leaving it out`           | 経路またはネストしたオブジェクトが、配列またはコレクションの中に入っている           |
-| `Derived item {} changes {}, a {}, which cannot be copied, leaving it out`                                                | 列挙型、または `java.` のオブジェクトをネストしたオブジェクトとして指定した          |
-| `Derived item {} has an unknown key {} under {}, ignoring it`                                                             | ネストしたオブジェクトに `set`、`returns`、`addTo` 以外のキーがある                  |
-| `The {} of {} in derived item {} is not an object, so it is treated as empty`                                             | ネストした `set` または `returns` がオブジェクトではない                             |
-| `Could not make a material for {} of derived item {}`                                                                     | ツールまたは防具の素材のコピーに失敗した                                             |
-| `Derived item {} adds itself to {}, which is not written <Class>.<member>, leaving it out`                                | `addTo` にクラスとメンバーがない                                                     |
-| `Derived item {} adds itself to {}, which is no static field or static getter without arguments, leaving it out`          | メンバーが見つからない                                                               |
-| `Derived item {} adds itself to {}, which holds no collection, leaving it out`                                            | メンバーがコレクションではない                                                       |
-| `Derived item {} adds itself to {}, which holds {}, not {}, leaving it out`                                               | コレクションの要素型がそのアイテムを受け入れない                                     |
-| `Derived item {} could not be added to {}: {}`                                                                            | `addTo` が失敗した。たとえばクラスが存在しない                                       |
-| `Registered {} derived item(s) from packs`                                                                                | 作られたアイテムの数を含む、まとめの行                                               |
-| `{} sets {} to {}, which is not a tag of a known registry, leaving it out`                                                | `#` で始まる文字列が、作成できないタグを指している                                   |
+| メッセージ                                                                                                                | 意味                                                                                    |
+| ------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------- |
+| `Derived item {} names no item to copy, ignoring it`                                                                      | `item` がない、またはアイテム名ではない                                                 |
+| `The {} of derived item {} is not an object, so it is treated as empty`                                                   | `set` または `returns` がオブジェクトではない                                           |
+| `The derived item {} sets {}, which needs an RDPL item class, so the key is ignored`                                      | 上のリストにあるキーが派生アイテムに含まれている                                        |
+| `An item named {} is already registered, skipping the pack definition`                                                    | レジストリ名がすでに使われている                                                        |
+| `Derived item {} is based on {}, which nothing registers, leaving it out`                                                 | 元のアイテムが存在しない。そのModの `requires` を追加する                               |
+| `Derived item {} is based on {}, a block item; make a derived block from its block instead, leaving it out`               | 元がブロックアイテムである                                                              |
+| `Derived item {} is based on {}, a final class, so it cannot be copied`                                                   | 元のクラスが final である                                                               |
+| `Derived item {} is based on {}, which is loaded by a class loader that cannot see RDPL, so it cannot be copied`          | 元のクラスが、RDPL から見えないクラスローダーで読み込まれている                         |
+| `Could not make a class for derived item {}`                                                                              | コピーのクラスの定義に失敗した。スタックトレースが続く                                  |
+| `Derived item {} could not be made, leaving it out`                                                                       | 別のエラーでアイテムが止まった。スタックトレースが続く                                  |
+| `An item named {} is already registered, the derived block keeps no item of its own`                                      | ブロックのレジストリ名がアイテムに使われている                                          |
+| `Derived block {} has no item, because its base {} has no block item, leaving it out`                                     | 元のブロックにコピーするアイテムがないため、派生ブロックもアイテムを持たない            |
+| `Derived block {} could not make its item, leaving it out`                                                                | 元のブロックのアイテムのコピーが失敗した                                                |
+| `Derived items depend on each other in a loop, {}{}, leaving them out`                                                    | 元や再利用オブジェクトをたどる循環。その中のすべてのアイテムが除外される                |
+| `Derived item {} gives both a name and returns for {}, the returns wins`                                                  | `name` と、`returns` の `getName` の両方が設定されている                                |
+| `{} has no field named {}`                                                                                                | `set` の経路が、どのフィールドにも一致しない                                            |
+| `{} has no method named {}`                                                                                               | `returns` または `calls` の名前に一致するメソッドがない                                 |
+| `{} has several methods named {} ({}), name one with its parameter types`                                                 | 多重定義されたメソッドには `name(type,type)` が必要                                     |
+| `Derived item {} returns a constant for {} twice, leaving the second out`                                                 | `returns` の2つのキーが同じメソッドを指している                                         |
+| `Derived item {} calls a script for {}, which {}, leaving it out`                                                         | メソッドが拒否された。静的、final、private、またはパッケージプライベート                |
+| `Derived item {} calls {} without a valid script or scriptFile, leaving it out`                                           | `calls` の値が、`script` か `scriptFile` のどちらか1つを持つオブジェクトではない        |
+| `Derived item {} gives {} in both returns and calls, the calls wins`                                                      | 1つのメソッドが `returns` と `calls` の両方に書かれており、実行されるのはスクリプトだけ |
+| `Derived item {} calls a script for {} twice, leaving the second out`                                                     | `calls` の2つのキーが同じメソッドを指している                                           |
+| `Derived item {} calls a script for {}, but its script failed, so the base behavior runs`                                 | スクリプトがコンパイルできないか、エラーを投げた。メソッドごとに1回記録される           |
+| `Derived item {} calls a script for {}, but its script returned {}, which is not a {}, so the base behavior runs`         | 返された値をメソッドの戻り値の型に変換できない。メソッドごとに1回記録される             |
+| `Derived item {} returns a constant for {}, which {}, leaving it out`                                                     | メソッドが拒否された。静的、final、private、パッケージプライベート、または戻り値なし    |
+| `Derived item {} returns {} for {}, which is {}, leaving it out`                                                          | 定数の型がメソッドに合わない                                                            |
+| `Derived item {} returns {}, which is not registered, the base behavior stays`                                            | `returns` のスタックかレジストリエントリが、登録されていないものを指している            |
+| `Derived item {} returns an object for {}, which takes arguments, and only methods without arguments can, leaving it out` | 引数のあるメソッドにネストしたオブジェクトを指定した                                    |
+| `Derived item {} returns an object for {}, which has no object to copy, leaving it out`                                   | コピー元のオブジェクトがない                                                            |
+| `Derived item {} returns an object for {}, which returns nothing to copy, leaving it out`                                 | 元のアイテムでメソッドが null を返した                                                  |
+| `Derived item {} could not read {} to copy it, leaving it out: {}`                                                        | 元のアイテムでメソッドの呼び出しに失敗した                                              |
+| `Derived item {} could not set {}, leaving it out: {}`                                                                    | フィールドへの書き込みに失敗した。原因が続く                                            |
+| `Derived item {} sets below {}, which holds nothing, leaving it out`                                                      | 経路が null のフィールドを通っている                                                    |
+| `Derived item {} sets {}, but static fields are shared by every item, not written, leaving it out`                        | 経路が静的フィールドで終わっている                                                      |
+| `Derived item {} sets {} to an object, but it holds nothing to copy, leaving it out`                                      | null のフィールドにネストしたオブジェクトを指定した                                     |
+| `{} sets {} to {}, which is {}, leaving it out`                                                                           | 値がフィールドの型に合わない。値の表を参照                                              |
+| `Derived item {} sets {} to the object of {}, which is no derived item that built a {} there, leaving it out`             | 再利用するオブジェクトが、その場所に存在しない                                          |
+| `Derived item {} reaches {} through an array or collection, but paths do not go through arrays, leaving it out`           | 経路またはネストしたオブジェクトが、配列またはコレクションの中に入っている              |
+| `Derived item {} changes {}, a {}, which cannot be copied, leaving it out`                                                | 列挙型、または `java.` のオブジェクトをネストしたオブジェクトとして指定した             |
+| `Derived item {} has an unknown key {} under {}, ignoring it`                                                             | ネストしたオブジェクトに `set`、`returns`、`addTo` 以外のキーがある                     |
+| `The {} of {} in derived item {} is not an object, so it is treated as empty`                                             | ネストした `set` または `returns` がオブジェクトではない                                |
+| `Could not make a material for {} of derived item {}`                                                                     | ツールまたは防具の素材のコピーに失敗した                                                |
+| `Derived item {} adds itself to {}, which is not written <Class>.<member>, leaving it out`                                | `addTo` にクラスとメンバーがない                                                        |
+| `Derived item {} adds itself to {}, which is no static field or static getter without arguments, leaving it out`          | メンバーが見つからない                                                                  |
+| `Derived item {} adds itself to {}, which holds no collection, leaving it out`                                            | メンバーがコレクションではない                                                          |
+| `Derived item {} adds itself to {}, which holds {}, not {}, leaving it out`                                               | コレクションの要素型がそのアイテムを受け入れない                                        |
+| `Derived item {} could not be added to {}: {}`                                                                            | `addTo` が失敗した。たとえばクラスが存在しない                                          |
+| `{} sets {} to {}, which is not a tag of a known registry, leaving it out`                                                | `#` で始まる文字列が、作成できないタグを指している                                      |
+| `Derived block {} names no block to copy, ignoring it`                                                                    | `block` がないか、ブロック名ではない                                                    |
+| `A block named {} is already registered, skipping the pack definition`                                                    | レジストリ名がすでに使われている                                                        |
+| `Registered {} derived block(s) from packs`                                                                               | 作られたブロックの数を含む、まとめの行                                                  |
+| `Registered {} derived item(s) from packs`                                                                                | 作られたアイテムの数を含む、まとめの行                                                  |
 
 [目次](../../HOWTO.md#日本語) · [← 前へ](02-how-packs-work.md) · [次へ →](03-blocks-and-items-2.md)

@@ -55,6 +55,7 @@ public final class ScriptScheduler {
         PENDING.clear();
         CAPPED.clear();
         dropped = false;
+        ScriptMemory.reset();
     }
 
     @SubscribeEvent public static void onUnload(LevelEvent.Unload event) {
@@ -64,6 +65,7 @@ public final class ScriptScheduler {
     @SubscribeEvent public static void onTick(TickEvent.ServerTickEvent event) {
         if (event.phase == TickEvent.Phase.START) {
             ScriptEngine.tickStart();
+            ScriptHooks.drain();
             return;
         }
         clock++;

@@ -22,7 +22,7 @@ import net.minecraftforge.registries.ForgeRegistries;
 import net.minecraftforge.registries.RegisterEvent;
 
 public final class DerivedItems {
-    private static final String DISPLAY_NAME = "getName";
+    static final String DISPLAY_NAME = "getName";
 
     private DerivedItems() {}
 
@@ -40,7 +40,7 @@ public final class DerivedItems {
                 continue;
             }
             try { if (build(def, helper)) { made++; } }
-            catch (RuntimeException e) { ContentLog.LOGGER.error("Derived item {} could not be made, leaving it out", key, e); }
+            catch (RuntimeException e) { DerivedLog.skip(key, "could not be made", e); }
         }
         if (made > 0) { Summary.info("items.derived", "Registered " + made + " derived item(s) from packs"); }
         return made;
@@ -56,14 +56,14 @@ public final class DerivedItems {
         DerivedDef derived = Objects.requireNonNull(def.derived());
         Item base = Registered.find(ForgeRegistries.ITEMS, derived.base());
         if (base == null) {
-            ContentLog.LOGGER.error("Derived item {} is based on {}, which nothing registers, leaving it out", key, derived.base());
+            DerivedLog.skip(key, "is based on {}, which nothing registers", derived.base());
             return false;
         }
         if (base instanceof BlockItem) {
-            ContentLog.LOGGER.error("Derived item {} is based on {}, a block item, and derived blocks are not supported, leaving it out", key, derived.base());
+            DerivedLog.skip(key, "is based on {}, a block item; make a derived block from its block instead", derived.base());
             return false;
         }
-        List<ItemClassMaker.Override> overrides = ItemOverrides.plan(base.getClass(), key, returns(derived, key), base);
+        List<ItemClassMaker.Override> overrides = ItemOverrides.plan(base.getClass(), key, returns(derived, key, DISPLAY_NAME + "(ItemStack)"), derived.calls(), base);
         Class<?> type = ItemOverrides.makeStored(base.getClass(), key, overrides);
         if (type == null) { return false; }
         Item item = ItemCopier.copy(base, type, key);
@@ -79,17 +79,17 @@ public final class DerivedItems {
         return true;
     }
 
-    private static JsonObject returns(DerivedDef derived, ResourceLocation key) {
+    static JsonObject returns(DerivedDef derived, ResourceLocation key, String signature) {
         if (derived.name().isEmpty()) { return derived.returns(); }
         for (Map.Entry<String, JsonElement> entry : derived.returns().entrySet()) {
             if (entry.getKey().startsWith(DISPLAY_NAME)) {
-                ContentLog.LOGGER.warn("Derived item {} gives both a name and returns for {}, the returns wins", key, DISPLAY_NAME);
+                ContentLog.LOGGER.warn("Derived {} {} gives both a name and returns for {}, the returns wins", DerivedLog.kind(key), key, DISPLAY_NAME);
                 return derived.returns();
             }
         }
         JsonObject all = new JsonObject();
         for (Map.Entry<String, JsonElement> entry : derived.returns().entrySet()) { all.add(entry.getKey(), entry.getValue()); }
-        all.add(DISPLAY_NAME + "(ItemStack)", new JsonPrimitive(derived.name()));
+        all.add(signature, new JsonPrimitive(derived.name()));
         return all;
     }
 }

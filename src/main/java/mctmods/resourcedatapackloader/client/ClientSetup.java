@@ -43,6 +43,7 @@ import mctmods.resourcedatapackloader.common.dimension.ContentEnvironments;
 import mctmods.resourcedatapackloader.common.enchantments.EnchantmentEvents;
 import mctmods.resourcedatapackloader.common.environment.SeasonClock;
 import mctmods.resourcedatapackloader.common.generators.Generators;
+import mctmods.resourcedatapackloader.common.scripts.ScriptHooks;
 import mctmods.resourcedatapackloader.common.util.messages.Toasts;
 import mctmods.resourcedatapackloader.core.config.Config;
 import mctmods.resourcedatapackloader.core.integration.adastra.ContentAdAstra;
@@ -68,6 +69,7 @@ public class ClientSetup {
 
     public static void clientHooks(IEventBus modBus) {
         Generators.assets();
+        ScriptHooks.clientThread(() -> Minecraft.getInstance().isSameThread());
         modBus.addListener((RegisterClientReloadListenersEvent held) -> held.registerReloadListener(FaceCacheReset.INSTANCE));
         modBus.addListener((RegisterClientReloadListenersEvent held) -> held.registerReloadListener((ResourceManagerReloadListener) manager -> BedrockModels.reload()));
         modBus.addListener(WornContainers::onLayers);

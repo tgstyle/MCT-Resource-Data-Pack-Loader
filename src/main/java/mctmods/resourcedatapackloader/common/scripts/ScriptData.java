@@ -30,6 +30,8 @@ public final class ScriptData extends SavedData {
         return server.overworld().getDataStorage().computeIfAbsent(ScriptData::read, ScriptData::new, NAME);
     }
 
+    public static void preload(MinecraftServer server) { get(server.overworld()); }
+
     private static ScriptData read(CompoundTag tag) {
         ScriptData data = new ScriptData();
         data.world = tag.getCompound(WORLD);
@@ -80,20 +82,12 @@ public final class ScriptData extends SavedData {
         }
 
         @Nullable public Object get(String key) {
-            if (!values.contains(key)) { return null; }
             Tag tag = values.get(key);
-            if (tag == null) { return null; }
-            if (tag.getId() == Tag.TAG_STRING) { return values.getString(key); }
-            if (tag.getId() == Tag.TAG_DOUBLE) { return values.getDouble(key); }
-            if (tag.getId() == Tag.TAG_BYTE) { return values.getByte(key) != 0; }
-            return null;
+            return tag == null ? null : ScriptValues.fromTag(tag);
         }
 
         public void set(String key, Object value) {
-            if (value instanceof String text) { values.putString(key, text); }
-            else if (value instanceof Number number) { values.putDouble(key, number.doubleValue()); }
-            else if (value instanceof Boolean flag) { values.putBoolean(key, flag); }
-            else { throw new IllegalArgumentException("Script data holds text, numbers and true/false only"); }
+            values.put(key, ScriptValues.toTag(key, value));
             owner.setDirty();
         }
 

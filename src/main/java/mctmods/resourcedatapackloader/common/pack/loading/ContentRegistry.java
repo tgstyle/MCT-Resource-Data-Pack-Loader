@@ -11,6 +11,7 @@ import mctmods.resourcedatapackloader.common.fireworks.ContentFireworks;
 import mctmods.resourcedatapackloader.common.generated.ContentFormats;
 import mctmods.resourcedatapackloader.common.generated.ContentGenerated;
 import mctmods.resourcedatapackloader.common.items.ContentDrinkItem;
+import mctmods.resourcedatapackloader.common.items.derived.DerivedBlocks;
 import mctmods.resourcedatapackloader.common.items.derived.DerivedItems;
 import mctmods.resourcedatapackloader.common.pack.definitions.PackOptions;
 import mctmods.resourcedatapackloader.common.pack.definitions.PackRequirements;
@@ -85,7 +86,7 @@ public final class ContentRegistry {
         for (Map.Entry<ResourceLocation, String> held : ContentInherits.collect(PackManager.BLOCKS).entrySet()) {
             if (reserved(held.getKey())) { continue; }
             try {
-                BlockDef def = Json.within("block definition", held.getKey(), () -> ContentCompressables.read(held.getKey(), held.getValue()) ? null : ContentParser.block(held.getKey(), held.getValue()));
+                BlockDef def = Json.within("block definition", held.getKey(), () -> ContentCompressables.read(held.getKey(), held.getValue()) || DerivedBlocks.read(held.getKey(), held.getValue()) ? null : ContentParser.block(held.getKey(), held.getValue()));
                 if (def != null) { BLOCK_DEFS.put(held.getKey(), def); }
             }
             catch (RuntimeException ex) { ContentLog.LOGGER.error("Parsing error in block definition {}, ignoring it: {}", held.getKey(), ex.getMessage()); }

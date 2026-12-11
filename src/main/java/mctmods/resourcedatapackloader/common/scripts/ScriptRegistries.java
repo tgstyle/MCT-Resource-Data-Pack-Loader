@@ -98,7 +98,7 @@ public final class ScriptRegistries {
             }
             Map<String, Object> bindings = new HashMap<>();
             bindings.put("registry", new ScriptRegistrar(entry.key, ScriptEngine.sourceName(entry.script), event, type));
-            ScriptEngine.run(entry.script, bindings, true, true);
+            ScriptEngine.run(entry.script, bindings, true);
         }
     }
 

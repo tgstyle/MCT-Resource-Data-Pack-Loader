@@ -1739,7 +1739,7 @@ L'arc ne réagit pas aux clés d'un objet d'un autre type : elles sont journalis
 
 `<namespace>/items/*.json`
 
-Un objet dérivé est un objet à part entière qui repose sur le comportement d'un autre objet. Nommez la base avec `item`, comme une variante d'entité nomme son `entity`, et le fichier reçoit une copie de la classe et des champs de cet objet sous son propre nom de registre. L'objet de base reste inchangé. Vous modifiez ensuite les champs avec `set`, faites renvoyer des valeurs fixes aux méthodes avec `returns`, et ajoutez l'objet à une collection du mod avec `addTo`. Cela ne fonctionne que pour les objets : un objet-bloc utilisé comme base est consigné et laissé de côté, et il n'existe pas d'objets dérivés de blocs. L'objet prend son modèle dans `assets/<ns>/models/item/<name>.json`, comme n'importe quel autre objet, et sa clé de nom est `item.<namespace>.<name>`, pas celle de la base.
+Un objet dérivé est un objet à part entière qui repose sur le comportement d'un autre objet. Nommez la base avec `item`, comme une variante d'entité nomme son `entity`, et le fichier reçoit une copie de la classe et des champs de cet objet sous son propre nom de registre. L'objet de base reste inchangé. Vous modifiez ensuite les champs avec `set`, faites renvoyer des valeurs fixes aux méthodes avec `returns`, et ajoutez l'objet à une collection du mod avec `addTo`. Un objet-bloc utilisé comme base est consigné et laissé de côté : créez plutôt un bloc dérivé à partir de son bloc, voir Blocs dérivés plus bas. L'objet prend son modèle dans `assets/<ns>/models/item/<name>.json`, comme n'importe quel autre objet, et sa clé de nom est `item.<namespace>.<name>`, pas celle de la base.
 
 ```json
 {
@@ -1763,6 +1763,7 @@ Un objet dérivé est un objet à part entière qui repose sur le comportement d
 | `item`        | oui    | `<mod>:<item>`                              |        | L'objet à copier. Il doit être enregistré au chargement de l'objet dérivé, donc utilisez `requires` pour un mod qui le fournit  |
 | `set`         | non    | objet liant chemin de champ pointé à valeur | aucun  | Écrit des champs de la copie. Voir `set` plus bas                                                                               |
 | `returns`     | non    | objet liant nom de méthode à constante      | aucun  | Fait renvoyer une constante aux méthodes de la copie. Voir `returns` plus bas                                                   |
+| `calls`       | non    | objet liant nom de méthode à script         | aucun  | Exécute un script quand une méthode est appelée. Voir `calls` plus bas                                                          |
 | `addTo`       | non    | `<fully.qualified.Class>.<member>`          | aucun  | Ajoute le nouvel objet à une collection statique d'une autre classe. Voir `addTo` plus bas                                      |
 | `name`        | non    | texte                                       | aucun  | Le nom affiché, comme pour les variantes d'entité. Une entrée `returns` pour `getName` l'emporte sur lui, et le journal avertit |
 | `creativeTab` | non    | nom d'onglet                                | aucun  | L'onglet dans lequel il apparaît                                                                                                |
@@ -1821,6 +1822,31 @@ Une chaîne `"<ns>:<item>"` à la place d'un objet réutilise l'objet de cet obj
 `returns` est un objet liant un nom de méthode à la constante que la méthode renvoie désormais. La copie remplace la méthode et renvoie cette valeur. Les nombres, booléens et chaînes s'écrivent directement. Un `Component` prend du texte brut, un enum prend le nom de sa constante, une pile d'objets ou une entrée de registre prend son nom sous forme de chaîne, et ils sont recherchés une fois que tous les objets sont enregistrés, de sorte qu'ils peuvent nommer un objet chargé plus tard. Un nom toujours non enregistré à la fin est consigné et le comportement de base reste. Un nom qui ne correspond à aucune méthode sur un serveur dédié est ignoré sans ligne de journal, car une méthode propre au client n'existe pas là-bas.
 
 Une méthode est refusée, et l'entrée omise, lorsqu'elle est statique, finale, privée, de visibilité paquet hors du paquet de la base, ou ne renvoie aucune valeur. Une constante du mauvais type est refusée également. Un objet imbriqué sous `returns` ne fonctionne que pour les méthodes sans argument : c'est une copie de ce que la méthode renvoie, corrigée comme un objet `set` imbriqué, et c'est cette copie que la méthode renvoie.
+
+#### `calls`
+
+`calls` exécute un script quand le jeu appelle une méthode, au lieu de renvoyer une constante. Les clés nomment les méthodes comme `returns`, avec les types de paramètres quand le nom est surchargé. Chaque valeur est un script écrit comme les autres scripts RDPL : `script` pour du code en ligne, ou `scriptFile` pour un fichier sous `scripts/`.
+
+```json
+{
+  "item": "minecraft:iron_pickaxe",
+  "name": "Script Pick",
+  "calls": {
+    "use": { "scriptFile": "scripts/items/pick_use.js" },
+    "getDestroySpeed(ItemStack,BlockState)": { "script": "args[0].getCount() > 0 ? 12.5 : 1" }
+  }
+}
+```
+
+| Nom    | Ce que reçoit le script                                                                                                       |
+| ------ | ----------------------------------------------------------------------------------------------------------------------------- |
+| `self` | L'objet lui-même                                                                                                              |
+| `args` | Un tableau JavaScript des arguments de la méthode, dans l'ordre                                                               |
+| `rdpl` | L'API de script. Son monde est celui parmi les arguments s'il y en a un, sinon l'Overworld, et son joueur est celui parmi eux |
+
+La valeur par laquelle le script se termine devient le résultat de la méthode, convertie au type de retour : un nombre pour un type numérique, `true` ou `false` pour un booléen, un objet de la bonne classe, ou une chaîne pour une pile d'objets, un enum ou une entrée de registre, comme `returns` les lit. Un script qui se termine sans valeur (`undefined`), qui échoue, ou qui renvoie une valeur du mauvais type laisse la méthode de base s'exécuter, et le journal le signale une fois par méthode. Une méthode sans valeur de retour est permise ici : le script tourne à sa place, et la méthode de base ne tourne que si le script échoue.
+
+Le script ne tourne que sur le serveur logique. Quand une méthode est appelée côté client, la méthode de base tourne. Une méthode est refusée, et l'entrée omise, quand elle est statique, finale, privée, ou de visibilité paquet hors du paquet de la base. Quand une méthode est nommée à la fois dans `returns` et dans `calls`, `calls` l'emporte et le journal le dit.
 
 #### `addTo`
 
@@ -1906,6 +1932,27 @@ Pour mettre la tête dans une foreuse, utilisez le Kit de maintenance d'IE. Tene
 
 Une copie n'obtient aucune des recettes d'IE pour la tête d'acier, donc donnez à la nouvelle tête une recette à elle.
 
+#### Blocs dérivés
+
+*blocs*
+
+`<namespace>/blocks/*.json`
+
+Un bloc dérivé est un bloc à part entière qui repose sur le comportement d'un autre bloc. Nommez la base avec `block` au lieu de `item` : le fichier reçoit une copie de la classe, des champs et des états de ce bloc sous son propre nom de registre, et le bloc de base reste inchangé. `set`, `returns`, `calls`, `addTo`, `name`, `requires` et `inherits` fonctionnent comme sur un objet dérivé, avec les champs et les méthodes propres au bloc. Un script `calls` s'exécute à la place de la méthode Block nommée, et quand il ne renvoie rien d'utilisable, le comportement du bloc de base s'exécute. `creativeTab` place l'objet du bloc dans un onglet créatif, comme pour un objet.
+
+```json
+{
+  "block": "minecraft:stone",
+  "name": "Hard Stone"
+}
+```
+
+| Clé     | Requis | Valeur          | Défaut | Rôle                                                                                                                        |
+| ------- | ------ | --------------- | ------ | --------------------------------------------------------------------------------------------------------------------------- |
+| `block` | oui    | `<mod>:<block>` |        | Le bloc à copier. Il doit être enregistré au chargement du bloc dérivé, utilisez donc `requires` pour un mod qui le fournit |
+
+Les blocs se chargent avant les objets, si bien qu'un bloc dérivé peut reprendre n'importe quel bloc qu'un mod ou un autre fichier du pack a enregistré plus tôt. Le bloc dérivé reçoit un objet-bloc du même nom quand son bloc de base en a un, et il laisse tomber cet objet quand on le casse, tant que le bloc de base utilise sa table de butin par défaut. Son blockstate, son modèle de bloc, son modèle d'objet et sa table de butin sont générés à partir de ceux du bloc de base, et un fichier à vous au même chemin remplace celui qui est généré. Le bloc dérivé est consigné dans les messages ci-dessous avec le mot bloc à la place d'objet, par exemple `Derived block {} is based on {}, which nothing registers, leaving it out`.
+
 #### Messages du journal
 
 `{}` représente un nom ou une valeur que le journal remplit.
@@ -1917,17 +1964,26 @@ Une copie n'obtient aucune des recettes d'IE pour la tête d'acier, donc donnez 
 | `The derived item {} sets {}, which needs an RDPL item class, so the key is ignored`                                      | Une clé de la liste ci-dessus figure sur un objet dérivé                                              |
 | `An item named {} is already registered, skipping the pack definition`                                                    | Le nom de registre est déjà pris                                                                      |
 | `Derived item {} is based on {}, which nothing registers, leaving it out`                                                 | L'objet de base n'existe pas, ajoutez `requires` pour son mod                                         |
-| `Derived item {} is based on {}, a block item, and derived blocks are not supported, leaving it out`                      | La base est un objet-bloc                                                                             |
+| `Derived item {} is based on {}, a block item; make a derived block from its block instead, leaving it out`               | La base est un objet-bloc                                                                             |
 | `Derived item {} is based on {}, a final class, so it cannot be copied`                                                   | La classe de base est finale                                                                          |
 | `Derived item {} is based on {}, which is loaded by a class loader that cannot see RDPL, so it cannot be copied`          | La classe de base vient d'un chargeur que RDPL ne peut pas atteindre                                  |
 | `Could not make a class for derived item {}`                                                                              | La classe de la copie n'a pas pu être définie, la trace suit                                          |
 | `Derived item {} could not be made, leaving it out`                                                                       | Une autre erreur a arrêté l'objet, la trace suit                                                      |
+| `An item named {} is already registered, the derived block keeps no item of its own`                                      | Le nom de registre du bloc est pris par un objet, donc le bloc n'a pas d'objet                        |
+| `Derived block {} has no item, because its base {} has no block item, leaving it out`                                     | Le bloc de base n'a pas d'objet-bloc, donc le bloc dérivé n'en a pas                                  |
+| `Derived block {} could not make its item, leaving it out`                                                                | Une erreur a arrêté l'objet-bloc, la trace suit                                                       |
 | `Derived items depend on each other in a loop, {}{}, leaving them out`                                                    | Une boucle à travers des bases ou des objets réutilisés, chaque objet de la boucle est laissé de côté |
 | `Derived item {} gives both a name and returns for {}, the returns wins`                                                  | `name` et une entrée `getName` dans `returns` sont tous deux définis                                  |
 | `{} has no field named {}`                                                                                                | Un chemin dans `set` ne nomme aucun champ                                                             |
-| `{} has no method named {}`                                                                                               | Un nom dans `returns` ne correspond à aucune méthode                                                  |
+| `{} has no method named {}`                                                                                               | Un nom dans `returns` ou `calls` ne correspond à aucune méthode                                       |
 | `{} has several methods named {} ({}), name one with its parameter types`                                                 | Une méthode surchargée a besoin de `name(type,type)`                                                  |
 | `Derived item {} returns a constant for {} twice, leaving the second out`                                                 | Deux clés `returns` nomment la même méthode                                                           |
+| `Derived item {} calls a script for {}, which {}, leaving it out`                                                         | La méthode est refusée : elle est statique, finale, privée ou de visibilité paquet                    |
+| `Derived item {} calls {} without a valid script or scriptFile, leaving it out`                                           | La valeur de `calls` n'est pas un objet avec un seul `script` ou `scriptFile`                         |
+| `Derived item {} gives {} in both returns and calls, the calls wins`                                                      | Une méthode est nommée dans les deux clés, et seul le script tourne                                   |
+| `Derived item {} calls a script for {} twice, leaving the second out`                                                     | Deux clés `calls` nomment la même méthode                                                             |
+| `Derived item {} calls a script for {}, but its script failed, so the base behavior runs`                                 | Le script n'a pas compilé ou a levé une erreur, journalisé une fois par méthode                       |
+| `Derived item {} calls a script for {}, but its script returned {}, which is not a {}, so the base behavior runs`         | La valeur ne peut pas être convertie au type de retour de la méthode, journalisé une fois par méthode |
 | `Derived item {} returns a constant for {}, which {}, leaving it out`                                                     | La méthode est refusée : elle est statique, finale, privée, de visibilité paquet, ou ne renvoie rien  |
 | `Derived item {} returns {} for {}, which is {}, leaving it out`                                                          | La constante n'a pas le bon type pour la méthode                                                      |
 | `Derived item {} returns {}, which is not registered, the base behavior stays`                                            | Une pile ou une entrée de registre dans `returns` nomme quelque chose qui n'a jamais été enregistré   |
@@ -1952,6 +2008,9 @@ Une copie n'obtient aucune des recettes d'IE pour la tête d'acier, donc donnez 
 | `Derived item {} adds itself to {}, which holds {}, not {}, leaving it out`                                               | Le type d'élément de la collection n'accepte pas l'objet                                              |
 | `Derived item {} could not be added to {}: {}`                                                                            | `addTo` a échoué, par exemple parce que la classe n'existe pas                                        |
 | `{} sets {} to {}, which is not a tag of a known registry, leaving it out`                                                | Une chaîne `#` sur un champ de tag ne nomme aucun tag que le registre peut construire                 |
+| `Derived block {} names no block to copy, ignoring it`                                                                    | `block` est absent ou n'est pas un nom de bloc                                                        |
+| `A block named {} is already registered, skipping the pack definition`                                                    | Le nom de registre est déjà pris                                                                      |
+| `Registered {} derived block(s) from packs`                                                                               | La ligne de synthèse, avec le nombre de blocs créés                                                   |
 | `Registered {} derived item(s) from packs`                                                                                | La ligne de synthèse, avec le nombre d'objets créés                                                   |
 
 [Sommaire](../../HOWTO.md#français) · [← Précédent](02-how-packs-work.md) · [Suivant →](03-blocks-and-items-2.md)
