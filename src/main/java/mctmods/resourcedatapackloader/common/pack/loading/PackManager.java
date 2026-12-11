@@ -77,6 +77,8 @@ public final class PackManager {
     public static final String CARDS = "cards";
     public static final String DIALOGS = "dialogs";
     public static final String SYNCDATA = "syncdata";
+    public static final String KEYBINDS = "keybinds";
+    public static final String HUD = "hud";
     public static final String POTIONS = "potions";
     public static final String POTION_TYPES = "potion_types";
     public static final String ENCHANTMENTS = "enchantments";

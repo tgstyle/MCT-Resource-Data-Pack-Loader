@@ -553,5 +553,7 @@
   "rdpl.command.portalremembered": "%s si pamatuje %s portál(ů):",
   "rdpl.command.portalat": "  dimenze %s: %s",
   "rdpl.command.portalowned": "Dimenze %s obsahuje %s portál(ů) hráče: %s",
-  "death.attack.rdpl.darkness": "%1$s byl pohlcen tmou"
+  "death.attack.rdpl.darkness": "%1$s byl pohlcen tmou",
+  "text.betterf3.module.debugtextleft": "RDPL ladicí text (vlevo)",
+  "text.betterf3.module.debugtextright": "RDPL ladicí text (vpravo)"
 }

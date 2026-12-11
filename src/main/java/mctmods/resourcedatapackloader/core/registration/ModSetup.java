@@ -163,6 +163,7 @@ import mctmods.resourcedatapackloader.common.scripts.ScriptScheduler;
 import mctmods.resourcedatapackloader.common.scripts.ScriptWorldEvents;
 import mctmods.resourcedatapackloader.common.sleeping.ContentSleep;
 import mctmods.resourcedatapackloader.common.sleeping.ContentSleepingBags;
+import mctmods.resourcedatapackloader.common.stages.StageSync;
 import mctmods.resourcedatapackloader.common.soulbound.SoulboundDeath;
 import mctmods.resourcedatapackloader.common.trades.ContentVillagers;
 import mctmods.resourcedatapackloader.common.trades.ContentWanderers;
@@ -274,6 +275,7 @@ public class ModSetup {
         NeoForge.EVENT_BUS.addListener((ServerStartingEvent event) -> ContentDispenseBehaviors.load());
         NeoForge.EVENT_BUS.addListener(ContentTeams::onLogout);
         NeoForge.EVENT_BUS.addListener(PlayerLogout::onLogout);
+        NeoForge.EVENT_BUS.addListener(StageSync::onTick);
         NeoForge.EVENT_BUS.addListener(ContentTeams::onServerTick);
         NeoForge.EVENT_BUS.addListener(PackOptionsWorld::onLogin);
         NeoForge.EVENT_BUS.addListener(PackOptionsWorld::onLevelSave);

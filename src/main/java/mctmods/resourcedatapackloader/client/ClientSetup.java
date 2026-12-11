@@ -1,6 +1,7 @@
 package mctmods.resourcedatapackloader.client;
 
 import mctmods.resourcedatapackloader.ResourceDataPackLoader;
+import mctmods.resourcedatapackloader.client.events.ClientEventRunner;
 import mctmods.resourcedatapackloader.client.gui.ContentWorldScreen;
 import mctmods.resourcedatapackloader.client.gui.GammaLock;
 import mctmods.resourcedatapackloader.client.gui.HideRecipeBook;
@@ -11,12 +12,15 @@ import mctmods.resourcedatapackloader.client.gui.hud.CardOverlay;
 import mctmods.resourcedatapackloader.client.gui.hud.CenterCard;
 import mctmods.resourcedatapackloader.client.gui.hud.HeartsHud;
 import mctmods.resourcedatapackloader.client.gui.hud.HoldView;
+import mctmods.resourcedatapackloader.client.gui.hud.PackHud;
 import mctmods.resourcedatapackloader.client.gui.hud.PackTooltips;
 import mctmods.resourcedatapackloader.client.gui.hud.ProspectTooltip;
 import mctmods.resourcedatapackloader.client.gui.hud.ShadowHandOverlay;
 import mctmods.resourcedatapackloader.client.gui.hud.WeightHud;
 import mctmods.resourcedatapackloader.client.integration.adastra.AdAstraSystemMap;
 import mctmods.resourcedatapackloader.client.models.bedrock.BedrockModels;
+import mctmods.resourcedatapackloader.client.integration.betterf3.DebugTextModule;
+import mctmods.resourcedatapackloader.client.keybinds.ClientKeybinds;
 import mctmods.resourcedatapackloader.client.renderer.WornContainers;
 import mctmods.resourcedatapackloader.client.renderer.particle.FireworkBurstParticle;
 import mctmods.resourcedatapackloader.client.renderer.sky.ContentDimensionAmbience;
@@ -31,6 +35,7 @@ import mctmods.resourcedatapackloader.client.util.ClientDiet;
 import mctmods.resourcedatapackloader.client.util.ClientItemLocks;
 import mctmods.resourcedatapackloader.client.util.ClientPotionSprint;
 import mctmods.resourcedatapackloader.client.util.ClientRecipeLocks;
+import mctmods.resourcedatapackloader.client.util.ClientStages;
 import mctmods.resourcedatapackloader.client.util.ClientSyncData;
 import mctmods.resourcedatapackloader.client.util.ClientWeights;
 import mctmods.resourcedatapackloader.client.util.ContentClient;
@@ -56,6 +61,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.server.packs.resources.ResourceManagerReloadListener;
 import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.IEventBus;
+import net.neoforged.fml.ModList;
 import net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
 import net.neoforged.neoforge.client.event.RegisterClientReloadListenersEvent;
@@ -73,10 +79,18 @@ public class ClientSetup {
 
     public static void register(IEventBus modBus) {
         ScriptHooks.clientThread(() -> Minecraft.getInstance().isSameThread());
+        if (ModList.get().isLoaded("betterf3")) { DebugTextModule.register(); }
         modBus.addListener((RegisterParticleProvidersEvent held) -> held.registerSpecial(FireworkParticles.BURST.get(), new FireworkBurstParticle.Provider()));
         modBus.addListener((RegisterClientReloadListenersEvent held) -> held.registerReloadListener(FaceCacheReset.INSTANCE));
         modBus.addListener((RegisterClientReloadListenersEvent held) -> held.registerReloadListener((ResourceManagerReloadListener) manager -> BedrockModels.reload()));
         modBus.addListener(WornContainers::onLayers);
+        modBus.addListener(ClientKeybinds::onRegister);
+        modBus.addListener((RegisterGuiLayersEvent held) -> held.registerAboveAll(ResourceDataPackLoader.id("pack_hud"), PackHud::onLayer));
+        NeoForge.EVENT_BUS.addListener(ClientKeybinds::onTick);
+        NeoForge.EVENT_BUS.addListener(ClientEventRunner::onTick);
+        NeoForge.EVENT_BUS.addListener(ClientEventRunner::onLogout);
+        NeoForge.EVENT_BUS.addListener(ClientEventRunner::onText);
+        NeoForge.EVENT_BUS.addListener(ClientEventRunner::onHighlight);
         NeoForge.EVENT_BUS.addListener(ShadowHandOverlay::onClientTick);
         NeoForge.EVENT_BUS.addListener(ShadowHandOverlay::onHud);
         NeoForge.EVENT_BUS.addListener(ClientPotionSprint::onInput);
@@ -145,6 +159,7 @@ public class ClientSetup {
             ClientDiet.clear();
             ClientWeights.clear();
             ClientSyncData.clear();
+            ClientStages.clear();
             SleepScreen.clear();
         });
         ContentClient.register(modBus);

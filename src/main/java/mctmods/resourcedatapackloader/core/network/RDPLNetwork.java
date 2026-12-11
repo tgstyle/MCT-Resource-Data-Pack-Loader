@@ -14,6 +14,7 @@ import mctmods.resourcedatapackloader.client.renderer.sky.ContentSkyGates;
 import mctmods.resourcedatapackloader.client.util.ClientDiet;
 import mctmods.resourcedatapackloader.client.util.ClientItemLocks;
 import mctmods.resourcedatapackloader.client.util.ClientRecipeLocks;
+import mctmods.resourcedatapackloader.client.util.ClientStages;
 import mctmods.resourcedatapackloader.client.util.ClientSyncData;
 import mctmods.resourcedatapackloader.client.util.ClientWeights;
 import mctmods.resourcedatapackloader.client.util.ToastFilter;
@@ -32,6 +33,7 @@ import mctmods.resourcedatapackloader.core.config.Config;
 import mctmods.resourcedatapackloader.common.util.messages.Says;
 
 import java.util.Arrays;
+import java.util.Collection;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -89,6 +91,8 @@ public final class RDPLNetwork {
         registrar.playToServer(PouchRenameMessage.TYPE, PouchRenameMessage.CODEC, (message, context) -> { if (context.player() instanceof ServerPlayer player) { PouchRenameMessage.apply(player, message.name()); } });
         registrar.playToServer(PickBlockMessage.TYPE, PickBlockMessage.CODEC, (message, context) -> { if (context.player() instanceof ServerPlayer player) { PickBlockMessage.apply(player, message.pos()); } });
         registrar.playToClient(ShadowHandMessage.TYPE, ShadowHandMessage.CODEC, (message, context) -> { if (FMLEnvironment.dist == Dist.CLIENT) { ShadowHandOverlay.show(message.texture(), message.ticks()); } });
+        registrar.playToServer(KeyPressMessage.TYPE, KeyPressMessage.CODEC, (message, context) -> { if (context.player() instanceof ServerPlayer player) { KeyPressMessage.receive(player, message.id()); } });
+        registrar.playToClient(StageTagsMessage.TYPE, StageTagsMessage.CODEC, (message, context) -> { if (FMLEnvironment.dist == Dist.CLIENT) { ClientStages.receive(message.tags()); } });
     }
 
     public static boolean sendWeight(ServerPlayer player, int total, int limit, int tier, boolean exempt) { return send(player, new WeightMessage(total, limit, tier, exempt)); }
@@ -100,6 +104,10 @@ public final class RDPLNetwork {
     public static void renamePouch(String name) { PacketDistributor.sendToServer(new PouchRenameMessage(name)); }
 
     public static void pickBlock(BlockPos pos) { PacketDistributor.sendToServer(new PickBlockMessage(pos)); }
+
+    public static void pressKey(String id) { PacketDistributor.sendToServer(new KeyPressMessage(id)); }
+
+    public static boolean sendStages(ServerPlayer player, Collection<String> tags) { return send(player, new StageTagsMessage(StringListCodec.capped(tags))); }
 
     private static boolean send(ServerPlayer player, CustomPacketPayload payload) {
         if (!player.connection.hasChannel(payload.type())) { return false; }

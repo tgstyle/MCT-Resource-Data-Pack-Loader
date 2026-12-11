@@ -838,6 +838,8 @@ Werte werden in der Weltspeicherung gesichert, die eines Spielers unter seiner I
 
 `/rdplserver data` liest und setzt Werte, siehe [Befehle für synchronisierte Daten](11-reference.md#befehle-für-synchronisierte-daten), und ein Skript erreicht sie mit `sync` und `synced`, siehe [Das rdpl-Objekt](09-control-1.md#das-rdpl-objekt).
 
+Ein HUD-Element wird über den Schlüssel `synced` seines `show`-Blocks an einem synchronisierten Wert ein- oder ausgeblendet, siehe [HUD-Dateien](09-control-1.md#hud-dateien).
+
 ### Netzwerk
 
 *entity-varianten*

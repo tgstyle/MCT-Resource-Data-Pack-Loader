@@ -553,5 +553,7 @@
   "rdpl.command.portalremembered": "%s помнит порталов: %s:",
   "rdpl.command.portalat": "  измерение %s: %s",
   "rdpl.command.portalowned": "В измерении %s порталов игрока: %s — %s",
-  "death.attack.rdpl.darkness": "%1$s поглощён тьмой"
+  "death.attack.rdpl.darkness": "%1$s поглощён тьмой",
+  "text.betterf3.module.debugtextleft": "Отладочный текст RDPL (слева)",
+  "text.betterf3.module.debugtextright": "Отладочный текст RDPL (справа)"
 }

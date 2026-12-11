@@ -553,5 +553,7 @@
   "rdpl.portal.mounted": "Злізьте з верхи на тварині, щоб скористатися цим порталом",
   "rdpl.command.portalat": "  вимір %s: %s",
   "rdpl.command.portalforgot": "%s забув порталів: %s",
-  "rdpl.command.portalowned": "У виміру %s є %s порталів гравця %s"
+  "rdpl.command.portalowned": "У виміру %s є %s порталів гравця %s",
+  "text.betterf3.module.debugtextleft": "Налагоджувальний текст RDPL (ліворуч)",
+  "text.betterf3.module.debugtextright": "Налагоджувальний текст RDPL (праворуч)"
 }

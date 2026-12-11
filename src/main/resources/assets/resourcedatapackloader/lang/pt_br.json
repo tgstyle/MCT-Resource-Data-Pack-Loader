@@ -553,5 +553,7 @@
   "rdpl.command.locksopen": "%s tem %s de %s grupo(s) de bloqueio de item aberto(s)",
   "rdpl.command.portalat": "  dimensão %s: %s",
   "rdpl.command.portalowned": "A dimensão %s tem %s portal(is) do jogador: %s",
-  "rdpl.command.portalforgot": "%s esqueceu %s portal(is) lembrado(s)"
+  "rdpl.command.portalforgot": "%s esqueceu %s portal(is) lembrado(s)",
+  "text.betterf3.module.debugtextleft": "Texto de depuração do RDPL (esquerda)",
+  "text.betterf3.module.debugtextright": "Texto de depuração do RDPL (direita)"
 }

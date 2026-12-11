@@ -392,15 +392,16 @@ if (id === "minecraft:gold_block" && player.isCreative()) { rdpl.actionbar("Crea
 
 过滤键：
 
-| 键            | 值                   | 匹配                                     |
-| ------------- | -------------------- | ---------------------------------------- |
-| `dimension`   | 维度 ID，或其列表    | 事件发生的维度                           |
-| `block`       | 方块 ID，或 `#` 形式 | 被放置或破坏的方块                       |
-| `entity`      | 实体 ID              | 事件所涉及的实体                         |
-| `item`        | 物品 ID，或 `#` 形式 | 攻击者、玩家或放置者主手中的物品，见下文 |
-| `command`     | 命令名               | 命令名，用于 `command_run`               |
-| `advancement` | 进度 ID              | 进度 ID，用于 `advancement`              |
-| `button`      | `left` 或 `right`    | 鼠标按键，用于 `block_click`             |
+| 键            | 值                         | 匹配                                       |
+| ------------- | -------------------------- | ------------------------------------------ |
+| `dimension`   | 维度 ID，或其列表          | 事件发生的维度                             |
+| `block`       | 方块 ID，或 `#` 形式       | 被放置或破坏的方块                         |
+| `entity`      | 实体 ID                    | 事件所涉及的实体                           |
+| `item`        | 物品 ID，或 `#` 形式       | 攻击者、玩家或放置者主手中的物品，见下文   |
+| `command`     | 命令名                     | 命令名，用于 `command_run`                 |
+| `advancement` | 进度 ID                    | 进度 ID，用于 `advancement`                |
+| `button`      | `left` 或 `right`          | 鼠标按键，用于 `block_click`               |
+| `keybind`     | 键位 ID，如 `mypack:board` | 被按下的键位，用于 `key_press`。见键位文件 |
 
 没有方块的事件永远不会匹配 `block` 过滤器。带有 `block` 键的 `entity_hurt`、`entity_spawn`、`entity_despawn` 或 `player_login` 条目永远不会运行。
 
@@ -444,6 +445,7 @@ if (id === "minecraft:gold_block" && player.isCreative()) { rdpl.actionbar("Crea
 | `block_fall_start`  | 方块开始下落                                                                                                                                       | `rdpl`、`pos`、`state`、`entity`                                                                                   | 否                     |
 | `block_fall_end`    | 下落的方块落地，并在其落点放置。方块在下落中破碎时不会触发                                                                                         | `rdpl`、`pos`、`state`、`entity`                                                                                   | 否                     |
 | `block_pick`        | 创造模式玩家用中键拾取方块                                                                                                                         | `rdpl`、`pos`、`state`、`item`、`player`                                                                           | 否                     |
+| `key_press`         | 玩家按下包中的某个键位，在该键位的 `runs` 开始之后。键位的 `cooldown` 先生效，因此冷却期内的按键不会触发任何内容。见键位文件                       | `rdpl`、`player`、`keybind`（键位的 ID）                                                                           | 否                     |
 
 最终值为文本 `"cancel"` 的脚本，会在表中标明有效的地方取消该事件。
 
@@ -459,6 +461,7 @@ if (id === "minecraft:gold_block" && player.isCreative()) { rdpl.actionbar("Crea
 - `loot_drop` 和 `entity_travel` 读取 `dimension`、`entity` 和 `item`。
 - `entity_tick` 读取 `dimension`、`entity`、`biomes` 和 `caveRegions`；`projectile_hit` 读取 `dimension`、`entity` 和 `biomes`，其中 `entity` 指弹射物。
 - `server_tick` 和 `mod_event` 不读取任何过滤键。
+- `key_press` 读取 `dimension` 和 `keybind`。
 
 条目使用了其事件不读取的过滤键时，该条目会被跳过，日志写着 `the <event> event does not read the filter key '<key>', skipping the entry`。
 
@@ -541,6 +544,152 @@ if (id === "minecraft:gold_block" && player.isCreative()) { rdpl.actionbar("Crea
 | 队列已满                    | `Script hooks: 256 calls are already waiting for the server thread, dropping the new ones`，每次突发一次 |
 
 这些日志行中，`<id>` 是包的命名空间加条目文件，`<key>` 是类、字段（如有）和方法，写作 `class.field#method`，例如 `mymod.api.MyBus.INSTANCE#register`。
+
+### 键位文件
+
+`data/<namespace>/keybinds/*.json`（RDPL 客户端）
+
+文件名由你自行选择，只读取该文件夹，多个文件会叠加生效。每个文件声明一个按键。客户端会将它加入控制界面，归入其 `category` 分组下。
+
+```json
+{ "key": "key.keyboard.g", "name": "Open the guild board", "category": "My Pack", "runs": "mypack:board/open", "cooldown": 20, "command": "board" }
+```
+
+玩家按下该键时，客户端只向服务器发送键位的 ID。服务器随后为该玩家开始 `runs`（如果有），并触发该键位的所有 `key_press` 脚本条目。两者都要等待 `cooldown`，以刻计算，并同时在客户端和服务器上检查。客户端只能说明按下了哪个已声明的按键，因此键位不需要客户端脚本，也不需要可接受值的列表。
+
+键位的 ID 为其命名空间加文件名（去掉 `.json`），例如 `mypack:board`。`key_press` 条目通过 `keybind` 过滤键来指定它。
+
+`command` 通过包命令为原版客户端提供同样的动作：执行它的效果与按下该键相同，冷却、函数和 `key_press` 条目都一致。该命令在 `/reload` 或重启后出现，仅执行 `/rdplserver reload` 不会让它出现。
+
+键位是 RDPL 客户端的功能，与材质一样，原版客户端不会获得该按键。游戏运行期间添加或删除键位文件需要重启。
+
+| 键         | 必需 | 值         | 默认值 | 作用                                                                                                                                           |
+| ---------- | ---- | ---------- | ------ | ---------------------------------------------------------------------------------------------------------------------------------------------- |
+| `key`      | 是   | 按键名称   | 无     | 原版按键名，如 `key.keyboard.g` 或 `key.mouse.left`；鼠标按键同样可用。未知名称会记入日志，且该键不会被注册                                    |
+| `name`     | 是   | 文本       | 无     | 控制界面中的标签。语言键如 `key.mypack.board` 会在此处被翻译，普通文本按原样显示。名称中含冒号，或已被另一个键位使用，会记入日志，该文件被忽略 |
+| `category` | 否   | 文本       | `RDPL` | 该键在控制界面中所属的分组                                                                                                                     |
+| `runs`     | 否   | 文本       | 无     | 按下时为玩家开始，形式与脚本事件的 `runs` 相同：函数、`card:<id>`、`dialog:<id>` 或 `command:<line>`                                           |
+| `cooldown` | 否   | 整数，刻   | `0`    | 同一按键两次按下之间的最短间隔。小于 `0` 的值按 `0` 计                                                                                         |
+| `command`  | 否   | 小写名称   | 无     | 具有此名称的包命令，由小写字母、数字和下划线组成。需要 `runs` 为函数，否则该命令会记入日志并被丢弃，键位仍然有效                               |
+| `requires` | 否   | 字符串列表 | 无     | 必须存在的模组 ID、包命名空间或 `config:` 选项，与任何定义中的写法相同                                                                         |
+
+没有 `key` 或没有 `name` 的文件会记入日志并被忽略。
+
+### HUD 文件
+
+`data/<namespace>/hud/*.json`（RDPL 客户端）
+
+文件名由你自行选择，只读取该文件夹，多个文件会叠加生效。每个文件在游戏内 HUD 上绘制一行部件。客户端根据服务器发来的同步值进行绘制，因此服务器脚本设置某个同步值即可让进度条变化。客户端上不为它运行任何脚本。
+
+```json
+{
+  "anchor": "top_right", "offset": [-8, 8],
+  "show": { "synced": "mana", "above": 0 },
+  "parts": [
+    { "type": "icon", "texture": "mypack:textures/gui/mana.png" },
+    { "type": "bar", "value": "{mana}", "max": "{mana_max}", "color": "#3366FF", "width": 80 },
+    { "type": "text", "text": "{mana} / {mana_max}" }
+  ]
+}
+```
+
+部件在一行中从左到右排列，部件之间留有小间距。`line` 不占用这一行的空间。每个部件的 `x` 和 `y` 会将其从原位移动。文件的 `offset` 会将整行从其锚点移动。不可用的部件会记入日志并被跳过，没有任何可用部件的文件会记入日志并被忽略。
+
+在 `value` 和 `max` 中，整个值为 `{name}` 时，读取该名称对应的同步数字。在 `text` 中，`{name}` 会被替换为同步值，`{name|fallback}` 则在未设置任何值时显示备用文本。
+
+文件键：
+
+| 键         | 必需 | 值                                                                                                   | 默认值     | 作用                                                               |
+| ---------- | ---- | ---------------------------------------------------------------------------------------------------- | ---------- | ------------------------------------------------------------------ |
+| `requires` | 否   | 字符串列表                                                                                           | 无         | 必须存在的模组 ID、包命名空间或 `config:` 选项                     |
+| `anchor`   | 否   | `top_left`、`top`、`top_right`、`left`、`center`、`right`、`bottom_left`、`bottom` 或 `bottom_right` | `top_left` | 该行在屏幕上的位置。其他值会记入日志，且该文件被忽略               |
+| `offset`   | 否   | `[x, y]`，两个整数                                                                                   | `[0, 0]`   | 将该行从其锚点移动，单位为像素。其他个数会记入日志，且该文件被忽略 |
+| `show`     | 否   | 对象                                                                                                 | 始终显示   | 该行何时显示，由下面的显示键决定                                   |
+| `parts`    | 是   | 对象列表                                                                                             | 无         | 部件，从左到右绘制。见下面的部件键                                 |
+
+显示键。没有 `show` 时该行始终显示，且每次绘制该行时都会检查所有键：
+
+| 键         | 必需 | 值                       | 默认值 | 作用                                                                                                         |
+| ---------- | ---- | ------------------------ | ------ | ------------------------------------------------------------------------------------------------------------ |
+| `synced`   | 否   | 同步值名称               | 无     | 下面各键所检查的同步值。没有 `synced` 时，它们不检查任何内容                                                 |
+| `is`       | 否   | 文本、数字或 true/false  | 无     | 与 `synced` 一起使用：该值必须等于此值                                                                       |
+| `isNot`    | 否   | 文本、数字或 true/false  | 无     | 与 `synced` 一起使用：该值不得等于此值                                                                       |
+| `atLeast`  | 否   | 数字                     | 无     | 与 `synced` 一起使用：该值必须是数字，且等于或高于此值                                                       |
+| `atMost`   | 否   | 数字                     | 无     | 与 `synced` 一起使用：该值必须是数字，且等于或低于此值                                                       |
+| `above`    | 否   | 数字                     | 无     | 与 `synced` 一起使用：该值必须是数字，且严格高于此值                                                         |
+| `below`    | 否   | 数字                     | 无     | 与 `synced` 一起使用：该值必须是数字，且严格低于此值                                                         |
+| `set`      | 否   | 布尔值                   | `true` | 与 `synced` 一起使用：`true` 要求该值已设置，包括由默认值设置。`false` 则仅在该值未设置时显示该行            |
+| `data`     | 否   | 一项检查或其列表         | 无     | 与同步数据一节中的检查相同，每一项都必须成立                                                                 |
+| `stage`    | 否   | 阶段名称，或列表         | 无     | 仅当客户端持有所列的全部阶段时显示                                                                           |
+| `notStage` | 否   | 阶段名称，或列表         | 无     | 客户端持有所列任一阶段时隐藏                                                                                 |
+| `holds`    | 否   | 物品 ID、`#` 标签或 `*`  | 无     | 仅当主手或副手持有匹配的物品时显示                                                                           |
+| `screen`   | 否   | `none`、`any` 或界面类名 | any    | `none` 仅在没有界面打开时显示，`any` 仅在有界面打开时显示。类名（如 `GuiInventory`）则匹配该界面，忽略大小写 |
+
+部件键。每个部件都接受 `type`（必需）、`x`、`y`（整数，默认 `0`）和 `alpha`（0 到 1，默认 `1`）：
+
+| 键          | 适用于                        | 值                                                               | 默认值                                                            | 作用                                                                                     |
+| ----------- | ----------------------------- | ---------------------------------------------------------------- | ----------------------------------------------------------------- | ---------------------------------------------------------------------------------------- |
+| `type`      | 每个部件                      | `text`、`icon`、`bar`、`item`、`rectangle`、`gradient` 或 `line` | 无                                                                | 绘制哪种部件。其他值会记入日志，该部件被跳过                                             |
+| `text`      | `text`                        | 含 `{name}` 或 `{name\|fallback}` 的文本                         | 空                                                                | 绘制的文本。其宽度依据文本测量                                                           |
+| `texture`   | `icon` 必需，`rectangle` 可选 | 材质路径，`namespace:path`                                       | 无                                                                | 绘制的图片。没有材质的 icon 会记入日志并被跳过。rectangle 带有材质时，绘制图片而非其颜色 |
+| `item`      | `item` 必需                   | 物品 ID                                                          | 无                                                                | 绘制的物品。没有物品的 item 会记入日志并被跳过                                           |
+| `value`     | `bar`                         | 数字，或表示同步数字的 `{name}`                                  | `0`                                                               | 进度条的填充程度，相对于 `max`                                                           |
+| `max`       | `bar`                         | 数字，或表示同步数字的 `{name}`                                  | `100`                                                             | 填满进度条所需的值                                                                       |
+| `color`     | `bar`、`rectangle`、`line`    | 十六进制颜色                                                     | `#FFFFFF`                                                         | 进度条的填充色、矩形的颜色或线条的颜色                                                   |
+| `back`      | `bar`                         | 十六进制颜色                                                     | `#000000`                                                         | 进度条后方的背景色                                                                       |
+| `from`      | `gradient`                    | 十六进制颜色                                                     | `#FFFFFF`                                                         | 渐变的起始颜色                                                                           |
+| `to`        | `gradient`；`line` 必需       | 渐变为十六进制颜色；线条为 `[x, y]`                              | 渐变为 `#000000`                                                  | 对线条而言为终点，相对于该部件的位置                                                     |
+| `direction` | `gradient`                    | `vertical` 或 `horizontal`                                       | `vertical`                                                        | 渐变的走向。其他值按 `vertical` 处理                                                     |
+| `width`     | 除 text 外的每个部件          | 整数像素                                                         | 进度条 `80`；icon、item、rectangle、gradient 为 `16`；line 为 `1` | 部件的宽度                                                                               |
+| `height`    | 除 text 和 line 外的每个部件  | 整数像素                                                         | 进度条 `8`；其余为 `16`                                           | 部件的高度                                                                               |
+
+十六进制颜色的写法与定义中其他地方相同，可以带或不带前导 `#`。
+
+### 客户端事件
+
+`data/<namespace>/scripts/client/*.json`（RDPL 客户端）
+
+文件名由你自行选择，只读取该文件夹，多个文件会叠加生效。客户端事件在客户端上运行，无需脚本。每个条目指定一种事件类型和至少一项动作：显示或隐藏 HUD 元素、播放声音、添加一行调试信息，或设置方块高亮的颜色。没有任何动作的条目会记入日志并被忽略。客户端事件不向服务器发送任何内容，也没有 `runs` 和 `cooldown`；如需按键，请使用键位；如需发送消息，请使用客户端脚本中的 `rdpl.send`。
+
+```json
+{ "event": "client_tick", "every": 10, "when": { "dimension": "minecraft:overworld" }, "hide": ["mypack:mana"] }
+```
+
+```json
+{ "event": "debug_text", "line": "Mana {mana} / {mana_max}", "side": "right" }
+```
+
+| 类型              | 触发时机                                                                                         |
+| ----------------- | ------------------------------------------------------------------------------------------------ |
+| `client_start`    | 游戏启动后的第一个客户端刻触发一次。它没有玩家，因此带有 `when` 的条目永远不会运行               |
+| `client_login`    | 每当客户端加入一个世界时触发                                                                     |
+| `client_logout`   | 客户端离开世界时触发。它没有玩家，因此带有 `when` 的条目永远不会运行                             |
+| `client_tick`     | 每隔 `every` 个客户端刻，针对该玩家触发。`every` 默认为 `20`，且至少为 `1`                       |
+| `debug_text`      | 每次构建 F3 界面时触发，前提是调试信息正在显示。其 `line` 添加在左侧，若指定 `side` 则添加在右侧 |
+| `block_highlight` | 每次将要绘制方块轮廓时触发。该条目以其 `color` 和 `alpha` 绘制一个方框，代替原版轮廓             |
+
+客户端事件可以使用 `filter`，其中包含 `dimension`；对于 `block_highlight`，还可以使用 `block` 和 `item`。`every` 只在 `client_tick` 上计数，用于其他类型时会记入日志并被忽略。
+
+客户端事件键：
+
+| 键         | 必需              | 值                       | 默认值    | 作用                                                                               |
+| ---------- | ----------------- | ------------------------ | --------- | ---------------------------------------------------------------------------------- |
+| `requires` | 否                | 字符串列表               | 无        | 必须存在的模组 ID、包命名空间或 `config:` 选项                                     |
+| `event`    | 是                | 上面六种类型之一         | 无        | 事件的类型。未知或缺失的类型会记入日志，该条目被忽略                               |
+| `every`    | 否                | 整数刻，至少为 1         | `20`      | 客户端刻之间的运行间隔，仅对 `client_tick` 有效                                    |
+| `filter`   | 否                | 对象                     | 全部      | 上面的过滤键                                                                       |
+| `when`     | 否                | 对象                     | 无        | 客户端能够检查的条件。客户端无法读取的键会使该条目被拒绝，日志会写明该键（见下文） |
+| `show`     | 否                | HUD 文件 ID 列表         | 无        | 重新显示这些 HUD 元素，如 `mypack:mana`                                            |
+| `hide`     | 否                | HUD 文件 ID 列表         | 无        | 隐藏这些 HUD 元素，直到同一 ID 的 `show` 运行为止                                  |
+| `sound`    | 否                | 声音事件 ID              | 无        | 以 UI 分类播放此声音，不带位置。未注册的 ID 会记入日志一次，且不播放任何内容       |
+| `volume`   | 否                | 数字                     | `1.0`     | 声音的音量                                                                         |
+| `pitch`    | 否                | 数字                     | `1.0`     | 声音的音调                                                                         |
+| `line`     | `debug_text` 必需 | 含 `{name}` 占位符的文本 | 无        | 添加的 F3 行。仅允许用于 `debug_text`，且在那里必需                                |
+| `side`     | 否                | `left` 或 `right`        | `left`    | 该行放入的 F3 列。仅用于 `debug_text`                                              |
+| `color`    | 否                | 十六进制颜色             | `#000000` | 方框的颜色。仅用于 `block_highlight`                                               |
+| `alpha`    | 否                | 0 到 1 之间的数字        | `0.4`     | 方框的透明度。仅用于 `block_highlight`                                             |
+
+客户端无法读取的每个 `when` 键都会使该条目被拒绝，日志会写明该键：`environments`、`season`、`structures`、`caveRegions`、`gate`、`portway`、`network`、`via`，以及队伍、计分和饮食键。此类条目会被记为 `when keys ... are only testable on the server, so a client event cannot use them; ignoring the entry`。其余的 `when` 键与服务器端用法相同。
 
 ### 注册表脚本
 

@@ -553,5 +553,7 @@
   "rdpl.command.portalremembered": "%s は %s 個のポータルを記憶しています:",
   "rdpl.command.portalat": "  ディメンション %s: %s",
   "rdpl.command.portalowned": "ディメンション %s には %s 個のポータルがあります（所有者: %s）",
-  "death.attack.rdpl.darkness": "%1$s は闇に飲み込まれました"
+  "death.attack.rdpl.darkness": "%1$s は闇に飲み込まれました",
+  "text.betterf3.module.debugtextleft": "RDPL デバッグテキスト（左）",
+  "text.betterf3.module.debugtextright": "RDPL デバッグテキスト（右）"
 }

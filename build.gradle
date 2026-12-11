@@ -211,6 +211,7 @@ dependencies {
     compileOnly "earth.terrarium.common_storage_lib:common-storage-lib-resources-neoforge-1.21.1:0.0.10"
     compileOnly "earth.terrarium.common_storage_lib:common-storage-lib-lookup-neoforge-1.21.1:0.0.10"
     runtimeOnly "top.theillusivec4.curios:curios-neoforge:${version_curios}"
+    compileOnly 'maven.modrinth:betterf3:maXNB1dn'
     runtimeOnly 'maven.modrinth:betterf3:maXNB1dn'
     runtimeOnly 'maven.modrinth:cloth-config:izKINKFg'
     compileOnly "mezz.jei:jei-${version_minecraft}-common-api:19.27.0.343"

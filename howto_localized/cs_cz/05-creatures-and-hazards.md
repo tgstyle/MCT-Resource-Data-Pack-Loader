@@ -838,6 +838,8 @@ Hodnoty se ukládají do uložení světa, hráčovy pod jeho id, kromě těch d
 
 `/rdplserver data` čte a nastavuje hodnoty, viz [Příkazy synchronizovaných dat](11-reference.md#příkazy-synchronizovaných-dat), a skript se k nim dostane přes `sync` a `synced`, viz [Objekt rdpl](09-control-1.md#objekt-rdpl).
 
+Prvek HUD se zobrazí nebo skryje podle synchronizované hodnoty přes klíč `synced` v jeho bloku `show`, viz [Soubory HUD](09-control-1.md#soubory-hud).
+
 ### Síť
 
 *varianty entit*

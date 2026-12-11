@@ -1,5 +1,6 @@
 package mctmods.resourcedatapackloader.common.command.custom;
 
+import mctmods.resourcedatapackloader.common.keybinds.Keybinds;
 import mctmods.resourcedatapackloader.common.pack.definitions.scripts.ScriptRef;
 import mctmods.resourcedatapackloader.common.util.entity.Functions;
 
@@ -7,12 +8,15 @@ import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import com.mojang.brigadier.builder.RequiredArgumentBuilder;
 import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
+import com.mojang.brigadier.exceptions.SimpleCommandExceptionType;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import javax.annotation.Nullable;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
+import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerPlayer;
 
 final class PackCommand {
     private final String name;
@@ -20,15 +24,17 @@ final class PackCommand {
     private final List<CommandArg> args;
     @Nullable private final String runs;
     @Nullable private final ScriptRef script;
+    @Nullable private final String keybind;
     private final String usage;
     private final int required;
 
-    PackCommand(String name, int permission, List<CommandArg> args, @Nullable String runs, @Nullable ScriptRef script) {
+    PackCommand(String name, int permission, List<CommandArg> args, @Nullable String runs, @Nullable ScriptRef script, @Nullable String keybind) {
         this.name = name;
         this.permission = permission;
         this.args = args;
         this.runs = runs;
         this.script = script;
+        this.keybind = keybind;
         StringBuilder text = new StringBuilder("/").append(name);
         int count = 0;
         for (CommandArg arg : args) {
@@ -41,6 +47,7 @@ final class PackCommand {
 
     LiteralArgumentBuilder<CommandSourceStack> build() {
         LiteralArgumentBuilder<CommandSourceStack> root = Commands.literal(name).requires(source -> source.hasPermission(permission));
+        if (keybind != null) { return root.executes(this::press); }
         RequiredArgumentBuilder<CommandSourceStack, ?> tail = null;
         for (int i = args.size() - 1; i >= 0; i--) {
             CommandArg arg = args.get(i);
@@ -53,6 +60,12 @@ final class PackCommand {
         if (tail != null) { root.then(tail); }
         if (required == 0) { root.executes(context -> run(context, 0)); }
         return root;
+    }
+
+    private int press(CommandContext<CommandSourceStack> context) throws CommandSyntaxException {
+        if (!(context.getSource().getEntity() instanceof ServerPlayer player)) { throw new SimpleCommandExceptionType(Component.literal("The command /" + name + " needs a player")).create(); }
+        Keybinds.press(player, keybind);
+        return 1;
     }
 
     private int run(CommandContext<CommandSourceStack> context, int given) throws CommandSyntaxException {

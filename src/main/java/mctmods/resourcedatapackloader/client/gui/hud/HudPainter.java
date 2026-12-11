@@ -1,0 +1,122 @@
+package mctmods.resourcedatapackloader.client.gui.hud;
+
+import mctmods.resourcedatapackloader.common.hud.HudDef;
+import mctmods.resourcedatapackloader.common.hud.HudPart;
+import mctmods.resourcedatapackloader.common.syncdata.DataReader;
+import mctmods.resourcedatapackloader.core.util.math.Colors;
+
+import com.mojang.blaze3d.systems.RenderSystem;
+import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.blaze3d.vertex.VertexConsumer;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.Font;
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.renderer.RenderType;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.util.FastColor;
+import net.minecraft.util.Mth;
+
+public final class HudPainter {
+    private static final int GAP = 2;
+    private static final int OPAQUE = 0xFF;
+    private static final int BACK_ALPHA = 0xC0;
+
+    private HudPainter() {}
+
+    public static void draw(GuiGraphics graphics, HudDef def, int screenWidth, int screenHeight) {
+        Font font = Minecraft.getInstance().font;
+        DataReader reader = DataReader.client();
+        int count = def.parts().size();
+        int[] widths = new int[count];
+        int total = 0;
+        int row = 0;
+        int flowing = 0;
+        for (int at = 0; at < count; at++) {
+            HudPart part = def.parts().get(at);
+            widths[at] = widthOf(part, font, reader);
+            row = Math.max(row, heightOf(part, font));
+            if (!HudPart.LINE.equals(part.type)) {
+                total += widths[at];
+                flowing++;
+            }
+        }
+        total += GAP * Math.max(0, flowing - 1);
+        int cursor = baseX(def.anchor(), screenWidth, total) + def.offsetX();
+        int top = baseY(def.anchor(), screenHeight, row) + def.offsetY();
+        for (int at = 0; at < count; at++) {
+            HudPart part = def.parts().get(at);
+            paint(graphics, part, cursor + part.x, top + (row - heightOf(part, font)) / 2 + part.y, widths[at], reader, font);
+            if (!HudPart.LINE.equals(part.type)) { cursor += widths[at] + GAP; }
+        }
+    }
+
+    private static int widthOf(HudPart part, Font font, DataReader reader) { return HudPart.TEXT.equals(part.type) ? font.width(part.text.text(reader)) : part.width; }
+
+    private static int heightOf(HudPart part, Font font) { return HudPart.TEXT.equals(part.type) ? font.lineHeight : HudPart.LINE.equals(part.type) ? 0 : part.height; }
+
+    private static int baseX(String anchor, int width, int own) {
+        if (anchor.endsWith("left")) { return 0; }
+        return anchor.endsWith("right") ? width - own : (width - own) / 2;
+    }
+
+    private static int baseY(String anchor, int height, int own) {
+        if (anchor.startsWith("top")) { return 0; }
+        return anchor.startsWith("bottom") ? height - own : (height - own) / 2;
+    }
+
+    private static void paint(GuiGraphics graphics, HudPart part, int x, int y, int width, DataReader reader, Font font) {
+        switch (part.type) {
+            case HudPart.TEXT -> graphics.drawString(font, part.text.text(reader), x, y, Colors.withAlpha(part.color, OPAQUE), true);
+            case HudPart.ICON -> {
+                if (part.texture != null) { blit(graphics, part.texture, part, x, y, width); }
+            }
+            case HudPart.BAR -> {
+                double max = part.max.number(reader);
+                double ratio = max <= 0.0D ? 0.0D : Mth.clamp(part.value.number(reader) / max, 0.0D, 1.0D);
+                graphics.fill(x, y, x + width, y + part.height, Colors.withAlpha(part.back, BACK_ALPHA));
+                graphics.fill(x + 1, y + 1, x + 1 + (int) Math.round((width - 2) * ratio), y + part.height - 1, Colors.withAlpha(part.color, OPAQUE));
+            }
+            case HudPart.ITEM -> graphics.renderItem(part.stack, x, y);
+            case HudPart.RECTANGLE -> {
+                if (part.texture != null) { blit(graphics, part.texture, part, x, y, width); }
+                else { graphics.fill(x, y, x + width, y + part.height, Colors.withAlpha(part.color, part.alpha)); }
+            }
+            case HudPart.GRADIENT -> gradient(graphics, part, x, y, width);
+            default -> line(graphics, part, x, y);
+        }
+    }
+
+    private static void blit(GuiGraphics graphics, ResourceLocation texture, HudPart part, int x, int y, int width) {
+        RenderSystem.enableBlend();
+        graphics.setColor(1.0F, 1.0F, 1.0F, part.alpha);
+        graphics.blit(texture, x, y, 0, 0.0F, 0.0F, width, part.height, width, part.height);
+        graphics.setColor(1.0F, 1.0F, 1.0F, 1.0F);
+        RenderSystem.disableBlend();
+    }
+
+    private static void gradient(GuiGraphics graphics, HudPart part, int x, int y, int width) {
+        int from = Colors.withAlpha(part.from, part.alpha);
+        int to = Colors.withAlpha(part.to, part.alpha);
+        if (!part.horizontal) {
+            graphics.fillGradient(x, y, x + width, y + part.height, from, to);
+            return;
+        }
+        for (int column = 0; column < width; column++) {
+            graphics.fill(x + column, y, x + column + 1, y + part.height, FastColor.ARGB32.lerp(width < 2 ? 0.0F : column / (float) (width - 1), from, to));
+        }
+    }
+
+    private static void line(GuiGraphics graphics, HudPart part, int x, int y) {
+        float length = Mth.sqrt((float) (part.toX * part.toX + part.toY * part.toY));
+        float normalX = length == 0.0F ? 1.0F : part.toX / length;
+        float normalY = length == 0.0F ? 0.0F : part.toY / length;
+        int argb = Colors.withAlpha(part.color, part.alpha);
+        PoseStack.Pose pose = graphics.pose().last();
+        RenderSystem.lineWidth(Math.max(1, part.width));
+        VertexConsumer buffer = graphics.bufferSource().getBuffer(RenderType.lines());
+        buffer.addVertex(pose, x, y, 0.0F).setColor(argb).setNormal(pose, normalX, normalY, 0.0F);
+        buffer.addVertex(pose, x + part.toX, y + part.toY, 0.0F).setColor(argb).setNormal(pose, normalX, normalY, 0.0F);
+        graphics.flush();
+        RenderSystem.lineWidth(1.0F);
+    }
+}

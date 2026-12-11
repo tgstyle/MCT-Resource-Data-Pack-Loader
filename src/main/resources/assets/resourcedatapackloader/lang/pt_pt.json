@@ -553,5 +553,7 @@
   "rdpl.command.enderunknown": "O servidor não conhece nenhum jogador chamado %s",
   "rdpl.command.portalat": "  dimensão %s: %s",
   "rdpl.command.portalforgot": "%s esqueceu %s portal(is) guardado(s)",
-  "rdpl.command.portalowned": "A dimensão %s tem %s portal(is) do jogador: %s"
+  "rdpl.command.portalowned": "A dimensão %s tem %s portal(is) do jogador: %s",
+  "text.betterf3.module.debugtextleft": "Texto de depuração do RDPL (esquerda)",
+  "text.betterf3.module.debugtextright": "Texto de depuração do RDPL (direita)"
 }

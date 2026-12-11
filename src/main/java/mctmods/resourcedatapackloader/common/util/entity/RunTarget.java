@@ -59,6 +59,8 @@ public final class RunTarget {
 
     public boolean needsPlayer() { return kind.equals(CARD) || kind.equals(DIALOG); }
 
+    @Nullable public String function() { return kind.isEmpty() ? value : null; }
+
     public void check(String named) {
         if (kind.equals(CARD) && CardRules.find(value) == null) { ContentLog.LOGGER.error("{} runs the card {}, which no pack defines, so it shows nothing", named, value); }
         if (kind.equals(DIALOG) && ContentDialogs.find(value) == null) { ContentLog.LOGGER.error("{} runs the dialog {}, which no pack provides, so it opens nothing", named, value); }

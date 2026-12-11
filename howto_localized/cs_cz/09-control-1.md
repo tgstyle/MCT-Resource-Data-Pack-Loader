@@ -392,15 +392,16 @@ Záznam s oběma `script` a `scriptFile` se přeskočí a log dostane řádek s 
 
 Klíče filtru:
 
-| Klíč          | Hodnota                      | Odpovídá                                                                    |
-| ------------- | ---------------------------- | --------------------------------------------------------------------------- |
-| `dimension`   | id dimenze, nebo seznam jich | Dimenze, ve které se událost stane                                          |
-| `block`       | id bloku, nebo tvar `#`      | Blok položený nebo rozbitý                                                  |
-| `entity`      | id entity                    | Entita, o které událost je                                                  |
-| `item`        | id předmětu, nebo tvar `#`   | Předmět v hlavní ruce hráče, útočníka nebo toho, kdo blok položil, viz níže |
-| `command`     | název příkazu                | Název příkazu, pro `command_run`                                            |
-| `advancement` | id postupu                   | Id postupu, pro `advancement`                                               |
-| `button`      | `left`, nebo `right`         | Tlačítko myši, pro `block_click`                                            |
+| Klíč          | Hodnota                               | Odpovídá                                                                    |
+| ------------- | ------------------------------------- | --------------------------------------------------------------------------- |
+| `dimension`   | id dimenze, nebo seznam jich          | Dimenze, ve které se událost stane                                          |
+| `block`       | id bloku, nebo tvar `#`               | Blok položený nebo rozbitý                                                  |
+| `entity`      | id entity                             | Entita, o které událost je                                                  |
+| `item`        | id předmětu, nebo tvar `#`            | Předmět v hlavní ruce hráče, útočníka nebo toho, kdo blok položil, viz níže |
+| `command`     | název příkazu                         | Název příkazu, pro `command_run`                                            |
+| `advancement` | id postupu                            | Id postupu, pro `advancement`                                               |
+| `button`      | `left`, nebo `right`                  | Tlačítko myši, pro `block_click`                                            |
+| `keybind`     | id keybindu, například `mypack:board` | Stisknutá klávesa, pro `key_press`. Viz Soubory keybind                     |
 
 Událost bez bloku se nikdy neshoduje s filtrem `block`. Záznam `entity_hurt`, `entity_spawn`, `entity_despawn` nebo `player_login` s klíčem `block` se nikdy nespustí.
 
@@ -444,6 +445,7 @@ Druhy událostí:
 | `block_fall_start`  | Blok začne padat                                                                                                                                                                                 | `rdpl`, `pos`, `state`, `entity`                                                                                                      | Ne                              |
 | `block_fall_end`    | Padající blok dopadne a položí se na místo dopadu. Když se blok místo toho rozbije, nespustí se                                                                                                  | `rdpl`, `pos`, `state`, `entity`                                                                                                      | Ne                              |
 | `block_pick`        | Hráč v kreativním režimu vybere blok prostředním tlačítkem                                                                                                                                       | `rdpl`, `pos`, `state`, `item`, `player`                                                                                              | Ne                              |
+| `key_press`         | Hráč stiskne klávesu balíčku, poté co se spustí `runs` klávesy. Cooldown klávesy se uplatní první, takže stisk uvnitř něj nespustí nic. Viz Soubory keybind                                      | `rdpl`, `player`, `keybind` (id klávesy)                                                                                              | Ne                              |
 
 Skript, jehož konečná hodnota je text `"cancel"`, zruší událost všude tam, kde tabulka říká, že to funguje.
 
@@ -458,6 +460,7 @@ Novější druhy čtou jen některé klíče filtru:
 - `player_tick` a `dimension_change` čtou `dimension` a `item`.
 - `loot_drop` a `entity_travel` čtou `dimension`, `entity` a `item`.
 - `server_tick` a `mod_event` nečtou žádný klíč filtru.
+- `key_press` čte `dimension` a `keybind`.
 - `entity_tick` čte `dimension`, `entity`, `biomes` a `caveRegions`; `projectile_hit` čte `dimension`, `entity` a `biomes`, kde `entity` pojmenovává projektil.
 
 Pokud záznam použije klíč filtru, který jeho událost nečte, záznam se přeskočí a log říká `the <event> event does not read the filter key '<key>', skipping the entry`.
@@ -541,6 +544,152 @@ Třída, která ještě není načtená, nebo pole, které před startem serveru
 | Fronta je plná                       | `Script hooks: 256 calls are already waiting for the server thread, dropping the new ones`, jednou za nápor |
 
 V těchto řádcích je `<id>` jmenný prostor balíčku a soubor záznamu, `<key>` je třída, pole, pokud nějaké je, a metoda zapsaná jako `class.field#method`, například `mymod.api.MyBus.INSTANCE#register`.
+
+### Soubory keybind
+
+`data/<namespace>/keybinds/*.json` (klient RDPL)
+
+Název souboru si zvolíš sám, čte se jen složka a více souborů se sčítá. Každý soubor deklaruje jednu klávesu. Klient ji přidá do nastavení ovládání pod její `category`.
+
+```json
+{ "key": "key.keyboard.g", "name": "Open the guild board", "category": "My Pack", "runs": "mypack:board/open", "cooldown": 20, "command": "board" }
+```
+
+Když hráč klávesu stiskne, klient posílá serveru jen id keybindu. Server pak spustí `runs` pro tohoto hráče, pokud nějaké je, a spustí každý záznam skriptu `key_press` pro keybind. Obojí čeká na `cooldown`, počítaný v tickách, a kontroluje se na klientu i na serveru. Klient umí říct jen to, která deklarovaná klávesa byla stisknuta, takže keybind nepotřebuje klientský skript ani seznam přijímaných hodnot.
+
+Id keybindu je jeho jmenný prostor a název souboru bez `.json`, například `mypack:board`. Záznam `key_press` ho pojmenuje klíčem filtru `keybind`.
+
+`command` dá vanilla klientům stejnou akci přes příkaz balíčku: jeho spuštění dělá totéž co stisk, se stejným cooldownem, stejnou funkcí a stejným záznamem `key_press`. Příkaz se objeví po `/reload` nebo po restartu, ne jen po `/rdplserver reload`.
+
+Keybind je funkce klienta RDPL, stejně jako textura, takže vanilla klient klávesu nedostane. Soubor keybindu přidaný nebo odebraný za chodu hry vyžaduje restart.
+
+| Klíč       | Povinné | Hodnota             | Výchozí | Co dělá                                                                                                                                                                                                                                   |
+| ---------- | ------- | ------------------- | ------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `key`      | ano     | název klávesy       | žádný   | Název vanilla klávesy, například `key.keyboard.g` nebo `key.mouse.left`; fungují i tlačítka myši. Neznámý název se zapíše do logu a klávesa se nezaregistruje                                                                             |
+| `name`     | ano     | text                | žádný   | Popisek v nastavení ovládání. Jazykový klíč, například `key.mypack.board`, se tam přeloží, prostý text se ukáže tak, jak je napsán. Název s dvojtečkou, nebo název, který jiný keybind už používá, se zapíše do logu a soubor se ignoruje |
+| `category` | ne      | text                | `RDPL`  | Skupina, pod kterou klávesa v nastavení ovládání spadá                                                                                                                                                                                    |
+| `runs`     | ne      | text                | žádný   | Spustí se pro hráče při stisku, ve tvarech, které bere `runs` události skriptu: funkce, `card:<id>`, `dialog:<id>` nebo `command:<řádek>`                                                                                                 |
+| `cooldown` | ne      | celé číslo, ticky   | `0`     | Nejkratší čas mezi dvěma stisky této klávesy. Hodnota pod `0` se počítá jako `0`                                                                                                                                                          |
+| `command`  | ne      | malé písmeno, název | žádný   | Příkaz balíčku s tímto názvem, složený z malých písmen, číslic a podtržítek. Potřebuje `runs`, které je funkce. Jinak se příkaz zapíše do logu a zahodí, keybind ale funguje dál                                                          |
+| `requires` | ne      | seznam řetězců      | žádný   | Id modů, jmenné prostory balíčku nebo možnosti `config:`, které musejí být přítomny, jako v každé definici                                                                                                                                |
+
+Soubor bez `key` nebo bez `name` se zapíše do logu a ignoruje.
+
+### Soubory HUD
+
+`data/<namespace>/hud/*.json` (klient RDPL)
+
+Název souboru si zvolíš sám, čte se jen složka a více souborů se sčítá. Každý soubor kreslí na HUD ve hře jednu řadu částí. Klient ji kreslí ze synchronizovaných hodnot, které server posílá, takže serverový skript, který synchronizovanou hodnotu nastaví, pohne ukazatelem. Pro ni na klientu neběží žádný skript.
+
+```json
+{
+  "anchor": "top_right", "offset": [-8, 8],
+  "show": { "synced": "mana", "above": 0 },
+  "parts": [
+    { "type": "icon", "texture": "mypack:textures/gui/mana.png" },
+    { "type": "bar", "value": "{mana}", "max": "{mana_max}", "color": "#3366FF", "width": 80 },
+    { "type": "text", "text": "{mana} / {mana_max}" }
+  ]
+}
+```
+
+Části leží v jedné řadě, zleva doprava, s malou mezerou mezi nimi. `line` v řadě nezabere žádné místo. `x` a `y` každé části ji posunou od jejího místa. `offset` celého souboru posune celou řadu od jejího ukotvení. Část, která nejde použít, se zapíše do logu a přeskočí, a soubor bez jediné použitelné části se zapíše do logu a ignoruje.
+
+V `value` a `max` je `{name}`, které tvoří celou hodnotu, synchronizované číslo s tímto jménem. V `text` se `{name}` nahradí synchronizovanou hodnotou a `{name|fallback}` ukáže záložní text, dokud není nic nastaveno.
+
+Klíče souboru:
+
+| Klíč       | Povinné | Hodnota                                                                                                | Výchozí        | Co dělá                                                                                 |
+| ---------- | ------- | ------------------------------------------------------------------------------------------------------ | -------------- | --------------------------------------------------------------------------------------- |
+| `requires` | ne      | seznam řetězců                                                                                         | žádný          | Id modů, jmenné prostory nebo možnosti `config:`, které musejí být přítomny             |
+| `anchor`   | ne      | `top_left`, `top`, `top_right`, `left`, `center`, `right`, `bottom_left`, `bottom` nebo `bottom_right` | `top_left`     | Kde řádek na obrazovce stojí. Jiná hodnota se zapíše do logu a soubor se ignoruje       |
+| `offset`   | ne      | `[x, y]`, dvě celá čísla                                                                               | `[0, 0]`       | Posune řádek od ukotvení, v pixelech. Jiný počet se zapíše do logu a soubor se ignoruje |
+| `show`     | ne      | objekt                                                                                                 | vždy zobrazeno | Kdy se řádek zobrazí, s klíči zobrazení níže                                            |
+| `parts`    | ano     | seznam objektů                                                                                         | žádný          | Části, kreslené zleva doprava. Klíče částí níže                                         |
+
+Klíče zobrazení. Bez `show` je řádek vždy zobrazen a každý klíč se testuje při kreslení řádku:
+
+| Klíč       | Povinné | Hodnota                                   | Výchozí | Co dělá                                                                                                                                                                                               |
+| ---------- | ------- | ----------------------------------------- | ------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `synced`   | ne      | název synchronizované hodnoty             | žádný   | Synchronizovaná hodnota, kterou testují klíče níže. Bez `synced` neotestují nic                                                                                                                       |
+| `is`       | ne      | text, číslo nebo true/false               | žádný   | S `synced`: hodnota se musí rovnat této                                                                                                                                                               |
+| `isNot`    | ne      | text, číslo nebo true/false               | žádný   | S `synced`: hodnota se nesmí rovnat této                                                                                                                                                              |
+| `atLeast`  | ne      | číslo                                     | žádný   | S `synced`: hodnota musí být číslo, rovné nebo nad touto hodnotou                                                                                                                                     |
+| `atMost`   | ne      | číslo                                     | žádný   | S `synced`: hodnota musí být číslo, rovné nebo pod touto hodnotou                                                                                                                                     |
+| `above`    | ne      | číslo                                     | žádný   | S `synced`: hodnota musí být číslo, ostře nad touto hodnotou                                                                                                                                          |
+| `below`    | ne      | číslo                                     | žádný   | S `synced`: hodnota musí být číslo, ostře pod touto hodnotou                                                                                                                                          |
+| `set`      | ne      | logická hodnota                           | `true`  | S `synced`: `true` potřebuje, aby hodnota byla nastavena, i výchozí. `false` ukáže řádek jen tehdy, když hodnota není nastavena                                                                       |
+| `data`     | ne      | jedna kontrola, nebo seznam jich          | žádný   | Kontroly jako v sekci synchronizovaných dat, každá musí platit                                                                                                                                        |
+| `stage`    | ne      | název fáze, nebo seznam                   | žádný   | Ukáže se jen tehdy, když klient drží všechny uvedené fáze                                                                                                                                             |
+| `notStage` | ne      | název fáze, nebo seznam                   | žádný   | Skryje se, když klient drží některou z uvedených fází                                                                                                                                                 |
+| `holds`    | ne      | id předmětu, tag `#`, nebo `*`            | žádný   | Ukáže se jen tehdy, když hlavní nebo vedlejší ruka drží odpovídající předmět                                                                                                                          |
+| `screen`   | ne      | `none`, `any`, nebo název třídy obrazovky | any     | `none` ukáže jen tehdy, když není otevřená žádná obrazovka, `any` jen tehdy, když nějaká otevřená je. Název třídy, například `GuiInventory`, odpovídá té obrazovce bez ohledu na velká a malá písmena |
+
+Klíče části. Každá část bere `type` (povinné), `x`, `y` (celá čísla, výchozí `0`) a `alpha` (0 až 1, výchozí `1`):
+
+| Klíč        | Použito u                             | Hodnota                                                            | Výchozí                                                      | Co dělá                                                                                                              |
+| ----------- | ------------------------------------- | ------------------------------------------------------------------ | ------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------- |
+| `type`      | každé části                           | `text`, `icon`, `bar`, `item`, `rectangle`, `gradient` nebo `line` | žádný                                                        | Která část se kreslí. Jiná hodnota se zapíše do logu a část se přeskočí                                              |
+| `text`      | `text`                                | text s `{name}` nebo `{name\|fallback}`                            | prázdné                                                      | Vykreslený text. Jeho šířka se měří podle textu                                                                      |
+| `texture`   | `icon` povinné, `rectangle` nepovinné | cesta k textuře, `namespace:path`                                  | žádný                                                        | Vykreslený obrázek. Ikona bez textury se zapíše do logu a přeskočí. Obdélník s texturou místo barvy vykreslí obrázek |
+| `item`      | `item` povinné                        | id předmětu                                                        | žádný                                                        | Vykreslený předmět. Část bez předmětu se zapíše do logu a přeskočí                                                   |
+| `value`     | `bar`                                 | číslo, nebo `{name}` pro synchronizované číslo                     | `0`                                                          | Jak plný je ukazatel vůči `max`                                                                                      |
+| `max`       | `bar`                                 | číslo, nebo `{name}` pro synchronizované číslo                     | `100`                                                        | Hodnota, která ukazatel naplní                                                                                       |
+| `color`     | `bar`, `rectangle`, `line`            | hex barva                                                          | `#FFFFFF`                                                    | Výplň ukazatele, barva obdélníku, nebo barva čáry                                                                    |
+| `back`      | `bar`                                 | hex barva                                                          | `#000000`                                                    | Pozadí za ukazatelem                                                                                                 |
+| `from`      | `gradient`                            | hex barva                                                          | `#FFFFFF`                                                    | Počáteční barva přechodu                                                                                             |
+| `to`        | `gradient`; `line` povinné            | hex barva pro přechod; `[x, y]` pro čáru                           | `#000000` pro přechod                                        | U čáry koncový bod, vzhledem k místu části                                                                           |
+| `direction` | `gradient`                            | `vertical` nebo `horizontal`                                       | `vertical`                                                   | Směr přechodu. Jiná hodnota se čte jako `vertical`                                                                   |
+| `width`     | každá část kromě textu                | celé číslo pixelů                                                  | ukazatel `80`; ikona, item, obdélník, přechod `16`; čára `1` | Šířka části                                                                                                          |
+| `height`    | každá část kromě textu a čáry         | celé číslo pixelů                                                  | ukazatel `8`; ostatní `16`                                   | Výška části                                                                                                          |
+
+Hex barva má stejný tvar jako jinde v definici, s `#` na začátku, nebo bez něj.
+
+### Události klienta
+
+`data/<namespace>/scripts/client/*.json` (klient RDPL)
+
+Název souboru si zvolíš sám, čte se jen složka a více souborů se sčítá. Událost klienta běží na klientu bez skriptu. Každý záznam pojmenuje druh události a alespoň jednu akci: zobrazit nebo skrýt prvky HUD, přehrát zvuk, přidat řádek ladění, nebo nastavit barvu zvýraznění bloku. Záznam bez nich se zapíše do logu a ignoruje. Událost klienta neposílá nic serveru a nemá `runs` ani `cooldown`; pro stisk použij keybind a pro zprávu `rdpl.send` z klientského skriptu.
+
+```json
+{ "event": "client_tick", "every": 10, "when": { "dimension": "minecraft:overworld" }, "hide": ["mypack:mana"] }
+```
+
+```json
+{ "event": "debug_text", "line": "Mana {mana} / {mana_max}", "side": "right" }
+```
+
+| Druh              | Spustí se                                                                                                                     |
+| ----------------- | ----------------------------------------------------------------------------------------------------------------------------- |
+| `client_start`    | Jednou, na prvním ticku klienta po startu hry. Nemá hráče, takže záznam s `when` nikdy neběží                                 |
+| `client_login`    | Pokaždé, když se klient připojí do světa                                                                                      |
+| `client_logout`   | Když klient opustí svět. Nemá hráče, takže záznam s `when` nikdy neběží                                                       |
+| `client_tick`     | Každých `every` klientských ticků, pro hráče. `every` je výchozí `20` a musí být alespoň `1`                                  |
+| `debug_text`      | Pokaždé, když se sestaví obrazovka F3, dokud se ukazují ladicí informace. Jeho `line` se přidá vlevo, nebo vpravo, při `side` |
+| `block_highlight` | Pokaždé, když se má kreslit obrys bloku. Záznam nakreslí krabici ve své `color` s `alpha` místo vanilla obrysu                |
+
+Událost klienta bere `filter` s `dimension`, a u `block_highlight` také `block` a `item`. `every` počítá jen u `client_tick`; u jakéhokoli jiného druhu se zapíše do logu a ignoruje.
+
+Klíče události klienta:
+
+| Klíč       | Povinné              | Hodnota                          | Výchozí   | Co dělá                                                                                                              |
+| ---------- | -------------------- | -------------------------------- | --------- | -------------------------------------------------------------------------------------------------------------------- |
+| `requires` | ne                   | seznam řetězců                   | žádný     | Id modů, jmenné prostory nebo možnosti `config:`, které musejí být přítomny                                          |
+| `event`    | ano                  | jeden ze šesti druhů výše        | žádný     | Druh události. Neznámý nebo chybějící druh se zapíše do logu a záznam se ignoruje                                    |
+| `every`    | ne                   | celé číslo ticků, alespoň 1      | `20`      | Klientské ticky mezi běhy, jen pro `client_tick`                                                                     |
+| `filter`   | ne                   | objekt                           | všechny   | Klíče filtru výše                                                                                                    |
+| `when`     | ne                   | objekt                           | žádný     | Podmínky, které klient umí otestovat. Klíč, který nedokáže přečíst, odmítne záznam a log jeho jméno uvede (viz níže) |
+| `show`     | ne                   | seznam id souborů HUD            | žádný     | Znovu ukáže tyto prvky HUD, například `mypack:mana`                                                                  |
+| `hide`     | ne                   | seznam id souborů HUD            | žádný     | Skryje tyto prvky HUD, dokud neproběhne `show` pro stejné id                                                         |
+| `sound`    | ne                   | id zvukové události              | žádný     | Přehraje tento zvuk v kategorii UI, bez pozice. Neregistrované id se zapíše do logu jednou a nic nehraje             |
+| `volume`   | ne                   | číslo                            | `1.0`     | Hlasitost zvuku                                                                                                      |
+| `pitch`    | ne                   | číslo                            | `1.0`     | Výška zvuku                                                                                                          |
+| `line`     | `debug_text` povinné | text s `{name}` zástupnými znaky | žádný     | Přidaný řádek F3. Povoleno jen u `debug_text`, a tam povinné                                                         |
+| `side`     | ne                   | `left` nebo `right`              | `left`    | Který sloupec F3 řádek dostane. Jen pro `debug_text`                                                                 |
+| `color`    | ne                   | hex barva                        | `#000000` | Barva krabice. Jen pro `block_highlight`                                                                             |
+| `alpha`    | ne                   | číslo od 0 do 1                  | `0.4`     | Průhlednost krabice. Jen pro `block_highlight`                                                                       |
+
+Každý klíč `when`, který klient nedokáže přečíst, odmítne záznam a log ho jmenuje: `environments`, `season`, `structures`, `caveRegions`, `gate`, `portway`, `network`, `via` a klíče týmu, skóre a stravy. Takový záznam se zapíše do logu jako `when keys ... are only testable on the server, so a client event cannot use them; ignoring the entry`. Ostatní klíče `when` používej stejně jako na serveru.
 
 ### Skripty registrů
 

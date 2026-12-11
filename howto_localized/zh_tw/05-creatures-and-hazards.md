@@ -838,6 +838,8 @@
 
 `/rdplserver data` 可讀取與設定值，見[同步資料指令](11-reference.md#同步資料指令)；腳本透過 `sync` 與 `synced` 存取，見 [rdpl 物件](09-control-1.md#rdpl-物件)。
 
+HUD 元素可依同步值顯示或隱藏，寫在其 `show` 區塊的 `synced` 鍵中，見 [HUD 檔](09-control-1.md#hud-檔)。
+
 ### 網路
 
 *實體變體*

@@ -40,6 +40,13 @@ ordering="AFTER"
 side="BOTH"
 
 [[dependencies.resourcedatapackloader]]
+modId="betterf3"
+type="optional"
+versionRange="[1,)"
+ordering="BEFORE"
+side="CLIENT"
+
+[[dependencies.resourcedatapackloader]]
 modId="ftbteams"
 type="optional"
 versionRange="[2101,)"

@@ -553,5 +553,7 @@
   "rdpl.command.locksmore": ", and %s more",
   "rdpl.command.portalremembered": "%s remembers %s portal(s):",
   "rdpl.command.portalat": "  dimension %s: %s",
-  "rdpl.command.portalowned": "Dimension %s holds %s portal(s) of the player: %s"
+  "rdpl.command.portalowned": "Dimension %s holds %s portal(s) of the player: %s",
+  "text.betterf3.module.debugtextleft": "RDPL debug text (left)",
+  "text.betterf3.module.debugtextright": "RDPL debug text (right)"
 }

@@ -48,6 +48,11 @@ public final class ScriptPlayerEvents {
         ScriptEventHandlers.fireWith(ScriptEventDef.BLOCK_PICK, level, pos, state, player, item, player, ScriptEvents.POS, pos, ScriptEvents.STATE, state, ScriptEvents.ITEM, item, ScriptEvents.PLAYER, player);
     }
 
+    public static void keyPressed(ServerPlayer player, String id) {
+        if (!ScriptEvents.has(ScriptEventDef.KEY_PRESS)) { return; }
+        ScriptEventHandlers.fireWith(ScriptEventDef.KEY_PRESS, player.serverLevel(), player.blockPosition(), null, player, ScriptEventHandlers.held(player), player, "keybind", id, ScriptEvents.PLAYER, player);
+    }
+
     @SubscribeEvent public static void onLogin(PlayerEvent.PlayerLoggedInEvent event) { attach(event.getEntity()); }
 
     @SubscribeEvent public static void onRespawn(PlayerEvent.PlayerRespawnEvent event) { attach(event.getEntity()); }
