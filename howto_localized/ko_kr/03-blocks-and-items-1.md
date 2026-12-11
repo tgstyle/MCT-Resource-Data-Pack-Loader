@@ -1749,7 +1749,7 @@ PNG가 항상 우선합니다. `panel.png`와 `panel.png.json`이 둘 다 있으
 
 `<namespace>/items/*.json`
 
-파생 아이템은 다른 아이템의 동작을 그대로 이어받아 움직이는 독립된 아이템입니다. 엔티티 변형이 `entity`로 원본을 지정하듯, 여기서는 `item`으로 원본 아이템을 지정합니다. 파일에는 원본 아이템의 클래스와 필드를 복사한 사본이 들어가며, 그 사본은 자체 레지스트리 이름으로 등록되고 원본의 컴포넌트를 그대로 물려받습니다. 원본 아이템은 바뀌지 않습니다. 이후 `components`로 아이템의 데이터를 바꾸고, `set`으로 실제 필드를 바꾸고, `returns`로 메서드가 고정값을 반환하게 하고, `addTo`로 아이템을 Mod의 컬렉션에 넣을 수 있습니다. 아이템에만 적용되며, 원본이 블록 아이템이면 로그에 기록된 뒤 제외됩니다. 파생 블록은 지원하지 않습니다. 아이템 모델은 다른 아이템과 같이 아이템 모델 정의인 `assets/<ns>/items/<name>.json`에서 가져옵니다.
+파생 아이템은 다른 아이템의 동작을 그대로 이어받아 움직이는 독립된 아이템입니다. 엔티티 변형이 `entity`로 원본을 지정하듯, 여기서는 `item`으로 원본 아이템을 지정합니다. 파일에는 원본 아이템의 클래스와 필드를 복사한 사본이 들어가며, 그 사본은 자체 레지스트리 이름으로 등록되고 원본의 컴포넌트를 그대로 물려받습니다. 원본 아이템은 바뀌지 않습니다. 이후 `components`로 아이템의 데이터를 바꾸고, `set`으로 실제 필드를 바꾸고, `returns`로 메서드가 고정값을 반환하게 하고, `addTo`로 아이템을 Mod의 컬렉션에 넣을 수 있습니다. 원본이 블록 아이템이면 로그에 기록된 뒤 제외됩니다. 그 블록을 복사하려면 파생 블록을 만드세요. 아래에서 설명합니다. 아이템 모델은 다른 아이템과 같이 아이템 모델 정의인 `assets/<ns>/items/<name>.json`에서 가져옵니다.
 
 ```json
 {
@@ -1775,6 +1775,7 @@ PNG가 항상 우선합니다. `panel.png`와 `panel.png.json`이 둘 다 있으
 | `components`  | 아니요 | 컴포넌트 ID와 값의 객체             | 없음   | 아이템의 데이터 컴포넌트를 바꿉니다. 아래 `components` 참고                                                                  |
 | `set`         | 아니요 | 점으로 구분한 필드 경로와 값의 객체 | 없음   | 사본의 필드를 씁니다. 아래 `set` 참고                                                                                        |
 | `returns`     | 아니요 | 메서드 이름과 상수의 객체           | 없음   | 사본의 메서드가 상수를 반환하게 합니다. 아래 `returns` 참고                                                                  |
+| `calls`       | 아니요 | 메서드 이름과 스크립트의 객체       | 없음   | 게임이 메서드를 호출할 때 스크립트를 실행합니다. 아래 `calls` 참고                                                           |
 | `addTo`       | 아니요 | `<fully.qualified.Class>.<member>`  | 없음   | 새 아이템을 다른 클래스의 정적 컬렉션에 추가합니다. 아래 `addTo` 참고                                                        |
 | `name`        | 아니요 | 텍스트                              | 없음   | 표시 이름입니다. 엔티티 변형과 같습니다. `minecraft:item_name` 컴포넌트가 됩니다. 없으면 아이템은 자체 번역 키를 씁니다      |
 | `creativeTab` | 아니요 | 탭 이름                             | 없음   | 아이템이 나타날 탭입니다                                                                                                     |
@@ -1838,6 +1839,31 @@ PNG가 항상 우선합니다. `panel.png`와 `panel.png.json`이 둘 다 있으
 
 메서드가 정적(static), final, private이거나, 원본 패키지 밖의 패키지 전용이거나, 반환 값이 없으면 그 메서드는 거부되고 항목은 제외됩니다. 잘못된 타입의 상수도 거부됩니다. `returns` 아래의 중첩 객체는 인수가 없는 메서드에서만 쓸 수 있습니다. 메서드가 반환하는 객체의 사본이며, 중첩된 `set` 객체와 같은 방식으로 패치되고, 메서드는 그 사본을 돌려줍니다.
 
+#### `calls`
+
+`calls`는 상수를 돌려주는 대신, 게임이 메서드를 호출할 때 스크립트를 실행합니다. 키는 `returns`와 같은 방식으로 메서드를 가리키며, 이름이 중복되면 매개변수 타입을 붙입니다. 각 값은 다른 RDPL 스크립트와 같이 쓴 스크립트입니다. 인라인 코드는 `script`, `scripts/` 아래의 파일은 `scriptFile`로 지정합니다.
+
+```json
+{
+  "item": "minecraft:iron_pickaxe",
+  "name": "Script Pick",
+  "calls": {
+    "useOn": { "scriptFile": "scripts/items/pick_use.js" },
+    "getDestroySpeed(ItemStack,BlockState)": { "script": "args[0].getCount() > 0 ? 12.5 : 1" }
+  }
+}
+```
+
+| 이름   | 스크립트가 받는 것                                                                                                  |
+| ------ | ------------------------------------------------------------------------------------------------------------------- |
+| `self` | 아이템 자신                                                                                                         |
+| `args` | 메서드 인수의 JavaScript 배열이며, 순서대로입니다                                                                   |
+| `rdpl` | 스크립트 API입니다. 인수 중에 월드가 있으면 그 월드이고, 없으면 오버월드입니다. 플레이어는 인수 중의 플레이어입니다 |
+
+스크립트가 마지막에 내는 값은 메서드의 결과가 되며, 반환 타입에 맞게 바뀝니다. 숫자 타입이면 숫자, 불리언이면 `true` 또는 `false`, 알맞은 클래스의 객체, 또는 아이템 스택, 열거형, 레지스트리 항목이면 문자열이 되며, `returns`가 값을 읽는 방식과 같습니다. 값이 없이(`undefined`) 끝나거나, 실패하거나, 잘못된 타입의 값을 내면 기본 메서드가 그대로 실행되며, 로그에 메서드마다 한 번 그 사실이 남습니다. 반환 값이 없는 메서드도 여기서 허용됩니다. 스크립트가 그 자리에서 실행되며, 기본 메서드는 스크립트가 실패한 경우에만 실행됩니다.
+
+스크립트는 논리 서버에서만 실행됩니다. 클라이언트에서 메서드가 호출되면 기본 메서드가 실행됩니다. 정적, final, private이거나 원본 패키지 밖의 패키지 전용인 메서드는 거부되며 항목은 빠집니다. 한 메서드가 `returns`와 `calls` 양쪽에 있으면 `calls`가 우선하며, 로그에 그 사실이 남습니다.
+
 #### `addTo`
 
 `addTo`는 `<fully.qualified.Class>.<member>` 형태입니다. 멤버는 정적 `Collection` 필드이거나, `com.example.Registry.items()`처럼 빈 괄호를 붙여 쓴 인수 없는 정적 getter입니다. 모든 등록이 끝나면, 새 아이템이 아직 그 컬렉션에 없을 때에 한해 추가됩니다. 단, 컬렉션의 요소 타입이 그 아이템을 받아들이는 경우에만 추가됩니다. 자체 아이템 목록을 가진 Mod에서 쓰면 사본이 원본과 같은 방식으로 다뤄집니다.
@@ -1899,7 +1925,7 @@ PNG가 항상 우선합니다. `panel.png`와 `panel.png.json`이 둘 다 있으
 | `The derived item {} sets {}, which needs an RDPL item class, so the key is ignored`                                      | 위 목록에 있는 키가 파생 아이템에 있습니다                                                                 |
 | `An item named {} is already registered, skipping the pack definition`                                                    | 레지스트리 이름이 이미 사용 중입니다                                                                       |
 | `Derived item {} is based on {}, which nothing registers, leaving it out`                                                 | 원본 아이템이 없습니다. 그 Mod의 `requires`를 추가하세요                                                   |
-| `Derived item {} is based on {}, a block item, and derived blocks are not supported, leaving it out`                      | 원본이 블록 아이템입니다                                                                                   |
+| `Derived item {} is based on {}, a block item; make a derived block from its block instead, leaving it out`               | 원본이 블록 아이템입니다                                                                                   |
 | `Derived item {} is based on {}, a final or sealed class or a record, so it cannot be copied`                             | 원본 클래스는 확장할 수 없습니다                                                                           |
 | `Derived item {} is based on {}, whose module cannot see RDPL, so it cannot be copied`                                    | 원본 클래스가 RDPL에 닿지 않는 모듈에서 왔습니다                                                           |
 | `Could not make a class for derived item {}`                                                                              | 사본의 클래스를 정의하지 못했습니다. 스택 트레이스가 이어집니다                                            |
@@ -1910,13 +1936,19 @@ PNG가 항상 우선합니다. `panel.png`와 `panel.png.json`이 둘 다 있으
 | `Derived item {} sets component {} to {}, which is not valid: {}, leaving it out`                                         | 컴포넌트의 코덱이 값을 거부했습니다. 코덱의 메시지가 이어집니다                                            |
 | `Derived item {} did not get the components of {}, it may be missing its name, model or other data`                       | 서버 시작 후의 확인에서 사본의 컴포넌트가 부족하다고 나왔습니다                                            |
 | `{} has no field named {}`                                                                                                | `set`의 경로가 필드와 맞지 않습니다                                                                        |
-| `{} has no method named {}`                                                                                               | `returns`의 이름과 맞는 메서드가 없습니다                                                                  |
+| `{} has no method named {}`                                                                                               | `returns` 또는 `calls`의 이름과 맞는 메서드가 없습니다                                                     |
 | `{} has several methods named {} ({}), name one with its parameter types`                                                 | 오버로드된 메서드에는 `name(type,type)`이 필요합니다                                                       |
 | `Derived item {} returns a constant for {} twice, leaving the second out`                                                 | `returns`의 키 두 개가 같은 메서드를 가리킵니다                                                            |
 | `Derived item {} returns a constant for {}, which {}, leaving it out`                                                     | 메서드가 거부되었습니다. 정적, final, private, 패키지 전용이거나 반환 값이 없습니다                        |
 | `Derived item {} returns {} for {}, which is {}, leaving it out`                                                          | 상수의 타입이 메서드와 맞지 않습니다                                                                       |
 | `Derived item {} returns {}, which is not registered, the base behavior stays`                                            | `returns`의 스택이나 레지스트리 항목이 등록되지 않은 것을 가리킵니다                                       |
 | `Derived item {} returns an object for {}, which takes arguments, and only methods without arguments can, leaving it out` | 인수가 있는 메서드에 중첩 객체를 지정했습니다                                                              |
+| `Derived item {} calls a script for {}, which {}, leaving it out`                                                         | 메서드가 거부되었습니다. 정적, final, private이거나 패키지 전용입니다                                      |
+| `Derived item {} calls {} without a valid script or scriptFile, leaving it out`                                           | `calls` 값이 `script` 또는 `scriptFile` 하나를 가진 객체가 아닙니다                                        |
+| `Derived item {} gives {} in both returns and calls, the calls wins`                                                      | 한 메서드가 `returns`와 `calls`에 모두 있어서, 스크립트만 실행됩니다                                       |
+| `Derived item {} calls a script for {} twice, leaving the second out`                                                     | `calls` 키 두 개가 같은 메서드를 가리킵니다                                                                |
+| `Derived item {} calls a script for {}, but its script failed, so the base behavior runs`                                 | 스크립트가 컴파일되지 않았거나 오류를 던졌습니다. 메서드마다 한 번 기록됩니다                              |
+| `Derived item {} calls a script for {}, but its script returned {}, which is not a {}, so the base behavior runs`         | 반환된 값을 메서드의 반환 타입으로 바꿀 수 없습니다. 메서드마다 한 번 기록됩니다                           |
 | `Derived item {} returns an object for {}, which has no object to copy, leaving it out`                                   | 복사할 원본 객체가 없습니다                                                                                |
 | `Derived item {} returns an object for {}, which returns nothing to copy, leaving it out`                                 | 원본에서 메서드가 null을 반환했습니다                                                                      |
 | `Derived item {} could not read {} to copy it, leaving it out: {}`                                                        | 원본에서 메서드를 호출하지 못했습니다                                                                      |
@@ -1938,5 +1970,43 @@ PNG가 항상 우선합니다. `panel.png`와 `panel.png.json`이 둘 다 있으
 | `Derived item {} could not be added to {}: {}`                                                                            | `addTo`가 실패했습니다. 예를 들어 클래스가 없습니다                                                        |
 | `{} sets {} to {}, which is not a tag of a known registry, leaving it out`                                                | 태그 필드의 `#` 문자열이 레지스트리가 만들 수 있는 태그를 가리키지 않습니다                                |
 | `Registered {} derived item(s) from packs`                                                                                | 요약 줄입니다. 만들어진 파생 아이템 수가 함께 적힙니다                                                     |
+
+### 파생 블록
+
+`<namespace>/blocks/*.json`
+
+파생 블록은 다른 블록의 동작을 그대로 이어받아 움직이는, 그 자체로 독립된 블록입니다. 파생 아이템과 같은 방식으로 동작하며, `item` 대신 `block`으로 원본을 지정합니다. 파일에는 원본 블록의 클래스와 필드를 복사한 사본이 들어가며, 그 사본은 자체 레지스트리 이름과 자체 블록 상태를 갖습니다. 원본 블록은 바뀌지 않습니다. `block` 키가 있는 `blocks/` 안의 파일은 파생 블록으로 읽힙니다.
+
+```json
+{
+  "block": "minecraft:stone",
+  "set": { "properties.destroyTime": 12.0 }
+}
+```
+
+| 키            | 필수   | 값                                  | 기본값 | 하는 일                                                                                                       |
+| ------------- | ------ | ----------------------------------- | ------ | ------------------------------------------------------------------------------------------------------------- |
+| `block`       | 예     | `<mod>:<block>`                     |        | 복사할 블록입니다. 파생 블록이 로드될 때 등록되어 있어야 하므로, 그것을 제공하는 모드에는 `requires`를 쓰세요 |
+| `set`         | 아니요 | 점으로 구분한 필드 경로와 값의 객체 | 없음   | 사본의 필드를 씁니다. 파생 아이템의 `set`과 같이 쓰며, 블록 상태를 만들기 전에 적용됩니다                     |
+| `returns`     | 아니요 | 메서드 이름과 상수의 객체           | 없음   | 사본의 메서드가 상수를 반환하게 합니다. 파생 아이템의 `returns`와 같이 쓰입니다                               |
+| `calls`       | 아니요 | 메서드 이름과 스크립트의 객체       | 없음   | 게임이 사본의 메서드를 호출할 때 스크립트를 실행합니다. 파생 아이템의 `calls`와 같이 쓰입니다                 |
+| `addTo`       | 아니요 | `<fully.qualified.Class>.<member>`  | 없음   | 새 블록을 다른 클래스의 정적 컬렉션에 추가합니다. 파생 아이템의 `addTo`와 같이 쓰입니다                       |
+| `name`        | 아니요 | 텍스트                              | 없음   | 표시 이름입니다                                                                                               |
+| `creativeTab` | 아니요 | 탭 이름                             | 없음   | 블록의 아이템을 나열하는 창작 탭입니다                                                                        |
+| `requires`    | 아니요 | 모드 id의 배열                      | 없음   | 나열된 모드가 로드되지 않으면 블록을 빼 둡니다                                                                |
+| `inherits`    | 아니요 | 부모 블록 파일                      | 없음   | 부모의 키를 물려받습니다. 자식의 `set`은 부모의 것을 통째로 대체하며, 병합되지 않습니다                       |
+
+필드와 메서드 이름, 중첩 객체, 사본이 받지 못하는 것에 대한 규칙은 위 파생 아이템과 같습니다. 이미 등록된 블록 이름은 건너뜁니다. 블록은 같은 이름의 아이템을 자체로 얻습니다. 원본 블록의 아이템을 복사한 것이며 `creativeTab`에 표시되고, `name`이 있으면 그 이름을 씁니다. `calls` 스크립트는 그것이 지정한 블록 메서드 뒤에서 실행되며, 스크립트가 답을 주지 않으면 기본 동작이 남습니다. 블록은 원본 블록의 전리품 테이블과 그 조건으로 자기 자신을 떨어뜨립니다. 다만 원본 블록이 자체 전리품 테이블을 지정한 경우에는 그렇지 않습니다. 파생 블록에서는 위 로그 표의 `Derived item {}` 줄이 `Derived block {}`으로 읽힙니다.
+
+| 메시지                                                                                | 의미                                                                                   |
+| ------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------- |
+| `Derived block {} names no block to copy, ignoring it`                                | `block`이 없거나 블록 이름이 아닙니다                                                  |
+| `Derived block {} is based on {}, which nothing registers, leaving it out`            | 원본 블록이 없습니다. 그것을 제공하는 모드에 `requires`를 추가하세요                   |
+| `A block named {} is already registered, skipping the pack definition`                | 블록의 레지스트리 이름이 이미 쓰이고 있습니다                                          |
+| `Registered {} derived block(s) from packs`                                           | 요약 줄이며, 만든 파생 블록 수를 적습니다                                              |
+| `An item named {} is already registered, the derived block keeps no item of its own`  | 블록의 아이템 레지스트리 이름이 이미 쓰이고 있어서, 블록은 자체 아이템을 갖지 못합니다 |
+| `Derived block {} has no item, because its base {} has no block item, leaving it out` | 원본 블록에 복사할 블록 아이템이 없으므로, 파생 블록에도 아이템이 없습니다             |
+| `Derived block {} could not make its item, leaving it out`                            | 원본 블록의 아이템을 복사하지 못했습니다                                               |
+| `Derived block {} gives both a name and returns for getName, the returns wins`        | `name`과 `returns`의 `getName` 항목이 둘 다 설정되었습니다. `returns`가 우선합니다     |
 
 [목차](../../HOWTO.md#한국어) · [← 이전](02-how-packs-work.md) · [다음 →](03-blocks-and-items-2.md)

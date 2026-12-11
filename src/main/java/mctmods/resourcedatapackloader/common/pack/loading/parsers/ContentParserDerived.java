@@ -1,5 +1,6 @@
 package mctmods.resourcedatapackloader.common.pack.loading.parsers;
 
+import mctmods.resourcedatapackloader.common.pack.definitions.blocks.DerivedBlockDef;
 import mctmods.resourcedatapackloader.common.pack.definitions.items.DerivedDef;
 import mctmods.resourcedatapackloader.common.pack.definitions.items.ItemDef;
 import mctmods.resourcedatapackloader.common.pack.definitions.scripts.ScriptRef;
@@ -16,10 +17,19 @@ import net.minecraft.resources.Identifier;
 public final class ContentParserDerived {
     private static final List<String> NEEDS_RDPL_CLASS = List.of("type", "variants", "rolls", "rollStore", "locator", "locates", "sleepingBag", "seasonClock", "record", "container", "containerItem", "upgrade", "portway", "eat", "alwaysEdible", "useDuration", "material", "toolClass", "slot", "crop", "soil", "potionTypes", "attackSpeed", "rocket", "passesTurn", "chargeLeap", "holds");
 
+    private static final List<String> BLOCK_KEYS = List.of("block", "set", "returns", "calls", "addTo", "name", "creativeTab", "requires", "inherits");
+
     private ContentParserDerived() {}
 
+    @Nullable public static DerivedBlockDef block(Identifier key, JsonObject json) {
+        Json.unknownKeys(json, "the top level", BLOCK_KEYS);
+        DerivedDef derived = derived(key, json, "block");
+        if (derived == null) { return null; }
+        return new DerivedBlockDef(key, Json.getString(json, "creativeTab", ""), Json.strings(json, "requires"), derived);
+    }
+
     @Nullable static ItemDef item(Identifier key, JsonObject json) {
-        DerivedDef derived = derived(key, json);
+        DerivedDef derived = derived(key, json, "item");
         if (derived == null) { return null; }
         for (String ignored : NEEDS_RDPL_CLASS) {
             if (json.has(ignored)) { ContentLog.LOGGER.warn("The derived item {} sets {}, which needs an RDPL item class, so the key is ignored", key, ignored); }
@@ -40,21 +50,21 @@ public final class ContentParserDerived {
                 derived);
     }
 
-    @Nullable static DerivedDef derived(Identifier key, JsonObject json) {
-        String named = Json.getString(json, "item", "").trim();
+    @Nullable private static DerivedDef derived(Identifier key, JsonObject json, String kind) {
+        String named = Json.getString(json, kind, "").trim();
         Identifier base = named.isEmpty() || named.indexOf(':') == named.length() - 1 ? null : Identifier.tryParse(named);
         if (base == null) {
-            ContentLog.LOGGER.error("Derived item {} names no item to copy, ignoring it", key);
+            ContentLog.LOGGER.error("Derived {} {} names no {} to copy, ignoring it", kind, key, kind);
             return null;
         }
         String addTo = Json.getString(json, "addTo", "").trim();
-        return new DerivedDef(base, object(key, json, "set"), object(key, json, "returns"), object(key, json, "components"), addTo.isEmpty() ? null : addTo, Json.getString(json, "name", "").trim());
+        return new DerivedDef(base, object(key, json, "set", kind), object(key, json, "returns", kind), object(key, json, "calls", kind), object(key, json, "components", kind), addTo.isEmpty() ? null : addTo, Json.getString(json, "name", "").trim());
     }
 
-    private static JsonObject object(Identifier key, JsonObject json, String member) {
+    private static JsonObject object(Identifier key, JsonObject json, String member, String kind) {
         if (!json.has(member)) { return new JsonObject(); }
         if (!json.get(member).isJsonObject()) {
-            ContentLog.LOGGER.error("The {} of derived item {} is not an object, so it is treated as empty", member, key);
+            ContentLog.LOGGER.error("The {} of derived {} {} is not an object, so it is treated as empty", member, kind, key);
             return new JsonObject();
         }
         return json.getAsJsonObject(member);

@@ -3,6 +3,7 @@ package mctmods.resourcedatapackloader.core.util;
 import java.lang.reflect.Field;
 import java.lang.reflect.Method;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
 import java.util.function.Predicate;
@@ -48,15 +49,22 @@ public final class MemberNames {
         String name = paren < 0 ? key : key.substring(0, paren);
         List<String> wanted = paren < 0 ? null : parameters(key.substring(paren + 1, key.length() - (key.endsWith(")") ? 1 : 0)));
         for (Class<?> level : levels(type)) {
-            List<Method> found = new ArrayList<>();
-            for (Method method : level.getDeclaredMethods()) {
-                if (readable(method.getName()).equals(name) && (wanted == null || parameters(method).equals(wanted))) { found.add(method); }
-            }
+            List<Method> found = matching(Arrays.asList(level.getDeclaredMethods()), name, wanted);
             if (found.size() == 1) { return found.getFirst(); }
             if (found.size() > 1) {
                 ContentLog.LOGGER.error("{} has several methods named {} ({}), name one with its parameter types", level.getName(), name, describe(found));
                 return null;
             }
+        }
+        List<Method> defaults = new ArrayList<>();
+        for (Class<?> level : levels(type)) {
+            for (Class<?> face : level.getInterfaces()) { defaults(face, defaults); }
+        }
+        List<Method> found = matching(defaults, name, wanted);
+        if (found.size() == 1) { return found.getFirst(); }
+        if (found.size() > 1) {
+            ContentLog.LOGGER.error("{} has several methods named {} ({}), name one with its parameter types", type, name, describe(found));
+            return null;
         }
         ContentLog.LOGGER.error("{} has no method named {}", type, key);
         return null;
@@ -65,6 +73,9 @@ public final class MemberNames {
     public static List<Method> methods(Class<?> type) {
         List<Method> all = new ArrayList<>();
         for (Class<?> level : levels(type)) { Collections.addAll(all, level.getDeclaredMethods()); }
+        for (Class<?> level : levels(type)) {
+            for (Class<?> face : level.getInterfaces()) { defaults(face, all); }
+        }
         return all;
     }
 
@@ -72,6 +83,21 @@ public final class MemberNames {
         List<Class<?>> levels = new ArrayList<>();
         for (Class<?> level = type; level != null; level = level.getSuperclass()) { levels.add(level); }
         return levels;
+    }
+
+    private static void defaults(Class<?> face, List<Method> into) {
+        for (Method method : face.getDeclaredMethods()) {
+            if (method.isDefault()) { into.add(method); }
+        }
+        for (Class<?> parent : face.getInterfaces()) { defaults(parent, into); }
+    }
+
+    private static List<Method> matching(List<Method> methods, String name, @Nullable List<String> wanted) {
+        List<Method> found = new ArrayList<>();
+        for (Method method : methods) {
+            if (readable(method.getName()).equals(name) && (wanted == null || parameters(method).equals(wanted))) { found.add(method); }
+        }
+        return found;
     }
 
     private static List<String> parameters(String list) {

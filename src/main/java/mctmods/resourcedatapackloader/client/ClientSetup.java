@@ -42,6 +42,7 @@ import mctmods.resourcedatapackloader.common.diet.ContentDiet;
 import mctmods.resourcedatapackloader.common.dimension.ContentEnvironments;
 import mctmods.resourcedatapackloader.common.environment.SeasonClock;
 import mctmods.resourcedatapackloader.common.fireworks.FireworkParticles;
+import mctmods.resourcedatapackloader.common.scripts.ScriptHooks;
 import mctmods.resourcedatapackloader.common.sleeping.ContentSleep;
 import mctmods.resourcedatapackloader.common.util.messages.Toasts;
 import mctmods.resourcedatapackloader.core.config.Config;
@@ -67,6 +68,7 @@ public class ClientSetup {
     }
 
     public static void registerClient(IEventBus modBus) {
+        ScriptHooks.clientThread(() -> Minecraft.getInstance().isSameThread());
         modBus.addListener((AddClientReloadListenersEvent held) -> held.addListener(ResourceDataPackLoader.id("face_cache_reset"), FaceCacheReset.INSTANCE));
         modBus.addListener((AddClientReloadListenersEvent held) -> held.addListener(ResourceDataPackLoader.id("bedrock_models"), (ResourceManagerReloadListener) _ -> BedrockModels.reload()));
         modBus.addListener((RegisterParticleProvidersEvent held) -> held.registerSpecial(FireworkParticles.BURST_ITEM.get(), new FireworkBurstParticle.Provider()));

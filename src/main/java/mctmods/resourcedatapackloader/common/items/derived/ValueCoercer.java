@@ -20,6 +20,8 @@ import java.util.Set;
 import javax.annotation.Nullable;
 import net.minecraft.core.Registry;
 import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.sounds.SoundEvent;
@@ -65,6 +67,7 @@ public final class ValueCoercer {
             Identifier id = Identifier.tryParse(text);
             return id == null ? no(type) : yes(id);
         }
+        if (type == MutableComponent.class || type == Component.class) { return yes(Component.literal(text)); }
         if (type == ItemStack.class) {
             ItemStack stack = ContentStacks.parse(owner, text, 1);
             return stack.isEmpty() ? no(type) : yes(stack);

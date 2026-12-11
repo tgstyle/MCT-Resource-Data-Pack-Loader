@@ -38,7 +38,7 @@ public final class DerivedItems {
             try {
                 if (build(def, helper)) { made++; }
             }
-            catch (RuntimeException e) { ContentLog.LOGGER.error("Derived item {} could not be made, leaving it out", key, e); }
+            catch (RuntimeException e) { DerivedLog.skip(key, "could not be made", e); }
         }
         if (made > 0) { Summary.info("items.derived", "Registered " + made + " derived item(s) from packs"); }
         return made;
@@ -71,14 +71,14 @@ public final class DerivedItems {
         DerivedDef derived = Objects.requireNonNull(def.derived());
         Item base = BuiltInRegistries.ITEM.getOptional(derived.base()).orElse(null);
         if (base == null || base == Items.AIR) {
-            ContentLog.LOGGER.error("Derived item {} is based on {}, which nothing registers, leaving it out", key, derived.base());
+            DerivedLog.skip(key, "is based on {}, which nothing registers", derived.base());
             return false;
         }
         if (base instanceof BlockItem) {
-            ContentLog.LOGGER.error("Derived item {} is based on {}, a block item, and derived blocks are not supported, leaving it out", key, derived.base());
+            DerivedLog.skip(key, "is based on {}, a block item; make a derived block from its block instead", derived.base());
             return false;
         }
-        List<ItemClassMaker.Override> overrides = ItemOverrides.plan(base.getClass(), key, derived.returns(), base);
+        List<ItemClassMaker.Override> overrides = ItemOverrides.plan(base.getClass(), key, derived.returns(), derived.calls(), base);
         Class<?> type = ItemOverrides.makeStored(base.getClass(), key, overrides);
         if (type == null) { return false; }
         Item item = ItemCopier.copy(base, type, key, def);

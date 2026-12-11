@@ -35,13 +35,13 @@ public final class ObjectPatch {
         owned.add(target);
         for (Map.Entry<String, JsonElement> entry : set.entrySet()) {
             try { assign(target, entry.getKey().split("\\."), entry.getValue(), owned, owner, path); }
-            catch (ReflectiveOperationException | RuntimeException e) { ContentLog.LOGGER.error("Derived item {} could not set {}, leaving it out: {}", owner, join(path, entry.getKey()), e.toString()); }
+            catch (ReflectiveOperationException | RuntimeException e) { ContentLog.LOGGER.error("Derived {} {} could not set {}, leaving it out: {}", DerivedLog.kind(owner), owner, join(path, entry.getKey()), e.toString()); }
         }
         if (addTo != null) { DerivedAdds.queue(addTo, target, owner); }
     }
 
     @Nullable static Object nested(Object source, JsonObject spec, Identifier owner, String path) {
-        Json.within("derived item", owner, () -> {
+        Json.within("derived " + DerivedLog.kind(owner), owner, () -> {
             Json.unknownKeys(spec, path, SPEC_KEYS);
             return null;
         });
@@ -63,7 +63,7 @@ public final class ObjectPatch {
             if (field == null) { return; }
             Object value = field.get(holder);
             if (value == null) {
-                ContentLog.LOGGER.error("Derived item {} sets below {}, which holds nothing, leaving it out", owner, walked);
+                DerivedLog.skip(owner, "sets below {}, which holds nothing", walked);
                 return;
             }
             if (!owned.contains(value)) {
@@ -86,7 +86,7 @@ public final class ObjectPatch {
         Field field = MemberNames.field(holder.getClass(), name);
         if (field == null) { return null; }
         if (Modifier.isStatic(field.getModifiers())) {
-            ContentLog.LOGGER.error("Derived item {} sets {}, but static fields are shared by every item, not written, leaving it out", owner, path);
+            DerivedLog.skip(owner, "sets {}, but static fields are shared by every " + DerivedLog.kind(owner) + ", not written", path);
             return null;
         }
         field.setAccessible(true);
@@ -98,7 +98,7 @@ public final class ObjectPatch {
         if (json.isJsonObject()) {
             Object current = field.get(holder);
             if (current == null) {
-                ContentLog.LOGGER.error("Derived item {} sets {} to an object, but it holds nothing to copy, leaving it out", owner, path);
+                DerivedLog.skip(owner, "sets {} to an object, but it holds nothing to copy", path);
                 return DerivedConstants.MISSING;
             }
             Object made = nested(current, json.getAsJsonObject(), owner, path);
@@ -129,7 +129,7 @@ public final class ObjectPatch {
         try { found = DerivedObjects.get(Identifier.parse(text), path); }
         catch (RuntimeException notAName) { ContentLog.LOGGER.debug("{} is not an item name", text); }
         if (!type.isInstance(found)) {
-            ContentLog.LOGGER.error("Derived item {} sets {} to the object of {}, which is no derived item that built a {} there, leaving it out", owner, path, text, type.getSimpleName());
+            DerivedLog.skip(owner, "sets {} to the object of {}, which is no derived " + DerivedLog.kind(owner) + " that built a {} there", path, text, type.getSimpleName());
             return DerivedConstants.MISSING;
         }
         return found;
@@ -138,19 +138,20 @@ public final class ObjectPatch {
     @Nullable private static Object copy(Object value, Identifier owner, String path, JsonObject returns) {
         Class<?> type = value.getClass();
         if (type.isArray() || value instanceof Collection || value instanceof Map) {
-            ContentLog.LOGGER.error("Derived item {} reaches {} through an array or collection, but paths do not go through arrays, leaving it out", owner, path);
+            DerivedLog.skip(owner, "reaches {} through an array or collection, but paths do not go through arrays", path);
             return null;
         }
         if (type.isRecord()) {
-            ContentLog.LOGGER.error("Derived item {} changes {}, a record, which cannot be copied, use the components key", owner, path);
+            ContentLog.LOGGER.error("Derived {} {} changes {}, a record, which cannot be copied, use the components key", DerivedLog.kind(owner), owner, path);
             return null;
         }
         if (value instanceof Enum || type.getName().startsWith("java.")) {
-            ContentLog.LOGGER.error("Derived item {} changes {}, a {}, which cannot be copied, leaving it out", owner, path, type.getName());
+            DerivedLog.skip(owner, "changes {}, a {}, which cannot be copied", path, type.getName());
             return null;
         }
         if (!returns.isEmpty()) {
             Identifier key = Identifier.fromNamespaceAndPath(owner.getNamespace(), owner.getPath() + "_" + path.replaceAll("[^A-Za-z0-9_]", "_"));
+            DerivedLog.same(key, owner);
             List<ItemClassMaker.Override> overrides = ItemOverrides.plan(type, key, returns, value);
             if (!overrides.isEmpty()) {
                 Class<?> made = ItemOverrides.makeStored(type, key, overrides);
@@ -166,7 +167,7 @@ public final class ObjectPatch {
     private static JsonObject member(JsonObject spec, String name, Identifier owner, String path) {
         if (!spec.has(name)) { return NONE; }
         if (!spec.get(name).isJsonObject()) {
-            ContentLog.LOGGER.error("The {} of {} in derived item {} is not an object, so it is treated as empty", name, path, owner);
+            ContentLog.LOGGER.error("The {} of {} in derived {} {} is not an object, so it is treated as empty", name, path, DerivedLog.kind(owner), owner);
             return NONE;
         }
         return spec.getAsJsonObject(name);

@@ -7,6 +7,7 @@ import java.util.Map;
 import java.util.function.Function;
 import java.util.function.Supplier;
 import javax.annotation.Nullable;
+import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.world.item.ItemStack;
 
 public final class DerivedConstants {
@@ -25,6 +26,7 @@ public final class DerivedConstants {
             stored = ((Lazy) stored).resolve(owner);
             values[slot] = stored;
         }
+        if (stored instanceof MutableComponent text) { return text.copy(); }
         return stored instanceof ItemStack ? ((ItemStack) stored).copy() : stored;
     }
 
@@ -59,7 +61,7 @@ public final class DerivedConstants {
             Object found = source.get();
             if (found != null && build != null) { found = build.apply(found); }
             if (found != null) { return found; }
-            ContentLog.LOGGER.error("Derived item {} returns {}, which is not registered, the base behavior stays", owner, described);
+            ContentLog.LOGGER.error("Derived {} {} returns {}, which is not registered, the base behavior stays", DerivedLog.kind(owner), owner, described);
             return MISSING;
         }
     }

@@ -149,6 +149,7 @@ import mctmods.resourcedatapackloader.common.rules.ContentTradeSwitch;
 import mctmods.resourcedatapackloader.common.scoring.ContentScoring;
 import mctmods.resourcedatapackloader.common.scoring.ContentTeams;
 import mctmods.resourcedatapackloader.common.scoring.ScoringState;
+import mctmods.resourcedatapackloader.common.scripts.ScriptData;
 import mctmods.resourcedatapackloader.common.scripts.ScriptEntityEvents;
 import mctmods.resourcedatapackloader.common.scripts.ScriptEventHandlers;
 import mctmods.resourcedatapackloader.common.scripts.ScriptEvents;
@@ -484,6 +485,7 @@ public class ModSetup {
         NeoForge.EVENT_BUS.addListener(GateEvents::onKill);
         NeoForge.EVENT_BUS.addListener(GateEvents::onCraft);
         NeoForge.EVENT_BUS.addListener((ServerStartedEvent event) -> {
+            ScriptData.preload(event.getServer());
             RecipeLocks.report(event.getServer());
             CraftRules.checkCards();
             ContentWeights.report(event.getServer());

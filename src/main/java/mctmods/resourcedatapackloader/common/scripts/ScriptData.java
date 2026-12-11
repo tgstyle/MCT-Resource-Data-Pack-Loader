@@ -7,10 +7,9 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 import javax.annotation.Nullable;
-import net.minecraft.nbt.ByteTag;
 import net.minecraft.nbt.CompoundTag;
-import net.minecraft.nbt.DoubleTag;
-import net.minecraft.nbt.StringTag;
+import net.minecraft.nbt.Tag;
+import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.saveddata.SavedData;
@@ -28,6 +27,8 @@ public final class ScriptData extends SavedData {
     private CompoundTag teams = new CompoundTag();
 
     public static ScriptData get(ServerLevel level) { return level.getServer().overworld().getDataStorage().computeIfAbsent(TYPE); }
+
+    public static void preload(MinecraftServer server) { get(server.overworld()); }
 
     public View world() { return new View(this, world); }
 
@@ -80,21 +81,12 @@ public final class ScriptData extends SavedData {
         }
 
         @Nullable public Object get(String key) {
-            return switch (values.get(key)) {
-                case StringTag(String text) -> text;
-                case DoubleTag(double number) -> number;
-                case ByteTag(byte flag) -> flag != 0;
-                case null, default -> null;
-            };
+            Tag tag = values.get(key);
+            return tag == null ? null : ScriptValues.fromTag(tag);
         }
 
         public void set(String key, Object value) {
-            switch (value) {
-                case String text -> values.putString(key, text);
-                case Number number -> values.putDouble(key, number.doubleValue());
-                case Boolean flag -> values.putBoolean(key, flag);
-                default -> throw new IllegalArgumentException("Script data holds text, numbers and true/false only");
-            }
+            values.put(key, ScriptValues.toTag(key, value));
             owner.setDirty();
         }
 

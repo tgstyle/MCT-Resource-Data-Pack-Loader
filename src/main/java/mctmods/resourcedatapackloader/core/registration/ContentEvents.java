@@ -19,6 +19,7 @@ import mctmods.resourcedatapackloader.common.entities.spawning.ContentEntitySpaw
 import mctmods.resourcedatapackloader.common.exposures.ContentExposures;
 import mctmods.resourcedatapackloader.common.generated.ContentGenerated;
 import mctmods.resourcedatapackloader.common.items.ContentPotionItem;
+import mctmods.resourcedatapackloader.common.items.derived.DerivedBlocks;
 import mctmods.resourcedatapackloader.common.items.derived.DerivedItems;
 import mctmods.resourcedatapackloader.common.ownership.OwnedBlocksStore;
 import mctmods.resourcedatapackloader.common.pack.definitions.blocks.BlockDef;
@@ -198,7 +199,7 @@ public final class ContentEvents {
 
     private static void registerBlocks(RegisterEvent.RegisterHelper<Block> helper) {
         ContentCompressables.generate();
-        int count = registerBlocks(helper, false) + registerBlocks(helper, true);
+        int count = registerBlocks(helper, false) + registerBlocks(helper, true) + DerivedBlocks.register(helper);
         ContentFluids.registerBlocks((id, block) -> {
             if (registered(BuiltInRegistries.BLOCK.containsKey(id), "A block", id, "fluid block")) { return; }
             helper.register(id, block);
@@ -250,7 +251,7 @@ public final class ContentEvents {
                 count++;
             }
         }
-        count += DerivedItems.register(helper);
+        count += DerivedItems.register(helper) + DerivedBlocks.registerItems(helper);
         ContentFluids.registerItems((id, item) -> {
             if (registered(BuiltInRegistries.ITEM.containsKey(id), "An item", id, "bucket")) { return; }
             helper.register(id, item);

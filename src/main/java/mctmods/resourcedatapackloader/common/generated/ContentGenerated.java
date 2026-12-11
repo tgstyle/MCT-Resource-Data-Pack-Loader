@@ -6,6 +6,7 @@ import mctmods.resourcedatapackloader.common.blocks.compress.CompressedAssets;
 import mctmods.resourcedatapackloader.common.blocks.ContentOverrides;
 import mctmods.resourcedatapackloader.common.blocks.container.ContentContainerBlock;
 import mctmods.resourcedatapackloader.common.blocks.fluid.ContentFluids;
+import mctmods.resourcedatapackloader.common.items.derived.DerivedBlocks;
 import mctmods.resourcedatapackloader.common.blocks.plant.ContentCropBlock;
 import mctmods.resourcedatapackloader.common.blocks.plant.ContentPlantPartBlock;
 import mctmods.resourcedatapackloader.common.items.ContentBucketItem;
@@ -77,10 +78,11 @@ public final class ContentGenerated {
             catch (RuntimeException ex) { ContentLog.LOGGER.error("Could not generate the files for block {}", entry.id(), ex); }
         }
         for (ContentRegistry.ItemEntry entry : ContentRegistry.items()) {
-            if (entry.block() != null || entry.item() instanceof ContentBucketItem) { continue; }
+            if (entry.block() != null || entry.item() instanceof ContentBucketItem || DerivedBlocks.carries(entry.item())) { continue; }
             try { item(entry, itemTags); }
             catch (RuntimeException ex) { ContentLog.LOGGER.error("Could not generate the files for item {}", entry.id(), ex); }
         }
+        DerivedBlockAssets.generate();
         for (ContentFluids.Made made : ContentFluids.made()) {
             try {
                 fluidBlock(made);

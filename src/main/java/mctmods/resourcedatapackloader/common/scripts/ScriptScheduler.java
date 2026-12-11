@@ -55,9 +55,13 @@ public final class ScriptScheduler {
         PENDING.clear();
         CAPPED.clear();
         dropped = false;
+        ScriptMemory.reset();
     }
 
-    @SubscribeEvent public static void onTickStart(ServerTickEvent.Pre event) { ScriptEngine.tickStart(); }
+    @SubscribeEvent public static void onTickStart(ServerTickEvent.Pre event) {
+        ScriptEngine.tickStart();
+        ScriptHooks.drain();
+    }
 
     @SubscribeEvent public static void onTick(ServerTickEvent.Post event) {
         clock++;

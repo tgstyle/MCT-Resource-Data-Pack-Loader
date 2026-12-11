@@ -27,20 +27,29 @@ import net.neoforged.fml.loading.FMLEnvironment;
 public final class ItemOverrides {
     private ItemOverrides() {}
 
-    public static List<ItemClassMaker.Override> plan(Class<?> base, Identifier key, JsonObject returns, @Nullable Object source) {
+    public static List<ItemClassMaker.Override> plan(Class<?> base, Identifier key, JsonObject returns, @Nullable Object source) { return plan(base, key, returns, new JsonObject(), source); }
+
+    public static List<ItemClassMaker.Override> plan(Class<?> base, Identifier key, JsonObject returns, JsonObject calls, @Nullable Object source) {
         List<ItemClassMaker.Override> planned = new ArrayList<>();
+        Map<Method, DerivedCalls.Call> scripted = DerivedCalls.plan(base, key, calls);
+        Set<Method> called = scripted.keySet();
+        for (Map.Entry<Method, DerivedCalls.Call> each : scripted.entrySet()) { planned.add(new ItemClassMaker.Override(each.getKey(), null, planned.size(), each.getValue())); }
         Set<Method> seen = new HashSet<>();
         for (Map.Entry<String, JsonElement> entry : returns.entrySet()) {
             if (clientOnly(base, entry.getKey())) { continue; }
             Method method = MemberNames.method(base, entry.getKey());
             if (method == null) { continue; }
+            if (called.contains(method)) {
+                ContentLog.LOGGER.error("Derived {} {} gives {} in both returns and calls, the calls wins", DerivedLog.kind(key), key, entry.getKey());
+                continue;
+            }
             if (!seen.add(method)) {
-                ContentLog.LOGGER.error("Derived item {} returns a constant for {} twice, leaving the second out", key, entry.getKey());
+                ContentLog.LOGGER.error("Derived {} {} returns a constant for {} twice, leaving the second out", DerivedLog.kind(key), key, entry.getKey());
                 continue;
             }
             String problem = refusal(method, base);
             if (problem != null) {
-                ContentLog.LOGGER.error("Derived item {} returns a constant for {}, which {}, leaving it out", key, entry.getKey(), problem);
+                DerivedLog.skip(key, "returns a constant for {}, which {}", entry.getKey(), problem);
                 continue;
             }
             Object constant = constant(method, entry.getKey(), entry.getValue(), key, source);
@@ -58,11 +67,16 @@ public final class ItemOverrides {
 
     private static void store(Identifier key, List<ItemClassMaker.Override> planned) {
         Object[] values = new Object[planned.size()];
-        for (ItemClassMaker.Override each : planned) { values[each.slot()] = each.constant(); }
+        DerivedCalls.Call[] calls = new DerivedCalls.Call[planned.size()];
+        for (ItemClassMaker.Override each : planned) {
+            values[each.slot()] = each.constant();
+            calls[each.slot()] = each.call();
+        }
         DerivedConstants.put(key.toString(), values);
+        DerivedCalls.put(key.toString(), calls);
     }
 
-    private static boolean clientOnly(Class<?> base, String key) {
+    static boolean clientOnly(Class<?> base, String key) {
         if (FMLEnvironment.getDist() != Dist.DEDICATED_SERVER) { return false; }
         int paren = key.indexOf('(');
         String name = paren < 0 ? key : key.substring(0, paren);
@@ -70,13 +84,17 @@ public final class ItemOverrides {
     }
 
     @Nullable private static String refusal(Method method, Class<?> base) {
+        String problem = access(method, base);
+        return problem == null && method.getReturnType() == void.class ? "returns nothing" : problem;
+    }
+
+    @Nullable static String access(Method method, Class<?> base) {
         int modifiers = method.getModifiers();
         Class<?> declaring = method.getDeclaringClass();
         if (Modifier.isStatic(modifiers)) { return "is static"; }
         if (Modifier.isFinal(modifiers)) { return "is final in " + declaring.getName(); }
         if (Modifier.isPrivate(modifiers)) { return "is private in " + declaring.getName(); }
         if (!Modifier.isPublic(modifiers) && !Modifier.isProtected(modifiers) && !packageOf(declaring).equals(packageOf(base))) { return "is package-private in " + declaring.getName(); }
-        if (method.getReturnType() == void.class) { return "returns nothing"; }
         return null;
     }
 
@@ -113,29 +131,29 @@ public final class ItemOverrides {
 
     @Nullable private static Object object(Method method, String name, JsonObject spec, Identifier key, @Nullable Object source) {
         if (method.getParameterCount() != 0) {
-            ContentLog.LOGGER.error("Derived item {} returns an object for {}, which takes arguments, and only methods without arguments can, leaving it out", key, name);
+            DerivedLog.skip(key, "returns an object for {}, which takes arguments, and only methods without arguments can", name);
             return null;
         }
         if (source == null) {
-            ContentLog.LOGGER.error("Derived item {} returns an object for {}, which has no object to copy, leaving it out", key, name);
+            DerivedLog.skip(key, "returns an object for {}, which has no object to copy", name);
             return null;
         }
         try {
             method.setAccessible(true);
             Object current = method.invoke(source);
             if (current == null) {
-                ContentLog.LOGGER.error("Derived item {} returns an object for {}, which returns nothing to copy, leaving it out", key, name);
+                DerivedLog.skip(key, "returns an object for {}, which returns nothing to copy", name);
                 return null;
             }
             return ObjectPatch.nested(current, spec, key, "returns." + name);
         }
         catch (InvocationTargetException | IllegalAccessException e) {
-            ContentLog.LOGGER.error("Derived item {} could not read {} to copy it, leaving it out: {}", key, name, e.toString());
+            ContentLog.LOGGER.error("Derived {} {} could not read {} to copy it, leaving it out: {}", DerivedLog.kind(key), key, name, e.toString());
             return null;
         }
     }
 
     private static void mismatch(Identifier key, String name, JsonElement json, @Nullable String problem) {
-        ContentLog.LOGGER.error("Derived item {} returns {} for {}, which is {}, leaving it out", key, json, name, problem);
+        DerivedLog.skip(key, "returns {} for {}, which is {}", json, name, problem);
     }
 }

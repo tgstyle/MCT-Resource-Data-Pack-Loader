@@ -23,8 +23,14 @@ final class ComponentCopy {
 
     private ComponentCopy() {}
 
+    static void carryBlock(ResourceKey<Item> from, ResourceKey<Item> own, Identifier key, String name) {
+        DataComponentInitializers all = inherit(from, own);
+        Component title = name.isEmpty() ? Component.translatable(Util.makeDescriptionId("block", key)) : Component.literal(name);
+        all.add(own, (builder, _, _) -> builder.set(DataComponents.ITEM_NAME, title).set(DataComponents.ITEM_MODEL, key));
+    }
+
     @SuppressWarnings("unchecked")
-    static void carry(ResourceKey<Item> from, ResourceKey<Item> own, Identifier key, ItemDef def) {
+    private static DataComponentInitializers inherit(ResourceKey<Item> from, ResourceKey<Item> own) {
         DataComponentInitializers all = BuiltInRegistries.DATA_COMPONENT_INITIALIZERS;
         int found = 0;
         for (DataComponentInitializers.InitializerEntry<?> entry : List.copyOf(all.initializers)) {
@@ -34,6 +40,11 @@ final class ComponentCopy {
             }
         }
         if (found == 0) { throw new IllegalStateException("Item " + from.identifier() + " has no component initializer to copy"); }
+        return all;
+    }
+
+    static void carry(ResourceKey<Item> from, ResourceKey<Item> own, Identifier key, ItemDef def) {
+        DataComponentInitializers all = inherit(from, own);
         DerivedDef derived = Objects.requireNonNull(def.derived());
         boolean named = !derived.name().isEmpty();
         if (named && derived.components().has(ITEM_NAME)) { ContentLog.LOGGER.warn("Derived item {} gives both a name and an item_name component, the component wins", key); }

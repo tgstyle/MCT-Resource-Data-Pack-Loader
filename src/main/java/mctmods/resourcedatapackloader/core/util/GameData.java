@@ -60,21 +60,27 @@ public final class GameData {
         return found;
     }
 
-    @Nullable private static JsonObject read(Identifier at) { return Identifier.DEFAULT_NAMESPACE.equals(at.getNamespace()) ? fromVanilla(at) : fromMod(at); }
+    @Nullable public static JsonObject data(Identifier at) { return read(at); }
+
+    @Nullable public static JsonObject asset(Identifier at) { return read(PackType.CLIENT_RESOURCES, at); }
+
+    @Nullable private static JsonObject read(Identifier at) { return read(PackType.SERVER_DATA, at); }
+
+    @Nullable private static JsonObject read(PackType type, Identifier at) { return Identifier.DEFAULT_NAMESPACE.equals(at.getNamespace()) ? fromVanilla(type, at) : fromMod(type, at); }
 
     public static void release() { vanilla = null; }
 
-    @Nullable private static JsonObject fromVanilla(Identifier at) {
+    @Nullable private static JsonObject fromVanilla(PackType type, Identifier at) {
         if (vanilla == null) { vanilla = ServerPacksSource.createVanillaPackSource(); }
-        IoSupplier<InputStream> supplier = LineCompat.vanillaResource(vanilla, PackType.SERVER_DATA, at);
+        IoSupplier<InputStream> supplier = LineCompat.vanillaResource(vanilla, type, at);
         if (supplier == null) { return null; }
         return read(() -> new InputStreamReader(supplier.get(), StandardCharsets.UTF_8));
     }
 
-    @Nullable private static JsonObject fromMod(Identifier at) {
+    @Nullable private static JsonObject fromMod(PackType type, Identifier at) {
         IModFileInfo info = ModList.get().getModFileById(at.getNamespace());
         if (info == null) { return null; }
-        Path path = ModFiles.find(info.getFile(), "data", at.getNamespace(), at.getPath());
+        Path path = ModFiles.find(info.getFile(), type.getDirectory(), at.getNamespace(), at.getPath());
         if (!Files.isRegularFile(path)) { return null; }
         return read(() -> Files.newBufferedReader(path, StandardCharsets.UTF_8));
     }

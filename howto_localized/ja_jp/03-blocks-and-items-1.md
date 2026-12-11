@@ -1749,7 +1749,7 @@ PNG が常に優先されます。`panel.png` と `panel.png.json` の両方が�
 
 `<namespace>/items/*.json`
 
-派生アイテムは、ほかのアイテムの動作をもとに動く独立したアイテムです。エンティティのバリアントが `entity` で元を指定するのと同じように、`item` で元のアイテムを指定します。ファイルには元のアイテムのクラスとフィールドのコピーが入り、そのコピーは元のデータコンポーネントを引き継いで、独自のレジストリ名で登録されます。元のアイテムは変更されません。そこから `components` でアイテムのデータを変え、`set` で実際のフィールドを変え、`returns` でメソッドが固定値を返すようにし、`addTo` でアイテムをModのコレクションに加えられます。対象はアイテムだけです。元がブロックアイテムの場合はログに記録されて除外され、派生ブロックはありません。アイテムのモデルは、ほかのアイテムと同じくアイテムモデル定義 `assets/<ns>/items/<name>.json` から読み込まれます。
+派生アイテムは、ほかのアイテムの動作をもとに動く独立したアイテムです。エンティティのバリアントが `entity` で元を指定するのと同じように、`item` で元のアイテムを指定します。ファイルには元のアイテムのクラスとフィールドのコピーが入り、そのコピーは元のデータコンポーネントを引き継いで、独自のレジストリ名で登録されます。元のアイテムは変更されません。そこから `components` でアイテムのデータを変え、`set` で実際のフィールドを変え、`returns` でメソッドが固定値を返すようにし、`calls` でメソッドが呼ばれたときにスクリプトを実行させ、`addTo` でアイテムをModのコレクションに加えられます。元がブロックアイテムの場合はログに記録されて除外されます。そのブロックは、このセクションのあとで説明する派生ブロックでコピーしてください。アイテムのモデルは、ほかのアイテムと同じくアイテムモデル定義 `assets/<ns>/items/<name>.json` から読み込まれます。
 
 ```json
 {
@@ -1769,17 +1769,18 @@ PNG が常に優先されます。`panel.png` と `panel.png.json` の両方が�
 }
 ```
 
-| キー          | 必須   | 値                                 | デフォルト | 動作                                                                                                                                               |
-| ------------- | ------ | ---------------------------------- | ---------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `item`        | はい   | `<mod>:<item>`                     |            | コピー元のアイテムです。派生アイテムの読み込み時に登録されている必要があるため、そのアイテムを提供するModには `requires` を使います                |
-| `components`  | いいえ | コンポーネントIDと値のオブジェクト | なし       | アイテムのデータコンポーネントを変えます。下の `components` を参照してください                                                                     |
-| `set`         | いいえ | フィールドパスと値のオブジェクト   | なし       | コピーのフィールドを書き換えます。下の `set` を参照してください                                                                                    |
-| `returns`     | いいえ | メソッド名と定数のオブジェクト     | なし       | コピーのメソッドが定数を返すようにします。下の `returns` を参照してください                                                                        |
-| `addTo`       | いいえ | `<fully.qualified.Class>.<member>` | なし       | 新しいアイテムを別のクラスの静的コレクションに加えます。下の `addTo` を参照してください                                                            |
-| `name`        | いいえ | テキスト                           | なし       | 表示名です。エンティティのバリアントと同じです。`minecraft:item_name` コンポーネントになります。指定しない場合、アイテムは自身の翻訳キーを使います |
-| `creativeTab` | いいえ | タブ名                             | なし       | アイテムが表示されるタブです                                                                                                                       |
-| `requires`    | いいえ | Mod ID の配列                      | なし       | 列挙したModのどれかが読み込まれていない場合、アイテムを除外します                                                                                  |
-| `inherits`    | いいえ | 親のアイテムファイル               | なし       | 親のキーを引き継ぎます。子の `components`、`set`、`returns` は親のものを丸ごと置き換えるもので、マージはされません                                 |
+| キー          | 必須   | 値                                   | デフォルト | 動作                                                                                                                                               |
+| ------------- | ------ | ------------------------------------ | ---------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `item`        | はい   | `<mod>:<item>`                       |            | コピー元のアイテムです。派生アイテムの読み込み時に登録されている必要があるため、そのアイテムを提供するModには `requires` を使います                |
+| `components`  | いいえ | コンポーネントIDと値のオブジェクト   | なし       | アイテムのデータコンポーネントを変えます。下の `components` を参照してください                                                                     |
+| `set`         | いいえ | フィールドパスと値のオブジェクト     | なし       | コピーのフィールドを書き換えます。下の `set` を参照してください                                                                                    |
+| `returns`     | いいえ | メソッド名と定数のオブジェクト       | なし       | コピーのメソッドが定数を返すようにします。下の `returns` を参照してください                                                                        |
+| `calls`       | いいえ | メソッド名とスクリプトのオブジェクト | なし       | メソッドが呼ばれたときにスクリプトを実行します。下の `calls` を参照してください                                                                    |
+| `addTo`       | いいえ | `<fully.qualified.Class>.<member>`   | なし       | 新しいアイテムを別のクラスの静的コレクションに加えます。下の `addTo` を参照してください                                                            |
+| `name`        | いいえ | テキスト                             | なし       | 表示名です。エンティティのバリアントと同じです。`minecraft:item_name` コンポーネントになります。指定しない場合、アイテムは自身の翻訳キーを使います |
+| `creativeTab` | いいえ | タブ名                               | なし       | アイテムが表示されるタブです                                                                                                                       |
+| `requires`    | いいえ | Mod ID の配列                        | なし       | 列挙したModのどれかが読み込まれていない場合、アイテムを除外します                                                                                  |
+| `inherits`    | いいえ | 親のアイテムファイル                 | なし       | 親のキーを引き継ぎます。子の `components`、`set`、`returns` は親のものを丸ごと置き換えるもので、マージはされません                                 |
 
 派生アイテムでも、次のキーは通常どおりの意味を保ちます: `curioSlot`（および古い名前の `bauble`）、`wornEffects`、`wornAttributes`、`weight`、`attackReach`、`sweep`、`combo`、`fireSeconds`、`fireSkips`、`onHit`、`unbreakable`、`noBlockBreak`、`finisher`、`landingSlam`、`cooldown`、`firework`、`runs`、`script`、`scriptFile`、`needs`。`cooldown`、`firework`、`runs`、`script`、`scriptFile`、`needs` のいずれかを持つ派生アイテムは、右クリックで、空中でもブロックの上でも、基本アイテム自身の使用のあとにそれらを実行します。`"cancel"` を返すスクリプトは、クールダウンを飛ばします。
 
@@ -1837,6 +1838,31 @@ PNG が常に優先されます。`panel.png` と `panel.png.json` の両方が�
 `returns` は、メソッド名と、そのメソッドが今後返す定数のオブジェクトです。コピーはメソッドを上書きして、その値を返します。コンポーネントやフィールドではなく、メソッドとして決まっている振る舞い（`isFoil` など）に使います。数値、真偽値、文字列はそのまま書きます。列挙型は定数名を取り、アイテムスタックやレジストリエントリは名前を文字列で取ります。これらは全アイテムの登録後に探されるため、あとで読み込まれるアイテムの名前も指定できます。最後まで登録されていない名前はログに記録され、元の動作が残ります。
 
 メソッドが静的、final、private、元のパッケージの外からのパッケージプライベート、または戻り値なしの場合は、拒否されてその項目は除外されます。型の違う定数も拒否されます。`returns` の下にあるネストしたオブジェクトは、引数のないメソッドにだけ使えます。メソッドが返すもののコピーで、ネストした `set` のオブジェクトと同じようにパッチされ、そのコピーをメソッドが返すようになります。
+
+#### `calls`
+
+`calls` は、定数を返す代わりに、ゲームがメソッドを呼んだときにスクリプトを実行します。キーは `returns` と同じようにメソッド名を指し、名前が多重定義されている場合は引数の型を付けます。各値は、ほかのRDPLスクリプトと同じように書くスクリプトです。インラインのコードには `script`、`scripts/` の下のファイルには `scriptFile` を使います。
+
+```json
+{
+  "item": "minecraft:iron_pickaxe",
+  "name": "Script Pick",
+  "calls": {
+    "useOn": { "scriptFile": "scripts/items/pick_use.js" },
+    "getDestroySpeed(ItemStack,BlockState)": { "script": "args[0].getCount() > 0 ? 12.5 : 1" }
+  }
+}
+```
+
+| 名前   | スクリプトが受け取るもの                                                                                                                      |
+| ------ | --------------------------------------------------------------------------------------------------------------------------------------------- |
+| `self` | アイテム自身                                                                                                                                  |
+| `args` | メソッドの引数を順番に並べたJavaScriptの配列                                                                                                  |
+| `rdpl` | スクリプトのAPIです。その世界は、引数にあればその中の世界、なければオーバーワールドです。そのプレイヤーは、引数にあればその中のプレイヤーです |
+
+スクリプトが最後に返した値が、メソッドの結果になり、戻り値の型に変換されます。数値型なら数値、真偽値なら `true` または `false`、正しいクラスのオブジェクト、アイテムスタック、列挙型、レジストリエントリなら文字列になります。`returns` が値を読むのと同じです。値がない（`undefined`）、失敗する、または型の違う値を返すスクリプトは、元のメソッドを実行したままにし、ログにはメソッドごとに1回だけ記録されます。戻り値のないメソッドもここでは使えます。その場合はスクリプトがメソッドの代わりに実行され、元のメソッドは、スクリプトが失敗したときにだけ実行されます。
+
+スクリプトはサーバーの論理サイドでだけ実行されます。クライアントでメソッドが呼ばれた場合は、元のメソッドが実行されます。静的、final、private、または元のパッケージの外からのパッケージプライベートのメソッドは拒否され、その項目は除外されます。1つのメソッドが `returns` と `calls` の両方に書かれている場合は `calls` が優先され、ログにそのことが記録されます。
 
 #### `addTo`
 
@@ -1899,7 +1925,7 @@ Modによっては、アイテムの数値をコンポーネントではなく�
 | `The derived item {} sets {}, which needs an RDPL item class, so the key is ignored`                                      | 上のリストにあるキーが派生アイテムに含まれている                                           |
 | `An item named {} is already registered, skipping the pack definition`                                                    | レジストリ名がすでに使われている                                                           |
 | `Derived item {} is based on {}, which nothing registers, leaving it out`                                                 | 元のアイテムが存在しない。そのModの `requires` を追加する                                  |
-| `Derived item {} is based on {}, a block item, and derived blocks are not supported, leaving it out`                      | 元がブロックアイテムである                                                                 |
+| `Derived item {} is based on {}, a block item; make a derived block from its block instead, leaving it out`               | 元がブロックアイテムである。そのブロックから派生ブロックを作る                             |
 | `Derived item {} is based on {}, a final or sealed class or a record, so it cannot be copied`                             | 元のクラスを拡張できない                                                                   |
 | `Derived item {} is based on {}, whose module cannot see RDPL, so it cannot be copied`                                    | 元のクラスが、RDPL から届かないモジュールに属している                                      |
 | `Could not make a class for derived item {}`                                                                              | コピーのクラスの定義に失敗した。スタックトレースが続く                                     |
@@ -1910,13 +1936,19 @@ Modによっては、アイテムの数値をコンポーネントではなく�
 | `Derived item {} sets component {} to {}, which is not valid: {}, leaving it out`                                         | コンポーネントのコーデックが値を拒否した。そのメッセージが続く                             |
 | `Derived item {} did not get the components of {}, it may be missing its name, model or other data`                       | サーバー起動後の確認で、コピーにコンポーネントが足りないと分かった                         |
 | `{} has no field named {}`                                                                                                | `set` の経路が、どのフィールドにも一致しない                                               |
-| `{} has no method named {}`                                                                                               | `returns` の名前に一致するメソッドがない                                                   |
+| `{} has no method named {}`                                                                                               | `returns` または `calls` の名前に一致するメソッドがない                                    |
 | `{} has several methods named {} ({}), name one with its parameter types`                                                 | 多重定義されたメソッドには `name(type,type)` が必要                                        |
 | `Derived item {} returns a constant for {} twice, leaving the second out`                                                 | `returns` の2つのキーが同じメソッドを指している                                            |
 | `Derived item {} returns a constant for {}, which {}, leaving it out`                                                     | メソッドが拒否された。静的、final、private、パッケージプライベート、または戻り値なし       |
 | `Derived item {} returns {} for {}, which is {}, leaving it out`                                                          | 定数の型がメソッドに合わない                                                               |
 | `Derived item {} returns {}, which is not registered, the base behavior stays`                                            | `returns` のスタックかレジストリエントリが、登録されていないものを指している               |
 | `Derived item {} returns an object for {}, which takes arguments, and only methods without arguments can, leaving it out` | 引数のあるメソッドにネストしたオブジェクトを指定した                                       |
+| `Derived item {} calls a script for {}, which {}, leaving it out`                                                         | メソッドが拒否された。静的、final、private、またはパッケージプライベート                   |
+| `Derived item {} calls {} without a valid script or scriptFile, leaving it out`                                           | `calls` の値が、`script` か `scriptFile` のどちらか1つを持つオブジェクトではない           |
+| `Derived item {} gives {} in both returns and calls, the calls wins`                                                      | 1つのメソッドが `returns` と `calls` の両方に書かれており、実行されるのはスクリプトだけ    |
+| `Derived item {} calls a script for {} twice, leaving the second out`                                                     | `calls` の2つのキーが同じメソッドを指している                                              |
+| `Derived item {} calls a script for {}, but its script failed, so the base behavior runs`                                 | スクリプトがコンパイルできないか、エラーを投げた。メソッドごとに1回記録される              |
+| `Derived item {} calls a script for {}, but its script returned {}, which is not a {}, so the base behavior runs`         | 返された値をメソッドの戻り値の型に変換できない。メソッドごとに1回記録される                |
 | `Derived item {} returns an object for {}, which has no object to copy, leaving it out`                                   | コピー元のオブジェクトがない                                                               |
 | `Derived item {} returns an object for {}, which returns nothing to copy, leaving it out`                                 | 元のアイテムでメソッドが null を返した                                                     |
 | `Derived item {} could not read {} to copy it, leaving it out: {}`                                                        | 元のアイテムでメソッドの呼び出しに失敗した                                                 |
@@ -1938,5 +1970,43 @@ Modによっては、アイテムの数値をコンポーネントではなく�
 | `Derived item {} could not be added to {}: {}`                                                                            | `addTo` が失敗した。たとえばクラスが存在しない                                             |
 | `{} sets {} to {}, which is not a tag of a known registry, leaving it out`                                                | タグのフィールドに `#` の文字列を指定したが、レジストリが作れるタグがない                  |
 | `Registered {} derived item(s) from packs`                                                                                | 作られたアイテムの数を含む、まとめの行                                                     |
+
+### 派生ブロック
+
+`<namespace>/blocks/*.json`
+
+派生ブロックは、ほかのブロックの動作をもとに動く独立したブロックです。派生アイテムと同じように働きますが、`item` の代わりに `block` を使います。ファイルには元のブロックのクラスとフィールドのコピーが入り、そのコピーは独自のレジストリ名と独自のブロックステートを持ちます。元のブロックは変更されません。`blocks/` の中で `block` キーを持つファイルは、派生ブロックとして読まれます。
+
+```json
+{
+  "block": "minecraft:stone",
+  "set": { "properties.destroyTime": 12.0 }
+}
+```
+
+| キー          | 必須   | 値                                   | 既定値 | 働き                                                                                                                              |
+| ------------- | ------ | ------------------------------------ | ------ | --------------------------------------------------------------------------------------------------------------------------------- |
+| `block`       | はい   | `<mod>:<block>`                      |        | コピー元のブロックです。派生ブロックの読み込み時に登録されている必要があるため、それを用意するModには `requires` を使ってください |
+| `set`         | いいえ | フィールドパスと値のオブジェクト     | なし   | コピーのフィールドを書き換えます。派生アイテムの `set` と同じように書きます                                                       |
+| `returns`     | いいえ | メソッド名と定数のオブジェクト       | なし   | コピーのメソッドが定数を返すようにします。派生アイテムの `returns` と同じように書きます                                           |
+| `calls`       | いいえ | メソッド名とスクリプトのオブジェクト | なし   | ゲームがコピーのメソッドを呼んだときにスクリプトを実行します。派生アイテムの `calls` と同じように書きます                         |
+| `addTo`       | いいえ | `<fully.qualified.Class>.<member>`   | なし   | 新しいブロックを別のクラスの静的コレクションに加えます。派生アイテムの `addTo` と同じように書きます                               |
+| `name`        | いいえ | テキスト                             | なし   | 表示名です                                                                                                                        |
+| `creativeTab` | いいえ | タブ名                               | なし   | ブロックのアイテムを一覧に載せるクリエイティブタブです                                                                            |
+| `requires`    | いいえ | Mod ID の配列                        | なし   | 列挙したModのどれかが読み込まれていない場合、ブロックを除外します                                                                 |
+| `inherits`    | いいえ | 親のブロックファイル                 | なし   | 親のキーを引き継ぎます。子の `set` は親のものを丸ごと置き換えるもので、マージはされません                                         |
+
+フィールドとメソッドの名前、ネストしたオブジェクト、コピーが引き継がないものに関する規則は、派生アイテムと同じです。同じレジストリ名のブロックがすでにある場合は、そのブロックは飛ばされます。ブロックには、元のブロックのアイテムをもとにした独自のアイテムが同じ名前で付き、`creativeTab` に表示されます。表示名は、`name` が指定されていればその値になります。`calls` のスクリプトは、名前を指定したブロックのメソッドの裏で実行され、スクリプトが答えを返さない場合は元の動作が残ります。ブロックは、元のブロックが独自の戦利品テーブル名を指定していない限り、元のブロックの戦利品テーブルと条件を使って自分自身をドロップします。派生ブロックの場合、上の派生アイテムの表にある `Derived item {}` と書かれたログの行は、`Derived block {}` と読みます。
+
+| メッセージ                                                                            | 意味                                                                                         |
+| ------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------- |
+| `Derived block {} names no block to copy, ignoring it`                                | `block` がない、またはブロック名ではない                                                     |
+| `Derived block {} is based on {}, which nothing registers, leaving it out`            | 元のブロックが存在しない。そのModの `requires` を追加する                                    |
+| `A block named {} is already registered, skipping the pack definition`                | 派生ブロックのレジストリ名がすでに使われている                                               |
+| `An item named {} is already registered, the derived block keeps no item of its own`  | ブロックのアイテムのレジストリ名がすでに使われているため、ブロックは独自のアイテムを持たない |
+| `Derived block {} has no item, because its base {} has no block item, leaving it out` | 元のブロックにコピーするアイテムがないため、派生ブロックもアイテムを持たない                 |
+| `Derived block {} could not make its item, leaving it out`                            | 元のブロックのアイテムのコピーに失敗した                                                     |
+| `Derived block {} gives both a name and returns for getName, the returns wins`        | `name` と、`returns` の `getName` の両方が指定されている                                     |
+| `Registered {} derived block(s) from packs`                                           | 作られた派生ブロックの数を含む、まとめの行                                                   |
 
 [目次](../../HOWTO.md#日本語) · [← 前へ](02-how-packs-work.md) · [次へ →](03-blocks-and-items-2.md)
