@@ -51,17 +51,21 @@ Každý klíč, který soubor voleb přijímá:
     "default": false,
     "hide": true,
     "description": "Registers the loser blocks"
+  },
+  "stages": {
+    "provider": "tags"
   }
 }
 ```
 
-| Klíč                      | Povinné | Hodnota             | Výchozí | Co dělá                                                                                                                                                                                               |
-| ------------------------- | ------- | ------------------- | ------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| název volby               | ano     | boolean nebo objekt |         | Výchozí hodnota volby. `true` zaregistruje obsah, který řídí, `false` ho vynechá. Objekt nese tři klíče níže                                                                                          |
-| `hide` na nejvyšší úrovni | ne      | boolean             | `false` | `true` úplně vyřadí volby tohoto balíčku z obrazovky voleb i z generovaného souboru, zatímco dál řídí obsah podle svých výchozích hodnot. `false` je ukáže na obrazovce voleb i v generovaném souboru |
-| `default`                 | ano     | boolean             |         | Hodnota volby, dokud ji uživatel nezmění: `true` zaregistruje obsah, který řídí, `false` ho vynechá. Objekt bez booleanu `default` se ignoruje a vypíše se varování                                   |
-| `hide` uvnitř volby       | ne      | boolean             | `false` | `true` skryje tu jednu volbu, takže ji nelze přepnout a zůstane na výchozí hodnotě. `false` ji ukáže na obrazovce voleb, kde se dá přepnout                                                           |
-| `description`             | ne      | řetězec             | žádný   | Zobrazí se pod názvem volby na obrazovce voleb                                                                                                                                                        |
+| Klíč                        | Povinné | Hodnota             | Výchozí                | Co dělá                                                                                                                                                                                               |
+| --------------------------- | ------- | ------------------- | ---------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| název volby                 | ano     | boolean nebo objekt |                        | Výchozí hodnota volby. `true` zaregistruje obsah, který řídí, `false` ho vynechá. Objekt nese tři klíče níže                                                                                          |
+| `hide` na nejvyšší úrovni   | ne      | boolean             | `false`                | `true` úplně vyřadí volby tohoto balíčku z obrazovky voleb i z generovaného souboru, zatímco dál řídí obsah podle svých výchozích hodnot. `false` je ukáže na obrazovce voleb i v generovaném souboru |
+| `default`                   | ano     | boolean             |                        | Hodnota volby, dokud ji uživatel nezmění: `true` zaregistruje obsah, který řídí, `false` ho vynechá. Objekt bez booleanu `default` se ignoruje a vypíše se varování                                   |
+| `hide` uvnitř volby         | ne      | boolean             | `false`                | `true` skryje tu jednu volbu, takže ji nelze přepnout a zůstane na výchozí hodnotě. `false` ji ukáže na obrazovce voleb, kde se dá přepnout                                                           |
+| `description`               | ne      | řetězec             | žádný                  | Zobrazí se pod názvem volby na obrazovce voleb                                                                                                                                                        |
+| `stages` na nejvyšší úrovni | ne      | objekt              | `{"provider": "tags"}` | Není to volba: určuje, kde stage žijí. Na této verzi jsou stage vždy značky na hráči, takže klíč záleží jen u balíčku sdíleného s 1.12.2 a 1.20.1; viz odstavec níže                                  |
 
 Balíček může nést složku `config` vedle svých `assets` a `data`, která obsahuje soubory JSON s volbami ano/ne a jejich výchozími hodnotami:
 
@@ -77,6 +81,8 @@ Protože skrytou volbu nelze přepnout, ta skrytá s výchozí hodnotou `true` j
 Volba může být také objekt s popisem, zobrazeným pod jejím názvem na obrazovce voleb:
 
     { "enableTestingContent": { "default": true, "description": "Zaregistruje testovací bloky a předměty" } }
+
+Nejvyšší úroveň `stages` se nečte jako volba. Určuje poskytovatele stage, se kterými pracují `hasStage`, `addStage`, `removeStage` a podmínky stage. Pro GameStages na této verzi build není, takže stage jsou vždy značky na hráči: `tags` to říká a `gamestages` se zaloguje a čte jako `tags`. Rozhoduje první balíček, který nastaví `provider`: pozdější balíček, který uvede jiný, se zaznamená do logu a ignoruje, stejně jako neznámá hodnota. Kořenový balíček se pro to nečte.
 
 Při spuštění se soubory voleb balíčku stanou jedním skutečným konfiguračním souborem, který vlastní uživatel, pojmenovaným podle balíčku, `rdploader/config/PackA.json`, vytvořeným s výchozími hodnotami balíčku a sloučeným při aktualizacích balíčku, takže nové volby dorazí, aniž by se sáhlo na to, co uživatel už nastavil. Změny se projeví při dalším spuštění hry, kromě voleb, které čte [jazyková brána](04-crafting-loot-and-trade.md#jazykové-brány): ty platí hned po stisknutí Hotovo. Tlačítko Pack Options na obrazovce výběru světa a vytváření světa je místo, kde je hráč přepíná. Volby patří jen pojmenovaným balíčkům, tedy zipům, protože vygenerovaný soubor je pojmenován podle balíčku; volné soubory pod `rdploader/assets` a `rdploader/data` nemají název balíčku a nenesou žádné volby, takže pokud potřebují přepínač, zabal volný obsah do pojmenovaného balíčku.
 

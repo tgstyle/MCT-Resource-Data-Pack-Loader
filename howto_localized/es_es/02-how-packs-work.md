@@ -51,17 +51,21 @@ Todas las claves que acepta un archivo de opciones:
     "default": false,
     "hide": true,
     "description": "Registers the loser blocks"
+  },
+  "stages": {
+    "provider": "tags"
   }
 }
 ```
 
-| Clave                       | Obligatorio | Valor             | Por defecto | Qué hace                                                                                                                                                                                                                                                        |
-| --------------------------- | ----------- | ----------------- | ----------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| un nombre de opción         | sí          | booleano u objeto |             | El valor por defecto de la opción. `true` registra el contenido que condiciona, `false` lo omite. Un objeto lleva las tres claves siguientes                                                                                                                    |
-| `hide` en el nivel superior | no          | booleano          | `false`     | `true` mantiene las opciones de este pack fuera de la pantalla de opciones y del archivo generado por completo, mientras siguen condicionando el contenido con sus valores por defecto. `false` las muestra en la pantalla de opciones y en el archivo generado |
-| `default`                   | sí          | booleano          |             | El valor de la opción hasta que el usuario lo cambie: `true` registra el contenido que condiciona, `false` lo omite. Un objeto sin un `default` booleano se ignora, con una advertencia                                                                         |
-| `hide` dentro de una opción | no          | booleano          | `false`     | `true` oculta solo esa opción, de modo que no se puede cambiar y se queda en su valor por defecto. `false` la muestra en la pantalla de opciones, donde se puede cambiar                                                                                        |
-| `description`               | no          | cadena            | ninguno     | Se muestra bajo el nombre de la opción en la pantalla de opciones                                                                                                                                                                                               |
+| Clave                         | Obligatorio | Valor             | Por defecto            | Qué hace                                                                                                                                                                                                                                                        |
+| ----------------------------- | ----------- | ----------------- | ---------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| un nombre de opción           | sí          | booleano u objeto |                        | El valor por defecto de la opción. `true` registra el contenido que condiciona, `false` lo omite. Un objeto lleva las tres claves siguientes                                                                                                                    |
+| `hide` en el nivel superior   | no          | booleano          | `false`                | `true` mantiene las opciones de este pack fuera de la pantalla de opciones y del archivo generado por completo, mientras siguen condicionando el contenido con sus valores por defecto. `false` las muestra en la pantalla de opciones y en el archivo generado |
+| `default`                     | sí          | booleano          |                        | El valor de la opción hasta que el usuario lo cambie: `true` registra el contenido que condiciona, `false` lo omite. Un objeto sin un `default` booleano se ignora, con una advertencia                                                                         |
+| `hide` dentro de una opción   | no          | booleano          | `false`                | `true` oculta solo esa opción, de modo que no se puede cambiar y se queda en su valor por defecto. `false` la muestra en la pantalla de opciones, donde se puede cambiar                                                                                        |
+| `description`                 | no          | cadena            | ninguno                | Se muestra bajo el nombre de la opción en la pantalla de opciones                                                                                                                                                                                               |
+| `stages` en el nivel superior | no          | objeto            | `{"provider": "tags"}` | No es una opción: decide dónde viven las fases. En esta versión las fases son siempre etiquetas del jugador, así que la clave solo importa para un pack compartido con 1.12.2 y 1.20.1; véase el párrafo de abajo                                               |
 
 Un pack puede llevar una carpeta `config` junto a sus `assets` y `data`, con archivos JSON de opciones verdadero/falso y sus valores por defecto:
 
@@ -77,6 +81,8 @@ Como una opción oculta no se puede cambiar, una oculta con su valor por defecto
 Una opción también puede ser un objeto con una descripción, que se muestra bajo su nombre en la pantalla de opciones:
 
     { "enableTestingContent": { "default": true, "description": "Registers the test blocks and items" } }
+
+El objeto `stages` del nivel superior no se lee como una opción. Indica el proveedor de las fases que usan `hasStage`, `addStage`, `removeStage` y las condiciones de fase. En esta versión no hay GameStages, así que las fases son siempre etiquetas del jugador: `tags` lo dice, y `gamestages` se registra y se lee como `tags`. El primer pack que fija `provider` decide: un pack posterior que nombre otro se registra y se ignora, igual que un valor desconocido. El pack raíz no se lee para esto.
 
 Al iniciar, los archivos de opciones del pack se convierten en un archivo de configuración real que pertenece al usuario, con el nombre del pack, `rdploader/config/PackA.json`, creado con los valores por defecto del pack y fusionado en las actualizaciones del pack para que las opciones nuevas lleguen sin tocar lo que el usuario ya haya establecido. Los cambios se aplican en el siguiente inicio del juego, salvo las opciones que lee una [puerta de idioma](04-crafting-loot-and-trade.md#puertas-de-idioma), que se aplican al pulsar Hecho. El botón Pack Options de las pantallas de selección de mundo y de creación de mundo es donde un jugador las cambia. Las opciones pertenecen solo a packs con nombre, es decir, zips, ya que el archivo generado lleva el nombre del pack; los archivos sueltos bajo `rdploader/assets` y `rdploader/data` no tienen nombre de pack y no llevan opciones, así que comprime el contenido suelto en un pack con nombre si necesita un interruptor.
 

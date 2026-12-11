@@ -28,23 +28,24 @@ import net.minecraft.world.item.ItemStack;
         IIngredientManager ingredients = runtime.getIngredientManager();
         List<ItemStack> hidden = ingredients.getAllIngredients(VanillaTypes.ITEM_STACK).stream().filter(stack -> ContentDisabled.disabled(stack) || ContentDisabled.hidden(stack)).toList();
         if (!hidden.isEmpty()) { ingredients.removeIngredientsAtRuntime(VanillaTypes.ITEM_STACK, hidden); }
-        hideCategories(runtime.getRecipeManager());
+        int categories = hideCategories(runtime.getRecipeManager(), ContentDisabled.hiddenCategories(), "Disabled file");
+        if (categories > 0) { Summary.info("hidden_categories", "Hid " + categories + " JEI recipe category/categories"); }
     }
 
-    private static void hideCategories(IRecipeManager recipes) {
+    static int hideCategories(IRecipeManager recipes, Iterable<String> names, String owner) {
         Map<ResourceLocation, RecipeType<?>> types = new HashMap<>();
         recipes.createRecipeCategoryLookup().includeHidden().get().forEach(category -> types.put(category.getRecipeType().getUid(), category.getRecipeType()));
         int hidden = 0;
-        for (String name : ContentDisabled.hiddenCategories()) {
+        for (String name : names) {
             ResourceLocation uid = ResourceLocation.tryParse(name);
             RecipeType<?> type = uid == null ? null : types.get(uid);
             if (type == null) {
-                ContentLog.LOGGER.error("Disabled file hides JEI category '{}', which no loaded plugin registers, so it is shown as it was", name);
+                ContentLog.LOGGER.error("{} hides JEI category '{}', which no loaded plugin registers, so it is shown as it was", owner, name);
                 continue;
             }
             recipes.hideRecipeCategory(type);
             hidden++;
         }
-        if (hidden > 0) { Summary.info("hidden_categories", "Hid " + hidden + " JEI recipe category/categories"); }
+        return hidden;
     }
 }

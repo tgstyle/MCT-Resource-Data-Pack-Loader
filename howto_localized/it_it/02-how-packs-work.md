@@ -51,17 +51,21 @@ Ogni chiave che un file di opzioni accetta:
     "default": false,
     "hide": true,
     "description": "Registers the loser blocks"
+  },
+  "stages": {
+    "provider": "tags"
   }
 }
 ```
 
-| Chiave                      | Obbligatorio | Valore                       | Predefinito | Cosa fa                                                                                                                                                                                                                                                      |
-| --------------------------- | ------------ | ---------------------------- | ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| un nome di opzione          | sì           | booleano oppure oggetto JSON |             | Il valore predefinito dell'opzione. `true` registra i contenuti che condiziona, `false` li lascia fuori. Un oggetto contiene le tre chiavi qui sotto                                                                                                         |
-| `hide` al livello superiore | no           | booleano                     | `false`     | `true` tiene le opzioni di questo pack fuori dalla schermata delle opzioni e del tutto fuori dal file generato, mentre continuano a condizionare i contenuti ai loro valori predefiniti. `false` le mostra nella schermata delle opzioni e nel file generato |
-| `default`                   | sì           | booleano                     |             | Il valore dell'opzione finché l'utente non lo cambia: `true` registra i contenuti che condiziona, `false` li lascia fuori. Un oggetto senza un `default` booleano viene ignorato, con un avviso                                                              |
-| `hide` dentro un'opzione    | no           | booleano                     | `false`     | `true` nasconde quella singola opzione, che quindi non può essere cambiata e resta al valore predefinito. `false` la mostra nella schermata delle opzioni, dove può essere cambiata                                                                          |
-| `description`               | no           | stringa                      | nessuno     | Mostrata sotto il nome dell'opzione nella schermata delle opzioni                                                                                                                                                                                            |
+| Chiave                        | Obbligatorio | Valore                       | Predefinito            | Cosa fa                                                                                                                                                                                                                                                      |
+| ----------------------------- | ------------ | ---------------------------- | ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| un nome di opzione            | sì           | booleano oppure oggetto JSON |                        | Il valore predefinito dell'opzione. `true` registra i contenuti che condiziona, `false` li lascia fuori. Un oggetto contiene le tre chiavi qui sotto                                                                                                         |
+| `hide` al livello superiore   | no           | booleano                     | `false`                | `true` tiene le opzioni di questo pack fuori dalla schermata delle opzioni e del tutto fuori dal file generato, mentre continuano a condizionare i contenuti ai loro valori predefiniti. `false` le mostra nella schermata delle opzioni e nel file generato |
+| `default`                     | sì           | booleano                     |                        | Il valore dell'opzione finché l'utente non lo cambia: `true` registra i contenuti che condiziona, `false` li lascia fuori. Un oggetto senza un `default` booleano viene ignorato, con un avviso                                                              |
+| `hide` dentro un'opzione      | no           | booleano                     | `false`                | `true` nasconde quella singola opzione, che quindi non può essere cambiata e resta al valore predefinito. `false` la mostra nella schermata delle opzioni, dove può essere cambiata                                                                          |
+| `description`                 | no           | stringa                      | nessuno                | Mostrata sotto il nome dell'opzione nella schermata delle opzioni                                                                                                                                                                                            |
+| `stages` al livello superiore | no           | oggetto                      | `{"provider": "tags"}` | Non è un'opzione: decide dove vivono gli stage. Su questa versione gli stage sono sempre tag sul giocatore, quindi la chiave conta solo per un pack condiviso con 1.12.2 e 1.20.1; vedi il paragrafo qui sotto                                               |
 
 Un pack può avere una cartella `config` accanto ad `assets` e `data`, con file JSON di opzioni vero/falso e i loro valori predefiniti:
 
@@ -77,6 +81,8 @@ Poiché un'opzione nascosta non può essere cambiata, una nascosta con valore pr
 Un'opzione può anche essere un oggetto con una descrizione, mostrata sotto il suo nome nella schermata delle opzioni:
 
     { "enableTestingContent": { "default": true, "description": "Registers the test blocks and items" } }
+
+Il livello superiore `stages` non viene letto come opzione. Indica il provider degli stage con cui lavorano `hasStage`, `addStage`, `removeStage` e le condizioni di stage. GameStages non ha una build per questa versione, quindi gli stage sono sempre tag sul giocatore: `tags` lo dichiara, e `gamestages` viene segnalato nel log e letto come `tags`. Vale il primo pack che imposta `provider`: un pack successivo che ne nomina un altro viene segnalato nel log e ignorato, e lo stesso vale per un valore sconosciuto. Il pack radice non viene letto per questo.
 
 All'avvio le opzioni del pack diventano un vero file di configurazione che appartiene all'utente, con il nome del pack, `rdploader/config/PackA.json`, creato con i valori predefiniti del pack e unito agli aggiornamenti del pack, così le nuove opzioni arrivano senza toccare ciò che l'utente ha già impostato. Le modifiche si applicano al successivo avvio del gioco, tranne per le opzioni che legge una [porta linguistica](04-crafting-loot-and-trade.md#porte-linguistiche), che valgono appena si preme Fine. Il pulsante Opzioni del pack nelle schermate di selezione e creazione del mondo è dove un giocatore le cambia. Le opzioni appartengono solo a pack con nome, cioè zip, dato che il file generato prende il nome dal pack; i file sciolti sotto `rdploader/assets` e `rdploader/data` non hanno un nome di pack e non portano opzioni, quindi comprimi i contenuti sciolti in un pack con nome se serve un interruttore.
 

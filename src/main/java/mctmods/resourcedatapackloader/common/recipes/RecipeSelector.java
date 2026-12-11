@@ -18,14 +18,16 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.regex.Pattern;
 import java.util.regex.PatternSyntaxException;
 import javax.annotation.Nullable;
+import net.minecraft.core.HolderLookup;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.crafting.RecipeHolder;
 
-final class RecipeSelector {
+public final class RecipeSelector {
     private static final String NAMES = "names";
     private static final String NAMESPACES = "namespaces";
     private static final String OUTPUTS = "outputs";
@@ -35,7 +37,7 @@ final class RecipeSelector {
     private static final String GROUPS = "groups";
     private static final String PATHS = "paths";
     private static final String MATCH = "match";
-    static final List<String> KEYS = List.of(NAMES, NAMESPACES, REGEX, TYPES, INPUTS, OUTPUTS, GROUPS, PATHS, MATCH);
+    public static final List<String> KEYS = List.of(NAMES, NAMESPACES, REGEX, TYPES, INPUTS, OUTPUTS, GROUPS, PATHS, MATCH);
     private static final List<String> JUDGED = List.of(NAMES, NAMESPACES, REGEX, TYPES, INPUTS, OUTPUTS, GROUPS);
     private static final List<String> ANY_ORDER = List.of(TYPES, NAMES, NAMESPACES, REGEX, OUTPUTS, GROUPS, INPUTS);
     private static final Set<ResourceLocation> UNREADABLE = ConcurrentHashMap.newKeySet();
@@ -64,7 +66,7 @@ final class RecipeSelector {
         return true;
     }
 
-    @Nullable static RecipeSelector scopeOf(String kind, ResourceLocation key, JsonObject json) {
+    @Nullable public static RecipeSelector scopeOf(String kind, ResourceLocation key, JsonObject json) {
         RecipeSelector scope = new RecipeSelector();
         scope.read(key, json);
         if (!scope.selectsNothing()) { return scope; }
@@ -127,6 +129,8 @@ final class RecipeSelector {
     boolean selectsNothing() { return named.isEmpty() && starred.isEmpty() && spaces.isEmpty() && outputIds.isEmpty() && outputTags.isEmpty() && patterns.isEmpty() && typeFilter.isEmpty() && inputNames.isEmpty() && groups.isEmpty(); }
 
     boolean selects(RecipeSubject subject) { return hit(subject, true) != null; }
+
+    public boolean selects(RecipeHolder<?> holder, HolderLookup.Provider lookup) { return selects(RecipeSubject.ofRecipe(holder.id(), holder.value(), holder.value().getResultItem(lookup), lookup)); }
 
     @Nullable String hit(RecipeSubject subject, boolean everyType) { return judge(subject, everyType, true); }
 

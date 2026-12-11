@@ -72,7 +72,7 @@ Každá položka `biomeNames`, `biomeWhitelist` a `flatBedrockBiomes` je prosté
 
 *reference*
 
-Klíče tří souborů balíčku, které běží na klientu. Každá sekce má svá pravidla v [Soubory keybind](09-control-1.md#soubory-keybind), [Soubory HUD](09-control-1.md#soubory-hud) a [Události klienta](09-control-1.md#události-klienta).
+Klíče čtyř souborů balíčku, které běží na klientu. Každá sekce má svá pravidla v [Soubory keybind](09-control-1.md#soubory-keybind), [Soubory HUD](09-control-1.md#soubory-hud), [Události klienta](09-control-1.md#události-klienta) a [Soubory pro prohlížeč receptů](10-other-mods.md#soubory-pro-prohlížeč-receptů).
 
 ### Klíče keybind
 
@@ -148,6 +148,24 @@ Klíče tří souborů balíčku, které běží na klientu. Každá sekce má s
 | `alpha`    | ne                   | 0 až 1                                                                                          | `0.4`     | Průhlednost krabice pro `block_highlight`                                |
 
 Klíče `when` události klienta, které klient nedokáže přečíst, odmítnou záznam: `environments`, `season`, `structures`, `caveRegions`, `gate`, `portway`, `network`, `via` a klíče týmu, skóre a stravy.
+
+### Klíče prohlížeče
+
+```json
+{ "info": [ { "items": ["mypack:rune_blade"], "text": "mypack.info.rune_blade" } ], "hide_recipes": { "names": ["minecraft:crafting_table"], "types": ["minecraft:fuel"] }, "add_items": ["minecraft:diamond_sword{tier:2}"], "subtypes": { "minecraft:diamond_sword": ["tier"] } }
+```
+
+| Klíč           | Povinné | Hodnota                                            | Výchozí | Co dělá                                                                                         |
+| -------------- | ------- | -------------------------------------------------- | ------- | ----------------------------------------------------------------------------------------------- |
+| `requires`     | ne      | seznam řetězců                                     | žádný   | Mody, jmenné prostory nebo možnosti `config:`, které musejí být přítomny                        |
+| `info`         | ne      | seznam objektů s `items` a `text`                  | žádný   | Stránka popisu v JEI pro uvedené předměty; `text` je klíč jazyka                                |
+| `hide_recipes` | ne      | výběr receptů, navíc `types` jako id kategorií JEI | žádný   | Skryje crafting recepty, které výběr vybere, a každou kategorii v `types`                       |
+| `add_items`    | ne      | seznam id předmětů, `{nbt}` povoleno               | žádný   | Stacky přidané do seznamu předmětů JEI; stack lišící se jen vlastními daty potřebuje `subtypes` |
+| `hide_items`   | ne      | seznam názvů bloků a předmětů, `#tag` povolen      | žádný   | Předměty skryté v seznamu předmětů JEI                                                          |
+| `hide_fluids`  | ne      | seznam id tekutin                                  | žádný   | Tekutiny skryté v seznamu ingrediencí JEI                                                       |
+| `subtypes`     | ne      | objekt, id předmětu k seznamu klíčů vlastních dat  | žádný   | Klíče vlastních dat, podle kterých se stacky předmětu počítají jako různé položky               |
+| `catalysts`    | ne      | seznam objektů s `category` a `items`              | žádný   | Předměty ukázané jako katalyzátor kategorie JEI                                                 |
+| `groups`       | ne      | seznam objektů                                     | žádný   | Nepodporováno v JEI: zapíše se do logu jednou a neukáže se                                      |
 
 ## Seznam složek
 

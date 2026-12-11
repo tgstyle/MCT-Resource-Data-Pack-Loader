@@ -47,7 +47,7 @@ public final class ContentStacks {
         return fixed;
     }
 
-    private static HolderLookup.Provider registries() {
+    public static HolderLookup.Provider registries() {
         MinecraftServer server = ServerLifecycleHooks.getCurrentServer();
         return server != null ? server.registryAccess() : RegistryAccess.fromRegistryOfRegistries(BuiltInRegistries.REGISTRY);
     }

@@ -6,7 +6,6 @@ import mctmods.resourcedatapackloader.common.util.PlayerLogout;
 import mctmods.resourcedatapackloader.core.network.RDPLNetwork;
 
 import java.util.HashMap;
-import java.util.HashSet;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
@@ -24,7 +23,7 @@ public final class StageSync {
     }
 
     private static void send(ServerPlayer player) {
-        Set<String> now = new HashSet<>(player.getTags());
+        Set<String> now = Stages.all(player);
         if (!now.equals(SENT.get(player.getUUID())) && RDPLNetwork.sendStages(player, now)) { SENT.put(player.getUUID(), now); }
     }
 }

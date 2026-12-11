@@ -170,6 +170,8 @@ repositories {
     maven { name = 'Modrinth' ; url = 'https://api.modrinth.com/maven' ; content { includeGroup 'maven.modrinth' } }
     maven { name = 'JEI' ; url = 'https://maven.blamejared.com' ; content { includeGroup 'mezz.jei' ; includeGroup 'net.mezzdev.config' } }
     maven { url = 'https://www.cursemaven.com' ; content { includeGroup 'curse.maven' } }
+    maven { name = 'REI' ; url = 'https://maven.shedaniel.me/' ; content { includeGroup 'me.shedaniel' } }
+    maven { name = 'EMI' ; url = 'https://maven.terraformersmc.com/' ; content { includeGroup 'dev.emi' } }
     maven { name = 'Resourceful' ; url = 'https://maven.teamresourceful.com/repository/maven-public/' ; content { includeGroup 'earth.terrarium.common_storage_lib' } }
 }
 
@@ -185,6 +187,8 @@ dependencies {
     if (companion('ftbteams')) { runtimeOnly "curse.maven:${version_ftb_teams_curse}" }
     if (companion('ftbchunks')) { runtimeOnly "curse.maven:${version_ftb_chunks_curse}" }
     if (companion('ftblibrary')) { runtimeOnly "curse.maven:${version_ftb_library_curse}" }
+    if (companion('rei')) { runtimeOnly("me.shedaniel:RoughlyEnoughItems-neoforge:${version_rei}") { transitive = false } }
+    if (companion('emi')) { runtimeOnly("dev.emi:emi-neoforge:${version_emi}") { transitive = false } }
     if (companion('architectury')) { runtimeOnly "curse.maven:${version_architectury_curse}" }
     if (companion('adastra')) {
         runtimeOnly "curse.maven:${version_ad_astra_curse}"
@@ -221,6 +225,9 @@ dependencies {
     runtimeOnly "maven.modrinth:cloth-config:${version_cloth}"
     compileOnly "mezz.jei:jei-${version_minecraft}-common-api:${version_jei}"
     compileOnly "mezz.jei:jei-${version_minecraft}-neoforge-api:${version_jei}"
+    compileOnly("me.shedaniel:RoughlyEnoughItems-api-neoforge:${version_rei}") { transitive = false }
+    compileOnly("me.shedaniel:RoughlyEnoughItems-default-plugin-neoforge:${version_rei}") { transitive = false }
+    compileOnly("dev.emi:emi-neoforge:${version_emi}") { transitive = false }
     if (bpJar != null) {
         implementation files(bpJar)
     }
