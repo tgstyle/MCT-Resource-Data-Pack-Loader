@@ -112,7 +112,8 @@ Você escolhe o nome do arquivo; apenas a pasta é lida, e vários arquivos se a
   "stackBudget": 64,
   "bonuses": [
     { "advancement": "mypack:pack_mule", "add": 40 },
-    { "worn": ["mypack:strap_belt"], "add": 25 }
+    { "worn": ["mypack:strap_belt", "mypack:pack_frame:*", "#itemBelt"], "add": 25 },
+    { "team": "porters", "data": { "name": "quest.stage", "atLeast": 2 }, "add": 10 }
   ],
   "tiers": [
     { "above": 0.75, "speed": -0.10, "color": "FFFF00" },
@@ -125,7 +126,7 @@ Você escolhe o nome do arquivo; apenas a pasta é lida, e vários arquivos se a
   "wornFactor": 1.0,
   "creative": false,
   "tooltip": true,
-  "hud": { "show": "tiers", "inventory": true, "anchor": "hotbar", "x": 0, "y": 0 },
+  "hud": { "show": "tiers", "inventory": true, "anchor": "hotbar", "x": 0, "y": 0, "actionBar": false },
   "items": [
     { "names": ["minecraft:iron_ingot", "minecraft:gold_ingot"], "weight": 0.9 },
     { "names": ["minecraft:cobblestone", "minecraft:stone:*"], "weight": 1.5 },
@@ -300,7 +301,7 @@ O nome do arquivo é de sua escolha, só a pasta é lida, e vários arquivos se 
       "from": { "names": ["minecraft:string"] },
       "to": "thermalfoundation:material:801",
       "output": true,
-      "recipes": { "names": ["minecraft:bow", "thermalfoundation:*"], "namespaces": ["tconstruct"] }
+      "recipes": { "names": ["minecraft:bow", "thermalfoundation:*"], "namespaces": ["tconstruct"], "regex": ["^minecraft:.*_bow$"], "inputs": ["#plankWood"] }
     }
   ]
 }

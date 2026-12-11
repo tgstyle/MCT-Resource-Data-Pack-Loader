@@ -56,7 +56,7 @@ Chaque entrée de `biomeNames`, `biomeWhitelist` et `flatBedrockBiomes` est un n
 
 | Forme                    | Correspond à                                                                                    |
 | ------------------------ | ----------------------------------------------------------------------------------------------- |
-| `"nom"`                  | Un nom convivial, un nom de registre complet, un chemin nu ou un type de dictionnaire `#`       |
+| `"name"`                 | Un nom convivial, un nom de registre complet, un chemin nu ou un type de dictionnaire `#`       |
 | `{"regex": "<pattern>"}` | Les biomes dont le nom de registre complet, comme `minecraft:ocean`, correspond à tout le motif |
 | `{"and": [<entrées>]}`   | Les biomes auxquels correspondent toutes les entrées incluses                                   |
 | `{"or": [<entrées>]}`    | Les biomes auxquels correspond au moins une entrée incluse                                      |

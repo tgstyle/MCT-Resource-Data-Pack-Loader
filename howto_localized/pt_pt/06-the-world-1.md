@@ -56,12 +56,12 @@ O nome do ficheiro és tu quem escolhe, só a pasta é lida, e vários ficheiros
 ```json
 {
   "0": {
-    "doFireTick": "false",
+    "doWeatherCycle": "false",
     "keepInventory": "true",
     "randomTickSpeed": "3"
   },
   "-1": {
-    "doFireTick": "true"
+    "doMobSpawning": "true"
   }
 }
 ```

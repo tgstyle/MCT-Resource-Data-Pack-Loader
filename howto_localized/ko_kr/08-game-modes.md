@@ -1558,9 +1558,9 @@ RDPL은 다음 글꼴과 문자를 제공합니다. 카드, 안내, 소개의 `f
 {
   "decks": {
     "fortune": {
-      "cards": ["금화", "저주", "꽝"],
-      "runs": { "저주": "mypack:bad_luck" },
-      "loot": { "금화": "mypack:fortune_gold" }
+      "cards": ["Gold", "Curse", "Nothing"],
+      "runs": { "Curse": "mypack:bad_luck" },
+      "loot": { "Gold": "mypack:fortune_gold" }
     }
   }
 }

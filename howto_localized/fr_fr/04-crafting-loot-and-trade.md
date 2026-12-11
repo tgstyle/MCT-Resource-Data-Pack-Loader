@@ -112,7 +112,8 @@ Le nom du fichier est à vous de choisir, seul le dossier est lu, et plusieurs f
   "stackBudget": 64,
   "bonuses": [
     { "advancement": "mypack:pack_mule", "add": 40 },
-    { "worn": ["mypack:strap_belt"], "add": 25 }
+    { "worn": ["mypack:strap_belt", "mypack:pack_frame:*", "#itemBelt"], "add": 25 },
+    { "team": "porters", "data": { "name": "quest.stage", "atLeast": 2 }, "add": 10 }
   ],
   "tiers": [
     { "above": 0.75, "speed": -0.10, "color": "FFFF00" },
@@ -125,7 +126,7 @@ Le nom du fichier est à vous de choisir, seul le dossier est lu, et plusieurs f
   "wornFactor": 1.0,
   "creative": false,
   "tooltip": true,
-  "hud": { "show": "tiers", "inventory": true, "anchor": "hotbar", "x": 0, "y": 0 },
+  "hud": { "show": "tiers", "inventory": true, "anchor": "hotbar", "x": 0, "y": 0, "actionBar": false },
   "items": [
     { "names": ["minecraft:iron_ingot", "minecraft:gold_ingot"], "weight": 0.9 },
     { "names": ["minecraft:cobblestone", "minecraft:stone:*"], "weight": 1.5 },
@@ -821,7 +822,7 @@ Le chemin du fichier est le nom d'enregistrement de l'enchantement : `mypack/enc
 | `minCost`      | non    | objet avec `base` et `perLevel`                                                                                                            | `11` et `10`                                     | La puissance d'enchantement qu'exige le niveau                                                                                                             |
 | `maxCost`      | non    | objet avec `base` et `perLevel`                                                                                                            | le `base` de `minCost` plus 5, et son `perLevel` | La plus forte puissance d'enchantement à laquelle le niveau apparaît encore                                                                                |
 | `effects`      | non    | liste d'objets                                                                                                                             | aucun                                            | Ce que fait l'enchantement, voir plus bas                                                                                                                  |
-| `incompatible` | no     | list of enchantment ids                                                                                                                    | none                                             | Enchantements qui refusent de partager un objet avec celui-ci, sur la table d'enchantement, l'enclume et `/enchant`. Il suffit de le lister d'un seul côté |
+| `incompatible` | no     | liste d'identifiants d'enchantements                                                                                                       | aucun                                            | Enchantements qui refusent de partager un objet avec celui-ci, sur la table d'enchantement, l'enclume et `/enchant`. Il suffit de le lister d'un seul côté |
 | `requires`     | non    | liste d'identifiants de mods                                                                                                               | aucun                                            | Ignore le fichier quand l'un de ces mods manque                                                                                                            |
 
 Un fichier sans `category` ni `items` est ignoré avec une ligne d'erreur dans le journal, tout comme un fichier sans emplacement utilisable. Un identifiant de `items` qu'aucun mod installé ne fournit ne gêne pas. Les coûts suivent `base + perLevel * (level - 1)`.

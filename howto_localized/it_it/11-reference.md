@@ -56,7 +56,7 @@ Ogni voce di `biomeNames`, `biomeWhitelist` e `flatBedrockBiomes` è un nome sem
 
 | Forma                    | Corrisponde a                                                                                        |
 | ------------------------ | ---------------------------------------------------------------------------------------------------- |
-| `"nome"`                 | Un nome leggibile, un nome completo del registro, un percorso semplice o un tipo di dizionario `#`   |
+| `"name"`                 | Un nome leggibile, un nome completo del registro, un percorso semplice o un tipo di dizionario `#`   |
 | `{"regex": "<pattern>"}` | I biomi il cui nome completo nel registro, come `minecraft:ocean`, corrisponde per intero al pattern |
 | `{"and": [<voci>]}`      | I biomi che tutte le voci contenute corrispondono                                                    |
 | `{"or": [<voci>]}`       | I biomi che almeno una voce contenuta corrisponde                                                    |

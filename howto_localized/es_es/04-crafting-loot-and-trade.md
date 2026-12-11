@@ -112,7 +112,8 @@ El nombre del archivo lo eliges tú, solo se lee la carpeta, y varios archivos s
   "stackBudget": 64,
   "bonuses": [
     { "advancement": "mypack:pack_mule", "add": 40 },
-    { "worn": ["mypack:strap_belt"], "add": 25 }
+    { "worn": ["mypack:strap_belt", "mypack:pack_frame:*", "#itemBelt"], "add": 25 },
+    { "team": "porters", "data": { "name": "quest.stage", "atLeast": 2 }, "add": 10 }
   ],
   "tiers": [
     { "above": 0.75, "speed": -0.10, "color": "FFFF00" },
@@ -125,7 +126,7 @@ El nombre del archivo lo eliges tú, solo se lee la carpeta, y varios archivos s
   "wornFactor": 1.0,
   "creative": false,
   "tooltip": true,
-  "hud": { "show": "tiers", "inventory": true, "anchor": "hotbar", "x": 0, "y": 0 },
+  "hud": { "show": "tiers", "inventory": true, "anchor": "hotbar", "x": 0, "y": 0, "actionBar": false },
   "items": [
     { "names": ["minecraft:iron_ingot", "minecraft:gold_ingot"], "weight": 0.9 },
     { "names": ["minecraft:cobblestone", "minecraft:stone:*"], "weight": 1.5 },

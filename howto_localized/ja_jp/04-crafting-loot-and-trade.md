@@ -112,7 +112,8 @@
   "stackBudget": 64,
   "bonuses": [
     { "advancement": "mypack:pack_mule", "add": 40 },
-    { "worn": ["mypack:strap_belt"], "add": 25 }
+    { "worn": ["mypack:strap_belt", "mypack:pack_frame:*", "#itemBelt"], "add": 25 },
+    { "team": "porters", "data": { "name": "quest.stage", "atLeast": 2 }, "add": 10 }
   ],
   "tiers": [
     { "above": 0.75, "speed": -0.10, "color": "FFFF00" },
@@ -125,7 +126,7 @@
   "wornFactor": 1.0,
   "creative": false,
   "tooltip": true,
-  "hud": { "show": "tiers", "inventory": true, "anchor": "hotbar", "x": 0, "y": 0 },
+  "hud": { "show": "tiers", "inventory": true, "anchor": "hotbar", "x": 0, "y": 0, "actionBar": false },
   "items": [
     { "names": ["minecraft:iron_ingot", "minecraft:gold_ingot"], "weight": 0.9 },
     { "names": ["minecraft:cobblestone", "minecraft:stone:*"], "weight": 1.5 },
@@ -1165,6 +1166,7 @@ Quark's Matrix Enchanting が有効なとき、Quark のテーブルはラピス
   "meta": 0,
   "replace": false,
   "advancement": "mypack:deep_miner",
+  "luckAtLeast": 1,
   "drops": [
     { "item": "minecraft:diamond", "count": "1-2", "chance": 0.05, "fortune": 1, "silkTouch": "never" },
     { "item": "minecraft:emerald", "silkTouch": "only" },
@@ -1804,8 +1806,6 @@ Dynamic Treesの苗木は、常にDynamic Treesに任せます。指定された
 | 名前              | キー      | 値                                       | 働き                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
 | ----------------- | --------- | ---------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `toggle_tooltips` | `toggles` | ツールチップIDから真偽値へのオブジェクト | `true` でアイテムのツールチップのその部分を表示し、`false` で隠します。アイテムの `HideFlags` を変えることで行います。IDは `minecraft:enchantments`、`minecraft:attribute_modifiers`、`minecraft:unbreakable`、`minecraft:can_destroy`、`minecraft:can_place_on`、そして `minecraft:stored_enchantments`、`minecraft:dyed_color`、`minecraft:potion_contents`、`minecraft:jukebox_playable` で、これらは1つのフラグを共有します。ほかのIDは警告付きで無視されます |
-
-## 繁殖用の食べ物
 
 ## 繁殖用の食べ物
 

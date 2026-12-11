@@ -1558,8 +1558,8 @@ Ein Deck in seiner Objektform kann auf die Karte wirken, die es zieht. `runs` gi
 {
   "decks": {
     "fortune": {
-      "cards": ["Gold", "Fluch", "Nichts"],
-      "runs": { "Fluch": "mypack:bad_luck" },
+      "cards": ["Gold", "Curse", "Nothing"],
+      "runs": { "Curse": "mypack:bad_luck" },
       "loot": { "Gold": "mypack:fortune_gold" }
     }
   }

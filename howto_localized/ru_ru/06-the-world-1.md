@@ -56,12 +56,12 @@
 ```json
 {
   "0": {
-    "doFireTick": "false",
+    "doWeatherCycle": "false",
     "keepInventory": "true",
     "randomTickSpeed": "3"
   },
   "-1": {
-    "doFireTick": "true"
+    "doMobSpawning": "true"
   }
 }
 ```

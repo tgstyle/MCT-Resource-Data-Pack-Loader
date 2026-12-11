@@ -1558,9 +1558,9 @@ Balíček ve svém objektovém tvaru může jednat s kartou, kterou táhne. `run
 {
   "decks": {
     "fortune": {
-      "cards": ["Zlato", "Prokletí", "Nic"],
-      "runs": { "Prokletí": "mypack:bad_luck" },
-      "loot": { "Zlato": "mypack:fortune_gold" }
+      "cards": ["Gold", "Curse", "Nothing"],
+      "runs": { "Curse": "mypack:bad_luck" },
+      "loot": { "Gold": "mypack:fortune_gold" }
     }
   }
 }

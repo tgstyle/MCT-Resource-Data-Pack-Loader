@@ -56,12 +56,12 @@ Il nome del file lo scegli tu, viene letta solo la cartella, e più file si somm
 ```json
 {
   "0": {
-    "doFireTick": "false",
+    "doWeatherCycle": "false",
     "keepInventory": "true",
     "randomTickSpeed": "3"
   },
   "-1": {
-    "doFireTick": "true"
+    "doMobSpawning": "true"
   }
 }
 ```

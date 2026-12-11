@@ -1558,9 +1558,9 @@ Modを導入したクライアントでは、会話は画面下部のパネル�
 {
   "decks": {
     "fortune": {
-      "cards": ["金貨", "呪い", "何もなし"],
-      "runs": { "呪い": "mypack:bad_luck" },
-      "loot": { "金貨": "mypack:fortune_gold" }
+      "cards": ["Gold", "Curse", "Nothing"],
+      "runs": { "Curse": "mypack:bad_luck" },
+      "loot": { "Gold": "mypack:fortune_gold" }
     }
   }
 }

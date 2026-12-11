@@ -56,12 +56,12 @@ Le nom du fichier est libre, seul le dossier est lu, et plusieurs fichiers se cu
 ```json
 {
   "0": {
-    "doFireTick": "false",
+    "doWeatherCycle": "false",
     "keepInventory": "true",
     "randomTickSpeed": "3"
   },
   "-1": {
-    "doFireTick": "true"
+    "doMobSpawning": "true"
   }
 }
 ```

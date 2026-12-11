@@ -56,12 +56,12 @@ Den Dateinamen wählst du selbst, gelesen wird nur der Ordner, und mehrere Datei
 ```json
 {
   "0": {
-    "doFireTick": "false",
+    "doWeatherCycle": "false",
     "keepInventory": "true",
     "randomTickSpeed": "3"
   },
   "-1": {
-    "doFireTick": "true"
+    "doMobSpawning": "true"
   }
 }
 ```

@@ -56,7 +56,7 @@ Cada entrada de `biomeNames`, `biomeWhitelist` e `flatBedrockBiomes` é um nome 
 
 | Forma                    | Casa com                                                                                        |
 | ------------------------ | ----------------------------------------------------------------------------------------------- |
-| `"nome"`                 | Um nome amigável, um nome completo do registro, um caminho simples ou um tipo de dicionário `#` |
+| `"name"`                 | Um nome amigável, um nome completo do registro, um caminho simples ou um tipo de dicionário `#` |
 | `{"regex": "<pattern>"}` | Biomas cujo nome completo do registro, como `minecraft:ocean`, casa com o padrão inteiro        |
 | `{"and": [<entries>]}`   | Biomas que todas as entradas dentro dele casam                                                  |
 | `{"or": [<entries>]}`    | Biomas que pelo menos uma entrada dentro dele casa                                              |
