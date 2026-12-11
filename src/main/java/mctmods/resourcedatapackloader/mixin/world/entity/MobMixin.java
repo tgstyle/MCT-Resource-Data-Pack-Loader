@@ -2,13 +2,17 @@ package mctmods.resourcedatapackloader.mixin.world.entity;
 
 import mctmods.resourcedatapackloader.common.entities.ContentEntities;
 import mctmods.resourcedatapackloader.common.entities.EntityStorage;
+import mctmods.resourcedatapackloader.common.entities.behavior.ContentBrains;
 import mctmods.resourcedatapackloader.common.entities.behavior.ContentEntityTicks;
+import mctmods.resourcedatapackloader.common.entities.behavior.IBrainKeeper;
 import mctmods.resourcedatapackloader.common.pack.definitions.entities.EntityVariantDef;
 import mctmods.resourcedatapackloader.common.scripts.ScriptEventHandlers;
 
+import javax.annotation.Nullable;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
@@ -26,7 +30,7 @@ import org.spongepowered.asm.mixin.injection.Redirect;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
-@Mixin(Mob.class) public abstract class MobMixin {
+@Mixin(Mob.class) public abstract class MobMixin implements IBrainKeeper {
     @Inject(method = "getAttackBoundingBox", at = @At("RETURN"), cancellable = true) private void rdpl$ownReach(CallbackInfoReturnable<AABB> cir) {
         Mob self = (Mob) (Object) this;
         EntityVariantDef def = ContentEntities.def(self);
@@ -37,6 +41,16 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
     @Shadow protected abstract SoundEvent getAmbientSound();
     @Unique private boolean rdpl$slower;
+    @Unique @Nullable private ContentBrains.Kept rdpl$kept;
+
+    @Override @Nullable public ContentBrains.Kept rdpl$kept() { return rdpl$kept; }
+
+    @Override public void rdpl$keep(@Nullable ContentBrains.Kept kept) { rdpl$kept = kept; }
+
+    @Inject(method = "serverAiStep", at = @At("HEAD")) private void rdpl$keptBrain(CallbackInfo ci) {
+        Mob self = (Mob) (Object) this;
+        if (rdpl$kept != null && !ContentBrains.current(rdpl$kept, self)) { rdpl$kept = ContentBrains.refresh(self, (ServerLevel) self.level()); }
+    }
 
     @Inject(method = "getLootTable", at = @At("HEAD"), cancellable = true) private void rdpl$variantLoot(CallbackInfoReturnable<ResourceKey<LootTable>> cir) {
         Mob self = (Mob) (Object) this;

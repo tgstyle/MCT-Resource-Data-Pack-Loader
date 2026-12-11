@@ -7,7 +7,7 @@ import net.minecraft.world.entity.projectile.AbstractArrow;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 
-public class PackArrow extends AbstractArrow {
+public final class PackArrow extends AbstractArrow {
     private int life;
 
     public PackArrow(EntityType<? extends PackArrow> type, Level level) {

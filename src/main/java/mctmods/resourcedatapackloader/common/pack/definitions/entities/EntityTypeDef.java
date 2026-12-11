@@ -19,6 +19,7 @@ public final class EntityTypeDef {
     public static final String ANYWHERE = "anywhere";
     public static final List<String> KINDS = List.of(LIVING, MOB, ANIMAL, PROJECTILE, ARROW, NONLIVING);
     public static final List<String> PLACEMENTS = List.of(GROUND, WATER, AIR, LAVA, ANYWHERE);
+    public static final List<String> AI = List.of("tasks", "brain");
     public static final EntityTypeDef NONE = new EntityTypeDef(NONLIVING);
     public final String kind;
     @Nullable public ResourceLocation modelBase;
@@ -47,6 +48,7 @@ public final class EntityTypeDef {
     public List<LauncherDef> launchers = List.of();
     public String arrowItem = "";
     public boolean pickup;
+    public boolean brain;
 
     public EntityTypeDef(String kind) { this.kind = kind; }
 

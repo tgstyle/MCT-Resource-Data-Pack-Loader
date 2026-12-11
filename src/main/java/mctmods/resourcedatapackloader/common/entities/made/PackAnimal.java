@@ -1,5 +1,8 @@
 package mctmods.resourcedatapackloader.common.entities.made;
 
+import mctmods.resourcedatapackloader.common.entities.behavior.ContentBrains;
+
+import com.mojang.serialization.Dynamic;
 import javax.annotation.Nonnull;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
@@ -7,6 +10,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.world.entity.AgeableMob;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.ai.Brain;
 import net.minecraft.world.entity.animal.Animal;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
@@ -15,6 +19,15 @@ import net.neoforged.neoforge.fluids.FluidType;
 
 public class PackAnimal extends Animal {
     public PackAnimal(EntityType<? extends PackAnimal> type, Level level) { super(type, level); }
+
+    @Nonnull @Override protected Brain.Provider<?> brainProvider() { return ContentBrains.provider(this, super.brainProvider()); }
+
+    @Nonnull @Override protected Brain<?> makeBrain(@Nonnull Dynamic<?> dynamic) { return ContentBrains.made(this, super.makeBrain(dynamic)); }
+
+    @Override protected void customServerAiStep() {
+        ContentBrains.think(this);
+        super.customServerAiStep();
+    }
 
     @Override public boolean isPushable() { return PackBehavior.type(this).pushable && super.isPushable(); }
 

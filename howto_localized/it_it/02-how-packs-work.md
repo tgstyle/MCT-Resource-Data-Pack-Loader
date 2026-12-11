@@ -168,7 +168,7 @@ Il modello non si registra mai, mentre `jacks_ore` si registra con il materiale,
 - **Bottino dei giocatori**: tira una loot table quando un giocatore muore, oltre a ciò che portava con sé oppure al suo posto
 - **Oggetti legati all'anima**: gli oggetti marcati restano con il giocatore attraverso morte e rinascita
 - **Proprietà di blocchi, oggetti e pozioni esistenti**: durezza, luce, dimensioni delle pile, cibo su qualsiasi cosa, gli effetti di una pozione, vedi [Override delle proprietà](03-blocks-and-items-2.md#override-delle-proprietà)
-- **Mob esistenti**, attributi, compiti, suoni, flag e spawn di un mob che il gioco o un mod ha già, vedi [Modificare un mob esistente](05-creatures-and-hazards.md#modificare-un-mob-esistente)
+- **Mob esistenti**, attributi, compiti, cervelli, suoni, flag e spawn di un mob che il gioco o un mod ha già, vedi [Modificare un mob esistente](05-creatures-and-hazards.md#modificare-un-mob-esistente)
 - **Ricette della fornace, tempi di combustione, schede creative ed eventi sonori**
 
 Ciò che un blocco lascia cadere è la sua loot table in questa versione: per cambiare cosa lascia cadere la pietra, includi `data/minecraft/loot_tables/blocks/stone.json`, e per aggiungere senza sostituire, un'iniezione di loot o una regola di [drop dei blocchi](04-crafting-loot-and-trade.md#drop-dei-blocchi), che può dare anche esperienza.

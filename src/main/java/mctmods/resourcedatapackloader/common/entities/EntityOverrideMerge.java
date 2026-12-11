@@ -1,5 +1,6 @@
 package mctmods.resourcedatapackloader.common.entities;
 
+import mctmods.resourcedatapackloader.common.pack.definitions.entities.BrainDef;
 import mctmods.resourcedatapackloader.common.pack.definitions.entities.EntityVariantDef;
 import mctmods.resourcedatapackloader.common.pack.definitions.entities.EntityVariantDef.Combat;
 import mctmods.resourcedatapackloader.common.pack.definitions.entities.EntityVariantDef.Flags;
@@ -77,6 +78,6 @@ final class EntityOverrideMerge {
                 pick("despawns", a.despawns(), b.despawns()), pick("despawnAfter", a.despawnTicks(), b.despawnTicks()), a.despawnDropsLead(), flags(), a.dropChance(), pick("scale", a.scale(), b.scale()), pick("scale", a.angryScale(), b.angryScale()), a.width(), a.height(), joined("pathPriorities", a.pathPriorities(), b.pathPriorities()),
                 a.egg(), a.tracking(), joined("attributes", a.attributes(), b.attributes()), a.hostile(), a.passive(), a.targets(), a.tint(), a.tintParts(),
                 combat(), a.stalk(), a.threatLeast(), a.threatHostile(), joined("equipment", a.equipment(), b.equipment()), a.spawns(), a.biomes(), a.biomeTypes(),
-                a.requires(), tasks(), a.storage(), a.shadowHand(), a.rocket(), a.gate(), a.bossBar(), a.phases(), a.dialog(), a.noGravity(), a.type());
+                a.requires(), tasks(), a.storage(), a.shadowHand(), a.rocket(), a.gate(), a.bossBar(), a.phases(), a.dialog(), a.noGravity(), a.type(), present.contains("brain") ? BrainDef.joined(a.brain(), b.brain()) : a.brain());
     }
 }
