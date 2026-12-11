@@ -52,7 +52,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
     @Inject(method = "<init>", at = @At("RETURN")) private void rdpl$afterRecipes(HolderLookup.Provider registries, CallbackInfo ci) { TabItems.provide(registries); WeightStacks.recipeFloors(recipes); RecipeLoading.attach(this); }
 
-    @Inject(method = "finalizeRecipeLoading(Lnet/minecraft/world/flag/FeatureFlagSet;)V", at = @At("HEAD")) private void rdpl$beforeFinalize(FeatureFlagSet enabledFlags, CallbackInfo ci) { RecipeLoading.componentsBound(this); }
+    @Inject(method = "finalizeRecipeLoading(Lnet/minecraft/world/flag/FeatureFlagSet;)V", at = @At("HEAD")) private void rdpl$beforeFinalize(FeatureFlagSet enabledFlags, CallbackInfo ci) { if (rdpl$registries != null) { RecipeLoading.componentsBound(this); } }
 
     @Override public void rdpl$registries(RegistryAccess registries) { rdpl$registries = registries; }
 
