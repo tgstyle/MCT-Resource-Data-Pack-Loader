@@ -30,12 +30,17 @@ public final class ContentEntityTypes {
     private static final Map<ResourceLocation, EntityVariantDef> LATE = new LinkedHashMap<>();
     private static int made;
     private static int network;
+    private static int types;
 
     private ContentEntityTypes() {}
 
     public static void register(IForgeRegistry<EntityEntry> registry) {
         if (!ContentEntities.load()) { return; }
         for (Map.Entry<ResourceLocation, EntityVariantDef> entry : ContentEntities.DEFS.entrySet()) {
+            if (entry.getValue().type != null) {
+                if (ContentEntityKinds.register(registry, entry.getKey(), entry.getValue(), network++)) { types++; }
+                continue;
+            }
             EntityEntry base = Registries.find(ForgeRegistries.ENTITIES, entry.getValue().base);
             if (base == null) { LATE.put(entry.getKey(), entry.getValue()); }
             else { register(registry, entry.getKey(), entry.getValue(), base); }
@@ -51,6 +56,7 @@ public final class ContentEntityTypes {
 
     private static void summarize() {
         if (made > 0) { Summary.info("entities.registered", "Registered " + made + " entity variant(s) from packs"); }
+        if (types > 0) { Summary.info("entities.typesRegistered", "Registered " + types + " entity type(s) from packs"); }
     }
 
     public static void registerLate() {
@@ -95,7 +101,7 @@ public final class ContentEntityTypes {
         return false;
     }
 
-    private static void addSpawns(Class<? extends Entity> type, EntityVariantDef def) {
+    static void addSpawns(Class<? extends Entity> type, EntityVariantDef def) {
         if (def.spawns.isEmpty() || !EntityLiving.class.isAssignableFrom(type)) { return; }
         List<Biome> biomes = biomes(def);
         if (biomes.isEmpty()) { return; }
@@ -140,7 +146,7 @@ public final class ContentEntityTypes {
         return false;
     }
 
-    private static int eggColor(EntityVariantDef def, boolean primary) {
+    static int eggColor(EntityVariantDef def, boolean primary) {
         int wanted = primary ? def.eggPrimary : def.eggSecondary;
         if (wanted >= 0) { return wanted; }
         EntityList.EntityEggInfo info = EntityList.ENTITY_EGGS.get(def.base);

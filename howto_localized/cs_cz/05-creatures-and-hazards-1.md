@@ -1179,6 +1179,48 @@ Několik souborů, které jmenují jednoho moba, se použije v pořadí podle n�
 
 Po reloadu si moby, které jsou už ve světě, ponechají, co dostaly, dokud se znovu nenačtou. Seznamy spawnů se přestaví hned.
 
+## Typy entit
+
+*tvorové a nebezpečí*
+
+Typ entity je nový mob, projektil nebo věc, kterou žádný mód nemá. Je to běžný soubor v `assets/<namespace>/entities/` s `kind` a bez `entity`. Příklad:
+
+```json
+{ "kind": "mob", "width": 0.8, "height": 1.2, "hostile": true,
+  "modelBase": "minecraft:zombie", "texture": "mypack:textures/entity/gnaw.png",
+  "attributes": { "max_health": 30, "attack_damage": 4, "mypack:charm": 2 },
+  "tasks": [ { "task": "swimming", "priority": 0 }, { "task": "wander", "priority": 6 } ],
+  "sounds": { "step": "minecraft:entity.zombie.step" }, "spawnPlacement": "ground", "minLight": 0, "maxLight": 7,
+  "spawns": [ { "biomeTypes": ["FOREST"], "weight": 20, "min": 1, "max": 3 } ] }
+```
+
+| Klíč                                                                           | Povinný | Hodnota                                                           | Výchozí               | Co dělá                                                                                                                                                                                                       |
+| ------------------------------------------------------------------------------ | ------- | ----------------------------------------------------------------- | --------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `kind`                                                                         | ano     | `living`, `mob`, `animal`, `projectile`, `arrow` nebo `nonliving` | žádný                 | Čím entita je. Soubor s `kind` a bez `entity` vytvoří nový typ. `living` nemá vlastní AI; chování mu dají jen `tasks`                                                                                         |
+| `modelBase`                                                                    | ne      | id entity                                                         | základní model bipeda | Moba, jehož model si typ půjčí, dokud balíček nemá vlastní modely. Jen pro druhy living, mob a animal. Několik vanilkových modelů čte vlastního moba a nepůjčují se; log říká, které                          |
+| `width`, `height`                                                              | ne      | desetinné číslo                                                   | podle druhu           | Velikost hitboxu                                                                                                                                                                                              |
+| `lifespan`                                                                     | ne      | sekundy                                                           | `0`                   | Projektily, šípy a neživé druhy po této době zmizí                                                                                                                                                            |
+| `damage`                                                                       | ne      | desetinné číslo                                                   | `2`                   | Poškození projektilu a šípu                                                                                                                                                                                   |
+| `gravity`                                                                      | ne      | desetinné číslo                                                   | podle druhu           | Jak rychle projektil za tik padá. Jen pro druh projectile                                                                                                                                                     |
+| `item`                                                                         | ne      | předmět                                                           | `arrowItem`           | Předmět, jehož obrázkem se projektil vykresluje                                                                                                                                                               |
+| `arrowItem`                                                                    | ne      | předmět                                                           | žádný                 | Co šíp vrátí při sebrání                                                                                                                                                                                      |
+| `pickup`                                                                       | ne      | logická hodnota                                                   | `false`               | Zda hráč šíp může sebrat                                                                                                                                                                                      |
+| `spawnPlacement`                                                               | ne      | `ground`, `water`, `air`, `lava` nebo `anywhere`                  | podle druhu           | Kde se smí objevit                                                                                                                                                                                            |
+| `minLight`, `maxLight`                                                         | ne      | celé číslo                                                        | nenastaveno           | Rozsah osvětlení, ve kterém se smí objevit                                                                                                                                                                    |
+| `noGravity`                                                                    | ne      | logická hodnota                                                   | `false`               | `true`: entita levituje. Funguje u typu i u varianty, ne u přepsání                                                                                                                                           |
+| `pushable`, `collidable`, `pushedByWater`                                      | ne      | logická hodnota                                                   | `true`                | Jen u typů                                                                                                                                                                                                    |
+| `sounds.step`, `sounds.swim`, `sounds.splash`, `sounds.fall`, `sounds.bigFall` | ne      | zvuk                                                              | žádný                 | Jen u typů. Ostatní zvukové sloty fungují jako u varianty                                                                                                                                                     |
+| `breeding`                                                                     | ne      | objekt                                                            | žádný                 | `items`, na čem se rozmnožuje, a `child`, id entity, výchozí je sama. Druh animal                                                                                                                             |
+| `taming`                                                                       | ne      | objekt                                                            | žádný                 | `items` a `chance`. Dělá zvíře ochočitelným                                                                                                                                                                   |
+| `launchers`                                                                    | ne      | seznam                                                            | žádný                 | Libovolný předmět z libovolného módu nebo vanilly, který entitu vystřeluje kliknutím pravým tlačítkem: `item`, `velocity`, `inaccuracy`, `cooldown` v sekundách, `consume`, `sound`. Druhy projectile a arrow |
+| `attributes`                                                                   | ne      | objekt                                                            | žádný                 | Libovolný vanilkový název, nebo název s dvojtečkou pro vlastní atribut, který začíná na 0. Funguje i u varianty                                                                                               |
+
+Typ je soubor v `entities/` jako varianta, takže `tasks`, `spawns`, `storage` a ostatní klíče varianty fungují i na něm. `model` a `animations` se zatím nečtou. Čluny a tridenty nejsou druhy.
+
+RDPL typu nedává jméno. Hra hledá `entity.<namespace>.<path>.name`, takže tento řádek přidej do vlastního `assets/<namespace>/lang/en_us.lang` balíčku; bez něj ukazují vejce na vyvolání a jmenovka syrový klíč.
+
+Pokud se balíček odebere, entity jeho typů se při načtení svého chunku přeskočí a jejich data se ztratí; log uvádí „Skipping Entity with id ...“. Svět si pamatuje typy, které viděl, takže svět, který tuto verzi ještě nenačetl, může jednou ukázat dialog chybějících položek.
+
 ## Hodnosti mobů
 
 *tvorové a nebezpečí*

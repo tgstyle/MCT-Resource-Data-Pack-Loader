@@ -113,7 +113,7 @@ public final class ContentEntities {
 
     @Nullable public static ResourceLocation baseOf(ResourceLocation variant) {
         EntityVariantDef def = DEFS.get(variant);
-        return def == null ? null : def.base;
+        return def == null || def.type != null ? null : def.base;
     }
 
     @Nullable public static ResourceLocation texture(Entity entity) {

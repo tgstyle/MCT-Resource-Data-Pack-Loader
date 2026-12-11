@@ -67,6 +67,7 @@ public final class ContentEntityApply {
         if (def.invisible) { entity.setInvisible(true); }
         if (def.fireproof) { entity.isImmuneToFire = true; }
         if (def.invulnerable) { entity.setEntityInvulnerable(true); }
+        if (def.noGravity) { entity.setNoGravity(true); }
         if (ContentEntityOverrides.sets(def, "scale")) { resize(entity, def.scale); }
         if (!(entity instanceof EntityLivingBase)) { return; }
         EntityLivingBase alive = (EntityLivingBase) entity;

@@ -131,6 +131,8 @@ public final class EntityVariantDef {
     public final SpawnGateDef gate;
     public final List<PhaseDef> phases;
     public final String dialog;
+    public final boolean noGravity;
+    @Nullable public final EntityTypeDef type;
 
     public EntityVariantDef(ResourceLocation registryName, ResourceLocation base, String name, String texture, String lootTable, String profession, int career, float baby, boolean keepsBaseBaby, List<PickDef> becomes,
                             String ambientSound, String hurtSound, String deathSound, List<String> immuneTo, float jumpMultiplier, float fallDamage, boolean hitEffects, List<String> ignoresEffects, float soundVolume, float soundPitch, float waterSlowdown,
@@ -142,7 +144,7 @@ public final class EntityVariantDef {
                             boolean picksUpLoot, boolean hideArmor, boolean hideHeld, int tint, List<String> tintParts, boolean showName,
                             boolean explodes, boolean throwsItems, int throwReload, int throwRetreat, int throwAmmo, float throwPower, float throwArc, float explosionPower, int explosionFuse, boolean explosionFire, Map<String, String> equipment, List<SpawnEntryDef> spawns,
                             List<String> biomes, List<String> biomeTypes, List<String> requires, boolean charges, boolean pounces, int sniffs, boolean sleepsByDay, int home, float fleesWhenHurt, boolean patrols, boolean swoops, boolean gusts, float gustPower, int threatLeast, int threatHostile, List<TaskDef> tasks,
-                            float attackReach, int hurtResistance, float stepHeight, boolean hitFire, @Nullable Boolean climbs, boolean teleports, float knockback, boolean ownBlast, boolean digs, String targetSound, String explodeSound, float targetVaries, boolean bright, boolean collectsExperience, boolean walks, boolean throwReturns, String throwSound, int fleesLight, int followsPlayers, int teleportsWhenHit, boolean pulls, int pullReload, float pullPower, String pullItem, @Nullable ShadowHandDef shadowHand, @Nullable RocketDef rocket, @Nullable StorageDef storage, SpawnGateDef gate, @Nullable BossBarDef bossBar, List<PhaseDef> phases, String dialog) {
+                            float attackReach, int hurtResistance, float stepHeight, boolean hitFire, @Nullable Boolean climbs, boolean teleports, float knockback, boolean ownBlast, boolean digs, String targetSound, String explodeSound, float targetVaries, boolean bright, boolean collectsExperience, boolean walks, boolean throwReturns, String throwSound, int fleesLight, int followsPlayers, int teleportsWhenHit, boolean pulls, int pullReload, float pullPower, String pullItem, @Nullable ShadowHandDef shadowHand, @Nullable RocketDef rocket, @Nullable StorageDef storage, SpawnGateDef gate, @Nullable BossBarDef bossBar, List<PhaseDef> phases, String dialog, boolean noGravity, @Nullable EntityTypeDef type) {
         this.registryName = registryName;
         this.base = base;
         this.name = name;
@@ -261,6 +263,8 @@ public final class EntityVariantDef {
         this.gate = gate;
         this.phases = phases;
         this.dialog = dialog;
+        this.noGravity = noGravity;
+        this.type = type;
     }
 
     public boolean throwsHands() { return pulls || shadowHand != null; }

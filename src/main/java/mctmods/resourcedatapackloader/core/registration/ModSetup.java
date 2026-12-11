@@ -47,6 +47,7 @@ import mctmods.resourcedatapackloader.common.entities.ContentEntityOverrides;
 import mctmods.resourcedatapackloader.common.entities.ContentEntityTypes;
 import mctmods.resourcedatapackloader.common.entities.EntityStorage;
 import mctmods.resourcedatapackloader.common.entities.HurtRules;
+import mctmods.resourcedatapackloader.common.entities.ProjectileLaunchers;
 import mctmods.resourcedatapackloader.common.entities.behavior.ContentEntityTicks;
 import mctmods.resourcedatapackloader.common.entities.behavior.ContentBlink;
 import mctmods.resourcedatapackloader.common.entities.behavior.ContentMobExperience;
@@ -242,6 +243,7 @@ public class ModSetup {
         Rubic.init();
         FireworkDispensing.register();
         MinecraftForge.EVENT_BUS.register(RegistryRemaps.class);
+        MinecraftForge.EVENT_BUS.register(PackEntityMappings.class);
         MinecraftForge.EVENT_BUS.register(LootInjections.class);
         MinecraftForge.EVENT_BUS.register(LootRemovals.class);
         MinecraftForge.EVENT_BUS.register(BlockDrops.class);
@@ -378,6 +380,7 @@ public class ModSetup {
             MinecraftForge.EVENT_BUS.register(EntityStorage.class);
         }
         registerWhen(() -> ContentEntities.load() && ContentOrders.load(), ContentOrders.class);
+        registerWhen(ProjectileLaunchers::any, ProjectileLaunchers.class);
         registerWhen(ContentRanks::load, ContentRanks.class);
         registerWhen(ContentRanks::stealing, RankSteal.class);
         ContentHearts.load();

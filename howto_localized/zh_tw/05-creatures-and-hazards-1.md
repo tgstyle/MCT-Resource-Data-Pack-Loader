@@ -1179,6 +1179,48 @@
 
 重新載入後，世界中已有的生物會保留它們被給予的設定，直到它們下次載入為止。生成清單會立即重建。
 
+## 實體類型
+
+*生物與危險*
+
+實體類型是一種全新的生物、投射物或物體，沒有任何模組提供過。它是 `assets/<namespace>/entities/` 中的一般檔案，帶有 `kind` 而沒有 `entity`。範例：
+
+```json
+{ "kind": "mob", "width": 0.8, "height": 1.2, "hostile": true,
+  "modelBase": "minecraft:zombie", "texture": "mypack:textures/entity/gnaw.png",
+  "attributes": { "max_health": 30, "attack_damage": 4, "mypack:charm": 2 },
+  "tasks": [ { "task": "swimming", "priority": 0 }, { "task": "wander", "priority": 6 } ],
+  "sounds": { "step": "minecraft:entity.zombie.step" }, "spawnPlacement": "ground", "minLight": 0, "maxLight": 7,
+  "spawns": [ { "biomeTypes": ["FOREST"], "weight": 20, "min": 1, "max": 3 } ] }
+```
+
+| 鍵                                                                             | 必填 | 值                                                              | 預設                   | 作用                                                                                                                                              |
+| ------------------------------------------------------------------------------ | ---- | --------------------------------------------------------------- | ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `kind`                                                                         | 是   | `living`、`mob`、`animal`、`projectile`、`arrow` 或 `nonliving` | 無                     | 實體是什麼。帶有 `kind` 而沒有 `entity` 的檔案會建立新類型。`living` 本身沒有 AI，只有 `tasks` 才能賦予它行為                                     |
+| `modelBase`                                                                    | 否   | 實體 id                                                         | 雙足模型               | 它借用其模型的生物，直到資料包有了自己的模型。僅適用於 living、mob 和 animal 類型。少數原版模型會讀取自己的生物，不會被借用；日誌會說明是哪些     |
+| `width`、`height`                                                              | 否   | 小數                                                            | 依類型                 | 碰撞箱尺寸                                                                                                                                        |
+| `lifespan`                                                                     | 否   | 秒                                                              | `0`                    | 投射物、箭和 nonliving 類型會在此時間後消失                                                                                                       |
+| `damage`                                                                       | 否   | 小數                                                            | `2`                    | 投射物和箭的傷害                                                                                                                                  |
+| `gravity`                                                                      | 否   | 小數                                                            | 類型自帶的             | 投射物每個 tick 下落的速度。僅限 projectile 類型                                                                                                  |
+| `item`                                                                         | 否   | 物品                                                            | `arrowItem` 指定的物品 | 投射物所繪製成的物品圖像                                                                                                                          |
+| `arrowItem`                                                                    | 否   | 物品                                                            | 無                     | 箭被拾起時返還的物品                                                                                                                              |
+| `pickup`                                                                       | 否   | 布林值                                                          | `false`                | 玩家能否拾起這支箭                                                                                                                                |
+| `spawnPlacement`                                                               | 否   | `ground`、`water`、`air`、`lava` 或 `anywhere`                  | 依類型                 | 它可以生成的位置                                                                                                                                  |
+| `minLight`、`maxLight`                                                         | 否   | 整數                                                            | 未設定                 | 它可以生成的光照範圍                                                                                                                              |
+| `noGravity`                                                                    | 否   | 布林值                                                          | `false`                | `true`：實體漂浮。適用於類型和變體，不適用於覆寫                                                                                                  |
+| `pushable`、`collidable`、`pushedByWater`                                      | 否   | 布林值                                                          | `true`                 | 僅限類型                                                                                                                                          |
+| `sounds.step`、`sounds.swim`、`sounds.splash`、`sounds.fall`、`sounds.bigFall` | 否   | 音效                                                            | 無                     | 僅限類型。其他音效槽的作用與變體上相同                                                                                                            |
+| `breeding`                                                                     | 否   | 物件                                                            | 無                     | `items`，即用於繁殖的物品；`child`，一個實體 id，預設為自身。僅限 animal 類型                                                                     |
+| `taming`                                                                       | 否   | 物件                                                            | 無                     | `items` 和 `chance`。使動物可以被馴服                                                                                                             |
+| `launchers`                                                                    | 否   | 清單                                                            | 無                     | 任何模組或原版的物品，在右鍵時將它發射出去：`item`、`velocity`、`inaccuracy`、`cooldown`（秒）、`consume`、`sound`。僅限 projectile 和 arrow 類型 |
+| `attributes`                                                                   | 否   | 物件                                                            | 無                     | 任意原版屬性名，或帶冒號的自訂屬性名，後者從 0 開始。變體上同樣適用                                                                               |
+
+類型與變體一樣是 `entities/` 中的檔案，因此 `tasks`、`spawns`、`storage` 以及其他變體鍵對它同樣有效。`model` 和 `animations` 目前尚未讀取。船和三叉戟不是 kind。
+
+RDPL 不會為類型提供名稱。遊戲會查找 `entity.<namespace>.<path>.name`，所以請把這一行寫入資料包自己的 `assets/<namespace>/lang/en_us.lang`；否則生怪蛋和命名牌會顯示原始的鍵。
+
+如果資料包被移除，它的類型的實體會在所在區塊載入時被略過，資料也隨之遺失；日誌會寫入 "Skipping Entity with id ..."。世界會記住它見過的類型，所以從未載入過此版本的世界可能會跳出一次缺失條目對話框。
+
 ## 生物等級
 
 *生物與危險*

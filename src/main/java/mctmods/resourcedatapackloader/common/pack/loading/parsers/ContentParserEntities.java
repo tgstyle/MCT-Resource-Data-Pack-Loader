@@ -5,6 +5,7 @@ import mctmods.resourcedatapackloader.common.pack.definitions.containers.FilterD
 import mctmods.resourcedatapackloader.common.pack.definitions.containers.StorageDef;
 import mctmods.resourcedatapackloader.common.pack.definitions.entities.BossBarDef;
 import mctmods.resourcedatapackloader.common.pack.definitions.entities.EntityOverrideDef;
+import mctmods.resourcedatapackloader.common.pack.definitions.entities.EntityTypeDef;
 import mctmods.resourcedatapackloader.common.pack.definitions.entities.EntityVariantDef;
 import mctmods.resourcedatapackloader.common.pack.definitions.entities.PhaseDef;
 import mctmods.resourcedatapackloader.common.pack.definitions.entities.ShadowHandDef;
@@ -40,9 +41,9 @@ import net.minecraft.entity.SharedMonsterAttributes;
 import net.minecraft.util.ResourceLocation;
 
 public final class ContentParserEntities {
-    private static final List<String> ENTITY_KEYS = Collections.unmodifiableList(Arrays.asList("entity", "attributes", "tintParts", "spawns", "sounds", "effects", "pathPriorities", "egg", "bossBar", "name", "texture", "lootTable", "profession", "career", "baby", "keepsBaseBaby", "becomes", "immuneTo", "jumpMultiplier", "fallDamage", "hitEffects", "ignoresEffects", "soundVolume", "soundPitch", "waterSlowdown", "experience", "maxFallHeight", "absorption", "creatureAttribute", "breathesUnderwater", "swims", "amphibious", "despawns", "despawnAfter", "leash", "noAI", "leftHanded", "fireproof", "invulnerable", "glowing", "invisible", "dropChance", "scale", "angryScale", "leashable", "steerable", "width", "height", "trackingRange", "trackingFrequency", "trackVelocity", "hostile", "passive", "ignoresSpawnRules", "targets", "persistent", "silent", "picksUpLoot", "hideArmor", "hideHeld", "tint", "showName", "explodes", "throws", "throwReload", "throwRetreat", "throwAmmo", "throwPower", "throwArc", "explosionPower", "explosionFuse", "explosionFire", "equipment", "biomes", "biomeTypes", "requires", "charges", "pounces", "sniffs", "sleepsByDay", "home", "fleesWhenHurt", "patrols", "swoops", "gusts", "gustPower", "threatLeast", "threatHostile", "tasks", "shoots", "attackReach", "hurtResistance", "stepHeight", "hitFire", "climbs", "teleports", "knockback", "digs", "bright", "collectsExperience", "walks", "throwReturns", "fleesLight", "followsPlayers", "teleportsWhenHit", "pulls", "pullReload", "pullPower", "pullItem", "shadowHand", "galacticraft", "storage", "phases", "dialog", "dimensions", "structures", "radius", "timeFrom", "timeTo", "dayAtLeast", "environments", "moonPhases", "advancement", "scoreAtLeast", "dietAtLeast", "dietCount", "team", "objective", "seasons", "data", "gate", "claim"));
+    private static final List<String> ENTITY_KEYS = Collections.unmodifiableList(Arrays.asList("entity", "attributes", "tintParts", "spawns", "sounds", "effects", "pathPriorities", "egg", "bossBar", "name", "texture", "lootTable", "profession", "career", "baby", "keepsBaseBaby", "becomes", "immuneTo", "jumpMultiplier", "fallDamage", "hitEffects", "ignoresEffects", "soundVolume", "soundPitch", "waterSlowdown", "experience", "maxFallHeight", "absorption", "creatureAttribute", "breathesUnderwater", "swims", "amphibious", "despawns", "despawnAfter", "leash", "noAI", "leftHanded", "fireproof", "invulnerable", "glowing", "invisible", "dropChance", "scale", "angryScale", "leashable", "steerable", "width", "height", "trackingRange", "trackingFrequency", "trackVelocity", "hostile", "passive", "ignoresSpawnRules", "targets", "persistent", "silent", "picksUpLoot", "hideArmor", "hideHeld", "tint", "showName", "explodes", "throws", "throwReload", "throwRetreat", "throwAmmo", "throwPower", "throwArc", "explosionPower", "explosionFuse", "explosionFire", "equipment", "biomes", "biomeTypes", "requires", "charges", "pounces", "sniffs", "sleepsByDay", "home", "fleesWhenHurt", "patrols", "swoops", "gusts", "gustPower", "threatLeast", "threatHostile", "tasks", "shoots", "attackReach", "hurtResistance", "stepHeight", "hitFire", "climbs", "teleports", "knockback", "digs", "bright", "collectsExperience", "walks", "throwReturns", "fleesLight", "followsPlayers", "teleportsWhenHit", "pulls", "pullReload", "pullPower", "pullItem", "shadowHand", "galacticraft", "storage", "phases", "dialog", "dimensions", "structures", "radius", "timeFrom", "timeTo", "dayAtLeast", "environments", "moonPhases", "advancement", "scoreAtLeast", "dietAtLeast", "dietCount", "team", "objective", "seasons", "data", "gate", "claim", "kind", "modelBase", "item", "model", "animations", "lifespan", "damage", "gravity", "spawnPlacement", "minLight", "maxLight", "noGravity", "pushable", "collidable", "pushedByWater", "breeding", "taming", "launchers", "arrowItem", "pickup"));
     private static final Set<String> OVERRIDE_KEYS = Collections.unmodifiableSet(new LinkedHashSet<>(Arrays.asList("attributes", "tasks", "spawns", "sounds", "requires", "silent", "glowing", "invisible", "fireproof", "invulnerable", "noAI", "leftHanded", "persistent", "name", "showName", "scale", "immuneTo", "ignoresEffects", "jumpMultiplier", "fallDamage", "hitFire", "teleports", "leashable", "steerable", "effects", "equipment", "absorption", "hurtResistance", "stepHeight", "knockback", "climbs", "pathPriorities", "despawns", "despawnAfter", "experience")));
-    private static final List<String> SOUNDS_KEYS = Collections.unmodifiableList(Arrays.asList("ambient", "hurt", "death", "target", "explode", "targetVaries", "throw"));
+    private static final List<String> SOUNDS_KEYS = Collections.unmodifiableList(Arrays.asList("ambient", "hurt", "death", "target", "explode", "targetVaries", "throw", "step", "swim", "splash", "fall", "bigFall"));
     private static final List<String> EGG_KEYS = Collections.unmodifiableList(Arrays.asList("primary", "secondary"));
     private static final List<String> EFFECT_KEYS = Collections.unmodifiableList(Arrays.asList("potion", "amplifier"));
     private static final List<String> GALACTICRAFT_KEYS = Collections.unmodifiableList(Arrays.asList("cargoSlots", "tier", "fuelTank", "cargo", "requiredPayload", "payload"));
@@ -88,11 +89,21 @@ public final class ContentParserEntities {
         if (json == null) { return null; }
         Json.unknownKeys(json, "the top level", ENTITY_KEYS);
         String base = Json.getString(json, "entity", "");
+        String kind = Json.getString(json, "kind", "");
+        if (!base.isEmpty() && !kind.isEmpty()) {
+            ContentLog.LOGGER.error("Entity file {} sets entity and kind, set one of them, ignoring it", key);
+            return null;
+        }
+        if (!kind.isEmpty()) {
+            EntityTypeDef type = ContentParserEntityTypes.read(key, json);
+            return type == null ? null : read(key, json, type.base(), type);
+        }
         if (base.isEmpty()) {
             ContentLog.LOGGER.error("Entity variant {} names no entity to copy, ignoring it", key);
             return null;
         }
-        return read(key, json, new ResourceLocation(base));
+        ContentParserEntityTypes.warnTypeKeys(key, json);
+        return read(key, json, new ResourceLocation(base), null);
     }
 
     @Nullable public static EntityOverrideDef entityOverride(ResourceLocation key, JsonObject contents) {
@@ -130,7 +141,7 @@ public final class ContentParserEntities {
             else { spawnAdds(key, added, adds); }
             present.add("spawns");
         }
-        EntityVariantDef variant = read(key, json, new ResourceLocation("minecraft:pig"));
+        EntityVariantDef variant = read(key, json, new ResourceLocation("minecraft:pig"), null);
         return new EntityOverrideDef(key, targets, variant, present, adds, removes, exact);
     }
 
@@ -191,7 +202,7 @@ public final class ContentParserEntities {
         }
     }
 
-    private static EntityVariantDef read(ResourceLocation key, JsonObject json, ResourceLocation base) {
+    private static EntityVariantDef read(ResourceLocation key, JsonObject json, ResourceLocation base, @Nullable EntityTypeDef type) {
         Map<String, Double> attributes = numbers(key, json, "attributes", "attribute", JsonElement::getAsDouble);
         List<String> tintParts = new ArrayList<>();
         for (String part : strings(json, "tintParts")) { tintParts.add(Settings.lower(part)); }
@@ -318,7 +329,7 @@ public final class ContentParserEntities {
                 Json.atLeast(json, "pullPower", 1.0F, 0.1F),
                 Json.getString(json, "pullItem", "minecraft:ender_pearl").trim(), shadowHand(key, json),
                 rocket(key, json), storage(key, json), SpawnGateDef.read(key, json, "Entity variant"), bar, phases(key, json, bar != null),
-                Json.getString(json, "dialog", "").trim());
+                Json.getString(json, "dialog", "").trim(), Json.getBoolean(json, "noGravity", false), type);
     }
 
     private static List<PhaseDef> phases(ResourceLocation key, JsonObject json, boolean hasBar) {

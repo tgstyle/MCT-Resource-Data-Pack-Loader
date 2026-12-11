@@ -6,6 +6,7 @@ import java.util.HashMap;
 import java.util.Locale;
 import java.util.Map;
 import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
 import javax.annotation.Nullable;
 import net.minecraft.entity.EntityLivingBase;
 import net.minecraft.entity.SharedMonsterAttributes;
@@ -13,9 +14,11 @@ import net.minecraft.entity.ai.attributes.AbstractAttributeMap;
 import net.minecraft.entity.ai.attributes.AttributeModifier;
 import net.minecraft.entity.ai.attributes.IAttribute;
 import net.minecraft.entity.ai.attributes.IAttributeInstance;
+import net.minecraft.entity.ai.attributes.RangedAttribute;
 
 public final class ContentAttributes {
     private static final Map<String, IAttribute> ATTRIBUTES = new HashMap<>();
+    private static final Map<String, IAttribute> OWN = new ConcurrentHashMap<>();
 
     private ContentAttributes() {}
 
@@ -44,7 +47,9 @@ public final class ContentAttributes {
     @Nullable public static IAttributeInstance instance(AbstractAttributeMap map, String name) {
         IAttribute attribute = lookup(name);
         IAttributeInstance instance = map.getAttributeInstanceByName(attribute == null ? name : attribute.getName());
-        return instance == null && attribute != null ? map.registerAttribute(attribute) : instance;
+        if (instance != null) { return instance; }
+        if (attribute == null && name.indexOf(':') > 0) { attribute = OWN.computeIfAbsent(name, own -> new RangedAttribute(null, own, 0.0D, -Double.MAX_VALUE, Double.MAX_VALUE)); }
+        return attribute == null ? null : map.registerAttribute(attribute);
     }
 
     @Nullable public static IAttributeInstance instance(AbstractAttributeMap map, String name, Object context) {
