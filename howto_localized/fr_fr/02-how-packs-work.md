@@ -171,7 +171,7 @@ Le parent d'une dimension ou d'un biome peut être un modèle de la même façon
 - **Butin des joueurs**, tirez une table de butin à la mort d'un joueur, en plus de ce qu'il portait ou à sa place
 - **Objets liés à l'âme**, conservent les objets marqués à la mort et à la réapparition
 - **Propriétés des blocs, objets et potions existants**, dureté, lumière, tailles de pile, nourriture sur n'importe quoi, les effets d'une potion, voir [Surcharges de propriétés](03-blocks-and-items-2.md#surcharges-de-propriétés)
-- **Mobs existants**, attributs, tâches, sons, indicateurs et apparitions d'un mob que le jeu ou un mod possède déjà, voir [Modifier un mob existant](05-creatures-and-hazards.md#modifier-un-mob-existant)
+- **Mobs existants**, attributs, tâches, cerveaux, sons, indicateurs et apparitions d'un mob que le jeu ou un mod possède déjà, voir [Modifier un mob existant](05-creatures-and-hazards.md#modifier-un-mob-existant)
 - **Recettes de fourneau, durées de combustion, onglets créatifs et événements sonores**
 
 Ce qu'un bloc laisse, c'est sa table de butin sur cette version : pour changer ce que laisse la pierre, fournissez `data/minecraft/loot_tables/blocks/stone.json`, et pour y ajouter sans la remplacer, une injection de butin ou une règle de [butins des blocs](04-crafting-loot-and-trade.md#butins-des-blocs), qui peut aussi donner de l'expérience.

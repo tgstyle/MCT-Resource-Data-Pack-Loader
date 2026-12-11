@@ -8,7 +8,7 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
 
-public class PackArrow extends AbstractArrow {
+public final class PackArrow extends AbstractArrow {
     private int life;
 
     public PackArrow(EntityType<? extends PackArrow> type, Level level) {

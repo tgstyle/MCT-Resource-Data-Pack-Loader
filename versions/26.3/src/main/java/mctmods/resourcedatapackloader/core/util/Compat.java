@@ -27,6 +27,7 @@ import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.PathfinderMob;
+import net.minecraft.world.entity.ai.behavior.BehaviorControl;
 import net.minecraft.world.entity.ai.control.MoveControl;
 import net.minecraft.world.entity.ai.goal.Goal;
 import net.minecraft.world.entity.ai.navigation.FlyingPathNavigation;
@@ -90,6 +91,8 @@ public final class Compat {
     public static Optional<Class<? extends Goal>> tryFindWaterType() { return Optional.empty(); }
 
     public static Goal tryFindWater(PathfinderMob mob) { throw new UnsupportedOperationException("TryFindWaterGoal is absent on this version, asked for " + mob.getType()); }
+
+    @SuppressWarnings("unused") public static Optional<BehaviorControl<PathfinderMob>> tryFindWaterBehavior(int range, float speed) { return Optional.empty(); }
 
     public static MoveControl<Mob> moveControl(Mob mob) { return new MoveControl<>(mob); }
 

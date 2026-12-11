@@ -25,6 +25,8 @@ import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.PathfinderMob;
+import net.minecraft.world.entity.ai.behavior.BehaviorControl;
+import net.minecraft.world.entity.ai.behavior.TryFindWater;
 import net.minecraft.world.entity.ai.control.MoveControl;
 import net.minecraft.world.entity.ai.goal.Goal;
 import net.minecraft.world.entity.ai.goal.TryFindWaterGoal;
@@ -89,6 +91,8 @@ public final class Compat {
     public static Optional<Class<? extends Goal>> tryFindWaterType() { return Optional.of(TryFindWaterGoal.class); }
 
     public static Goal tryFindWater(PathfinderMob mob) { return new TryFindWaterGoal(mob); }
+
+    public static Optional<BehaviorControl<PathfinderMob>> tryFindWaterBehavior(int range, float speed) { return Optional.of(TryFindWater.create(range, speed)); }
 
     public static MoveControl<Mob> moveControl(Mob mob) { return new MoveControl<>(mob); }
 

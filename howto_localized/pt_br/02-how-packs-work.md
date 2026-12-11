@@ -171,7 +171,7 @@ O pai de uma dimensão ou de um bioma pode ser um modelo do mesmo jeito, atrás 
 - **Saque de jogadores**, sorteie uma tabela de saque quando um jogador morre, além do que ele carregava ou no lugar disso
 - **Itens vinculados à alma**, mantenha os itens marcados após a morte e o renascimento
 - **Propriedades de blocos, itens e poções existentes**, dureza, luz, tamanhos de pilha, comida em qualquer coisa, os efeitos de uma poção, veja [Substituições de propriedades](03-blocks-and-items-2.md#substituições-de-propriedades)
-- **Mobs existentes**, atributos, tarefas, sons, flags e spawns de um mob que o jogo ou um mod já tem, veja [Alterando um mob existente](05-creatures-and-hazards.md#alterando-um-mob-existente)
+- **Mobs existentes**, atributos, tarefas, cérebros, sons, flags e spawns de um mob que o jogo ou um mod já tem, veja [Alterando um mob existente](05-creatures-and-hazards.md#alterando-um-mob-existente)
 - **Receitas de fornalha, tempos de queima de combustíveis, abas criativas e eventos de som**
 
 O que um bloco solta é a tabela de saque dele nesta versão: para mudar o que a pedra solta, inclua `data/minecraft/loot_tables/blocks/stone.json` e, para acrescentar sem substituir, uma injeção de saque ou uma regra de [drops de blocos](04-crafting-loot-and-trade.md#drops-de-blocos), que também pode dar experiência.

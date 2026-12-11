@@ -171,7 +171,7 @@ Rodičem dimenze nebo biomu může být šablona stejným způsobem, zablokovan�
 - **Kořist hráčů**, losuj tabulku kořisti, když hráč zemře, navíc k tomu, co nesl, nebo místo toho
 - **Předměty vázané k duši**, drž označené předměty přes smrt a oživení
 - **Vlastnosti existujících bloků, předmětů a lektvarů**, tvrdost, světlo, velikosti stacků, jídlo na čemkoli, efekty lektvaru, viz [Přepsání vlastností](03-blocks-and-items-2.md#přepsání-vlastností)
-- **Existující moby**, atributy, úkoly, zvuky, příznaky a spawny moba, který hra nebo mód už má, viz [Úprava existujícího moba](05-creatures-and-hazards.md#úprava-existujícího-moba)
+- **Existující moby**, atributy, úkoly, mozky, zvuky, příznaky a spawny moba, který hra nebo mód už má, viz [Úprava existujícího moba](05-creatures-and-hazards.md#úprava-existujícího-moba)
 - **Recepty pro pec, doby hoření paliv, karty kreativního režimu a zvukové události**
 
 To, co blok dropne, je na této verzi jeho tabulka kořisti: chceš-li změnit, co dropne kámen, přilož `data/minecraft/loot_tables/blocks/stone.json`, a chceš-li k tomu přidat, aniž bys ji nahradil, použij vstřik kořisti nebo pravidlo [dropů z bloků](04-crafting-loot-and-trade.md#dropy-z-bloků), které umí dát i zkušenosti.

@@ -17,6 +17,7 @@ import mctmods.resourcedatapackloader.core.util.Compat;
 import mctmods.resourcedatapackloader.core.util.ContentLog;
 import mctmods.resourcedatapackloader.core.util.json.Json;
 
+import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import java.util.ArrayList;
@@ -27,6 +28,7 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import java.util.WeakHashMap;
+import java.util.function.Function;
 import java.util.function.Predicate;
 import javax.annotation.Nullable;
 import net.minecraft.resources.Identifier;
@@ -249,13 +251,13 @@ public final class ContentTasks {
         task("zombieAttack", Zombie.class, "a zombie", ZombieAttackGoal.class, (m, t, _) -> new ZombieAttackGoal((Zombie) m, t.speed(1.0D), t.memory()));
         String brains = "villagers think with brains now, not task lists";
         gone("followBoat", "this version has no such goal");
-        gone("followGolem", brains);
-        gone("harvestFarmland", brains);
-        gone("moveIndoors", brains);
-        gone("play", brains);
-        gone("restrictOpenDoor", brains);
-        gone("villagerInteract", brains);
-        gone("villagerMate", brains);
+        gone("followGolem", brains + ", and no brain behavior follows a golem");
+        gone("harvestFarmland", brains + "; use harvestFarmland in the work activity of the brain key");
+        gone("moveIndoors", brains + "; use setClosestHomeAsWalkTarget in the rest activity of the brain key");
+        gone("play", brains + "; use playTagWithOtherKids in the play activity of the brain key");
+        gone("restrictOpenDoor", brains + ", and no brain behavior keeps a villager indoors");
+        gone("villagerInteract", brains + "; use tradeWithVillager in the meet or idle activity of the brain key");
+        gone("villagerMate", brains + "; use villagerMakeLove in the idle activity of the brain key");
     }
 
     @SuppressWarnings({"unchecked", "rawtypes"}) @Nullable private static Goal bow(Mob mob, TaskDef task, String owner) {
@@ -301,8 +303,21 @@ public final class ContentTasks {
             if (shoots != null) { ContentLog.LOGGER.error(UNUSED_SHOOTS, owner); }
             return List.of();
         }
+        List<TaskDef> tasks = entries(owner, Json.getJsonArray(json, "tasks"), TASK_KEYS, name -> {
+            if (ContentBehaviors.SCRIPT.equals(Settings.lower(name))) {
+                ContentLog.LOGGER.error(ContentBehaviors.SCRIPT_REFUSED, owner, "tasks", ContentBehaviors.SCRIPT);
+                return null;
+            }
+            Kind kind = known(owner, name);
+            return kind == null ? null : kind.name();
+        }, shoots);
+        if (shoots != null && tasks.stream().noneMatch(task -> task.shoots() != null)) { ContentLog.LOGGER.error(UNUSED_SHOOTS, owner); }
+        return tasks;
+    }
+
+    static List<TaskDef> entries(String owner, JsonArray list, List<String> keys, Function<String, String> named, @Nullable ShootDef shoots) {
         List<TaskDef> tasks = new ArrayList<>();
-        for (JsonElement element : Json.getJsonArray(json, "tasks")) {
+        for (JsonElement element : list) {
             if (element.isJsonPrimitive()) {
                 String text = element.getAsString().trim();
                 if (!text.startsWith("-")) {
@@ -314,8 +329,8 @@ public final class ContentTasks {
                     tasks.addFirst(TaskDef.removal(CLEAR));
                     continue;
                 }
-                Kind kind = known(owner, removed);
-                if (kind != null) { tasks.add(TaskDef.removal(kind.name())); }
+                String name = named.apply(removed);
+                if (name != null) { tasks.add(TaskDef.removal(name)); }
                 continue;
             }
             if (!element.isJsonObject()) {
@@ -323,24 +338,23 @@ public final class ContentTasks {
                 continue;
             }
             JsonObject entry = element.getAsJsonObject();
-            Json.unknownKeys(entry, "tasks", TASK_KEYS);
-            Kind kind = known(owner, Json.getString(entry, "task", ""));
-            if (kind == null) { continue; }
+            Json.unknownKeys(entry, "tasks", keys);
+            String name = named.apply(Json.getString(entry, "task", ""));
+            if (name == null) { continue; }
             if (!entry.has("priority")) {
-                ContentLog.LOGGER.error("{} adds the task {} without a priority, so it is dropped; vanilla runs 0 first and its own tasks sit between 1 and 8", owner, kind.name());
+                ContentLog.LOGGER.error("{} adds the task {} without a priority, so it is dropped; vanilla runs 0 first and its own tasks sit between 1 and 8", owner, name);
                 continue;
             }
-            if (shoots != null && kind.name().equals("attackRanged") && (entry.has("cooldown") || entry.has("distance"))) { ContentLog.LOGGER.warn("{} gives attackRanged a cooldown or distance next to shoots, which has its own cooldown and range, ignoring them", owner); }
-            tasks.add(new TaskDef(kind.name(), false, Math.max(0, Json.getInt(entry, "priority")),
+            if (shoots != null && name.equals("attackRanged") && (entry.has("cooldown") || entry.has("distance"))) { ContentLog.LOGGER.warn("{} gives attackRanged a cooldown or distance next to shoots, which has its own cooldown and range, ignoring them", owner); }
+            tasks.add(new TaskDef(name, false, Math.max(0, Json.getInt(entry, "priority")),
                     number(entry, "speed"), number(entry, "nearSpeed"),
                     decimal(entry, "distance"), decimal(entry, "near"), decimal(entry, "chance"), decimal(entry, "leap"),
                     entry.has("cooldown") ? Math.max(1, Json.getInt(entry, "cooldown")) : null,
                     entities(owner, entry), Json.strings(entry, "items"),
                     Json.getBoolean(entry, "sight", true), Json.getBoolean(entry, "nearby", false), Json.getBoolean(entry, "help", false),
                     Json.getBoolean(entry, "memory", false), Json.getBoolean(entry, "close", false), Json.getBoolean(entry, "nocturnal", false),
-                    Json.getBoolean(entry, "scared", false), kind.name().equals("attackRanged") ? shoots : null));
+                    Json.getBoolean(entry, "scared", false), name.equals("attackRanged") ? shoots : null));
         }
-        if (shoots != null && tasks.stream().noneMatch(task -> task.shoots() != null)) { ContentLog.LOGGER.error(UNUSED_SHOOTS, owner); }
         return tasks;
     }
 
@@ -365,6 +379,7 @@ public final class ContentTasks {
 
     public static void apply(Mob mob, String owner, List<TaskDef> asked) {
         if (asked.isEmpty()) { return; }
+        ContentBrains.besideBrain(mob, owner);
         StringBuilder taken = new StringBuilder();
         for (TaskDef task : asked) {
             if (task.remove() && CLEAR.equals(task.name())) {

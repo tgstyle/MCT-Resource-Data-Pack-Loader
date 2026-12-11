@@ -171,7 +171,7 @@ Ein Dimensions- oder Biom-Elternteil kann auf dieselbe Weise eine Vorlage sein, 
 - **Spielerbeute**: beim Tod eines Spielers eine Beutetabelle auswürfeln, zusätzlich zu dem, was er dabeihatte, oder an dessen Stelle
 - **Seelengebundene Gegenstände**: markierte Gegenstände bleiben über Tod und Wiederbelebung erhalten
 - **Eigenschaften vorhandener Blöcke, Items und Tränke**: Härte, Licht, Stapelgrößen, Essbarkeit für alles, die Effekte eines Tranks, siehe [Eigenschaften überschreiben](03-blocks-and-items-2.md#eigenschaften-überschreiben)
-- **Vorhandene Mobs**: Attribute, Aufgaben, Sounds, Flags und Spawns eines Mobs, den das Spiel oder ein Mod bereits hat, siehe [Einen vorhandenen Mob ändern](05-creatures-and-hazards.md#einen-vorhandenen-mob-ändern)
+- **Vorhandene Mobs**: Attribute, Aufgaben, Gehirne, Sounds, Flags und Spawns eines Mobs, den das Spiel oder ein Mod bereits hat, siehe [Einen vorhandenen Mob ändern](05-creatures-and-hazards.md#einen-vorhandenen-mob-ändern)
 - **Ofenrezepte, Brenndauern, Kreativtabs und Sound-Events**
 
 Was ein Block fallen lässt, ist auf dieser Version seine Beutetabelle: Um zu ändern, was Stein fallen lässt, liefere `data/minecraft/loot_tables/blocks/stone.json`, und um etwas hinzuzufügen, ohne sie zu ersetzen, eine Beute-Injektion oder eine Regel unter [Blockdrops](04-crafting-loot-and-trade.md#blockdrops), die auch Erfahrung geben kann.

@@ -171,7 +171,7 @@ A dimension or biome parent can be a template in the same way, gated behind the 
 - **Player loot**, roll a loot table when a player dies, on top of what they were carrying or instead of it
 - **Soulbound items**, keep marked items through death and respawn
 - **Properties of existing blocks, items and potions**, hardness, light, stack sizes, food on anything, a potion's effects, see [Property overrides](03-blocks-and-items-2.md#property-overrides)
-- **Existing mobs**, attributes, tasks, sounds, flags and spawns of a mob the game or a mod already has, see [Changing an existing mob](05-creatures-and-hazards.md#changing-an-existing-mob)
+- **Existing mobs**, attributes, tasks, brains, sounds, flags and spawns of a mob the game or a mod already has, see [Changing an existing mob](05-creatures-and-hazards.md#changing-an-existing-mob)
 - **Furnace recipes, fuel burn times, creative tabs and sound events**
 
 What a block drops is its loot table on this version: to change what stone drops, ship `data/minecraft/loot_tables/blocks/stone.json`, and to add to it without replacing it, a loot injection or a [block drops](04-crafting-loot-and-trade.md#block-drops) rule, which can also give experience.

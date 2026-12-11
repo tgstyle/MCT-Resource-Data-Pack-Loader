@@ -1,5 +1,6 @@
 package mctmods.resourcedatapackloader.common.entities.made;
 
+import mctmods.resourcedatapackloader.common.entities.behavior.ContentBrains;
 import mctmods.resourcedatapackloader.common.pack.definitions.entities.EntityTypeDef;
 
 import javax.annotation.Nonnull;
@@ -12,7 +13,9 @@ import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.AgeableMob;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.TamableAnimal;
+import net.minecraft.world.entity.ai.Brain;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
@@ -21,6 +24,16 @@ import net.neoforged.neoforge.fluids.FluidType;
 
 public class PackTameable extends TamableAnimal {
     public PackTameable(EntityType<? extends PackTameable> type, Level level) { super(type, level); }
+
+    @Nonnull @Override protected Brain<? extends LivingEntity> makeBrain(@Nonnull Brain.Packed packed) {
+        Brain<LivingEntity> made = ContentBrains.made(this, packed);
+        return made == null ? super.makeBrain(packed) : made;
+    }
+
+    @Override protected void customServerAiStep(@Nonnull ServerLevel level) {
+        ContentBrains.think(this, level);
+        super.customServerAiStep(level);
+    }
 
     @Override public boolean isPushable() { return PackBehavior.type(this).pushable && super.isPushable(); }
 

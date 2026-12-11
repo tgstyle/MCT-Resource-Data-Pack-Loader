@@ -24,7 +24,7 @@ public final class ContentEntityTypeParser {
     private static final List<String> TAMING_KEYS = List.of("items", "chance");
     private static final List<String> LAUNCHER_KEYS = List.of("item", "velocity", "inaccuracy", "cooldown", "consume", "sound");
     private static final List<String> SOUND_SLOTS = List.of("step", "swim", "splash", "fall", "bigFall");
-    private static final List<String> TYPE_ONLY = List.of("modelBase", "item", "model", "animations", "animationStates", "lifespan", "damage", "gravity", "spawnPlacement", "minLight", "maxLight", "pushable", "collidable", "pushedByWater", "breeding", "taming", "launchers", "arrowItem", "pickup");
+    private static final List<String> TYPE_ONLY = List.of("modelBase", "item", "model", "animations", "animationStates", "lifespan", "damage", "gravity", "spawnPlacement", "minLight", "maxLight", "pushable", "collidable", "pushedByWater", "breeding", "taming", "launchers", "arrowItem", "pickup", "ai");
 
     private ContentEntityTypeParser() {}
 
@@ -52,6 +52,12 @@ public final class ContentEntityTypeParser {
         def.pushedByWater = Json.getBoolean(json, "pushedByWater", true);
         def.arrowItem = Json.getString(json, "arrowItem", "").trim();
         def.pickup = Json.getBoolean(json, "pickup", false);
+        def.brain = "brain".equals(Json.choice(json, "ai", "tasks", key, EntityTypeDef.AI));
+        if (def.brain && !def.living()) {
+            ContentLog.LOGGER.error("Entity type {} sets ai to brain, which only the living, mob and animal kinds have, so it keeps no AI", key);
+            def.brain = false;
+        }
+        if (!def.brain && json.has("brain")) { ContentLog.LOGGER.warn("Entity type {} sets brain without \"ai\": \"brain\", so the brain is ignored and it thinks with tasks", key); }
         sounds(def, Json.object(json, "sounds"));
         breeding(json, def);
         taming(json, def);
