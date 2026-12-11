@@ -15,6 +15,7 @@ import mctmods.resourcedatapackloader.client.gui.hud.PackTooltips;
 import mctmods.resourcedatapackloader.client.gui.hud.ProspectTooltip;
 import mctmods.resourcedatapackloader.client.gui.hud.ShadowHandOverlay;
 import mctmods.resourcedatapackloader.client.gui.hud.WeightHud;
+import mctmods.resourcedatapackloader.client.models.bedrock.BedrockModels;
 import mctmods.resourcedatapackloader.client.renderer.WornContainers;
 import mctmods.resourcedatapackloader.client.renderer.sky.ContentFogSampler;
 import mctmods.resourcedatapackloader.client.renderer.sky.ContentHeatShimmer;
@@ -47,6 +48,7 @@ import mctmods.resourcedatapackloader.core.config.Config;
 
 import java.util.Map;
 import net.minecraft.client.Minecraft;
+import net.minecraft.server.packs.resources.ResourceManagerReloadListener;
 import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.client.event.AddClientReloadListenersEvent;
@@ -66,6 +68,7 @@ public class ClientSetup {
 
     public static void registerClient(IEventBus modBus) {
         modBus.addListener((AddClientReloadListenersEvent held) -> held.addListener(ResourceDataPackLoader.id("face_cache_reset"), FaceCacheReset.INSTANCE));
+        modBus.addListener((AddClientReloadListenersEvent held) -> held.addListener(ResourceDataPackLoader.id("bedrock_models"), (ResourceManagerReloadListener) _ -> BedrockModels.reload()));
         modBus.addListener((RegisterParticleProvidersEvent held) -> held.registerSpecial(FireworkParticles.BURST_ITEM.get(), new FireworkBurstParticle.Provider()));
         modBus.addListener((RegisterParticleProvidersEvent held) -> held.registerSpecial(FireworkParticles.BURST_TEXTURE.get(), new FireworkBurstParticle.TextureProvider()));
         modBus.addListener(WornContainers::onLayers);

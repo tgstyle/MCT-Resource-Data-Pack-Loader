@@ -1062,7 +1062,10 @@ Typ entity je nový mob, projektil nebo věc, kterou žádný mód nemá. Je to 
 | Klíč                                                                           | Povinný | Hodnota                                                           | Výchozí               | Co dělá                                                                                                                                                                                                       |
 | ------------------------------------------------------------------------------ | ------- | ----------------------------------------------------------------- | --------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `kind`                                                                         | ano     | `living`, `mob`, `animal`, `projectile`, `arrow` nebo `nonliving` | žádný                 | Čím entita je. Soubor s `kind` a bez `entity` vytvoří nový typ. `living` nemá vlastní AI; chování mu dají jen `tasks`                                                                                         |
-| `modelBase`                                                                    | ne      | id entity                                                         | základní model bipeda | Moba, jehož model si typ půjčí, dokud balíček nemá vlastní modely. Jen pro druhy living, mob a animal. Několik vanilkových modelů čte vlastního moba a nepůjčují se; log říká, které                          |
+| `modelBase`                                                                    | ne      | id entity                                                         | základní model bipeda | Vlastní moba, jehož model se půjčí, když `model` není nastaven. Jen pro druhy living, mob a animal. Několik vanilkových modelů čte vlastního moba a nepůjčují se; log říká, které.                            |
+| `model`                                                                        | ne      | umístění souboru `.geo.json`                                      | žádný                 | Blockbench model vykreslený místo `modelBase`. Jen pro druhy living, mob a animal. Viz Modely a animace z Blockbench níže                                                                                     |
+| `animations`                                                                   | ne      | umístění souboru `.animation.json`                                | žádný                 | Animace pro `model`. Vyžaduje `model`                                                                                                                                                                         |
+| `animationStates`                                                              | ne      | objekt                                                            | žádný                 | Která animace hraje kdy: `idle`, `walk`, `attack`, `hurt` a `death`, každá celým jménem animace v souboru. Vyžaduje `animations`                                                                              |
 | `width`, `height`                                                              | ne      | desetinné číslo                                                   | podle druhu           | Velikost hitboxu                                                                                                                                                                                              |
 | `lifespan`                                                                     | ne      | sekundy                                                           | `0`                   | Projektily, šípy a neživé druhy po této době zmizí                                                                                                                                                            |
 | `damage`                                                                       | ne      | desetinné číslo                                                   | `2`                   | Poškození projektilu a šípu                                                                                                                                                                                   |
@@ -1080,11 +1083,66 @@ Typ entity je nový mob, projektil nebo věc, kterou žádný mód nemá. Je to 
 | `launchers`                                                                    | ne      | seznam                                                            | žádný                 | Libovolný předmět z libovolného módu nebo vanilly, který entitu vystřeluje kliknutím pravým tlačítkem: `item`, `velocity`, `inaccuracy`, `cooldown` v sekundách, `consume`, `sound`. Druhy projectile a arrow |
 | `attributes`                                                                   | ne      | objekt                                                            | žádný                 | Libovolný vanilkový název, nebo název s dvojtečkou pro vlastní atribut, který začíná na 0. Funguje i u varianty                                                                                               |
 
-Typ je soubor v `entities/` jako varianta, takže `tasks`, `spawns`, `storage` a ostatní klíče varianty fungují i na něm. `model` a `animations` se zatím nečtou. Čluny a tridenty nejsou druhy.
+Typ je soubor v `entities/` jako varianta, takže `tasks`, `spawns`, `storage` a ostatní klíče varianty fungují i na něm. `model`, `animations` a `animationStates` jsou klíče typu: varianta, která je nastaví, dostane varování a jsou ignorovány. Čluny a tridenty nejsou druhy.
 
 RDPL typu nedává jméno. Hra hledá `entity.<namespace>.<path>`, takže tento řádek přidej do vlastního `assets/<namespace>/lang/en_us.json` balíčku; bez něj ukazují vejce na vyvolání a jmenovka syrový klíč.
 
 Pokud se balíček odebere, entity jeho typů se při načtení svého chunku přeskočí a jejich data se ztratí; log uvádí „Skipping Entity with id ...“.
+
+### Modely a animace z Blockbench
+
+*tvorové a nebezpečí*
+
+Živý tvor, mob nebo zvíře může být vykreslen modelem vytvořeným v Blockbench. Vytvoř ho jako Bedrock Entity, model exportuj přes File > Export > Export Bedrock Geometry a animace ulož z karty Animate pomocí Export Animations. RDPL oba soubory načte sám; žádný jiný mód není potřeba.
+
+```json
+{
+  "kind": "mob",
+  "texture": "mypack:textures/entity/walker.png",
+  "model": "mypack:models/entity/walker.geo.json",
+  "animations": "mypack:animations/walker.animation.json",
+  "animationStates": {
+    "idle": "animation.walker.idle",
+    "walk": "animation.walker.walk",
+    "attack": "animation.walker.attack",
+    "hurt": "animation.walker.hurt",
+    "death": "animation.walker.death"
+  }
+}
+```
+
+| Soubor  | Kam patří v balíčku                                   |
+| ------- | ----------------------------------------------------- |
+| Model   | `assets/<namespace>/models/entity/<name>.geo.json`    |
+| Animace | `assets/<namespace>/animations/<name>.animation.json` |
+| Skin    | `assets/<namespace>/textures/entity/<name>.png`       |
+
+Klíče pojmenovávají každý soubor celý, včetně přípony, stejně jako to dělá `texture`. Skin je PNG, které Blockbench uložil vedle modelu; jeho velikost musí odpovídat `texture_width` a `texture_height` modelu.
+
+**Co se vykreslí.** Kosti s pivotem, rotací, rodičem a `mirror`; kostky s box uv nebo uv po stěnách, vlastním pivotem a rotací a `inflate`. Soubor s více geometriemi použije první, log jmenuje ostatní. Kosti `poly_mesh`, locatory a další klíče se načtou a ignorují, s jedním řádkem v logu. Geometrie starší než formát 1.12.0 se odmítne; exportuj ji znovu.
+
+**Která animace hraje.** Hraje vždy jeden stav, a to první, který platí v tomto pořadí:
+
+| Stav     | Hraje, dokud                | Jeho čas                           |
+| -------- | --------------------------- | ---------------------------------- |
+| `death`  | mob umírá                   | natažen přes sekundu před zmizením |
+| `hurt`   | mob po zásahu bliká červeně | natažen přes záblesk               |
+| `attack` | mob máchá                   | natažen přes švih                  |
+| `walk`   | mob se pohybuje             | reálný čas, smyčka podle souboru   |
+| `idle`   | jinak                       | reálný čas, smyčka podle souboru   |
+
+Stav, který vynecháš, spadne na další níže; když žádný nezbyde, model stojí v klidové pozici. `death`, `hurt` a `attack` vždy sedí na časování hry, ať je délka animace jakákoli. `loop` může být `true`, `false` nebo `"hold_on_last_frame"`. Klíčové snímky mohou být lineární nebo `catmullrom`; jiný `lerp_mode` se přehraje jako lineární a log to řekne. Hlava moba sama nesleduje pohled: k tomu použij v animaci stavu `query.head_x_rotation` a `query.head_y_rotation`.
+
+**Molang.** Hodnota klíčového snímku může být výraz Molang z této podmnožiny:
+
+| Část    | Co se čte                                                                                                                                                           |
+| ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Math    | čísla, `+ - * /`, závorky, `math.pi`, `math.sin`, `math.cos` (ve stupních), `math.abs`, `math.min`, `math.max`, `math.clamp`, `math.lerp`, `math.floor`, `math.mod` |
+| Queries | `query.anim_time`, `query.life_time`, `query.ground_speed`, `query.head_x_rotation`, `query.head_y_rotation`; `q.` funguje i pro `query.`                           |
+
+Cokoli jiného, například `variable.`, `math.random`, porovnání nebo `?:`, vyřadí tu jednu animaci; log jmenuje animaci, kost a výraz. Dělení nulou dá 0.
+
+**Když je soubor vadný.** Model, který nejde použít (dvě kosti se stejným jménem, rodič, který chybí nebo tvoří smyčku, kostka bez velikosti), se odmítne celý, log to jednou vysvětlí a mob si ponechá `modelBase` nebo model bipeda. Vadná animace se zahodí sama a ostatní hrají dál. Animace, která hýbe kostí, jakou model nemá, tu kost přeskočí. F3+T načte každý model a animaci znovu, takže balíček lze upravit za běhu hry.
 
 ## Hodnosti mobů
 

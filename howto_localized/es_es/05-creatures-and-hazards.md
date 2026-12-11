@@ -1062,7 +1062,10 @@ Un tipo de entidad es un mob, proyectil o cosa nueva que ningún mod tiene. Es u
 | Clave                                                                          | Obligatorio | Valor                                                          | Por defecto     | Qué hace                                                                                                                                                                                 |
 | ------------------------------------------------------------------------------ | ----------- | -------------------------------------------------------------- | --------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `kind`                                                                         | sí          | `living`, `mob`, `animal`, `projectile`, `arrow` o `nonliving` | ninguno         | Lo que es la entidad. Un archivo con `kind` y sin `entity` crea un tipo nuevo. `living` no tiene IA propia; solo `tasks` le da comportamiento                                            |
-| `modelBase`                                                                    | no          | id de entidad                                                  | el modelo biped | El mob cuyo modelo presta hasta que haya modelos del pack. Solo para los tipos living, mob y animal. Algunos modelos vanilla leen su propio mob y no se prestan; el registro dice cuáles |
+| `modelBase`                                                                    | no          | id de entidad                                                  | el modelo biped | El mob cuyo modelo presta cuando no se define `model`. Solo para los tipos living, mob y animal. Algunos modelos vanilla leen su propio mob y no se prestan; el registro dice cuáles     |
+| `model`                                                                        | no          | id de recurso de un archivo `.geo.json`                        | ninguno         | Un modelo de Blockbench que se dibuja en lugar de `modelBase`. Solo para los tipos living, mob y animal. Véase Modelos y animaciones de Blockbench más abajo                             |
+| `animations`                                                                   | no          | id de recurso de un archivo `.animation.json`                  | ninguno         | Las animaciones de `model`. Necesita `model`                                                                                                                                             |
+| `animationStates`                                                              | no          | objeto                                                         | ninguno         | Qué animación suena en cada momento: `idle`, `walk`, `attack`, `hurt` y `death`, cada una con el nombre completo de la animación en el archivo. Necesita `animations`                    |
 | `width`, `height`                                                              | no          | decimal                                                        | según el tipo   | Tamaño de la hitbox                                                                                                                                                                      |
 | `lifespan`                                                                     | no          | segundos                                                       | `0`             | Los tipos projectile, arrow y nonliving desaparecen tras ese tiempo                                                                                                                      |
 | `damage`                                                                       | no          | decimal                                                        | `2`             | Daño del proyectil y de la flecha                                                                                                                                                        |
@@ -1080,11 +1083,66 @@ Un tipo de entidad es un mob, proyectil o cosa nueva que ningún mod tiene. Es u
 | `launchers`                                                                    | no          | lista                                                          | ninguno         | Cualquier objeto, de cualquier mod o de vanilla, que lo dispara con clic derecho: `item`, `velocity`, `inaccuracy`, `cooldown` en segundos, `consume`, `sound`. Tipos projectile y arrow |
 | `attributes`                                                                   | no          | objeto                                                         | ninguno         | Un nombre vanilla, o un nombre con dos puntos para un atributo propio, que empieza en 0. También funciona en una variante                                                                |
 
-Un tipo es un archivo de `entities/` como una variante, así que `tasks`, `spawns`, `storage` y las demás claves de variante también funcionan en él. `model` y `animations` todavía no se leen. Los botes y los tridentes no son tipos.
+Un tipo es un archivo de `entities/` como una variante, así que `tasks`, `spawns`, `storage` y las demás claves de variante también funcionan en él. `model`, `animations` y `animationStates` son claves de tipo: una variante que las defina recibe una advertencia y se ignoran. Los botes y los tridentes no son tipos.
 
 RDPL no da nombre a un tipo. El juego busca `entity.<namespace>.<path>`, así que incluye esa fila en el `assets/<namespace>/lang/en_us.json` propio del pack; sin ella, el huevo de aparición y la etiqueta de nombre muestran la clave cruda.
 
 Si el pack se quita, las entidades de sus tipos se omiten al cargarse su chunk, y sus datos se pierden; el registro dice «Skipping Entity with id ...».
+
+### Modelos y animaciones de Blockbench
+
+*criaturas y peligros*
+
+Un ser vivo, mob o animal puede dibujarse con un modelo hecho en Blockbench. Créalo como Bedrock Entity, exporta la geometría del modelo con File > Export > Export Bedrock Geometry y guarda las animaciones desde la pestaña Animate con Export Animations. RDPL lee ambos archivos por sí mismo; no hace falta ningún otro mod.
+
+```json
+{
+  "kind": "mob",
+  "texture": "mypack:textures/entity/walker.png",
+  "model": "mypack:models/entity/walker.geo.json",
+  "animations": "mypack:animations/walker.animation.json",
+  "animationStates": {
+    "idle": "animation.walker.idle",
+    "walk": "animation.walker.walk",
+    "attack": "animation.walker.attack",
+    "hurt": "animation.walker.hurt",
+    "death": "animation.walker.death"
+  }
+}
+```
+
+| Archivo     | Dónde va en el pack                                   |
+| ----------- | ----------------------------------------------------- |
+| Modelo      | `assets/<namespace>/models/entity/<name>.geo.json`    |
+| Animaciones | `assets/<namespace>/animations/<name>.animation.json` |
+| Textura     | `assets/<namespace>/textures/entity/<name>.png`       |
+
+Las claves nombran cada archivo completo, con su extensión, igual que hace `texture`. La textura es el PNG que Blockbench guardó junto al modelo; su tamaño debe coincidir con `texture_width` y `texture_height` del modelo.
+
+**Qué se dibuja.** Huesos con su pivote, rotación, padre y `mirror`; cubos con uv de caja o uv por cara, con su propio pivote y rotación, e `inflate`. Un archivo con varias geometrías usa la primera, y el registro nombra las demás. Los `poly_mesh`, los localizadores y otras claves se leen e ignoran, con una línea en el registro. La geometría anterior al formato 1.12.0 se rechaza; expórtala de nuevo.
+
+**Qué animación se reproduce.** Un estado a la vez, el primero que aplique en este orden:
+
+| Estado   | Se reproduce cuando                   | Su tiempo                                      |
+| -------- | ------------------------------------- | ---------------------------------------------- |
+| `death`  | el mob está muriendo                  | estirada sobre el segundo antes de desaparecer |
+| `hurt`   | el mob parpadea en rojo tras un golpe | estirada sobre el parpadeo                     |
+| `attack` | el mob golpea                         | estirada sobre el golpe                        |
+| `walk`   | el mob se mueve                       | tiempo real, en bucle según indique el archivo |
+| `idle`   | en cualquier otro caso                | tiempo real, en bucle según indique el archivo |
+
+Un estado que dejes fuera pasa al siguiente de abajo; si no queda ninguno, el modelo se queda en su pose de reposo. `death`, `hurt` y `attack` siempre encajan con el tiempo del juego, sea cual sea la duración de la animación. `loop` puede ser `true`, `false` o `"hold_on_last_frame"`. Los fotogramas clave pueden ser lineales o `catmullrom`; cualquier otro `lerp_mode` se reproduce como lineal y el registro lo indica. La cabeza del mob no sigue la mirada por sí sola: para eso usa `query.head_x_rotation` y `query.head_y_rotation` en la animación del estado.
+
+**Molang.** Un valor de fotograma clave puede ser una expresión Molang, de este subconjunto:
+
+| Parte       | Qué se lee                                                                                                                                                             |
+| ----------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Matemáticas | números, `+ - * /`, paréntesis, `math.pi`, `math.sin`, `math.cos` (en grados), `math.abs`, `math.min`, `math.max`, `math.clamp`, `math.lerp`, `math.floor`, `math.mod` |
+| Consultas   | `query.anim_time`, `query.life_time`, `query.ground_speed`, `query.head_x_rotation`, `query.head_y_rotation`; `q.` funciona como `query.`                              |
+
+Cualquier otra cosa, como `variable.`, `math.random`, comparaciones o `?:`, descarta esa animación, y el registro indica la animación, el hueso y la expresión. La división entre cero da 0.
+
+**Cuando un archivo está mal.** Un modelo que no se puede usar (dos huesos con el mismo nombre, un padre que falta o forma un bucle, un cubo sin tamaño) se rechaza entero, el registro lo explica una vez, y el mob conserva su `modelBase` o el modelo biped. Una animación mala se descarta sola y las demás siguen sonando. Una animación que mueve un hueso que el modelo no tiene omite ese hueso. F3+T vuelve a leer todos los modelos y animaciones, así que un pack puede editarse mientras el juego corre.
 
 ## Rangos de mobs
 

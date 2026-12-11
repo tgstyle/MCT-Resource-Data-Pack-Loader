@@ -1062,7 +1062,10 @@ An entity type is a new mob, projectile or thing that no mod has. It is a normal
 | Key                                                                            | Required | Value                                                           | Default         | What it does                                                                                                                                                                |
 | ------------------------------------------------------------------------------ | -------- | --------------------------------------------------------------- | --------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `kind`                                                                         | yes      | `living`, `mob`, `animal`, `projectile`, `arrow` or `nonliving` | none            | What the entity is. A file with `kind` and no `entity` makes a new type. `living` has no AI of its own; only `tasks` give it behavior                                       |
-| `modelBase`                                                                    | no       | entity id                                                       | the biped model | The mob whose model it borrows until pack models exist. Living, mob and animal kinds only. A few vanilla models read their own mob and are not borrowed; the log says which |
+| `modelBase`                                                                    | no       | entity id                                                       | the biped model | The mob whose model it borrows when `model` is not set. Living, mob and animal kinds only. A few vanilla models read their own mob and are not borrowed; the log says which |
+| `model`                                                                        | no       | resource location of a `.geo.json` file                         | none            | A Blockbench model drawn instead of `modelBase`. Living, mob and animal kinds only. See Models and animations from Blockbench below                                         |
+| `animations`                                                                   | no       | resource location of an `.animation.json` file                  | none            | The animations for `model`. Needs `model`                                                                                                                                   |
+| `animationStates`                                                              | no       | object                                                          | none            | Which animation plays when: `idle`, `walk`, `attack`, `hurt` and `death`, each the animation's full name in the file. Needs `animations`                                    |
 | `width`, `height`                                                              | no       | decimal                                                         | by kind         | Hitbox size                                                                                                                                                                 |
 | `lifespan`                                                                     | no       | seconds                                                         | `0`             | Projectile, arrow and nonliving kinds disappear after this                                                                                                                  |
 | `damage`                                                                       | no       | decimal                                                         | `2`             | Projectile and arrow damage                                                                                                                                                 |
@@ -1080,11 +1083,66 @@ An entity type is a new mob, projectile or thing that no mod has. It is a normal
 | `launchers`                                                                    | no       | list                                                            | none            | Any item, from any mod or vanilla, that shoots it on right click: `item`, `velocity`, `inaccuracy`, `cooldown` in seconds, `consume`, `sound`. Projectile and arrow kinds   |
 | `attributes`                                                                   | no       | object                                                          | none            | Any vanilla name, or a name with a colon for an attribute of your own, which starts at 0. Also works on a variant                                                           |
 
-A type is an `entities/` file like a variant, so `tasks`, `spawns`, `storage` and the other variant keys work on it too. `model` and `animations` are not read yet. Boats and tridents are not kinds.
+A type is an `entities/` file like a variant, so `tasks`, `spawns`, `storage` and the other variant keys work on it too. `model`, `animations` and `animationStates` are type keys: a variant that sets them gets a warning and they are ignored. Boats and tridents are not kinds.
 
 RDPL gives a type no name. The game looks up `entity.<namespace>.<path>`, so ship that row in your pack's own `assets/<namespace>/lang/en_us.json`; without it the spawn egg and name tag show the raw key.
 
 If the pack is removed, entities of its types are skipped when their chunk loads, and their data is lost; the log says "Skipping Entity with id ...".
+
+### Models and animations from Blockbench
+
+*creatures and hazards*
+
+A living, mob or animal type can be drawn with a model made in Blockbench. Make it as a Bedrock Entity, then use File > Export > Export Bedrock Geometry for the model, and save the animations from the Animate tab with Export Animations. RDPL reads both files itself; no other mod is needed.
+
+```json
+{
+  "kind": "mob",
+  "texture": "mypack:textures/entity/walker.png",
+  "model": "mypack:models/entity/walker.geo.json",
+  "animations": "mypack:animations/walker.animation.json",
+  "animationStates": {
+    "idle": "animation.walker.idle",
+    "walk": "animation.walker.walk",
+    "attack": "animation.walker.attack",
+    "hurt": "animation.walker.hurt",
+    "death": "animation.walker.death"
+  }
+}
+```
+
+| File       | Where it goes in the pack                             |
+| ---------- | ----------------------------------------------------- |
+| Model      | `assets/<namespace>/models/entity/<name>.geo.json`    |
+| Animations | `assets/<namespace>/animations/<name>.animation.json` |
+| Skin       | `assets/<namespace>/textures/entity/<name>.png`       |
+
+The keys name each file in full, extension included, the way `texture` does. The skin is the PNG Blockbench saved beside the model; its size must match the model's `texture_width` and `texture_height`.
+
+**What is drawn.** Bones with their pivot, rotation, parent and `mirror`; cubes with box uv or per-face uv, their own pivot and rotation, and `inflate`. A file holding several geometries uses the first, and the log names the rest. `poly_mesh` bones, locators and other keys are read and ignored, with one line in the log. Geometry from before format 1.12.0 is refused; export it again.
+
+**Which animation plays.** One state at a time, the first that applies in this order:
+
+| State    | Plays while                     | Its time                                     |
+| -------- | ------------------------------- | -------------------------------------------- |
+| `death`  | the mob is dying                | stretched over the second before it vanishes |
+| `hurt`   | the mob flashes red after a hit | stretched over the flash                     |
+| `attack` | the mob swings                  | stretched over the swing                     |
+| `walk`   | the mob moves                   | real time, looped as the file says           |
+| `idle`   | otherwise                       | real time, looped as the file says           |
+
+A state you leave out falls to the next one down; with none left, the model stands in its rest pose. `death`, `hurt` and `attack` always fit the game's own timing, whatever the animation's length. `loop` may be `true`, `false` or `"hold_on_last_frame"`. Keyframes may be linear or `catmullrom`; any other `lerp_mode` is played as linear and the log says so. The mob's head does not follow its gaze by itself: use `query.head_x_rotation` and `query.head_y_rotation` in the state's animation for that.
+
+**Molang.** A keyframe value may be a Molang expression, from this subset:
+
+| Part    | What is read                                                                                                                                                             |
+| ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Math    | numbers, `+ - * /`, parentheses, `math.pi`, `math.sin`, `math.cos` (in degrees), `math.abs`, `math.min`, `math.max`, `math.clamp`, `math.lerp`, `math.floor`, `math.mod` |
+| Queries | `query.anim_time`, `query.life_time`, `query.ground_speed`, `query.head_x_rotation`, `query.head_y_rotation`; `q.` works for `query.`                                    |
+
+Anything else, such as `variable.`, `math.random`, comparisons or `?:`, drops that one animation, and the log names the animation, the bone and the expression. Division by zero gives 0.
+
+**When a file is wrong.** A model that cannot be used (two bones with one name, a parent that is missing or loops, a cube with no size) is refused whole, the log says why once, and the mob keeps its `modelBase` or the biped model. A bad animation is dropped alone and the others still play. An animation that moves a bone the model lacks skips that bone. F3+T reads every model and animation again, so a pack can be edited while the game runs.
 
 ## Mob ranks
 

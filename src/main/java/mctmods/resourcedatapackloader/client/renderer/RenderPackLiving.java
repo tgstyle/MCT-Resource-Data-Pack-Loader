@@ -1,6 +1,9 @@
 package mctmods.resourcedatapackloader.client.renderer;
 
+import mctmods.resourcedatapackloader.client.models.bedrock.BedrockModel;
+import mctmods.resourcedatapackloader.client.models.bedrock.BedrockModels;
 import mctmods.resourcedatapackloader.client.util.ContentClient;
+import mctmods.resourcedatapackloader.client.util.LineClientCompat;
 import mctmods.resourcedatapackloader.common.entities.ContentEntities;
 import mctmods.resourcedatapackloader.common.pack.definitions.entities.EntityTypeDef;
 import mctmods.resourcedatapackloader.common.pack.definitions.entities.EntityVariantDef;
@@ -30,8 +33,14 @@ import net.minecraft.world.entity.Mob;
 public final class RenderPackLiving extends MobRenderer<Mob, RenderPackLiving.State, EntityModel<RenderPackLiving.State>> {
     private static final Identifier ZOMBIE = Identifier.withDefaultNamespace("zombie");
 
+    private final EntityVariantDef def;
+    private final EntityModel<State> fallback;
+    private int boundGeneration = -1;
+
     public RenderPackLiving(EntityRendererProvider.Context context, EntityVariantDef def) {
         super(context, model(def, context), 0.5F);
+        this.def = def;
+        fallback = model;
         if (def.texture().isEmpty()) { ContentLog.LOGGER.error("Entity type {} sets no texture, so the missing texture shows", def.key()); }
     }
 
@@ -83,15 +92,30 @@ public final class RenderPackLiving extends MobRenderer<Mob, RenderPackLiving.St
 
     public static final class State extends ZombieRenderState {
         @Nullable Identifier texture;
+        public int hurtTime;
+        public int hurtDuration;
+        public float swing;
+        public double groundSpeed;
     }
 
     @Override @Nonnull public State createRenderState() { return new State(); }
 
     @Override public void extractRenderState(@Nonnull Mob entity, @Nonnull State state, float partialTicks) {
+        if (boundGeneration != BedrockModels.generation()) {
+            boundGeneration = BedrockModels.generation();
+            BedrockModel bedrock = BedrockModels.forType(def);
+            model = bedrock != null ? bedrock : fallback;
+        }
         super.extractRenderState(entity, state, partialTicks);
         state.isAggressive = entity.isAggressive();
         state.texture = ContentEntities.texture(entity);
+        state.hurtTime = entity.hurtTime;
+        state.hurtDuration = entity.hurtDuration;
+        state.swing = LineClientCompat.swingProgress(entity, partialTicks);
+        state.groundSpeed = Math.hypot(entity.getX() - entity.xo, entity.getZ() - entity.zo) * 20.0;
     }
+
+    @Override protected float getFlipDegrees() { return model instanceof BedrockModel bedrock && bedrock.mapsDeath() ? 0.0F : super.getFlipDegrees(); }
 
     @Override @Nonnull public Identifier getTextureLocation(@Nonnull State state) { return state.texture == null ? MissingTextureAtlasSprite.getLocation() : state.texture; }
 }

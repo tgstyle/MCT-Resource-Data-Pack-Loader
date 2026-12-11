@@ -18,6 +18,7 @@ import net.minecraft.client.renderer.rendertype.RenderType;
 import net.minecraft.client.renderer.rendertype.RenderTypes;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.attribute.EnvironmentAttributes;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.client.event.ViewportEvent;
@@ -34,6 +35,8 @@ public final class LineClientCompat {
     private LineClientCompat() {}
 
     public static int hurtCooldown(Player player) { return player.damageCooldownTime; }
+
+    public static float swingProgress(LivingEntity entity, float partialTick) { return entity.getSwingAnimation(partialTick); }
 
     public static RenderType translucentBody(Identifier texture) { return RenderTypes.entityTranslucentCull(texture); }
 
