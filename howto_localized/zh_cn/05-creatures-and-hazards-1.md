@@ -1197,7 +1197,10 @@
 | 键                                                                             | 必需 | 值                                                              | 默认值                 | 作用                                                                                                                                              |
 | ------------------------------------------------------------------------------ | ---- | --------------------------------------------------------------- | ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `kind`                                                                         | 是   | `living`、`mob`、`animal`、`projectile`、`arrow` 或 `nonliving` | 无                     | 实体是什么。带有 `kind` 而没有 `entity` 的文件会创建新类型。`living` 自身没有 AI，只有 `tasks` 才能赋予它行为                                     |
-| `modelBase`                                                                    | 否   | 实体 id                                                         | 双足模型               | 它借用其模型的生物，直到资源包有了自己的模型。仅适用于 living、mob 和 animal 类型。少数原版模型会读取自己的生物，不会被借用；日志会说明是哪些     |
+| `modelBase`                                                                    | 否   | 实体 id                                                         | 双足模型               | 当未设置 `model` 时，它借用其模型的生物。仅适用于 living、mob 和 animal 类型。少数原版模型会读取自己的生物，不会被借用；日志会说明是哪些          |
+| `model`                                                                        | 否   | `.geo.json` 文件的资源位置                                      | 无                     | 用 Blockbench 绘制的模型，代替 `modelBase`。仅适用于 living、mob 和 animal 类型。参见下文的“来自 Blockbench 的模型与动画”                         |
+| `animations`                                                                   | 否   | `.animation.json` 文件的资源位置                                | 无                     | `model` 的动画。需要 `model`                                                                                                                      |
+| `animationStates`                                                              | 否   | 对象                                                            | 无                     | 何时播放哪个动画：`idle`、`walk`、`attack`、`hurt` 和 `death`，每个值为文件中动画的完整名称。需要 `animations`                                    |
 | `width`、`height`                                                              | 否   | 小数                                                            | 按类型                 | 碰撞箱尺寸                                                                                                                                        |
 | `lifespan`                                                                     | 否   | 秒                                                              | `0`                    | 投射物、箭和 nonliving 类型会在此时间后消失                                                                                                       |
 | `damage`                                                                       | 否   | 小数                                                            | `2`                    | 投射物和箭的伤害                                                                                                                                  |
@@ -1215,11 +1218,66 @@
 | `launchers`                                                                    | 否   | 列表                                                            | 无                     | 任何模组或原版的物品，在右键时将它发射出去：`item`、`velocity`、`inaccuracy`、`cooldown`（秒）、`consume`、`sound`。仅限 projectile 和 arrow 类型 |
 | `attributes`                                                                   | 否   | 对象                                                            | 无                     | 任意原版属性名，或带冒号的自定义属性名，后者从 0 开始。变种上同样适用                                                                             |
 
-类型与变种一样是 `entities/` 中的文件，因此 `tasks`、`spawns`、`storage` 以及其他变种键对它同样有效。`model` 和 `animations` 目前尚未读取。船和三叉戟不是 kind。
+类型与变种一样是 `entities/` 中的文件，因此 `tasks`、`spawns`、`storage` 以及其他变种键对它同样有效。`model`、`animations` 和 `animationStates` 是类型键：设置了它们的变种会收到警告，它们会被忽略。船和三叉戟不是 kind。
 
 RDPL 不会为类型提供名称。游戏会查找 `entity.<namespace>.<path>.name`，所以请把这一行写入资源包自己的 `assets/<namespace>/lang/en_us.lang`；否则刷怪蛋和命名牌会显示原始的键。
 
 如果资源包被移除，它的类型的实体会在所在区块加载时被跳过，数据也随之丢失；日志会写入 "Skipping Entity with id ..."。世界会记住它见过的类型，所以从未加载过此版本的世界可能会弹出一次缺失条目对话框。
+
+### Blockbench 模型与动画
+
+*生物与危害*
+
+生物类型（living、mob 或 animal）可以使用 Blockbench 制作的模型来绘制。请以 Bedrock Entity 的形式制作，模型用 File > Export > Export Bedrock Geometry 导出，动画则在 Animate 标签页中用 Export Animations 保存。RDPL 会自行读取这两个文件，无需其他模组。
+
+```json
+{
+  "kind": "mob",
+  "texture": "mypack:textures/entity/walker.png",
+  "model": "mypack:models/entity/walker.geo.json",
+  "animations": "mypack:animations/walker.animation.json",
+  "animationStates": {
+    "idle": "animation.walker.idle",
+    "walk": "animation.walker.walk",
+    "attack": "animation.walker.attack",
+    "hurt": "animation.walker.hurt",
+    "death": "animation.walker.death"
+  }
+}
+```
+
+| 文件 | 在资源包中的位置                                      |
+| ---- | ----------------------------------------------------- |
+| 模型 | `assets/<namespace>/models/entity/<name>.geo.json`    |
+| 动画 | `assets/<namespace>/animations/<name>.animation.json` |
+| 皮肤 | `assets/<namespace>/textures/entity/<name>.png`       |
+
+键会完整写出每个文件的名称，包括扩展名，与 `texture` 的写法相同。皮肤即 Blockbench 与模型一同保存的 PNG 文件；其尺寸必须与模型的 `texture_width` 和 `texture_height` 一致。
+
+**绘制内容。** 骨骼及其枢轴点、旋转、父级和 `mirror`；立方体及其 box uv 或逐面 uv、自身的枢轴点和旋转，以及 `inflate`。一个文件含有多个几何体时使用第一个，其余的会在日志中列出。`poly_mesh` 骨骼、定位器和其他键会被读取但忽略，日志中各记一行。1.12.0 格式之前的几何体会被拒绝，请重新导出。
+
+**播放哪个动画。** 同一时间只播放一种状态，按以下顺序取第一个适用的状态：
+
+| 状态     | 播放条件       | 时间规则                   |
+| -------- | -------------- | -------------------------- |
+| `death`  | 生物正在死亡   | 拉伸至生物消失前的那一秒内 |
+| `hurt`   | 生物受击后闪红 | 拉伸至闪红的时长内         |
+| `attack` | 生物挥击       | 拉伸至挥击的时长内         |
+| `walk`   | 生物移动       | 实时播放，按文件设定循环   |
+| `idle`   | 其他情况       | 实时播放，按文件设定循环   |
+
+省略的状态会落到下一级；若已无可落的状态，模型便保持静止姿势。无论动画长短，`death`、`hurt` 和 `attack` 始终与游戏自身的时序相符。`loop` 可以是 `true`、`false` 或 `"hold_on_last_frame"`。关键帧可以是线性的或 `catmullrom`；其他任何 `lerp_mode` 都按线性播放，并在日志中注明。生物的头部不会自动跟随视线，如需此效果，请在该状态的动画中使用 `query.head_x_rotation` 和 `query.head_y_rotation`。
+
+**Molang。** 关键帧的值可以是 Molang 表达式，仅限以下子集：
+
+| 部分 | 读取的内容                                                                                                                                                    |
+| ---- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 数学 | 数字、`+ - * /`、括号、`math.pi`、`math.sin`、`math.cos`（以角度计）、`math.abs`、`math.min`、`math.max`、`math.clamp`、`math.lerp`、`math.floor`、`math.mod` |
+| 查询 | `query.anim_time`、`query.life_time`、`query.ground_speed`、`query.head_x_rotation`、`query.head_y_rotation`；`q.` 可用于代替 `query.`                        |
+
+其他任何内容，如 `variable.`、`math.random`、比较运算或 `?:`，都会使该动画被丢弃，日志会写明动画、骨骼和表达式。除以零得 0。
+
+**文件有误时。** 无法使用的模型（两根骨骼同名、父级缺失或成环、立方体没有尺寸）会被整体拒绝，日志只记录一次原因，生物保留其 `modelBase` 或双足模型。有问题的动画会单独丢弃，其他动画照常播放。移动模型中不存在的骨骼的动画会跳过该骨骼。F3+T 会重新读取所有模型和动画，因此游戏运行时可以编辑资源包。
 
 ## 生物等级
 

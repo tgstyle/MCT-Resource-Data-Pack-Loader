@@ -15,6 +15,7 @@ import mctmods.resourcedatapackloader.client.gui.hud.ShadowHandOverlay;
 import mctmods.resourcedatapackloader.client.gui.hud.WeightHud;
 import mctmods.resourcedatapackloader.client.gui.hud.ProspectTooltip;
 import mctmods.resourcedatapackloader.client.gui.packlist.PackListEntries;
+import mctmods.resourcedatapackloader.client.models.bedrock.BedrockModels;
 import mctmods.resourcedatapackloader.client.renderer.WornContainers;
 import mctmods.resourcedatapackloader.client.renderer.sky.ContentDimensionAmbience;
 import mctmods.resourcedatapackloader.client.renderer.sky.ContentFogSampler;
@@ -34,6 +35,7 @@ public class ClientProxy {
     public static void init() {
         ClientCommands.register();
         ContentSkyRenderers.listen();
+        BedrockModels.listen();
         if (Config.worldgen.worldgenDebug) {
             MinecraftForge.EVENT_BUS.register(ContentHardnessCheck.class);
             ContentHardnessCheck.watching();
@@ -64,5 +66,8 @@ public class ClientProxy {
         }
     }
 
-    public static void reload() { ContentSkyRenderers.reload(); }
+    public static void reload() {
+        ContentSkyRenderers.reload();
+        BedrockModels.reload();
+    }
 }

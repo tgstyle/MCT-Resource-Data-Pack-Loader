@@ -1,5 +1,7 @@
 package mctmods.resourcedatapackloader.client.renderer;
 
+import mctmods.resourcedatapackloader.client.models.bedrock.BedrockModel;
+import mctmods.resourcedatapackloader.client.models.bedrock.BedrockModels;
 import mctmods.resourcedatapackloader.common.entities.ContentEntities;
 import mctmods.resourcedatapackloader.common.pack.definitions.entities.EntityVariantDef;
 import mctmods.resourcedatapackloader.core.util.ContentLog;
@@ -43,23 +45,33 @@ import net.minecraftforge.fml.common.registry.ForgeRegistries;
 public final class RenderPackLiving extends RenderLiving<EntityLiving> {
     private static final List<Class<? extends ModelBase>> REFUSED = Collections.unmodifiableList(Arrays.asList(ModelBat.class, ModelDragon.class, ModelGuardian.class, ModelHorse.class, ModelIllager.class, ModelIronGolem.class, ModelLlama.class, ModelMagmaCube.class, ModelOcelot.class, ModelPolarBear.class, ModelRabbit.class, ModelSheep1.class, ModelSheep2.class, ModelShulker.class, ModelSkeleton.class, ModelVex.class, ModelWither.class, ModelWolf.class, ModelZombieVillager.class));
     private final EntityVariantDef def;
-    private boolean bound;
+    private final ModelBase biped;
+    private int boundGeneration = -1;
 
     public RenderPackLiving(RenderManager manager, EntityVariantDef def) {
         super(manager, new ModelBiped(), 0.5F);
         this.def = def;
+        biped = mainModel;
     }
 
     @Override public void doRender(@Nonnull EntityLiving entity, double x, double y, double z, float entityYaw, float partialTicks) {
-        if (!bound) {
-            bound = true;
+        if (boundGeneration != BedrockModels.generation()) {
+            boundGeneration = BedrockModels.generation();
             bind();
         }
         super.doRender(entity, x, y, z, entityYaw, partialTicks);
     }
 
+    @Override protected float getDeathMaxRotation(@Nonnull EntityLiving entity) { return mainModel instanceof BedrockModel && ((BedrockModel) mainModel).mapsDeath() ? 0.0F : super.getDeathMaxRotation(entity); }
+
     private void bind() {
+        mainModel = biped;
         if (def.texture.isEmpty()) { ContentLog.LOGGER.error("Entity type {} sets no texture, so the missing texture shows", def.registryName); }
+        BedrockModel bedrock = BedrockModels.forType(def);
+        if (bedrock != null) {
+            mainModel = bedrock;
+            return;
+        }
         ResourceLocation base = def.type == null ? null : def.type.modelBase;
         if (base == null) { return; }
         EntityEntry entry = Registries.find(ForgeRegistries.ENTITIES, base);

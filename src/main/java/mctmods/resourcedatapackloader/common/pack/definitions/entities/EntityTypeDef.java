@@ -3,6 +3,7 @@ package mctmods.resourcedatapackloader.common.pack.definitions.entities;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
+import java.util.Map;
 import javax.annotation.Nullable;
 import net.minecraft.util.ResourceLocation;
 
@@ -23,6 +24,9 @@ public final class EntityTypeDef {
     public static final EntityTypeDef NONE = new EntityTypeDef(NONLIVING);
     public final String kind;
     @Nullable public ResourceLocation modelBase;
+    @Nullable public ResourceLocation model;
+    @Nullable public ResourceLocation animations;
+    public Map<String, String> animationStates = Collections.emptyMap();
     public String item = "";
     public int lifespan;
     public float damage = 2.0F;
