@@ -1,5 +1,6 @@
 package mctmods.resourcedatapackloader.common.entities.behavior;
 
+import mctmods.resourcedatapackloader.common.pack.definitions.bedrock.BedrockStates;
 import mctmods.resourcedatapackloader.common.pack.definitions.entities.EntityTypeDef;
 import mctmods.resourcedatapackloader.common.pack.definitions.entities.LauncherDef;
 import mctmods.resourcedatapackloader.common.pack.loading.parsers.ContentParser;
@@ -9,8 +10,10 @@ import mctmods.resourcedatapackloader.core.util.json.Json;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
 import java.util.ArrayList;
-import java.util.Collection;
+import java.util.Collections;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import javax.annotation.Nullable;
 import net.minecraft.SharedConstants;
 import net.minecraft.resources.ResourceLocation;
@@ -20,9 +23,8 @@ public final class ContentEntityTypeParser {
     private static final List<String> BREEDING_KEYS = List.of("items", "child");
     private static final List<String> TAMING_KEYS = List.of("items", "chance");
     private static final List<String> LAUNCHER_KEYS = List.of("item", "velocity", "inaccuracy", "cooldown", "consume", "sound");
-    private static final List<String> LOOK_KEYS = List.of("model", "animations");
     private static final List<String> SOUND_SLOTS = List.of("step", "swim", "splash", "fall", "bigFall");
-    private static final List<String> TYPE_ONLY = List.of("modelBase", "item", "model", "animations", "lifespan", "damage", "gravity", "spawnPlacement", "minLight", "maxLight", "pushable", "collidable", "pushedByWater", "breeding", "taming", "launchers", "arrowItem", "pickup");
+    private static final List<String> TYPE_ONLY = List.of("modelBase", "item", "model", "animations", "animationStates", "lifespan", "damage", "gravity", "spawnPlacement", "minLight", "maxLight", "pushable", "collidable", "pushedByWater", "breeding", "taming", "launchers", "arrowItem", "pickup");
 
     private ContentEntityTypeParser() {}
 
@@ -55,20 +57,13 @@ public final class ContentEntityTypeParser {
         taming(json, def);
         launchers(key, json, def);
         misplaced(key, json, def);
+        looks(key, json, def);
         return def;
     }
 
     public static void warnTypeKeys(ResourceLocation key, JsonObject json) {
-        for (String name : present(json, TYPE_ONLY)) { ContentLog.LOGGER.warn("Entity variant {} sets {}, which is a type key, ignored on a variant", key, name); }
-        for (String name : present(Json.object(json, "sounds"), SOUND_SLOTS)) { ContentLog.LOGGER.warn("Entity variant {} sets sounds.{}, which is a type key, ignored on a variant", key, name); }
-    }
-
-    private static List<String> present(JsonObject json, Collection<String> keys) {
-        List<String> found = new ArrayList<>();
-        for (String key : keys) {
-            if (json.has(key)) { found.add(key); }
-        }
-        return found;
+        for (String name : Json.present(json, TYPE_ONLY)) { ContentLog.LOGGER.warn("Entity variant {} sets {}, which is a type key, ignored on a variant", key, name); }
+        for (String name : Json.present(Json.object(json, "sounds"), SOUND_SLOTS)) { ContentLog.LOGGER.warn("Entity variant {} sets sounds.{}, which is a type key, ignored on a variant", key, name); }
     }
 
     private static void sounds(EntityTypeDef def, JsonObject sounds) {
@@ -118,6 +113,36 @@ public final class ContentEntityTypeParser {
     private static void misplaced(ResourceLocation key, JsonObject json, EntityTypeDef def) {
         if (json.has("gravity") && !EntityTypeDef.PROJECTILE.equals(def.kind)) { ContentLog.LOGGER.warn("Entity type {} sets gravity, which only the projectile kind reads, so it does nothing", key); }
         if ((json.has("breeding") || json.has("taming")) && !EntityTypeDef.ANIMAL.equals(def.kind)) { ContentLog.LOGGER.warn("Entity type {} sets breeding or taming, which only the animal kind reads, so they do nothing", key); }
-        if (!present(json, LOOK_KEYS).isEmpty()) { ContentLog.LOGGER.warn("Entity type {} sets model or animations, which are not read yet, so they do nothing", key); }
+    }
+
+    private static void looks(ResourceLocation key, JsonObject json, EntityTypeDef def) {
+        if (json.has("model")) {
+            if (def.living()) {
+                String model = Json.getString(json, "model", "");
+                def.model = ContentParser.location(model);
+                if (def.model == null) { ContentLog.LOGGER.error("Entity type {} sets model '{}', which is not a resource location, ignoring it", key, model); }
+            }
+            else { ContentLog.LOGGER.error("Entity type {} sets model, which only the living, mob and animal kinds use, ignoring it", key); }
+        }
+        if (def.model != null && def.modelBase != null) { ContentLog.LOGGER.warn("Entity type {} sets both model and modelBase, so modelBase is ignored", key); }
+        if (json.has("animations")) {
+            if (def.model != null) {
+                String animations = Json.getString(json, "animations", "");
+                def.animations = ContentParser.location(animations);
+                if (def.animations == null) { ContentLog.LOGGER.error("Entity type {} sets animations '{}', which is not a resource location, ignoring it", key, animations); }
+            }
+            else { ContentLog.LOGGER.error("Entity type {} sets animations without a usable model, ignoring them", key); }
+        }
+        if (!json.has("animationStates")) { return; }
+        if (def.animations == null) {
+            ContentLog.LOGGER.error("Entity type {} sets animationStates without usable animations, ignoring them", key);
+            return;
+        }
+        Map<String, String> states = new LinkedHashMap<>();
+        for (Map.Entry<String, String> entry : Json.map(json, "animationStates").entrySet()) {
+            if (BedrockStates.NAMES.contains(entry.getKey())) { states.put(entry.getKey(), entry.getValue().trim()); }
+            else { ContentLog.LOGGER.warn("Entity type {} sets animationStates.{}, which is not one of {}, ignoring it", key, entry.getKey(), BedrockStates.NAMES); }
+        }
+        def.animationStates = Collections.unmodifiableMap(states);
     }
 }

@@ -15,6 +15,7 @@ import mctmods.resourcedatapackloader.client.gui.hud.ShadowHandOverlay;
 import mctmods.resourcedatapackloader.client.gui.hud.ProspectTooltip;
 import mctmods.resourcedatapackloader.client.gui.hud.WeightHud;
 import mctmods.resourcedatapackloader.client.integration.adastra.AdAstraSystemMap;
+import mctmods.resourcedatapackloader.client.models.bedrock.BedrockModels;
 import mctmods.resourcedatapackloader.client.renderer.WornContainers;
 import mctmods.resourcedatapackloader.client.renderer.sky.ContentFogSampler;
 import mctmods.resourcedatapackloader.client.renderer.sky.ContentHeatShimmer;
@@ -48,6 +49,7 @@ import mctmods.resourcedatapackloader.core.integration.adastra.ContentAdAstra;
 
 import java.util.Map;
 import net.minecraft.client.Minecraft;
+import net.minecraft.server.packs.resources.ResourceManagerReloadListener;
 import net.minecraftforge.client.event.ClientPlayerNetworkEvent;
 import net.minecraftforge.client.event.RegisterClientReloadListenersEvent;
 import net.minecraftforge.client.event.RegisterGuiOverlaysEvent;
@@ -67,6 +69,7 @@ public class ClientSetup {
     public static void clientHooks(IEventBus modBus) {
         Generators.assets();
         modBus.addListener((RegisterClientReloadListenersEvent held) -> held.registerReloadListener(FaceCacheReset.INSTANCE));
+        modBus.addListener((RegisterClientReloadListenersEvent held) -> held.registerReloadListener((ResourceManagerReloadListener) manager -> BedrockModels.reload()));
         modBus.addListener(WornContainers::onLayers);
         modBus.addListener((RegisterGuiOverlaysEvent event) -> event.registerBelow(VanillaGuiOverlay.CHAT_PANEL.id(), "pregen_bar", HoldView::drawBar));
         MinecraftForge.EVENT_BUS.addListener(ShadowHandOverlay::onClientTick);

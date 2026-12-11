@@ -1,5 +1,7 @@
 package mctmods.resourcedatapackloader.client.renderer;
 
+import mctmods.resourcedatapackloader.client.models.bedrock.BedrockModel;
+import mctmods.resourcedatapackloader.client.models.bedrock.BedrockModels;
 import mctmods.resourcedatapackloader.client.util.ContentClient;
 import mctmods.resourcedatapackloader.common.entities.ContentEntities;
 import mctmods.resourcedatapackloader.common.pack.definitions.entities.EntityTypeDef;
@@ -7,6 +9,7 @@ import mctmods.resourcedatapackloader.common.pack.definitions.entities.EntityVar
 import mctmods.resourcedatapackloader.core.util.ContentLog;
 import mctmods.resourcedatapackloader.core.util.concurrent.Registered;
 
+import com.mojang.blaze3d.vertex.PoseStack;
 import java.lang.reflect.Method;
 import javax.annotation.Nonnull;
 import javax.annotation.Nullable;
@@ -15,6 +18,7 @@ import net.minecraft.client.model.EntityModel;
 import net.minecraft.client.model.HumanoidModel;
 import net.minecraft.client.model.geom.ModelLayers;
 import net.minecraft.client.model.geom.ModelPart;
+import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.entity.EntityRenderer;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.client.renderer.entity.LivingEntityRenderer;
@@ -30,10 +34,27 @@ import net.minecraftforge.registries.ForgeRegistries;
 public final class RenderPackLiving extends MobRenderer<Mob, EntityModel<Mob>> {
     private static final ResourceLocation ZOMBIE = ResourceLocation.withDefaultNamespace("zombie");
 
+    private final EntityVariantDef def;
+    private final EntityModel<Mob> fallback;
+    private int boundGeneration = -1;
+
     public RenderPackLiving(EntityRendererProvider.Context context, EntityVariantDef def) {
         super(context, model(def, context), 0.5F);
         if (def.texture().isEmpty()) { ContentLog.LOGGER.error("Entity type {} sets no texture, so the missing texture shows", def.key()); }
+        this.def = def;
+        fallback = model;
     }
+
+    @Override public void render(@Nonnull Mob entity, float entityYaw, float partialTicks, @Nonnull PoseStack poseStack, @Nonnull MultiBufferSource buffer, int packedLight) {
+        if (boundGeneration != BedrockModels.generation()) {
+            boundGeneration = BedrockModels.generation();
+            BedrockModel bedrock = BedrockModels.forType(def);
+            model = bedrock != null ? bedrock : fallback;
+        }
+        super.render(entity, entityYaw, partialTicks, poseStack, buffer, packedLight);
+    }
+
+    @Override protected float getFlipDegrees(@Nonnull Mob entity) { return model instanceof BedrockModel bedrock && bedrock.mapsDeath() ? 0.0F : super.getFlipDegrees(entity); }
 
     private static EntityModel<Mob> model(EntityVariantDef def, EntityRendererProvider.Context context) {
         EntityModel<Mob> humanoid = new HumanoidModel<>(context.bakeLayer(ModelLayers.ZOMBIE));

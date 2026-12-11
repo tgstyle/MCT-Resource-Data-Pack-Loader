@@ -1092,7 +1092,10 @@ Ad Astra 火箭的變體可以改變其等級、燃料槽、貨物與酬載。�
 | 鍵                                                                             | 必填 | 值                                                              | 預設                   | 作用                                                                                                                                              |
 | ------------------------------------------------------------------------------ | ---- | --------------------------------------------------------------- | ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `kind`                                                                         | 是   | `living`、`mob`、`animal`、`projectile`、`arrow` 或 `nonliving` | 無                     | 實體是什麼。帶有 `kind` 而沒有 `entity` 的檔案會建立新類型。`living` 本身沒有 AI，只有 `tasks` 才能賦予它行為                                     |
-| `modelBase`                                                                    | 否   | 實體 id                                                         | 雙足模型               | 它借用其模型的生物，直到資料包有了自己的模型。僅適用於 living、mob 和 animal 類型。少數原版模型會讀取自己的生物，不會被借用；日誌會說明是哪些     |
+| `modelBase`                                                                    | 否   | 實體 id                                                         | 雙足模型               | 它借用其模型的生物，於未設定 `model` 時使用。僅適用於 living、mob 和 animal 類型。少數原版模型會讀取自己的生物，不會被借用；日誌會說明是哪些      |
+| `model`                                                                        | 否   | `.geo.json` 檔案的資源位置                                      | 無                     | 以 Blockbench 模型取代 `modelBase` 來繪製。僅適用於 living、mob 和 animal 類型。見下方「來自 Blockbench 的模型與動畫」                            |
+| `animations`                                                                   | 否   | `.animation.json` 檔案的資源位置                                | 無                     | `model` 的動畫。需要 `model`                                                                                                                      |
+| `animationStates`                                                              | 否   | 物件                                                            | 無                     | 各狀態播放哪個動畫：`idle`、`walk`、`attack`、`hurt` 和 `death`，每個值是檔案中動畫的完整名稱。需要 `animations`                                  |
 | `width`、`height`                                                              | 否   | 小數                                                            | 依類型                 | 碰撞箱尺寸                                                                                                                                        |
 | `lifespan`                                                                     | 否   | 秒                                                              | `0`                    | 投射物、箭和 nonliving 類型會在此時間後消失                                                                                                       |
 | `damage`                                                                       | 否   | 小數                                                            | `2`                    | 投射物和箭的傷害                                                                                                                                  |
@@ -1110,11 +1113,66 @@ Ad Astra 火箭的變體可以改變其等級、燃料槽、貨物與酬載。�
 | `launchers`                                                                    | 否   | 清單                                                            | 無                     | 任何模組或原版的物品，在右鍵時將它發射出去：`item`、`velocity`、`inaccuracy`、`cooldown`（秒）、`consume`、`sound`。僅限 projectile 和 arrow 類型 |
 | `attributes`                                                                   | 否   | 物件                                                            | 無                     | 任意原版屬性名，或帶冒號的自訂屬性名，後者從 0 開始。變體上同樣適用                                                                               |
 
-類型與變體一樣是 `entities/` 中的檔案，因此 `tasks`、`spawns`、`storage` 以及其他變體鍵對它同樣有效。`model` 和 `animations` 目前尚未讀取。船和三叉戟不是 kind。
+類型與變體一樣是 `entities/` 中的檔案，因此 `tasks`、`spawns`、`storage` 以及其他變體鍵對它同樣有效。`model`、`animations` 和 `animationStates` 是類型的鍵：設定了它們的變體會得到警告，且這些鍵會被忽略。船和三叉戟不是 kind。
 
 RDPL 不會為類型提供名稱。遊戲會查找 `entity.<namespace>.<path>`，所以請把這一行寫入資料包自己的 `assets/<namespace>/lang/en_us.json`；否則生怪蛋和命名牌會顯示原始的鍵。
 
 如果資料包被移除，它的類型的實體會在所在區塊載入時被略過，資料也隨之遺失；日誌會寫入 "Skipping Entity with id ..."。
+
+### 來自 Blockbench 的模型與動畫
+
+*生物與危險*
+
+生物或動物類型可以用 Blockbench 製作的模型來繪製。請以 Bedrock Entity 建立模型，模型用 File > Export > Export Bedrock Geometry 匯出，動畫則在 Animate 分頁中以 Export Animations 儲存。兩個檔案都由 RDPL 直接讀取，不需要其他模組。
+
+```json
+{
+  "kind": "mob",
+  "texture": "mypack:textures/entity/walker.png",
+  "model": "mypack:models/entity/walker.geo.json",
+  "animations": "mypack:animations/walker.animation.json",
+  "animationStates": {
+    "idle": "animation.walker.idle",
+    "walk": "animation.walker.walk",
+    "attack": "animation.walker.attack",
+    "hurt": "animation.walker.hurt",
+    "death": "animation.walker.death"
+  }
+}
+```
+
+| 檔案 | 在資料包中的存放位置                                  |
+| ---- | ----------------------------------------------------- |
+| 模型 | `assets/<namespace>/models/entity/<name>.geo.json`    |
+| 動畫 | `assets/<namespace>/animations/<name>.animation.json` |
+| 皮膚 | `assets/<namespace>/textures/entity/<name>.png`       |
+
+鍵值會完整寫出每個檔名，包括副檔名，與 `texture` 的寫法相同。皮膚是 Blockbench 儲存在模型旁的 PNG；其尺寸必須與模型的 `texture_width` 和 `texture_height` 相符。
+
+**繪製內容。** 骨骼的樞紐點、旋轉、父骨骼與 `mirror`；方塊的盒狀 UV 或逐面 UV、各自的樞紐點與旋轉，以及 `inflate`。一個檔案含有多個幾何體時使用第一個，其餘名稱寫入日誌。`poly_mesh` 骨骼、定位器與其他鍵會被讀取但忽略，日誌中各留一行。格式 1.12.0 之前的幾何體會被拒絕；請重新匯出。
+
+**播放哪個動畫。** 同一時間只播放一個狀態，依下列順序取第一個適用的：
+
+| 狀態     | 播放條件         | 時間設定                 |
+| -------- | ---------------- | ------------------------ |
+| `death`  | 生物死亡時       | 拉伸至它消失前的一秒     |
+| `hurt`   | 生物受擊而閃紅時 | 拉伸至閃紅的時長         |
+| `attack` | 生物揮擊時       | 拉伸至揮擊的時長         |
+| `walk`   | 生物移動時       | 實際時間，依檔案設定循環 |
+| `idle`   | 其他情況         | 實際時間，依檔案設定循環 |
+
+省略的狀態會落到下一個較低的狀態；全部省略時，模型停在靜止姿勢。`death`、`hurt` 和 `attack` 一律配合遊戲本身的時間，不論動畫長度為何。`loop` 可以是 `true`、`false` 或 `"hold_on_last_frame"`。關鍵影格可為線性或 `catmullrom`；其他任何 `lerp_mode` 都以線性播放，日誌會註明。生物的頭部不會自動跟隨視線：若要如此，請在狀態的動畫中使用 `query.head_x_rotation` 和 `query.head_y_rotation`。
+
+**Molang。** 關鍵影格的值可以是 Molang 運算式，僅限以下子集：
+
+| 部分 | 讀取內容                                                                                                                                                         |
+| ---- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 數學 | 數字、`+ - * /`、括號，以及 `math.pi`、`math.sin`、`math.cos`（以度計）、`math.abs`、`math.min`、`math.max`、`math.clamp`、`math.lerp`、`math.floor`、`math.mod` |
+| 查詢 | `query.anim_time`、`query.life_time`、`query.ground_speed`、`query.head_x_rotation`、`query.head_y_rotation`；`q.` 可用於 `query.`                               |
+
+其他任何內容，例如 `variable.`、`math.random`、比較或 `?:`，會捨棄該一個動畫，日誌會寫出動畫、骨骼與運算式的名稱。除以零得 0。
+
+**檔案有誤時。** 無法使用的模型（兩根骨骼同名、父骨骼缺失或形成迴圈、方塊沒有尺寸）會整個被拒絕，日誌會寫一次原因，生物保留其 `modelBase` 或雙足模型。有問題的動畫單獨捨棄，其餘動畫照常播放。動畫移動了模型中不存在的骨骼時，會略過該骨骼。F3+T 會重新讀取所有模型與動畫，因此遊戲執行中也能編輯資料包。
 
 ## 生物等級
 
