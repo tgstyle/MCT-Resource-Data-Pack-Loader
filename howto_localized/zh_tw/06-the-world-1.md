@@ -216,6 +216,28 @@
 
 `spawnRates` 只針對敵對生物，不涉及其他任何東西。它只接受四個鍵，沒有其他鍵：`surfaceDay` 與 `surfaceNight` 用於看得見天空的地方，`undergroundDay` 與 `undergroundNight` 用於看不見天空的地方。每個值都是敵對生物允許出現頻率的倍率，`1` 為一般頻率，`0` 完全阻止生成，小於 1 會減少部分嘗試，大於 1 則放行遊戲原本會拒絕的嘗試，因此 `2` 表示兩倍。省略某個鍵，表示該生態域不做決定，改用該時間與地點的全域設定。此處寫入的其他任何內容都不是鍵，會被忽略，因此以生物類型命名的頻率完全不會有作用。
 
+### 編輯既有的生態域
+
+*生態域*
+
+以既有生態域命名的生態域檔案，例如 `minecraft/biomes/plains.json` 對應 `minecraft:plains`，不會定義新的生態域，而是改變既有的生態域。任何既有的生態域都可以編輯，包括其他模組的。以 `minecraft` 或已載入模組中不存在的生態域命名的檔案，會被記錄並忽略。
+
+```json
+{
+  "spawns": [
+    { "entity": "minecraft:ghast", "type": "monster", "weight": 5, "min": 1, "max": 2 }
+  ],
+  "decoration": { "trees": 0 }
+}
+```
+
+| 鍵           | 必填 | 值       | 預設     | 作用                                                                                                                                                                     |
+| ------------ | ---- | -------- | -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `spawns`     | 否   | 物件清單 | 無       | 加入生態域生成清單的項目。生態域原有的生成內容保留，`keepDefaultSpawns` 在此沒有作用。項目會進入其生物自己的類別，無論 `type` 寫什麼                                     |
+| `decoration` | 否   | 物件     | 維持原樣 | 只有 `trees` 適用，且只能設為 `0`，會移除生態域的樹木地物。其他數量在此沒有寫法，會被記錄並忽略。`pumpkins`、`desertwells`、`ice`、`fossils` 與 `rocks` 是給新生態域用的 |
+
+其他所有鍵都是給新生態域用的，在此會被記錄並忽略。
+
 ### 生成位置
 
 *生態域*
@@ -1186,7 +1208,7 @@
 | ---------------- | ----------------- | ---------------------------- | ---- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | `seasons`        | 否                | 物件                         | 無   | 依年週期開啟和關閉維度的環境                                                                                                                                                                                                                           |
 | `seasons.days`   | 有 `seasons` 時是 | 大於 0 的整數                | 無   | 每個季節持續的天數                                                                                                                                                                                                                                     |
-| `seasons.tracks` | no                | list of track objects        | none | 擁有自己循環的生態域。每條軌道都有 `biomes`（必填，生態域 id 的清單）、`days`（大於 0，預設為 `seasons.days`）與 `order`（必填，與 `seasons.order` 相同）。軌道所指定的環境不得同時出現在 `seasons.order` 或其他軌道中；違反此規定的軌道會被記錄並略過 |
+| `seasons.tracks` | 否                | 軌道物件的列表               | none | 擁有自己循環的生態域。每條軌道都有 `biomes`（必填，生態域 id 的清單）、`days`（大於 0，預設為 `seasons.days`）與 `order`（必填，與 `seasons.order` 相同）。軌道所指定的環境不得同時出現在 `seasons.order` 或其他軌道中；違反此規定的軌道會被記錄並略過 |
 | `seasons.order`  | 有 `seasons` 時是 | 環境名稱或名稱清單組成的清單 | 無   | 季節的先後順序。清單項目會讓其中的環境一起切換                                                                                                                                                                                                         |
 
 ### 季節時鐘
@@ -1656,11 +1678,18 @@
     "team": "red",
     "objective": "quests",
     "scoreAtLeast": 5,
-    "teamAndScore": "alone"
+    "teamAndScore": "alone",
+    "data": { "name": "quest.stage", "atLeast": 2 }
   },
   "unlockedMessage": "%dim% is now open",
   "blockedMessage": "You need %item% to enter %dim%",
   "safeReturn": true,
+  "stayMinutes": 20,
+  "stayReset": "day",
+  "stayMessage": "%dim%: %time% left",
+  "stayWarn": [60, 30, 10, 5],
+  "onExpire": { "exit": true, "function": "mypack:time_up", "message": "Your time in %dim% is up" },
+  "dropOnLeave": { "keep": ["mypack:ruby_key"], "enderChest": true, "message": "Loot from %dim% stays behind" },
   "portalBlocks": ["mypack:ruby_portal"],
   "requires": ["mypack"]
 }

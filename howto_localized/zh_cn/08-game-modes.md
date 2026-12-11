@@ -1036,6 +1036,7 @@ See [the map](https://example.com/map) for the way, and \*this\* stays plain.
   "atMost": 12,
   "objective": "kills",
   "score": 5,
+  "every": 40,
   "requires": ["mypack"]
 }
 ```
@@ -1082,7 +1083,7 @@ See [the map](https://example.com/map) for the way, and \*this\* stays plain.
 `when` 包含的条件必须在触发器触发的那一刻全部成立。
 
 ```json
-{ "when": { "season": ["winter", "spring"], "dimension": "minecraft:overworld" } }
+{ "when": { "season": ["winter", "spring"], "dimension": "minecraft:overworld", "worn": "mypack:miner_helmet", "data": { "name": "quest.stage", "atLeast": 2 } } }
 ```
 
 | 设置                        | 类型       | 检查内容                                                                                                                                                                   |

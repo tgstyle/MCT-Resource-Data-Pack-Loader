@@ -202,6 +202,10 @@ Einrichtung:
 5. Mit einem einzigen sauberen Vanilla-Client derselben Version testen. Fehler sind laut: Die Verbindung wird an der Tür abgelehnt, nicht später still kaputt.
 6. Drei akzeptierte kosmetische Lücken: Server-Rezepte lassen sich craften, erscheinen aber nicht im Rezeptbuch; der Halt, während Land gemacht wird, ist ein schlichter Zuschauer-Halt mit dem Fortschritt in der Aktionsleiste, ohne den Nebel und das Logo, die der eigene Client des Mods zeichnet; und der Dialog eines Dorfbewohners kommt als Chatzeilen an, wobei jede Antwort als nummerierte Zeile zum Anklicken erscheint, die `/rdplserver talk <number>` ausführt.
 
+### Vanilla-Registerdateien
+
+Ein Pack kann Einträge zu den datengesteuerten Registern des Spiels hinzufügen, genau wie ein Datapack. Lege die Datei unter `data/<namespace>/<registry>/<name>.json` ab, zum Beispiel `data/mypack/damage_type/zap.json`, `data/mypack/enchantment/sharpish.json`, `data/mypack/trim_material/amber.json`, `data/mypack/trim_pattern/swirl.json` oder `data/mypack/worldgen/configured_feature/gold_pad.json`. Der Eintrag ist danach über seine ID (`mypack:zap`) für Befehle und andere Dateien bekannt. Diese Register werden einmal geladen, wenn die Welt lädt, daher braucht eine Änderung einen Neustart und nicht `/rdplserver reload`. Der Ordner `worldgen` von Vanilla liegt unter dem Namespace; der `worldgen`-Ordner von RDPL in der Tabelle oben ist ein anderer.
+
 ## Registry-Umbenennungen
 
 *wie packs funktionieren*

@@ -202,6 +202,10 @@ RDPL 适合替换一两个配方，而你自己内容的配方则应随资源包
 5. 用一个干净的同版本原版客户端加入一次来测试。失败会很明显：连接在门口就被拒绝，而不是稍后悄悄出问题。
 6. 三处可接受的外观缺憾：服务器添加的配方可以合成，但不会出现在配方书中；造陆期间的等待只是普通的旁观者模式等待，进度显示在动作栏上，没有本模组自己的客户端所绘制的雾和徽标；村民的对话会以聊天行的形式出现，每个回复是一行可点击的编号文字，点击后执行 `/rdplserver talk <number>`。
 
+### 原版注册表文件
+
+资源包可以像数据包一样，向游戏的数据驱动注册表添加条目。将文件放在 `data/<namespace>/<registry>/<name>.json` 下，例如 `data/mypack/damage_type/zap.json`、`data/mypack/enchantment/sharpish.json`、`data/mypack/trim_material/amber.json`、`data/mypack/trim_pattern/swirl.json` 或 `data/mypack/worldgen/configured_feature/gold_pad.json`。之后，命令和其他文件即可通过其 ID（`mypack:zap`）识别该条目。这些注册表只在世界加载时读取一次，因此修改后需要重启，而不是 `/rdplserver reload`。原版自己的 `worldgen` 文件夹位于命名空间之下；上表中 RDPL 的 `worldgen` 文件夹则是另一个。
+
 ## 注册表重命名
 
 *资源包如何工作*

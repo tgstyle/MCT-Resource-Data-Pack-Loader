@@ -30,6 +30,8 @@ Questi sono i nomi che il parser accetta ovunque le tabelle qui sopra dicono «u
 
 **Tinte.** `biome`, `none`, oppure un colore esadecimale a sei cifre. I colori in qualsiasi punto di una definizione sono esadecimali, con o senza `#` iniziale.
 
+**Selettori di oggetti.** Ovunque un elenco accetta nomi di oggetti (un file di disattivazione o di blocco, gli `inputs` di un file di ricetta, un elenco di descrizioni), `"@tab:<id>"` vale per ogni oggetto della scheda creativa con quell'id, come `"@tab:building_blocks"` o `"@tab:minecraft:tools_and_utilities"`. Senza namespace vale `minecraft`. Una scheda sconosciuta registra un solo errore che nomina il selettore e le schede note, e non seleziona nulla.
+
 **Comportamenti** per `behavesAs`. `till`, `path`, `bush`, `animals`.
 
 **Tipi di pianta** per `plantTypes`. `plains`, `desert`, `beach`, `cave`, `water`, `nether`, `crop`. Solo 1.20.1; 1.21.1 legge la chiave e la ignora.
@@ -47,6 +49,24 @@ Questi sono i nomi che il parser accetta ovunque le tabelle qui sopra dicono «u
 **Tipi di danno** per gli `immuneTo` di una variante di entità, in qualsiasi caso e con o senza trattini bassi. I nomi del 1.12.2, ciascuno con ciò che copriva allora: `inFire` (anche un fuoco da campo), `onFire` (anche una palla di fuoco che nessuno ha lanciato), `lava`, `hotFloor`, `inWall` (anche il bordo del mondo), `cramming`, `drown`, `starve`, `cactus`, `fall`, `flyIntoWall`, `outOfWorld` (anche `/kill`), `generic`, `magic`, `indirectMagic`, `wither`, `anvil`, `fallingBlock`, `dragonBreath`, `fireworks`, `lightningBolt`, `thorns`, `arrow`, `fireball`, `thrown`, `mob` per il colpo di una creatura, lo sputo di un lama, il proiettile di uno shulker o il teschio di un wither, `player` per il colpo di un giocatore, `explosion` per un'esplosione che nessuno ha causato, come quella di un letto, e `explosion.player` per un'esplosione causata da una creatura o da un giocatore, un creeper o un TNT acceso. Anche il danno proprio di questa versione ha i suoi nomi: `fire` per entrambi i tipi di bruciatura, `lightning`, `void`, `freeze`, `dryOut` e `sweetBerry`. Qualsiasi altra cosa viene letta come id di un tipo di danno, `minecraft:sonic_boom` o uno proprio di una mod.
 
 **Nomi dei suoni** per i `sounds` di una variante di entità, l'`openSound` di un lockbox e il `sound` di un portale: qualsiasi evento sonoro registrato, del gioco, di una mod o aggiunto da un pack tramite `sounds`. Un nome 1.12.2 viene letto come il nome che quel suono ha adesso, quindi `entity.endermen.scream` riproduce `entity.enderman.scream`, `block.cloth.step` riproduce `block.wool.step`, `entity.small_slime.squish` riproduce `entity.slime.squish_small` e `record.cat` riproduce `music_disc.cat`. Le quattro imitazioni del pappagallo che questa versione ha eliminato, di enderman, orso polare, lupo e zombie pigman, non riproducono nulla.
+
+### Voci della lista dei biomi
+
+*elenchi di valori*
+
+Ogni voce di `biomeNames`, `biomeWhitelist` e `flatBedrockBiomes` è un nome semplice oppure uno di questi oggetti.
+
+```json
+["minecraft:badlands", "#minecraft:is_ocean", {"regex": ".*ocean.*"}, {"and": [{"regex": ".*ocean.*"}, {"or": ["#minecraft:is_deep_ocean", "minecraft:cold_ocean"]}]}]
+```
+
+| Forma                    | Corrisponde a                                                                                   |
+| ------------------------ | ----------------------------------------------------------------------------------------------- |
+| `"name"`                 | Un nome amichevole o un nome completo del registro                                              |
+| `"#tag"`                 | Biomi in un tag di bioma, come `#minecraft:is_ocean`, o una parola di tipo di bioma, `#ocean`   |
+| `{"regex": "<pattern>"}` | Biomi il cui nome completo nel registro, come `minecraft:ocean`, corrisponde a tutto il pattern |
+| `{"and": [<entries>]}`   | Biomi che corrispondono a ogni voce al loro interno                                             |
+| `{"or": [<entries>]}`    | Biomi che corrispondono ad almeno una voce al loro interno                                      |
 
 ## Elenco delle cartelle
 

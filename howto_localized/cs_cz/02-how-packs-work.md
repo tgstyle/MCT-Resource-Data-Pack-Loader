@@ -202,6 +202,10 @@ Nastavení:
 5. Otestuj jedním čistým připojením vanilla klienta téže verze. Selhání jsou hlasitá: připojení se odmítne hned u dveří, nerozbije se tiše později.
 6. Tři přijaté kosmetické mezery: recepty přidané serverem se vyrobí, ale neobjeví se v knize receptů; podržení, zatímco se tvoří země, je prosté podržení v režimu pozorovatele s postupem na liště akcí, bez mlhy a loga, které kreslí klient samotného módu; a dialog vesničana přichází jako řádky chatu, každá odpověď jako očíslovaný řádek ke kliknutí, který spustí `/rdplserver talk <number>`.
 
+### Soubory vanilla registrů
+
+Balíček může přidat položky do datově řízených registrů hry stejným způsobem jako datový balíček. Soubor ulož do `data/<namespace>/<registry>/<name>.json`, například `data/mypack/damage_type/zap.json`, `data/mypack/enchantment/sharpish.json`, `data/mypack/trim_material/amber.json`, `data/mypack/trim_pattern/swirl.json` nebo `data/mypack/worldgen/configured_feature/gold_pad.json`. Položka je pak známá pod svým id (`mypack:zap`) pro příkazy i pro ostatní soubory. Tyto registry se načtou jednou, když se svět načte, takže změna vyžaduje restart, ne `/rdplserver reload`. Vanilla složka `worldgen` leží pod jmenným prostorem; složka `worldgen` z tabulky výše je jiná.
+
 ## Přejmenování v registru
 
 *jak fungují balíčky*

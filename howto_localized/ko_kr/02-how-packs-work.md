@@ -202,6 +202,10 @@ RDPL은 레시피 한두 개를 교체하는 데 적합하며, 자기 콘텐츠�
 5. 같은 버전의 깨끗한 바닐라 클라이언트로 한 번 접속해 테스트하세요. 실패는 분명하게 드러납니다. 나중에 조용히 망가지는 것이 아니라 입구에서 연결이 거부됩니다.
 6. 받아들여야 하는 외형상의 차이가 셋 있습니다. 서버가 추가한 레시피는 제작은 되지만 레시피 책에 나타나지 않고, 땅이 만들어지는 동안의 대기는 진행 상황이 액션바에 표시되는 일반 관전자 대기이며 모드 자체 클라이언트가 그리는 안개와 로고는 없고, 마을 주민과의 대화는 채팅 줄로 도착하며 각 응답은 클릭할 수 있는 번호 줄로 나타나 `/rdplserver talk <number>`를 실행합니다.
 
+### 바닐라 레지스트리 파일
+
+팩은 데이터 팩과 같은 방식으로 게임의 데이터 기반 레지스트리에 항목을 추가할 수 있습니다. 파일은 `data/<namespace>/<registry>/<name>.json` 아래에 두세요. 예를 들면 `data/mypack/damage_type/zap.json`, `data/mypack/enchantment/sharpish.json`, `data/mypack/trim_material/amber.json`, `data/mypack/trim_pattern/swirl.json`, `data/mypack/worldgen/configured_feature/gold_pad.json`과 같습니다. 그러면 항목은 그 id(`mypack:zap`)로 명령어와 다른 파일에서 인식됩니다. 이 레지스트리들은 월드를 불러올 때 한 번만 읽히므로, 변경 사항은 `/rdplserver reload`가 아니라 재시작해야 적용됩니다. 바닐라 자체의 `worldgen` 폴더는 네임스페이스 아래에 있으며, 위 표의 RDPL `worldgen` 폴더는 그와 다른 것입니다.
+
 ## 레지스트리 이름 변경
 
 *팩의 작동 방식*

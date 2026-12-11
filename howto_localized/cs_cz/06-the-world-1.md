@@ -216,6 +216,28 @@ Položka spawnu přijímá `entity` (povinné), `type` (`creature`, jedno z `mon
 
 `spawnRates` se týká jen nepřátelských mobů a ničeho jiného. Přijímá čtyři klíče a žádné další: `surfaceDay` a `surfaceNight` pro místa, kde je vidět nebe, `undergroundDay` a `undergroundNight` pro místa, kde ne. Každý je násobitelem toho, jak často se smí nepřátelský mob objevit: `1` je běžná četnost, `0` je zastaví úplně, hodnota pod 1 některé pokusy utlumí a hodnota nad 1 pustí pokusy, které by hra jinak odmítla, takže `2` znamená dvakrát tolik. Vynechaný klíč znamená, že biom nerozhoduje, a použije se globální nastavení pro daný čas a místo. Cokoli jiného zde zapsaného není klíč a ignoruje se, takže četnost pojmenovaná podle typu tvora nedělá vůbec nic.
 
+### Úprava existujícího biomu
+
+*biomy*
+
+Soubor biomu pojmenovaný podle existujícího biomu, například `minecraft/biomes/plains.json` pro `minecraft:plains`, nedefinuje nový biom. Změní ten, který existuje. Upravit lze jakýkoli existující biom, i z jiného módu. Soubor pojmenovaný podle biomu z `minecraft` nebo z načteného módu, který neexistuje, se zaloguje a ignoruje.
+
+```json
+{
+  "spawns": [
+    { "entity": "minecraft:ghast", "type": "monster", "weight": 5, "min": 1, "max": 2 }
+  ],
+  "decoration": { "trees": 0 }
+}
+```
+
+| Klíč         | Povinné | Hodnota        | Výchozí    | Co dělá                                                                                                                                                                                                                |
+| ------------ | ------- | -------------- | ---------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `spawns`     | ne      | seznam objektů | žádný      | Přidá položky do seznamů spawnu biomu. Co biom už spawnuje, zůstane, a `keepDefaultSpawns` zde nemá žádný účinek. Položka skončí v kategorii svého vlastního mobu, bez ohledu na to, co říká `type`                    |
+| `decoration` | ne      | objekt         | jako dosud | Platí jen `trees` a jen jako `0`, které odebere stromové prvky biomu. Každý jiný počet na tomto řádku nemá podobu, zaloguje se a ignoruje se. `pumpkins`, `desertwells`, `ice`, `fossils` a `rocks` jsou pro nový biom |
+
+Každý další klíč je pro nový biom a zde se zaloguje a ignoruje.
+
 ### Kde se generuje
 
 *biomy*
@@ -1656,11 +1678,18 @@ Zobrazeny jsou všechny klíče najednou. Skutečný soubor obsahuje jen ty, kte
     "team": "red",
     "objective": "quests",
     "scoreAtLeast": 5,
-    "teamAndScore": "alone"
+    "teamAndScore": "alone",
+    "data": { "name": "quest.stage", "atLeast": 2 }
   },
   "unlockedMessage": "%dim% is now open",
   "blockedMessage": "You need %item% to enter %dim%",
   "safeReturn": true,
+  "stayMinutes": 20,
+  "stayReset": "day",
+  "stayMessage": "%dim%: %time% left",
+  "stayWarn": [60, 30, 10, 5],
+  "onExpire": { "exit": true, "function": "mypack:time_up", "message": "Your time in %dim% is up" },
+  "dropOnLeave": { "keep": ["mypack:ruby_key"], "enderChest": true, "message": "Loot from %dim% stays behind" },
   "portalBlocks": ["mypack:ruby_portal"],
   "requires": ["mypack"]
 }

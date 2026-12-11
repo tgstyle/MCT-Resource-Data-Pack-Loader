@@ -202,6 +202,10 @@ Configuração:
 5. Testa com uma entrada limpa de um cliente vanilla da mesma versão. As falhas são ruidosas: a ligação é recusada à porta, não quebrada em silêncio mais tarde.
 6. Três lacunas cosméticas aceites: as receitas adicionadas pelo servidor fabricam mas não aparecem no livro de receitas; a retenção enquanto o terreno é criado é uma retenção de espectador simples com o progresso na barra de ação, sem o nevoeiro e o logótipo que o cliente do próprio mod desenha; e o diálogo de um aldeão chega como linhas de chat, com cada resposta como uma linha numerada para clicar, que executa `/rdplserver talk <number>`.
 
+### Ficheiros de registo do vanilla
+
+Um pacote pode acrescentar entradas aos registos do jogo orientados por dados da mesma forma que um data pack. Coloca o ficheiro em `data/<namespace>/<registry>/<name>.json`, por exemplo `data/mypack/damage_type/zap.json`, `data/mypack/enchantment/sharpish.json`, `data/mypack/trim_material/amber.json`, `data/mypack/trim_pattern/swirl.json` ou `data/mypack/worldgen/configured_feature/gold_pad.json`. A entrada fica então conhecida pelo seu id (`mypack:zap`) pelos comandos e pelos outros ficheiros. Estes registos carregam uma vez, quando o mundo carrega, por isso uma alteração precisa de um reinício, não de `/rdplserver reload`. A pasta `worldgen` do próprio vanilla fica debaixo do namespace; a pasta `worldgen` do RDPL na tabela acima é outra.
+
 ## Renomeações de registo
 
 *como funcionam os pacotes*

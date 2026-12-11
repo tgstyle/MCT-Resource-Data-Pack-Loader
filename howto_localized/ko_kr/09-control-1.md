@@ -108,6 +108,24 @@ seen.set("visits", visits);
 rdpl.actionbar("Shrine pack: visit " + visits + (rdpl.hasStage("shrine_blessed") ? ", blessed" : ", not blessed"));
 ```
 
+이벤트 항목 없이 가입하는 플레이어에게 아이템만 주면 되는 팩은 이벤트 항목이 필요 없습니다. `starting_items/` 폴더의 파일은 플레이어가 접속할 때 아이템을 줍니다:
+
+```json
+{
+  "items": [
+    { "item": "minecraft:bread", "count": 4 }
+  ],
+  "once": true
+}
+```
+
+| 키      | 타입   | 기본값 | 설명                                                                                                                                                    |
+| ------- | ------ | ------ | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `items` | 목록   | 없음   | 줄 스택입니다. 각 항목은 `item`(예: `minecraft:bread`, 다른 곳처럼 추가 데이터를 붙일 수 있음)과 1 이상의 `count`를 가지며, `count`의 기본값은 1입니다. |
+| `once`  | 불리언 | `true` | `true`이면 파일이 나타난 뒤 처음 접속할 때 각 플레이어가 아이템을 받고 다시는 받지 않습니다. `false`이면 접속할 때마다 줍니다.                          |
+
+`once` 표시는 팩과 파일 이름 아래 플레이어별로 저장되므로, 나중에 추가한 파일은 이미 들어와 있던 플레이어에게도 아이템을 줍니다. 인벤토리에 들어가지 않는 것은 플레이어의 발밑에 떨어집니다. 아이템이 없거나 알 수 없는 항목은 파일 이름과 항목을 적어 기록하고 건너뜁니다.
+
 `rdpl.schedule`은 함수를 나중에 실행합니다. `scripts/altar_placed.js`는 플레이어가 오버월드에 금 블록을 놓을 때 실행되며, 월드의 데이터, 플레이어의 데이터, 팀의 데이터를 사용하고, 양을 소환하며, 5초 뒤 두 번째 액션바 메시지를 보여 줍니다:
 
 ```json
@@ -155,6 +173,20 @@ drops.add("minecraft:emerald", 1);
 ```
 
 반복문은 거꾸로 세어 가므로, 스택 하나를 빼도 아직 확인하지 않은 스택의 위치가 밀리지 않습니다.
+
+`loot_roll` 스크립트는 몹만이 아니라 모든 전리품 테이블의 결과에 적용됩니다. 아래 예시는 `data/shrine/scripts/vault_roll.js` 스크립트로, 팩의 상자 테이블 `data/shrine/loot_table/chests/vault.json`을 굴릴 때마다 에메랄드를 하나 더합니다:
+
+```json
+{
+  "event": "loot_roll",
+  "filter": { "table": "shrine:chests/vault" },
+  "scriptFile": "scripts/vault_roll.js"
+}
+```
+
+```js
+drops.add("minecraft:emerald", 1);
+```
 
 레지스트리 스크립트는 게임이 로드되는 동안 아이템을 추가합니다. 그 항목은 `scripts/events/`가 아니라 `scripts/registries/`에 둡니다:
 
@@ -273,11 +305,13 @@ if (id === "minecraft:gold_block" && player.isCreative()) { rdpl.actionbar("Crea
 | `from`, `to` | `dimension_change`, `entity_travel` | 차원 이름을 텍스트로(예: `minecraft:overworld`, `minecraft:the_nether`)           |
 | `tick`       | `server_tick`, `entity_tick`        | 월드 시간입니다. `server_tick`에서는 오버월드의 것입니다                          |
 | `event`      | `mod_event`                         | `class`에 지정한 클래스의 이벤트 객체. 그 공개 메서드가 작동합니다                |
-| `drops`      | `loot_drop`                         | 드롭 목록. 이벤트 종류 표 아래를 보세요                                           |
+| `drops`      | `loot_drop`, `loot_roll`            | 드롭 목록입니다. 이벤트 종류 표 아래를 보세요                                     |
+| `table`      | `loot_roll`                         | 굴려진 전리품 표의 id입니다. 예: `minecraft:chests/simple_dungeon`                |
 | `dimension`  | `entity_tick`                       | 엔티티가 있는 차원 id입니다. 예: `minecraft:overworld`                            |
 | `shooter`    | `projectile_hit`                    | 발사체를 쏜 엔티티이며, 없으면 `null`입니다                                       |
 | `target`     | `projectile_hit`                    | 발사체가 맞은 엔티티이며, 블록에 맞았으면 `null`입니다                            |
 | `hit`        | `projectile_hit`                    | 발사체가 맞은 것: `"entity"` 또는 `"block"`                                       |
+| `targetType` | `loot_roll`                         | 표가 무엇을 위한 것인지이며, 경로의 앞부분에서 가져옵니다. 아래를 참고하세요      |
 
 `rdpl.level`은 서버 월드입니다. `rdpl.level.getBlockState(pos)`는 블록 상태를, `rdpl.level.getGameTime()`은 게임 시간을 줍니다.
 
@@ -379,6 +413,7 @@ if (id === "minecraft:gold_block" && player.isCreative()) { rdpl.actionbar("Crea
 | `server_tick`       | 서버에서 `every` 틱마다 한 번, 틱이 끝난 뒤                                                                                                                                             | `rdpl`(오버월드), `tick`(월드 시간)                                                                                  | 아니요                                |
 | `dimension_change`  | 플레이어가 다른 차원에 도착함                                                                                                                                                           | `rdpl`, `player`, `from`, `to`(`minecraft:the_nether`처럼 차원 이름)                                                 | 아니요                                |
 | `loot_drop`         | 몹이 죽어 그 드롭이 곧 나타남                                                                                                                                                           | `rdpl`, `entity`, `attacker`, `damageType`(피해 종류의 메시지 ID), `drops`                                           | 아니요                                |
+| `loot_roll`         | 전리품 표가 굴려져 그 드롭이 곧 나타나려 할 때입니다. 상자, 블록, 몹, 낚시 잡이, 선물, 물물 교환 또는 땅 파기에 해당합니다. `"cancel"`이면 드롭을 비웁니다                              | `rdpl`, `pos`, `entity`, `player`, `drops`, `table`, `targetType`                                                    | 예, 드롭을 비웁니다                   |
 | `entity_travel`     | 엔티티가 다른 차원으로 가려 함                                                                                                                                                          | `rdpl`, `entity`, `from`, `to`(`minecraft:the_nether`처럼 차원 이름)                                                 | 예, 엔티티는 제자리에 남음            |
 | `mod_event`         | `class`가 가리키는 이벤트가 서버에서 일어날 때                                                                                                                                          | `rdpl`, `event`, `player`                                                                                            | 예, 취소할 수 있는 이벤트일 때        |
 | `block_click`       | 플레이어가 블록을 왼쪽 또는 오른쪽으로 클릭할 때(`"cancel"`이면 멈춥니다)                                                                                                               | `rdpl`, `pos`, `state`, `player`, `hand`, `button`                                                                   | 예                                    |
@@ -429,6 +464,10 @@ if (id === "minecraft:gold_block" && player.isCreative()) { rdpl.actionbar("Crea
 - `drops.add(item, count)`는 몹이 죽은 자리에 나타나는 스택을 추가합니다.
 
 스크립트는 한 번의 죽음에 최대 32개의 스택을 추가할 수 있습니다. 더 추가하면 `A loot_drop script can add at most 32 stacks` 오류로 스크립트가 멈춥니다. 알 수 없는 아이템이거나 개수가 1보다 작으면 `Unknown item`으로 멈춥니다.
+
+`loot_roll`에서 `drops`는 굴려진 표의 목록이며, 같은 메서드를 가집니다. 32개 스택 제한은 굴림마다 적용되며, 오류 메시지는 `A loot_roll script can add at most 32 stacks`입니다.
+
+`targetType`은 굴려진 표의 경로 앞부분에서 가져오며, `chest`, `block`, `entity`, `fishing`, `gift`, `barter` 또는 `archaeology`입니다. 그 밖의 경로를 가진 표는 `other` 유형입니다.
 
 `mod_event`는 스크립트가 다른 모드의 이벤트나 게임 자체의 이벤트를 듣게 합니다. 그 이벤트의 전체 클래스 이름을 `class`에 씁니다. `subclasses`가 `true`가 아니라면 정확히 그 클래스만 인정되며, `true`이면 `class`를 상속한 어떤 클래스의 이벤트도 스크립트를 실행합니다. 그 경우 로그 줄은 `, and every event that extends it`로 끝납니다. 스크립트는 `rdpl`, `event`(이벤트 객체), `player`(이벤트와 관련된 플레이어, 없으면 `null`)를 받습니다. `every`와 다른 키는 다른 이벤트와 같이 작동합니다. `"cancel"` 결과는 그 이벤트를 취소할 수 있을 때 취소합니다.
 
@@ -703,6 +742,57 @@ if (rdpl.score("altar") < 3) { rdpl.setScore("altar", rdpl.score("altar") + 1); 
 | `biomeNamesAreBlacklist`           | 불리언       | `true`                    | `true`이면 `biomeNames`의 이름이 막힙니다. `false`이면 그 이름만 생성됩니다                                                                                                                                                                                                                                                                              |
 | `blockBiomeDimensions`             | 목록         | `["minecraft:overworld"]` | 생물 군계 차단이 적용되는 차원. 비어 있으면 모든 차원입니다                                                                                                                                                                                                                                                                                              |
 | `blockBiomeDimensionsAreBlacklist` | 불리언       | `false`                   | `true`이면 차단이 나열된 차원을 건너뜁니다. `false`이면 나열된 차원에만 적용됩니다                                                                                                                                                                                                                                                                       |
+
+`biomeNames`, `biomeWhitelist`, `flatBedrockBiomes`는 평범한 이름 말고도 패턴과 조합 항목을 받습니다. 아래 예시는 badlands와, 레지스트리 이름이 `ocean`으로 끝나는 모든 생물 군계를 막습니다. 그리고 이름에 `ocean`이 들어 있으며 심해 또는 차가운 바다인 생물 군계도 막습니다:
+
+```json
+{
+  "settings": {
+    "biomeNames": [
+      "minecraft:badlands",
+      {"regex": "minecraft:.*ocean"},
+      {"and": [{"regex": ".*ocean.*"}, {"or": ["minecraft:deep_ocean", "minecraft:cold_ocean"]}]}
+    ],
+    "biomeNamesAreBlacklist": true
+  }
+}
+```
+
+| 항목                     | 맞는 것                                                                                                                                                    |
+| ------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `"name"`                 | 친숙한 이름 또는 전체 레지스트리 이름이며, 대소문자는 가리지 않습니다                                                                                      |
+| `"#tag"`                 | `#minecraft:is_ocean` 같은 생물 군계 태그나 `#ocean` 같은 생물 군계 유형 단어에 든 생물 군계입니다. `biomeWhitelist`에는 들어가지 않습니다                 |
+| `{"regex": "<pattern>"}` | 전체 레지스트리 이름(예: `minecraft:deep_ocean`)이 패턴 전체와 맞는 생물 군계입니다. `biomeWhitelist`에서는 항목이 모드 id가 아니라 생물 군계를 검사합니다 |
+| `{"and": [<entries>]}`   | 안의 항목을 모두 만족하는 생물 군계                                                                                                                        |
+| `{"or": [<entries>]}`    | 안의 항목 중 하나 이상을 만족하는 생물 군계                                                                                                                |
+
+`and`나 `or` 안의 항목은 평범한 이름이거나 다른 객체입니다. 정규식으로 올바르지 않은 패턴은 파일, 목록, 패턴과 함께 기록되고 그 항목은 무시됩니다. 등록된 생물 군계와 맞지 않는 패턴도 기록됩니다. 전체 표는 참고 페이지를 보세요.
+
+#### 생물 군계별 지형과 호수
+
+*그룹별 역할*
+
+**생물 군계 항목은 월드 지형을 빼고 호수를 더할 수 있습니다.** `settings` 안의 `biomes` 객체는 생물 군계마다 항목을 받으며, 그 이름은 id 또는 친숙한 이름입니다. `remove_features`는 항목이 가리키는 생물 군계에서 생성되지 않을 지형의 목록입니다. `lakes`는 그곳에 고른 블록의 호수를 더합니다.
+
+```json
+{
+  "settings": {
+    "biomes": {
+      "minecraft:plains": {
+        "remove_features": ["minecraft:trees_plains", "minecraft:flower_plains"],
+        "lakes": { "block": "minecraft:lava", "chance": 6 }
+      }
+    }
+  }
+}
+```
+
+| 키                | 타입    | 기본값 | 설명                                                                                                                                                                                           |
+| ----------------- | ------- | ------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `remove_features` | id 목록 | 없음   | 항목이 가리키는 생물 군계에서 `minecraft:trees_plains`처럼 id로 지정한 배치된 지형이 생성되지 않게 합니다. 게임, 모드 또는 팩의 어떤 배치된 지형과도 맞지 않는 id는 한 번 기록되고 무시됩니다. |
+| `lakes`           | 객체    | 없음   | 항목이 가리키는 생물 군계에 `block` 블록의 호수를 자체 배치 지형으로 더합니다. 용암 호수는 땅속에, 그 밖의 블록의 호수는 지표면에 놓입니다.                                                    |
+| `lakes.block`     | 블록 id | 없음   | 호수를 채울 블록으로, `minecraft:water`, `minecraft:lava` 또는 다른 블록입니다. 필수입니다.                                                                                                    |
+| `lakes.chance`    | 정수    | `4`    | 이 숫자만큼의 청크마다 호수 하나가 생깁니다. `1`이면 모든 청크입니다. 1 이상의 정수가 아닌 값은 기록되고 `4`를 씁니다.                                                                         |
 
 ### 생성기
 

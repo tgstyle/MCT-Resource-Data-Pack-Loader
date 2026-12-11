@@ -30,6 +30,8 @@
 
 **色合い。** `biome`、`none`、または6桁の16進カラー。定義内のどこでも、色は16進数で、先頭の`#`は付けても付けなくてもかまいません。
 
+**アイテムの選択子。** アイテム名を取るリスト（無効化やロックのファイル、レシピファイルの`inputs`、ツールチップのリスト）ではどこでも、`"@tab:<id>"` は、そのIDのクリエイティブタブにあるすべてのアイテムを指します。例：`"@tab:building_blocks"` や `"@tab:minecraft:tools_and_utilities"`。名前空間がなければ `minecraft` です。不明なタブは、選択子の名前と既知のタブを挙げたエラーを1回ログに記録し、何も選びません。
+
 **挙動**（`behavesAs`用）。`till`、`path`、`bush`、`animals`。
 
 `plantTypes`の**植物の種類。** `plains`、`desert`、`beach`、`cave`、`water`、`nether`、`crop`。1.20.1のみです。1.21.1はキーを読み込みますが無視します。
@@ -47,6 +49,24 @@
 エンティティのバリアントの`immuneTo`の**ダメージの種類**です。大文字と小文字、アンダースコアの有無は問いません。1.12.2の名前で、それぞれ当時カバーしていたものを指します。`inFire`（焚き火も）、`onFire`（誰も撃っていないファイアボールも）、`lava`、`hotFloor`、`inWall`（ワールドボーダーも）、`cramming`、`drown`、`starve`、`cactus`、`fall`、`flyIntoWall`、`outOfWorld`（`/kill`も）、`generic`、`magic`、`indirectMagic`、`wither`、`anvil`、`fallingBlock`、`dragonBreath`、`fireworks`、`lightningBolt`、`thorns`、`arrow`、`fireball`、`thrown`、生き物の攻撃・ラマの唾・シュルカーの弾・ウィザーの頭蓋骨を指す`mob`、プレイヤーの攻撃を指す`player`、ベッドのように誰も起こしていない爆発を指す`explosion`、クリーパーや点火されたTNTのように生き物やプレイヤーが起こした爆発を指す`explosion.player`です。このバージョン独自のダメージにも名前があります。どちらの種類の燃焼も指す`fire`、`lightning`、`void`、`freeze`、`dryOut`、`sweetBerry`です。それ以外は、`minecraft:sonic_boom`やModの独自のものなど、ダメージの種類のIDとして読まれます。
 
 エンティティのバリアントの`sounds`、ロックボックスの`openSound`、ポータルの`sound`の**サウンド名**です。登録されている任意のサウンドイベントで、ゲームのもの、Modのもの、パックが`sounds`で追加したものを使えます。1.12.2の名前は、そのサウンドが現在持つ名前として読まれ、`entity.endermen.scream`は`entity.enderman.scream`を、`block.cloth.step`は`block.wool.step`を、`entity.small_slime.squish`は`entity.slime.squish_small`を、`record.cat`は`music_disc.cat`を再生します。このバージョンで廃止された、エンダーマン、シロクマ、オオカミ、ゾンビピッグリンのオウムの鳴きまね4つは、何も再生しません。
+
+### バイオームのリストの項目
+
+*値の一覧*
+
+`biomeNames`、`biomeWhitelist`、`flatBedrockBiomes` の各項目は、単純な名前か、次のオブジェクトのいずれかです。
+
+```json
+["minecraft:badlands", "#minecraft:is_ocean", {"regex": ".*ocean.*"}, {"and": [{"regex": ".*ocean.*"}, {"or": ["#minecraft:is_deep_ocean", "minecraft:cold_ocean"]}]}]
+```
+
+| 形式                     | 一致するもの                                                                                       |
+| ------------------------ | -------------------------------------------------------------------------------------------------- |
+| `"name"`                 | 分かりやすい名前か、登録名の全体                                                                   |
+| `"#tag"`                 | `#minecraft:is_ocean` のようなバイオームタグ、またはバイオーム種別の語である `#ocean` のバイオーム |
+| `{"regex": "<pattern>"}` | 登録名の全体（`minecraft:ocean` など）がパターン全体に一致するバイオーム                           |
+| `{"and": [<entries>]}`   | 内側のすべてのエントリに一致するバイオーム                                                         |
+| `{"or": [<entries>]}`    | 内側のエントリのどれか1つに一致するバイオーム                                                      |
 
 ## フォルダー一覧
 

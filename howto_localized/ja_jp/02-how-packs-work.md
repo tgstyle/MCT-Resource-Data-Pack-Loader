@@ -202,6 +202,10 @@ RDPLは1つか2つのレシピを置き換えるのに向いています。自�
 5. 同じバージョンの、まっさらなバニラのクライアントで1回参加して試します。失敗ははっきり表れます。接続が入口で拒否され、あとで静かに壊れることはありません。
 6. 見た目の差が3つあることを許容します。サーバーが追加したレシピはクラフトできますが、レシピブックには表示されません。陸地を作る間の待機は、アクションバーに進捗を出すだけの通常のスペクテイターの待機で、Mod自身のクライアントが描く霧とロゴはありません。さらに、村人との会話はチャットの行として届き、各返答はクリックできる番号付きの行になり、それを押すと `/rdplserver talk <number>` が実行されます。
 
+### バニラのレジストリファイル
+
+パックは、データパックと同じ方法でゲームのデータ駆動型レジストリにエントリを追加できます。ファイルは `data/<namespace>/<registry>/<name>.json` に置きます。例えば `data/mypack/damage_type/zap.json`、`data/mypack/enchantment/sharpish.json`、`data/mypack/trim_material/amber.json`、`data/mypack/trim_pattern/swirl.json`、`data/mypack/worldgen/configured_feature/gold_pad.json` です。エントリはそのID（`mypack:zap`）でコマンドやほかのファイルから参照できます。これらのレジストリはワールドの読み込み時に一度だけ読み込まれるため、変更には再起動が必要で、`/rdplserver reload` では反映されません。バニラ自身の `worldgen` フォルダは名前空間の下にあります。上の表にある RDPL の `worldgen` フォルダは別のものです。
+
 ## レジストリ名の変更
 
 *パックのしくみ*

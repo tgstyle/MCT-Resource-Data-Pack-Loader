@@ -1036,6 +1036,7 @@
   "atMost": 12,
   "objective": "kills",
   "score": 5,
+  "every": 40,
   "requires": ["mypack"]
 }
 ```
@@ -1082,7 +1083,7 @@
 `when`에는 트리거가 발동하는 순간 모두 참이어야 하는 조건이 들어 있습니다.
 
 ```json
-{ "when": { "season": ["winter", "spring"], "dimension": "minecraft:overworld" } }
+{ "when": { "season": ["winter", "spring"], "dimension": "minecraft:overworld", "worn": "mypack:miner_helmet", "data": { "name": "quest.stage", "atLeast": 2 } } }
 ```
 
 | 설정                        | 유형             | 확인하는 것                                                                                                                                                                                                       |

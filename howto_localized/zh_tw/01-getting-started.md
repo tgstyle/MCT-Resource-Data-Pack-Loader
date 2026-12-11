@@ -94,7 +94,7 @@ Resource Data Pack Loader（RDPL）會讀取單一資料夾 `rdploader`，並負
 | `<namespace>/villagers/*.json`               | 村民職業。[村民與交易](04-crafting-loot-and-trade.md#村民與交易)                                                                               |
 | `<namespace>/trades/*.json`                  | 職業收購與販售的物品。[村民與交易](04-crafting-loot-and-trade.md#村民與交易)                                                                   |
 | `<namespace>/loot_tables/*.json`             | 被取代的戰利品表。[可以覆寫的內容](02-how-packs-work.md#可以覆寫的內容)                                                                        |
-| `<namespace>/loot_injections/*.json`         | 加入既有戰利品表的一個池。[可以覆寫的內容](02-how-packs-work.md#可以覆寫的內容)                                                                |
+| `<namespace>/loot_injections/*.json`         | 加入既有戰利品表的一個池，依表、命名空間、模式或種類選定。[可以覆寫的內容](02-how-packs-work.md#可以覆寫的內容)                                |
 | `<namespace>/loot_removals/*.json`           | 從既有戰利品表中移除的條目，或整張被清空的表。[可以覆寫的內容](02-how-packs-work.md#可以覆寫的內容)                                            |
 | `<namespace>/block_drops/*.json`             | 為資源包並不擁有的方塊新增或取代的掉落物。[方塊掉落物](04-crafting-loot-and-trade.md#方塊掉落物)                                               |
 | `<namespace>/harvests/*.json`                | 右鍵即可收穫並補種的作物。[右鍵收穫](04-crafting-loot-and-trade.md#右鍵收穫)                                                                   |
@@ -110,6 +110,14 @@ Resource Data Pack Loader（RDPL）會讀取單一資料夾 `rdploader`，並負
 | `<namespace>/tree_growth/*.json`             | 原版與其他模組的樹苗，每次會長出幾格的樹。[樹木生長規則](04-crafting-loot-and-trade.md#樹木生長規則)                                           |
 | `<namespace>/flower_spreads/*.json`          | 在草或其他方塊上使用骨粉時，其周圍額外放置的花。[花朵擴散](04-crafting-loot-and-trade.md#花朵擴散)                                             |
 | `<namespace>/paired_doors/*.json`            | 鉸鏈鏡像對稱的相鄰門會隨之開關。[成對的門](04-crafting-loot-and-trade.md#成對的門)                                                             |
+| `<namespace>/piston_conversions/*.json`      | 被活塞推動時會變成另一種方塊的方塊。[活塞轉換](04-crafting-loot-and-trade.md#活塞轉換)                                                         |
+| `<namespace>/item_in_fluid/*.json`           | 掉落物浸泡在流體中後會變成另一種物品。[世界中的物品轉換](04-crafting-loot-and-trade.md#世界中的物品轉換)                                       |
+| `<namespace>/burn_conversions/*.json`        | 掉落物著火時會變成另一種物品。[世界中的物品轉換](04-crafting-loot-and-trade.md#世界中的物品轉換)                                               |
+| `<namespace>/dispenser_behaviors/*.json`     | 發射器對物品的處理方式。[發射器行為](04-crafting-loot-and-trade.md#發射器行為)                                                                 |
+| `<namespace>/explosion_conversions/*.json`   | 爆炸會把方塊和掉落物變成其他東西。[爆炸轉換](04-crafting-loot-and-trade.md#爆炸轉換)                                                           |
+| `<namespace>/wandering_traders/*.json`       | 加入或移除流浪商人的交易。[流浪商人](04-crafting-loot-and-trade.md#流浪商人)                                                                   |
+| `<namespace>/compostables/*.json`            | 堆肥桶會接受的物品，以及每種物品提升堆肥等級的機率。[可堆肥物](03-blocks-and-items-2.md#可堆肥物)                                              |
+| `<namespace>/grass_seeds/*.json`             | 打破草時可能掉落的種子。[從草取得的種子](03-blocks-and-items-2.md#從草取得的種子)                                                              |
 | `<namespace>/advancements/*.json`            | 進度。[可以覆寫的內容](02-how-packs-work.md#可以覆寫的內容)                                                                                    |
 | `<namespace>/functions/*.mcfunction`         | 函數檔案。[可以覆寫的內容](02-how-packs-work.md#可以覆寫的內容)                                                                                |
 | `<namespace>/tags/<kind>/*.json`             | 標籤，使用遊戲自己的格式。[材料、分頁、音效、標籤](03-blocks-and-items-2.md#材料分頁音效標籤)                                                  |

@@ -30,6 +30,8 @@ Estos son los nombres que acepta el analizador siempre que las tablas anteriores
 
 **Tintes.** `biome`, `none`, o un color hexadecimal de seis dígitos. Los colores en cualquier parte de una definición son hexadecimales, con o sin un `#` inicial.
 
+**Selectores de ítem.** Donde una lista admite nombres de ítem (un archivo de desactivación o de bloqueo, las `inputs` de un archivo de receta, una lista de textos emergentes), `"@tab:<id>"` representa cada ítem de la pestaña creativa con ese id, como `"@tab:building_blocks"` o `"@tab:minecraft:tools_and_utilities"`. Sin espacio de nombres se entiende `minecraft`. Una pestaña desconocida registra un único error que nombra el selector y las pestañas conocidas, y no selecciona nada.
+
 **Comportamientos** para `behavesAs`. `till`, `path`, `bush`, `animals`.
 
 **Tipos de planta** para `plantTypes`. `plains`, `desert`, `beach`, `cave`, `water`, `nether`, `crop`. Solo en 1.20.1; 1.21.1 lee la clave y la ignora.
@@ -47,6 +49,24 @@ Estos son los nombres que acepta el analizador siempre que las tablas anteriores
 **Tipos de daño** para los `immuneTo` de una variante de entidad, en cualquier caja y con o sin guiones bajos. Los nombres de 1.12.2, cada uno abarcando lo que abarcaba allí: `inFire` (una hoguera también), `onFire` (una bola de fuego que nadie disparó también), `lava`, `hotFloor`, `inWall` (el borde del mundo también), `cramming`, `drown`, `starve`, `cactus`, `fall`, `flyIntoWall`, `outOfWorld` (`/kill` también), `generic`, `magic`, `indirectMagic`, `wither`, `anvil`, `fallingBlock`, `dragonBreath`, `fireworks`, `lightningBolt`, `thorns`, `arrow`, `fireball`, `thrown`, `mob` para el golpe de una criatura, el escupitajo de una llama, la bala de un shulker o la calavera de un wither, `player` para el golpe de un jugador, `explosion` para una explosión que nadie provocó, como la de una cama, y `explosion.player` para una explosión que provocó una criatura o un jugador, un creeper o TNT encendido. El daño propio de esta versión también tiene nombres: `fire` para cualquiera de los dos tipos de quemadura, `lightning`, `void`, `freeze`, `dryOut` y `sweetBerry`. Cualquier otra cosa se lee como un id de tipo de daño, `minecraft:sonic_boom` o uno propio de un mod.
 
 **Nombres de sonido** para los `sounds` de una variante de entidad, el `openSound` de un cofre con cerradura y el `sound` de un portal: cualquier evento de sonido registrado, del juego, de un mod o uno que un pack añade mediante `sounds`. Un nombre de 1.12.2 se lee como el nombre que tiene ahora ese sonido, así que `entity.endermen.scream` reproduce `entity.enderman.scream`, `block.cloth.step` reproduce `block.wool.step`, `entity.small_slime.squish` reproduce `entity.slime.squish_small` y `record.cat` reproduce `music_disc.cat`. Las cuatro imitaciones de loro que esta versión eliminó, del enderman, el oso polar, el lobo y el piglin zombificado, no reproducen nada.
+
+### Entradas de lista de biomas
+
+*listas de valores*
+
+Cada entrada de `biomeNames`, `biomeWhitelist` y `flatBedrockBiomes` es un nombre simple o uno de estos objetos.
+
+```json
+["minecraft:badlands", "#minecraft:is_ocean", {"regex": ".*ocean.*"}, {"and": [{"regex": ".*ocean.*"}, {"or": ["#minecraft:is_deep_ocean", "minecraft:cold_ocean"]}]}]
+```
+
+| Forma                    | Coincide con                                                                                          |
+| ------------------------ | ----------------------------------------------------------------------------------------------------- |
+| `"name"`                 | Un nombre amigable o un nombre de registro completo                                                   |
+| `"#tag"`                 | Biomas en una etiqueta de bioma, como `#minecraft:is_ocean`, o una palabra de tipo de bioma, `#ocean` |
+| `{"regex": "<pattern>"}` | Biomas cuyo nombre de registro completo, como `minecraft:ocean`, coincide con todo el patrón          |
+| `{"and": [<entries>]}`   | Biomas que coinciden con todas las entradas de dentro                                                 |
+| `{"or": [<entries>]}`    | Biomas que coinciden con al menos una entrada de dentro                                               |
 
 ## Lista de carpetas
 

@@ -216,6 +216,28 @@
 
 `spawnRates`는 적대적 몹에만 해당하며 그 밖의 것에는 영향이 없습니다. 키는 네 개뿐이고 다른 키는 받지 않습니다. 하늘이 보이는 곳에는 `surfaceDay`와 `surfaceNight`, 보이지 않는 곳에는 `undergroundDay`와 `undergroundNight`를 씁니다. 각각 적대적 몹이 나타날 수 있는 빈도에 곱하는 배율로, `1`은 평소 빈도, `0`은 완전히 막음, 1 미만은 시도 일부를 줄임, 1 초과는 게임이 원래 거부했을 시도를 통과시키므로 `2`면 두 배입니다. 키를 생략하면 생물 군계가 정하지 않는다는 뜻이며, 해당 시간과 장소의 전역 설정이 대신 쓰입니다. 여기에 적은 그 밖의 것은 키가 아니므로 무시되며, 생물 유형의 이름을 딴 비율은 아무 효과가 없습니다.
 
+### 기존 생물 군계 편집
+
+*생물 군계*
+
+이미 있는 생물 군계의 이름을 쓴 생물 군계 파일, 예를 들어 `minecraft:plains`에 대한 `minecraft/biomes/plains.json`은 새 생물 군계를 정의하지 않습니다. 있는 생물 군계를 바꿉니다. 이미 있는 생물 군계는 모두 편집할 수 있으며, 다른 모드의 것도 포함합니다. `minecraft`의 생물 군계나 불러온 모드의 생물 군계 중 존재하지 않는 것의 이름을 쓴 파일은 기록되고 무시됩니다.
+
+```json
+{
+  "spawns": [
+    { "entity": "minecraft:ghast", "type": "monster", "weight": 5, "min": 1, "max": 2 }
+  ],
+  "decoration": { "trees": 0 }
+}
+```
+
+| 키           | 필수   | 값        | 기본값    | 설명                                                                                                                                                                                                                    |
+| ------------ | ------ | --------- | --------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `spawns`     | 아니요 | 객체 목록 | 없음      | 생물 군계의 스폰 목록에 더할 항목입니다. 생물 군계가 원래 스폰하던 것은 그대로 남으며, 여기서는 `keepDefaultSpawns`가 아무 효과가 없습니다. 항목은 `type`이 무엇이라고 하든 그 엔티티 자신의 범주에 들어갑니다.         |
+| `decoration` | 아니요 | 객체      | 그대로 둠 | `trees`만 적용되며, `0`일 때만 그렇습니다. 그러면 생물 군계의 나무 지형을 없앱니다. 다른 개수는 이 줄에서 형식이 없어 기록되고 무시됩니다. `pumpkins`, `desertwells`, `ice`, `fossils`, `rocks`는 새 생물 군계용입니다. |
+
+이 밖의 모든 키는 새 생물 군계용이며 여기서는 기록되고 무시됩니다.
+
 ### 생성되는 위치
 
 *생물 군계*
@@ -1656,11 +1678,18 @@
     "team": "red",
     "objective": "quests",
     "scoreAtLeast": 5,
-    "teamAndScore": "alone"
+    "teamAndScore": "alone",
+    "data": { "name": "quest.stage", "atLeast": 2 }
   },
   "unlockedMessage": "%dim% is now open",
   "blockedMessage": "You need %item% to enter %dim%",
   "safeReturn": true,
+  "stayMinutes": 20,
+  "stayReset": "day",
+  "stayMessage": "%dim%: %time% left",
+  "stayWarn": [60, 30, 10, 5],
+  "onExpire": { "exit": true, "function": "mypack:time_up", "message": "Your time in %dim% is up" },
+  "dropOnLeave": { "keep": ["mypack:ruby_key"], "enderChest": true, "message": "Loot from %dim% stays behind" },
   "portalBlocks": ["mypack:ruby_portal"],
   "requires": ["mypack"]
 }
