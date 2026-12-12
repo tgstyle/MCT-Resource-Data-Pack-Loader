@@ -454,6 +454,7 @@ if (id === "minecraft:gold_block" && player.isCreative()) { rdpl.actionbar("Crea
 - `entity` には、IDと、`#monster`、`#creature`、`#ambient`、`#water_creature` の種類を指定できます。
 - `loot_drop` では、`entity` は死んだモブ、`item` はそれを倒した者が持っているアイテムです。`entity_travel` では、`entity` は移動するエンティティです。
 - `player_tick` と `server_tick` は、`every` で別の指定がない限り20ティックごとに実行されます。
+- キャンセルされた `projectile_hit` は、発射物を飛ばしたままにします。発射物は削除されず、ダメージも与えず、刺さりもしません。このエントリは、発射物が通過するエンティティやブロックごとに1回実行されます。同じ対象の中でのそれ以降のティックはキャンセルされ、再度実行されません。厚い壁の場合は、発射物が横切るブロックごとに1回実行されます。
 - `server_tick` はプレイヤーごとではなく、サーバーに対して1回だけ実行されます。オーバーワールドの時計を使い、プレイヤーはいません。
 
 新しい種類（`player_tick`、`server_tick`、`dimension_change`、`loot_drop`、`entity_travel`、`mod_event`）のスクリプトが失敗したり、制限時間を超えたりすると、次の再読み込みまでオフになり、ログには `Script <name> is turned off until the next reload` と出ます。古い種類のスクリプトは実行され続けます。

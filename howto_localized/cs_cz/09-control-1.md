@@ -454,6 +454,7 @@ Další podrobnosti těchto druhů:
 - `entity` bere id a druhy `#monster`, `#creature`, `#ambient` a `#water_creature`.
 - V `loot_drop` je `entity` mob, který zemřel, a `item` je to, co drží jeho zabiják. V `entity_travel` je `entity` cestovatel.
 - `player_tick` a `server_tick` běží každých 20 ticků, pokud `every` neříká jinak.
+- Zrušený `projectile_hit` nechá projektil letět dál: nezmizí, nezpůsobí zranění a nezapíchne se. Záznam běží jednou pro každou entitu nebo blok, kterým projektil proletí; pozdější ticky uvnitř téhož cíle se zruší, aniž by záznam znovu běžel. Silná zeď spustí záznam jednou pro každý blok, který projektil překříží.
 - `server_tick` běží jednou pro server, ne jednou na hráče, podle hodin overworldu, a nemá hráče.
 
 Skript nového druhu (`player_tick`, `server_tick`, `dimension_change`, `loot_drop`, `entity_travel`, `mod_event`), který selže nebo přeběhne časový limit, se vypne až do dalšího přenačtení a log říká `Script <name> is turned off until the next reload`. Skripty starších druhů běží dál.

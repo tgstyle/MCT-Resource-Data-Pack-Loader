@@ -454,6 +454,7 @@ Outros detalhes desses tipos:
 - `entity` aceita ids e os tipos `#monster`, `#creature`, `#ambient` e `#water_creature`.
 - Em `loot_drop`, `entity` é o mob que morreu e `item` é o que o seu assassino segura. Em `entity_travel`, `entity` é quem viaja.
 - `player_tick` e `server_tick` rodam a cada 20 ticks, a menos que `every` diga outra coisa.
+- Um `projectile_hit` cancelado deixa o projétil voando: ele não é removido, não causa dano e não fica preso. A entrada roda uma vez para cada entidade ou bloco que o projétil atravessa, e os ticks seguintes dentro do mesmo alvo são cancelados sem rodar a entrada de novo. Uma parede grossa faz a entrada rodar uma vez para cada bloco que o projétil cruza.
 - `server_tick` roda uma vez para o servidor, não uma vez por jogador, no relógio da overworld, e não tem jogador.
 
 Um script de um tipo novo (`player_tick`, `server_tick`, `dimension_change`, `loot_drop`, `entity_travel`, `mod_event`) que falha ou passa do limite de tempo é desligado até o próximo recarregamento, e o log diz `Script <name> is turned off until the next reload`. Scripts dos tipos antigos continuam rodando.

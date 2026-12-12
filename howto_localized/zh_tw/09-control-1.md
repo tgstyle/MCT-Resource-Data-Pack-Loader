@@ -457,6 +457,7 @@ if (id === "minecraft:gold_block" && player.isCreative()) { rdpl.actionbar("Crea
 - `table` 與 `targetType` 可接受一個值或一份清單。`table` 會符合完整 id（`shrine:chests/vault`）或不含命名空間的 id（`chests/vault`）。
 - `loot_roll` 腳本不會因為自己的指令造成的擲骰而再次觸發。
 - 除非 `every` 另有設定，`player_tick` 與 `server_tick` 每 20 刻執行一次。
+- 被取消的 `projectile_hit` 會讓拋射物繼續飛行：它不會被移除、不造成傷害，也不會插入目標。事件會針對拋射物穿過的每一個實體或方塊各執行一次；同一目標內之後的 tick 會被取消，且不會再次執行。厚牆會針對拋射物穿越的每一個方塊各執行一次。
 - `server_tick` 對伺服器執行一次（不是每位玩家一次），以主世界的時鐘為準，且沒有玩家。
 
 較新種類（`player_tick`、`server_tick`、`dimension_change`、`loot_drop`、`entity_travel`、`mod_event`）的腳本若失敗或超過時間限制，會被關閉直到下次重新載入，日誌會顯示 `Script <name> is turned off until the next reload`。較舊種類的腳本則照常執行。

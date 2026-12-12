@@ -455,6 +455,7 @@ Weitere Details dieser Arten:
 - `entity` nimmt IDs und die Arten `#monster`, `#creature`, `#ambient` und `#water_creature`.
 - Bei `loot_drop` ist `entity` das Mob, das gestorben ist, und `item` ist das, was sein Töter in der Hand hält. Bei `entity_travel` ist `entity` der Reisende.
 - `player_tick` und `server_tick` laufen alle 20 Ticks, sofern `every` nichts anderes angibt.
+- Ein abgebrochenes `projectile_hit` lässt das Projektil weiterfliegen: Es wird nicht entfernt, verursacht keinen Schaden und bleibt nicht stecken. Der Eintrag läuft einmal für jede Entität oder jeden Block, den das Projektil durchquert; spätere Ticks innerhalb desselben Ziels werden abgebrochen, ohne ihn erneut auszuführen. Eine dicke Wand führt ihn einmal für jeden Block aus, den das Projektil durchquert.
 - `server_tick` läuft einmal für den Server, nicht einmal pro Spieler, nach der Uhr der Oberwelt, und hat keinen Spieler.
 
 Ein Skript einer neuen Art (`player_tick`, `server_tick`, `dimension_change`, `loot_drop`, `entity_travel`, `mod_event`), das fehlschlägt oder die Zeitgrenze überschreitet, wird bis zum nächsten Neuladen abgeschaltet, und das Log sagt `Script <name> is turned off until the next reload`. Skripte der älteren Arten laufen weiter.

@@ -31,6 +31,8 @@
         "world.level.biome.BiomeMixin",
         "server.level.ServerLevelMixin",
         "world.entity.EntityMixin",
+        "world.entity.projectile.arrow.AbstractArrowMixin",
+        "world.entity.projectile.ThrowableProjectileMixin",
         "world.entity.item.PrimedTntMixin",
         "world.entity.item.FallingBlockEntityMixin",
         "world.level.block.TntBlockMixin",
