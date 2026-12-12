@@ -18,7 +18,7 @@ public final class RaidOwner {
 
     public static int of(EntityPlayer player) {
         int handle = OwnerTable.handleOf(player, ClaimSettings.any() ? ClaimSettings.who() : OwnershipSettings.who());
-        return of(player.getServer(), handle != 0 ? handle : OwnerTable.handleForPlayer(player.getServer(), player.getUniqueID(), player.getName()));
+        return of(player.getServer(), handle != 0 ? handle : OwnerTable.handleForPlayer(player));
     }
 
     public static boolean same(@Nullable MinecraftServer server, int first, int second) {

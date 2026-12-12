@@ -1,6 +1,7 @@
 package mctmods.resourcedatapackloader.common.ownership;
 
 import mctmods.resourcedatapackloader.common.ownership.claims.ClaimIndex;
+import mctmods.resourcedatapackloader.common.ownership.claims.ClaimOwners;
 import mctmods.resourcedatapackloader.common.util.world.SavedData;
 
 import java.util.ArrayList;
@@ -54,11 +55,19 @@ public final class OwnerTable extends WorldSavedData {
         return table == null ? 0 : table.liveHandle(OwnerRecord.KIND_PLAYER, OwnerRecord.SOURCE_SCOREBOARD, uuid.toString(), name);
     }
 
+    public static int handleForPlayer(EntityPlayer player) {
+        OwnerTable table = get(player.getServer());
+        if (table == null) { return 0; }
+        String key = player.getUniqueID().toString();
+        Integer existing = ClaimOwners.isFake(player) ? table.live(OwnerRecord.KIND_PLAYER, OwnerRecord.SOURCE_SCOREBOARD, key) : null;
+        return existing != null ? existing : table.liveHandle(OwnerRecord.KIND_PLAYER, OwnerRecord.SOURCE_SCOREBOARD, key, player.getName());
+    }
+
     public static int handleOf(EntityPlayer player, OwnershipSettings.Who who) {
-        if (who == OwnershipSettings.Who.PLAYER) { return handleForPlayer(player.getServer(), player.getUniqueID(), player.getName()); }
+        if (who == OwnershipSettings.Who.PLAYER) { return handleForPlayer(player); }
         int team = ScoreboardOwnerSource.current().teamOf(player);
         if (team != 0 || who == OwnershipSettings.Who.TEAM) { return team; }
-        return handleForPlayer(player.getServer(), player.getUniqueID(), player.getName());
+        return handleForPlayer(player);
     }
 
     public boolean isTeam(int handle) {
