@@ -637,7 +637,6 @@ public class ModSetup {
         NeoForge.EVENT_BUS.addListener(EventPriority.HIGHEST, PlayerLoot::onDrops);
         NeoForge.EVENT_BUS.addListener(EventPriority.HIGHEST, SoulboundDeath::onDeath);
         NeoForge.EVENT_BUS.addListener(EventPriority.LOWEST, true, SoulboundDeath::onDeathCanceled);
-        NeoForge.EVENT_BUS.addListener(EventPriority.LOWEST, true, SoulboundDeath::onDrops);
         NeoForge.EVENT_BUS.addListener(SoulboundDeath::onClone);
         NeoForge.EVENT_BUS.addListener(MobDrops::onDrops);
         NeoForge.EVENT_BUS.addListener(EventPriority.LOWEST, ModSetup::onAddReloadListeners);
@@ -711,6 +710,7 @@ public class ModSetup {
             }
             ContentOverrides.reload();
             ContentEntityOverrides.reload();
+            NeoForge.EVENT_BUS.addListener(EventPriority.LOWEST, true, SoulboundDeath::onDrops);
         });
     }
 

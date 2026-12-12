@@ -108,9 +108,10 @@ public final class SoulboundDeath {
         ListTag stash = stash(player);
         Iterator<ItemEntity> drops = event.getDrops().iterator();
         while (drops.hasNext()) {
-            ItemStack stack = drops.next().getItem();
+            ItemEntity drop = drops.next();
+            ItemStack stack = drop.getItem();
             Held held = take(recorded, stack);
-            if (held == null) { continue; }
+            if (held == null || drop.isRemoved()) { continue; }
             List<SoulboundMark> marks = marksAt(player, held.slot, stack);
             ContentSoulbound.roll(access, marks, mark -> mark.loseFirst, stack, player.getRandom());
             marks = marksAt(player, held.slot, stack);

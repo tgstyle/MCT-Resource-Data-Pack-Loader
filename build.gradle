@@ -75,6 +75,7 @@ subprojects {
         version_rei = versionProps['version_rei']
         version_architectury = versionProps['version_architectury']
         version_betterf3 = versionProps['version_betterf3']
+        version_gravestone = versionProps['version_gravestone']
         version_cloth = versionProps['version_cloth']
         mod_license = gradleProps['mod_license']
         mod_name = gradleProps['mod_name']
@@ -213,6 +214,9 @@ subprojects {
             runtimeOnly "curse.maven:${version_biomes_o_plenty_curse}"
             runtimeOnly "curse.maven:${version_terrablender_curse}"
             runtimeOnly "curse.maven:${version_glitchcore_curse}"
+        }
+        if (companion('gravestone')) {
+            runtimeOnly "maven.modrinth:gravestone-mod:${version_gravestone}"
         }
         if (companion('kubejs') && versionProps['version_kubejs_curse'] != null) {
             runtimeOnly "curse.maven:${version_kubejs_curse}"
