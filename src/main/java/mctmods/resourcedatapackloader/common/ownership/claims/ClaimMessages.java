@@ -26,7 +26,7 @@ public final class ClaimMessages {
     private ClaimMessages() {}
 
     public static void deny(ServerPlayer player, int claimHandle) {
-        if (!ClaimSettings.denyMessage()) { return; }
+        if (!ClaimSettings.denyMessage() || ClaimOwners.isDetached(player)) { return; }
         long now = player.level().getGameTime();
         String name = player.getGameProfile().name();
         if (!DENIED.ready(name, now)) { return; }

@@ -8,6 +8,7 @@
         "minVersion": "0.5.3"
     },
     "mixins": [
+        "integration.forge.CommonHooksMixin",
         "world.entity.npc.villager.AbstractVillagerMixin",
         "world.inventory.MerchantContainerMixin",
         "world.inventory.MerchantMenuMixin",

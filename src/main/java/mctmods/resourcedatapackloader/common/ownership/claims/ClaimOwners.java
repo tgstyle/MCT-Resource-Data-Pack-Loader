@@ -18,7 +18,9 @@ public final class ClaimOwners {
 
     public static int claimantOf(ServerPlayer player) { return OwnerTable.handleOf(player, ClaimSettings.who()); }
 
-    public static boolean isFake(ServerPlayer player) { return player instanceof FakePlayer || player.getClass() != ServerPlayer.class; }
+    public static boolean isFake(ServerPlayer player) { return player instanceof FakePlayer || isDetached(player); }
+
+    @SuppressWarnings("ConstantValue") public static boolean isDetached(ServerPlayer player) { return player.connection == null; }
 
     public static boolean isMember(ServerPlayer player, int claimHandle) {
         if (isFake(player)) { return false; }
