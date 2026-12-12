@@ -341,6 +341,7 @@
   "rdpl.command.schedule.unknown": "Es gibt keinen Zeitplan mit der ID %s",
   "rdpl.command.schedule.ran": "Zeitplan %s ausgeführt",
   "rdpl.command.schedule.line": "%1$s läuft %2$s, als Nächstes %3$s",
+  "rdpl.command.schedule.script": "ein Skript",
   "rdpl.command.schedule.in": "in %s Ticks",
   "rdpl.command.schedule.daily": "in %s Ticks, dann täglich",
   "rdpl.command.schedule.finished": "nie wieder",

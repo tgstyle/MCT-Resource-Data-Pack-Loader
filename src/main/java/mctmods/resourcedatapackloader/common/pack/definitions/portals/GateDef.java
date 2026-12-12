@@ -1,5 +1,6 @@
 package mctmods.resourcedatapackloader.common.pack.definitions.portals;
 
+import mctmods.resourcedatapackloader.common.cards.CardWhen;
 import mctmods.resourcedatapackloader.common.gates.GateLoot;
 import mctmods.resourcedatapackloader.common.gates.GateStay;
 import mctmods.resourcedatapackloader.common.syncdata.DataCheck;
@@ -14,7 +15,7 @@ import net.minecraft.resources.Identifier;
 public record GateDef(Identifier key, @Nullable Identifier dimension, String name, String scope, String teamless, boolean open, String craft, String pickup, String use, String smelt, String consume, int consumeCount, String hold, boolean holdInContents, String advancement,
                       String killed, int killedCount, String killedDrops, String killedTally, String killedRank, Standing standing, String teamAndScore, List<String> portalBlocks, String blockedMessage, String unlockedMessage,
                       boolean safeReturn, List<String> requires, WornCheck worn, GateStay stay, GateLoot loot, List<DataCheck> data,
-                      List<String> environments, List<String> seasons, String seasonsIn) {
+                      List<String> environments, List<String> seasons, String seasonsIn, @Nullable CardWhen when) {
     public static final String GLOBAL = "global";
     public static final String PLAYER = "player";
     public static final String TEAM = "team";

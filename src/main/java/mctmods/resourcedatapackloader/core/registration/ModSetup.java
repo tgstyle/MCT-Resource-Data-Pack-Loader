@@ -408,6 +408,7 @@ public class ModSetup {
         NeoForge.EVENT_BUS.addListener(EventPriority.LOWEST, ContentEntities::onFinalize);
         NeoForge.EVENT_BUS.addListener(ContentEntities::onJoin);
         NeoForge.EVENT_BUS.addListener(EventPriority.LOW, SpawnSwaps::onJoinRuns);
+        NeoForge.EVENT_BUS.addListener((ServerTickEvent.Post _) -> SpawnSwaps.runScripts());
         NeoForge.EVENT_BUS.addListener(HurtRules::onAttack);
         NeoForge.EVENT_BUS.addListener(EventPriority.HIGH, CommandGuards::onCommand);
         NeoForge.EVENT_BUS.addListener(ZoneGuard::onBreak);

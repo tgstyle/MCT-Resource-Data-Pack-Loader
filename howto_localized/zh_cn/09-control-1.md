@@ -317,22 +317,23 @@ if (id === "minecraft:gold_block" && player.isCreative()) { rdpl.actionbar("Crea
 
 每条脚本消息都会记录到游戏目录中的 `logs/rdpl.log`。失败的脚本绝不会使游戏崩溃，也不会停止其他脚本。在日志行中，文件脚本的名称为 `<namespace>:<path>`，例如 `shrine:scripts/chest_broken.js`；内联脚本的名称为 `<entry file id>#<code>`，其中 `<code>` 是由脚本文本算出的一个短十六进制数字。
 
-| 情况                          | 日志行                                                                                                                                                                                         |
-| ----------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 指定了文件但文件缺失          | `Script <name> not found`                                                                                                                                                                      |
-| 编译错误（拼写错误、`class`） | `Script <name> did not compile: <message>`，该脚本在下次重新加载前被跳过                                                                                                                       |
-| 运行时错误                    | `Script <name> failed: <message>`，随后是带行号的脚本调用栈                                                                                                                                    |
-| 超过 50 毫秒                  | `Script <name> took longer than 50 ms, stopped`                                                                                                                                                |
-| 已关闭                        | `Script <name> is turned off until the next reload`，在 `player_tick`、`server_tick`、`dimension_change`、`loot_drop`、`entity_travel` 或 `mod_event` 脚本失败或超时后写入，所有注册表脚本亦然 |
-| 缺少 Java 类                  | `Script <name> failed: The class <name> was not found`，当 `java(className)` 指名的类不存在时                                                                                                  |
-| 不是接口                      | `Script <name> failed: rdpl.implement: <interface> is not an interface`，当 `rdpl.implement` 指名的类不是接口时                                                                                |
-| 接口缺失                      | `Script <name> failed: rdpl.implement: the interface <interface> was not found`，当 `rdpl.implement` 指名的类不存在时                                                                          |
-| 方法没有函数                  | `Script <name>: the implemented method <interface>.<method> has no function in the table, so it returns <zero value>`，当调用到表中缺少的方法、且接口没有默认实现时                            |
-| 方法不在服务端线程            | `Script <name>: the implemented method <interface>.<method> was called off the server thread, so it did not run`，调用返回零值                                                                 |
-| 方法返回类型错误              | `Script <name>: the implemented method <interface>.<method> returned a value that is not a <type>: <message>`，调用返回零值                                                                    |
-| 计划函数失败                  | `Script scheduled function took longer than 50 ms, stopped`，或 `Script scheduled function failed: <message>`                                                                                  |
-| 计划函数过多                  | `Script scheduler: too many scheduled script functions, dropped`，仅记录一次。此后 `rdpl.schedule` 会丢弃更多函数，且在重新加载前不再记录日志                                                  |
-| 条目无法加载                  | `<file id>: <reason>, ignoring it`，原因列于事件表和注册表表之下                                                                                                                               |
+| 情况                          | 日志行                                                                                                                                                                                              |
+| ----------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 指定了文件但文件缺失          | `Script <name> not found`                                                                                                                                                                           |
+| 编译错误（拼写错误、`class`） | `Script <name> did not compile: <message>`，该脚本在下次重新加载前被跳过                                                                                                                            |
+| 运行时错误                    | `Script <name> failed: <message>`，随后是带行号的脚本调用栈                                                                                                                                         |
+| 超过 50 毫秒                  | `Script <name> took longer than 50 ms, stopped`                                                                                                                                                     |
+| 已关闭                        | `Script <name> is turned off until the next reload`，在 `player_tick`、`server_tick`、`dimension_change`、`loot_drop`、`entity_travel` 或 `mod_event` 脚本失败或超时后写入，所有注册表脚本亦然      |
+| 缺少 Java 类                  | `Script <name> failed: The class <name> was not found`，当 `java(className)` 指名的类不存在时                                                                                                       |
+| 不是接口                      | `Script <name> failed: rdpl.implement: <interface> is not an interface`，当 `rdpl.implement` 指名的类不是接口时                                                                                     |
+| 接口缺失                      | `Script <name> failed: rdpl.implement: the interface <interface> was not found`，当 `rdpl.implement` 指名的类不存在时                                                                               |
+| 方法没有函数                  | `Script <name>: the implemented method <interface>.<method> has no function in the table, so it returns <zero value>`，当调用到表中缺少的方法、且接口没有默认实现时                                 |
+| 方法不在服务端线程            | `Script <name>: the implemented method <interface>.<method> was called off the server thread, so it did not run`，调用返回零值                                                                      |
+| 方法返回类型错误              | `Script <name>: the implemented method <interface>.<method> returned a value that is not a <type>: <message>`，调用返回零值                                                                         |
+| 计划函数失败                  | `Script scheduled function took longer than 50 ms, stopped`，或 `Script scheduled function failed: <message>`                                                                                       |
+| 计划函数过多                  | `Script scheduler: too many scheduled script functions, dropped`，仅记录一次。此后 `rdpl.schedule` 会丢弃更多函数，且在重新加载前不再记录日志                                                       |
+| `when` 脚本失败或超时         | 配方规则记为 `Entry <id> is held back: its when script <name> failed`，卡片、区域和事件记为 `The when script <name> failed, so the entry it gates is held back`。该条目被跳过，包中其余部分照常运行 |
+| 条目无法加载                  | `<file id>: <reason>, ignoring it`，原因列于事件表和注册表表之下                                                                                                                                    |
 
 未能编译的脚本会一直保持失败状态，直到执行 `/rdplserver reload`：修正文件后重新加载即可。
 
@@ -725,6 +726,72 @@ registry.register("mypack:script_item", new I(new P().setId(registry.key("mypack
 
 脚本失败或超过时间限制后，会被关闭直到下次重新加载。以这种方式注册的对象只拥有脚本赋予它的内容：方块或物品仍需要自己的模型、材质和语言条目。
 
+### 任意定义中的脚本
+
+许多定义在其函数键旁边可以带一个脚本，并且每次都使用同样的四个脚本键：
+
+- `script`：直接写在 JSON 中的脚本文本。
+- `scriptFile`：`scripts/` 下 `.js` 文件的路径，例如 `"scriptFile": "scripts/greet.js"`。`script` 与 `scriptFile` 二选一，不可同时给出。
+- `args`：一个对象，其中的值由脚本以 `args` 读取。一个脚本可以服务于多个条目，每个条目使用各自的值。
+- `include`：先运行的 `.js` 路径列表，与脚本处于同一作用域，因此它们的函数可供脚本使用。缺失的路径会记录一次 `Script <id> not found`。
+
+这些键有两种形式。在对象形式中，接受函数 ID 的键同时也接受一个带有 `runs` 和脚本键的对象：
+
+```json
+{
+  "wins": {
+    "runs": "mypack:give_reward",
+    "scriptFile": "scripts/reward.js",
+    "args": { "tier": 2 },
+    "include": ["scripts/common.js"]
+  }
+}
+```
+
+在扁平形式中，对象本身已经有它的函数键 `runs`（闸门到期则为 `function`），四个脚本键与它并列放在同一个对象中：
+
+```json
+{
+  "runs": "mypack:greet",
+  "scriptFile": "scripts/greet.js",
+  "args": { "tier": 2 }
+}
+```
+
+| 位置             | 键                                      | 形式 |
+| ---------------- | --------------------------------------- | ---- |
+| 对话             | `opens`、`closes`                       | 对象 |
+| 工作订单         | `wins`                                  | 对象 |
+| 世界模板设置     | `pregenRuns`、`resetRuns`               | 对象 |
+| 袭击             | `starts`、`onWave`、`wins`、`loses`     | 对象 |
+| 队伍             | `leadRuns`                              | 对象 |
+| 棋类游戏结果     | `wins`、`loses`、`draws`                | 对象 |
+| 牌组，每张牌一项 | `runs`                                  | 对象 |
+| 暴露             | `onClear`，以及等级的 `onEnter`         | 对象 |
+| 流体反应         | `function`                              | 对象 |
+| 区域规则         | `enter`、`leave`                        | 对象 |
+| 烟花             | `detonate`                              | 对象 |
+| 生物等级文件     | `runs`                                  | 扁平 |
+| 受伤规则文件     | `runs`                                  | 扁平 |
+| 生成替换文件     | `runs`                                  | 扁平 |
+| 时间表文件       | `runs`                                  | 扁平 |
+| 食物多样性等级   | `runs`                                  | 扁平 |
+| 实体阶段入口     | `runs` 和 `leaveRuns`，两者共用一个脚本 | 扁平 |
+| 卡牌             | `runs`                                  | 扁平 |
+| 对话回复         | `runs`                                  | 扁平 |
+| 方块掉落规则     | `runs`                                  | 扁平 |
+| 生物掉落条目     | `runs`                                  | 扁平 |
+| 闸门到期         | `function`，位于 `onExpire` 内          | 扁平 |
+| 包命令           | `runs`                                  | 扁平 |
+
+当同时给出函数和脚本时，先运行函数，再运行脚本。卡牌、对话回复和闸门到期是例外：这里先运行脚本，而脚本返回 `"cancel"` 时函数不会运行。
+
+卡牌、闸门、区域、合成规则、对话开始或回复、方块掉落、生物掉落或玩家战利品的 `when` 同样带有 `script` 成员，与其 JSON 键并列。脚本返回 true 或 false，只有返回 true 时条件才成立。对于生物掉落，`when` 判断的是生物，脚本将其作为 `entity` 读取。
+
+返回 `"cancel"` 的脚本会在其触发器可以取消的事件中取消该事件：受伤规则（不造成伤害）、闸门到期（玩家在该次停留的剩余时间内保持原状）、卡牌、对话回复（被拒绝，并重新绘制该节点）、方块或生物掉落脚本（清空掉落物），以及合成规则（拒绝该次合成）。
+
+脚本失败时视为没有变化，因此出错的脚本不会破坏其所在的定义。每次失败都会记录一条错误，包括脚本的堆栈跟踪，直到模组配置中设置的 `errorLogLimit`；之后该脚本的错误在下次重新加载前不再记录。重新加载会同时清空 `memory`、计划函数和已编译的脚本。
+
 ### 脚本文件的存放位置
 
 所有脚本文件和条目都位于资源包的 `data/<namespace>/scripts/` 文件夹下。事件条目放在 `data/<namespace>/scripts/events/` 中。`.js` 文件可以放在 `data/<namespace>/scripts/` 下的任何位置，`scriptFile` 从 `scripts/` 开始写出其路径，因此 `"scriptFile": "scripts/trophy_altar.js"` 读取的是 `data/<namespace>/scripts/trophy_altar.js`。物品、配方替换文件和资源包命令同样以 `script` 或 `scriptFile` 指定其脚本（见[物品](03-blocks-and-items-1.md#物品)、[配方替换](04-crafting-loot-and-trade.md#配方替换)和[资源包命令](11-reference.md#资源包命令)）。
@@ -769,6 +836,10 @@ rdpl.data().set("reward", { name: "Vault", loot: [rdpl.stack("minecraft:diamond"
 | `world.capability(x, y, z, type)`                    | 该位置方块的处理器，类型为 `"items"`、`"fluids"` 或 `"energy"`，来自 NeoForge 的传输 API（`Capabilities.Item.BLOCK`、`Fluid.BLOCK` 或 `Energy.BLOCK`），不指定方向。方块未加载、没有该处理器，或类型为其他字符串时返回 `null`                                                                                                                                                                                                                                                                                                                                                                            |
 | `world.placeStructure(template, x, y, z)`            | 在该位置放置一个结构模板。没有该模板时返回 `false`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
 | `world.summon(id, x, y, z, nbt)`                     | 在该位置生成一个实体，可带可选的 NBT。NBT 有误会抛出脚本错误（`Bad entity NBT`），实体无法创建时返回 `false`。NBT 为空时，生物还会经过游戏常规的生成初始化（`finalizeSpawn`）                                                                                                                                                                                                                                                                                                                                                                                                                            |
+| `run(kind, id, args)`                                | 为玩家启动一张卡片、对话、闸门、命令、回合或区域。`args` 是由 `key` 和 `value` 配对组成的对象，卡片会接收它；其他类型忽略它。资源包中没有该 ID，或需要玩家而没有玩家时，返回 false 并记录原因。其他类型会记录 `A script runs the kind <kind>, which is not card, dialog, gate, command, round or zone, so nothing is started`，且不启动任何内容                                                                                                                                                                                                                                                          |
+| `loot(table)`                                        | 在玩家的位置掷出该 ID 的战利品表，例如 `minecraft:chests/simple_dungeon`（没有玩家时在世界出生点），并以列表形式返回其中的物品堆叠                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
+| `def(kind, id)`                                      | 返回该类定义已加载的 JSON，例如 `cards` 或 `dialogs`，仅供读取。对象已被冻结，因此请修改副本。对于未知类型、缺失或无效的文件，或没有脚本正在运行时，返回 `undefined` 并记录原因                                                                                                                                                                                                                                                                                                                                                                                                                          |
+| `emit(name, values)`                                 | 为 `scripts/events` 中指定了它的条目触发脚本事件 `pack:<name>`，并以 `values` 作为其绑定。其中任一条目取消该事件时返回 true，否则返回 false                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
 
 ### 脚本可以触及的内容
 

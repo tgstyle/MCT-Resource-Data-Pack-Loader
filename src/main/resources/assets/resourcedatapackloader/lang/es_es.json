@@ -351,6 +351,7 @@
   "rdpl.command.schedule.unknown": "No existe ningún horario con el id %s",
   "rdpl.command.schedule.ran": "Se ha ejecutado el horario %s",
   "rdpl.command.schedule.line": "%1$s ejecuta %2$s, próxima %3$s",
+  "rdpl.command.schedule.script": "un script",
   "rdpl.command.schedule.in": "en %s ticks",
   "rdpl.command.schedule.daily": "en %s ticks, luego a diario",
   "rdpl.command.schedule.finished": "nunca más",

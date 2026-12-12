@@ -1,6 +1,9 @@
 package mctmods.resourcedatapackloader.common.pack.definitions.entities;
 
+import mctmods.resourcedatapackloader.common.cards.CardWhen;
 import mctmods.resourcedatapackloader.common.pack.definitions.items.AmountDef;
+import mctmods.resourcedatapackloader.common.pack.definitions.scripts.ScriptRef;
+import mctmods.resourcedatapackloader.common.scripts.call.RunSpec;
 import mctmods.resourcedatapackloader.common.stacks.ContentStacks;
 import mctmods.resourcedatapackloader.common.util.ItemSelection;
 import mctmods.resourcedatapackloader.common.util.dimension.WhereRule;
@@ -13,7 +16,7 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 
-public record MobDropsDef(Identifier key, List<Identifier> ids, List<String> kinds, List<String> except, ItemSelection strip, boolean stripTagged, Map<ItemSelection, Swap> replace, List<Add> adds, List<String> ranks, WhereRule where, boolean includeVariants) {
+public record MobDropsDef(Identifier key, List<Identifier> ids, List<String> kinds, List<String> except, ItemSelection strip, boolean stripTagged, Map<ItemSelection, Swap> replace, List<Add> adds, List<String> ranks, WhereRule where, boolean includeVariants, @Nullable ScriptRef script, @Nullable CardWhen when) {
     public static final class Swap {
         private final Identifier owner;
         private final String item;
@@ -47,7 +50,7 @@ public record MobDropsDef(Identifier key, List<Identifier> ids, List<String> kin
         private final ItemSelection killerWears;
         private final String advancement;
         private final Standing standing;
-        private final String runs;
+        private final RunSpec runs;
         private final int looting;
         private final boolean playerOnly;
         private final WhereRule where;
@@ -56,7 +59,7 @@ public record MobDropsDef(Identifier key, List<Identifier> ids, List<String> kin
         private boolean looked;
 
         public Add(Identifier owner, String item, AmountDef count, float chance, ItemSelection killerHolds, List<Identifier> damageTypes, boolean requireAll, ItemSelection unlessDropped, ItemSelection ifDropped,
-                   ItemSelection killerWears, String advancement, Standing standing, String runs, int looting, boolean playerOnly, WhereRule where, @Nullable AmountDef experience) {
+                   ItemSelection killerWears, String advancement, Standing standing, RunSpec runs, int looting, boolean playerOnly, WhereRule where, @Nullable AmountDef experience) {
             this.ifDropped = ifDropped;
             this.experience = experience;
             this.owner = owner;
@@ -84,7 +87,7 @@ public record MobDropsDef(Identifier key, List<Identifier> ids, List<String> kin
 
         public Standing standing() { return standing; }
 
-        public String runs() { return runs; }
+        public RunSpec runs() { return runs; }
 
         public int looting() { return looting; }
 

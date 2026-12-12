@@ -274,6 +274,7 @@
   "rdpl.command.schedule.finished": "다시는 실행되지 않음",
   "rdpl.command.schedule.in": "%s 틱 뒤",
   "rdpl.command.schedule.line": "%1$s이(가) %2$s에 실행됨, 다음 실행 %3$s",
+  "rdpl.command.schedule.script": "스크립트",
   "rdpl.command.schedule.none": "스케줄을 정의한 팩이 없습니다",
   "rdpl.command.schedule.ran": "스케줄 %s을(를) 실행했습니다",
   "rdpl.command.schedule.unknown": "ID가 %s인 스케줄이 없습니다",

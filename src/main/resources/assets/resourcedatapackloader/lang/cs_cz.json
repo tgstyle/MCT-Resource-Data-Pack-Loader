@@ -341,6 +341,7 @@
   "rdpl.command.schedule.unknown": "Žádný plán nemá ID %s",
   "rdpl.command.schedule.ran": "Plán spuštěn: %s",
   "rdpl.command.schedule.line": "%1$s běží %2$s, další %3$s",
+  "rdpl.command.schedule.script": "skript",
   "rdpl.command.schedule.in": "za %s ticků",
   "rdpl.command.schedule.daily": "za %s ticků, potom denně",
   "rdpl.command.schedule.finished": "už znovu ne",

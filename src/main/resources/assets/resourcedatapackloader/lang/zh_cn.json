@@ -341,6 +341,7 @@
   "rdpl.command.schedule.unknown": "没有 ID 为 %s 的计划",
   "rdpl.command.schedule.ran": "已执行计划 %s",
   "rdpl.command.schedule.line": "%1$s 执行 %2$s，下次 %3$s",
+  "rdpl.command.schedule.script": "脚本",
   "rdpl.command.schedule.in": "%s 刻后",
   "rdpl.command.schedule.daily": "%s 刻后，之后每天",
   "rdpl.command.schedule.finished": "不再执行",

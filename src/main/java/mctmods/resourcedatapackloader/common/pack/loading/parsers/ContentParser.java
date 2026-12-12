@@ -471,7 +471,7 @@ public final class ContentParser {
                 continue;
             }
             List<PotionEffectDef> extras = effects(key, Json.getJsonArray(level, "effects", new JsonArray()), 0, false);
-            levels.add(new ExposureLevelDef(effect, Json.atLeast(level, "damage", 0.0F, 0.0F), Json.atLeast(level, "damageInterval", 160, 0), Collections.unmodifiableList(extras), Json.getString(level, "onEnter", "").trim()));
+            levels.add(new ExposureLevelDef(effect, Json.atLeast(level, "damage", 0.0F, 0.0F), Json.atLeast(level, "damageInterval", 160, 0), Collections.unmodifiableList(extras), ContentParserGames.runs(level, "onEnter", key)));
         }
         if (levels.isEmpty()) {
             ContentLog.LOGGER.error("Exposure {} has no usable levels, ignoring it", key);
@@ -498,7 +498,7 @@ public final class ContentParser {
                 carriers, Json.getBoolean(json, "contagious", false), catchers, Json.atLeast(json, "contagionRange", 4, 0),
                 Mth.clamp(Json.getFloat(json, "contagionChance", 0.1F), 0.0F, 1.0F), Json.atLeast(json, "contagionDuration", 1200, 1),
                 weather, names(key, CardPlace.dimensionIds(Json.names(json, "weatherDimensions")), "weatherDimensions"), names(key, CardPlace.dimensionIds(Json.names(json, "inDimensions")), "inDimensions"), biomes, environments, structures, caveRegions, Collections.unmodifiableList(heights),
-                seasons, location(CardPlace.dimensionId(Json.getString(json, "seasonDimension", "").trim())), Json.getString(json, "onClear", "").trim());
+                seasons, location(CardPlace.dimensionId(Json.getString(json, "seasonDimension", "").trim())), ContentParserGames.runs(json, "onClear", key));
     }
 
     private static List<ExposureBandDef> bands(Identifier key, JsonObject json) {

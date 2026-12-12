@@ -3,7 +3,6 @@ package mctmods.resourcedatapackloader.common.cards;
 import mctmods.resourcedatapackloader.common.scoring.ContentScoring;
 import mctmods.resourcedatapackloader.common.scripts.ScriptEventHandlers;
 import mctmods.resourcedatapackloader.common.util.PlayerLogout;
-import mctmods.resourcedatapackloader.common.util.entity.Functions;
 import mctmods.resourcedatapackloader.common.util.loot.Rewards;
 import mctmods.resourcedatapackloader.core.util.ContentLog;
 
@@ -28,6 +27,7 @@ public final class CardFire {
 
     static void fire(CardRule rule, ServerPlayer subject, BlockPos place, Map<String, String> args) {
         if (blocked(rule, subject, place)) { return; }
+        if (rule.runs.scriptCancels(subject, Map.of())) { return; }
         CardLook look = CardLook.plain();
         sets(rule, subject);
         loot(rule, subject);
@@ -49,6 +49,7 @@ public final class CardFire {
     public static void show(CardRule rule, ServerPlayer subject, Map<String, String> args) { present(rule, subject, CardLook.plain(), args); }
 
     private static void present(CardRule rule, ServerPlayer subject, CardLook look, Map<String, String> args) {
+        if (rule.runs.scriptCancels(subject, Map.of())) { return; }
         sets(rule, subject);
         loot(rule, subject);
         pay(rule, subject);
@@ -91,7 +92,7 @@ public final class CardFire {
 
     private static void pay(CardRule rule, ServerPlayer subject) { if (!rule.payObjective.isEmpty()) { ContentScoring.creditPlayer(subject, rule.payObjective, rule.payAmount); } }
 
-    private static void runs(CardRule rule, ServerPlayer subject) { if (!rule.runs.isEmpty()) { Functions.runAs(subject, rule.runs, "Card rule " + rule.key); } }
+    private static void runs(CardRule rule, ServerPlayer subject) { rule.runs.runFunction(subject, "Card rule " + rule.key); }
 
     public static void afterIntro(ServerPlayer player) {
         CardScan.startClock(player);

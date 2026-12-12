@@ -1,6 +1,7 @@
 package mctmods.resourcedatapackloader.common.pack.definitions.entities;
 
 import mctmods.resourcedatapackloader.common.entities.behavior.MobStats;
+import mctmods.resourcedatapackloader.common.scripts.call.RunSpec;
 
 import java.util.List;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -9,7 +10,7 @@ import net.minecraft.tags.TagKey;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 
-public record HurtRuleDef(Who attackers, Who victims, boolean cancel, boolean owner, boolean unlessSneaking, String runs, SpawnGateDef gate) {
+public record HurtRuleDef(Who attackers, Who victims, boolean cancel, boolean owner, boolean unlessSneaking, RunSpec runs, SpawnGateDef gate) {
     public record Who(List<Identifier> ids, List<String> kinds, List<TagKey<EntityType<?>>> tags) {
         public boolean listsOnlyIds() { return kinds.isEmpty() && tags.isEmpty(); }
 

@@ -2,7 +2,10 @@ package mctmods.resourcedatapackloader.common.cards;
 
 import mctmods.resourcedatapackloader.common.gates.ContentGates;
 import mctmods.resourcedatapackloader.common.pack.definitions.portals.GateDef;
+import mctmods.resourcedatapackloader.common.pack.definitions.scripts.ScriptRef;
 import mctmods.resourcedatapackloader.common.portways.Portways;
+import mctmods.resourcedatapackloader.common.scripts.ScriptEvents;
+import mctmods.resourcedatapackloader.common.scripts.call.ScriptCall;
 import mctmods.resourcedatapackloader.common.syncdata.DataCheck;
 import mctmods.resourcedatapackloader.common.syncdata.DataReader;
 import mctmods.resourcedatapackloader.common.util.dimension.WorldWhere;
@@ -13,6 +16,8 @@ import mctmods.resourcedatapackloader.common.util.loot.Stacks;
 
 import java.util.Collections;
 import java.util.List;
+import java.util.Map;
+import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.resources.Identifier;
@@ -47,6 +52,7 @@ public final class CardWhen {
     public Standing standing = Standing.NONE;
     public WornCheck worn = WornCheck.NONE;
     public List<DataCheck> data = List.of();
+    @Nullable public ScriptRef script;
 
     public boolean fails(ServerPlayer player) { return fails(player, player.blockPosition()); }
 
@@ -58,13 +64,19 @@ public final class CardWhen {
         if (playerFails(player)) { return true; }
         if (!worn.met(player)) { return true; }
         if (!DataCheck.met(data, DataReader.server(player))) { return true; }
-        return !standing.met(player);
+        if (!standing.met(player)) { return true; }
+        return script != null && ScriptCall.holdsBack(script, player.level(), player, place, Map.of());
     }
 
     public boolean failsForMob(Entity entity) {
         Level level = entity.level();
-        return worldFails(level, entity.blockPosition()) || tagsFail(entity) || !DataCheck.met(data, DataReader.world(level));
+        if (worldFails(level, entity.blockPosition()) || tagsFail(entity) || !DataCheck.met(data, DataReader.world(level))) { return true; }
+        return script != null && ScriptCall.holdsBack(script, level, null, entity.blockPosition(), Map.of(ScriptEvents.ENTITY, entity));
     }
+
+    public boolean failsAt(Level level, BlockPos place) { return worldFails(level, place) || script != null && ScriptCall.holdsBack(script, level, null, place, Map.of()); }
+
+    public boolean failsPlace(Level level, BlockPos place) { return worldFails(level, place); }
 
     private boolean worldFails(Level level, BlockPos place) {
         if (placeFails(level, place)) { return true; }

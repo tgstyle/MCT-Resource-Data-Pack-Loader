@@ -1,6 +1,7 @@
 package mctmods.resourcedatapackloader.common.pack.loading.parsers;
 
 import mctmods.resourcedatapackloader.common.pack.definitions.items.FireworkDef;
+import mctmods.resourcedatapackloader.common.scripts.call.RunSpec;
 import mctmods.resourcedatapackloader.core.util.ContentLog;
 import mctmods.resourcedatapackloader.core.util.VanillaClients;
 import mctmods.resourcedatapackloader.core.util.json.Json;
@@ -40,9 +41,10 @@ final class ContentParserFireworks {
             ContentLog.LOGGER.error("{} sets flight to {}, which is outside {} to {}, so {} is used instead", owner, flight, FireworkDef.MIN_FLIGHT, FireworkDef.MAX_FLIGHT, FireworkDef.DEFAULT_FLIGHT);
             flight = FireworkDef.DEFAULT_FLIGHT;
         }
+        RunSpec detonate = RunSpec.read(firework, "detonate", key.toString());
         return new FireworkDef(Json.getBoolean(firework, "replaceUse", false), Json.choice(firework, "mode", FireworkDef.MODE_LAUNCH, owner, MODES),
                 Json.choice(firework, "on", FireworkDef.ON_BLOCK, owner, TARGETS), flight, Json.getBoolean(firework, "consume", true),
-                Json.getBoolean(firework, "dispense", true), explosions(firework, owner), bursts(firework, owner), Json.getString(firework, "detonate", "").trim());
+                Json.getBoolean(firework, "dispense", true), explosions(firework, owner), bursts(firework, owner), detonate);
     }
 
     private static List<FireworkDef.Explosion> explosions(JsonObject firework, String owner) {

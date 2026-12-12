@@ -25,6 +25,8 @@ public final class ScriptLootRoll {
 
     private ScriptLootRoll(List<ItemStack> drops) { this.drops = drops; }
 
+    public static ScriptLootRoll over(List<ItemStack> drops) { return new ScriptLootRoll(drops); }
+
     public static void fire(Identifier table, LootContext context, List<ItemStack> drops) {
         if (firing || !ScriptEvents.has(ScriptEventDef.LOOT_ROLL)) { return; }
         Entity looted = LineCompat.param(context, LootContextParams.THIS_ENTITY);

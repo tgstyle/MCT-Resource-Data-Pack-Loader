@@ -7,11 +7,12 @@ import mctmods.resourcedatapackloader.common.entities.behavior.MobStats;
 import mctmods.resourcedatapackloader.common.pack.definitions.blocks.BlockMatchDef;
 import mctmods.resourcedatapackloader.common.pack.definitions.entities.SpawnGateDef;
 import mctmods.resourcedatapackloader.common.pack.definitions.entities.SpawnSwapDef;
+import mctmods.resourcedatapackloader.common.pack.definitions.scripts.ScriptRef;
 import mctmods.resourcedatapackloader.common.pack.loading.PackManager;
 import mctmods.resourcedatapackloader.common.pack.loading.parsers.ContentParser;
 import mctmods.resourcedatapackloader.common.pack.loading.parsers.ContentWorldgenParser;
+import mctmods.resourcedatapackloader.common.scripts.call.RunSpec;
 import mctmods.resourcedatapackloader.common.util.Lists;
-import mctmods.resourcedatapackloader.common.util.entity.Functions;
 import mctmods.resourcedatapackloader.common.util.worldgen.WeightedPicks;
 import mctmods.resourcedatapackloader.core.util.Compat;
 import mctmods.resourcedatapackloader.core.util.ContentLog;
@@ -41,7 +42,7 @@ import net.neoforged.neoforge.event.entity.EntityJoinLevelEvent;
 import net.neoforged.neoforge.event.entity.living.FinalizeSpawnEvent;
 
 public final class SpawnSwaps {
-    private static final List<String> FILE_KEYS = List.of("entities", "becomes", "runs", "blocks", "biomes", "biomeTypes", "requireAll", "elsewhere", "extra", "fromSpawners", "dimensions", "structures", "radius", "timeFrom", "timeTo", "dayAtLeast", "environments", "moonPhases", "advancement", "team", "objective", "scoreAtLeast", "dietAtLeast", "dietCount", "tag", "notTeam", "anyTeam", "scoreOf", "seasons", "data", "gate", "claim");
+    private static final List<String> FILE_KEYS = Lists.plus(List.of("entities", "becomes", "runs", "blocks", "biomes", "biomeTypes", "requireAll", "elsewhere", "extra", "fromSpawners", "dimensions", "structures", "radius", "timeFrom", "timeTo", "dayAtLeast", "environments", "moonPhases", "advancement", "team", "objective", "scoreAtLeast", "dietAtLeast", "dietCount", "tag", "notTeam", "anyTeam", "scoreOf", "seasons", "data", "gate", "claim"), ScriptRef.KEYS);
     private static final List<String> ELSEWHERE_KEYS = List.of("chance", "lightBelow", "night");
     private static final String FRESH = "rdplSwapFresh";
     private static final String RAN = "rdplSpawnRan";
@@ -49,6 +50,7 @@ public final class SpawnSwaps {
     private static final int NIGHT_TO = 23000;
     private static final int MAX_EXTRA = 16;
     private static final List<SpawnSwapDef> SWAPS = new ArrayList<>();
+    private static final List<Pending> SCRIPTS = new ArrayList<>();
 
     private SpawnSwaps() {}
 
@@ -88,10 +90,23 @@ public final class SpawnSwaps {
     public static void onJoinRuns(EntityJoinLevelEvent event) {
         if (SWAPS.isEmpty() || event.getLevel().isClientSide()) { return; }
         Entity entity = event.getEntity();
-        List<String> functions = Lists.collect(SWAPS, swap -> !swap.runs().isEmpty() && MobStats.targets(swap.ids(), swap.kinds(), entity), SpawnSwapDef::runs);
-        if (functions.isEmpty() || entity.getPersistentData().getBooleanOr(RAN, false)) { return; }
+        List<RunSpec> running = Lists.collect(SWAPS, swap -> swap.runs() != RunSpec.empty() && MobStats.targets(swap.ids(), swap.kinds(), entity), SpawnSwapDef::runs);
+        if (running.isEmpty() || entity.getPersistentData().getBooleanOr(RAN, false)) { return; }
         entity.getPersistentData().putBoolean(RAN, true);
-        for (String function : functions) { Functions.runAs(entity, function, "A spawn swap for " + entity.getName().getString()); }
+        for (RunSpec runs : running) {
+            runs.runFunction(entity, "A spawn swap for " + entity.getName().getString());
+            if (runs.script != null) { SCRIPTS.add(new Pending(entity, runs)); }
+        }
+    }
+
+    public static void runScripts() {
+        if (SCRIPTS.isEmpty()) { return; }
+        List<Pending> due = new ArrayList<>(SCRIPTS);
+        SCRIPTS.clear();
+        for (Pending each : due) {
+            Entity entity = each.entity();
+            if (entity.isAlive() && entity.level() instanceof ServerLevel level && level.getEntity(entity.getUUID()) == entity) { each.runs().scriptCancels(entity, Map.of("entity", entity)); }
+        }
     }
 
     private static boolean swap(ServerLevel level, Entity was, SpawnSwapDef swap) {
@@ -160,9 +175,9 @@ public final class SpawnSwaps {
             if (Compat.entityType(pick.entity()) == null) { ContentLog.LOGGER.error("{} can become {}, which nothing registers, leaving it out", owner, pick.entity()); }
             else { becomes.add(pick); }
         }
-        String runs = Json.getString(json, Json.RUNS, "");
-        if (becomes.isEmpty() && runs.isEmpty()) {
-            ContentLog.LOGGER.error("{} has no becomes entry that can be made and no function it runs, ignoring it", owner);
+        RunSpec runs = RunSpec.of(Json.getString(json, Json.RUNS, ""), ScriptRef.read(key, json));
+        if (becomes.isEmpty() && runs == RunSpec.empty()) {
+            ContentLog.LOGGER.error("{} has no becomes entry that can be made and no function or script it runs, ignoring it", owner);
             return;
         }
         BlockGroup blocks = new BlockGroup();
@@ -187,4 +202,6 @@ public final class SpawnSwaps {
         Json.unknownKeys(object, "elsewhere", ELSEWHERE_KEYS);
         return new SpawnSwapDef.Elsewhere(Mth.clamp(Json.getFloat(object, "chance", 1.0F), 0.0F, 1.0F), object.has("lightBelow") ? Mth.clamp(Json.getInt(object, "lightBelow", 16), 1, 16) : 0, Json.getBoolean(object, "night", false));
     }
+
+    private record Pending(Entity entity, RunSpec runs) {}
 }

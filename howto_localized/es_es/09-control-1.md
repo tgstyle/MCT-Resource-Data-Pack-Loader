@@ -317,22 +317,23 @@ Valores simples:
 
 Cada mensaje de un script va a `logs/rdpl.log` en la carpeta del juego. Un script que falla nunca tumba el juego ni detiene a los demás scripts. Los nombres en las líneas son `<namespace>:<path>` para un archivo, como `shrine:scripts/chest_broken.js`, y `<entry file id>#<code>` para un script en línea, donde el código es un número hexadecimal corto calculado a partir del texto del script.
 
-| Caso                                       | Línea                                                                                                                                                                                                                                       |
-| ------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Archivo nombrado pero inexistente          | `Script <name> not found`                                                                                                                                                                                                                   |
-| Error de compilación (una errata, `class`) | `Script <name> did not compile: <message>`, y el script se omite hasta la siguiente recarga                                                                                                                                                 |
-| Error en ejecución                         | `Script <name> failed: <message>`, después la pila del script con números de línea                                                                                                                                                          |
-| Más de 50 ms                               | `Script <name> took longer than 50 ms, stopped`                                                                                                                                                                                             |
-| Desactivado                                | `Script <name> is turned off until the next reload`, escrito tras un fallo o un tiempo agotado de un script `player_tick`, `server_tick`, `dimension_change`, `loot_drop`, `entity_travel` o `mod_event`, y de cualquier script de registro |
-| Clase de Java inexistente                  | `Script <name> failed: The class <name> was not found`, cuando `java(className)` nombra una clase que no existe                                                                                                                             |
-| No es una interfaz                         | `Script <name> failed: rdpl.implement: <interface> is not an interface`, cuando `rdpl.implement` nombra una clase que no es una interfaz                                                                                                    |
-| Interfaz inexistente                       | `Script <name> failed: rdpl.implement: the interface <interface> was not found`, cuando `rdpl.implement` nombra una clase que no existe                                                                                                     |
-| Método sin función                         | `Script <name>: the implemented method <interface>.<method> has no function in the table, so it returns <zero value>`, cuando una llamada llega a un método que la tabla no tiene y la interfaz no tiene valor por defecto para él          |
-| Método fuera del hilo del servidor         | `Script <name>: the implemented method <interface>.<method> was called off the server thread, so it did not run`, y la llamada devuelve el valor cero                                                                                       |
-| Método devuelve un tipo equivocado         | `Script <name>: the implemented method <interface>.<method> returned a value that is not a <type>: <message>`, y la llamada devuelve el valor cero                                                                                          |
-| Falla una función programada               | `Script scheduled function took longer than 50 ms, stopped`, o `Script scheduled function failed: <message>`                                                                                                                                |
-| Demasiadas funciones programadas           | `Script scheduler: too many scheduled script functions, dropped`, se registra una vez. Después `rdpl.schedule` descarta las funciones siguientes sin línea en el log hasta la recarga                                                       |
-| La entrada no carga                        | `<file id>: <reason>, ignoring it`, con los motivos listados bajo las tablas de eventos y de registros                                                                                                                                      |
+| Caso                                                | Línea                                                                                                                                                                                                                                           |
+| --------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Archivo nombrado pero inexistente                   | `Script <name> not found`                                                                                                                                                                                                                       |
+| Error de compilación (una errata, `class`)          | `Script <name> did not compile: <message>`, y el script se omite hasta la siguiente recarga                                                                                                                                                     |
+| Error en ejecución                                  | `Script <name> failed: <message>`, después la pila del script con números de línea                                                                                                                                                              |
+| Más de 50 ms                                        | `Script <name> took longer than 50 ms, stopped`                                                                                                                                                                                                 |
+| Desactivado                                         | `Script <name> is turned off until the next reload`, escrito tras un fallo o un tiempo agotado de un script `player_tick`, `server_tick`, `dimension_change`, `loot_drop`, `entity_travel` o `mod_event`, y de cualquier script de registro     |
+| Clase de Java inexistente                           | `Script <name> failed: The class <name> was not found`, cuando `java(className)` nombra una clase que no existe                                                                                                                                 |
+| No es una interfaz                                  | `Script <name> failed: rdpl.implement: <interface> is not an interface`, cuando `rdpl.implement` nombra una clase que no es una interfaz                                                                                                        |
+| Interfaz inexistente                                | `Script <name> failed: rdpl.implement: the interface <interface> was not found`, cuando `rdpl.implement` nombra una clase que no existe                                                                                                         |
+| Método sin función                                  | `Script <name>: the implemented method <interface>.<method> has no function in the table, so it returns <zero value>`, cuando una llamada llega a un método que la tabla no tiene y la interfaz no tiene valor por defecto para él              |
+| Método fuera del hilo del servidor                  | `Script <name>: the implemented method <interface>.<method> was called off the server thread, so it did not run`, y la llamada devuelve el valor cero                                                                                           |
+| Método devuelve un tipo equivocado                  | `Script <name>: the implemented method <interface>.<method> returned a value that is not a <type>: <message>`, y la llamada devuelve el valor cero                                                                                              |
+| Falla una función programada                        | `Script scheduled function took longer than 50 ms, stopped`, o `Script scheduled function failed: <message>`                                                                                                                                    |
+| Demasiadas funciones programadas                    | `Script scheduler: too many scheduled script functions, dropped`, se registra una vez. Después `rdpl.schedule` descarta las funciones siguientes sin línea en el log hasta la recarga                                                           |
+| Un script `when` falla o supera el límite de tiempo | `Entry <id> is held back: its when script <name> failed` para las reglas de fabricación, o `The when script <name> failed, so the entry it gates is held back` para cartas, zonas y eventos. La entrada se omite y el resto del pack se ejecuta |
+| La entrada no carga                                 | `<file id>: <reason>, ignoring it`, con los motivos listados bajo las tablas de eventos y de registros                                                                                                                                          |
 
 Un script que no compiló sigue fallido hasta `/rdplserver reload`; corrige el archivo y recarga.
 
@@ -722,6 +723,72 @@ La entrada en sí se registra en el log y se ignora cuando:
 
 Un script de registro que falla o supera el límite se desactiva hasta la siguiente recarga. Un objeto registrado así solo tiene lo que le dio el script: un bloque o ítem sigue necesitando su propio modelo, textura y entradas de lang.
 
+### Scripts en cualquier definición
+
+Muchas definiciones aceptan un script junto a su clave de función, con las mismas cuatro claves de script siempre:
+
+- `script`: el script como texto, escrito en línea.
+- `scriptFile`: la ruta de un archivo `.js` bajo `scripts/`, como `"scriptFile": "scripts/greet.js"`. Usa `script` o `scriptFile`, no ambos.
+- `args`: un objeto con valores que el script lee como `args`. Un mismo script puede servir para muchas entradas, cada una con sus propios valores.
+- `include`: una lista de rutas `.js` que se ejecutan primero, en el mismo ámbito, para que sus funciones estén disponibles para el script. Una ruta que falta registra `Script <id> not found` una vez.
+
+Las claves llegan en dos formas. En la forma de objeto, una clave que acepta un id de función también acepta un objeto con `runs` y las claves de script:
+
+```json
+{
+  "wins": {
+    "runs": "mypack:give_reward",
+    "scriptFile": "scripts/reward.js",
+    "args": { "tier": 2 },
+    "include": ["scripts/common.js"]
+  }
+}
+```
+
+En la forma plana, el objeto ya tiene su clave de función, `runs` (para la expiración de una puerta, `function`), y las cuatro claves de script van junto a ella en ese mismo objeto:
+
+```json
+{
+  "runs": "mypack:greet",
+  "scriptFile": "scripts/greet.js",
+  "args": { "tier": 2 }
+}
+```
+
+| Lugar                          | Claves                                     | Forma  |
+| ------------------------------ | ------------------------------------------ | ------ |
+| Diálogo                        | `opens`, `closes`                          | Objeto |
+| Orden de trabajo               | `wins`                                     | Objeto |
+| Plantilla de mundo             | `pregenRuns`, `resetRuns`                  | Objeto |
+| Incursión                      | `starts`, `onWave`, `wins`, `loses`        | Objeto |
+| Equipo                         | `leadRuns`                                 | Objeto |
+| Resultado de juego de mesa     | `wins`, `loses`, `draws`                   | Objeto |
+| Mazo, una entrada por carta    | `runs`                                     | Objeto |
+| Exposición                     | `onClear`, y el `onEnter` de un nivel      | Objeto |
+| Reacción de fluido             | `function`                                 | Objeto |
+| Regla de zona                  | `enter`, `leave`                           | Objeto |
+| Fuegos artificiales            | `detonate`                                 | Objeto |
+| Archivo de rango de mob        | `runs`                                     | Plana  |
+| Archivo de regla de daño       | `runs`                                     | Plana  |
+| Archivo de cambio de aparición | `runs`                                     | Plana  |
+| Archivo de programación        | `runs`                                     | Plana  |
+| Nivel de variedad de comida    | `runs`                                     | Plana  |
+| Entrada de fase de entidad     | `runs` y `leaveRuns`, un script para ambos | Plana  |
+| Carta                          | `runs`                                     | Plana  |
+| Respuesta de diálogo           | `runs`                                     | Plana  |
+| Regla de drop de bloque        | `runs`                                     | Plana  |
+| Entrada de drop de mob         | `runs`                                     | Plana  |
+| Expiración de puerta           | `function`, dentro de `onExpire`           | Plana  |
+| Comando del pack               | `runs`                                     | Plana  |
+
+Cuando se dan una función y un script, la función se ejecuta primero y después el script. Una carta, una respuesta de diálogo y una expiración de puerta son la excepción: ahí el script se ejecuta primero, y cuando devuelve `"cancel"`, la función no se ejecuta.
+
+Un `when` de una carta, puerta, zona, regla de craft, inicio o respuesta de diálogo, drop de bloque, drop de mob o botín de jugador también admite un miembro `script`, junto a sus claves JSON. El script devuelve true o false, y la condición se cumple solo cuando devuelve true. En un drop de mob, `when` juzga al mob, que el script ve como `entity`.
+
+Un script que devuelve `"cancel"` cancela el evento donde su disparador puede cancelarse: una regla de daño (sin daño), una expiración de puerta (el jugador se queda el resto de esa estancia), una carta, una respuesta de diálogo (se rechaza, y el nodo se dibuja otra vez), un script de drop de bloque o de mob (se borran los drops) y una regla de craft (el craft se rechaza).
+
+Un script que falla cuenta como ningún cambio, así que un script roto nunca rompe la definición que lo rodea. Cada fallo registra un error con la traza de pila del script, hasta el `errorLogLimit` configurado en la config del mod; después de eso, los errores del script no se registran hasta la siguiente recarga. Una recarga borra a la vez `memory`, las funciones programadas y los scripts compilados.
+
 ### Dónde van los archivos de script
 
 Todo lo de scripts va bajo la carpeta `data/<namespace>/scripts/` del pack. Las entradas de evento van en `data/<namespace>/scripts/events/`. Un archivo `.js` puede ir en cualquier parte bajo `data/<namespace>/scripts/`, y se nombra por su ruta dentro del pack, así que `"scriptFile": "scripts/trophy_altar.js"` lee `data/<namespace>/scripts/trophy_altar.js`. Un ítem, un archivo de reescritura de recetas y un comando del pack nombran sus scripts igual, con `script` o `scriptFile` (mira [Ítems](03-blocks-and-items-1.md#ítems), [Intercambio de recetas](04-crafting-loot-and-trade.md#intercambio-de-recetas) y [Comandos del pack](11-reference.md#comandos-del-pack)).
@@ -766,6 +833,10 @@ rdpl.data().set("reward", { name: "Vault", loot: [rdpl.stack("minecraft:diamond"
 | `world.capability(x, y, z, type)`                    | El manejador del bloque en esa posición para `"items"`, `"fluids"` o `"energy"`, desde la API de transferencia de NeoForge (`Capabilities.Item.BLOCK`, `Fluid.BLOCK` o `Energy.BLOCK`), consultado sin especificar cara. Devuelve `null` cuando el bloque no está cargado, no tiene ese manejador o el tipo es cualquier otra cadena                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
 | `world.placeStructure(template, x, y, z)`            | Coloca una plantilla de estructura en la posición. Devuelve `false` cuando no existe tal plantilla                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
 | `world.summon(id, x, y, z, nbt)`                     | Genera una entidad en la posición, con NBT opcional. Un NBT incorrecto lanza un error de script (`Bad entity NBT`), y la llamada devuelve `false` cuando no se pudo crear la entidad. Con NBT vacío, un mob también pasa por la inicialización de aparición normal del juego (`finalizeSpawn`)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
+| `run(kind, id, args)`                                | Inicia una carta, diálogo, puerta, comando, ronda o zona para el jugador. `args` es un objeto de pares `key` y `value` que recibe una carta; los demás tipos lo ignoran. Devuelve false, y registra el motivo, cuando el pack no conserva ese id o falta un jugador que hace falta. Cualquier otro tipo registra `A script runs the kind <kind>, which is not card, dialog, gate, command, round or zone, so nothing is started`                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
+| `loot(table)`                                        | Tira la tabla de botín con ese id, como `minecraft:chests/simple_dungeon`, en la posición del jugador (la aparición del mundo sin jugador), y devuelve las pilas como una lista                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
+| `def(kind, id)`                                      | El JSON cargado de una definición de ese tipo, como `cards` o `dialogs`, solo de lectura. El objeto está congelado, así que cambia una copia. Devuelve `undefined`, y registra el motivo, para un tipo desconocido, un archivo ausente o no válido, o cuando no hay ningún script en ejecución                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
+| `emit(name, values)`                                 | Dispara el evento de script `pack:<name>` para las entradas de `scripts/events` que lo nombran, con `values` como sus enlaces. Devuelve true cuando una de ellas cancela, y false en otro caso                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
 
 ### Qué puede alcanzar un script
 

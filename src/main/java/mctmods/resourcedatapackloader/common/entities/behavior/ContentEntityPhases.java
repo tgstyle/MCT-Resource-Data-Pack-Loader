@@ -5,8 +5,8 @@ import mctmods.resourcedatapackloader.common.pack.definitions.entities.BossBarDe
 import mctmods.resourcedatapackloader.common.pack.definitions.entities.EntityVariantDef;
 import mctmods.resourcedatapackloader.common.pack.definitions.entities.PhaseDef;
 import mctmods.resourcedatapackloader.common.scripts.ScriptEventHandlers;
+import mctmods.resourcedatapackloader.common.scripts.call.RunSpec;
 import mctmods.resourcedatapackloader.common.util.ContentAttributes;
-import mctmods.resourcedatapackloader.common.util.entity.Functions;
 import mctmods.resourcedatapackloader.common.util.entity.Goals;
 import mctmods.resourcedatapackloader.core.util.ContentLog;
 
@@ -75,9 +75,18 @@ public final class ContentEntityPhases {
     }
 
     private static void announce(Mob mob, EntityVariantDef def, int was, int target) {
-        if (was >= 0 && !def.phases().get(was).leaveRuns().isEmpty()) { Functions.runAs(mob, def.phases().get(was).leaveRuns(), "Leaving phase " + (was + 1) + " of " + def.key()); }
-        if (target >= 0 && !def.phases().get(target).runs().isEmpty()) { Functions.runAs(mob, def.phases().get(target).runs(), "Entering phase " + (target + 1) + " of " + def.key()); }
+        if (was >= 0) { run(mob, def.phases().get(was).leaveRuns(), "Leaving phase " + (was + 1) + " of " + def.key(), was + 1, false); }
+        if (target >= 0) { run(mob, def.phases().get(target).runs(), "Entering phase " + (target + 1) + " of " + def.key(), target + 1, true); }
         ScriptEventHandlers.entityPhase(mob, was + 1, target + 1);
+    }
+
+    private static void run(Mob mob, RunSpec spec, String label, int phase, boolean entering) {
+        if (spec == RunSpec.empty()) { return; }
+        Map<String, Object> bindings = new HashMap<>();
+        bindings.put("entity", mob);
+        bindings.put("phase", phase);
+        bindings.put("entering", entering);
+        spec.runAs(mob, label, bindings);
     }
 
     private static Identifier modifierId(Holder<Attribute> attribute) { return ResourceDataPackLoader.id("phase/" + attribute.getRegisteredName().replace(':', '/')); }

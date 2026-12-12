@@ -1,5 +1,6 @@
 package mctmods.resourcedatapackloader.common.cards;
 
+import mctmods.resourcedatapackloader.common.scripts.call.RunSpec;
 import mctmods.resourcedatapackloader.common.syncdata.DataSets;
 
 import java.util.Collections;
@@ -163,7 +164,7 @@ public final class CardRule {
     public String repeat = ALWAYS;
     public int cooldown;
     public int every;
-    public String runs = "";
+    public RunSpec runs = RunSpec.empty();
     public DataSets sets = DataSets.NONE;
     public List<String> requires = Collections.emptyList();
 

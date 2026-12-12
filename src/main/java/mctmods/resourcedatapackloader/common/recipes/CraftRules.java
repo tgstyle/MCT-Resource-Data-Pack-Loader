@@ -4,6 +4,7 @@ import mctmods.resourcedatapackloader.common.pack.definitions.scripts.ScriptRef;
 import mctmods.resourcedatapackloader.common.pack.loading.ContentRegistry;
 import mctmods.resourcedatapackloader.common.pack.loading.PackManager;
 import mctmods.resourcedatapackloader.common.scripts.ScriptEvents;
+import mctmods.resourcedatapackloader.common.scripts.call.ScriptCall;
 import mctmods.resourcedatapackloader.common.scripts.engine.ScriptEngine;
 import mctmods.resourcedatapackloader.common.util.worldgen.PackGeneration;
 import mctmods.resourcedatapackloader.core.config.Config;
@@ -14,6 +15,7 @@ import mctmods.resourcedatapackloader.core.util.json.Json;
 import com.google.gson.JsonObject;
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import net.minecraft.core.registries.Registries;
@@ -91,7 +93,14 @@ public final class CraftRules {
                 rule.refuse(player);
                 return ItemStack.EMPTY;
             }
-            if (rule.script != null) { settled = scripted(rule.script, player, input, settled); }
+            if (rule.whenScript != null && whenFails(rule.whenScript, rule.id(), player, input, settled)) {
+                rule.refuse(player);
+                return ItemStack.EMPTY;
+            }
+            if (rule.script != null) {
+                settled = scripted(rule.script, player, input, settled);
+                if (settled.isEmpty()) { rule.refuse(player); }
+            }
             if (settled.isEmpty()) { return ItemStack.EMPTY; }
         }
         return settled;
@@ -99,6 +108,13 @@ public final class CraftRules {
 
     public static void checkCards() {
         for (CraftRule rule : RULES) { rule.checkCard(); }
+    }
+
+    private static boolean whenFails(ScriptRef script, String entry, ServerPlayer player, CraftingInput input, ItemStack result) {
+        Map<String, Object> values = new LinkedHashMap<>();
+        values.put(RESULT, result.copy());
+        values.put(INPUTS, inputs(input));
+        return ScriptCall.holdsBack(script, entry, player.level(), player, player.blockPosition(), values);
     }
 
     private static ItemStack scripted(ScriptRef script, ServerPlayer player, CraftingInput input, ItemStack result) {

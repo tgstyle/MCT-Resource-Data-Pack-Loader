@@ -2,9 +2,9 @@ package mctmods.resourcedatapackloader.common.pregen;
 
 import mctmods.resourcedatapackloader.common.cards.CardIds;
 import mctmods.resourcedatapackloader.common.intro.ContentIntroPlay;
+import mctmods.resourcedatapackloader.common.pack.loading.ContentControl;
 import mctmods.resourcedatapackloader.common.pack.loading.ContentServer;
 import mctmods.resourcedatapackloader.common.scripts.ScriptEventHandlers;
-import mctmods.resourcedatapackloader.common.util.entity.Functions;
 import mctmods.resourcedatapackloader.common.util.messages.Says;
 import mctmods.resourcedatapackloader.common.welcome.ContentWelcome;
 import mctmods.resourcedatapackloader.common.worldgen.surface.ContentTerrain;
@@ -13,6 +13,7 @@ import mctmods.resourcedatapackloader.core.config.Settings;
 import mctmods.resourcedatapackloader.core.network.RDPLNetwork;
 import mctmods.resourcedatapackloader.core.util.ContentLog;
 
+import java.util.Collections;
 import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
@@ -191,8 +192,7 @@ public final class ContentPregenHold {
     public static void tell(MinecraftServer server, ChatFormatting color, String said, boolean finished) {
         Says.tellAll(server, CardIds.PREGEN_ENDED, color, said);
         if (!finished) { return; }
-        String runs = ContentPregenProgress.says("pregenRuns", "");
-        if (!runs.isEmpty()) { Functions.run(server, runs, "The pregeneration"); }
+        ContentControl.runSpec(ContentControl.CHUNKS, ContentControl.PREGEN_RUNS, "").run(server, "The pregeneration", Collections.emptyMap());
         ScriptEventHandlers.pregenDone(server);
     }
 

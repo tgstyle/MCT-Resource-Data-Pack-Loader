@@ -1,10 +1,12 @@
 package mctmods.resourcedatapackloader.common.pack.definitions.items;
 
+import mctmods.resourcedatapackloader.common.scripts.call.RunSpec;
+
 import java.util.List;
 import javax.annotation.Nullable;
 import net.minecraft.resources.Identifier;
 
-public record FireworkDef(boolean replaceUse, String mode, String on, int flight, boolean consume, boolean dispense, List<Explosion> explosions, List<Burst> bursts, String detonate) {
+public record FireworkDef(boolean replaceUse, String mode, String on, int flight, boolean consume, boolean dispense, List<Explosion> explosions, List<Burst> bursts, RunSpec detonate) {
     public static final String PATTERN_POINTS = "points";
     public static final int MIN_DELAY = 0;
     public static final int MAX_DELAY = 40;

@@ -133,7 +133,7 @@ Questa guida è per la build 26.x, che copre 26.1.2, 26.2 e 26.3; tutte e tre le
 - [Dadi e mazzi](08-game-modes.md#dadi-e-mazzi)
 
 **Controllo**
-- [Scripting](09-control-1.md#scripting)
+- [Script](09-control-1.md#script)
 - [Il livello di controllo](09-control-1.md#il-livello-di-controllo)
 - [Cosa fa ogni gruppo](09-control-1.md#cosa-fa-ogni-gruppo)
 

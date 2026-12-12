@@ -8,6 +8,7 @@ import mctmods.resourcedatapackloader.core.rhino.Undefined;
 import mctmods.resourcedatapackloader.core.rhino.Wrapper;
 import mctmods.resourcedatapackloader.core.util.ContentLog;
 import mctmods.resourcedatapackloader.core.util.MemberNames;
+import mctmods.resourcedatapackloader.core.util.json.Json;
 
 import com.google.common.primitives.Primitives;
 import com.google.gson.JsonElement;
@@ -50,6 +51,7 @@ public final class DerivedCalls {
                 DerivedLog.skip(key, "calls a script for {}, which {}", entry.getKey(), problem);
                 continue;
             }
+            if (entry.getValue().isJsonObject()) { Json.unknownKeys(entry.getValue().getAsJsonObject(), "calls " + entry.getKey(), ScriptRef.KEYS); }
             ScriptRef script = entry.getValue().isJsonObject() ? ScriptRef.read(key, entry.getValue().getAsJsonObject()) : null;
             if (script == null) {
                 DerivedLog.skip(key, "calls {} without a valid script or scriptFile", entry.getKey());

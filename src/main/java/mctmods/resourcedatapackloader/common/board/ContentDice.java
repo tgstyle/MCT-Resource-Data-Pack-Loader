@@ -9,8 +9,8 @@ import mctmods.resourcedatapackloader.common.scoring.ContentScoring;
 import mctmods.resourcedatapackloader.common.scoring.ContentScoringTie;
 import mctmods.resourcedatapackloader.common.scoring.ContentTeams;
 import mctmods.resourcedatapackloader.common.scripts.ScriptEventHandlers;
+import mctmods.resourcedatapackloader.common.scripts.call.RunSpec;
 import mctmods.resourcedatapackloader.common.util.LastWins;
-import mctmods.resourcedatapackloader.common.util.entity.Functions;
 import mctmods.resourcedatapackloader.common.util.entity.Scores;
 import mctmods.resourcedatapackloader.common.util.loot.Rewards;
 import mctmods.resourcedatapackloader.common.util.messages.Says;
@@ -65,7 +65,7 @@ public final class ContentDice {
     private static final Map<String, Map<String, Integer>> DICE = new LinkedHashMap<>();
     private static final Map<String, List<String>> DECKS = new LinkedHashMap<>();
     private static final Set<String> FIXED = new HashSet<>();
-    private static final Map<String, Map<String, String>> CARD_RUNS = new HashMap<>();
+    private static final Map<String, Map<String, RunSpec>> CARD_RUNS = new HashMap<>();
     private static final Map<String, Map<String, String>> CARD_LOOT = new HashMap<>();
     private static final Map<String, String> SAYS = new LinkedHashMap<>();
     private static final Map<String, Identifier> OWNERS = new HashMap<>();
@@ -338,14 +338,20 @@ public final class ContentDice {
 
     private static void dealt(MinecraftServer server, CommandSourceStack source, Result result) {
         if (result.drew.isEmpty()) { return; }
-        String function = CARD_RUNS.getOrDefault(result.what, Map.of()).get(result.drew);
+        RunSpec function = CARD_RUNS.getOrDefault(result.what, Map.of()).get(result.drew);
         String table = CARD_LOOT.getOrDefault(result.what, Map.of()).get(result.drew);
         String asking = "Deck " + result.what + " card " + result.drew;
         ServerPlayer player = source.getPlayer();
         if (table != null && player != null) { Rewards.loot(player.level(), player, table, asking); }
         if (function == null) { return; }
-        if (player != null) { Functions.runAs(player, function, asking); }
-        else { Functions.run(server, function, asking); }
+        Map<String, Object> bindings = new HashMap<>();
+        bindings.put("deck", result.what);
+        bindings.put("card", result.drew);
+        if (player != null) {
+            bindings.put("player", player);
+            function.runAs(player, asking, bindings);
+        }
+        else { function.run(server, asking, bindings); }
     }
 
     public static void byItem(ServerPlayer player, String rolls, String store) {

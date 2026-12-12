@@ -3,11 +3,13 @@ package mctmods.resourcedatapackloader.common.board;
 import mctmods.resourcedatapackloader.common.cards.CardEvents;
 import mctmods.resourcedatapackloader.common.cards.CardRule;
 import mctmods.resourcedatapackloader.common.scripts.ScriptEventHandlers;
-import mctmods.resourcedatapackloader.common.util.entity.Functions;
+import mctmods.resourcedatapackloader.common.scripts.call.RunSpec;
 import mctmods.resourcedatapackloader.common.util.loot.Rewards;
 
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
@@ -41,11 +43,14 @@ final class BoardOutcome {
         for (int side = 0; side < 2; side++) {
             boolean won = winner == side;
             String trigger = drawn ? CardRule.BOARD_DRAWN : won ? CardRule.BOARD_WON : CardRule.BOARD_LOST;
-            String function = drawn ? rules.draws : won ? rules.wins : rules.loses;
+            RunSpec function = drawn ? rules.draws : won ? rules.wins : rules.loses;
             for (ServerPlayer player : seated(server, game, side)) {
                 CardEvents.board(trigger, player, game.game);
                 if (both && !rules.paysSelf) { continue; }
-                if (!function.isEmpty()) { Functions.runAs(player, function, asking); }
+                Map<String, Object> bindings = new HashMap<>();
+                bindings.put("player", player);
+                bindings.put("game", game.game);
+                function.runAs(player, asking, bindings);
                 if (won) { Rewards.loot(player.level(), player, rules.loot, asking); }
             }
         }

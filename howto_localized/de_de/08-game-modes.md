@@ -228,6 +228,18 @@ Drei Wege beizutreten, und eine Seite darf alle nutzen. `entities` nennt Entity-
 
 *teams*
 
+`leadRuns` nimmt auch die Objektform an. Ihr `runs` nennt die Funktion, und `scriptFile` oder `script`, `args` und `include` stehen daneben im selben Objekt. Die Funktion läuft zuerst, dann das Skript. Die Skript-Einträge sind unter [Skripte in jeder Definition](09-control-1.md#skripte-in-jeder-definition) beschrieben.
+
+```json
+{
+  "leadRuns": {
+    "runs": "mypack:lead_chosen",
+    "scriptFile": "scripts/lead_chosen.js",
+    "args": { "side": "red" }
+  }
+}
+```
+
 | Einstellung | Typ  | Standard                           | Was sie macht                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
 | ----------- | ---- | ---------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `lead`      | Text | `none`                             | Wie die Führung der Seite bestimmt wird: `none`, `first` für den, der von den Anwesenden der Seite am frühesten beitrat, sodass sie in der Reihenfolge des Beitritts weitergeht, solange einer fort ist, und mit ihm zurückkommt; es wird ihm gesagt, wenn er ankommt, nach dem Intro und jedem Halten, und erneut, wenn sie auf ihn übergeht, `topScore` für den Höchsten auf dem Ziel, das `leadOn` nennt, `appointed` für den Spieler, den `leadIs` nennt, `vote` für den, den die Mitglieder wählen, oder `claim` für den, der sie zuerst beansprucht. Eine Führung ist ein Etikett und eine Farbe und sonst nichts: sie verleiht keine Macht, also zerbricht nichts, wenn eine Führung sich ausloggt |
@@ -393,6 +405,18 @@ Der Dateiname ist frei wählbar, gelesen wird nur der Ordner, eine Zone pro Date
   "open": { "allow": ["minecraft:chest"] },
   "fly": false,
   "message": "mypack.rift.nope"
+}
+```
+
+`enter` und `leave` nehmen die Objektform an, mit `runs` und den Skript-Einträgen daneben, und die Funktion läuft zuerst, dann das Skript. `when` nimmt einen `script`-Eintrag neben seinen JSON-Schlüsseln: Die Zone gilt, solange das Skript `true` zurückgibt. Ein fehlschlagendes Skript ändert nichts. Die Skript-Einträge sind unter [Skripte in jeder Definition](09-control-1.md#skripte-in-jeder-definition) beschrieben.
+
+```json
+{
+  "id": "gate_rules",
+  "where": { "dimension": "minecraft:overworld", "box": [100, 0, 100, 140, 255, 140] },
+  "when": { "scriptFile": "scripts/gate_open.js" },
+  "enter": { "runs": "mypack:gate_enter", "scriptFile": "scripts/gate_enter.js", "args": { "gate": "north" } },
+  "leave": { "scriptFile": "scripts/gate_leave.js", "include": ["scripts/common.js"] }
 }
 ```
 
@@ -758,6 +782,15 @@ Solange eine Welle über dem Dorf ist, laufen seine Dorfbewohner nach Hause und 
 ### Der Raid
 
 *raids*
+
+`starts`, `onWave`, `wins` und `loses` nehmen die Objektform an: `runs` nennt die Funktion, und `scriptFile` oder `script`, `args` und `include` stehen daneben. Die Funktion läuft zuerst, dann das Skript. Die Skript-Einträge sind unter [Skripte in jeder Definition](09-control-1.md#skripte-in-jeder-definition) beschrieben.
+
+```json
+{
+  "starts": { "runs": "mypack:raid_begins", "scriptFile": "scripts/raid_begins.js", "args": { "tier": 2 } },
+  "wins": { "scriptFile": "scripts/raid_won.js", "include": ["scripts/raid_common.js"] }
+}
+```
 
 | Einstellung     | Typ                  | Standard        | Was sie macht                                                                                                                                                                                                                                                                                                                                                                                                                 |
 | --------------- | -------------------- | --------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -1127,6 +1160,18 @@ Eine `worn`-Regel ist ein Live-Messer, etwa für eine Haltbarkeitsleiste oder ei
 }
 ```
 
+Eine Karte nimmt die Skript-Einträge neben ihrem `runs` im selben Objekt auf: `scriptFile` oder `script`, `args` und `include`. Ein Skript einer Karte, das `"cancel"` zurückgibt, beendet die Karte, und ihre Funktion läuft nicht, denn auf einer Karte läuft das Skript vor der Funktion. Das `when` der Karte nimmt ebenfalls einen `script`-Eintrag. Die Skript-Einträge sind unter [Skripte in jeder Definition](09-control-1.md#skripte-in-jeder-definition) beschrieben.
+
+```json
+{
+  "lines": ["{text}", "Speak to the gatekeeper for more."],
+  "runs": "mypack:gate_card",
+  "scriptFile": "scripts/gate_card.js",
+  "args": { "tier": 2 },
+  "when": { "scriptFile": "scripts/gate_card_when.js" }
+}
+```
+
 | Einstellung  | Typ     | Standard         | Was sie macht                                                                                                                                                                                                                                      |
 | ------------ | ------- | ---------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `title`      | Text    | keiner           | Die erste Zeile, auf einer Mittelkarte größer gezeichnet                                                                                                                                                                                           |
@@ -1240,6 +1285,22 @@ Die erste Antwort führt zum Knoten `who`, der einen eigenen `title` und eine An
 
 *dialoge*
 
+`opens` und `closes` nehmen die Objektform an, mit `runs` und den Skript-Einträgen daneben. Eine Antwort nimmt die Skript-Einträge flach neben ihrem `runs` auf. Ein Antwortskript, das `"cancel"` zurückgibt, verweigert die Wahl und zeichnet den Knoten neu, und seine Funktion läuft nicht. Das `when` eines Starts und das `when` einer Antwort nehmen ebenfalls einen `script`-Eintrag. Die Skript-Einträge sind unter [Skripte in jeder Definition](09-control-1.md#skripte-in-jeder-definition) beschrieben.
+
+```json
+{
+  "start": "hello",
+  "opens": { "runs": "mypack:talk_opened", "scriptFile": "scripts/talk_opened.js" },
+  "closes": { "scriptFile": "scripts/talk_closed.js", "args": { "npc": "smith" } }
+}
+```
+
+Eine Antwort in einem Knoten kann ihr eigenes Skript auf dieselbe Weise tragen:
+
+```json
+{ "text": "I want work.", "runs": "mypack:give_work", "scriptFile": "scripts/work_pick.js", "args": { "pay": 5 } }
+```
+
 | Einstellung       | Typ                                      | Standard              | Was sie macht                                                                                                                                                                                                                                                                    |
 | ----------------- | ---------------------------------------- | --------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `start`           | Text                                     | keiner, Pflicht       | Der Name des Knotens, an dem ein Gespräch beginnt. Ein Dialog, dessen `start` keiner seiner Knoten ist, wird verworfen                                                                                                                                                           |
@@ -1350,6 +1411,19 @@ Den Dateinamen wählst du selbst, und mehrere Dateien addieren sich. Eine Datei 
     "badaudience": "'{audience}' is not self, team, all, radius <blocks> or silent",
     "nodie": "There is no die called {name}",
     "noteam": "There is no team called {team}"
+  }
+}
+```
+
+Die `runs`-Werte eines Decks je Karte nehmen die Objektform an, damit die Funktion einer Karte ihre eigenen Skript-Einträge neben `runs` tragen kann. Die Funktion läuft zuerst, dann das Skript. Die Skript-Einträge sind unter [Skripte in jeder Definition](09-control-1.md#skripte-in-jeder-definition) beschrieben.
+
+```json
+{
+  "decks": {
+    "fortune": {
+      "cards": ["Gold", "Curse"],
+      "runs": { "Curse": { "runs": "mypack:bad_luck", "scriptFile": "scripts/curse.js", "args": { "power": 2 } } }
+    }
   }
 }
 ```
@@ -1468,6 +1542,14 @@ Eine Datei ist ein Brettspiel, benannt nach ihrem Dateinamen. Sie legt das Brett
   "ai": 2,
   "quiet": false,
   "result": { "objective": "boardwins", "win": 3, "draw": 1, "loss": -1 }
+}
+```
+
+Die Ergebnisschlüssel `wins`, `loses` und `draws` nehmen die Objektform an, mit `runs` und den Skript-Einträgen daneben. Die Funktion läuft zuerst, dann das Skript. Die Skript-Einträge sind unter [Skripte in jeder Definition](09-control-1.md#skripte-in-jeder-definition) beschrieben.
+
+```json
+{
+  "result": { "objective": "boardwins", "win": 3, "draw": 1, "loss": -1, "wins": { "runs": "mypack:chess_won", "scriptFile": "scripts/chess_won.js" } }
 }
 ```
 

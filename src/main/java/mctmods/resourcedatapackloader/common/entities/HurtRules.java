@@ -3,7 +3,10 @@ package mctmods.resourcedatapackloader.common.entities;
 import mctmods.resourcedatapackloader.common.entities.behavior.MobStats;
 import mctmods.resourcedatapackloader.common.pack.definitions.entities.HurtRuleDef;
 import mctmods.resourcedatapackloader.common.pack.definitions.entities.SpawnGateDef;
+import mctmods.resourcedatapackloader.common.pack.definitions.scripts.ScriptRef;
 import mctmods.resourcedatapackloader.common.pack.loading.PackManager;
+import mctmods.resourcedatapackloader.common.scripts.call.RunSpec;
+import mctmods.resourcedatapackloader.common.util.Lists;
 import mctmods.resourcedatapackloader.common.util.entity.Functions;
 import mctmods.resourcedatapackloader.core.config.Settings;
 import mctmods.resourcedatapackloader.core.util.ContentLog;
@@ -30,7 +33,7 @@ import net.minecraft.world.entity.player.Player;
 import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent;
 
 public final class HurtRules {
-    private static final List<String> FILE_KEYS = SpawnGateDef.worldKeys("attacker", "victim", "cancel", "owner", "unlessSneaking", "runs");
+    private static final List<String> FILE_KEYS = Lists.plus(SpawnGateDef.worldKeys("attacker", "victim", "cancel", "owner", "unlessSneaking", "runs"), ScriptRef.KEYS);
     private static final Map<Identifier, List<HurtRuleDef>> BY_VICTIM = new HashMap<>();
     private static final List<HurtRuleDef> BY_KIND = new ArrayList<>();
     private static final List<HurtRuleDef> BY_OWNER = new ArrayList<>();
@@ -69,7 +72,15 @@ public final class HurtRules {
             if (rule.unlessSneaking() && attacker.isShiftKeyDown()) { continue; }
             if (rule.gate() != SpawnGateDef.NONE && !rule.gate().holds(victim.level())) { continue; }
             if (rule.cancel()) { event.setCanceled(true); }
-            if (!rule.runs().isEmpty()) { Functions.runAs(victim, rule.runs(), "A hurt rule"); }
+            if (rule.runs() == RunSpec.empty()) { continue; }
+            Map<String, Object> bindings = new HashMap<>();
+            bindings.put("victim", victim);
+            bindings.put("attacker", attacker);
+            if (victim.isAlive()) {
+                if (rule.runs().runAs(victim, "A hurt rule", bindings)) { event.setCanceled(true); }
+            } else if (rule.runs().runs != null) {
+                Functions.runAs(victim, rule.runs().runs, "A hurt rule");
+            }
         }
     }
 
@@ -116,9 +127,9 @@ public final class HurtRules {
             return;
         }
         boolean cancel = Json.getBoolean(json, "cancel", false);
-        String runs = Json.getString(json, Json.RUNS, "");
-        if (!cancel && runs.isEmpty()) {
-            ContentLog.LOGGER.error("Hurt rule file {} neither cancels nor runs a function, ignoring it", key);
+        RunSpec runs = RunSpec.of(Json.getString(json, Json.RUNS, ""), ScriptRef.read(key, json));
+        if (!cancel && runs == RunSpec.empty()) {
+            ContentLog.LOGGER.error("Hurt rule file {} neither cancels nor runs a function or script, ignoring it", key);
             return;
         }
         HurtRuleDef rule = new HurtRuleDef(attackers, victims, cancel, owner, unlessSneaking, runs, SpawnGateDef.read(key, json, "Hurt rule file"));

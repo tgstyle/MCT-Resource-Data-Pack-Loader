@@ -16,7 +16,7 @@ public final class ScriptDrops {
     private final LivingEntity mob;
     private int added;
 
-    ScriptDrops(Collection<ItemEntity> drops, LivingEntity mob) {
+    public ScriptDrops(Collection<ItemEntity> drops, LivingEntity mob) {
         this.drops = drops;
         this.mob = mob;
     }

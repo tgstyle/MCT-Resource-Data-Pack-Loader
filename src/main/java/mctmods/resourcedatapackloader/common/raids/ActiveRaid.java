@@ -11,7 +11,7 @@ import mctmods.resourcedatapackloader.common.rules.ContentRaidSwitch;
 import mctmods.resourcedatapackloader.common.scoring.ContentScoring;
 import mctmods.resourcedatapackloader.common.scripts.ScriptEventHandlers;
 import mctmods.resourcedatapackloader.common.sounds.ContentSounds;
-import mctmods.resourcedatapackloader.common.util.entity.Functions;
+import mctmods.resourcedatapackloader.common.scripts.call.RunSpec;
 import mctmods.resourcedatapackloader.common.util.loot.Rewards;
 import mctmods.resourcedatapackloader.common.util.messages.BossBars;
 import mctmods.resourcedatapackloader.common.util.world.PosTags;
@@ -19,8 +19,10 @@ import mctmods.resourcedatapackloader.core.util.Compat;
 import mctmods.resourcedatapackloader.core.util.ContentLog;
 
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 import java.util.function.Consumer;
@@ -129,7 +131,7 @@ public final class ActiveRaid {
     private void begun(ServerLevel level) {
         for (ServerPlayer player : inReach(level)) {
             CardEvents.raidStarted(player, def.key().toString());
-            if (!def.starts().isEmpty()) { Functions.runAs(player, def.starts(), "Raid " + def.key()); }
+            run(def.starts(), player);
         }
         ScriptEventHandlers.raidStart(level, center, def.key().toString(), waves);
     }
@@ -137,7 +139,7 @@ public final class ActiveRaid {
     private void waved(ServerLevel level) {
         for (ServerPlayer player : inReach(level)) {
             CardEvents.raidWaved(player, def.key().toString());
-            if (!def.onWave().isEmpty()) { Functions.runAs(player, def.onWave(), "Raid " + def.key()); }
+            run(def.onWave(), player);
             Rewards.loot(level, player, def.waveLoot(), "Raid " + def.key());
         }
         ScriptEventHandlers.raidWave(level, center, def.key().toString(), wave, waves);
@@ -416,15 +418,21 @@ public final class ActiveRaid {
                 if (!present.contains(player)) { CardEvents.raidEnded(player, def.key().toString(), false); }
             }
         }
-        String function = ending == Status.VICTORY ? def.wins() : def.loses();
+        RunSpec function = ending == Status.VICTORY ? def.wins() : def.loses();
         ContentLog.LOGGER.info("Raid {} on {} at {}, {}, {} ends in {} after {} of {} wave(s), with {} player(s) in reach", def.key(), site(), center.getX(), center.getY(), center.getZ(), ending == Status.VICTORY ? "victory" : "defeat", wave, waves, present.size());
         if (ending == Status.VICTORY) {
             for (ServerPlayer player : paid) { reward(level, player); }
         }
         for (ServerPlayer player : present) { CardEvents.raidEnded(player, def.key().toString(), ending == Status.VICTORY); }
         ScriptEventHandlers.raidEnd(level, center, def.key().toString(), wave, waves, ending == Status.VICTORY);
-        if (function.isEmpty()) { return; }
-        for (ServerPlayer player : paid) { Functions.runAs(player, function, "Raid " + def.key()); }
+        for (ServerPlayer player : paid) { run(function, player); }
+    }
+
+    private void run(RunSpec spec, ServerPlayer player) {
+        Map<String, Object> bindings = new HashMap<>();
+        bindings.put("player", player);
+        bindings.put("wave", wave);
+        spec.runAs(player, "Raid " + def.key(), bindings);
     }
 
     private void reward(ServerLevel level, ServerPlayer player) {

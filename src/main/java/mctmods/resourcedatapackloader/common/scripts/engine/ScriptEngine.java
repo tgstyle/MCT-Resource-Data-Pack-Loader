@@ -19,6 +19,8 @@ import mctmods.resourcedatapackloader.core.rhino.Undefined;
 import mctmods.resourcedatapackloader.core.rhino.Wrapper;
 import mctmods.resourcedatapackloader.core.util.ContentLog;
 
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
@@ -33,6 +35,7 @@ import net.neoforged.neoforge.server.ServerLifecycleHooks;
 
 public final class ScriptEngine {
     public static final String CANCEL = "cancel";
+    private static final String ARGS = "args";
     static final Object FAILED_CALL = new Object();
     private static final ScriptFactory FACTORY = new ScriptFactory();
     private static final Map<String, Script> COMPILED = new ConcurrentHashMap<>();
@@ -98,6 +101,13 @@ public final class ScriptEngine {
 
     public static String sourceName(ScriptRef ref) { return ref.path != null ? ref.namespace + ":" + ref.path : ref.key(); }
 
+    public static void logHeldBack(ScriptRef ref, @Nullable String entry) {
+        String name = sourceName(ref);
+        if (!mayLog(name)) { return; }
+        if (entry == null) { ContentLog.LOGGER.error("The when script {} failed, so the entry it gates is held back", name); }
+        else { ContentLog.LOGGER.error("Entry {} is held back: its when script {} failed", entry, name); }
+    }
+
     public static void prepare() { if (sharedScope == null) { reload(); } }
 
     @Nullable
@@ -154,6 +164,12 @@ public final class ScriptEngine {
         Script script = compile(ref);
         ScriptableObject shared = sharedScope;
         if (script == null || shared == null) { return new Outcome(null, true); }
+        List<Script> included = new ArrayList<>();
+        for (ScriptRef include : ref.includes) {
+            Script prepared = compile(include);
+            if (prepared == null) { return new Outcome(null, true); }
+            included.add(prepared);
+        }
         if (overBudget()) { return new Outcome(null, false); }
         String name = sourceName(ref);
         String outer = current;
@@ -170,6 +186,8 @@ public final class ScriptEngine {
                 ScriptableObject.putProperty(scope, binding.getKey(), bound instanceof Object[] ? array(cx, scope, (Object[]) bound) : Context.javaToJS(bound, scope));
             }
             ScriptableObject.putProperty(scope, "java", new ScriptJavaFunction());
+            if (ref.args != null && !bindings.containsKey(ARGS)) { ScriptableObject.putProperty(scope, ARGS, ScriptableObject.callMethod(cx, (Scriptable) ScriptableObject.getProperty(scope, "JSON"), "parse", new Object[] {ref.args})); }
+            for (Script prepared : included) { prepared.exec(cx, scope, scope); }
             return new Outcome(script.exec(cx, scope, scope), false);
         }
         catch (RhinoException e) {
