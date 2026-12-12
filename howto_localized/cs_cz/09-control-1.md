@@ -574,6 +574,7 @@ Nové druhy:
 - `card_show` se spustí poté, co pravidlo karty ukázalo hráči kartu; `card` je klíč pravidla.
 - `board_move` se spustí poté, co je tah odehrán, a dříve, než se hra, kterou ukončí, uzavře; `from` a `to` jsou pole jako text, například `e2`, `player` je první online hráč, který drží stranu, jež táhla, a je prázdný, když táhl počítač. `board_end` se spustí, když je nastaven výsledek; nemá `player`. Oba nastavují `pos` na počáteční pozici desky.
 - `bell_ring` se spustí na serveru těsně předtím, než zazvoní zvonový blok balíčku, ať na něj hráč klikl, projektil ho zasáhl, nebo ho napájel redstone. `pos` a `state` patří zvonu, `player` je hráč, který na něj klikl, a je prázdný u projektilu nebo redstonu, a `"cancel"` nechá zvon tichý. Čte filtr `block` i `dimension`.
+- Zrušený `projectile_hit` nechá projektil letět dál: nezmizí, nezpůsobí zranění a nezapíchne se. Záznam běží jednou pro každou entitu nebo blok, kterým projektil proletí; pozdější ticky uvnitř téhož cíle se zruší, aniž by záznam znovu běžel. Silná zeď spustí záznam jednou pro každý blok, který projektil překříží.
 
 ```json
 {

@@ -574,6 +574,7 @@ Los nuevos tipos de evento:
 - `card_show` se dispara después de que una regla de cartas mostró su carta a un jugador; `card` es la clave de la regla.
 - `board_move` se dispara después de jugar un movimiento, antes de que se cierre la partida que termina; `from` y `to` son las casillas como texto, como `e2`; `player` es el primer jugador en línea que tiene el bando que movió, y está vacío cuando movió el ordenador. `board_end` se dispara cuando se fija el resultado; no tiene `player`. Ambos sitúan `pos` en la posición inicial del tablero.
 - `bell_ring` se dispara en el servidor justo antes de que suene el bloque de campana de un pack, ya sea porque un jugador lo pulsó, un proyectil lo alcanzó o la redstone lo activó. `pos` y `state` son los de la campana, `player` es el jugador que la pulsó y está vacío para un proyectil o la redstone, y `"cancel"` deja la campana en silencio. Lee el filtro `block` además de `dimension`.
+- Un `projectile_hit` cancelado deja el proyectil volando: no se quita, no hace daño y no se clava. La entrada se ejecuta una vez por cada entidad o bloque que atraviesa el proyectil, y los ticks posteriores dentro del mismo objetivo se cancelan sin volver a ejecutarla. Un muro grueso la ejecuta una vez por cada bloque que cruza el proyectil.
 
 ```json
 {

@@ -574,6 +574,7 @@ Les nouveaux types :
 - `card_show` se déclenche après qu'une règle de carte a montré sa carte à un joueur ; `card` est la clé de la règle.
 - `board_move` se déclenche après qu'un coup est joué, avant que la partie qu'il termine soit fermée ; `from` et `to` sont les cases sous forme de texte, comme `e2`. `player` est le premier joueur en ligne qui détient le camp ayant joué, et il est vide quand l'ordinateur a joué. `board_end` se déclenche quand le résultat est fixé ; il n'a pas de `player`. Les deux placent `pos` à la position de départ du plateau.
 - `bell_ring` se déclenche côté serveur juste avant que la cloche d'un pack sonne, qu'un joueur l'ait cliquée, qu'un projectile l'ait touchée ou que la redstone l'ait alimentée. `pos` et `state` sont ceux de la cloche, `player` est le joueur qui l'a cliquée et il est vide pour un projectile ou la redstone, et `"cancel"` laisse la cloche muette. Elle lit le filtre `block` en plus de `dimension`.
+- Un `projectile_hit` annulé laisse le projectile poursuivre sa course : il n'est pas retiré, n'inflige aucun dégât et ne se plante pas. L'entrée s'exécute une fois pour chaque entité ou bloc que traverse le projectile, et les ticks suivants à l'intérieur de la même cible sont annulés sans l'exécuter à nouveau. Un mur épais l'exécute une fois pour chaque bloc que traverse le projectile.
 
 ```json
 {

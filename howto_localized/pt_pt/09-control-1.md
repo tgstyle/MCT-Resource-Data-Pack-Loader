@@ -574,6 +574,7 @@ Os novos tipos:
 - `card_show` dispara depois de uma regra de cartas mostrar a sua carta a um jogador; `card` é a chave da regra.
 - `board_move` dispara depois de uma jogada ser feita, antes de um jogo que ela termina ser fechado; `from` e `to` são as casas em texto, como `e2`, `player` é o primeiro jogador ligado que tem o lado que jogou, e fica vazio quando jogou o computador. `board_end` dispara quando o resultado é definido; não tem `player`. Ambos põem `pos` na posição inicial do tabuleiro.
 - `bell_ring` dispara no servidor logo antes de um sino do pacote tocar, quer um jogador o tenha clicado, um projétil o tenha atingido ou redstone o tenha ativado. `pos` e `state` são os do sino, `player` é o jogador que o clicou e fica vazio para um projétil ou redstone, e `"cancel"` deixa o sino em silêncio. Lê também o filtro `block`, além de `dimension`.
+- Um `projectile_hit` cancelado deixa o projétil a voar: não é removido, não causa dano e não fica preso. A entrada corre uma vez por cada entidade ou bloco que o projétil atravessa, e os ticks seguintes dentro do mesmo alvo são cancelados sem a executar de novo. Uma parede espessa faz correr a entrada uma vez por cada bloco que o projétil atravessa.
 
 ```json
 {

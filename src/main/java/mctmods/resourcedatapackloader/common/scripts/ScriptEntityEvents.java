@@ -3,6 +3,10 @@ package mctmods.resourcedatapackloader.common.scripts;
 import mctmods.resourcedatapackloader.common.pack.definitions.scripts.ScriptEventDef;
 
 import java.util.ArrayList;
+import java.util.HashSet;
+import java.util.Map;
+import java.util.Set;
+import java.util.WeakHashMap;
 import javax.annotation.Nullable;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.player.EntityPlayer;
@@ -33,6 +37,8 @@ public final class ScriptEntityEvents {
         }
     }
 
+    private static final Map<Entity, Set<Object>> CANCELED = new WeakHashMap<>();
+
     @SubscribeEvent(priority = EventPriority.LOW) public static void onImpact(ProjectileImpactEvent event) {
         Entity projectile = event.getEntity();
         World world = projectile.world;
@@ -40,9 +46,18 @@ public final class ScriptEntityEvents {
         RayTraceResult result = event.getRayTraceResult();
         Entity target = result.typeOfHit == RayTraceResult.Type.ENTITY ? result.entityHit : null;
         BlockPos pos = target != null ? target.getPosition() : result.getBlockPos();
+        Object key = target != null ? target.getUniqueID() : (Object) pos.toLong();
+        Set<Object> seen = CANCELED.get(projectile);
+        if (seen != null && seen.contains(key)) {
+            event.setCanceled(true);
+            return;
+        }
         Entity shooter = shooter(projectile);
         EntityPlayer player = shooter instanceof EntityPlayer ? (EntityPlayer) shooter : null;
-        if (ScriptEventHandlers.fireWith(ScriptEventDef.PROJECTILE_HIT, world, pos, null, projectile, ItemStack.EMPTY, player, ScriptEvents.ENTITY, projectile, "shooter", shooter, "target", target, "hit", target != null ? "entity" : "block", ScriptEvents.POS, pos)) { event.setCanceled(true); }
+        if (ScriptEventHandlers.fireWith(ScriptEventDef.PROJECTILE_HIT, world, pos, null, projectile, ItemStack.EMPTY, player, ScriptEvents.ENTITY, projectile, "shooter", shooter, "target", target, "hit", target != null ? "entity" : "block", ScriptEvents.POS, pos)) {
+            CANCELED.computeIfAbsent(projectile, p -> new HashSet<>()).add(key);
+            event.setCanceled(true);
+        }
     }
 
     @Nullable private static Entity shooter(Entity projectile) {

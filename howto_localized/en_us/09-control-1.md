@@ -573,6 +573,7 @@ The new kinds:
 - `card_show` fires after a card rule showed its card to a player; `card` is the rule key.
 - `board_move` fires after a move is played, before a game it ends is closed; `from` and `to` are the squares as text, such as `e2`, `player` is the first online player who holds the side that moved, and it is empty when the computer moved. `board_end` fires when the result is set; it has no `player`. Both place `pos` at the board's start position.
 - `bell_ring` fires on the server just before a pack's bell block rings, whether a player clicked it, a projectile hit it or redstone powered it. `pos` and `state` are the bell's, `player` is the player who clicked it and is empty for a projectile or redstone, and `"cancel"` leaves the bell silent. It reads the `block` filter as well as `dimension`.
+- A cancelled `projectile_hit` leaves the projectile flying on: it is not removed, does no damage and does not stick. The entry runs once for each entity or block the projectile passes through, and later ticks inside the same target are cancelled without running it again. A thick wall runs it once for each block the projectile crosses.
 
 ```json
 {

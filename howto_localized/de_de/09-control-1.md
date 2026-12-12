@@ -574,6 +574,7 @@ Die neuen Arten:
 - `card_show` feuert, nachdem eine Kartenregel einem Spieler ihre Karte gezeigt hat; `card` ist der Regelschlüssel.
 - `board_move` feuert, nachdem ein Zug gespielt wurde, bevor ein Spiel, das er beendet, geschlossen wird; `from` und `to` sind die Felder als Text, etwa `e2`, `player` ist der erste online Spieler, der die Seite hält, die gezogen hat, und er ist leer, wenn der Computer gezogen hat. `board_end` feuert, wenn das Ergebnis gesetzt wird; es hat keinen `player`. Beide setzen `pos` auf die Startposition des Bretts.
 - `bell_ring` feuert auf dem Server kurz bevor der Glockenblock eines Packs läutet, egal ob ein Spieler ihn angeklickt hat, ein Projektil ihn getroffen hat oder Redstone ihn angetrieben hat. `pos` und `state` gehören zur Glocke, `player` ist der Spieler, der sie angeklickt hat, und er ist leer bei einem Projektil oder Redstone, und `"cancel"` lässt die Glocke stumm. Es liest den `block`-Filter ebenso wie `dimension`.
+- Ein abgebrochenes `projectile_hit` lässt das Projektil weiterfliegen: Es wird nicht entfernt, verursacht keinen Schaden und bleibt nicht stecken. Der Eintrag läuft einmal für jede Entität oder jeden Block, den das Projektil durchquert; spätere Ticks innerhalb desselben Ziels werden abgebrochen, ohne ihn erneut auszuführen. Eine dicke Wand führt ihn einmal für jeden Block aus, den das Projektil durchquert.
 
 ```json
 {

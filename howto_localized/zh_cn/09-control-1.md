@@ -574,6 +574,7 @@ if (id === "minecraft:gold_block" && player.isCreative()) { rdpl.actionbar("Crea
 - `card_show` 在卡牌规则向玩家展示其卡牌之后触发；`card` 为规则的键。
 - `board_move` 在走完一步之后、结束该局之前触发；`from` 和 `to` 为文本形式的格子，如 `e2`；`player` 为走子一方的第一位在线玩家，电脑走子时为空。`board_end` 在结果确定时触发，没有 `player`。两者都把 `pos` 设为棋盘的起始位置。
 - `bell_ring` 在包中的钟方块响起之前于服务器上触发，无论是玩家点击、弹射物击中还是红石供能。`pos` 和 `state` 为钟的，`player` 为点击它的玩家，弹射物或红石触发时为空；`"cancel"` 会让钟保持无声。它除 `dimension` 外也读取 `block` 筛选键。
+- 被取消的 `projectile_hit` 会让弹射物继续飞行：它不会被移除，不造成伤害，也不会嵌入目标中。该条目会对弹射物穿过的每个实体或方块各运行一次；同一目标内之后的刻会被取消，不会再次运行。厚墙会对弹射物穿过的每个方块各运行一次。
 
 ```json
 {

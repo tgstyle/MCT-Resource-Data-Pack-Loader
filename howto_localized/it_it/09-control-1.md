@@ -574,6 +574,7 @@ I nuovi tipi:
 - `card_show` scatta dopo che una regola delle carte ha mostrato la sua carta a un giocatore; `card` è la chiave della regola.
 - `board_move` scatta dopo che una mossa è stata giocata, prima che una partita che termina con essa venga chiusa; `from` e `to` sono le caselle come testo, come `e2`, `player` è il primo giocatore online che detiene il lato che ha mosso, ed è vuoto quando ha mosso il computer. `board_end` scatta quando viene impostato il risultato; non ha `player`. Entrambi collocano `pos` nella posizione di partenza della scacchiera.
 - `bell_ring` scatta sul server poco prima che la campana di un blocco di un pacchetto suoni, sia che un giocatore l'abbia cliccata, che un proiettile l'abbia colpita o che la redstone l'abbia alimentata. `pos` e `state` sono quelli della campana, `player` è il giocatore che l'ha cliccata ed è vuoto per un proiettile o la redstone, e `"cancel"` la lascia muta. Legge anche il filtro `block` oltre a `dimension`.
+- Un `projectile_hit` annullato lascia il proiettile in volo: non viene rimosso, non infligge danni e non si conficca. La voce viene eseguita una volta per ogni entità o blocco che il proiettile attraversa, e i tick successivi dentro lo stesso bersaglio vengono annullati senza eseguirla di nuovo. Un muro spesso la esegue una volta per ogni blocco che il proiettile attraversa.
 
 ```json
 {
