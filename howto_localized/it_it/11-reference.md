@@ -712,6 +712,8 @@ Un comando viene bloccato quando `when` è vero, o non è dato, e `unless` non �
 
 **Controlla prima `logs/rdpl.log`.** Tutto ciò che fa RDPL finisce lì anziché nel log principale. Progressi, loot table, ricette, funzioni, strutture e ogni elemento di contenuto vengono registrati con il pack di provenienza, e tutto ciò che è malformato viene registrato con il motivo.
 
+**Gli errori vengono segnalati agli operatori.** Quando un pack causa un errore durante il caricamento o l'esecuzione (un file che non si interpreta, uno script che fallisce, una ricetta o una loot table malformata), ogni operatore online (livello di permesso 2 o superiore) riceve una sola riga in chat: "<pack> ha avuto degli errori, controlla rdpl.log per maggiori informazioni". Un operatore offline la riceve al suo prossimo accesso. Ogni pack viene segnalato una volta per ricaricamento, e la stessa riga finisce in `logs/latest.log` poco dopo l'avvio del server. La riga indica quale pack controllare; `rdpl.log` spiega cosa non va.
+
 **Texture e altre risorse sono diverse.** Vengono richieste troppo spesso per essere registrate una per una, quindi `/rdpl unused` elenca invece i file dei tuoi pack che nessuno ha richiesto. Eseguilo quando il gioco ha finito di caricarsi. Un file con il percorso giusto viene sempre richiesto, quindi ciò che compare in elenco è di solito un errore di battitura, ma tieni presente che alcuni file si caricano solo quando servono, come le lingue diverse da quella in cui giochi.
 
 **Uno zip senza una cartella `assets` al suo interno viene ignorato,** e lo stesso vale per qualsiasi cartella in `rdploader`, e il log lo segnala.

@@ -712,6 +712,8 @@ Un comando se detiene cuando `when` se cumple, o no está, y `unless` no se cump
 
 **Revisa primero `logs/rdpl.log`.** Todo lo que hace RDPL va ahí y no al registro principal. Los logros, las tablas de botín, las recetas, las funciones, las estructuras y cada pieza de contenido se registran con el pack del que proceden, y todo lo que está mal formado se registra con el motivo.
 
+**Los errores se notifican a los operadores.** Cuando un pack causa un error al cargarse o al ejecutarse (un archivo que no se puede interpretar, un script que falla, una receta o una tabla de botín mal formada), cada operador conectado (nivel de permiso 2 o superior) recibe una línea en el chat: "<pack> tuvo errores, consulta rdpl.log para más información". Un operador que esté desconectado la recibe la próxima vez que entre. Cada pack se notifica una vez por recarga, y la misma línea se escribe también en `logs/latest.log` poco después de que arranque el servidor. La línea indica qué pack revisar; `rdpl.log` indica qué está mal.
+
 **Las texturas y otros recursos son distintos.** Se piden con demasiada frecuencia como para registrarlos uno a uno, así que en su lugar `/rdpl unused` enumera los archivos de tus packs que nadie ha pedido. Ejecútalo cuando el juego haya terminado de cargar. Un archivo con la ruta correcta siempre se pide, así que lo que aparezca en la lista suele ser un error al escribir, pero ten en cuenta que algunos archivos solo se cargan cuando hacen falta, como los idiomas distintos del que juegas.
 
 **Un zip sin un directorio `assets` dentro se omite,** y lo mismo ocurre con cualquier carpeta en `rdploader`, y el registro lo indica.

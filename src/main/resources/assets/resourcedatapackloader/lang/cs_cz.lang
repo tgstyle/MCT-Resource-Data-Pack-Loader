@@ -487,3 +487,4 @@ rdpl.game.board.listed={board}: {game} na {x} {y} {z}, {state}
 rdpl.game.board.playersonly=To může dělat jen hráč
 rdpl.game.board.badsquare='{square}' není pole na {board}
 rdpl.game.board.nopiece=Není žádná figura jménem {piece}
+rdpl.pack.errors=Balíček %s měl chyby, další informace najdete v rdpl.log

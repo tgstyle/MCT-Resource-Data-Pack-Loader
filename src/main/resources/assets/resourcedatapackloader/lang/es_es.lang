@@ -463,6 +463,7 @@ rdpl.game.board.listed={board}: {game} en {x} {y} {z}, {state}
 rdpl.game.board.playersonly=Solo un jugador puede hacer eso
 rdpl.game.board.badsquare='{square}' no es una casilla de {board}
 rdpl.game.board.nopiece=No hay ninguna pieza llamada {piece}
+rdpl.pack.errors=%s tuvo errores, consulta rdpl.log para más información
 rdpl.team.none=Ningún paquete ha presentado equipos
 rdpl.team.closed= (cerrado)
 rdpl.team.leadnote= - líder %s

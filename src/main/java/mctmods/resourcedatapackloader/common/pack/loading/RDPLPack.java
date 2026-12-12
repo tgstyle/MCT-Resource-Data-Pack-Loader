@@ -3,6 +3,7 @@ package mctmods.resourcedatapackloader.common.pack.loading;
 import mctmods.resourcedatapackloader.common.pack.io.port.Port;
 import mctmods.resourcedatapackloader.common.pack.io.port.Ported;
 import mctmods.resourcedatapackloader.core.util.ContentLog;
+import mctmods.resourcedatapackloader.core.util.PackMarks;
 import mctmods.resourcedatapackloader.core.util.json.Json;
 
 import java.io.ByteArrayInputStream;
@@ -265,7 +266,10 @@ public final class RDPLPack {
             for (String path : entry.getValue()) {
                 if (!path.startsWith(prefix) || !path.endsWith(suffix)) { continue; }
                 String id = path.substring(prefix.length(), path.length() - suffix.length());
-                try { consumer.accept(namespace, id, read(namespace, path)); }
+                try {
+                    String contents = read(namespace, path);
+                    PackMarks.during(name, () -> consumer.accept(namespace, id, contents));
+                }
                 catch (IOException ex) { ContentLog.LOGGER.error("Pack '{}': could not read {}", name, id(namespace, path), ex); }
             }
         }

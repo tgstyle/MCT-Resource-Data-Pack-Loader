@@ -16,6 +16,7 @@ import java.util.Arrays;
 import java.util.Date;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.function.Consumer;
 import java.util.zip.GZIPOutputStream;
 import javax.annotation.Nullable;
 import net.minecraft.entity.Entity;
@@ -34,6 +35,7 @@ public final class ContentLog {
     @Nullable private PrintWriter writer;
     private boolean failed;
     private boolean debug;
+    @Nullable private volatile Consumer<Object[]> errorHook;
 
     private ContentLog() {}
 
@@ -49,7 +51,12 @@ public final class ContentLog {
 
     public void onceWarn(String message, Object... args) { if (told.add(message + Arrays.toString(args))) { warn(message, args); } }
 
-    public void error(String message, Object... args) { write(ERROR, message, args); }
+    public void onError(Consumer<Object[]> hook) { errorHook = hook; }
+
+    public void error(String message, Object... args) {
+        write(ERROR, message, args);
+        raised(args);
+    }
 
     public void errorOnce(String message, Object... args) { if (told.add(message + Arrays.toString(args))) { error(message, args); } }
 
@@ -67,7 +74,15 @@ public final class ContentLog {
 
     public void debug(String message, Object... args) { write(DEBUG, message, args); }
 
-    public void fatal(String message, Object... args) { write(FATAL, message, args); }
+    public void fatal(String message, Object... args) {
+        write(FATAL, message, args);
+        raised(args);
+    }
+
+    private void raised(Object[] args) {
+        Consumer<Object[]> hook = errorHook;
+        if (hook != null) { hook.accept(args); }
+    }
 
     public void catching(Throwable thrown) { write(ERROR, "Caught {}", thrown.toString(), thrown); }
 

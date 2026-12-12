@@ -487,3 +487,4 @@ rdpl.game.board.listed={board}: {game} на {x} {y} {z}, {state}
 rdpl.game.board.playersonly=Це може робити лише гравець
 rdpl.game.board.badsquare='{square}' не є клітинкою на {board}
 rdpl.game.board.nopiece=Немає фігури з назвою {piece}
+rdpl.pack.errors=У паку %s були помилки, докладніше дивіться в rdpl.log

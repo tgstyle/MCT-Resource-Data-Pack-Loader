@@ -571,4 +571,5 @@ rdpl.game.board.listed={board}: {game} at {x} {y} {z}, {state}
 rdpl.game.board.playersonly=Only a player can do that
 rdpl.game.board.badsquare='{square}' is not a square on {board}
 rdpl.game.board.nopiece=There is no piece called {piece}
+rdpl.pack.errors=%s had errors, check rdpl.log for more information
 death.attack.rdpl.darkness=%1$s was swallowed by the darkness

@@ -712,6 +712,8 @@ Une commande est bloquée quand `when` est vrai, ou absent, et que `unless` n'es
 
 **Consultez d'abord `logs/rdpl.log`.** Tout ce que fait RDPL y est écrit plutôt que dans le journal principal. Les progrès, tables de butin, recettes, fonctions, structures et chaque élément de contenu y sont journalisés avec le pack d'où ils viennent, et tout ce qui est mal formé l'est avec la raison.
 
+**Les erreurs sont signalées aux opérateurs.** Lorsqu'un pack provoque une erreur au chargement ou à l'exécution (un fichier qui ne s'analyse pas, un script qui échoue, une recette ou une table de butin mal formée), chaque opérateur connecté (niveau de permission 2 ou plus) reçoit une seule ligne dans le chat : « <pack> a rencontré des erreurs, consultez rdpl.log pour plus d'informations ». Un opérateur hors ligne la reçoit à sa prochaine connexion. Chaque pack n'est signalé qu'une fois par rechargement, et la même ligne est écrite dans `logs/latest.log` peu après le démarrage du serveur. La ligne indique le pack à examiner ; `rdpl.log` indique ce qui ne va pas.
+
 **Les textures et autres ressources sont un cas à part.** Elles sont demandées bien trop souvent pour être journalisées une à une ; `/rdpl unused` liste donc les fichiers de vos packs que rien n'a demandés. Lancez-la une fois le jeu entièrement chargé. Un fichier au bon chemin est toujours demandé, donc tout ce qui est listé est le plus souvent une faute de frappe, mais gardez à l'esprit que certains fichiers ne se chargent qu'au moment du besoin, comme les langues autres que celle dans laquelle vous jouez.
 
 **Un zip sans dossier `assets` à l'intérieur est ignoré,** tout comme n'importe quel dossier dans `rdploader`, et le journal le signale.

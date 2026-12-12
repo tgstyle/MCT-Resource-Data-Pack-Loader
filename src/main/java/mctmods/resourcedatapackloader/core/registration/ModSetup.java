@@ -177,6 +177,7 @@ import mctmods.resourcedatapackloader.common.trades.ContentVillagers;
 import mctmods.resourcedatapackloader.common.util.ContentDisabled;
 import mctmods.resourcedatapackloader.common.util.ContentDisabledEvents;
 import mctmods.resourcedatapackloader.common.util.ContentOreDict;
+import mctmods.resourcedatapackloader.common.util.PackErrors;
 import mctmods.resourcedatapackloader.common.util.messages.Toasts;
 import mctmods.resourcedatapackloader.common.villages.ContentPierCargo;
 import mctmods.resourcedatapackloader.common.weights.ContentWeights;
@@ -496,6 +497,7 @@ public class ModSetup {
     private static void loadPackContent() {
         Path root = PackManager.get().getRoot();
         if (root == null) { return; }
+        PackErrors.install();
         PackManager.get().scan(root);
         PackManager.get().report();
         LangGates.logActive();

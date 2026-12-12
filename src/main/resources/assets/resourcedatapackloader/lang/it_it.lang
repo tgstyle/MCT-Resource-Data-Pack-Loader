@@ -487,3 +487,4 @@ rdpl.game.board.listed={board}: {game} in {x} {y} {z}, {state}
 rdpl.game.board.playersonly=Solo un giocatore può farlo
 rdpl.game.board.badsquare='{square}' non è una casella di {board}
 rdpl.game.board.nopiece=Non esiste un pezzo chiamato {piece}
+rdpl.pack.errors=%s ha avuto degli errori, controlla rdpl.log per maggiori informazioni

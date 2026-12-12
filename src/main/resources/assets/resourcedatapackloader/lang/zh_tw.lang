@@ -487,3 +487,4 @@ rdpl.game.board.listed={board}：{game}，位於 {x} {y} {z}，{state}
 rdpl.game.board.playersonly=只有玩家能做這件事
 rdpl.game.board.badsquare='{square}' 不是 {board} 上的格子
 rdpl.game.board.nopiece=沒有名為 {piece} 的棋子
+rdpl.pack.errors=%s 發生錯誤，詳情請查看 rdpl.log

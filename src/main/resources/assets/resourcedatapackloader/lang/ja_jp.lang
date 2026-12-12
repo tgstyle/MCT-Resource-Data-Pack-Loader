@@ -487,3 +487,4 @@ rdpl.game.board.listed={board}: {game} を {x} {y} {z} に設置、{state}
 rdpl.game.board.playersonly=それができるのはプレイヤーだけです
 rdpl.game.board.badsquare='{square}' は {board} のマスではありません
 rdpl.game.board.nopiece={piece} という名前の駒はありません
+rdpl.pack.errors=%s でエラーが発生しました。詳しくは rdpl.log を確認してください

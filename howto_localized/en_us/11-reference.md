@@ -712,6 +712,8 @@ A command is stopped when `when` holds, or is not given, and `unless` does not h
 
 **Check `logs/rdpl.log` first.** Everything RDPL does goes there rather than the main log. Advancements, loot tables, recipes, functions, structures and every piece of content are logged with the pack they came from, and anything malformed is logged with the reason.
 
+**Errors are reported to ops.** When a pack causes an error while loading or running (a file that does not parse, a script that fails, a recipe or loot table that is malformed), every online operator (permission level 2 or higher) gets one chat line, "<pack> had errors, check rdpl.log for more information". An operator who is offline gets it the next time they log in. Each pack is reported once per reload, and the same line goes to `logs/latest.log` shortly after the server has started. The line says which pack to look at; `rdpl.log` says what is wrong.
+
 **Textures and other assets are different.** They're requested far too often to log individually, so instead `/rdpl unused` lists the files in your packs that nothing has asked for. Run it once the game has finished loading. A file with the right path is always requested, so anything listed is usually a typo, but bear in mind some files only load when they're needed, such as languages other than the one you play in.
 
 **A zip without an `assets` directory inside it is skipped,** and so is any folder in `rdploader`, and the log says so.

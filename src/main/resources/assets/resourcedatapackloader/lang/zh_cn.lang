@@ -463,6 +463,7 @@ rdpl.game.board.listed={board}：{game}，位于 {x} {y} {z}，{state}
 rdpl.game.board.playersonly=只有玩家可以这样做
 rdpl.game.board.badsquare='{square}' 不是 {board} 上的格子
 rdpl.game.board.nopiece=没有名为 {piece} 的棋子
+rdpl.pack.errors=%s 出现错误，详情请查看 rdpl.log
 rdpl.team.none=没有任何资源包设置队伍
 rdpl.team.closed=（已关闭）
 rdpl.team.leadnote= - 领队 %s

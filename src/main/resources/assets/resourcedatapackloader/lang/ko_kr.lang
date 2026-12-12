@@ -487,3 +487,4 @@ rdpl.game.board.listed={board}: {x} {y} {z} 위치의 {game}, {state}
 rdpl.game.board.playersonly=플레이어만 할 수 있습니다
 rdpl.game.board.badsquare='{square}'은(는) {board}의 칸이 아닙니다
 rdpl.game.board.nopiece={piece}(이)라는 말이 없습니다
+rdpl.pack.errors=%s에서 오류가 발생했습니다. 자세한 내용은 rdpl.log를 확인하세요

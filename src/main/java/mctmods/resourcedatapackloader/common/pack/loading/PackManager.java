@@ -10,6 +10,7 @@ import mctmods.resourcedatapackloader.common.pack.definitions.PackReport;
 import mctmods.resourcedatapackloader.common.pack.io.port.Port;
 import mctmods.resourcedatapackloader.core.config.Config;
 import mctmods.resourcedatapackloader.core.util.ContentLog;
+import mctmods.resourcedatapackloader.core.util.PackMarks;
 import mctmods.resourcedatapackloader.core.util.json.Json;
 
 import com.google.gson.JsonObject;
@@ -195,6 +196,7 @@ public final class PackManager {
     public int getGeneration() { return generation.get(); }
 
     public void scan(Path packRoot) {
+        PackMarks.reset();
         if (packRoot.getNameCount() == 0 || packRoot.equals(packRoot.getRoot())) {
             ContentLog.LOGGER.error("rootDirectory resolves to '{}', which would treat the whole folder as the pack root. Set it to a folder name such as '{}'. No packs loaded.", packRoot, ROOT_DIRECTORY);
             close();
@@ -329,6 +331,7 @@ public final class PackManager {
             return load(entry);
         }
         catch (IOException ex) {
+            PackMarks.mark(fileName);
             ContentLog.LOGGER.error("Could not open zip pack '{}'", fileName, ex);
             IOUtils.closeQuietly(zip);
             return null;
@@ -526,6 +529,7 @@ public final class PackManager {
                 if (found != null) { return found; }
             }
             catch (IOException ex) {
+                PackMarks.mark(pack.getName());
                 ContentLog.LOGGER.error("Pack '{}': could not read {}", pack.getName(), name, ex);
             }
         }
@@ -580,6 +584,7 @@ public final class PackManager {
             return contents;
         }
         catch (IOException ex) {
+            PackMarks.mark(entry.pack.getName());
             ContentLog.LOGGER.error("Could not read {} {}:{} from pack '{}'", type, namespace, path, entry.pack.getName(), ex);
             return null;
         }
