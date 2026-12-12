@@ -5,6 +5,7 @@ import mctmods.resourcedatapackloader.common.pack.loading.ContentOwners;
 import mctmods.resourcedatapackloader.common.pack.loading.ContentRegistry;
 import mctmods.resourcedatapackloader.common.pack.loading.PackManager;
 import mctmods.resourcedatapackloader.common.scripts.engine.ScriptEngine;
+import mctmods.resourcedatapackloader.common.util.Lists;
 import mctmods.resourcedatapackloader.core.config.Config;
 import mctmods.resourcedatapackloader.core.util.ContentLog;
 import mctmods.resourcedatapackloader.core.util.json.Json;
@@ -12,7 +13,6 @@ import mctmods.resourcedatapackloader.core.util.json.Json;
 import com.google.gson.JsonObject;
 import java.util.ArrayList;
 import java.util.Arrays;
-import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -22,7 +22,7 @@ import net.minecraftforge.fml.common.eventhandler.EventPriority;
 import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
 
 public final class ScriptRegistries {
-    private static final List<String> REGISTRY_KEYS = Collections.unmodifiableList(Arrays.asList("requires", "registry", "script", "scriptFile"));
+    private static final List<String> REGISTRY_KEYS = Lists.plus(Arrays.asList("requires", "registry"), ScriptRef.KEYS);
     private static final List<Entry> ENTRIES = new ArrayList<>();
     private static boolean loaded;
 

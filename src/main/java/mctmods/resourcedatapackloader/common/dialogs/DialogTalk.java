@@ -11,7 +11,6 @@ import mctmods.resourcedatapackloader.common.scripts.ScriptEventHandlers;
 import mctmods.resourcedatapackloader.common.stacks.ContentStacks;
 import mctmods.resourcedatapackloader.common.types.ContentTypes;
 import mctmods.resourcedatapackloader.common.util.PlayerLogout;
-import mctmods.resourcedatapackloader.common.util.entity.Functions;
 import mctmods.resourcedatapackloader.common.util.loot.Rewards;
 import mctmods.resourcedatapackloader.common.util.loot.Stacks;
 import mctmods.resourcedatapackloader.common.util.messages.Says;
@@ -71,7 +70,7 @@ public final class DialogTalk {
         Session session = new Session(def, npcId, title, startNode(player, def));
         SESSIONS.put(player.getUniqueID(), session);
         ContentLog.LOGGER.info("Dialog {} opened for {} at node {}", def.key, player.getName(), session.node);
-        if (!def.opens.isEmpty()) { Functions.runAs(player, def.opens, "Dialog " + def.key); }
+        def.opens.runAs(player, "Dialog " + def.key, Collections.emptyMap());
         show(player, session, npc);
     }
 
@@ -84,7 +83,7 @@ public final class DialogTalk {
 
     private static void end(EntityPlayerMP player, Session session) {
         SESSIONS.remove(player.getUniqueID());
-        if (!session.def.closes.isEmpty()) { Functions.runAs(player, session.def.closes, "Dialog " + session.def.key); }
+        session.def.closes.runAs(player, "Dialog " + session.def.key, Collections.emptyMap());
         ScriptEventHandlers.dialogEnd(player, session.def.key, session.node);
     }
 
@@ -119,10 +118,15 @@ public final class DialogTalk {
             show(player, session, npc);
             return;
         }
+        if (reply.runs.scriptCancels(player, Collections.emptyMap())) {
+            ContentLog.LOGGER.info("Dialog {} {} reply {} was cancelled by its script, node drawn again", session.def.key, player.getName(), number);
+            show(player, session, npc);
+            return;
+        }
         if (!reply.takes.isEmpty()) { Stacks.take(player, reply.takes); }
         ContentLog.LOGGER.info("Dialog {} {} picked {} -> {}", session.def.key, player.getName(), number, reply.target.isEmpty() ? (reply.close ? "closed" : session.node) : reply.target);
         if (!reply.sets.isEmpty()) { reply.sets.apply(player, "Dialog " + session.def.key); }
-        if (!reply.runs.isEmpty()) { Functions.runAs(player, reply.runs, "Dialog " + session.def.key); }
+        reply.runs.runFunction(player, "Dialog " + session.def.key);
         if (!reply.card.isEmpty()) { card(player, session, reply.card); }
         Rewards.loot(player.getServerWorld(), player, reply.loot);
         ScriptEventHandlers.dialogPick(player, session.def.key, session.node, number, reply.text);

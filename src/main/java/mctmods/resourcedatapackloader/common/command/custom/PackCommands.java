@@ -32,7 +32,7 @@ import net.minecraftforge.fml.common.event.FMLServerStartingEvent;
 
 public final class PackCommands {
     public static final Pattern NAME = Pattern.compile("[a-z0-9_]+");
-    private static final List<String> COMMAND_KEYS = Collections.unmodifiableList(Arrays.asList("requires", "runs", "script", "scriptFile", "name", "permission", "args"));
+    private static final List<String> COMMAND_KEYS = Collections.unmodifiableList(Arrays.asList("requires", "runs", "script", "scriptFile", "name", "permission", "args", "include"));
     private static final List<String> ARG_KEYS = Collections.unmodifiableList(Arrays.asList("name", "optional", "type", "default"));
     private static final List<String> TYPES = Arrays.asList(CommandArg.PLAYER, CommandArg.INT, CommandArg.NUMBER, CommandArg.STRING, CommandArg.TEXT);
 
@@ -86,7 +86,7 @@ public final class PackCommands {
             ContentLog.LOGGER.error("Command file {} has more than one of runs, script and scriptFile, ignoring it", key);
             return;
         }
-        ScriptRef script = hasScript ? ScriptRef.read(key, json) : null;
+        ScriptRef script = hasScript ? ScriptRef.readCommand(key, json) : null;
         if (hasScript && script == null) { return; }
         String name = Json.getLowerString(json, "name", key.getPath());
         if (!NAME.matcher(name).matches()) {

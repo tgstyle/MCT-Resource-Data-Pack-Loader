@@ -1,5 +1,6 @@
 package mctmods.resourcedatapackloader.common.pack.definitions.entities;
 
+import mctmods.resourcedatapackloader.common.scripts.call.RunSpec;
 import mctmods.resourcedatapackloader.common.util.entity.Immunity;
 
 import java.util.Arrays;
@@ -39,9 +40,9 @@ public final class ExposureDef {
     public final List<ExposureBandDef> heights;
     public final Map<String, Integer> seasons;
     @Nullable public final ResourceLocation seasonDimension;
-    public final String onClear;
+    public final RunSpec onClear;
 
-    public ExposureDef(ResourceLocation registryName, int scanInterval, int range, boolean skipsCreative, int sourcesForNextLevel, Immunity immunity, Map<ResourceLocation, Integer> blocks, Map<String, Integer> items, Map<Integer, Integer> dimensions, List<ExposureLevelDef> levels, Map<ResourceLocation, Integer> carriers, boolean contagious, Set<ResourceLocation> catchers, int contagionRange, float contagionChance, int contagionDuration, Map<String, Integer> weather, Set<Integer> weatherDimensions, Set<Integer> inDimensions, Map<String, Integer> biomes, Map<String, Integer> environments, Map<String, Integer> structures, Map<ResourceLocation, Integer> caveRegions, List<ExposureBandDef> heights, Map<String, Integer> seasons, @Nullable ResourceLocation seasonDimension, String onClear) {
+    public ExposureDef(ResourceLocation registryName, int scanInterval, int range, boolean skipsCreative, int sourcesForNextLevel, Immunity immunity, Map<ResourceLocation, Integer> blocks, Map<String, Integer> items, Map<Integer, Integer> dimensions, List<ExposureLevelDef> levels, Map<ResourceLocation, Integer> carriers, boolean contagious, Set<ResourceLocation> catchers, int contagionRange, float contagionChance, int contagionDuration, Map<String, Integer> weather, Set<Integer> weatherDimensions, Set<Integer> inDimensions, Map<String, Integer> biomes, Map<String, Integer> environments, Map<String, Integer> structures, Map<ResourceLocation, Integer> caveRegions, List<ExposureBandDef> heights, Map<String, Integer> seasons, @Nullable ResourceLocation seasonDimension, RunSpec onClear) {
         this.registryName = registryName;
         this.name = registryName.getPath();
         this.scanInterval = scanInterval;

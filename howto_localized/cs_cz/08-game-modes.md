@@ -239,6 +239,18 @@ Tři způsoby, jak se připojit, a strana může používat všechny. `entities`
 
 *týmy*
 
+`leadRuns` přijímá také tvar objektu. Jeho `runs` pojmenuje funkci a `scriptFile` nebo `script`, `args` a `include` stojí vedle něj ve stejném objektu. Funkce běží první, pak skript. Členy skriptu jsou popsány v [Skripty v libovolné definici](09-control-1.md#skripty-v-libovolné-definici).
+
+```json
+{
+  "leadRuns": {
+    "runs": "mypack:lead_chosen",
+    "scriptFile": "scripts/lead_chosen.js",
+    "args": { "side": "red" }
+  }
+}
+```
+
 | Nastavení  | Typ  | Výchozí                            | Co dělá                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
 | ---------- | ---- | ---------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `lead`     | text | `none`                             | Jak se vybírá vedoucí strany: `none`, `first` pro toho, kdo se ke straně připojil nejdřív z těch online, takže se předává v pořadí připojení, zatímco je někdo pryč, a vrací se s ním; dostane o tom zprávu, když přijde, po úvodu a po zadržení, a znovu, když se vedení přenese na něj, `topScore` pro toho, kdo je nejvýš v cíli, který jmenuje `leadOn`, `appointed` pro hráče, kterého jmenuje `leadIs`, `vote` pro toho, koho členové zvolí, nebo `claim` pro toho, kdo si ho nárokuje první. Vedoucí je jen označení a barva a nic víc: nepřináší žádnou moc, takže vedoucí, který se odhlásí, nic nerozbije |
@@ -421,6 +433,18 @@ Název souboru si volíš sám, čte se jen složka, jedna zóna na soubor a ví
   "open": { "allow": ["minecraft:chest"] },
   "fly": false,
   "message": "mypack.rift.nope"
+}
+```
+
+`enter` a `leave` přijímají tvar objektu, s `runs` a členy skriptu vedle něj; funkce běží první, pak skript. `when` přijímá člen `script` vedle svých klíčů JSON: zóna platí, dokud skript vrací true. Skript `when`, který selže, se počítá jako false, takže zóna neplatí a log ho jmenuje. Členy skriptu jsou popsány v [Skripty v libovolné definici](09-control-1.md#skripty-v-libovolné-definici).
+
+```json
+{
+  "id": "gate_rules",
+  "where": { "dimension": "minecraft:overworld", "box": [100, 0, 100, 140, 255, 140] },
+  "when": { "scriptFile": "scripts/gate_open.js" },
+  "enter": { "runs": "mypack:gate_enter", "scriptFile": "scripts/gate_enter.js", "args": { "gate": "north" } },
+  "leave": { "scriptFile": "scripts/gate_leave.js", "include": ["scripts/common.js"] }
 }
 ```
 
@@ -818,6 +842,15 @@ Zatímco je vlna ve vesnici, její vesničané běží dovnitř k nejbližším 
 ### Nájezd
 
 *nájezdy*
+
+`starts`, `onWave`, `wins` a `loses` přijímají tvar objektu: `runs` pojmenuje funkci a `scriptFile` nebo `script`, `args` a `include` stojí vedle ní. Funkce běží první, pak skript. Členy skriptu jsou popsány v [Skripty v libovolné definici](09-control-1.md#skripty-v-libovolné-definici).
+
+```json
+{
+  "starts": { "runs": "mypack:raid_begins", "scriptFile": "scripts/raid_begins.js", "args": { "tier": 2 } },
+  "wins": { "scriptFile": "scripts/raid_won.js", "include": ["scripts/raid_common.js"] }
+}
+```
 
 | Nastavení       | Typ                     | Výchozí        | Co dělá                                                                                                                                                                                                                                                                                                                                                                                           |
 | --------------- | ----------------------- | -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -1293,6 +1326,18 @@ Pravidlo `worn` je živý měřák, například pro ukazatel výdrže nebo řád
 }
 ```
 
+Karta přijímá členy skriptu vedle svého `runs`, ve stejném objektu: `scriptFile` nebo `script`, `args` a `include`. Skript karty, který vrátí `"cancel"`, kartu zastaví a její funkce neproběhne, protože skript na kartě běží před funkcí. Také `when` karty přijímá člen `script`. Členy skriptu jsou popsány v [Skripty v libovolné definici](09-control-1.md#skripty-v-libovolné-definici).
+
+```json
+{
+  "lines": ["{text}", "Speak to the gatekeeper for more."],
+  "runs": "mypack:gate_card",
+  "scriptFile": "scripts/gate_card.js",
+  "args": { "tier": 2 },
+  "when": { "scriptFile": "scripts/gate_card_when.js" }
+}
+```
+
 | Nastavení    | Typ        | Výchozí          | Co dělá                                                                                                                                                                                                                                                                                                                                                                                       |
 | ------------ | ---------- | ---------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `title`      | text       | žádný            | První řádek, na středové kartě kreslený větší                                                                                                                                                                                                                                                                                                                                                 |
@@ -1435,6 +1480,22 @@ První odpověď vede do uzlu `who`, který má vlastní `title` a odpověď zp�
 
 Rozhovor se otevře v uzlu `returning` pro hráče, který má postup, a v `hello` pro všechny ostatní. `opens` se spustí, když se rozhovor otevře, po výběru startovního uzlu, a `closes` se spustí, když skončí. Odpověď, která bere rubín, je skrytá hráči bez něj, a výběr vezme rubín a potom hodí kořist s mapou.
 
+`opens` a `closes` přijímají tvar objektu, s `runs` a členy skriptu vedle něj. Odpověď přijímá členy skriptu přímo, vedle svého `runs`. Odpověď, jejíž skript vrátí `"cancel"`, výběr odmítne a uzel se nakreslí znovu, a její funkce neproběhne. `when` startu a `when` odpovědi přijímají také člen `script`. Členy skriptu jsou popsány v [Skripty v libovolné definici](09-control-1.md#skripty-v-libovolné-definici).
+
+```json
+{
+  "start": "hello",
+  "opens": { "runs": "mypack:talk_opened", "scriptFile": "scripts/talk_opened.js" },
+  "closes": { "scriptFile": "scripts/talk_closed.js", "args": { "npc": "smith" } }
+}
+```
+
+Odpověď v uzlu může nést vlastní skript stejným způsobem:
+
+```json
+{ "text": "I want work.", "runs": "mypack:give_work", "scriptFile": "scripts/work_pick.js", "args": { "pay": 5 } }
+```
+
 | Nastavení         | Typ                                   | Výchozí          | Co dělá                                                                                                                                                                                                                                                             |
 | ----------------- | ------------------------------------- | ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `start`           | text                                  | žádný, povinné   | Název uzlu, ve kterém rozhovor začíná. Dialog, jehož `start` není mezi jeho uzly, se zahodí                                                                                                                                                                         |
@@ -1566,6 +1627,19 @@ Balíček ve svém objektovém tvaru může jednat s kartou, kterou táhne. `run
 }
 ```
 
+Položky `runs` na jednotlivé karty balíčku přijímají tvar objektu, takže funkce karty může nést vlastní členy skriptu vedle `runs`. Funkce běží první, pak skript. Členy skriptu jsou popsány v [Skripty v libovolné definici](09-control-1.md#skripty-v-libovolné-definici).
+
+```json
+{
+  "decks": {
+    "fortune": {
+      "cards": ["Gold", "Curse"],
+      "runs": { "Curse": { "runs": "mypack:bad_luck", "scriptFile": "scripts/curse.js", "args": { "power": 2 } } }
+    }
+  }
+}
+```
+
 | Klíč balíčku | Typ                    | Výchozí | Co dělá                                                                                                                      |
 | ------------ | ---------------------- | ------- | ---------------------------------------------------------------------------------------------------------------------------- |
 | `runs`       | objekt z textu na text | prázdný | Text karty na funkci, která se spustí, když se karta táhne, po `loot`. Hráč, který táhne, je ten, za něhož se funkce spouští |
@@ -1689,6 +1763,14 @@ Soubor je jedna desková hra pojmenovaná podle názvu souboru. Určuje herní d
   "clock": { "minutes": 10, "addSeconds": 2 },
   "ai": 2,
   "result": { "objective": "boardwins", "win": 3, "draw": 1, "loss": -1, "wins": "mypack:chess_won", "loses": "mypack:chess_lost", "draws": "mypack:chess_drawn", "loot": "mypack:chess_prize" }
+}
+```
+
+Klíče výsledku `wins`, `loses` a `draws` přijímají tvar objektu, s `runs` a členy skriptu vedle něj. Funkce běží první, pak skript. Členy skriptu jsou popsány v [Skripty v libovolné definici](09-control-1.md#skripty-v-libovolné-definici).
+
+```json
+{
+  "result": { "objective": "boardwins", "win": 3, "draw": 1, "loss": -1, "wins": { "runs": "mypack:chess_won", "scriptFile": "scripts/chess_won.js" } }
 }
 ```
 

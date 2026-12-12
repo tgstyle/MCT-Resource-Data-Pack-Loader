@@ -309,26 +309,27 @@ if (id === "minecraft:gold_block" && player.isCreative()) { rdpl.actionbar("Crea
 
 スクリプトのメッセージはすべて、ゲームフォルダーの `logs/rdpl.log` に記録されます。失敗したスクリプトがゲームをクラッシュさせることはなく、ほかのスクリプトを止めることもありません。ログ内の名前は、ファイルの場合は `shrine:scripts/chest_broken.js` のような `<namespace>:<path>` で、インラインのスクリプトの場合は `<entry file id>#<number>` です。
 
-| ケース                                      | ログの行                                                                                                                                                                                                                                                                           |
-| ------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| ファイルの指定はあるが存在しない            | `Script <name> not found`                                                                                                                                                                                                                                                          |
-| コンパイルエラー（タイプミス、`class`）     | `Script <name> did not compile: <message>`。次の再読み込みまで、そのスクリプトはスキップされます                                                                                                                                                                                   |
-| 実行時エラー                                | `Script <name> failed: <message>`、続けてスタックの行番号                                                                                                                                                                                                                          |
-| 制限時間を超えた                            | `Script <name> took longer than 50 ms, stopped`。`timeLimitMs` で別の値が指定されていなければ 50 ミリ秒です                                                                                                                                                                        |
-| オフになった                                | `Script <name> is turned off until the next reload`。`player_tick`、`server_tick`、`dimension_change`、`loot_drop`、`entity_travel`、`mod_event`、アイテム、`block_harvest`、`trade`、`weight_tier` のスクリプト、またはレジストリスクリプトが失敗またはタイムアウトした後に出ます |
-| Javaクラスが見つからない                    | `Script <name> failed: The class <name> was not found`。`java(className)` が存在しないクラスを指定したとき                                                                                                                                                                         |
-| このサイドでは使えないクラス                | `Script <name> failed: The class <name> cannot be used on this side, it needs <class>, which is not here`。クラスが、専用サーバーにない別のクラス（クライアント専用のコードなど）を必要とするとき                                                                                  |
-| インターフェースではない                    | `Script <name> failed: rdpl.implement: <interface> is not an interface`。`rdpl.implement` が、インターフェースではないクラスを指定したとき                                                                                                                                         |
-| インターフェースが見つからない              | `Script <name> failed: rdpl.implement: the interface <interface> was not found`。`rdpl.implement` が、存在しないクラスを指定したとき                                                                                                                                               |
-| 関数のない実装メソッド                      | `Script <name>: the implemented method <interface>.<method> has no function in the table, so it returns <zero value>`。テーブルにないメソッドが呼ばれ、そのインターフェースに既定の実装がないとき                                                                                  |
-| サーバースレッド外の実装メソッド            | `Script <name>: the implemented method <interface>.<method> was called off the server thread, so it did not run`。呼び出しはゼロの値を返します                                                                                                                                     |
-| 戻り値の型が違う実装メソッド                | `Script <name>: the implemented method <interface>.<method> returned a value that is not a <type>: <message>`。呼び出しはゼロの値を返します                                                                                                                                        |
-| スケジュールされた関数が失敗                | `Script scheduled function of <name> took longer than 50 ms, stopped`、または `Script scheduled function of <name> failed: <message>`                                                                                                                                              |
-| スケジュールされた関数が多すぎる            | `Script scheduler: too many scheduled script functions, dropped`。一度だけ記録されます。その後、キューが空になるまで `rdpl.schedule` はログ行なしで以降の関数を捨てます                                                                                                            |
-| 1つのスクリプトのスケジュール関数が多すぎる | `Script scheduler: <name> has <N> scheduled functions waiting, dropped one`。キューが空になるまで、スクリプトごとに一度記録されます。`N` は `maxScheduledPerScript` で、それ以降はログ行なしで捨てられます                                                                         |
-| ティックの予算を超えた                      | `Scripts used the <N> ms budget of this tick, the rest wait for the next tick`。ティックごとに一度記録されます。`N` は `tickBudgetMs` です。その後に開始されるはずのスクリプト実行は次のティックまでスキップされ、期限の来たスケジュール関数はキューで待ちます                     |
-| `errorLogLimit` を超えた                    | `Script <name> has logged <N> errors, its later errors are not logged until the next reload`。スクリプトごとに一度、`N` 件目の後の最初のエラーで記録されます。`N` は `errorLogLimit` です                                                                                          |
-| 項目が読み込まれない                        | `<file id>: <reason>, ignoring it`。理由はイベントとレジストリの表の下に一覧されています                                                                                                                                                                                           |
+| ケース                                              | ログの行                                                                                                                                                                                                                                                                           |
+| --------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| ファイルの指定はあるが存在しない                    | `Script <name> not found`                                                                                                                                                                                                                                                          |
+| コンパイルエラー（タイプミス、`class`）             | `Script <name> did not compile: <message>`。次の再読み込みまで、そのスクリプトはスキップされます                                                                                                                                                                                   |
+| 実行時エラー                                        | `Script <name> failed: <message>`、続けてスタックの行番号                                                                                                                                                                                                                          |
+| 制限時間を超えた                                    | `Script <name> took longer than 50 ms, stopped`。`timeLimitMs` で別の値が指定されていなければ 50 ミリ秒です                                                                                                                                                                        |
+| オフになった                                        | `Script <name> is turned off until the next reload`。`player_tick`、`server_tick`、`dimension_change`、`loot_drop`、`entity_travel`、`mod_event`、アイテム、`block_harvest`、`trade`、`weight_tier` のスクリプト、またはレジストリスクリプトが失敗またはタイムアウトした後に出ます |
+| Javaクラスが見つからない                            | `Script <name> failed: The class <name> was not found`。`java(className)` が存在しないクラスを指定したとき                                                                                                                                                                         |
+| このサイドでは使えないクラス                        | `Script <name> failed: The class <name> cannot be used on this side, it needs <class>, which is not here`。クラスが、専用サーバーにない別のクラス（クライアント専用のコードなど）を必要とするとき                                                                                  |
+| インターフェースではない                            | `Script <name> failed: rdpl.implement: <interface> is not an interface`。`rdpl.implement` が、インターフェースではないクラスを指定したとき                                                                                                                                         |
+| インターフェースが見つからない                      | `Script <name> failed: rdpl.implement: the interface <interface> was not found`。`rdpl.implement` が、存在しないクラスを指定したとき                                                                                                                                               |
+| 関数のない実装メソッド                              | `Script <name>: the implemented method <interface>.<method> has no function in the table, so it returns <zero value>`。テーブルにないメソッドが呼ばれ、そのインターフェースに既定の実装がないとき                                                                                  |
+| サーバースレッド外の実装メソッド                    | `Script <name>: the implemented method <interface>.<method> was called off the server thread, so it did not run`。呼び出しはゼロの値を返します                                                                                                                                     |
+| 戻り値の型が違う実装メソッド                        | `Script <name>: the implemented method <interface>.<method> returned a value that is not a <type>: <message>`。呼び出しはゼロの値を返します                                                                                                                                        |
+| スケジュールされた関数が失敗                        | `Script scheduled function of <name> took longer than 50 ms, stopped`、または `Script scheduled function of <name> failed: <message>`                                                                                                                                              |
+| スケジュールされた関数が多すぎる                    | `Script scheduler: too many scheduled script functions, dropped`。一度だけ記録されます。その後、キューが空になるまで `rdpl.schedule` はログ行なしで以降の関数を捨てます                                                                                                            |
+| 1つのスクリプトのスケジュール関数が多すぎる         | `Script scheduler: <name> has <N> scheduled functions waiting, dropped one`。キューが空になるまで、スクリプトごとに一度記録されます。`N` は `maxScheduledPerScript` で、それ以降はログ行なしで捨てられます                                                                         |
+| ティックの予算を超えた                              | `Scripts used the <N> ms budget of this tick, the rest wait for the next tick`。ティックごとに一度記録されます。`N` は `tickBudgetMs` です。その後に開始されるはずのスクリプト実行は次のティックまでスキップされ、期限の来たスケジュール関数はキューで待ちます                     |
+| `errorLogLimit` を超えた                            | `Script <name> has logged <N> errors, its later errors are not logged until the next reload`。スクリプトごとに一度、`N` 件目の後の最初のエラーで記録されます。`N` は `errorLogLimit` です                                                                                          |
+| `when` スクリプトが失敗した、または制限時間を超えた | レシピのルールでは `Entry <id> is held back: its when script <name> failed`、カード、ゾーン、イベントでは `The when script <name> failed, so the entry it gates is held back`。その項目はスキップされ、パックのほかの部分は動き続けます                                            |
+| 項目が読み込まれない                                | `<file id>: <reason>, ignoring it`。理由はイベントとレジストリの表の下に一覧されています                                                                                                                                                                                           |
 
 コンパイルに失敗したスクリプトは、`/rdplserver reload` まで失敗したままです。ファイルを直して再読み込みしてください。スクリプトでの `Packages` は拒否ではありません。その名前は存在しないだけで、ログには参照エラーとともに `Script <name> failed:` と出ます。
 
@@ -390,7 +391,7 @@ if (id === "minecraft:gold_block" && player.isCreative()) { rdpl.actionbar("Crea
 | `cancel`     | いいえ           | 真偽値           | `false`                                     | イベントを止められる場合は止めます。どのイベントで効くかは下の表に示します。止められないイベントでは、ログに記録されて無視されます                                                                                                                                                        |
 | `deny`       | いいえ           | テキスト         | なし                                        | `when` が通らなかったときにプレイヤーへ表示されます。メッセージバーの1行として、または `card:<id>` のカードとして表示されます。項目ごとに表示は最大2秒に1回です                                                                                                                           |
 
-`script` と `scriptFile` の両方がある項目は、スキップされ、ログにエラーとして記録されます。項目には `runs`、`cancel`、スクリプトのうち少なくとも1つが必要で、なければスキップされ、ログに記録されます。`when` が通らない場合は、`runs`、`cancel`、スクリプトのすべてがスキップされます。
+`script` と `scriptFile` の両方がある項目は、スキップされ、ログにエラーとして記録されます。項目には `runs`、`cancel`、スクリプトのうち少なくとも1つが必要で、なければスキップされ、ログに記録されます。`when` が通らない場合は、`runs`、`cancel`、スクリプトのすべてがスキップされます。`when` スクリプトが失敗、制限時間超過、またはコンパイルできない場合は false として扱われるので、その項目は同じようにスキップされ、ログにその名前が記録されます。
 
 フィルターのキー:
 
@@ -861,6 +862,72 @@ registry.register("mypack:script_food", new Food(4, 0.3, false));
 
 失敗するか制限時間を超えたレジストリスクリプトは、次の再読み込みまでオフになります。この方法で登録されたオブジェクトは、スクリプトが与えたものだけを持ちます。ブロックやアイテムには、それぞれ独自のモデル、テクスチャー、言語の項目が必要です。
 
+### 定義内のスクリプト
+
+多くの定義は、関数のキーの隣にスクリプトを取ります。スクリプトのキーは毎回同じ4つです。
+
+- `script`: インラインで書く、テキストとしてのスクリプト。
+- `scriptFile`: `scripts/` 以下の `.js` ファイルのパス（例: `"scriptFile": "scripts/greet.js"`）。`script` と `scriptFile` のどちらか一方を指定し、両方は指定しないでください。
+- `args`: スクリプトが `args` として読む値のオブジェクト。1つのスクリプトを多くの項目で使い回せ、それぞれが独自の値を持てます。
+- `include`: 先に実行される `.js` パスのリスト。同じスコープで動くため、その関数はスクリプトから使えます。存在しないファイルは、一度だけ `Script <id> not found` とログに記録されます。
+
+キーは2つの形式で書けます。オブジェクト形式では、関数IDを取るキーは `runs` とスクリプトのキーを持つオブジェクトも取ります。
+
+```json
+{
+  "wins": {
+    "runs": "mypack:give_reward",
+    "scriptFile": "scripts/reward.js",
+    "args": { "tier": 2 },
+    "include": ["scripts/common.js"]
+  }
+}
+```
+
+フラット形式では、オブジェクトがすでに関数のキーを持っています。`runs`（ゲートの期限では `function`）と、4つのスクリプトのキーが、同じオブジェクトの中で隣に並びます。
+
+```json
+{
+  "runs": "mypack:greet",
+  "scriptFile": "scripts/greet.js",
+  "args": { "tier": 2 }
+}
+```
+
+| 場所                         | キー                                           | 形式         |
+| ---------------------------- | ---------------------------------------------- | ------------ |
+| 会話                         | `opens`、`closes`                              | オブジェクト |
+| 作業指示                     | `wins`                                         | オブジェクト |
+| ワールドのテンプレートの設定 | `pregenRuns`、`resetRuns`                      | オブジェクト |
+| 襲撃                         | `starts`、`onWave`、`wins`、`loses`            | オブジェクト |
+| チーム                       | `leadRuns`                                     | オブジェクト |
+| ボードゲームの結果           | `wins`、`loses`、`draws`                       | オブジェクト |
+| デッキ、カードごとの項目     | `runs`                                         | オブジェクト |
+| 曝露                         | `onClear`、およびレベルの `onEnter`            | オブジェクト |
+| 流体の反応                   | `function`                                     | オブジェクト |
+| ゾーンのルール               | `enter`、`leave`                               | オブジェクト |
+| 花火                         | `detonate`                                     | オブジェクト |
+| モブのランクのファイル       | `runs`                                         | フラット     |
+| ダメージのルールのファイル   | `runs`                                         | フラット     |
+| スポーン入れ替えのファイル   | `runs`                                         | フラット     |
+| スケジュールのファイル       | `runs`                                         | フラット     |
+| 食べ物のバリエーションの段階 | `runs`                                         | フラット     |
+| エンティティのフェーズの項目 | `runs` と `leaveRuns`（両方に1つのスクリプト） | フラット     |
+| カード                       | `runs`                                         | フラット     |
+| 会話の返答                   | `runs`                                         | フラット     |
+| ブロックのドロップのルール   | `runs`                                         | フラット     |
+| モブのドロップの項目         | `runs`                                         | フラット     |
+| ゲートの期限                 | `onExpire` の中の `function`                   | フラット     |
+| パックのコマンド             | `runs`                                         | フラット     |
+
+関数とスクリプトの両方を指定すると、関数が先に実行され、その後にスクリプトが実行されます。例外はカード、会話の返答、ゲートの期限です。そこでは、スクリプトが先に実行され、`"cancel"` を返すと関数は実行されません。
+
+カードの `when`、ゲート、ゾーン、クラフトのルール、会話の開始または返答、ブロックのドロップ、モブのドロップ、プレイヤーのルートの `when` も、JSON のキーと並べて `script` の項目を取ります。スクリプトは true か false を返し、true を返したときだけ条件が成り立ちます。モブのドロップでは、`when` はモブを判定し、スクリプトはそれを `entity` として見ます。
+
+`"cancel"` を返すスクリプトは、そのトリガーでイベントを取り消せる場合にそのイベントを取り消します。ダメージのルール（ダメージなし）、ゲートの期限（その滞在のあいだプレイヤーはとどまる）、カード、会話の返答（拒否され、ノードは描き直されます）、ブロックまたはモブのドロップのスクリプト（ドロップは消去されます）、そしてクラフトのルール（クラフトは拒否されます）です。
+
+失敗したスクリプトは何も変更しないものとして扱われ、壊れたスクリプトがその周囲の定義を壊すことはありません。失敗するたびに、スクリプトのスタックトレースとともにエラーがログに記録されます。その上限はModのコンフィグの `errorLogLimit` で、それを超えると、次の再読み込みまでスクリプトのエラーは記録されません。再読み込みでは、`memory`、スケジュールされた関数、コンパイル済みのスクリプトがまとめて消去されます。
+
 ### スクリプトファイルの置き場所
 
 スクリプトに関するものはすべて、パックの `scripts/` フォルダーの下に置きます。イベントの項目は `scripts/events/` に入れます。`.js` ファイルは `scripts/` の下のどこにでも置けて、パック内のパスで指定します。つまり `"scriptFile": "scripts/trophy_altar.js"` は `<namespace>/scripts/trophy_altar.js` を読みます。アイテムも同じように、`script` または `scriptFile` で名前を指定します（[アイテム](03-blocks-and-items-2.md#アイテム)を参照）。
@@ -910,6 +977,10 @@ rdpl.data().set("reward", { name: "Vault", loot: [rdpl.stack("minecraft:diamond"
 | `roundRunning()`                                                 | チームをロックして、終了させるラウンドが進行中の間は true。ラウンドの間、およびそのようなラウンドがない場合は false                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
 | `rank(entity)`                                                   | エンティティが抽選で得たモブのランクのキー（`mypack:elite` など）です。ランクがない場合は空の文字列です                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
 | `dialog(id)`                                                     | そのIDの会話を、話者なしでプレイヤーに対して開きます。不明な会話IDの場合、またはプレイヤーがいない場合は false、それ以外は true を返します                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
+| `run(kind, id, args)`                                            | プレイヤーのために、カード、会話、ゲート、コマンド、ラウンド、ゾーンのいずれかを開始します。`args` は、カードが受け取る `key` と `value` の組のオブジェクトです。ほかの種類は無視します。パックにそのIDがない場合、またはプレイヤーが必要なのにいない場合は false を返し、理由をログに記録します。ほかの種類は `A script runs the kind <kind>, which is not card, dialog, gate, command, round or zone, so nothing is started` とログに記録されます                                                                                                                                                                                                                                                                                                                                                                                                                     |
+| `loot(table)`                                                    | そのIDのルートテーブル（例: `minecraft:chests/simple_dungeon`）を、プレイヤーの位置で振ります（プレイヤーがいなければワールドのスポーン地点）。結果のスタックをリストとして返します                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
+| `def(kind, id)`                                                  | その種類の定義（`cards` や `dialogs` など）の読み込み済みの JSON です。読み取り専用です。オブジェクトは凍結されているため、変更するにはコピーを使います。不明な種類、ファイルがない、または無効な場合、あるいはスクリプトが実行されていない場合は `undefined` を返し、理由をログに記録します                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
+| `emit(name, values)`                                             | `scripts/events` の中でその名前を指定している項目に対して、スクリプトのイベント `pack:<name>` を発火させ、`values` をそのバインディングとして渡します。いずれかがキャンセルした場合は true、そうでなければ false を返します                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
 | `isDisabled(itemId)`                                             | スクリプトが実行されるディメンションで、[無効なブロックとアイテム](04-crafting-loot-and-trade.md#無効にしたブロックとアイテム)がそのアイテムを無効にしている場合は true。`minecraft:wool` や `minecraft:wool:5` のようなIDを取ります。どのアイテムにもないIDはログに記録され、false を返します                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
 | `hearts()`                                                       | ハートのルールに従ったプレイヤーのハートの数（例: `10`）。プレイヤーがいない場合は `0`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
 | `grantHearts(id)`                                                | その `id` を持つハートの報酬または損失を、`when` を無視してプレイヤーに与えます。与えられた場合は true、そのようなエントリがない場合、`while_met` のエントリである場合、または上限に達している場合は false を返します                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |

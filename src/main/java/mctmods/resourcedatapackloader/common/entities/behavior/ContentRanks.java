@@ -10,6 +10,7 @@ import mctmods.resourcedatapackloader.common.pack.definitions.entities.RankScali
 import mctmods.resourcedatapackloader.common.pack.definitions.entities.SpawnGateDef;
 import mctmods.resourcedatapackloader.common.pack.loading.PackManager;
 import mctmods.resourcedatapackloader.common.pack.loading.parsers.ContentParserRanks;
+import mctmods.resourcedatapackloader.common.scripts.call.RunSpec;
 import mctmods.resourcedatapackloader.common.util.worldgen.PackGeneration;
 import mctmods.resourcedatapackloader.common.util.worldgen.WeightedPicks;
 import mctmods.resourcedatapackloader.core.util.ContentLog;
@@ -57,6 +58,7 @@ import net.minecraftforge.fml.common.registry.ForgeRegistries;
 
 public final class ContentRanks {
     public static final String ANY_KILL = "*";
+    private static final List<Pending> PENDING = new ArrayList<>();
     private static final String RANK = "rdplRank";
     private static final String STEPS = "rdplRankSteps";
     private static final String GEAR_PENDING = "rdplRankGear";
@@ -190,6 +192,7 @@ public final class ContentRanks {
             if (def.scaling != null) { data.setFloat(STEPS, steps); }
             impose(mob, def, steps, named);
             geared = givesGear(def);
+            queue(mob, def);
         }
         if (!layers.isEmpty()) {
             NBTTagCompound held = new NBTTagCompound();
@@ -198,12 +201,26 @@ public final class ContentRanks {
                 held.setFloat(layer.key.toString(), steps);
                 impose(mob, layer, steps, named);
                 geared |= givesGear(layer);
+                queue(mob, layer);
             }
             data.setTag(LAYERS, held);
         }
         if (geared) { data.setBoolean(GEAR_PENDING, true); }
         arm(mob, applied(data));
         if (ContentLog.LOGGER.debugEnabled()) { ContentLog.LOGGER.debug("Rank {} and {} layer(s) rolled for {} at {}", def == null ? "none" : def.key, layers.size(), EntityList.getKey(mob), mob.getPosition()); }
+    }
+
+    private static void queue(EntityLiving mob, RankDef def) {
+        if (def.runs != RunSpec.empty()) { PENDING.add(new Pending(mob, def)); }
+    }
+
+    @SubscribeEvent public static void onServerTick(TickEvent.ServerTickEvent event) {
+        if (event.phase != TickEvent.Phase.END || PENDING.isEmpty()) { return; }
+        List<Pending> due = new ArrayList<>(PENDING);
+        PENDING.clear();
+        for (Pending each : due) {
+            if (each.mob.isEntityAlive() && each.mob.isAddedToWorld() && each.mob.world instanceof WorldServer) { each.def.runs.runAs(each.mob, "Rank " + each.def.key, Collections.singletonMap("entity", each.mob)); }
+        }
     }
 
     private static boolean rolls(RankDef def, EntityLiving mob) { return MobStats.targets(def.entities, mob) && !MobStats.targets(def.except, mob) && (def.dimensions.isEmpty() || CardPlace.inAny(def.dimensions, mob.world.provider.getDimension())) && (def.gate == SpawnGateDef.NONE || ContentSpawnGate.holds(def.gate, mob)); }
@@ -343,5 +360,15 @@ public final class ContentRanks {
 
     @SubscribeEvent public static void onWorldTick(TickEvent.WorldTickEvent event) {
         if (event.phase == TickEvent.Phase.END && event.world instanceof WorldServer && event.world.getTotalWorldTime() % RESTORE == 0) { BlockRestore.get((WorldServer) event.world).tick((WorldServer) event.world); }
+    }
+
+    private static final class Pending {
+        private final EntityLiving mob;
+        private final RankDef def;
+
+        private Pending(EntityLiving mob, RankDef def) {
+            this.mob = mob;
+            this.def = def;
+        }
     }
 }

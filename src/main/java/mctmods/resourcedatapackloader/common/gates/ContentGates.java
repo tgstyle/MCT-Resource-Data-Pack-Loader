@@ -128,6 +128,7 @@ public final class ContentGates {
 
     public static boolean bars(EntityPlayer player, GateDef def) {
         if (turnedAway(player, def) || GateStay.spent(player, def) || outsideWhere(player, def)) { return true; }
+        if (def.when != null && player instanceof EntityPlayerMP && def.when.fails((EntityPlayerMP) player)) { return true; }
         if (!def.data.isEmpty() && !DataCheck.met(def.data, DataReader.server(player))) { return true; }
         if (def.standsAlone()) { return !(openFor(player, def) || def.standing.earnedBy(player)); }
         return !(openFor(player, def) && def.standing.met(player));

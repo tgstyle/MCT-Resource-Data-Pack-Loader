@@ -35,7 +35,7 @@ final class ScheduleCommand {
             ScheduleDef def = all.get(index);
             long ticks = PackSchedules.ticksUntil(server, index);
             String next = ticks < 0 ? Lang.tr(sender, "rdpl.command.schedule.finished") : Lang.tr(sender, def.at >= 0 ? "rdpl.command.schedule.daily" : "rdpl.command.schedule.in", ticks);
-            CommandShared.send(sender, TextFormatting.WHITE, Lang.tr(sender, "rdpl.command.schedule.line", def.id, def.runs, next));
+            CommandShared.send(sender, TextFormatting.WHITE, Lang.tr(sender, "rdpl.command.schedule.line", def.id, def.runs.runs == null ? Lang.tr(sender, "rdpl.command.schedule.script") : def.runs.runs, next));
         }
     }
 

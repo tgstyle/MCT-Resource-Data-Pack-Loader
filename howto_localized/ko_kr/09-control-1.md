@@ -309,26 +309,27 @@ if (id === "minecraft:gold_block" && player.isCreative()) { rdpl.actionbar("Crea
 
 모든 스크립트 메시지는 게임 폴더의 `logs/rdpl.log`에 기록됩니다. 실패한 스크립트는 게임을 멈추지 않으며, 다른 스크립트도 멈추지 않습니다. 줄에 나오는 이름은 파일이면 `<namespace>:<path>`(예: `shrine:scripts/chest_broken.js`), 인라인 스크립트이면 `<entry file id>#<number>` 형식입니다.
 
-| 경우                                | 기록되는 줄                                                                                                                                                                                                                                                                     |
-| ----------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 파일이 지정되었지만 없음            | `Script <name> not found`                                                                                                                                                                                                                                                       |
-| 컴파일 오류(오타, `class`)          | `Script <name> did not compile: <message>`, 그리고 스크립트는 다음 리로드까지 건너뜁니다                                                                                                                                                                                        |
-| 실행 오류                           | `Script <name> failed: <message>`, 이어서 줄 번호가 있는 스크립트 스택                                                                                                                                                                                                          |
-| 시간 제한 초과                      | `Script <name> took longer than 50 ms, stopped`, `timeLimitMs`가 다르게 정하지 않으면 50 ms입니다                                                                                                                                                                               |
-| 꺼짐                                | `Script <name> is turned off until the next reload`. `player_tick`, `server_tick`, `dimension_change`, `loot_drop`, `entity_travel`, `mod_event`, item, `block_harvest`, `trade` 또는 `weight_tier` 스크립트, 또는 레지스트리 스크립트가 실패하거나 시간을 넘긴 뒤에 기록됩니다 |
-| Java 클래스 없음                    | `Script <name> failed: The class <name> was not found`, `java(className)`이 존재하지 않는 클래스를 가리킬 때                                                                                                                                                                    |
-| 이 사이드에서 쓸 수 없는 클래스     | `Script <name> failed: The class <name> cannot be used on this side, it needs <class>, which is not here`, 클래스가 전용 서버에 없는 다른 클래스(예: 클라이언트 전용 코드)를 가리킬 때                                                                                          |
-| 인터페이스가 아님                   | `Script <name> failed: rdpl.implement: <interface> is not an interface`, `rdpl.implement`가 인터페이스가 아닌 클래스를 가리킬 때                                                                                                                                                |
-| 인터페이스 없음                     | `Script <name> failed: rdpl.implement: the interface <interface> was not found`, `rdpl.implement`가 존재하지 않는 클래스를 가리킬 때                                                                                                                                            |
-| 함수 없는 구현 메서드               | `Script <name>: the implemented method <interface>.<method> has no function in the table, so it returns <zero value>`, 테이블에 없는 메서드가 호출되었고 인터페이스에 기본 구현도 없을 때                                                                                       |
-| 서버 스레드 밖의 구현 메서드        | `Script <name>: the implemented method <interface>.<method> was called off the server thread, so it did not run`, 호출은 0, false 또는 null을 돌려줍니다                                                                                                                        |
-| 잘못된 타입을 돌려준 구현 메서드    | `Script <name>: the implemented method <interface>.<method> returned a value that is not a <type>: <message>`, 호출은 0, false 또는 null을 돌려줍니다                                                                                                                           |
-| 예약된 함수 실패                    | `Script scheduled function of <name> took longer than 50 ms, stopped`, 또는 `Script scheduled function of <name> failed: <message>`                                                                                                                                             |
-| 예약 함수가 너무 많음               | `Script scheduler: too many scheduled script functions, dropped`, 한 번만 기록됩니다. 그 뒤 `rdpl.schedule`은 큐가 빌 때까지 로그 줄 없이 함수를 더 버립니다                                                                                                                    |
-| 한 스크립트의 예약 함수가 너무 많음 | `Script scheduler: <name> has <N> scheduled functions waiting, dropped one`, 큐가 빌 때까지 스크립트마다 한 번씩 기록됩니다. `N`은 `maxScheduledPerScript`이며, 그 뒤의 함수는 로그 줄 없이 버려집니다                                                                          |
-| 틱 예산 초과                        | `Scripts used the <N> ms budget of this tick, the rest wait for the next tick`, 틱마다 한 번 기록됩니다. `N`은 `tickBudgetMs`입니다. 그 뒤에 시작될 스크립트 실행은 다음 틱까지 건너뛰며, 실행 시점이 된 예약 함수는 큐에서 기다립니다                                          |
-| `errorLogLimit` 초과                | `Script <name> has logged <N> errors, its later errors are not logged until the next reload`, 스크립트마다 한 번, `N`번째 뒤의 첫 오류에서 기록됩니다. `N`은 `errorLogLimit`입니다                                                                                              |
-| 항목을 로드하지 못함                | `<file id>: <reason>, ignoring it`, 이유는 이벤트 및 레지스트리 표 아래에 나열됩니다                                                                                                                                                                                            |
+| 경우                                     | 기록되는 줄                                                                                                                                                                                                                                                                     |
+| ---------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 파일이 지정되었지만 없음                 | `Script <name> not found`                                                                                                                                                                                                                                                       |
+| 컴파일 오류(오타, `class`)               | `Script <name> did not compile: <message>`, 그리고 스크립트는 다음 리로드까지 건너뜁니다                                                                                                                                                                                        |
+| 실행 오류                                | `Script <name> failed: <message>`, 이어서 줄 번호가 있는 스크립트 스택                                                                                                                                                                                                          |
+| 시간 제한 초과                           | `Script <name> took longer than 50 ms, stopped`, `timeLimitMs`가 다르게 정하지 않으면 50 ms입니다                                                                                                                                                                               |
+| 꺼짐                                     | `Script <name> is turned off until the next reload`. `player_tick`, `server_tick`, `dimension_change`, `loot_drop`, `entity_travel`, `mod_event`, item, `block_harvest`, `trade` 또는 `weight_tier` 스크립트, 또는 레지스트리 스크립트가 실패하거나 시간을 넘긴 뒤에 기록됩니다 |
+| Java 클래스 없음                         | `Script <name> failed: The class <name> was not found`, `java(className)`이 존재하지 않는 클래스를 가리킬 때                                                                                                                                                                    |
+| 이 사이드에서 쓸 수 없는 클래스          | `Script <name> failed: The class <name> cannot be used on this side, it needs <class>, which is not here`, 클래스가 전용 서버에 없는 다른 클래스(예: 클라이언트 전용 코드)를 가리킬 때                                                                                          |
+| 인터페이스가 아님                        | `Script <name> failed: rdpl.implement: <interface> is not an interface`, `rdpl.implement`가 인터페이스가 아닌 클래스를 가리킬 때                                                                                                                                                |
+| 인터페이스 없음                          | `Script <name> failed: rdpl.implement: the interface <interface> was not found`, `rdpl.implement`가 존재하지 않는 클래스를 가리킬 때                                                                                                                                            |
+| 함수 없는 구현 메서드                    | `Script <name>: the implemented method <interface>.<method> has no function in the table, so it returns <zero value>`, 테이블에 없는 메서드가 호출되었고 인터페이스에 기본 구현도 없을 때                                                                                       |
+| 서버 스레드 밖의 구현 메서드             | `Script <name>: the implemented method <interface>.<method> was called off the server thread, so it did not run`, 호출은 0, false 또는 null을 돌려줍니다                                                                                                                        |
+| 잘못된 타입을 돌려준 구현 메서드         | `Script <name>: the implemented method <interface>.<method> returned a value that is not a <type>: <message>`, 호출은 0, false 또는 null을 돌려줍니다                                                                                                                           |
+| 예약된 함수 실패                         | `Script scheduled function of <name> took longer than 50 ms, stopped`, 또는 `Script scheduled function of <name> failed: <message>`                                                                                                                                             |
+| 예약 함수가 너무 많음                    | `Script scheduler: too many scheduled script functions, dropped`, 한 번만 기록됩니다. 그 뒤 `rdpl.schedule`은 큐가 빌 때까지 로그 줄 없이 함수를 더 버립니다                                                                                                                    |
+| 한 스크립트의 예약 함수가 너무 많음      | `Script scheduler: <name> has <N> scheduled functions waiting, dropped one`, 큐가 빌 때까지 스크립트마다 한 번씩 기록됩니다. `N`은 `maxScheduledPerScript`이며, 그 뒤의 함수는 로그 줄 없이 버려집니다                                                                          |
+| 틱 예산 초과                             | `Scripts used the <N> ms budget of this tick, the rest wait for the next tick`, 틱마다 한 번 기록됩니다. `N`은 `tickBudgetMs`입니다. 그 뒤에 시작될 스크립트 실행은 다음 틱까지 건너뛰며, 실행 시점이 된 예약 함수는 큐에서 기다립니다                                          |
+| `errorLogLimit` 초과                     | `Script <name> has logged <N> errors, its later errors are not logged until the next reload`, 스크립트마다 한 번, `N`번째 뒤의 첫 오류에서 기록됩니다. `N`은 `errorLogLimit`입니다                                                                                              |
+| `when` 스크립트가 실패하거나 시간을 넘김 | `Entry <id> is held back: its when script <name> failed`, 제작 규칙이면 이 줄이고, `The when script <name> failed, so the entry it gates is held back`, 카드, 구역, 이벤트면 이 줄입니다. 항목은 건너뛰고 팩의 나머지는 계속 실행됩니다                                         |
+| 항목을 로드하지 못함                     | `<file id>: <reason>, ignoring it`, 이유는 이벤트 및 레지스트리 표 아래에 나열됩니다                                                                                                                                                                                            |
 
 컴파일되지 않은 스크립트는 `/rdplserver reload` 전까지 건너뛰므로, 파일을 고친 뒤 다시 불러오세요. 스크립트에서 `Packages`를 쓰는 것은 거부가 아닙니다. 그 이름은 거기에 없으므로, 로그에는 참조 오류와 함께 `Script <name> failed:`가 남습니다.
 
@@ -390,7 +391,7 @@ if (id === "minecraft:gold_block" && player.isCreative()) { rdpl.actionbar("Crea
 | `cancel`     | 아니요        | 참/거짓     | `false`                                   | 가능한 곳에서 이벤트를 멈춥니다. 아래 이벤트별로 나열하며, 멈출 수 없는 이벤트에서는 로그에 남기고 무시합니다                                                                                                                                                                   |
 | `deny`       | 아니요        | 텍스트      | 없음                                      | `when`이 실패하면 플레이어에게 보입니다. 메시지 줄로 보이거나, `card:<id>`이면 카드로 보입니다. 항목마다 최대 2초에 한 번 보입니다                                                                                                                                              |
 
-`script`와 `scriptFile`이 둘 다 있는 항목은 건너뛰고, 오류로 로그에 남깁니다. 항목에는 `runs`, `cancel`, 스크립트 중 하나 이상이 있어야 하며, 없으면 건너뛰고 로그에 남깁니다. `when`이 실패하면 `runs`, `cancel`, 스크립트가 모두 건너뛰어집니다.
+`script`와 `scriptFile`이 둘 다 있는 항목은 건너뛰고, 오류로 로그에 남깁니다. 항목에는 `runs`, `cancel`, 스크립트 중 하나 이상이 있어야 하며, 없으면 건너뛰고 로그에 남깁니다. `when`이 실패하면 `runs`, `cancel`, 스크립트가 모두 건너뛰어집니다. `when` 스크립트가 실패하거나, 시간을 넘기거나, 컴파일되지 않으면 거짓으로 칩니다. 그래서 항목은 같은 방식으로 건너뛰어지며, 로그에 그 이름이 남습니다.
 
 필터 키:
 
@@ -861,6 +862,72 @@ registry.register("mypack:script_food", new Food(4, 0.3, false));
 
 실패하거나 제한 시간을 넘긴 레지스트리 스크립트는 다음 리로드 전까지 꺼집니다. 이렇게 등록된 객체는 스크립트가 준 것만 가지므로, 블록이나 아이템은 여전히 자기 모델, 텍스처, 언어 항목이 필요합니다.
 
+### 정의 어디에서나 쓰는 스크립트
+
+많은 정의가 함수 키 옆에 스크립트를 받으며, 그때마다 같은 네 가지 스크립트 키를 씁니다:
+
+- `script`: 스크립트를 글로 직접 적은 것입니다.
+- `scriptFile`: `scripts/` 아래 `.js` 파일의 경로입니다. 예: `"scriptFile": "scripts/greet.js"`. `script`와 `scriptFile` 중 하나만 씁니다. 둘 다 쓰지 않습니다.
+- `args`: 스크립트가 `args`로 읽는 값의 객체입니다. 스크립트 하나로 여러 항목을 처리할 수 있고, 항목마다 자기 값을 가집니다.
+- `include`: 먼저 실행되는 `.js` 경로의 목록입니다. 같은 범위에서 실행되므로 그 함수들을 스크립트가 쓸 수 있습니다. 없는 파일은 `Script <id> not found`를 한 번 기록합니다.
+
+키는 두 가지 형식으로 옵니다. 객체 형식에서는 함수 id를 받는 키가 `runs`와 스크립트 키를 가진 객체도 받습니다:
+
+```json
+{
+  "wins": {
+    "runs": "mypack:give_reward",
+    "scriptFile": "scripts/reward.js",
+    "args": { "tier": 2 },
+    "include": ["scripts/common.js"]
+  }
+}
+```
+
+평면 형식에서는 객체가 이미 함수 키인 `runs`(게이트 만료는 `function`)를 가지고 있고, 네 가지 스크립트 키가 그 같은 객체 안에 함께 놓입니다:
+
+```json
+{
+  "runs": "mypack:greet",
+  "scriptFile": "scripts/greet.js",
+  "args": { "tier": 2 }
+}
+```
+
+| 위치              | 키                                       | 형식 |
+| ----------------- | ---------------------------------------- | ---- |
+| 대화              | `opens`, `closes`                        | 객체 |
+| 작업 지시         | `wins`                                   | 객체 |
+| 월드 템플릿 설정  | `pregenRuns`, `resetRuns`                | 객체 |
+| 레이드            | `starts`, `onWave`, `wins`, `loses`      | 객체 |
+| 팀                | `leadRuns`                               | 객체 |
+| 보드 게임 결과    | `wins`, `loses`, `draws`                 | 객체 |
+| 덱, 카드 항목마다 | `runs`                                   | 객체 |
+| 노출              | `onClear`, 그리고 단계의 `onEnter`       | 객체 |
+| 유체 반응         | `function`                               | 객체 |
+| 구역 규칙         | `enter`, `leave`                         | 객체 |
+| 폭죽              | `detonate`                               | 객체 |
+| 몹 계급 파일      | `runs`                                   | 평면 |
+| 피해 규칙 파일    | `runs`                                   | 평면 |
+| 스폰 교체 파일    | `runs`                                   | 평면 |
+| 일정 파일         | `runs`                                   | 평면 |
+| 식사 다양성 단계  | `runs`                                   | 평면 |
+| 개체 단계 항목    | `runs`와 `leaveRuns`, 둘에 스크립트 하나 | 평면 |
+| 카드              | `runs`                                   | 평면 |
+| 대화 응답         | `runs`                                   | 평면 |
+| 블록 드롭 규칙    | `runs`                                   | 평면 |
+| 몹 드롭 항목      | `runs`                                   | 평면 |
+| 게이트 만료       | `onExpire` 안의 `function`               | 평면 |
+| 팩 명령           | `runs`                                   | 평면 |
+
+함수와 스크립트가 둘 다 주어지면 함수가 먼저 실행되고, 그다음 스크립트가 실행됩니다. 카드, 대화 응답, 게이트 만료는 예외입니다. 거기서는 스크립트가 먼저 실행되며, 스크립트가 `"cancel"`을 반환하면 함수는 실행되지 않습니다.
+
+카드, 게이트, 구역, 제작 규칙, 대화 시작이나 응답, 블록 드롭, 몹 드롭, 플레이어 전리품의 `when`은 JSON 키 옆에 `script` 멤버도 받습니다. 스크립트는 참 또는 거짓을 반환하며, 참을 반환할 때만 조건이 성립합니다. 몹 드롭에서 `when`은 몹을 판단하며, 스크립트는 그 몹을 `entity`로 봅니다.
+
+`"cancel"`을 반환하는 스크립트는 그 트리거를 취소할 수 있는 곳에서 이벤트를 취소합니다. 피해 규칙에서는 피해가 없고, 게이트 만료에서는 플레이어가 그 체류 동안 머뭅니다. 카드에서는 카드가 취소되며, 대화 응답은 거부되고 노드를 다시 그립니다. 블록 또는 몹 드롭 스크립트에서는 드롭이 지워지고, 제작 규칙에서는 제작이 거부됩니다.
+
+실패한 스크립트는 변화가 없는 것으로 칩니다. 그래서 깨진 스크립트가 그 주변의 정의를 망가뜨리지 않습니다. 실패할 때마다 스크립트의 스택 추적과 함께 오류를 기록하며, 모드 설정의 `errorLogLimit`에 이를 때까지 기록합니다. 그 뒤로는 다음 리로드 전까지 그 스크립트의 오류를 기록하지 않습니다. 리로드하면 `memory`, 예약된 함수, 컴파일된 스크립트가 함께 지워집니다.
+
 ### 스크립트 파일이 놓이는 곳
 
 스크립트와 관련된 모든 것은 팩의 `scripts/` 폴더 아래에 있습니다. 이벤트 항목은 `scripts/events/`에 둡니다. `.js` 파일은 `scripts/` 아래 어디에나 둘 수 있으며, 팩 경로로 이름이 정해집니다. 그래서 `"scriptFile": "scripts/trophy_altar.js"`는 `<namespace>/scripts/trophy_altar.js`를 읽습니다. 아이템과 팩 명령도 같은 방식으로 `script` 또는 `scriptFile`을 써서 스크립트를 지정합니다([아이템](03-blocks-and-items-2.md#아이템), [팩 명령어](11-reference.md#팩-명령어) 참고).
@@ -910,6 +977,10 @@ rdpl.data().set("reward", { name: "Vault", loot: [rdpl.stack("minecraft:diamond"
 | `roundRunning()`                                                 | 라운드가 진행 중이고 그 라운드가 끝나며 팀을 잠그면 true입니다. 라운드 사이이거나 그런 라운드가 없으면 false입니다                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
 | `rank(entity)`                                                   | 엔티티가 굴린 몹 등급의 키(예: `mypack:elite`)이며, 등급이 없으면 빈 문자열입니다                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
 | `dialog(id)`                                                     | 화자 없이 플레이어에게 그 id의 대화를 엽니다. 알 수 없는 대화 id이거나 플레이어가 없으면 false를, 그 밖에는 true를 돌려줍니다                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
+| `run(kind, id, args)`                                            | 플레이어를 위해 카드, 대화, 게이트, 명령, 라운드 또는 구역을 시작합니다. `args`는 카드가 받는 `key`와 `value` 쌍의 객체이며, 다른 종류는 이를 무시합니다. 팩이 그런 id를 가지고 있지 않거나 플레이어가 필요한데 없으면 false를 돌려주고 그 이유를 기록합니다. 그 밖의 종류는 `A script runs the kind <kind>, which is not card, dialog, gate, command, round or zone, so nothing is started`를 기록합니다                                                                                                                                                                                                                                                                                                                                                                  |
+| `loot(table)`                                                    | `minecraft:chests/simple_dungeon`처럼 그 id의 전리품 테이블을 플레이어 위치에서 굴리고(플레이어가 없으면 월드 스폰), 스택을 목록으로 돌려줍니다                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
+| `def(kind, id)`                                                  | `cards`나 `dialogs` 같은 그 종류 정의의 불러온 JSON을 읽기 전용으로 줍니다. 객체가 고정되어 있으므로 사본을 바꿉니다. 알 수 없는 종류, 없거나 잘못된 파일, 또는 실행 중인 스크립트가 없을 때는 `undefined`를 주고 그 이유를 기록합니다                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
+| `emit(name, values)`                                             | `scripts/events`에서 그 이름을 쓰는 항목에 스크립트 이벤트 `pack:<name>`을 발생시키며, `values`를 그 바인딩으로 씁니다. 그중 하나가 취소하면 true, 아니면 false를 돌려줍니다                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
 | `isDisabled(itemId)`                                             | 스크립트가 실행되는 차원에서 [비활성화된 블록과 아이템](04-crafting-loot-and-trade.md#비활성화된-블록과-아이템)이 이 아이템을 비활성화하면 true입니다. `minecraft:wool` 또는 `minecraft:wool:5` 같은 id를 받으며, 어떤 아이템에도 없는 id는 로그에 남기고 false를 돌려줍니다                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
 | `hearts()`                                                       | 하트 규칙에 따른 플레이어의 하트 수입니다(예: `10`). 플레이어가 없으면 `0`입니다                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
 | `grantHearts(id)`                                                | `when`을 무시하고, 그 `id`의 하트 보상 또는 손실을 플레이어에게 줍니다. 지급되면 true, 그런 항목이 없거나 `while_met` 항목이거나 한도에 도달했으면 false를 돌려줍니다                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |

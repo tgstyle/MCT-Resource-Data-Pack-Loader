@@ -9,7 +9,6 @@ import mctmods.resourcedatapackloader.common.scoring.ContentScoring;
 import mctmods.resourcedatapackloader.common.scoring.ContentTeams;
 import mctmods.resourcedatapackloader.common.scripts.ScriptEventHandlers;
 import mctmods.resourcedatapackloader.common.util.PlayerLogout;
-import mctmods.resourcedatapackloader.common.util.entity.Functions;
 import mctmods.resourcedatapackloader.common.util.messages.Says;
 import mctmods.resourcedatapackloader.core.config.Config;
 import mctmods.resourcedatapackloader.core.config.Settings;
@@ -17,6 +16,7 @@ import mctmods.resourcedatapackloader.core.network.RDPLNetwork;
 import mctmods.resourcedatapackloader.core.util.ContentLog;
 import mctmods.resourcedatapackloader.core.util.text.Lang;
 
+import java.util.Collections;
 import java.util.HashSet;
 import java.util.Map;
 import java.util.Set;
@@ -296,8 +296,7 @@ public final class ContentPregenHold {
         Says.tellAll(CardIds.PREGEN_ENDED, color, said);
         MinecraftServer server = FMLCommonHandler.instance().getMinecraftServerInstance();
         if (!finished || server == null) { return; }
-        String runs = ContentPregenProgress.says(ContentControl.PREGEN_RUNS, "");
-        if (!runs.isEmpty()) { Functions.run(server, runs, "The pregeneration"); }
+        ContentControl.runSpec(ContentControl.CHUNKS, ContentControl.PREGEN_RUNS, "").run(server, "The pregeneration", Collections.emptyMap());
         ScriptEventHandlers.pregenDone(server);
     }
 

@@ -17,6 +17,12 @@ public final class Lists {
         return null;
     }
 
+    public static <T> List<T> plus(List<T> first, List<T> second) {
+        List<T> all = new ArrayList<>(first);
+        all.addAll(second);
+        return Collections.unmodifiableList(all);
+    }
+
     public static <T, R> List<R> collect(Iterable<T> items, Predicate<T> keep, Function<T, R> map) {
         List<R> found = null;
         for (T item : items) {

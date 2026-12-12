@@ -11,10 +11,13 @@ import mctmods.resourcedatapackloader.common.pack.definitions.entities.PhaseDef;
 import mctmods.resourcedatapackloader.common.pack.definitions.entities.ShadowHandDef;
 import mctmods.resourcedatapackloader.common.pack.definitions.entities.SpawnEntryDef;
 import mctmods.resourcedatapackloader.common.pack.definitions.entities.SpawnGateDef;
+import mctmods.resourcedatapackloader.common.pack.definitions.scripts.ScriptRef;
 import mctmods.resourcedatapackloader.common.pack.definitions.sky.RocketDef;
+import mctmods.resourcedatapackloader.common.scripts.call.RunSpec;
 import mctmods.resourcedatapackloader.common.types.ContentTypes;
 import mctmods.resourcedatapackloader.common.util.ContentAttributes;
 import mctmods.resourcedatapackloader.common.util.IdTargets;
+import mctmods.resourcedatapackloader.common.util.Lists;
 import mctmods.resourcedatapackloader.common.util.messages.BossBars;
 import mctmods.resourcedatapackloader.core.config.Settings;
 import mctmods.resourcedatapackloader.core.util.ContentLog;
@@ -52,7 +55,7 @@ public final class ContentParserEntities {
     private static final List<String> ITEMS_KEYS = Collections.singletonList("filter");
     private static final List<String> FLUID_KEYS = Collections.unmodifiableList(Arrays.asList("capacity", "buckets", "use", "filter"));
     private static final List<String> ENERGY_KEYS = Collections.unmodifiableList(Arrays.asList("capacity", "transfer", "use"));
-    private static final Set<String> PHASE_KEYS = Collections.unmodifiableSet(new LinkedHashSet<>(Arrays.asList("below", "attributes", "tasks", "charges", "pounces", "gusts", "gustPower", "bossBar", "runs", "leaveRuns", "when")));
+    private static final Set<String> PHASE_KEYS = Collections.unmodifiableSet(new LinkedHashSet<>(Lists.plus(Arrays.asList("below", "attributes", "tasks", "charges", "pounces", "gusts", "gustPower", "bossBar", "runs", "leaveRuns", "when"), ScriptRef.KEYS)));
     private static final List<String> SHADOW_HAND_KEYS = Collections.unmodifiableList(Arrays.asList("chance", "reload", "reloadSpread", "search", "light", "minRange", "maxRange", "gravity", "inaccuracy", "inaccuracyPerDifficulty", "leash", "pull", "lift", "overlay", "overlayTicks"));
 
     private ContentParserEntities() {}
@@ -370,8 +373,9 @@ public final class ContentParserEntities {
                 pounces = false;
                 gusts = false;
             }
+            ScriptRef script = ScriptRef.read(key, entry);
             phases.add(new PhaseDef(below, attributes, ContentTasks.parse(key, entry), charges, pounces, gusts, Json.atLeast(entry, "gustPower", 1.5F, 0.1F), bar,
-                    Json.getString(entry, Json.RUNS, "").trim(), Json.getString(entry, "leaveRuns", "").trim(), entry.has("when") ? CardParser.when(Json.getJsonObject(entry, "when"), key, "Entity variant") : null));
+                    RunSpec.of(Json.getString(entry, Json.RUNS, "").trim(), script), RunSpec.of(Json.getString(entry, "leaveRuns", "").trim(), script), entry.has("when") ? CardParser.when(Json.getJsonObject(entry, "when"), key, "Entity variant") : null));
         }
         phases.sort((a, b) -> Float.compare(b.below, a.below));
         return phases;

@@ -12,7 +12,7 @@ public final class ScriptDrops {
     private final EntityLivingBase mob;
     private int added;
 
-    ScriptDrops(List<EntityItem> drops, EntityLivingBase mob) {
+    public ScriptDrops(List<EntityItem> drops, EntityLivingBase mob) {
         this.drops = drops;
         this.mob = mob;
     }

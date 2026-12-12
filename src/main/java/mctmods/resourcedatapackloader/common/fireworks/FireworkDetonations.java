@@ -4,9 +4,9 @@ import mctmods.resourcedatapackloader.ResourceDataPackLoader;
 import mctmods.resourcedatapackloader.common.pack.definitions.items.FireworkDef;
 import mctmods.resourcedatapackloader.common.scripts.ScriptEventHandlers;
 import mctmods.resourcedatapackloader.common.util.Nbts;
-import mctmods.resourcedatapackloader.common.util.entity.Functions;
 
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.Map;
 import java.util.WeakHashMap;
 import net.minecraft.entity.item.EntityFireworkRocket;
@@ -72,7 +72,7 @@ import net.minecraftforge.fml.common.registry.ForgeRegistries;
         if (def == null) { return; }
         FireworkBursts.fire(world, rocket.posX, rocket.posY, rocket.posZ, def.bursts);
         BlockPos pos = new BlockPos(rocket.posX, rocket.posY, rocket.posZ);
-        if (!def.detonate.isEmpty()) { Functions.runAt(world, pos, def.detonate, "The firework " + source); }
+        def.detonate.runAt(world, pos, "The firework " + source, Collections.singletonMap("pos", pos));
         ScriptEventHandlers.fireworkBurst(world, pos, source);
     }
 }

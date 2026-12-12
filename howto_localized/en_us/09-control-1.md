@@ -328,6 +328,7 @@ Every script message goes to `logs/rdpl.log` in the game folder. A failing scrip
 | One script has too many scheduled functions | `Script scheduler: <name> has <N> scheduled functions waiting, dropped one`, logged once per script until the queue empties. `N` is `maxScheduledPerScript`, and further ones are dropped with no log line                                              |
 | Over the tick budget                        | `Scripts used the <N> ms budget of this tick, the rest wait for the next tick`, logged once per tick. `N` is `tickBudgetMs`. A script run that would start after that is skipped until the next tick, and due scheduled functions wait in the queue     |
 | Past `errorLogLimit`                        | `Script <name> has logged <N> errors, its later errors are not logged until the next reload`, once per script, at the first error after `N`. `N` is `errorLogLimit`                                                                                     |
+| A `when` script fails or times out          | `Entry <id> is held back: its when script <name> failed` for recipe rules, or `The when script <name> failed, so the entry it gates is held back` for cards, zones and events. The entry is skipped and the rest of the pack runs                       |
 | Entry does not load                         | `<file id>: <reason>, ignoring it`, with the reasons listed under the event and registry tables                                                                                                                                                         |
 
 A script that did not compile stays skipped until `/rdplserver reload`, so fix the file and reload. Using `Packages` in a script is not a refusal. The name does not exist there, so the log shows `Script <name> failed:` with a reference error for it.
@@ -390,7 +391,7 @@ The file name is yours to choose, only the folder is read, and several files sta
 | `cancel`     | no               | bool            | `false`                                       | Stops the event where it can be stopped. Listed per event below; on one that cannot be stopped it is logged and ignored                                                                                                                                               |
 | `deny`       | no               | text            | none                                          | Shown to the player when `when` fails, as a message bar line, or a card as `card:<id>`. Shown at most every two seconds per entry                                                                                                                                     |
 
-An entry with both `script` and `scriptFile` is skipped and logged as an error. An entry needs at least one of `runs`, `cancel` and a script, otherwise it is skipped and logged. When `when` fails, `runs`, `cancel` and the script are all skipped.
+An entry with both `script` and `scriptFile` is skipped and logged as an error. An entry needs at least one of `runs`, `cancel` and a script, otherwise it is skipped and logged. When `when` fails, `runs`, `cancel` and the script are all skipped. A `when` script that fails, times out or does not compile counts as false, so the entry is skipped the same way and the log names it.
 
 Filter keys:
 
@@ -858,6 +859,72 @@ The entry itself is logged and ignored in these cases:
 
 A registry script that fails or runs past the time limit is turned off until the next reload. An object registered this way has only what the script gave it, so a block or item still needs its own model, texture and lang entries.
 
+### Scripts in any definition
+
+Many definitions take a script beside their function key, with the same four script keys every time:
+
+- `script`: the script as text, written inline.
+- `scriptFile`: the path of a `.js` file under `scripts/`, such as `"scriptFile": "scripts/greet.js"`. Give `script` or `scriptFile`, not both.
+- `args`: an object of values the script reads as `args`. One script can serve many entries, each with its own values.
+- `include`: a list of `.js` paths run first, in the same scope, so their functions are there for the script. A missing one logs `Script <id> not found` once.
+
+The keys come in two forms. In the object form, a key that takes a function id also takes an object with `runs` and the script keys:
+
+```json
+{
+  "wins": {
+    "runs": "mypack:give_reward",
+    "scriptFile": "scripts/reward.js",
+    "args": { "tier": 2 },
+    "include": ["scripts/common.js"]
+  }
+}
+```
+
+In the flat form, the object already has its function key, `runs` (for a gate expiry, `function`), and the four script keys sit beside it in that same object:
+
+```json
+{
+  "runs": "mypack:greet",
+  "scriptFile": "scripts/greet.js",
+  "args": { "tier": 2 }
+}
+```
+
+| Place                    | Keys                                        | Form   |
+| ------------------------ | ------------------------------------------- | ------ |
+| Dialog                   | `opens`, `closes`                           | Object |
+| Work order               | `wins`                                      | Object |
+| World template settings  | `pregenRuns`, `resetRuns`                   | Object |
+| Raid                     | `starts`, `onWave`, `wins`, `loses`         | Object |
+| Team                     | `leadRuns`                                  | Object |
+| Board game result        | `wins`, `loses`, `draws`                    | Object |
+| Deck, one entry per card | `runs`                                      | Object |
+| Exposure                 | `onClear`, and a level's `onEnter`          | Object |
+| Fluid reaction           | `function`                                  | Object |
+| Zone rule                | `enter`, `leave`                            | Object |
+| Firework                 | `detonate`                                  | Object |
+| Mob rank file            | `runs`                                      | Flat   |
+| Hurt rule file           | `runs`                                      | Flat   |
+| Spawn swap file          | `runs`                                      | Flat   |
+| Schedule file            | `runs`                                      | Flat   |
+| Food variety tier        | `runs`                                      | Flat   |
+| Entity phase entry       | `runs` and `leaveRuns`, one script for both | Flat   |
+| Card                     | `runs`                                      | Flat   |
+| Dialog reply             | `runs`                                      | Flat   |
+| Block drop rule          | `runs`                                      | Flat   |
+| Mob drop entry           | `runs`                                      | Flat   |
+| Gate expiry              | `function`, inside `onExpire`               | Flat   |
+| Pack command             | `runs`                                      | Flat   |
+
+When a function and a script are both given, the function runs first, then the script. A card, a dialog reply and a gate expiry are the exception: there the script runs first, and when it returns `"cancel"` the function does not run.
+
+A `when` of a card, gate, zone, craft rule, dialog start or reply, block drop, mob drop or player loot takes a `script` member too, beside its JSON keys. The script returns true or false, and the condition holds only when it returns true. For a mob drop, `when` judges the mob, which the script sees as `entity`.
+
+A script that returns `"cancel"` cancels the event where its trigger can be canceled: a hurt rule (no damage), a gate expiry (the player stays for the rest of that stay), a card, a dialog reply (refused, and the node is drawn again), a block or mob drop script (the drops are cleared), and a craft rule (the craft is refused).
+
+A script that fails counts as no change, so a broken script never breaks the definition around it. Each failure logs an error with the script's stack trace, up to the `errorLogLimit` set in the mod config; after that, the script's errors are not logged until the next reload. A reload clears `memory`, the scheduled functions and the compiled scripts together.
+
 ### Where script files go
 
 All script files live under the pack's `scripts/` folder. Event entries go in `scripts/events/`. A `.js` file can go anywhere under `scripts/`, and `scriptFile` names it by its pack path, so `"scriptFile": "scripts/trophy_altar.js"` reads `<namespace>/scripts/trophy_altar.js`. An item names its script the same way, with `script` or `scriptFile` (see [Items](03-blocks-and-items-2.md#items)), and so does a pack command (see [Pack commands](11-reference.md#pack-commands)).
@@ -907,6 +974,10 @@ rdpl.data().set("reward", { name: "Vault", loot: [rdpl.stack("minecraft:diamond"
 | `roundRunning()`                                                 | True while a round is running that ends and locks its teams; false between rounds and when no round does                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
 | `rank(entity)`                                                   | The key of the mob rank the entity rolled, such as `mypack:elite`, or an empty string when it has none                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
 | `dialog(id)`                                                     | Opens the dialog with that id for the player, with no speaker. Returns false for an unknown dialog id or when there is no player, true otherwise                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
+| `run(kind, id, args)`                                            | Starts a card, dialog, gate, command, round or zone for the player. `args` is an object of `key` and `value` pairs that a card gets; the other kinds ignore it. Returns false, and logs why, when the pack keeps no such id or a player is needed and missing. Any other kind logs `A script runs the kind <kind>, which is not card, dialog, gate, command, round or zone, so nothing is started`                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
+| `loot(table)`                                                    | Rolls the loot table with that id, such as `minecraft:chests/simple_dungeon`, at the player's position (the world spawn with no player), and returns the stacks as a list                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
+| `def(kind, id)`                                                  | The loaded JSON of a definition of that kind, such as `cards` or `dialogs`, read only. The object is frozen, so change a copy. Gives `undefined`, and logs why, for an unknown kind, a missing or invalid file, or when no script is running                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
+| `emit(name, values)`                                             | Fires the script event `pack:<name>` for the entries in `scripts/events` that name it, with `values` as their bindings. Returns true when one of them cancels, false otherwise                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
 | `isDisabled(itemId)`                                             | True when [Disabled blocks and items](04-crafting-loot-and-trade.md#disabled-blocks-and-items) disables the item in the dimension the script runs in. Takes an id such as `minecraft:wool` or `minecraft:wool:5`; an id no item has is logged and gives false                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
 | `hearts()`                                                       | The player's hearts under the hearts rules, such as `10`, `0` without a player                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
 | `grantHearts(id)`                                                | Grants the player the hearts reward or loss with that `id`, ignoring its `when`. True when it was granted, false when there is no such entry, it is a `while_met` entry or its limit is reached                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |

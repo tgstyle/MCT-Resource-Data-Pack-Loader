@@ -2,6 +2,8 @@ package mctmods.resourcedatapackloader.common.board;
 
 import mctmods.resourcedatapackloader.common.cards.CardWhen;
 import mctmods.resourcedatapackloader.common.pack.loading.parsers.CardParser;
+import mctmods.resourcedatapackloader.common.pack.loading.parsers.ContentParserGames;
+import mctmods.resourcedatapackloader.common.scripts.call.RunSpec;
 import mctmods.resourcedatapackloader.core.util.ContentLog;
 import mctmods.resourcedatapackloader.core.util.IdNames;
 import mctmods.resourcedatapackloader.core.util.VanillaClients;
@@ -61,9 +63,9 @@ public final class BoardRules {
     public final boolean paysSelf;
     public final boolean paysClosed;
     public final boolean paysMembers;
-    public final String wins;
-    public final String loses;
-    public final String draws;
+    public final RunSpec wins;
+    public final RunSpec loses;
+    public final RunSpec draws;
     public final String loot;
     @Nullable public final CardWhen seat;
     public final boolean respectsClaims;
@@ -116,9 +118,9 @@ public final class BoardRules {
         paysSelf = Json.getBoolean(result, "paysSelf", true);
         paysClosed = Json.getBoolean(result, "paysClosed", true);
         paysMembers = Json.getBoolean(result, "paysMembers", false);
-        wins = text(result, "wins", "").trim();
-        loses = text(result, "loses", "").trim();
-        draws = text(result, "draws", "").trim();
+        wins = ContentParserGames.runs(result, "wins", key);
+        loses = ContentParserGames.runs(result, "loses", key);
+        draws = ContentParserGames.runs(result, "draws", key);
         loot = text(result, "loot", "").trim();
         quiet = flag(json, "quiet");
         boolean anyRoyal = false;

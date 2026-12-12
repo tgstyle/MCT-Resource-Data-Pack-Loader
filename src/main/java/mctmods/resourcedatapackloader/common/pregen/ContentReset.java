@@ -12,12 +12,12 @@ import mctmods.resourcedatapackloader.common.scoring.ContentScoring;
 import mctmods.resourcedatapackloader.common.scripts.ScriptEventHandlers;
 import mctmods.resourcedatapackloader.common.scoring.ContentTeams;
 import mctmods.resourcedatapackloader.common.util.dimension.Travel;
-import mctmods.resourcedatapackloader.common.util.entity.Functions;
 import mctmods.resourcedatapackloader.common.worldgen.surface.ContentTerrain;
 import mctmods.resourcedatapackloader.core.config.Config;
 import mctmods.resourcedatapackloader.core.util.ContentLog;
 
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 import javax.annotation.Nullable;
 import net.minecraft.entity.Entity;
@@ -47,8 +47,7 @@ public final class ContentReset {
         strip(server, inventory, clearsExperience(), clearsEnderChest());
         if (inventory) { ContentTeams.giveAll(server); }
         forgetStores(server);
-        String runs = ContentPregenProgress.says(ContentControl.RESET_RUNS, Config.chunks.resetRuns).trim();
-        if (!runs.isEmpty()) { Functions.run(server, runs, "The reset"); }
+        ContentControl.runSpec(ContentControl.CHUNKS, ContentControl.RESET_RUNS, Config.chunks.resetRuns).run(server, "The reset", Collections.emptyMap());
         place(server);
         noted(server);
         ContentPregenHold.releaseEveryone(true);

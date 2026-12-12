@@ -11,6 +11,9 @@ import mctmods.resourcedatapackloader.common.pack.loading.PackManager;
 import mctmods.resourcedatapackloader.common.pack.loading.parsers.ContentParser;
 import mctmods.resourcedatapackloader.common.pack.loading.parsers.ContentParserEntities;
 import mctmods.resourcedatapackloader.common.util.Lists;
+import mctmods.resourcedatapackloader.common.pack.definitions.scripts.ScriptRef;
+import mctmods.resourcedatapackloader.common.scripts.call.RunSpec;
+import mctmods.resourcedatapackloader.common.scripts.call.ScriptCall;
 import mctmods.resourcedatapackloader.common.util.entity.Functions;
 import mctmods.resourcedatapackloader.common.util.worldgen.WeightedPicks;
 import mctmods.resourcedatapackloader.core.util.ContentLog;
@@ -27,6 +30,7 @@ import javax.annotation.Nullable;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.EntityList;
 import net.minecraft.entity.EntityLiving;
+import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.util.ResourceLocation;
 import net.minecraft.util.math.BlockPos;
@@ -36,9 +40,10 @@ import net.minecraftforge.event.entity.EntityJoinWorldEvent;
 import net.minecraftforge.event.entity.living.LivingSpawnEvent;
 import net.minecraftforge.fml.common.eventhandler.EventPriority;
 import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
+import net.minecraftforge.fml.common.gameevent.TickEvent;
 
 public final class SpawnSwaps {
-    private static final List<String> FILE_KEYS = Collections.unmodifiableList(Arrays.asList("entities", "becomes", "runs", "blocks", "biomes", "biomeTypes", "requireAll", "elsewhere", "extra", "fromSpawners", "dimensions", "structures", "radius", "timeFrom", "timeTo", "dayAtLeast", "environments", "moonPhases", "advancement", "team", "objective", "scoreAtLeast", "dietAtLeast", "dietCount", "tag", "notTeam", "anyTeam", "scoreOf", "seasons", "data", "gate", "claim"));
+    private static final List<String> FILE_KEYS = Lists.plus(Arrays.asList("entities", "becomes", "runs", "blocks", "biomes", "biomeTypes", "requireAll", "elsewhere", "extra", "fromSpawners", "dimensions", "structures", "radius", "timeFrom", "timeTo", "dayAtLeast", "environments", "moonPhases", "advancement", "team", "objective", "scoreAtLeast", "dietAtLeast", "dietCount", "tag", "notTeam", "anyTeam", "scoreOf", "seasons", "data", "gate", "claim"), ScriptRef.KEYS);
     private static final List<String> ELSEWHERE_KEYS = Collections.unmodifiableList(Arrays.asList("chance", "lightBelow", "night"));
     private static final String MARK = "rdplSwapFresh";
     private static final String RAN = "rdplSpawnRan";
@@ -48,6 +53,7 @@ public final class SpawnSwaps {
     private static final int NIGHT_TO = 23000;
     private static final int MAX_EXTRA = 16;
     private static final List<SpawnSwapDef> RULES = new ArrayList<>();
+    private static final List<Pending> SCRIPTS = new ArrayList<>();
 
     private SpawnSwaps() {}
 
@@ -105,10 +111,23 @@ public final class SpawnSwaps {
     @SubscribeEvent(priority = EventPriority.LOW) public static void onJoinRuns(EntityJoinWorldEvent event) {
         if (RULES.isEmpty() || event.getWorld().isRemote) { return; }
         Entity entity = event.getEntity();
-        List<String> functions = Lists.collect(RULES, rule -> !rule.runs.isEmpty() && MobStats.targets(rule.entities, entity), rule -> rule.runs);
-        if (functions.isEmpty() || entity.getEntityData().hasKey(RAN)) { return; }
+        List<SpawnSwapDef> running = Lists.collect(RULES, rule -> rule.runs != RunSpec.empty() && MobStats.targets(rule.entities, entity), rule -> rule);
+        if (running.isEmpty() || entity.getEntityData().hasKey(RAN)) { return; }
         entity.getEntityData().setBoolean(RAN, true);
-        for (String function : functions) { Functions.runAs(entity, function, "A spawn swap for " + entity.getName()); }
+        for (SpawnSwapDef rule : running) {
+            if (rule.runs.runs != null) { Functions.runAs(entity, rule.runs.runs, "A spawn swap for " + entity.getName()); }
+            if (rule.runs.script != null) { SCRIPTS.add(new Pending(entity, rule.runs.script)); }
+        }
+    }
+
+    @SubscribeEvent public static void onServerTick(TickEvent.ServerTickEvent event) {
+        if (event.phase != TickEvent.Phase.END || SCRIPTS.isEmpty()) { return; }
+        List<Pending> due = new ArrayList<>(SCRIPTS);
+        SCRIPTS.clear();
+        for (Pending each : due) {
+            Entity entity = each.entity;
+            if (entity.isEntityAlive() && entity.isAddedToWorld()) { ScriptCall.cancels(each.script, entity.world, entity instanceof EntityPlayer ? (EntityPlayer) entity : null, entity.getPosition(), Collections.singletonMap("entity", entity)); }
+        }
     }
 
     private static List<SpawnSwapDef> matching(Entity entity, byte kind) {
@@ -153,9 +172,9 @@ public final class SpawnSwaps {
             return;
         }
         List<SpawnSwapDef.Result> becomes = ContentParser.picks(json, "becomes", "entity", (name, weight, held) -> new SpawnSwapDef.Result(name, weight, gear(key, held, "equipment"), gear(key, held, "extraEquipment")));
-        String runs = Json.getString(json, Json.RUNS, "");
-        if (becomes.isEmpty() && runs.isEmpty()) {
-            ContentLog.LOGGER.error("Spawn swap file {} names nothing it becomes and no function it runs, ignoring it", key);
+        RunSpec runs = RunSpec.of(Json.getString(json, Json.RUNS, ""), ScriptRef.read(key, json));
+        if (becomes.isEmpty() && runs == RunSpec.empty()) {
+            ContentLog.LOGGER.error("Spawn swap file {} names nothing it becomes and no function or script it runs, ignoring it", key);
             return;
         }
         BlockGroup blocks = new BlockGroup();
@@ -179,5 +198,15 @@ public final class SpawnSwaps {
             return null;
         }
         return Collections.unmodifiableMap(ContentParserEntities.equipment(entry, member, "Spawn swap file " + key));
+    }
+
+    private static final class Pending {
+        private final Entity entity;
+        private final ScriptRef script;
+
+        private Pending(Entity entity, ScriptRef script) {
+            this.entity = entity;
+            this.script = script;
+        }
     }
 }

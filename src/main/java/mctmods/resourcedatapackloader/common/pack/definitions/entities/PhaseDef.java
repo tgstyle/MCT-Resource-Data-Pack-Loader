@@ -1,6 +1,7 @@
 package mctmods.resourcedatapackloader.common.pack.definitions.entities;
 
 import mctmods.resourcedatapackloader.common.cards.CardWhen;
+import mctmods.resourcedatapackloader.common.scripts.call.RunSpec;
 
 import java.util.List;
 import java.util.Map;
@@ -15,11 +16,11 @@ public final class PhaseDef {
     public final boolean gusts;
     public final float gustPower;
     @Nullable public final BossBarDef bossBar;
-    public final String runs;
-    public final String leaveRuns;
+    public final RunSpec runs;
+    public final RunSpec leaveRuns;
     @Nullable public final CardWhen when;
 
-    public PhaseDef(float below, Map<String, Double> attributes, List<TaskDef> tasks, boolean charges, boolean pounces, boolean gusts, float gustPower, @Nullable BossBarDef bossBar, String runs, String leaveRuns, @Nullable CardWhen when) {
+    public PhaseDef(float below, Map<String, Double> attributes, List<TaskDef> tasks, boolean charges, boolean pounces, boolean gusts, float gustPower, @Nullable BossBarDef bossBar, RunSpec runs, RunSpec leaveRuns, @Nullable CardWhen when) {
         this.runs = runs;
         this.leaveRuns = leaveRuns;
         this.when = when;

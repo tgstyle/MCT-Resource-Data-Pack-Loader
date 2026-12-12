@@ -445,7 +445,7 @@ public final class ContentParser {
                     Json.atLeast(level, "damage", 0.0F, 0.0F),
                     Json.atLeast(level, "damageInterval", 160, 0),
                     Collections.unmodifiableList(extras),
-                    Json.getString(level, "onEnter", "").trim()));
+                    ContentParserGames.runs(level, "onEnter", key)));
         }
         if (levels.isEmpty()) {
             ContentLog.LOGGER.error("Exposure {} has no usable levels, ignoring it", key);
@@ -482,7 +482,7 @@ public final class ContentParser {
                 Json.chance(json, "contagionChance", 0.1F),
                 Json.atLeast(json, "contagionDuration", 1200, 1),
                 weather, weatherDimensions, inDimensions, biomes, environments, structures, caveRegions, Collections.unmodifiableList(heights),
-                seasons, Json.location(json, "seasonDimension"), Json.getString(json, "onClear", "").trim());
+                seasons, Json.location(json, "seasonDimension"), ContentParserGames.runs(json, "onClear", key));
     }
 
     private static List<ExposureBandDef> bands(ResourceLocation key, JsonObject json) {

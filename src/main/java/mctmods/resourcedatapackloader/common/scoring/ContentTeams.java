@@ -11,6 +11,7 @@ import mctmods.resourcedatapackloader.common.pack.definitions.games.TeamDef;
 import mctmods.resourcedatapackloader.common.pack.definitions.items.ItemGiveDef;
 import mctmods.resourcedatapackloader.common.pack.loading.PackManager;
 import mctmods.resourcedatapackloader.common.pack.loading.parsers.ContentParserGames;
+import mctmods.resourcedatapackloader.common.scripts.call.RunSpec;
 import mctmods.resourcedatapackloader.common.stacks.ContentStacks;
 import mctmods.resourcedatapackloader.common.util.entity.Spawns;
 import mctmods.resourcedatapackloader.common.util.entity.Standing;
@@ -481,7 +482,7 @@ public final class ContentTeams {
 
     private static void decided(MinecraftServer server, World world) {
         for (TeamDef def : BY_NAME.values()) {
-            if (def.leadRuns.isEmpty() || def.leaderless()) { continue; }
+            if (def.leadRuns == RunSpec.empty() || def.leaderless()) { continue; }
             String lead = leadOf(world, def);
             if (lead == null) {
                 DECIDED.remove(def.name);
@@ -491,8 +492,11 @@ public final class ContentTeams {
             EntityPlayerMP player = server.getPlayerList().getPlayerByUsername(lead);
             if (player == null) { continue; }
             DECIDED.put(def.name, lead);
-            ContentLog.LOGGER.info("{} is decided as the lead of {}, so {} runs", lead, def.displayName, def.leadRuns);
-            mctmods.resourcedatapackloader.common.util.entity.Functions.runAs(player, def.leadRuns, "The lead of " + def.name);
+            ContentLog.LOGGER.info("{} is decided as the lead of {}, so {} runs", lead, def.displayName, def.leadRuns.runs == null ? "its script" : def.leadRuns.runs);
+            Map<String, Object> bindings = new java.util.HashMap<>();
+            bindings.put("player", player);
+            bindings.put("team", def.name);
+            def.leadRuns.runAs(player, "The lead of " + def.name, bindings);
         }
     }
 

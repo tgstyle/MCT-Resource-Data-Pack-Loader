@@ -4,6 +4,7 @@ import mctmods.resourcedatapackloader.common.pack.definitions.scripts.ScriptEven
 import mctmods.resourcedatapackloader.common.pack.loading.PackManager;
 import mctmods.resourcedatapackloader.common.scripts.engine.ScriptEngine;
 import mctmods.resourcedatapackloader.common.util.messages.Denials;
+import mctmods.resourcedatapackloader.core.util.ContentLog;
 import mctmods.resourcedatapackloader.core.util.Summary;
 import mctmods.resourcedatapackloader.core.util.json.Json;
 
@@ -24,19 +25,22 @@ import net.minecraft.world.WorldServer;
 
 public final class ScriptEvents {
     private static final Map<String, List<ScriptEventDef>> EVENTS = new HashMap<>();
+    private static final int MAX_EMIT_DEPTH = 4;
+    private static int emitDepth;
+    private static boolean depthLogged;
 
     public static final String RDPL = "rdpl";
     public static final String SENDER = "sender";
-    static final String ENTITY = "entity";
-    static final String PLAYER = "player";
-    static final String POS = "pos";
+    public static final String ENTITY = "entity";
+    public static final String PLAYER = "player";
+    public static final String POS = "pos";
     static final String ITEM = "item";
-    static final String STATE = "state";
+    public static final String STATE = "state";
     static final String FROM = "from";
     static final String TO = "to";
-    static final String ATTACKER = "attacker";
-    static final String DAMAGE_TYPE = "damageType";
-    static final String DROPS = "drops";
+    public static final String ATTACKER = "attacker";
+    public static final String DAMAGE_TYPE = "damageType";
+    public static final String DROPS = "drops";
     static final String RAID = "raid";
 
     private ScriptEvents() {}
@@ -95,9 +99,30 @@ public final class ScriptEvents {
         for (ScriptEventDef entry : entries) {
             if (!entry.due(world.getTotalWorldTime())) { continue; }
             if (!entry.filter.matches(world, pos, dimension, state, entity, item) || !entry.filter.matchesRaid(bindings.get(RAID)) || !entry.filter.named(bindings)) { continue; }
-            if (ScriptActions.apply(entry, world, pos, bindings, disable) && cancels) { cancelled = true; }
+            if (ScriptActions.apply(entry, world, pos, bindings, disable) && cancels) {
+                cancelled = true;
+                break;
+            }
         }
         return cancelled;
+    }
+
+    public static boolean emit(String name, WorldServer world, @Nullable EntityPlayer player, Map<String, Object> values) {
+        if (emitDepth >= MAX_EMIT_DEPTH) {
+            if (!depthLogged) { ContentLog.LOGGER.error("Script event pack:{} was emitted more than {} levels deep, so it does nothing; look for events that emit each other", name, MAX_EMIT_DEPTH); }
+            depthLogged = true;
+            return false;
+        }
+        String kind = ScriptEventDef.PACK_PREFIX + name;
+        if (!has(kind)) { return false; }
+        Map<String, Object> bindings = bind(world, player);
+        bindings.putAll(values);
+        Object given = values.get(POS);
+        BlockPos pos = given instanceof BlockPos ? (BlockPos) given : player != null ? player.getPosition() : BlockPos.ORIGIN;
+        complete(bindings, pos, player, ItemStack.EMPTY, player);
+        emitDepth++;
+        try { return fire(kind, world, pos, null, player, ItemStack.EMPTY, bindings); }
+        finally { emitDepth--; }
     }
 
     private static void read(ResourceLocation key, JsonObject json) {

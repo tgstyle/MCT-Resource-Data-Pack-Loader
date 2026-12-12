@@ -4,7 +4,9 @@ import mctmods.resourcedatapackloader.common.cards.CardPlace;
 import mctmods.resourcedatapackloader.common.pack.definitions.entities.SpawnGateDef;
 import mctmods.resourcedatapackloader.common.pack.definitions.schedules.ScheduleDef;
 import mctmods.resourcedatapackloader.common.pack.loading.PackManager;
-import mctmods.resourcedatapackloader.common.util.entity.Functions;
+import mctmods.resourcedatapackloader.common.pack.definitions.scripts.ScriptRef;
+import mctmods.resourcedatapackloader.common.scripts.call.RunSpec;
+import mctmods.resourcedatapackloader.common.util.Lists;
 import mctmods.resourcedatapackloader.core.util.ContentLog;
 import mctmods.resourcedatapackloader.core.util.Summary;
 import mctmods.resourcedatapackloader.core.util.json.Json;
@@ -25,7 +27,7 @@ public final class PackSchedules {
     private static final int UNSEEN = 0;
     private static final int WAITING = 1;
     private static final int FIRED = 2;
-    private static final List<String> SCHEDULE_KEYS = SpawnGateDef.worldKeys("id", "runs", "after", "every", "at");
+    private static final List<String> SCHEDULE_KEYS = Lists.plus(SpawnGateDef.worldKeys("id", "runs", "after", "every", "at"), ScriptRef.KEYS);
     private static final List<ScheduleDef> SCHEDULES = new ArrayList<>();
     private static long[] due = new long[0];
     private static int[] daily = new int[0];
@@ -67,7 +69,7 @@ public final class PackSchedules {
     public static boolean fire(MinecraftServer server, String id) {
         for (ScheduleDef schedule : SCHEDULES) {
             if (!schedule.id.equals(id)) { continue; }
-            Functions.run(server, schedule.runs, "A schedule");
+            fire(server, schedule);
             return true;
         }
         return false;
@@ -87,7 +89,7 @@ public final class PackSchedules {
             }
             if (due[i] <= clock) {
                 due[i] = schedule.every > 0 ? clock + schedule.every : DONE;
-                if (server != null && open(server, schedule)) { Functions.run(server, schedule.runs, "A schedule"); }
+                if (server != null && open(server, schedule)) { fire(server, schedule); }
             }
             next = Math.min(next, due[i]);
         }
@@ -99,9 +101,11 @@ public final class PackSchedules {
         else if (!reached) { daily[index] = WAITING; }
         else if (daily[index] == WAITING) {
             daily[index] = FIRED;
-            if (open(server, schedule)) { Functions.run(server, schedule.runs, "A schedule"); }
+            if (open(server, schedule)) { fire(server, schedule); }
         }
     }
+
+    private static void fire(MinecraftServer server, ScheduleDef schedule) { schedule.runs.run(server, "A schedule", Collections.emptyMap()); }
 
     private static boolean open(MinecraftServer server, ScheduleDef schedule) {
         if (schedule.gate == SpawnGateDef.NONE) { return true; }
@@ -113,9 +117,9 @@ public final class PackSchedules {
 
     private static void read(ResourceLocation key, JsonObject json) {
         Json.unknownKeys(json, "the top level", SCHEDULE_KEYS);
-        String runs = Json.getString(json, Json.RUNS, "");
-        if (runs.isEmpty()) {
-            ContentLog.LOGGER.error("Schedule file {} names no function to run, ignoring it", key);
+        RunSpec runs = RunSpec.of(Json.getString(json, Json.RUNS, ""), ScriptRef.read(key, json));
+        if (runs == RunSpec.empty()) {
+            ContentLog.LOGGER.error("Schedule file {} names no function or script to run, ignoring it", key);
             return;
         }
         int at = CardPlace.tickOf(json, "at");

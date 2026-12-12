@@ -1,5 +1,7 @@
 package mctmods.resourcedatapackloader.common.pack.definitions.entities;
 
+import mctmods.resourcedatapackloader.common.scripts.call.RunSpec;
+
 import net.minecraft.util.ResourceLocation;
 import java.util.Collections;
 import java.util.List;
@@ -30,8 +32,9 @@ public final class RankDef {
     public final List<String> except;
     public final boolean layer;
     public final RankBehaviorDef behavior;
+    public final RunSpec runs;
 
-    public RankDef(ResourceLocation key, List<String> entities, int weight, String label, float health, float damage, Map<String, Integer> effects, float loot, List<String> dimensions, Map<String, String> equipment, float dropChance, @Nullable Boolean picksUpLoot, boolean digs, String digItem, boolean breaksDoors, boolean steals, RankRandomDef random, @Nullable RankScalingDef scaling, SpawnGateDef gate, Map<String, Float> attributes, List<String> except, boolean layer, RankBehaviorDef behavior) {
+    public RankDef(ResourceLocation key, List<String> entities, int weight, String label, float health, float damage, Map<String, Integer> effects, float loot, List<String> dimensions, Map<String, String> equipment, float dropChance, @Nullable Boolean picksUpLoot, boolean digs, String digItem, boolean breaksDoors, boolean steals, RankRandomDef random, @Nullable RankScalingDef scaling, SpawnGateDef gate, Map<String, Float> attributes, List<String> except, boolean layer, RankBehaviorDef behavior, RunSpec runs) {
         this.key = key;
         this.entities = Collections.unmodifiableList(entities);
         this.weight = weight;
@@ -55,5 +58,6 @@ public final class RankDef {
         this.except = Collections.unmodifiableList(except);
         this.layer = layer;
         this.behavior = behavior;
+        this.runs = runs;
     }
 }

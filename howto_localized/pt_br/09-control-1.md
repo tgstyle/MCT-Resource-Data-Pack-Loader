@@ -328,6 +328,7 @@ Toda mensagem de script vai para `logs/rdpl.log` na pasta do jogo. Um script que
 | Um script tem funções agendadas demais             | `Script scheduler: <name> has <N> scheduled functions waiting, dropped one`, registrada uma vez por script até a fila esvaziar. `N` é `maxScheduledPerScript`, e as seguintes são descartadas sem linha no log                                                              |
 | Acima do orçamento do tick                         | `Scripts used the <N> ms budget of this tick, the rest wait for the next tick`, registrada uma vez por tick. `N` é `tickBudgetMs`. Uma execução de script que começaria depois disso é pulada até o próximo tick, e as funções agendadas vencidas esperam na fila           |
 | Passou de `errorLogLimit`                          | `Script <name> has logged <N> errors, its later errors are not logged until the next reload`, uma vez por script, no primeiro erro depois de `N`. `N` é `errorLogLimit`                                                                                                     |
+| Um script `when` falha ou passa do tempo limite    | `Entry <id> is held back: its when script <name> failed` para regras de receita, ou `The when script <name> failed, so the entry it gates is held back` para cartas, zonas e eventos. A entrada é pulada e o resto do pack roda                                             |
 | Entrada não carrega                                | `<file id>: <reason>, ignoring it`, com os motivos listados nas tabelas de eventos e de registro                                                                                                                                                                            |
 
 Um script que não compilou continua pulado até `/rdplserver reload`; corrija o arquivo e recarregue. `Packages` em um script não é uma recusa: o nome simplesmente não existe, e o log diz `Script <name> failed:` com um erro de referência sobre ele.
@@ -390,7 +391,7 @@ Você escolhe o nome do arquivo; apenas a pasta é lida, e vários arquivos se a
 | `cancel`     | não            | bool              | `false`                                    | Interrompe o evento onde ele pode ser interrompido. Listado por evento abaixo; em um que não pode ser interrompido, é registrado no log e ignorado                                                                                                                                        |
 | `deny`       | não            | texto             | nenhum                                     | Mostrado ao jogador quando `when` falha, como uma linha na barra de mensagens, ou uma carta como `card:<id>`. Mostrado no máximo a cada dois segundos por entrada                                                                                                                         |
 
-Uma entrada com `script` e `scriptFile` juntos é pulada, e o log recebe uma linha de erro para ela. Uma entrada precisa de pelo menos um entre `runs`, `cancel` e um script; sem nenhum deles, ela é pulada e registrada no log. Quando `when` falha, `runs`, `cancel` e o script são todos pulados.
+Uma entrada com `script` e `scriptFile` juntos é pulada, e o log recebe uma linha de erro para ela. Uma entrada precisa de pelo menos um entre `runs`, `cancel` e um script; sem nenhum deles, ela é pulada e registrada no log. Quando `when` falha, `runs`, `cancel` e o script são todos pulados. Um script `when` que falha, passa do tempo limite ou não compila conta como falso, então a entrada é pulada do mesmo jeito, e o log diz qual é o script.
 
 Chaves de filtro:
 
@@ -861,6 +862,72 @@ A própria entrada é registrada no log e ignorada nestes casos:
 
 Um script de registro que falha ou passa do limite de tempo é desligado até o próximo recarregamento. Um objeto registrado assim tem só o que o script lhe deu, então um bloco ou item ainda precisa do seu próprio modelo, textura e entradas de idioma.
 
+### Scripts em qualquer definição
+
+Muitas definições aceitam um script ao lado da sua chave de função, sempre com as mesmas quatro chaves de script:
+
+- `script`: o script como texto, escrito em linha.
+- `scriptFile`: o caminho de um arquivo `.js` em `scripts/`, como `"scriptFile": "scripts/greet.js"`. Informe `script` ou `scriptFile`, não os dois.
+- `args`: um objeto de valores que o script lê como `args`. Um script pode servir a muitas entradas, cada uma com os seus próprios valores.
+- `include`: uma lista de caminhos `.js` executada antes, no mesmo escopo, para que as suas funções estejam disponíveis para o script. Um arquivo ausente registra `Script <id> not found` uma vez.
+
+As chaves vêm em duas formas. Na forma de objeto, uma chave que recebe um id de função também aceita um objeto com `runs` e as chaves de script:
+
+```json
+{
+  "wins": {
+    "runs": "mypack:give_reward",
+    "scriptFile": "scripts/reward.js",
+    "args": { "tier": 2 },
+    "include": ["scripts/common.js"]
+  }
+}
+```
+
+Na forma plana, o objeto já tem a sua chave de função, `runs` (para a expiração de uma passagem, `function`), e as quatro chaves de script ficam ao lado dela, no mesmo objeto:
+
+```json
+{
+  "runs": "mypack:greet",
+  "scriptFile": "scripts/greet.js",
+  "args": { "tier": 2 }
+}
+```
+
+| Lugar                            | Chaves                                       | Forma  |
+| -------------------------------- | -------------------------------------------- | ------ |
+| Diálogo                          | `opens`, `closes`                            | Objeto |
+| Ordem de trabalho                | `wins`                                       | Objeto |
+| Configurações do modelo de mundo | `pregenRuns`, `resetRuns`                    | Objeto |
+| Invasão                          | `starts`, `onWave`, `wins`, `loses`          | Objeto |
+| Equipe                           | `leadRuns`                                   | Objeto |
+| Resultado de jogo de tabuleiro   | `wins`, `loses`, `draws`                     | Objeto |
+| Baralho, uma entrada por carta   | `runs`                                       | Objeto |
+| Exposição                        | `onClear`, e o `onEnter` de um nível         | Objeto |
+| Reação de fluido                 | `function`                                   | Objeto |
+| Regra de zona                    | `enter`, `leave`                             | Objeto |
+| Fogos de artifício               | `detonate`                                   | Objeto |
+| Arquivo de faixa de mob          | `runs`                                       | Plana  |
+| Arquivo de regra de dano         | `runs`                                       | Plana  |
+| Arquivo de troca de spawn        | `runs`                                       | Plana  |
+| Arquivo de agenda                | `runs`                                       | Plana  |
+| Nível de variedade de comida     | `runs`                                       | Plana  |
+| Entrada de fase de entidade      | `runs` e `leaveRuns`, um script para os dois | Plana  |
+| Carta                            | `runs`                                       | Plana  |
+| Resposta de diálogo              | `runs`                                       | Plana  |
+| Regra de drop de bloco           | `runs`                                       | Plana  |
+| Entrada de drop de mob           | `runs`                                       | Plana  |
+| Expiração de passagem            | `function`, dentro de `onExpire`             | Plana  |
+| Comando do pacote                | `runs`                                       | Plana  |
+
+Quando uma função e um script são dados, a função roda primeiro, depois o script. Uma carta, uma resposta de diálogo e uma expiração de passagem são a exceção: ali o script roda primeiro, e quando ele devolve `"cancel"` a função não roda.
+
+Um `when` de carta, passagem, zona, regra de craft, início ou resposta de diálogo, regra de drop de bloco, drop de mob ou loot de jogador também aceita um membro `script`, ao lado das suas chaves JSON. O script devolve verdadeiro ou falso, e a condição vale só quando ele devolve verdadeiro. Em um drop de mob, `when` julga o mob, que o script vê como `entity`.
+
+Um script que devolve `"cancel"` cancela o evento onde o seu gatilho pode ser cancelado: uma regra de dano (sem dano), uma expiração de passagem (o jogador fica pelo resto dessa estadia), uma carta, uma resposta de diálogo (recusada, e o nó é desenhado de novo), um script de drop de bloco ou de mob (os drops são limpos), e uma regra de craft (o craft é recusado).
+
+Um script que falha conta como nenhuma mudança, então um script quebrado nunca quebra a definição ao redor dele. Cada falha registra um erro com o stack trace do script, até o `errorLogLimit` definido na configuração do mod; depois disso, os erros do script não são registrados até o próximo recarregamento. Um recarregamento limpa `memory`, as funções agendadas e os scripts compilados juntos.
+
 ### Onde ficam os arquivos de script
 
 Tudo o que é de script fica na pasta `scripts/` do pack. As entradas de evento ficam em `scripts/events/`. Um arquivo `.js` pode ficar em qualquer lugar sob `scripts/`, e é nomeado pelo seu caminho no pack, então `"scriptFile": "scripts/trophy_altar.js"` lê `<namespace>/scripts/trophy_altar.js`. Um item nomeia o seu script do mesmo jeito, com `script` ou `scriptFile` (veja [Itens](03-blocks-and-items-2.md#itens)), e o mesmo vale para um comando do pacote (veja [Comandos do pacote](11-reference.md#comandos-do-pacote)).
@@ -910,6 +977,10 @@ rdpl.data().set("reward", { name: "Vault", loot: [rdpl.stack("minecraft:diamond"
 | `roundRunning()`                                                 | Verdadeiro enquanto uma rodada está em andamento e encerra e trava as equipes dela; falso entre rodadas e quando nenhuma rodada faz isso                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
 | `rank(entity)`                                                   | A chave da faixa de mob que a entidade sorteou, como `mypack:elite`, ou uma string vazia quando ela não tem nenhuma                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
 | `dialog(id)`                                                     | Abre a conversa com esse id para o jogador, sem interlocutor. Devolve false para um id de conversa desconhecido ou quando não há jogador, e true nos outros casos                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
+| `run(kind, id, args)`                                            | Inicia uma carta, diálogo, passagem, comando, rodada ou zona para o jogador. `args` é um objeto de pares `key` e `value` que uma carta recebe; os outros tipos o ignoram. Devolve falso, e registra o motivo, quando o pacote não guarda esse id ou quando um jogador é necessário e falta. Qualquer outro tipo registra `A script runs the kind <kind>, which is not card, dialog, gate, command, round or zone, so nothing is started`                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
+| `loot(table)`                                                    | Sorteia a tabela de loot com esse id, como `minecraft:chests/simple_dungeon`, na posição do jogador (o spawn do mundo sem jogador), e devolve as pilhas como uma lista                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
+| `def(kind, id)`                                                  | A definição JSON carregada de um tipo, como `cards` ou `dialogs`, só para leitura. O objeto é congelado, então altere uma cópia. Devolve `undefined`, e registra o motivo, para um tipo desconhecido, um arquivo ausente ou inválido, ou quando nenhum script está rodando                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
+| `emit(name, values)`                                             | Dispara o evento de script `pack:<name>` para as entradas de `scripts/events` que o nomeiam, com `values` como os seus bindings. Devolve verdadeiro quando uma delas cancela, falso caso contrário                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
 | `isDisabled(itemId)`                                             | Verdadeiro quando [Blocos e itens desativados](04-crafting-loot-and-trade.md#blocos-e-itens-desativados) desativa o item na dimensão em que o script roda. Recebe um id como `minecraft:wool` ou `minecraft:wool:5`; um id que nenhum item tem é registrado no log e devolve false                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
 | `hearts()`                                                       | Os corações do jogador pelas regras de corações, como `10`; `0` sem jogador                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
 | `grantHearts(id)`                                                | Concede ao jogador a recompensa ou perda de corações com esse `id`, ignorando o `when` dela. Verdadeiro quando foi concedida; false quando não existe essa entrada, quando ela é uma entrada `while_met` ou quando o limite dela foi atingido                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |

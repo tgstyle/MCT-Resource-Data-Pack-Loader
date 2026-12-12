@@ -1,6 +1,7 @@
 package mctmods.resourcedatapackloader.common.pack.definitions.villages;
 
 import mctmods.resourcedatapackloader.common.pack.definitions.entities.SpawnGateDef;
+import mctmods.resourcedatapackloader.common.scripts.call.RunSpec;
 
 import net.minecraft.util.math.MathHelper;
 import java.util.List;
@@ -20,13 +21,13 @@ public final class OrderDef {
     public final String sign;
     public final float speed;
     public final String tool;
-    public final String wins;
+    public final RunSpec wins;
     public final int points;
     public final String loot;
     public final boolean ownerClaims;
     public final SpawnGateDef gate;
 
-    public OrderDef(String name, Job job, String blocks, int area, int[] areaByTier, boolean deliversToSelf, int limit, int standing, int workers, int priority, List<String> takers, String sign, float speed, String tool, String wins, int points, String loot, boolean ownerClaims, SpawnGateDef gate) {
+    public OrderDef(String name, Job job, String blocks, int area, int[] areaByTier, boolean deliversToSelf, int limit, int standing, int workers, int priority, List<String> takers, String sign, float speed, String tool, RunSpec wins, int points, String loot, boolean ownerClaims, SpawnGateDef gate) {
         this.ownerClaims = ownerClaims;
         this.gate = gate;
         this.name = name;

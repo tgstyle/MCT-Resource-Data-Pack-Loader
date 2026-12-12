@@ -513,6 +513,7 @@ rdpl.command.schedule.none=No pack defines a schedule
 rdpl.command.schedule.unknown=No schedule has the id %s
 rdpl.command.schedule.ran=Ran the schedule %s
 rdpl.command.schedule.line=%1$s runs %2$s, next %3$s
+rdpl.command.schedule.script=a script
 rdpl.command.schedule.in=in %s ticks
 rdpl.command.schedule.daily=in %s ticks, then daily
 rdpl.command.schedule.finished=never again

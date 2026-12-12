@@ -328,6 +328,7 @@ if (id === "minecraft:gold_block" && player.isCreative()) { rdpl.actionbar("Crea
 | 单个脚本的计划函数过多        | `Script scheduler: <name> has <N> scheduled functions waiting, dropped one`，每个脚本在队列清空前仅记录一次。`N` 为 `maxScheduledPerScript`，之后的函数会被丢弃且不再记录日志                                                                 |
 | 超出游戏刻预算                | `Scripts used the <N> ms budget of this tick, the rest wait for the next tick`，每个游戏刻仅记录一次。`N` 为 `tickBudgetMs`。此后将开始的脚本运行会被跳过，直到下一个游戏刻，到期的计划函数则留在队列中等待                                   |
 | 超过 `errorLogLimit`          | `Script <name> has logged <N> errors, its later errors are not logged until the next reload`，每个脚本在超过 `N` 次后的第一个错误处记录一次。`N` 为 `errorLogLimit`                                                                           |
+| `when` 脚本失败或超时         | 配方规则记为 `Entry <id> is held back: its when script <name> failed`，卡片、区域和事件记为 `The when script <name> failed, so the entry it gates is held back`。该条目被跳过，包中其余部分照常运行                                           |
 | 条目无法加载                  | `<file id>: <reason>, ignoring it`，原因列于事件表和注册表表之下                                                                                                                                                                              |
 
 未能编译的脚本会一直保持失败状态，直到 `/rdplserver reload`；修复文件后重新加载。脚本中的 `Packages` 并不是被拒绝：这个名称根本不存在，日志会记录 `Script <name> failed:` 及相应的引用错误。
@@ -390,7 +391,7 @@ if (id === "minecraft:gold_block" && player.isCreative()) { rdpl.actionbar("Crea
 | `cancel`     | 否             | 布尔值     | `false`                                     | 在可以阻止事件的地方阻止它。每种事件是否支持见下表；对无法阻止的事件，该值会被记入日志并忽略                                                                                                      |
 | `deny`       | 否             | 文本       | 无                                          | `when` 未通过时显示给玩家，以消息栏中的一行显示，或以 `card:<id>` 形式显示为卡牌。每个条目最多每两秒显示一次                                                                                      |
 
-同时设置了 `script` 和 `scriptFile` 的条目会被跳过，并在日志中记为错误。条目至少需要 `runs`、`cancel` 和脚本中的一项，否则会被跳过并记入日志。`when` 未通过时，`runs`、`cancel` 和脚本都会被跳过。
+同时设置了 `script` 和 `scriptFile` 的条目会被跳过，并在日志中记为错误。条目至少需要 `runs`、`cancel` 和脚本中的一项，否则会被跳过并记入日志。`when` 未通过时，`runs`、`cancel` 和脚本都会被跳过。`when` 脚本失败、超时或无法编译时，同样视为未通过，条目照此被跳过，日志会记录该脚本的名称。
 
 过滤键：
 
@@ -861,6 +862,72 @@ registry.register("mypack:script_food", new Food(4, 0.3, false));
 
 注册表脚本若失败或超过时间限制，会被关闭，直到下次重新加载。以这种方式注册的对象只拥有脚本赋予它的内容，因此方块或物品仍需自己的模型、纹理和语言条目。
 
+### 任意定义中的脚本
+
+许多定义在其函数键旁接受一个脚本，四个脚本键始终相同：
+
+- `script`：以文本形式内联书写的脚本。
+- `scriptFile`：`scripts/` 下 `.js` 文件的路径，例如 `"scriptFile": "scripts/greet.js"`。`script` 与 `scriptFile` 二选一，不能同时给出。
+- `args`：一个对象，脚本通过 `args` 读取其中的值。同一个脚本可以服务多个条目，每个条目带有各自的值。
+- `include`：一个列表，列出先运行的 `.js` 路径。它们与脚本处于同一作用域，因此其中的函数可供脚本使用。缺失的文件会记录一次 `Script <id> not found`。
+
+这些键有两种形式。在对象形式中，接受函数 ID 的键同时接受一个含 `runs` 与脚本键的对象：
+
+```json
+{
+  "wins": {
+    "runs": "mypack:give_reward",
+    "scriptFile": "scripts/reward.js",
+    "args": { "tier": 2 },
+    "include": ["scripts/common.js"]
+  }
+}
+```
+
+在平铺形式中，该对象本身已经带有其函数键，即 `runs`（闸门到期则为 `function`），四个脚本键与它并列放在同一对象中：
+
+```json
+{
+  "runs": "mypack:greet",
+  "scriptFile": "scripts/greet.js",
+  "args": { "tier": 2 }
+}
+```
+
+| 位置                 | 键                                      | 形式 |
+| -------------------- | --------------------------------------- | ---- |
+| 对话框               | `opens`、`closes`                       | 对象 |
+| 工作订单             | `wins`                                  | 对象 |
+| 世界模板设置         | `pregenRuns`、`resetRuns`               | 对象 |
+| 袭击                 | `starts`、`onWave`、`wins`、`loses`     | 对象 |
+| 阵营                 | `leadRuns`                              | 对象 |
+| 棋类对局结果         | `wins`、`loses`、`draws`                | 对象 |
+| 牌堆，每张牌一个条目 | `runs`                                  | 对象 |
+| 暴露                 | `onClear`，以及关卡的 `onEnter`         | 对象 |
+| 流体反应             | `function`                              | 对象 |
+| 区域规则             | `enter`、`leave`                        | 对象 |
+| 烟花                 | `detonate`                              | 对象 |
+| 生物等级文件         | `runs`                                  | 平铺 |
+| 受伤规则文件         | `runs`                                  | 平铺 |
+| 生成替换文件         | `runs`                                  | 平铺 |
+| 计划任务文件         | `runs`                                  | 平铺 |
+| 食物多样性等级       | `runs`                                  | 平铺 |
+| 实体阶段条目         | `runs` 与 `leaveRuns`，两者共用一个脚本 | 平铺 |
+| 卡片                 | `runs`                                  | 平铺 |
+| 对话回复             | `runs`                                  | 平铺 |
+| 方块掉落规则         | `runs`                                  | 平铺 |
+| 生物掉落条目         | `runs`                                  | 平铺 |
+| 闸门到期             | `onExpire` 中的 `function`              | 平铺 |
+| 资源包命令           | `runs`                                  | 平铺 |
+
+当函数与脚本同时给出时，先运行函数，再运行脚本。卡片、对话回复和闸门到期是例外：这些地方脚本先运行，若它返回 `"cancel"`，则函数不再运行。
+
+卡片、闸门、区域、合成规则、对话的开始或回复、方块掉落、生物掉落或玩家战利品的 `when` 同样可以带一个 `script` 成员，与其 JSON 键并列。脚本返回真或假，只有返回真时条件才成立。对于生物掉落，`when` 判断的是生物，脚本通过 `entity` 看到它。
+
+返回 `"cancel"` 的脚本会在其触发器允许取消的地方取消该事件：受伤规则（不造成伤害）、闸门到期（玩家在本次停留的剩余时间内保留）、卡片、对话回复（被拒绝，并重新绘制该节点）、方块或生物掉落脚本（掉落被清除），以及合成规则（合成被拒绝）。
+
+失败的脚本视为没有改变，因此出错的脚本不会破坏其周围的定义。每次失败都会记录一条错误及脚本的堆栈跟踪，直到模组配置中设定的 `errorLogLimit`；超过之后，在下次重新加载之前不再记录该脚本的错误。重新加载会同时清空 `memory`、已安排的函数和已编译的脚本。
+
 ### 脚本文件的存放位置
 
 所有脚本都位于资源包的 `scripts/` 文件夹下。事件条目放在 `scripts/events/` 中。`.js` 文件可以放在 `scripts/` 下的任何位置，并以其资源包路径命名，因此 `"scriptFile": "scripts/trophy_altar.js"` 读取的是 `<namespace>/scripts/trophy_altar.js`。物品同样以 `script` 或 `scriptFile` 指定其脚本（见[物品](03-blocks-and-items-2.md#物品)）。
@@ -910,6 +977,10 @@ rdpl.data().set("reward", { name: "Vault", loot: [rdpl.stack("minecraft:diamond"
 | `roundRunning()`                                                 | 一局进行中且会结束并锁定队伍时为 true；两局之间以及没有此类对局时为 false                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
 | `rank(entity)`                                                   | 实体所掷得的生物等级的键，如 `mypack:elite`；没有等级时为空字符串                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
 | `dialog(id)`                                                     | 为玩家打开具有该 ID 的对话，没有说话者。对话 ID 未知或没有玩家时返回 false，否则返回 true                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
+| `run(kind, id, args)`                                            | 为玩家启动一张卡片、对话、闸门、命令、回合或区域。`args` 是由 `key` 与 `value` 对组成的对象，卡片会取用其中的值；其他类型忽略它。资源包没有该 ID，或需要玩家而玩家缺失时返回 false，并记录原因。其他类型都会记录 `A script runs the kind <kind>, which is not card, dialog, gate, command, round or zone, so nothing is started`                                                                                                                                                                                                                                                                                  |
+| `loot(table)`                                                    | 在玩家所在位置（没有玩家时为世界出生点）掷出该 ID 的战利品表，如 `minecraft:chests/simple_dungeon`，并以列表形式返回其中的物品堆                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
+| `def(kind, id)`                                                  | 返回该类型定义的已加载 JSON，类型如 `cards` 或 `dialogs`，只读。该对象已冻结，因此需修改副本。对于未知类型、文件缺失或无效，或没有脚本在运行时，返回 `undefined` 并记录原因                                                                                                                                                                                                                                                                                                                                                                                                                                       |
+| `emit(name, values)`                                             | 为 `scripts/events` 中指定它的条目触发脚本事件 `pack:<name>`，并以 `values` 作为其绑定。其中有一条取消时返回 true，否则返回 false                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
 | `isDisabled(itemId)`                                             | 脚本运行的维度中，[禁用的方块与物品](04-crafting-loot-and-trade.md#禁用的方块与物品)禁用该物品时为 true。接受如 `minecraft:wool` 或 `minecraft:wool:5` 的 ID；没有任何物品使用的 ID 会被记入日志，并返回 false                                                                                                                                                                                                                                                                                                                                                                                                    |
 | `hearts()`                                                       | 玩家按心数规则计算的心数，如 `10`；没有玩家时为 `0`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
 | `grantHearts(id)`                                                | 忽略其 `when`，向玩家发放该 `id` 对应的心数奖励或损失。发放成功时返回 true；没有该条目、它是 `while_met` 条目或已达上限时返回 false                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |

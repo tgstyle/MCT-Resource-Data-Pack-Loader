@@ -93,6 +93,19 @@ Settings beside `orders`:
 
 Order keys:
 
+```json
+{
+  "job": "gather",
+  "blocks": "oreIron",
+  "wins": {
+    "runs": "mypack:ore_done",
+    "scriptFile": "scripts/ore_done.js",
+    "args": { "bonus": 2 },
+    "include": [ "scripts/lib/common.js" ]
+  }
+}
+```
+
 | Key                                                                                                           | Required              | Value                              | Default  | What it does                                                                                                                                                                                                                                                                                                                                                                     |
 | ------------------------------------------------------------------------------------------------------------- | --------------------- | ---------------------------------- | -------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `job`                                                                                                         | yes                   | `gather`, `mine`, `farm` or `haul` |          | `gather` and `mine` dig the blocks `blocks` names, as the block itself or as what it drops, wherever one side is open to air or to a block that is not a full cube. `farm` harvests fully grown crops and replants each from its own seeds. `haul` carries the items `blocks` names out of other chests and containers into the order's chest                                    |
@@ -102,7 +115,7 @@ Order keys:
 | `deliver`                                                                                                     | no                    | `chest` or `self`                  | `chest`  | `chest` brings what is gathered to the order's chest. `self` keeps it in the worker's own storage, and the order counts it as it is gathered                                                                                                                                                                                                                                     |
 | `limit`                                                                                                       | no                    | int                                | `64`     | How many items the order wants before it closes                                                                                                                                                                                                                                                                                                                                  |
 | `standing`                                                                                                    | no                    | int                                | `0`      | Above `0` the order never closes: it keeps that many of its items in the chest and works whenever there are fewer. `limit` is then not read                                                                                                                                                                                                                                      |
-| `wins`                                                                                                        | no                    | function                           | none     | Runs as each player the order rewards when it is filled: the player who opened it, or every online member of the team it was opened for                                                                                                                                                                                                                                          |
+| `wins`                                                                                                        | no                    | function id or object              | none     | Runs as each player the order rewards when it is filled: the player who opened it, or every online member of the team it was opened for. Takes a function id or the object form above this table, see Scripts in any definition in the Control chapter                                                                                                                           |
 | `points`                                                                                                      | no                    | int                                | `0`      | Points credited to each rewarded player when the order is filled, in each objective that has `points.order` set to `true`. An order that never fills pays nothing                                                                                                                                                                                                                |
 | `loot`                                                                                                        | no                    | loot table                         | none     | A loot table rolled once for each rewarded player when the order is filled. The items go into their inventory, or drop at their feet when it is full                                                                                                                                                                                                                             |
 | `workers`                                                                                                     | no                    | int                                | `1`      | The most workers on the order at once                                                                                                                                                                                                                                                                                                                                            |
@@ -163,6 +176,21 @@ A pack-defined hazard: named blocks, items, dimensions, biomes, structures, cave
 }
 ```
 
+`onClear` and each level's `onEnter` also take the object form, shown here with both:
+
+```json
+{
+  "onClear": {
+    "runs": "mypack:rad/clear",
+    "scriptFile": "scripts/rad_clear.js",
+    "args": { "sound": "mypack:geiger_off" }
+  },
+  "levels": [
+    { "effect": "mypack:radiation_1", "onEnter": { "include": [ "scripts/lib/rad.js" ], "scriptFile": "scripts/rad_low.js" } }
+  ]
+}
+```
+
 | Key                   | Required          | Value                                        | Default          | What it does                                                                                                                                                                                                                                                                              |
 | --------------------- | ----------------- | -------------------------------------------- | ---------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `blocks`              | one of the eleven | list of `block` or `block=level`             |                  | Blocks that expose a player standing near them. No level means 1                                                                                                                                                                                                                          |
@@ -179,7 +207,7 @@ A pack-defined hazard: named blocks, items, dimensions, biomes, structures, cave
 | `immunity`            | no                | potion name                                  | none             | An effect whose bearer is not exposed at all                                                                                                                                                                                                                                              |
 | `immuneItems`         | no                | list of item names                           | none             | An entity wearing or holding any one of these (armor slots, both hands and the Baubles slots) is not exposed at all, like `immunity`. A name may also be `#ore` or `*`. Name one piece per suit part; any single piece is enough. An unknown item name is logged as an error and ignored. |
 | `immuneTeams`         | no                | list of scoreboard team names                | none             | Members of these teams (pack team files or `/scoreboard teams`) are not exposed. An unknown team name never matches.                                                                                                                                                                      |
-| `onClear`             | no                | function name                                | none             | Runs as the player when their level drops to 0, including when they switch to creative.                                                                                                                                                                                                   |
+| `onClear`             | no                | function id or object                        | none             | Runs as the player when their level drops to 0, including when they switch to creative. Takes a function id or the object form above this table, see Scripts in any definition in the Control chapter.                                                                                    |
 | `scanInterval`        | no                | ticks                                        | `20`             | How often surroundings and inventory are checked                                                                                                                                                                                                                                          |
 | `range`               | no                | blocks                                       | `10`             | How far a block's exposure reaches, as a sphere                                                                                                                                                                                                                                           |
 | `sourcesForNextLevel` | no                | int                                          | `0`              | This many nearby sources of one level push it one level further. `0` turns that off                                                                                                                                                                                                       |
@@ -191,17 +219,17 @@ A pack-defined hazard: named blocks, items, dimensions, biomes, structures, cave
 
 Each level:
 
-| Key              | Required | Value           | Default | What it does                                                                                                                 |
-| ---------------- | -------- | --------------- | ------- | ---------------------------------------------------------------------------------------------------------------------------- |
-| `effect`         | yes      | potion name     |         | The effect that marks the level on the player. Its presence drives the damage, so it should be one the pack defines for this |
-| `damage`         | no       | half-hearts     | `0`     | Damage dealt every `damageInterval` ticks while the level holds. It ignores armor                                            |
-| `damageInterval` | no       | ticks           | `160`   | How often that damage lands                                                                                                  |
-| `effects`        | no       | list of effects | none    | Extra effects applied alongside, the same shape potion types use. Without a `duration` they follow the scan window           |
-| `onEnter`        | no       | function name   | none    | Runs as the player each time the level changes to this level, up or down.                                                    |
+| Key              | Required | Value                 | Default | What it does                                                                                                                                                                                  |
+| ---------------- | -------- | --------------------- | ------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `effect`         | yes      | potion name           |         | The effect that marks the level on the player. Its presence drives the damage, so it should be one the pack defines for this                                                                  |
+| `damage`         | no       | half-hearts           | `0`     | Damage dealt every `damageInterval` ticks while the level holds. It ignores armor                                                                                                             |
+| `damageInterval` | no       | ticks                 | `160`   | How often that damage lands                                                                                                                                                                   |
+| `effects`        | no       | list of effects       | none    | Extra effects applied alongside, the same shape potion types use. Without a `duration` they follow the scan window                                                                            |
+| `onEnter`        | no       | function id or object | none    | Runs as the player each time the level changes to this level, up or down. Takes a function id or the object form shown under Exposures, see Scripts in any definition in the Control chapter. |
 
 The first check after a player joins shows no cards: a player found at level 0 is left alone, so `onClear` does not run, and one found above 0 runs that level's `onEnter`.
 
-Immunity has three forms, and any of them leaves the bearer unexposed: the `immunity` potion, one of the `immuneItems` worn or held, or membership in one of the `immuneTeams`. A level change runs the function named by the new level's `onEnter`, or `onClear` when the level falls to 0. The functions run at permission level 2 with @s the player, after the level's marker effect is applied. The first check after joining sets the starting level without firing, so a player who logs in already exposed runs nothing until the level changes, and a respawn keeps the level. The same change also fires the `exposure_level` card trigger.
+Immunity has three forms, and any of them leaves the bearer unexposed: the `immunity` potion, one of the `immuneItems` worn or held, or membership in one of the `immuneTeams`. A level change runs the new level's `onEnter` (a function id or the object form), or `onClear` when the level falls to 0. The functions run at permission level 2 with @s the player, after the level's marker effect is applied. The first check after joining sets the starting level without firing, so a player who logs in already exposed runs nothing until the level changes, and a respawn keeps the level. The same change also fires the `exposure_level` card trigger.
 
 The level effects last slightly past the next scan, so walking away lets them lapse on their own. Death by exposure damage reads its message from `death.attack.rdpl.<file name>`, which the pack's lang files supply.
 

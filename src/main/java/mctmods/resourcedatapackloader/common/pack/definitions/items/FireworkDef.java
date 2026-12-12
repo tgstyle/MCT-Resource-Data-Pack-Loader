@@ -1,5 +1,7 @@
 package mctmods.resourcedatapackloader.common.pack.definitions.items;
 
+import mctmods.resourcedatapackloader.common.scripts.call.RunSpec;
+
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
@@ -38,9 +40,9 @@ public final class FireworkDef {
     public final boolean dispense;
     public final List<Explosion> explosions;
     public final List<Burst> bursts;
-    public final String detonate;
+    public final RunSpec detonate;
 
-    public FireworkDef(boolean replaceUse, String mode, String on, int flight, boolean consume, boolean dispense, List<Explosion> explosions, List<Burst> bursts, String detonate) {
+    public FireworkDef(boolean replaceUse, String mode, String on, int flight, boolean consume, boolean dispense, List<Explosion> explosions, List<Burst> bursts, RunSpec detonate) {
         this.detonate = detonate;
         this.dispense = dispense;
         this.replaceUse = replaceUse;

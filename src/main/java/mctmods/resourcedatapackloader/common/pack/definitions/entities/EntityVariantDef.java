@@ -3,6 +3,7 @@ package mctmods.resourcedatapackloader.common.pack.definitions.entities;
 import mctmods.resourcedatapackloader.common.pack.definitions.containers.StorageDef;
 import mctmods.resourcedatapackloader.common.pack.definitions.games.PickDef;
 import mctmods.resourcedatapackloader.common.pack.definitions.sky.RocketDef;
+import mctmods.resourcedatapackloader.common.scripts.call.RunSpec;
 
 import java.util.List;
 import java.util.Map;
@@ -197,7 +198,7 @@ public final class EntityVariantDef {
         this.trackingRange = trackingRange;
         this.trackingFrequency = trackingFrequency;
         this.trackVelocity = trackVelocity;
-        this.combat = new PhaseDef(1.0F, attributes, tasks, charges, pounces, gusts, gustPower, bossBar, "", "", null);
+        this.combat = new PhaseDef(1.0F, attributes, tasks, charges, pounces, gusts, gustPower, bossBar, RunSpec.empty(), RunSpec.empty(), null);
         this.hostile = hostile;
         this.passive = passive;
         this.targets = targets;

@@ -8,11 +8,11 @@ import mctmods.resourcedatapackloader.common.pack.definitions.effects.PotionEffe
 import mctmods.resourcedatapackloader.common.pack.definitions.items.DietDef;
 import mctmods.resourcedatapackloader.common.pack.loading.ContentRegistry;
 import mctmods.resourcedatapackloader.common.pack.loading.PackManager;
+import mctmods.resourcedatapackloader.common.scripts.call.RunSpec;
 import mctmods.resourcedatapackloader.common.util.LastWins;
 import mctmods.resourcedatapackloader.common.util.NbtStrings;
 import mctmods.resourcedatapackloader.common.util.PlayerLogout;
 import mctmods.resourcedatapackloader.common.util.PlayerValueSync;
-import mctmods.resourcedatapackloader.common.util.entity.Functions;
 import mctmods.resourcedatapackloader.common.util.entity.PlayerPersisted;
 import mctmods.resourcedatapackloader.common.util.entity.PotionEffects;
 import mctmods.resourcedatapackloader.common.util.worldgen.PackGeneration;
@@ -272,7 +272,12 @@ public final class ContentDiet {
             PotionEffect built = PotionEffects.resolve(effect, effect.duration, effect.showParticles);
             if (built != null) { player.addPotionEffect(built); }
         }
-        if (!after.runs.isEmpty() && (before == null || after.distinct > before.distinct)) { Functions.runAs(player, after.runs, "Diet tier " + after.distinct + " in " + source); }
+        if (after.runs != RunSpec.empty() && (before == null || after.distinct > before.distinct)) {
+            Map<String, Object> bindings = new HashMap<>();
+            bindings.put("player", player);
+            bindings.put("tier", after.distinct);
+            after.runs.runAs(player, "Diet tier " + after.distinct + " in " + source, bindings);
+        }
     }
 
     public static boolean loaded() { return diet != null; }

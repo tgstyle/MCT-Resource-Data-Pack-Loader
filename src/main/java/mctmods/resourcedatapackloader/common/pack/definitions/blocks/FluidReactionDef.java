@@ -1,6 +1,7 @@
 package mctmods.resourcedatapackloader.common.pack.definitions.blocks;
 
 import mctmods.resourcedatapackloader.common.blocks.fluid.FluidTouch;
+import mctmods.resourcedatapackloader.common.scripts.call.RunSpec;
 import mctmods.resourcedatapackloader.common.util.dimension.PlaceScope;
 
 import java.util.List;
@@ -20,7 +21,7 @@ public final class FluidReactionDef {
     @Nullable public final Explosion explosion;
     public final String sound;
     public final String particles;
-    public final String function;
+    public final RunSpec function;
     public final PlaceScope scope;
     public final boolean respectsClaims;
     @Nullable private FluidTouch touch;
@@ -28,7 +29,7 @@ public final class FluidReactionDef {
     @Nullable private IBlockState sourceState;
     @Nullable private IBlockState flowingState;
 
-    public FluidReactionDef(List<String> touching, List<EnumFacing> faces, float chance, int interval, String becomes, boolean drops, String source, String flowing, @Nullable Explosion explosion, String sound, String particles, String function, PlaceScope scope, boolean respectsClaims) {
+    public FluidReactionDef(List<String> touching, List<EnumFacing> faces, float chance, int interval, String becomes, boolean drops, String source, String flowing, @Nullable Explosion explosion, String sound, String particles, RunSpec function, PlaceScope scope, boolean respectsClaims) {
         this.touching = touching;
         this.faces = faces;
         this.chance = chance;

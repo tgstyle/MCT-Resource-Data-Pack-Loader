@@ -1,8 +1,11 @@
 package mctmods.resourcedatapackloader.common.pack.definitions.items;
 
 import mctmods.resourcedatapackloader.common.pack.definitions.effects.PotionEffectDef;
+import mctmods.resourcedatapackloader.common.pack.definitions.scripts.ScriptRef;
 import mctmods.resourcedatapackloader.common.pack.loading.parsers.ContentParser;
+import mctmods.resourcedatapackloader.common.scripts.call.RunSpec;
 import mctmods.resourcedatapackloader.common.util.ItemMatch;
+import mctmods.resourcedatapackloader.common.util.Lists;
 import mctmods.resourcedatapackloader.core.util.ContentLog;
 import mctmods.resourcedatapackloader.core.util.json.Json;
 
@@ -21,7 +24,7 @@ public final class DietDef {
     public static final int DEFAULT_MEMORY = 10;
     private static final String DEFAULT_REPEAT = "rdpl.diet.repeat";
     private static final String DEFAULT_VARIETY = "rdpl.diet.variety";
-    private static final List<String> TIER_KEYS = Collections.unmodifiableList(Arrays.asList("distinct", "multiplier", "effects", "runs"));
+    private static final List<String> TIER_KEYS = Lists.plus(Arrays.asList("distinct", "multiplier", "effects", "runs"), ScriptRef.KEYS);
     private static final List<String> MESSAGE_KEYS = Collections.unmodifiableList(Arrays.asList("repeat", "variety"));
     public final int memory;
     public final float[] repeat;
@@ -57,9 +60,9 @@ public final class DietDef {
         public final int distinct;
         public final float multiplier;
         public final List<PotionEffectDef> effects;
-        public final String runs;
+        public final RunSpec runs;
 
-        Tier(int distinct, float multiplier, List<PotionEffectDef> effects, String runs) {
+        Tier(int distinct, float multiplier, List<PotionEffectDef> effects, RunSpec runs) {
             this.distinct = distinct;
             this.multiplier = multiplier;
             this.effects = effects;
@@ -84,7 +87,7 @@ public final class DietDef {
                 Json.unknownKeys(tier, "variety", TIER_KEYS);
                 List<PotionEffectDef> effects = tier.has("effects") ? ContentParser.effects(file, array(tier.get("effects"), "effects"), 1200, false) : new ArrayList<>();
                 String runs = tier.has(Json.RUNS) ? text(tier.get(Json.RUNS), Json.RUNS) : "";
-                variety.add(new Tier(whole(tier.get("distinct"), "distinct"), (float) number(tier.get("multiplier"), "multiplier", 0.0D), effects, runs));
+                variety.add(new Tier(whole(tier.get("distinct"), "distinct"), (float) number(tier.get("multiplier"), "multiplier", 0.0D), effects, RunSpec.of(runs, ScriptRef.read(file, tier))));
             }
         }
         List<ItemMatch> exempt = new ArrayList<>();

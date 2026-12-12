@@ -93,6 +93,19 @@ Nastavení vedle `orders`:
 
 Klíče zakázky:
 
+```json
+{
+  "job": "gather",
+  "blocks": "oreIron",
+  "wins": {
+    "runs": "mypack:ore_done",
+    "scriptFile": "scripts/ore_done.js",
+    "args": { "bonus": 2 },
+    "include": [ "scripts/lib/common.js" ]
+  }
+}
+```
+
 | Klíč                                                                                                      | Povinný           | Hodnota                              | Výchozí  | Co dělá                                                                                                                                                                                                                                                                                                                                                                                              |
 | --------------------------------------------------------------------------------------------------------- | ----------------- | ------------------------------------ | -------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `job`                                                                                                     | ano               | `gather`, `mine`, `farm` nebo `haul` |          | `gather` a `mine` kopou bloky, které uvádí `blocks`, jako samotný blok nebo jako to, co dropuje, všude, kde je jedna strana otevřená vzduchu nebo bloku, který není plná kostka. `farm` sklízí plně vzrostlé plodiny a každou znovu zasadí z jejích vlastních semen. `haul` nosí předměty, které uvádí `blocks`, z jiných truhel a kontejnerů do truhly zakázky                                      |
@@ -102,7 +115,7 @@ Klíče zakázky:
 | `deliver`                                                                                                 | ne                | `chest` nebo `self`                  | `chest`  | `chest` přináší získané do truhly zakázky. `self` to drží ve vlastním úložišti pracovníka a zakázka to počítá, jakmile je získáno                                                                                                                                                                                                                                                                    |
 | `limit`                                                                                                   | ne                | celé číslo                           | `64`     | Kolik předmětů zakázka chce, než se uzavře                                                                                                                                                                                                                                                                                                                                                           |
 | `standing`                                                                                                | ne                | celé číslo                           | `0`      | Nad `0` se zakázka nikdy neuzavře: drží v truhle tolik svých předmětů a pracuje, kdykoli jich je méně. `limit` se pak nečte                                                                                                                                                                                                                                                                          |
-| `wins`                                                                                                    | ne                | funkce                               | žádná    | Spustí se jako každý odměněný hráč, když je zakázka splněna: hráč, který ji otevřel, nebo každý člen týmu, pro který byla otevřena, a je online                                                                                                                                                                                                                                                      |
+| `wins`                                                                                                    | ne                | funkce nebo objekt                   | žádná    | Spustí se jako každý odměněný hráč, když je zakázka splněna: hráč, který ji otevřel, nebo každý člen týmu, pro který byla otevřena, a je online. Bere id funkce, nebo objektovou podobu nad touto tabulkou (viz Skripty v libovolné definici v kapitole Vrstva ovládání)                                                                                                                             |
 | `points`                                                                                                  | ne                | celé číslo                           | `0`      | Body, které se připíšou každému odměněnému hráči, když je zakázka splněna, v každém cíli, který má zapnuté `points.order`. Zakázka, která se nikdy nesplní, nic neplatí                                                                                                                                                                                                                              |
 | `loot`                                                                                                    | ne                | tabulka kořisti                      | žádná    | Tabulka kořisti, která se vylosuje jednou pro každého odměněného hráče, když je zakázka splněna. Předměty přijdou do jeho inventáře, nebo mu spadnou k nohám, když je plný                                                                                                                                                                                                                           |
 | `workers`                                                                                                 | ne                | celé číslo                           | `1`      | Nejvíce pracovníků na zakázce najednou                                                                                                                                                                                                                                                                                                                                                               |
@@ -163,6 +176,21 @@ Nebezpečí definované balíčkem: pojmenované bloky, předměty, dimenze, bio
 }
 ```
 
+`onClear` a `onEnter` každé úrovně berou také objektovou podobu, ukázanou tady s oběma:
+
+```json
+{
+  "onClear": {
+    "runs": "mypack:rad/clear",
+    "scriptFile": "scripts/rad_clear.js",
+    "args": { "sound": "mypack:geiger_off" }
+  },
+  "levels": [
+    { "effect": "mypack:radiation_1", "onEnter": { "include": [ "scripts/lib/rad.js" ], "scriptFile": "scripts/rad_low.js" } }
+  ]
+}
+```
+
 | Klíč                  | Povinné           | Hodnota                                       | Výchozí               | Co dělá                                                                                                                                                                                                                                                                                                                 |
 | --------------------- | ----------------- | --------------------------------------------- | --------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `blocks`              | jeden z jedenácti | seznam `block` nebo `block=level`             |                       | Bloky, které vystavují hráče stojícího poblíž. Bez úrovně platí 1                                                                                                                                                                                                                                                       |
@@ -179,7 +207,7 @@ Nebezpečí definované balíčkem: pojmenované bloky, předměty, dimenze, bio
 | `immunity`            | ne                | název lektvaru                                | žádný                 | Efekt, jehož nositel není vystaven vůbec                                                                                                                                                                                                                                                                                |
 | `immuneItems`         | ne                | seznam názvů předmětů                         | žádný                 | Entita, která nosí nebo drží kterýkoli z těchto předmětů (sloty brnění, obě ruce a sloty Baubles), není vystavena vůbec, stejně jako u `immunity`. Název může být také `#ore` nebo `*`. Uveďte jeden kus na každou část obleku; stačí jakýkoli jeden kus. Neznámý název předmětu se zaznamená jako chyba a ignoruje se. |
 | `immuneTeams`         | ne                | seznam názvů týmů scoreboardu                 | žádný                 | Členové těchto týmů (soubory týmů balíčku nebo `/scoreboard teams`) nejsou vystaveni. Neznámý název týmu se nikdy neshoduje.                                                                                                                                                                                            |
-| `onClear`             | ne                | název funkce                                  | žádný                 | Spustí se jako hráč, když jeho úroveň klesne na 0, včetně přepnutí do kreativního režimu.                                                                                                                                                                                                                               |
+| `onClear`             | ne                | id funkce nebo objekt                         | žádný                 | Spustí se jako hráč, když jeho úroveň klesne na 0, včetně přepnutí do kreativního režimu. Bere id funkce, nebo objektovou podobu nad touto tabulkou.                                                                                                                                                                    |
 | `scanInterval`        | ne                | ticky                                         | `20`                  | Jak často se kontroluje okolí a inventář                                                                                                                                                                                                                                                                                |
 | `range`               | ne                | bloky                                         | `10`                  | Jak daleko sahá expozice bloku, jako koule                                                                                                                                                                                                                                                                              |
 | `sourcesForNextLevel` | ne                | celé číslo                                    | `0`                   | Tolik blízkých zdrojů jedné úrovně ji posune o úroveň výš. `0` to vypne                                                                                                                                                                                                                                                 |
@@ -191,17 +219,17 @@ Nebezpečí definované balíčkem: pojmenované bloky, předměty, dimenze, bio
 
 Každá úroveň:
 
-| Klíč             | Povinné | Hodnota        | Výchozí | Co dělá                                                                                                                                      |
-| ---------------- | ------- | -------------- | ------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
-| `effect`         | ano     | název lektvaru |         | Efekt, který úroveň na hráči označuje. Jeho přítomnost spouští poškození, takže by měl být takový, který balíček pro toto nebezpečí definuje |
-| `damage`         | ne      | půlsrdce       | `0`     | Poškození uštědřené každých `damageInterval` ticků, dokud úroveň platí. Ignoruje zbroj                                                       |
-| `damageInterval` | ne      | ticky          | `160`   | Jak často poškození dopadne                                                                                                                  |
-| `effects`        | ne      | seznam efektů  | žádný   | Další efekty uplatněné současně, ve stejném tvaru jako u typů lektvarů. Bez `duration` se řídí oknem skenování                               |
-| `onEnter`        | ne      | název funkce   | žádný   | Spustí se jako hráč pokaždé, když se úroveň změní na tuto, nahoru nebo dolů.                                                                 |
+| Klíč             | Povinné | Hodnota               | Výchozí | Co dělá                                                                                                                                                          |
+| ---------------- | ------- | --------------------- | ------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `effect`         | ano     | název lektvaru        |         | Efekt, který úroveň na hráči označuje. Jeho přítomnost spouští poškození, takže by měl být takový, který balíček pro toto nebezpečí definuje                     |
+| `damage`         | ne      | půlsrdce              | `0`     | Poškození uštědřené každých `damageInterval` ticků, dokud úroveň platí. Ignoruje zbroj                                                                           |
+| `damageInterval` | ne      | ticky                 | `160`   | Jak často poškození dopadne                                                                                                                                      |
+| `effects`        | ne      | seznam efektů         | žádný   | Další efekty uplatněné současně, ve stejném tvaru jako u typů lektvarů. Bez `duration` se řídí oknem skenování                                                   |
+| `onEnter`        | ne      | id funkce nebo objekt | žádný   | Spustí se jako hráč pokaždé, když se úroveň změní na tuto, nahoru nebo dolů. Bere id funkce, nebo objektovou podobu ukázanou nad tabulkou [Expozice](#expozice). |
 
 První kontrola po připojení hráče nezobrazí žádné karty: hráč nalezený na úrovni 0 se nechá být, takže `onClear` neběží, a hráč nalezený nad úrovní 0 spustí `onEnter` té úrovně.
 
-Imunita má tři podoby a každá z nich nechá nositele nevystaveného: lektvar `immunity`, jeden z předmětů `immuneItems` nošených nebo držených, nebo členství v jednom z týmů `immuneTeams`. Změna úrovně spustí funkci uvedenou v `onEnter` nové úrovně, nebo `onClear`, klesne-li úroveň na 0. Funkce běží s oprávněním úrovně 2 a @s je hráč, až poté, co se použije značkový efekt úrovně. První kontrola po připojení nastaví počáteční úroveň bez spuštění, takže hráč, který se přihlásí už vystaven, nespustí nic, dokud se úroveň nezmění, a respawn úroveň zachová. Stejná změna také spouští spouštěč karty `exposure_level`.
+Imunita má tři podoby a každá z nich nechá nositele nevystaveného: lektvar `immunity`, jeden z předmětů `immuneItems` nošených nebo držených, nebo členství v jednom z týmů `immuneTeams`. Změna úrovně spustí `onEnter` nové úrovně (id funkce, nebo objektová podoba), nebo `onClear`, klesne-li úroveň na 0. Funkce běží s oprávněním úrovně 2 a @s je hráč, až poté, co se použije značkový efekt úrovně. První kontrola po připojení nastaví počáteční úroveň bez spuštění, takže hráč, který se přihlásí už vystaven, nespustí nic, dokud se úroveň nezmění, a respawn úroveň zachová. Stejná změna také spouští spouštěč karty `exposure_level`.
 
 Efekty úrovně trvají o něco déle než do dalšího skenování, takže když hráč odejde, vyprchají samy. Zpráva o smrti způsobené poškozením z expozice se čte z `death.attack.rdpl.<file name>`, což zajišťují lang soubory balíčku.
 

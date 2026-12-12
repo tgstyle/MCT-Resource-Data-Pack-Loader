@@ -2,6 +2,7 @@ package mctmods.resourcedatapackloader.common.pack.definitions.games;
 
 import mctmods.resourcedatapackloader.common.pack.definitions.entities.DownDef;
 import mctmods.resourcedatapackloader.common.pack.definitions.items.ItemGiveDef;
+import mctmods.resourcedatapackloader.common.scripts.call.RunSpec;
 
 import java.util.List;
 import javax.annotation.Nullable;
@@ -35,7 +36,7 @@ public final class TeamDef {
     public final String leadOn;
     public final String leadIs;
     public final String leadSays;
-    public final String leadRuns;
+    public final RunSpec leadRuns;
     public final boolean balance;
     public final boolean scoreboard;
     public final int picks;
@@ -51,7 +52,7 @@ public final class TeamDef {
                    boolean friendlyFire, boolean mobFriendlyFire, boolean seeFriendlyInvisibles, Team.EnumVisible nameTags,
                    Team.EnumVisible deathMessages, Team.CollisionRule collision,
                    List<String> entities, List<String> players, int[] spawnBox, boolean joinable,
-                   String lead, String leadOn, String leadIs, String leadSays, String leadRuns, boolean balance, boolean scoreboard, int picks, List<String> picksFrom, List<ItemGiveDef> gives, String standIn, @Nullable int[] standInAt, @Nullable int[] spawnAt, @Nullable DownDef down, boolean adoptsOutside) {
+                   String lead, String leadOn, String leadIs, String leadSays, RunSpec leadRuns, boolean balance, boolean scoreboard, int picks, List<String> picksFrom, List<ItemGiveDef> gives, String standIn, @Nullable int[] standInAt, @Nullable int[] spawnAt, @Nullable DownDef down, boolean adoptsOutside) {
         this.adoptsOutside = adoptsOutside;
         this.name = name;
         this.displayName = displayName;

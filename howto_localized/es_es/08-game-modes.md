@@ -239,6 +239,18 @@ Hay tres formas de unirse, y un bando puede usarlas todas. `entities` nombra ids
 
 *equipos*
 
+`leadRuns` también admite el objeto. Su `runs` nombra la función, y `scriptFile` o `script`, `args` e `include` van junto a él en el mismo objeto. Primero se ejecuta la función y luego el script. Los miembros de script se detallan en [Scripts en cualquier definición](09-control-1.md#scripts-en-cualquier-definición).
+
+```json
+{
+  "leadRuns": {
+    "runs": "mypack:lead_chosen",
+    "scriptFile": "scripts/lead_chosen.js",
+    "args": { "side": "red" }
+  }
+}
+```
+
 | Ajuste     | Tipo  | Por defecto                        | Qué hace                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
 | ---------- | ----- | ---------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `lead`     | texto | `none`                             | Cómo se elige al líder del bando: `none`, `first` para quien se unió antes al bando entre los conectados, de modo que pasa por el orden de ingreso mientras uno está ausente y vuelve con él; se les avisa al llegar, tras la introducción y cualquier espera, y de nuevo cuando pasa a ellos, `topScore` para quien tenga la puntuación más alta en el objetivo que nombra `leadOn`, `appointed` para el jugador que nombra `leadIs`, `vote` para quien voten los miembros, o `claim` para quien lo reclame primero. Un líder es una etiqueta y un color y nada más: no concede ningún poder, así que un líder que cierra sesión no rompe nada |
@@ -421,6 +433,18 @@ El nombre del archivo lo eliges tú, solo se lee la carpeta, una zona por archiv
   "open": { "allow": ["minecraft:chest"] },
   "fly": false,
   "message": "mypack.rift.nope"
+}
+```
+
+`enter` y `leave` admiten el objeto, con `runs` y los miembros de script junto a él, y la función se ejecuta primero, luego el script. `when` admite un miembro `script` junto a sus claves JSON: la zona se aplica mientras el script devuelve true. Un script `when` que falla cuenta como falso, así que la zona no se aplica y el log lo nombra. Los miembros de script se detallan en [Scripts en cualquier definición](09-control-1.md#scripts-en-cualquier-definición).
+
+```json
+{
+  "id": "gate_rules",
+  "where": { "dimension": "minecraft:overworld", "box": [100, 0, 100, 140, 255, 140] },
+  "when": { "scriptFile": "scripts/gate_open.js" },
+  "enter": { "runs": "mypack:gate_enter", "scriptFile": "scripts/gate_enter.js", "args": { "gate": "north" } },
+  "leave": { "scriptFile": "scripts/gate_leave.js", "include": ["scripts/common.js"] }
 }
 ```
 
@@ -818,6 +842,15 @@ Mientras una oleada está sobre la aldea, sus aldeanos corren a refugiarse en la
 ### El asalto
 
 *asaltos*
+
+`starts`, `onWave`, `wins` y `loses` admiten el objeto: `runs` nombra la función, y `scriptFile` o `script`, `args` e `include` van junto a él. Primero se ejecuta la función y luego el script. Los miembros de script se detallan en [Scripts en cualquier definición](09-control-1.md#scripts-en-cualquier-definición).
+
+```json
+{
+  "starts": { "runs": "mypack:raid_begins", "scriptFile": "scripts/raid_begins.js", "args": { "tier": 2 } },
+  "wins": { "scriptFile": "scripts/raid_won.js", "include": ["scripts/raid_common.js"] }
+}
+```
 
 | Ajuste          | Tipo                     | Por defecto          | Qué hace                                                                                                                                                                                                                                                                                                                                                                                                                                    |
 | --------------- | ------------------------ | -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -1293,6 +1326,18 @@ Una regla `worn` es un medidor en vivo, para una barra de durabilidad o una lín
 }
 ```
 
+Una tarjeta admite los miembros de script junto a su `runs`, en el mismo objeto: `scriptFile` o `script`, `args` e `include`. Un script de tarjeta que devuelve `"cancel"` detiene la tarjeta, y su función no se ejecuta, ya que en una tarjeta el script se ejecuta antes que la función. El `when` de la tarjeta también admite un miembro `script`. Los miembros de script se detallan en [Scripts en cualquier definición](09-control-1.md#scripts-en-cualquier-definición).
+
+```json
+{
+  "lines": ["{text}", "Speak to the gatekeeper for more."],
+  "runs": "mypack:gate_card",
+  "scriptFile": "scripts/gate_card.js",
+  "args": { "tier": 2 },
+  "when": { "scriptFile": "scripts/gate_card_when.js" }
+}
+```
+
 | Ajuste       | Tipo     | Por defecto      | Qué hace                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
 | ------------ | -------- | ---------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `title`      | texto    | ninguno          | La primera línea, dibujada más grande en una tarjeta central                                                                                                                                                                                                                                                                                                                                                                                             |
@@ -1435,6 +1480,22 @@ La primera respuesta va al nodo `who`, que tiene su propio `title` y una respues
 
 La conversación se abre en `returning` para un jugador que tiene el logro, y en `hello` para los demás. `opens` se ejecuta cuando se abre la conversación, después de elegir el nodo inicial, y `closes` se ejecuta cuando termina. La respuesta que toma un rubí está oculta para un jugador sin uno, y al elegirla se toma el rubí y luego se sortea el botín del mapa.
 
+`opens` y `closes` admiten el objeto, con `runs` y los miembros de script junto a él. Una respuesta lleva sus miembros de script planos, junto a su `runs`. Un script de respuesta que devuelve `"cancel"` rechaza la elección y vuelve a dibujar el nodo, y su función no se ejecuta. El `when` de un inicio y el `when` de una respuesta también admiten un miembro `script`. Los miembros de script se detallan en [Scripts en cualquier definición](09-control-1.md#scripts-en-cualquier-definición).
+
+```json
+{
+  "start": "hello",
+  "opens": { "runs": "mypack:talk_opened", "scriptFile": "scripts/talk_opened.js" },
+  "closes": { "scriptFile": "scripts/talk_closed.js", "args": { "npc": "smith" } }
+}
+```
+
+Una respuesta de un nodo puede llevar su propio script de la misma forma:
+
+```json
+{ "text": "Quiero trabajo.", "runs": "mypack:give_work", "scriptFile": "scripts/work_pick.js", "args": { "pay": 5 } }
+```
+
 | Ajuste            | Tipo                                              | Por defecto              | Qué hace                                                                                                                                                                                                                                                                                              |
 | ----------------- | ------------------------------------------------- | ------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `start`           | texto                                             | ninguno, obligatorio     | El nombre del nodo en el que se abre una conversación. Un diálogo cuyo `start` no es uno de sus nodos se descarta                                                                                                                                                                                     |
@@ -1566,6 +1627,19 @@ Un mazo en su forma de objeto puede actuar sobre la carta que roba. `runs` da al
 }
 ```
 
+Los valores `runs` por carta de un mazo admiten el objeto, así que la función de una carta puede llevar sus propios miembros de script junto a `runs`. Primero se ejecuta la función y luego el script. Los miembros de script se detallan en [Scripts en cualquier definición](09-control-1.md#scripts-en-cualquier-definición).
+
+```json
+{
+  "decks": {
+    "fortune": {
+      "cards": ["Gold", "Curse"],
+      "runs": { "Curse": { "runs": "mypack:bad_luck", "scriptFile": "scripts/curse.js", "args": { "power": 2 } } }
+    }
+  }
+}
+```
+
 | Clave del mazo | Tipo                    | Predeterminado | Qué hace                                                                                                                                           |
 | -------------- | ----------------------- | -------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `runs`         | objeto de texto a texto | vacío          | Texto de carta a la función que se ejecuta cuando se roba la carta, después del botín. Se ejecuta como el jugador que roba la carta                |
@@ -1689,6 +1763,14 @@ Un archivo es un juego de tablero, y su nombre es el del archivo. Fija el tabler
   "clock": { "minutes": 10, "addSeconds": 2 },
   "ai": 2,
   "result": { "objective": "boardwins", "win": 3, "draw": 1, "loss": -1, "wins": "mypack:chess_won", "loses": "mypack:chess_lost", "draws": "mypack:chess_drawn", "loot": "mypack:chess_prize" }
+}
+```
+
+Las claves de resultado `wins`, `loses` y `draws` admiten el objeto, con `runs` y los miembros de script junto a él. Primero se ejecuta la función y luego el script. Los miembros de script se detallan en [Scripts en cualquier definición](09-control-1.md#scripts-en-cualquier-definición).
+
+```json
+{
+  "result": { "objective": "boardwins", "win": 3, "draw": 1, "loss": -1, "wins": { "runs": "mypack:chess_won", "scriptFile": "scripts/chess_won.js" } }
 }
 ```
 

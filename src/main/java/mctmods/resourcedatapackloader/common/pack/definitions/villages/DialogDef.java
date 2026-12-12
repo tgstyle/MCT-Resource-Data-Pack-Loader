@@ -1,6 +1,7 @@
 package mctmods.resourcedatapackloader.common.pack.definitions.villages;
 
 import mctmods.resourcedatapackloader.common.cards.CardWhen;
+import mctmods.resourcedatapackloader.common.scripts.call.RunSpec;
 import mctmods.resourcedatapackloader.common.syncdata.DataSets;
 
 import java.util.List;
@@ -26,10 +27,10 @@ public final class DialogDef {
     public final List<String> requires;
     public final Map<String, Node> nodes;
     public final List<Start> starts;
-    public final String opens;
-    public final String closes;
+    public final RunSpec opens;
+    public final RunSpec closes;
 
-    public DialogDef(String key, String start, @Nullable String title, @Nullable String icon, @Nullable String color, @Nullable String image, @Nullable Boolean background, @Nullable String font, @Nullable String titleColor, @Nullable String textColor, @Nullable String replyColor, @Nullable String hoverColor, @Nullable String hoverBackground, @Nullable Boolean history, List<String> requires, Map<String, Node> nodes, List<Start> starts, String opens, String closes) {
+    public DialogDef(String key, String start, @Nullable String title, @Nullable String icon, @Nullable String color, @Nullable String image, @Nullable Boolean background, @Nullable String font, @Nullable String titleColor, @Nullable String textColor, @Nullable String replyColor, @Nullable String hoverColor, @Nullable String hoverBackground, @Nullable Boolean history, List<String> requires, Map<String, Node> nodes, List<Start> starts, RunSpec opens, RunSpec closes) {
         this.starts = starts;
         this.opens = opens;
         this.closes = closes;
@@ -77,7 +78,7 @@ public final class DialogDef {
         public final String text;
         public final String target;
         public final String card;
-        public final String runs;
+        public final RunSpec runs;
         @Nullable public final CardWhen when;
         public final boolean close;
         public final boolean trade;
@@ -85,7 +86,7 @@ public final class DialogDef {
         public final ItemStack takes;
         public final String loot;
 
-        public Reply(String text, String target, String card, String runs, @Nullable CardWhen when, boolean close, boolean trade, DataSets sets, ItemStack takes, String loot) {
+        public Reply(String text, String target, String card, RunSpec runs, @Nullable CardWhen when, boolean close, boolean trade, DataSets sets, ItemStack takes, String loot) {
             this.takes = takes;
             this.loot = loot;
             this.text = text;

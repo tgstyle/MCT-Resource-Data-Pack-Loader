@@ -4,6 +4,7 @@ import mctmods.resourcedatapackloader.common.cards.CardWhen;
 import mctmods.resourcedatapackloader.common.pack.definitions.entities.BossBarDef;
 import mctmods.resourcedatapackloader.common.pack.definitions.items.AmountDef;
 import mctmods.resourcedatapackloader.common.raids.RaidTarget;
+import mctmods.resourcedatapackloader.common.scripts.call.RunSpec;
 
 import java.util.List;
 import javax.annotation.Nullable;
@@ -21,22 +22,22 @@ public final class RaidDef {
     public final int reach;
     public final int timeout;
     public final String sound;
-    public final String wins;
-    public final String loses;
+    public final RunSpec wins;
+    public final RunSpec loses;
     public final List<String> bells;
     public final int points;
     public final String loot;
     public final boolean anywhere;
     @Nullable public final BossBarDef bossBar;
     public final String title;
-    public final String starts;
-    public final String onWave;
+    public final RunSpec starts;
+    public final RunSpec onWave;
     public final String waveLoot;
     @Nullable public final CardWhen when;
     private final List<RaidTarget.Kind> target;
     @Nullable private final BaseDef base;
 
-    public RaidDef(ResourceLocation registryName, String omen, String name, BossInfo.Color color, List<List<Group>> waves, int waveDelay, int spawnDistance, int reach, int timeout, String sound, String wins, String loses, List<String> bells, int points, String loot, boolean anywhere, @Nullable BossBarDef bossBar, List<RaidTarget.Kind> target, @Nullable BaseDef base, String starts, String onWave, String waveLoot, @Nullable CardWhen when) {
+    public RaidDef(ResourceLocation registryName, String omen, String name, BossInfo.Color color, List<List<Group>> waves, int waveDelay, int spawnDistance, int reach, int timeout, String sound, RunSpec wins, RunSpec loses, List<String> bells, int points, String loot, boolean anywhere, @Nullable BossBarDef bossBar, List<RaidTarget.Kind> target, @Nullable BaseDef base, RunSpec starts, RunSpec onWave, String waveLoot, @Nullable CardWhen when) {
         this.starts = starts;
         this.onWave = onWave;
         this.waveLoot = waveLoot;

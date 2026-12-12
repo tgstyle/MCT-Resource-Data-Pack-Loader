@@ -6,6 +6,8 @@ import mctmods.resourcedatapackloader.common.pack.definitions.entities.RankDef;
 import mctmods.resourcedatapackloader.common.pack.definitions.entities.RankRandomDef;
 import mctmods.resourcedatapackloader.common.pack.definitions.entities.RankScalingDef;
 import mctmods.resourcedatapackloader.common.pack.definitions.entities.SpawnGateDef;
+import mctmods.resourcedatapackloader.common.pack.definitions.scripts.ScriptRef;
+import mctmods.resourcedatapackloader.common.scripts.call.RunSpec;
 import mctmods.resourcedatapackloader.core.util.ContentLog;
 import mctmods.resourcedatapackloader.core.util.json.Json;
 
@@ -22,7 +24,7 @@ import javax.annotation.Nullable;
 import net.minecraft.util.ResourceLocation;
 
 public final class ContentParserRanks {
-    private static final List<String> KEYS = Collections.unmodifiableList(Stream.concat(Stream.of("entities", "weight", "name", "health", "damage", "effects", "loot", "dimensions", "equipment", "dropChance", "picksUpLoot", "digs", "digItem", "breaksDoors", "random", "steals", "scaling", "gate", "speed", "attributes", "except", "layer"), ContentParserRankBehavior.KEYS.stream()).collect(Collectors.toList()));
+    private static final List<String> KEYS = Collections.unmodifiableList(Stream.concat(Stream.of("entities", "weight", "name", "health", "damage", "effects", "loot", "dimensions", "equipment", "dropChance", "picksUpLoot", "digs", "digItem", "breaksDoors", "random", "steals", "scaling", "gate", "speed", "attributes", "except", "layer", Json.RUNS), Stream.concat(ScriptRef.KEYS.stream(), ContentParserRankBehavior.KEYS.stream())).collect(Collectors.toList()));
     public static final List<String> ATTRIBUTE_KEYS = Arrays.asList("armor", "followRange", "knockbackResistance", "speed");
     private static final List<String> RANDOM_KEYS = Arrays.asList("armor", "armorPiece", "weapon", "offhand", "enchant", "enchantLevel", "treasure", "exclude");
     private static final List<String> SCALING_KEYS = Arrays.asList("difficulty", "daysPerStep", "distancePerStep", "health", "damage", "armor", "weapon", "enchant");
@@ -86,7 +88,7 @@ public final class ContentParserRanks {
         }
         Map<String, Float> attributes = attributes(owner, json);
         if (attributes == null) { return null; }
-        return new RankDef(key, entities, weight.intValue(), label, health, damage, effects, loot, Json.strings(json, "dimensions"), ContentParserEntities.equipment(key, json), dropChance, picksUpLoot, digs, digItem, breaksDoors, steals, random, scaling, gate, attributes, except, layer, behavior);
+        return new RankDef(key, entities, weight.intValue(), label, health, damage, effects, loot, Json.strings(json, "dimensions"), ContentParserEntities.equipment(key, json), dropChance, picksUpLoot, digs, digItem, breaksDoors, steals, random, scaling, gate, attributes, except, layer, behavior, RunSpec.of(Json.getString(json, Json.RUNS, "").trim(), ScriptRef.read(key, json)));
     }
 
     @Nullable private static Map<String, Float> attributes(String owner, JsonObject json) {

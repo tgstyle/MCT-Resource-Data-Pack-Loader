@@ -328,6 +328,7 @@ Každá zpráva skriptu jde do `logs/rdpl.log` v herní složce. Skript, který 
 | Jeden skript má příliš mnoho naplánovaných funkcí | `Script scheduler: <name> has <N> scheduled functions waiting, dropped one`, zapíše se jednou za skript, dokud se fronta nevyprázdní. `N` je `maxScheduledPerScript` a další se zahazují bez řádku v logu                                                               |
 | Nad rozpočtem ticku                               | `Scripts used the <N> ms budget of this tick, the rest wait for the next tick`, zapíše se jednou za tick. `N` je `tickBudgetMs`. Běh skriptu, který by začal potom, se přeskočí až do dalšího ticku a splatné naplánované funkce čekají ve frontě                       |
 | Přes `errorLogLimit`                              | `Script <name> has logged <N> errors, its later errors are not logged until the next reload`, jednou za skript, při první chybě po `N`. `N` je `errorLogLimit`                                                                                                          |
+| Skript `when` selže nebo přesáhne časový limit    | `Entry <id> is held back: its when script <name> failed` pro pravidla receptů, nebo `The when script <name> failed, so the entry it gates is held back` pro karty, zóny a události. Záznam se přeskočí a zbytek balíčku běží dál                                        |
 | Záznam se nenačte                                 | `<file id>: <reason>, ignoring it`, s důvody uvedenými pod tabulkami událostí a registrů                                                                                                                                                                                |
 
 Skript, který se nezkompiloval, zůstane přeskočený, dokud nespustíš `/rdplserver reload`; oprav soubor a přenačti. Použití `Packages` ve skriptu není odmítnutí. Jméno tam prostě neexistuje, takže log ukáže `Script <name> failed:` s chybou ReferenceError pro něj.
@@ -390,7 +391,7 @@ Název souboru si volíš sám, čte se jen složka a více souborů se skládá
 | `cancel`     | ne              | bool              | `false`                                     | Zastaví událost tam, kde ji lze zastavit. U každé události je uvedeno níže; u události, kterou nelze zastavit, se zaloguje a ignoruje                                                                                                             |
 | `deny`       | ne              | text              | žádný                                       | Ukáže se hráči, když `when` selže, jako řádek na liště zpráv, nebo karta jako `card:<id>`. Nejvýše jednou za dvě sekundy na každý záznam                                                                                                          |
 
-Záznam s oběma `script` a `scriptFile` se přeskočí a log dostane řádek s chybou. Záznam potřebuje aspoň jedno z `runs`, `cancel` a skriptu, jinak se přeskočí a zaloguje. Když `when` selže, přeskočí se `runs`, `cancel` i skript.
+Záznam s oběma `script` a `scriptFile` se přeskočí a log dostane řádek s chybou. Záznam potřebuje aspoň jedno z `runs`, `cancel` a skriptu, jinak se přeskočí a zaloguje. Když `when` selže, přeskočí se `runs`, `cancel` i skript. Skript `when`, který selže, vyprší na čase nebo se nezkompiluje, se počítá jako false, takže se záznam přeskočí stejně a log ho jmenuje.
 
 Klíče filtru:
 
@@ -861,6 +862,72 @@ Záznam samotný se zaloguje a ignoruje v těchto případech:
 
 Registrový skript, který selže nebo přeběhne časový limit, se vypne až do dalšího přenačtení. Objekt registrovaný takto má jen to, co mu skript dal, takže blok nebo předmět potřebuje vlastní model, texturu a záznamy jazyka.
 
+### Skripty v libovolné definici
+
+Mnoho definic bere skript vedle svého klíče funkce, vždy se stejnými čtyřmi klíči skriptu:
+
+- `script`: skript jako text, napsaný přímo.
+- `scriptFile`: cesta k souboru `.js` pod `scripts/`, například `"scriptFile": "scripts/greet.js"`. Dej `script` nebo `scriptFile`, ne obojí.
+- `args`: objekt hodnot, které skript čte jako `args`. Jeden skript může obsloužit mnoho záznamů, každý s vlastními hodnotami.
+- `include`: seznam cest `.js`, které se spustí jako první, ve stejném rozsahu, takže jejich funkce jsou pro skript k dispozici. Chybějící soubor zaloguje `Script <id> not found` jednou.
+
+Klíče přicházejí ve dvou podobách. V objektové podobě klíč, který bere id funkce, bere i objekt s `runs` a klíči skriptu:
+
+```json
+{
+  "wins": {
+    "runs": "mypack:give_reward",
+    "scriptFile": "scripts/reward.js",
+    "args": { "tier": 2 },
+    "include": ["scripts/common.js"]
+  }
+}
+```
+
+V ploché podobě objekt už má svůj klíč funkce, `runs` (u vypršení brány `function`), a čtyři klíče skriptu stojí vedle něj v tomtéž objektu:
+
+```json
+{
+  "runs": "mypack:greet",
+  "scriptFile": "scripts/greet.js",
+  "args": { "tier": 2 }
+}
+```
+
+| Místo                        | Klíče                                        | Forma  |
+| ---------------------------- | -------------------------------------------- | ------ |
+| Dialog                       | `opens`, `closes`                            | Objekt |
+| Zakázka                      | `wins`                                       | Objekt |
+| Nastavení šablony světa      | `pregenRuns`, `resetRuns`                    | Objekt |
+| Nájezd                       | `starts`, `onWave`, `wins`, `loses`          | Objekt |
+| Tým                          | `leadRuns`                                   | Objekt |
+| Výsledek deskové hry         | `wins`, `loses`, `draws`                     | Objekt |
+| Talon, jeden záznam na kartu | `runs`                                       | Objekt |
+| Expozice                     | `onClear`, a `onEnter` úrovně                | Objekt |
+| Reakce tekutiny              | `function`                                   | Objekt |
+| Pravidlo zóny                | `enter`, `leave`                             | Objekt |
+| Ohňostroj                    | `detonate`                                   | Objekt |
+| Soubor hodnosti moba         | `runs`                                       | Plochá |
+| Soubor pravidla zranění      | `runs`                                       | Plochá |
+| Soubor výměny spawnu         | `runs`                                       | Plochá |
+| Soubor plánu                 | `runs`                                       | Plochá |
+| Stupeň rozmanitosti jídla    | `runs`                                       | Plochá |
+| Záznam fáze entity           | `runs` a `leaveRuns`, jeden skript pro obojí | Plochá |
+| Karta                        | `runs`                                       | Plochá |
+| Replika dialogu              | `runs`                                       | Plochá |
+| Pravidlo kapky bloku         | `runs`                                       | Plochá |
+| Záznam kapky moba            | `runs`                                       | Plochá |
+| Vypršení brány               | `function`, uvnitř `onExpire`                | Plochá |
+| Příkaz balíčku               | `runs`                                       | Plochá |
+
+Když jsou dány funkce i skript, spustí se nejdřív funkce, potom skript. Výjimkou jsou karta, replika dialogu a vypršení brány: tam skript běží první a když vrátí `"cancel"`, funkce se nespustí.
+
+`when` karty, brány, zóny, pravidla receptu, začátku nebo repliky dialogu, pravidla kapky bloku, kapky moba nebo lootu hráče bere také člen `script`, vedle svých klíčů JSON. Skript vrátí true nebo false a podmínka platí jen tehdy, když vrátí true. U kapky moba `when` posuzuje moba, který skript vidí jako `entity`.
+
+Skript, který vrátí `"cancel"`, zruší událost tam, kde ji její spouštěč umí zrušit: pravidlo zranění (žádné poškození), vypršení brány (hráč zůstane po zbytek toho pobytu), karta, replika dialogu (odmítnuta a uzel se nakreslí znovu), skript kapky bloku nebo moba (kapky se vymažou) a pravidlo receptu (výroba se odmítne).
+
+Skript, který selže, se počítá jako žádná změna, takže rozbitý skript nikdy nerozbije definici kolem sebe. Každé selhání zaloguje chybu s výpisem zásobníku skriptu, až do limitu `errorLogLimit` nastaveného v konfiguraci modu; potom se chyby skriptu nelogují až do dalšího přenačtení. Přenačtení vymaže `memory`, naplánované funkce a zkompilované skripty společně.
+
 ### Kam patří soubory skriptů
 
 Všechno kolem skriptů sedí pod složkou `scripts/` balíčku. Záznamy událostí jdou do `scripts/events/`. Soubor `.js` může být kdekoli pod `scripts/` a pojmenovává se podle své cesty v balíčku, takže `"scriptFile": "scripts/trophy_altar.js"` čte `<namespace>/scripts/trophy_altar.js`. Předmět pojmenovává svůj skript stejně, pomocí `script` nebo `scriptFile` (viz [Předměty](03-blocks-and-items-2.md#předměty)), a stejně i příkaz balíčku (viz [Příkazy balíčku](11-reference.md#příkazy-balíčku)).
@@ -910,6 +977,10 @@ rdpl.data().set("reward", { name: "Vault", loot: [rdpl.stack("minecraft:diamond"
 | `roundRunning()`                                                 | True, dokud běží kolo, které skončí a zamkne své týmy; false mezi koly a když žádné takové neběží                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
 | `rank(entity)`                                                   | Klíč hodnosti moba, kterou entita získala, například `mypack:elite`, nebo prázdný řetězec, když žádnou nemá                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
 | `dialog(id)`                                                     | Otevře hráči dialog s tímto id bez mluvčího. Vrátí false, když dialog s takovým id neexistuje nebo když není žádný hráč, jinak true                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
+| `run(kind, id, args)`                                            | Spustí kartu, dialog, bránu, příkaz, kolo nebo zónu pro hráče. `args` je objekt dvojic `key` a `value`, které karta dostane; ostatní druhy ho ignorují. Vrátí false a zaloguje proč, když balíček takové id nedrží nebo když hráč chybí a je potřeba. Jiný druh zaloguje `A script runs the kind <kind>, which is not card, dialog, gate, command, round or zone, so nothing is started`                                                                                                                                                                                                                                                                                                                                                                                            |
+| `loot(table)`                                                    | Hodí tabulkou lootu s tímto id, například `minecraft:chests/simple_dungeon`, na pozici hráče (na spawn světa bez hráče) a vrátí stacky jako seznam                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
+| `def(kind, id)`                                                  | Načtená JSON definice daného druhu, například `cards` nebo `dialogs`, jen pro čtení. Objekt je zmrazený, takže měň kopii. Vrátí `undefined` a zaloguje proč, u neznámého druhu, chybějícího nebo neplatného souboru, nebo když neběží žádný skript                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
+| `emit(name, values)`                                             | Vyvolá událost skriptu `pack:<name>` pro záznamy v `scripts/events`, které ji jmenují, s `values` jako jejich vazbami. Vrátí true, když jeden z nich zruší, jinak false                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
 | `isDisabled(itemId)`                                             | Vrátí true, když [Zakázané bloky a předměty](04-crafting-loot-and-trade.md#zakázané-bloky-a-předměty) zakazují předmět v dimenzi, ve které skript běží. Bere id jako `minecraft:wool` nebo `minecraft:wool:5`; id, které nepatří žádnému předmětu, se zaloguje a vrátí false                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
 | `hearts()`                                                       | Srdce hráče podle pravidel srdcí, například `10`; bez hráče `0`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
 | `grantHearts(id)`                                                | Dá hráči odměnu nebo ztrátu srdcí s tímto `id` bez ohledu na jejich `when`. Vrátí true, když byla udělena, false, když takový záznam není, je to záznam `while_met` nebo je dosažen jeho limit                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |

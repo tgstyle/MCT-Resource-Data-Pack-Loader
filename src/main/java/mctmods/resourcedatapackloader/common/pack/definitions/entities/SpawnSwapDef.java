@@ -1,6 +1,7 @@
 package mctmods.resourcedatapackloader.common.pack.definitions.entities;
 
 import mctmods.resourcedatapackloader.common.blocks.BlockGroup;
+import mctmods.resourcedatapackloader.common.scripts.call.RunSpec;
 
 import java.util.List;
 import java.util.Map;
@@ -20,10 +21,10 @@ public final class SpawnSwapDef {
     public final boolean night;
     public final int extra;
     public final boolean fromSpawners;
-    public final String runs;
+    public final RunSpec runs;
 
     public SpawnSwapDef(List<String> entities, List<Result> becomes, List<String> biomes, List<String> biomeTypes, BlockGroup blocks, boolean requireAll, SpawnGateDef gate,
-                        boolean elsewhere, float chance, int lightBelow, boolean night, int extra, boolean fromSpawners, String runs) {
+                        boolean elsewhere, float chance, int lightBelow, boolean night, int extra, boolean fromSpawners, RunSpec runs) {
         this.entities = entities;
         this.becomes = becomes;
         this.biomes = biomes;

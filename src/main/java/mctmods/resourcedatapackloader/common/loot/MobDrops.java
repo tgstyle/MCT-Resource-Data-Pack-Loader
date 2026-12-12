@@ -5,13 +5,19 @@ import mctmods.resourcedatapackloader.common.entities.behavior.MobStats;
 import mctmods.resourcedatapackloader.common.pack.definitions.containers.FilterDef;
 import mctmods.resourcedatapackloader.common.pack.definitions.entities.MobDropsDef;
 import mctmods.resourcedatapackloader.common.pack.definitions.items.AmountDef;
+import mctmods.resourcedatapackloader.common.pack.definitions.scripts.ScriptRef;
 import mctmods.resourcedatapackloader.common.pack.loading.ContentRegistry;
 import mctmods.resourcedatapackloader.common.pack.loading.PackManager;
+import mctmods.resourcedatapackloader.common.pack.loading.parsers.CardParser;
 import mctmods.resourcedatapackloader.common.pack.loading.parsers.ContentParser;
+import mctmods.resourcedatapackloader.common.scripts.ScriptDrops;
+import mctmods.resourcedatapackloader.common.scripts.ScriptEvents;
+import mctmods.resourcedatapackloader.common.scripts.call.RunSpec;
+import mctmods.resourcedatapackloader.common.scripts.call.ScriptCall;
 import mctmods.resourcedatapackloader.common.stacks.ContentStacks;
+import mctmods.resourcedatapackloader.common.util.Lists;
 import mctmods.resourcedatapackloader.common.util.dimension.WhereRule;
 import mctmods.resourcedatapackloader.common.util.entity.Advancements;
-import mctmods.resourcedatapackloader.common.util.entity.Functions;
 import mctmods.resourcedatapackloader.common.util.entity.Standing;
 import mctmods.resourcedatapackloader.common.util.entity.Worn;
 import mctmods.resourcedatapackloader.common.util.loot.Experience;
@@ -26,11 +32,12 @@ import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import java.util.ArrayList;
 import java.util.Arrays;
-import java.util.Collections;
+import java.util.HashMap;
 import java.util.Iterator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import javax.annotation.Nullable;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.EntityLivingBase;
 import net.minecraft.entity.item.EntityItem;
@@ -46,8 +53,10 @@ import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
 public final class MobDrops {
     private static final String WHERE = "where";
     private static final String EXPERIENCE = "experience";
-    private static final List<String> FILE_KEYS = Collections.unmodifiableList(Arrays.asList("requires", "entities", "except", "adds", "strip", "stripTagged", "ranks", "includeVariants", "replace", WHERE));
-    private static final List<String> ADD_KEYS = Collections.unmodifiableList(Arrays.asList("item", "count", "chance", "killerHolds", "damageTypes", "requireAll", "unlessDropped", "ifDropped", "killerWears", "advancement", Json.RUNS, "looting", "playerOnly", WHERE, "team", "notTeam", "anyTeam", "tag", "objective", "scoreAtLeast", "scoreOf", "dietAtLeast", "dietCount", "luckAtLeast", "luckAtMost", EXPERIENCE));
+    private static final String WHEN = "when";
+    private static final String LABEL = "Mob drops";
+    private static final List<String> FILE_KEYS = Lists.plus(Arrays.asList("requires", "entities", "except", "adds", "strip", "stripTagged", "ranks", "includeVariants", "replace", WHERE, WHEN), ScriptRef.KEYS);
+    private static final List<String> ADD_KEYS = Lists.plus(Arrays.asList("item", "count", "chance", "killerHolds", "damageTypes", "requireAll", "unlessDropped", "ifDropped", "killerWears", "advancement", Json.RUNS, "looting", "playerOnly", WHERE, "team", "notTeam", "anyTeam", "tag", "objective", "scoreAtLeast", "scoreOf", "dietAtLeast", "dietCount", "luckAtLeast", "luckAtMost", EXPERIENCE), ScriptRef.KEYS);
     private static final List<MobDropsDef> RULES = new ArrayList<>();
     private static final PackGeneration GENERATION = new PackGeneration();
 
@@ -80,11 +89,12 @@ public final class MobDrops {
         }
         List<FilterDef.Entry> strip = matchers(key, json, "strip", false);
         Map<FilterDef.Entry, ItemStack> replace = replacements(key, json);
-        if (strip.isEmpty() && adds.isEmpty() && replace.isEmpty()) {
+        ScriptRef script = ScriptRef.read(key, json);
+        if (strip.isEmpty() && adds.isEmpty() && replace.isEmpty() && script == null) {
             ContentLog.LOGGER.error("Mob drop file {} strips, replaces and adds nothing, ignoring it", key);
             return;
         }
-        RULES.add(new MobDropsDef(entities, except, strip, Json.getBoolean(json, "stripTagged", false), replace, adds, Json.strings(json, "ranks"), WhereRule.parseMember(json, WHERE), Json.getBoolean(json, "includeVariants", false)));
+        RULES.add(new MobDropsDef(entities, except, strip, Json.getBoolean(json, "stripTagged", false), replace, adds, Json.strings(json, "ranks"), WhereRule.parseMember(json, WHERE), Json.getBoolean(json, "includeVariants", false), script, json.has(WHEN) ? CardParser.when(Json.object(json, WHEN), key, owner) : null));
     }
 
     private static MobDropsDef.Add add(ResourceLocation key, JsonObject json) {
@@ -101,7 +111,7 @@ public final class MobDrops {
             ContentLog.LOGGER.error("An add in mob drop file {} sets only one of objective and scoreAtLeast, so it leaves the score condition out", key);
             standing = standing.withoutScore();
         }
-        return new MobDropsDef.Add(item, count, chance, matchers(key, json, "killerHolds", false), Json.strings(json, "damageTypes"), Json.getBoolean(json, "requireAll", false), matchers(key, json, "unlessDropped", true), matchers(key, json, "ifDropped", true), matchers(key, json, "killerWears", false), Json.getString(json, "advancement", "").trim(), standing, Json.getString(json, Json.RUNS, "").trim(), Math.max(0, Json.getInt(json, "looting", 0)), Json.getBoolean(json, "playerOnly", false), WhereRule.parseMember(json, WHERE), experience);
+        return new MobDropsDef.Add(item, count, chance, matchers(key, json, "killerHolds", false), Json.strings(json, "damageTypes"), Json.getBoolean(json, "requireAll", false), matchers(key, json, "unlessDropped", true), matchers(key, json, "ifDropped", true), matchers(key, json, "killerWears", false), Json.getString(json, "advancement", "").trim(), standing, RunSpec.of(Json.getString(json, Json.RUNS, ""), ScriptRef.read(key, json)), Math.max(0, Json.getInt(json, "looting", 0)), Json.getBoolean(json, "playerOnly", false), WhereRule.parseMember(json, WHERE), experience);
     }
 
     private static Map<FilterDef.Entry, ItemStack> replacements(ResourceLocation key, JsonObject json) {
@@ -130,7 +140,7 @@ public final class MobDrops {
         EntityLivingBase mob = event.getEntityLiving();
         List<EntityItem> drops = event.getDrops();
         for (MobDropsDef rule : RULES) {
-            if (!MobStats.targets(rule.entities, mob, rule.includeVariants) || MobStats.targets(rule.except, mob, rule.includeVariants) || !rule.ranks.isEmpty() && !rule.ranks.contains(ContentRanks.rankOf(mob)) || !rule.where.met(mob.world, mob.getPosition())) { continue; }
+            if (!MobStats.targets(rule.entities, mob, rule.includeVariants) || MobStats.targets(rule.except, mob, rule.includeVariants) || !rule.ranks.isEmpty() && !rule.ranks.contains(ContentRanks.rankOf(mob)) || !rule.where.met(mob.world, mob.getPosition()) || skipped(rule, mob)) { continue; }
             if (!rule.strip.isEmpty()) { strip(rule, drops); }
             if (!rule.replace.isEmpty()) { replace(rule, drops); }
             for (MobDropsDef.Add add : rule.adds) {
@@ -144,16 +154,32 @@ public final class MobDrops {
                     drop.setDefaultPickupDelay();
                     drops.add(drop);
                 }
-                run(add, event.getSource(), mob);
+                run(add, event.getSource(), mob, drops);
             }
+            if (rule.script != null && ScriptCall.cancels(rule.script, mob.world, killer(event.getSource()), mob.getPosition(), values(event.getSource(), mob, drops))) { drops.clear(); }
         }
     }
 
-    private static void run(MobDropsDef.Add add, DamageSource source, EntityLivingBase mob) {
-        if (add.runs.isEmpty()) { return; }
+    private static void run(MobDropsDef.Add add, DamageSource source, EntityLivingBase mob, List<EntityItem> drops) {
+        if (add.runs.runCancels(mob.world, killer(source), mob.getPosition(), LABEL, values(source, mob, drops))) { drops.clear(); }
+    }
+
+    private static Map<String, Object> values(DamageSource source, EntityLivingBase mob, List<EntityItem> drops) {
+        Map<String, Object> values = new HashMap<>();
+        values.put(ScriptEvents.DROPS, new ScriptDrops(drops, mob));
+        values.put(ScriptEvents.ENTITY, mob);
+        values.put(ScriptEvents.ATTACKER, source.getTrueSource());
+        values.put(ScriptEvents.DAMAGE_TYPE, source.getDamageType());
+        return values;
+    }
+
+    @Nullable private static EntityPlayer killer(DamageSource source) {
         Entity by = source.getTrueSource();
-        if (by instanceof EntityPlayer) { Functions.runAs(by, add.runs, "Mob drops"); }
-        else { Functions.runAt(mob.world, mob.getPosition(), add.runs, "Mob drops"); }
+        return by instanceof EntityPlayer ? (EntityPlayer) by : null;
+    }
+
+    private static boolean skipped(MobDropsDef rule, EntityLivingBase mob) {
+        return rule.when != null && rule.when.failsForMob(mob);
     }
 
     private static void strip(MobDropsDef rule, List<EntityItem> drops) {

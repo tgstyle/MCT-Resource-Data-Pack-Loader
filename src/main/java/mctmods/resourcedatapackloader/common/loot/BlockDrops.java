@@ -1,14 +1,20 @@
 package mctmods.resourcedatapackloader.common.loot;
 
+import mctmods.resourcedatapackloader.common.cards.CardWhen;
 import mctmods.resourcedatapackloader.common.pack.definitions.blocks.BlockMatch;
 import mctmods.resourcedatapackloader.common.pack.definitions.items.AmountDef;
+import mctmods.resourcedatapackloader.common.pack.definitions.scripts.ScriptRef;
 import mctmods.resourcedatapackloader.common.pack.io.port.Ids;
 import mctmods.resourcedatapackloader.common.pack.loading.ContentRegistry;
 import mctmods.resourcedatapackloader.common.pack.loading.PackManager;
+import mctmods.resourcedatapackloader.common.pack.loading.parsers.CardParser;
+import mctmods.resourcedatapackloader.common.scripts.ScriptEvents;
+import mctmods.resourcedatapackloader.common.scripts.ScriptLootRoll;
+import mctmods.resourcedatapackloader.common.scripts.call.RunSpec;
 import mctmods.resourcedatapackloader.common.stacks.ContentStacks;
+import mctmods.resourcedatapackloader.common.util.Lists;
 import mctmods.resourcedatapackloader.common.util.dimension.WhereRule;
 import mctmods.resourcedatapackloader.common.util.entity.Advancements;
-import mctmods.resourcedatapackloader.common.util.entity.Functions;
 import mctmods.resourcedatapackloader.common.util.entity.Standing;
 import mctmods.resourcedatapackloader.common.util.loot.Experience;
 import mctmods.resourcedatapackloader.common.util.worldgen.PackGeneration;
@@ -64,7 +70,9 @@ public final class BlockDrops {
     private static final String GRANT = "grant";
     private static final String PLAYER = "player";
     private static final String WHERE = "where";
-    private static final List<String> RULE_KEYS = Collections.unmodifiableList(Arrays.asList("requires", BLOCK, META, REPLACE, DROPS, ONCE, ADVANCEMENT, Json.RUNS, "team", "notTeam", "anyTeam", "tag", "objective", "scoreAtLeast", "scoreOf", "dietAtLeast", "dietCount", "luckAtLeast", "luckAtMost", WHERE));
+    private static final String WHEN = "when";
+    private static final String LABEL = "Block drops";
+    private static final List<String> RULE_KEYS = Lists.plus(Arrays.asList("requires", BLOCK, META, REPLACE, DROPS, ONCE, ADVANCEMENT, Json.RUNS, "team", "notTeam", "anyTeam", "tag", "objective", "scoreAtLeast", "scoreOf", "dietAtLeast", "dietCount", "luckAtLeast", "luckAtMost", WHERE, WHEN), ScriptRef.KEYS);
     private static final List<String> DROP_KEYS = Collections.unmodifiableList(Arrays.asList(ITEM, EXPERIENCE, COUNT, CHANCE, FORTUNE, SILK_TOUCH));
     private static final List<String> ONCE_KEYS = Collections.unmodifiableList(Arrays.asList(PER, GRANT));
     private static final Map<Block, List<Rule>> BY_BLOCK = new HashMap<>();
@@ -81,12 +89,14 @@ public final class BlockDrops {
         final String advancement;
         final Standing standing;
         final String grant;
-        final String runs;
+        final RunSpec runs;
         final List<Drop> drops;
         final WhereRule where;
+        @Nullable final CardWhen when;
 
-        Rule(ResourceLocation key, int meta, boolean replace, String advancement, Standing standing, String grant, String runs, List<Drop> drops, WhereRule where) {
+        Rule(ResourceLocation key, int meta, boolean replace, String advancement, Standing standing, String grant, RunSpec runs, List<Drop> drops, WhereRule where, @Nullable CardWhen when) {
             this.where = where;
+            this.when = when;
             this.key = key;
             this.meta = meta;
             this.replace = replace;
@@ -149,13 +159,16 @@ public final class BlockDrops {
             if (!tag) { ContentLog.LOGGER.error("Block drops {} names block '{}', which nothing registers, ignoring it", key, name); }
             return;
         }
-        if (Json.missing(json, DROPS, key, "Block drops {} has no drops, ignoring it")) { return; }
+        ScriptRef script = ScriptRef.read(key, json);
+        if (script == null && Json.missing(json, DROPS, key, "Block drops {} has no drops, ignoring it")) { return; }
         List<Drop> drops = new ArrayList<>();
-        for (JsonObject element : Json.objectsOrSkip(Json.getJsonArray(json, DROPS), "A drop in {} is not an object, skipping it", key)) {
-            Drop drop = drop(key, element);
-            if (drop != null) { drops.add(drop); }
+        if (json.has(DROPS)) {
+            for (JsonObject element : Json.objectsOrSkip(Json.getJsonArray(json, DROPS), "A drop in {} is not an object, skipping it", key)) {
+                Drop drop = drop(key, element);
+                if (drop != null) { drops.add(drop); }
+            }
         }
-        if (drops.isEmpty()) {
+        if (drops.isEmpty() && script == null) {
             ContentLog.LOGGER.error("Block drops {} has no usable drop, ignoring it", key);
             return;
         }
@@ -166,7 +179,7 @@ public final class BlockDrops {
             ContentLog.LOGGER.error("Block drops {} sets only one of objective and scoreAtLeast, so it leaves the score condition out", key);
             standing = standing.withoutScore();
         }
-        Rule rule = new Rule(key, Json.getInt(json, META, -1), Json.getBoolean(json, REPLACE, false), Json.getString(json, ADVANCEMENT, "").trim(), standing, grant, Json.getString(json, Json.RUNS, "").trim(), drops, WhereRule.parseMember(json, WHERE));
+        Rule rule = new Rule(key, Json.getInt(json, META, -1), Json.getBoolean(json, REPLACE, false), Json.getString(json, ADVANCEMENT, "").trim(), standing, grant, RunSpec.of(Json.getString(json, Json.RUNS, ""), script), drops, WhereRule.parseMember(json, WHERE), json.has(WHEN) ? CardParser.when(Json.object(json, WHEN), key, LABEL) : null);
         if (tag) { BY_TAG.add(new TagRule(BlockMatch.group(ore), rule)); }
         else { BY_BLOCK.computeIfAbsent(block, k -> new ArrayList<>()).add(rule); }
         count[0]++;
@@ -261,9 +274,18 @@ public final class BlockDrops {
     }
 
     private static void run(BlockEvent.HarvestDropsEvent event, Rule rule) {
-        if (rule.runs.isEmpty() || event.getWorld().isRemote) { return; }
-        if (event.getHarvester() != null) { Functions.runAs(event.getHarvester(), rule.runs, "Block drops"); }
-        else { Functions.runAt(event.getWorld(), event.getPos(), rule.runs, "Block drops"); }
+        if (event.getWorld().isRemote) { return; }
+        Map<String, Object> bindings = new HashMap<>();
+        bindings.put(ScriptEvents.DROPS, ScriptLootRoll.over(event.getDrops()));
+        bindings.put(ScriptEvents.STATE, event.getState());
+        bindings.put(ScriptEvents.POS, event.getPos());
+        if (rule.runs.runCancels(event.getWorld(), event.getHarvester(), event.getPos(), LABEL, bindings)) { event.getDrops().clear(); }
+    }
+
+    private static boolean skipped(BlockEvent.HarvestDropsEvent event, Rule rule) {
+        if (rule.when == null) { return false; }
+        EntityPlayer harvester = event.getHarvester();
+        return harvester instanceof EntityPlayerMP ? rule.when.fails((EntityPlayerMP) harvester, event.getPos()) : rule.when.failsAt(event.getWorld(), event.getPos());
     }
 
     @SubscribeEvent(priority = EventPriority.LOWEST) public static void onHarvest(BlockEvent.HarvestDropsEvent event) {
@@ -280,6 +302,7 @@ public final class BlockDrops {
             if (!rule.advancement.isEmpty() && (event.getHarvester() == null || !Advancements.has(event.getHarvester(), rule.advancement))) { continue; }
             if (rule.standing.any() && (event.getHarvester() == null || !rule.standing.met(event.getHarvester()))) { continue; }
             if (!rule.grant.isEmpty() && !open(event, rule)) { continue; }
+            if (skipped(event, rule)) { continue; }
             roll(event, rule, random);
             run(event, rule);
             if (!rule.grant.isEmpty()) {

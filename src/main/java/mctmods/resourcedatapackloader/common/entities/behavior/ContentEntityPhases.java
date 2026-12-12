@@ -6,7 +6,7 @@ import mctmods.resourcedatapackloader.common.pack.definitions.entities.PhaseDef;
 import mctmods.resourcedatapackloader.common.util.ContentAttributes;
 import mctmods.resourcedatapackloader.common.scripts.ScriptEventHandlers;
 import mctmods.resourcedatapackloader.common.util.entity.AiTasks;
-import mctmods.resourcedatapackloader.common.util.entity.Functions;
+import mctmods.resourcedatapackloader.common.scripts.call.RunSpec;
 import mctmods.resourcedatapackloader.core.util.ContentLog;
 
 import java.nio.charset.StandardCharsets;
@@ -73,9 +73,18 @@ public final class ContentEntityPhases {
     }
 
     private static void announce(EntityLiving living, EntityVariantDef def, int was, int target) {
-        if (was >= 0 && !def.phases.get(was).leaveRuns.isEmpty()) { Functions.runAs(living, def.phases.get(was).leaveRuns, "Leaving phase " + (was + 1) + " of " + def.registryName); }
-        if (target >= 0 && !def.phases.get(target).runs.isEmpty()) { Functions.runAs(living, def.phases.get(target).runs, "Entering phase " + (target + 1) + " of " + def.registryName); }
+        if (was >= 0) { run(living, def.phases.get(was).leaveRuns, "Leaving phase " + (was + 1) + " of " + def.registryName, was + 1, false); }
+        if (target >= 0) { run(living, def.phases.get(target).runs, "Entering phase " + (target + 1) + " of " + def.registryName, target + 1, true); }
         ScriptEventHandlers.entityPhase(living, was + 1, target + 1);
+    }
+
+    private static void run(EntityLiving living, RunSpec spec, String label, int phase, boolean entering) {
+        if (spec == RunSpec.empty()) { return; }
+        Map<String, Object> bindings = new HashMap<>();
+        bindings.put("entity", living);
+        bindings.put("phase", phase);
+        bindings.put("entering", entering);
+        spec.runAs(living, label, bindings);
     }
 
     public static void sweep(MinecraftServer server) {

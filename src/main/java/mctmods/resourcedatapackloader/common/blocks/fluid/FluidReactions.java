@@ -8,12 +8,14 @@ import mctmods.resourcedatapackloader.common.pack.io.port.Ids;
 import mctmods.resourcedatapackloader.common.pack.loading.ContentRegistry;
 import mctmods.resourcedatapackloader.common.portways.PortwayFx;
 import mctmods.resourcedatapackloader.common.util.ContentDisabled;
-import mctmods.resourcedatapackloader.common.util.entity.Functions;
+import mctmods.resourcedatapackloader.common.scripts.call.RunSpec;
 import mctmods.resourcedatapackloader.common.util.world.BlockFlags;
 import mctmods.resourcedatapackloader.core.util.ContentLog;
 
 import java.util.Collections;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import javax.annotation.Nullable;
 import net.minecraft.block.Block;
 import net.minecraft.block.BlockLiquid;
@@ -83,7 +85,7 @@ public final class FluidReactions {
 
     private static void fire(World world, BlockPos pos, IBlockState state, BlockPos touched, FluidReactionDef rule) {
         IBlockState self = state.getBlock().getMetaFromState(state) == 0 ? rule.sourceState() : rule.flowingState();
-        int cost = (rule.becomesState() == null ? 0 : COST_BLOCK) + (self == null ? 0 : COST_BLOCK) + (rule.function.isEmpty() ? 0 : COST_FUNCTION) + (rule.explosion == null ? 0 : COST_EXPLOSION);
+        int cost = (rule.becomesState() == null ? 0 : COST_BLOCK) + (self == null ? 0 : COST_BLOCK) + (rule.function == RunSpec.empty() ? 0 : COST_FUNCTION) + (rule.explosion == null ? 0 : COST_EXPLOSION);
         if (!FluidReactionQueue.spend(world, pos, cost)) {
             FluidReactionQueue.watch(world, pos, FluidReactionQueue.RECHECK, false);
             return;
@@ -95,7 +97,12 @@ public final class FluidReactions {
                 BlockPos at = rule.explosion.atSelf ? pos : touched;
                 world.newExplosion(null, at.getX() + 0.5D, at.getY() + 0.5D, at.getZ() + 0.5D, rule.explosion.power, rule.explosion.fire, rule.explosion.grief);
             }
-            if (!rule.function.isEmpty()) { Functions.runAt(world, pos, rule.function, "A fluid reaction at " + state.getBlock().getRegistryName()); }
+            if (rule.function != RunSpec.empty()) {
+                Map<String, Object> bindings = new HashMap<>();
+                bindings.put("pos", pos);
+                bindings.put("state", state);
+                rule.function.runAt(world, pos, "A fluid reaction at " + state.getBlock().getRegistryName(), bindings);
+            }
             if (rule.becomesState() != null && mayPlace(world, touched, rule)) { place(world, touched, pos, rule.becomesState(), rule.drops); }
             if (self != null && mayPlace(world, pos, rule)) { place(world, pos, pos, self, false); }
         }

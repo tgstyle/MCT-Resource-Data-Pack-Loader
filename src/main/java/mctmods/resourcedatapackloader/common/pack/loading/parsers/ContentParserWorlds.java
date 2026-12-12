@@ -67,7 +67,7 @@ public final class ContentParserWorlds {
     private static final List<String> TALLIES = Collections.unmodifiableList(Arrays.asList(GateDef.PLAYER, GateDef.TEAM));
     private static final List<String> HOLD_IN = Collections.unmodifiableList(Arrays.asList(GateDef.INVENTORY, GateDef.CONTENTS));
     private static final List<String> STANDINGS = Collections.unmodifiableList(Arrays.asList(GateDef.ALONE, GateDef.WITH));
-    private static final List<String> GATE_KEYS = Collections.unmodifiableList(Arrays.asList("scope", "dimension", "name", "teamless", "open", "unlock", "portalBlocks", "blockedMessage", "unlockedMessage", "safeReturn", "requires", "stayMinutes", "stayReset", "stayWarn", "stayMessage", "onExpire", "dropOnLeave", "environments", "seasons", "seasonsIn", "stations", "unmanned"));
+    private static final List<String> GATE_KEYS = Collections.unmodifiableList(Arrays.asList("scope", "dimension", "name", "teamless", "open", "unlock", "portalBlocks", "blockedMessage", "unlockedMessage", "safeReturn", "requires", "stayMinutes", "stayReset", "stayWarn", "stayMessage", "onExpire", "dropOnLeave", "environments", "seasons", "seasonsIn", "stations", "unmanned", "when"));
     private static final List<String> UNLOCK_KEYS = Collections.unmodifiableList(Arrays.asList("craft", "pickup", "use", "smelt", "consume", "consumeCount", "hold", "holdIn", "advancement", "killed", "killedCount", "killedDrops", "killedTally", "killedRank", "scoreAtLeast", "team", "objective", "dietAtLeast", "dietCount", "tag", "notTeam", "anyTeam", "scoreOf", "teamAndScore", "worn", "each", "data"));
     private static final List<String> DIMENSION_KEYS = Collections.unmodifiableList(Arrays.asList("id", "suffix", "keepLoaded", "requires", "terrain", "biomes", "sky", "gameRules", "portal", "galacticraft", "physics", "time", "weather", "ambience", "darkDamage", "skyEvents", "environments", "seasons", "inherits", "variants"));
     private static final List<String> TEMPLATE_KEYS = Collections.unmodifiableList(Arrays.asList("name", "default", "roles", "structures", "settings", "dimensions", "requires", "gameRules"));
@@ -604,6 +604,6 @@ public final class ContentParserWorlds {
                 WornCheck.parse(unlock, key, "Gate"),
                 GateStay.parse(json, key, dimension),
                 GateLoot.parse(json, key, dimension),
-                unlock.has("data") ? DataCheck.parse(unlock.get("data"), "Gate", "unlock", key) : Collections.emptyList(), strings(json, "environments"), strings(json, "seasons"), Json.trimmed(json, "seasonsIn", ""), Json.getBoolean(json, "stations", false), Json.choice(json, "unmanned", GateDef.ALLOW, owner, UNMANNED));
+                unlock.has("data") ? DataCheck.parse(unlock.get("data"), "Gate", "unlock", key) : Collections.emptyList(), strings(json, "environments"), strings(json, "seasons"), Json.trimmed(json, "seasonsIn", ""), Json.getBoolean(json, "stations", false), Json.choice(json, "unmanned", GateDef.ALLOW, owner, UNMANNED), json.has("when") ? CardParser.when(Json.getJsonObject(json, "when"), key, "gate") : null);
     }
 }

@@ -4,10 +4,12 @@ import mctmods.resourcedatapackloader.common.cards.CardWhen;
 import mctmods.resourcedatapackloader.common.entities.ContentEntities;
 import mctmods.resourcedatapackloader.common.pack.definitions.entities.EntityVariantDef;
 import mctmods.resourcedatapackloader.common.pack.definitions.villages.DialogDef;
+import mctmods.resourcedatapackloader.common.pack.definitions.scripts.ScriptRef;
 import mctmods.resourcedatapackloader.common.stacks.ContentStacks;
 import mctmods.resourcedatapackloader.common.pack.loading.ContentRegistry;
 import mctmods.resourcedatapackloader.common.pack.loading.PackManager;
 import mctmods.resourcedatapackloader.common.pack.loading.parsers.CardParser;
+import mctmods.resourcedatapackloader.common.scripts.call.RunSpec;
 import mctmods.resourcedatapackloader.common.syncdata.DataSets;
 import mctmods.resourcedatapackloader.common.util.worldgen.PackGeneration;
 import mctmods.resourcedatapackloader.core.config.Config;
@@ -36,7 +38,7 @@ public final class ContentDialogs {
     private static final List<String> START_KEYS = Collections.unmodifiableList(Arrays.asList("node", "when"));
     private static final List<String> TAKES_KEYS = Collections.unmodifiableList(Arrays.asList("item", "count"));
     private static final List<String> NODE_KEYS = Collections.unmodifiableList(Arrays.asList("title", "lines", "replies"));
-    private static final List<String> REPLY_KEYS = Collections.unmodifiableList(Arrays.asList("text", "trade", "goto", "when", "card", "runs", "close", "sets", "worldSets", "teamSets", "takes", "loot"));
+    private static final List<String> REPLY_KEYS = Collections.unmodifiableList(Arrays.asList("text", "trade", "goto", "when", "card", "runs", "close", "sets", "worldSets", "teamSets", "takes", "loot", "script", "scriptFile", "args", "include"));
     private static final List<String> DRAWN_KEYS = Collections.unmodifiableList(Arrays.asList("image", "background", "font", "titleColor", "textColor", "replyColor", "hoverColor", "hoverBackground", "history"));
     private static final int MOST_NODES = 64;
     private static final int MOST_LINES = 16;
@@ -93,7 +95,7 @@ public final class ContentDialogs {
                 Json.flagOrNull(json, "background"), optional(json, "font"),
                 optional(json, "titleColor"), optional(json, "textColor"), optional(json, "replyColor"), optional(json, "hoverColor"), optional(json, "hoverBackground"),
                 Json.flagOrNull(json, "history"), Json.strings(json, ContentRegistry.REQUIRES), nodes, starts(key, json, nodes),
-                Json.getString(json, "opens", "").trim(), Json.getString(json, "closes", "").trim());
+                RunSpec.read(json, "opens", key), RunSpec.read(json, "closes", key));
     }
 
     private static List<DialogDef.Start> starts(String key, JsonObject json, Map<String, DialogDef.Node> nodes) {
@@ -135,7 +137,9 @@ public final class ContentDialogs {
         List<DialogDef.Reply> replies = new ArrayList<>();
         Json.eachCapped(Json.getJsonArray(json, "replies", new JsonArray()), MOST_REPLIES, JsonElement::isJsonObject, element -> {
             DialogDef.Reply reply = reply(key, name, element.getAsJsonObject(), names);
-            return reply != null && replies.add(reply);
+            if (reply == null) { return false; }
+            replies.add(reply);
+            return true;
         }, element -> ContentLog.LOGGER.error("Dialog {} node {} has a reply that is not an object, skipping it", key, name),
                 element -> reply(key, name, element.getAsJsonObject(), names));
         return new DialogDef.Node(optional(json, "title"), Collections.unmodifiableList(lines), Collections.unmodifiableList(replies));
@@ -160,7 +164,7 @@ public final class ContentDialogs {
             ContentLog.LOGGER.error("Dialog {} node {} has a reply '{}' whose takes names no usable item, so it is skipped", key, node, text);
             return null;
         }
-        return new DialogDef.Reply(text, target, Json.getString(json, "card", "").trim(), Json.getString(json, Json.RUNS, "").trim(), when, trade || target.isEmpty() && Json.getBoolean(json, "close", true), trade, DataSets.parse(json, "Dialog", key, "node " + node), takes, Json.getString(json, "loot", "").trim());
+        return new DialogDef.Reply(text, target, Json.getString(json, "card", "").trim(), RunSpec.of(Json.getString(json, Json.RUNS, ""), ScriptRef.read(new ResourceLocation(key), json)), when, trade || target.isEmpty() && Json.getBoolean(json, "close", true), trade, DataSets.parse(json, "Dialog", key, "node " + node), takes, Json.getString(json, "loot", "").trim());
     }
 
     private static ItemStack takes(String key, JsonObject json) {

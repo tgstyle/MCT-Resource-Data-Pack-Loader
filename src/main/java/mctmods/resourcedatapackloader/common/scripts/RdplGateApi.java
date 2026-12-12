@@ -10,7 +10,7 @@ public final class RdplGateApi {
     private final GateDef def;
     @Nullable private final EntityPlayer player;
 
-    RdplGateApi(GateDef def, @Nullable EntityPlayer player) {
+    public RdplGateApi(GateDef def, @Nullable EntityPlayer player) {
         this.def = def;
         this.player = player;
     }

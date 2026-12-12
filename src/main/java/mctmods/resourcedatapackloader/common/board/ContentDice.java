@@ -10,8 +10,8 @@ import mctmods.resourcedatapackloader.common.scoring.ContentScoring;
 import mctmods.resourcedatapackloader.common.scoring.ContentScoringTie;
 import mctmods.resourcedatapackloader.common.scoring.ContentTeams;
 import mctmods.resourcedatapackloader.common.scripts.ScriptEventHandlers;
+import mctmods.resourcedatapackloader.common.scripts.call.RunSpec;
 import mctmods.resourcedatapackloader.common.util.LastWins;
-import mctmods.resourcedatapackloader.common.util.entity.Functions;
 import mctmods.resourcedatapackloader.common.util.loot.Rewards;
 import mctmods.resourcedatapackloader.common.util.messages.Says;
 import mctmods.resourcedatapackloader.common.util.worldgen.WeightedPicks;
@@ -69,7 +69,7 @@ public final class ContentDice {
     private static final Map<String, Map<String, Integer>> DICE = new LinkedHashMap<>();
     private static final Map<String, List<String>> DECKS = new LinkedHashMap<>();
     private static final Set<String> FIXED = new HashSet<>();
-    private static final Map<String, Map<String, String>> CARD_RUNS = new HashMap<>();
+    private static final Map<String, Map<String, RunSpec>> CARD_RUNS = new HashMap<>();
     private static final Map<String, Map<String, String>> CARD_LOOT = new HashMap<>();
     private static final Map<String, String> SAYS = new LinkedHashMap<>();
     private static final Map<String, ResourceLocation> OWNERS = new HashMap<>();
@@ -343,7 +343,7 @@ public final class ContentDice {
 
     private static void dealt(MinecraftServer server, ICommandSender sender, Result result) {
         if (result.drew.isEmpty()) { return; }
-        String function = CARD_RUNS.getOrDefault(result.what, Collections.emptyMap()).get(result.drew);
+        RunSpec function = CARD_RUNS.getOrDefault(result.what, Collections.emptyMap()).get(result.drew);
         String table = CARD_LOOT.getOrDefault(result.what, Collections.emptyMap()).get(result.drew);
         if (table != null && sender instanceof EntityPlayerMP) {
             EntityPlayerMP player = (EntityPlayerMP) sender;
@@ -351,8 +351,14 @@ public final class ContentDice {
         }
         if (function == null) { return; }
         String asking = "Deck " + result.what + " card " + result.drew;
-        if (sender instanceof EntityPlayerMP) { Functions.runAs((EntityPlayerMP) sender, function, asking); }
-        else { Functions.run(server, function, asking); }
+        Map<String, Object> bindings = new HashMap<>();
+        bindings.put("deck", result.what);
+        bindings.put("card", result.drew);
+        if (sender instanceof EntityPlayerMP) {
+            bindings.put("player", sender);
+            function.runAs((EntityPlayerMP) sender, asking, bindings);
+        }
+        else { function.run(server, asking, bindings); }
     }
 
     public static void byItem(EntityPlayerMP player, String rolls, String store) {

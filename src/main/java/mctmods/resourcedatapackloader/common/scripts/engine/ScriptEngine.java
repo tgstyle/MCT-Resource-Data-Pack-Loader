@@ -21,6 +21,8 @@ import mctmods.resourcedatapackloader.core.util.ContentLog;
 import mctmods.resourcedatapackloader.core.util.MemberNames;
 
 import javax.annotation.Nullable;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
@@ -33,6 +35,7 @@ import net.minecraft.world.WorldServer;
 public final class ScriptEngine {
     public static final String CANCEL = "cancel";
     static final Object FAILED_CALL = new Object();
+    private static final String ARGS = "args";
     private static final ScriptFactory FACTORY = new ScriptFactory();
     private static final Map<String, Script> COMPILED = new ConcurrentHashMap<>();
     private static final Set<String> FAILED = ConcurrentHashMap.newKeySet();
@@ -102,6 +105,12 @@ public final class ScriptEngine {
 
     public static String sourceName(ScriptRef ref) {
         return ref.path != null ? ref.namespace + ":" + ref.path : ref.key();
+    }
+
+    public static void logHeldBack(ScriptRef ref, @Nullable String entry) {
+        String name = sourceName(ref);
+        if (!mayLog(name)) { return; }
+        if (entry == null) { ContentLog.LOGGER.error("The when script {} failed, so the entry it gates is held back", name); } else { ContentLog.LOGGER.error("Entry {} is held back: its when script {} failed", entry, name); }
     }
 
     public static void prepare() {
@@ -180,6 +189,12 @@ public final class ScriptEngine {
         if (script == null || shared == null) {
             return new Outcome(null, true);
         }
+        List<Script> included = new ArrayList<>();
+        for (ScriptRef include : ref.includes) {
+            Script prepared = compile(include);
+            if (prepared == null) { return new Outcome(null, true); }
+            included.add(prepared);
+        }
         if (overBudget()) { return new Outcome(null, false); }
         String name = sourceName(ref);
         String outer = current;
@@ -196,6 +211,8 @@ public final class ScriptEngine {
                 ScriptableObject.putProperty(runScope, binding.getKey(), bound instanceof Object[] ? array(cx, runScope, (Object[]) bound) : Context.javaToJS(bound, runScope));
             }
             ScriptableObject.putProperty(runScope, "java", new ScriptJavaFunction());
+            if (ref.args != null && !bindings.containsKey(ARGS)) { ScriptableObject.putProperty(runScope, ARGS, ScriptableObject.callMethod(cx, (Scriptable) ScriptableObject.getProperty(runScope, "JSON"), "parse", new Object[] {ref.args})); }
+            for (Script prepared : included) { prepared.exec(cx, runScope, runScope); }
             return new Outcome(script.exec(cx, runScope, runScope), false);
         } catch (RhinoException e) {
             logFailure(name, e);
