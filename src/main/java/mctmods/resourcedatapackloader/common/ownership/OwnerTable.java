@@ -1,6 +1,7 @@
 package mctmods.resourcedatapackloader.common.ownership;
 
 import mctmods.resourcedatapackloader.common.ownership.claims.ClaimIndex;
+import mctmods.resourcedatapackloader.common.ownership.claims.ClaimOwners;
 import mctmods.resourcedatapackloader.common.util.world.SavedTypes;
 
 import java.util.ArrayList;
@@ -43,13 +44,18 @@ public final class OwnerTable extends SavedData {
 
     public static int handleForPlayer(MinecraftServer server, UUID uuid, String name) { return get(server).liveHandle(OwnerRecord.KIND_PLAYER, OwnerRecord.SOURCE_SCOREBOARD, uuid.toString(), name); }
 
+    public static int handleForPlayer(ServerPlayer player) {
+        OwnerTable table = get(player.level().getServer());
+        String key = player.getUUID().toString();
+        Integer existing = ClaimOwners.isFake(player) ? table.live(OwnerRecord.KIND_PLAYER, OwnerRecord.SOURCE_SCOREBOARD, key) : null;
+        return existing != null ? existing : table.liveHandle(OwnerRecord.KIND_PLAYER, OwnerRecord.SOURCE_SCOREBOARD, key, player.getGameProfile().name());
+    }
+
     public static int handleOf(ServerPlayer player, OwnershipSettings.Who who) {
-        MinecraftServer server = player.level().getServer();
-        String name = player.getGameProfile().name();
-        if (who == OwnershipSettings.Who.PLAYER) { return handleForPlayer(server, player.getUUID(), name); }
+        if (who == OwnershipSettings.Who.PLAYER) { return handleForPlayer(player); }
         int team = ScoreboardOwnerSource.current().teamOf(player);
         if (team != 0 || who == OwnershipSettings.Who.TEAM) { return team; }
-        return handleForPlayer(server, player.getUUID(), name);
+        return handleForPlayer(player);
     }
 
     public boolean isTeam(int handle) {
