@@ -62,7 +62,7 @@ Chaque entrée de `biomeNames`, `biomeWhitelist` et `flatBedrockBiomes` est un n
 
 | Forme                  | Correspond à                                                                                    |
 | ---------------------- | ----------------------------------------------------------------------------------------------- |
-| `"name"`               | Un nom convivial ou un nom de registre complet                                                  |
+| `"name"`               | Un nom courant ou un nom de registre complet                                                    |
 | `"#tag"`               | Les biomes d'un tag de biome, comme `#minecraft:is_ocean`, ou un mot de type de biome, `#ocean` |
 | `{"regex": "<motif>"}` | Les biomes dont le nom de registre complet, comme `minecraft:ocean`, correspond à tout le motif |
 | `{"and": [<entrées>]}` | Les biomes qui correspondent à toutes les entrées contenues                                     |
@@ -587,7 +587,7 @@ De petits changements dans le comportement de vanilla, chacun réglé sur `true`
 | `promptLeafDecay`      | `true`  | `true` : les feuilles qui perdent leur arbre disparaissent en moins d'une seconde au lieu d'attendre les ticks aléatoires. `false` : elles attendent les ticks aléatoires, comme dans vanilla                                     |
 | `lenientPaths`         | `true`  | `true` : des chemins peuvent être faits sous un bloc et y restent quand on en place un au-dessus. `false` : un chemin ne reste pas quand on place un bloc au-dessus                                                               |
 | `unbreakableSpawners`  | `false` | `true` : les générateurs de monstres ne peuvent être ni minés ni détruits par une explosion. Le mode créatif les retire toujours. Nécessite un redémarrage. `false` : les générateurs se minent et se détruisent comme d'habitude |
-| `experimentalWarning`  | `false` | `true` : affiche l'avertissement du jeu sur les réglages expérimentaux quand un monde est créé ou ouvert. `false` : il est répondu comme si vous aviez cliqué sur continuer                                                       |
+| `experimentalWarning`  | `false` | `true` : affiche l'avertissement du jeu sur les réglages expérimentaux quand un monde est créé ou ouvert. `false` : le jeu se comporte comme si vous aviez cliqué sur continuer                                                   |
 | `privacy`              | `true`  | `true` : désactive la télémétrie du jeu ; voir [Bon à savoir](#bon-à-savoir). `false` : la télémétrie reste telle que le jeu la règle                                                                                             |
 | `hideRecipeBookButton` | `false` | `true` : retire le bouton du livre de recettes de l'inventaire et de l'établi et garde le panneau fermé. `false` : le bouton et le panneau restent tels que le jeu les a                                                          |
 | `darkSplash`           | `true`  | `true` : écran de chargement sombre avec le logo du loader ; l'option Logo monochrome du jeu passe à `true` pour le prochain démarrage. `false` : l'écran de chargement ordinaire                                                 |

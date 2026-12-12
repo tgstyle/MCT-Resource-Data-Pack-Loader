@@ -30,7 +30,7 @@ Questi sono i nomi che il parser accetta ovunque le tabelle qui sopra dicono «u
 
 **Tinte.** `biome`, `none`, oppure un colore esadecimale a sei cifre. I colori in qualsiasi punto di una definizione sono esadecimali, con o senza `#` iniziale.
 
-**Selettori di oggetti.** Ovunque un elenco accetta nomi di oggetti (un file di disattivazione o di blocco, gli `inputs` di un file di ricetta, un elenco di descrizioni), `"@tab:<id>"` vale per ogni oggetto della scheda creativa con quell'id, come `"@tab:building_blocks"` o `"@tab:minecraft:tools_and_utilities"`. Senza namespace vale `minecraft`. Una scheda sconosciuta registra un solo errore che nomina il selettore e le schede note, e non seleziona nulla.
+**Selettori di oggetti.** Ovunque un elenco accetta nomi di oggetti (un file di disattivazione o di blocco, gli `inputs` di un file di ricetta, un elenco di descrizioni), `"@tab:<id>"` vale per ogni oggetto della scheda creativa con quell'id, come `"@tab:building_blocks"` o `"@tab:minecraft:tools_and_utilities"`. Senza namespace vale `minecraft`. Una scheda sconosciuta scrive nel log un solo errore, con il selettore e le schede note, e non seleziona nulla.
 
 **Comportamenti** per `behavesAs`. `till`, `path`, `bush`, `animals`.
 
@@ -62,7 +62,7 @@ Ogni voce di `biomeNames`, `biomeWhitelist` e `flatBedrockBiomes` è un nome sem
 
 | Forma                    | Corrisponde a                                                                                   |
 | ------------------------ | ----------------------------------------------------------------------------------------------- |
-| `"name"`                 | Un nome amichevole o un nome completo del registro                                              |
+| `"name"`                 | Un nome semplice o un nome completo del registro                                                |
 | `"#tag"`                 | Biomi in un tag di bioma, come `#minecraft:is_ocean`, o una parola di tipo di bioma, `#ocean`   |
 | `{"regex": "<pattern>"}` | Biomi il cui nome completo nel registro, come `minecraft:ocean`, corrisponde a tutto il pattern |
 | `{"and": [<entries>]}`   | Biomi che corrispondono a ogni voce al loro interno                                             |

@@ -1888,9 +1888,9 @@ Metoda je odmítnuta a položka vynechána, když je statická, final, private, 
 | `args` | JavaScriptové pole argumentů metody v pořadí                                                                     |
 | `rdpl` | Skriptové API. Jeho svět je svět mezi argumenty, pokud nějaký je, jinak overworld, a jeho hráč je hráč mezi nimi |
 
-Hodnota, kterou skript skončí, se stane výsledkem metody, převedeným na návratový typ: číslo pro číselný typ, `true` nebo `false` pro logický typ, objekt správné třídy, nebo text pro stoh předmětů, výčet nebo položku registru, stejně jako je čte `returns`. Skript, který skončí bez hodnoty (`undefined`), selže, nebo vrátí hodnotu špatného typu, nechá běžet základní metodu, a log to řekne jednou pro každou metodu. Metoda bez návratové hodnoty je tu povolena: skript běží na jejím místě a základní metoda poběží, jen když skript selže.
+Hodnota, kterou skript skončí, se stane výsledkem metody, převedeným na návratový typ: číslo pro číselný typ, `true` nebo `false` pro logický typ, objekt správné třídy, nebo text pro stack předmětů, výčet nebo položku registru, stejně jako je čte `returns`. Když skript skončí bez hodnoty (`undefined`), selže, nebo vrátí hodnotu špatného typu, spustí se základní metoda a log to oznámí jednou pro každou metodu. Metoda bez návratové hodnoty je tu povolená: skript běží na jejím místě a základní metoda se spustí, jen když skript selže.
 
-Skript běží jen na logickém serveru. Když se metoda volá na klientu, běží základní metoda. Metoda je odmítnuta a položka vynechána, když je statická, final, private, nebo package-private mimo balíček základu. Když je jedna metoda pojmenována v `returns` i v `calls`, `calls` vyhraje a log to řekne.
+Skript běží jen na logickém serveru. Když se metoda volá na klientu, běží základní metoda. Metoda je odmítnuta a položka vynechána, když je statická, final, private, nebo package-private mimo balíček základu. Když je jedna metoda uvedená v `returns` i v `calls`, má přednost `calls` a log to oznámí.
 
 #### `addTo`
 
@@ -1996,14 +1996,14 @@ Odvozený blok je skutečný blok se vlastním registračním názvem, který b�
 
 | Klíč          | Povinné | Hodnota                                  | Výchozí | Co dělá                                                                                                                                                                      |
 | ------------- | ------- | ---------------------------------------- | ------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `block`       | ano     | `<mod>:<block>`                          |         | Blok ke zkopírování. Musí být zaregistrován, když se odvozený blok načítá, takže pro mod, která ho poskytuje, použij `requires`                                              |
+| `block`       | ano     | `<mod>:<block>`                          |         | Blok ke zkopírování. Musí být zaregistrován, když se odvozený blok načítá, takže pro mód, který ho poskytuje, použij `requires`                                              |
 | `set`         | ne      | objekt cesty k poli s tečkami a hodnotou | žádný   | Zapisuje pole kopie, zapsaná jako `set` u odvozeného předmětu. Použije se dřív, než se postaví stavy bloku                                                                   |
 | `returns`     | ne      | objekt názvu metody a konstanty          | žádný   | Nechá metody kopie vracet konstantu, zapsanou jako `returns` u odvozeného předmětu                                                                                           |
 | `calls`       | ne      | objekt názvu metody a skriptu            | žádný   | Spustí skript, když hra zavolá metodu kopie, zapsaný jako `calls` u odvozeného předmětu, například `useWithoutItem`. Skript, který nic nevrátí, nechá běžet základní chování |
 | `name`        | ne      | text                                     | žádný   | Zobrazovaný název bloku a jeho předmětu. Položka `returns` pro `getName` má u bloku přednost                                                                                 |
 | `creativeTab` | ne      | název záložky                            | žádný   | Záložka, která vypisuje předmět bloku                                                                                                                                        |
 | `addTo`       | ne      | `<fully.qualified.Class>.<member>`       | žádný   | Přidá nový blok do statické kolekce jiné třídy, zapsané jako `addTo` u odvozeného předmětu                                                                                   |
-| `requires`    | ne      | seznam ID modů                           | žádný   | Vynechá blok, když uvedená mod není načtena                                                                                                                                  |
+| `requires`    | ne      | seznam ID modů                           | žádný   | Vynechá blok, když uvedený mód není načten                                                                                                                                   |
 | `inherits`    | ne      | soubor rodičovského bloku                | žádný   | Převezme klíče rodiče. `set` potomka nahradí celý `set` rodiče, neslučuje se                                                                                                 |
 
 Názvy polí a metod, vnořené objekty a pravidla pro to, co kopie nedostane, jsou stejná jako u odvozeného předmětu výše. Blok, jehož registrační název je už obsazen, se přeskočí. U odvozeného bloku se řádky logu níže, které říkají `Derived item {}`, čtou jako `Derived block {}`.

@@ -468,71 +468,71 @@
 
 `List` 列表示该任务所在的列表。`tasks` 是生物所做的事；`targets` 是它挑选攻击对象的方式，而没有对应攻击的目标任务本身不起任何作用。“拒绝”表示此版本的 `tasks` 不接受该任务。
 
-| 任务                      | 需要             | 列表      | 读取                                       | 作用                                                                        |
-| ------------------------- | ---------------- | --------- | ------------------------------------------ | --------------------------------------------------------------------------- |
-| `attackMelee`             | 行走的生物       | `tasks`   | `speed`, `memory`                          | 走向目标并攻击它                                                            |
-| `attackRanged`            | 会射击的基础实体 | `tasks`   | `speed`, `cooldown`, `distance`            | 保持距离，并射出其基础实体所射的东西                                        |
-| `attackRangedBow`         | 会射击的怪物     | `tasks`   | `speed`, `cooldown`, `distance`            | 骷髅的弓箭战斗：横向移动、拉弓、放箭                                        |
-| `avoidEntity`             | 行走的生物       | `tasks`   | `entity`, `distance`, `speed`, `nearSpeed` | 指定实体进入 `distance` 范围内时逃离它                                      |
-| `beg`                     | 狼               | `tasks`   | `distance`                                 | 向手持食物的玩家乞食                                                        |
-| `breakDoor`               | 任何基础实体     | `tasks`   |                                            | 在困难难度下破坏挡路的木门                                                  |
-| `breathAir`               | 会寻路的生物     | `tasks`   |                                            | 气息快耗尽时前往空气处                                                      |
-| `climbOnPowderedSnow`     | 任何基础类型     | `tasks`   |                                            | 攀上细雪，而不是陷入其中                                                    |
-| `creeperSwell`            | 苦力怕           | `tasks`   |                                            | 在目标旁发出嘶嘶声并爆炸                                                    |
-| `defendVillage`           | 铁傀儡           | `targets` |                                            | 攻击任何袭击过村民的对象                                                    |
-| `eatGrass`                | 任何基础实体     | `tasks`   |                                            | 像绵羊一样吃草                                                              |
-| `findEntityNearest`       | 任何基础实体     | `targets` | `entity`                                   | 以最近的指定实体为目标，如同史莱姆或恶魂选定目标的方式                      |
-| `findEntityNearestPlayer` | 任何基础实体     | `targets` |                                            | 以它能够到的最近玩家为目标                                                  |
-| `fleeSun`                 | 行走的生物       | `tasks`   | `speed`                                    | 被阳光照到时寻找阴凉处                                                      |
-| `follow`                  | 任何基础实体     | `tasks`   | `speed`, `near`, `distance`                | 跟随同类                                                                    |
-| `followBoat`              | 会寻路的生物     | `tasks`   |                                            | 跟随在它附近漂浮的船                                                        |
-| `followOwner`             | 可驯服的基础实体 | `tasks`   | `speed`, `near`, `distance`                | 跟随主人，落后太远时传送到主人身边                                          |
-| `followOwnerFlying`       | 可驯服的基础实体 | `tasks`   | `speed`, `near`, `distance`                | 同上，但以飞行方式                                                          |
-| `followParent`            | 动物             | `tasks`   | `speed`                                    | 幼崽紧跟同类的成年个体                                                      |
-| `harvestFarmland`         | 村民             | 拒绝      |                                            | 村民用大脑，请用大脑行为 `harvestFarmland`，活动 `work`，仅限农夫           |
-| `hurtByTarget`            | 行走的生物       | `targets` | `help`                                     | 反击任何打了它的对象                                                        |
-| `landOnOwnersShoulder`    | 鹦鹉             | `tasks`   |                                            | 停在主人的肩膀上                                                            |
-| `leapAtTarget`            | 任何基础实体     | `tasks`   | `leap`                                     | 从近处向目标跳扑                                                            |
-| `llamaFollowCaravan`      | 羊驼             | `tasks`   | `speed`                                    | 排在被牵着的羊驼后面                                                        |
-| `lookAtTradePlayer`       | 村民             | `tasks`   |                                            | 面向正在与它交易的玩家                                                      |
-| `lookAtVillager`          | 铁傀儡           | `tasks`   |                                            | 时不时向村民递出虞美人并看着它                                              |
-| `lookIdle`                | 任何基础实体     | `tasks`   |                                            | 时不时四处张望                                                              |
-| `mate`                    | 动物             | `tasks`   | `speed`, `entity`                          | 处于求爱状态时繁殖，对象是同类或所指定的 `entity`                           |
-| `moveBackToVillage`       | 任何基础类型     | `tasks`   | `speed`                                    | 走出村庄后，走回村庄之内                                                    |
-| `moveIndoors`             | 村民             | 拒绝      |                                            | 村民用大脑，请用大脑行为 `setClosestHomeAsWalkTarget`（别名 `moveIndoors`） |
-| `moveThroughVillage`      | 行走的生物       | `tasks`   | `speed`, `nocturnal`                       | 沿村庄的道路从一扇门走到另一扇门                                            |
-| `moveTowardsRestriction`  | 行走的生物       | `tasks`   | `speed`                                    | 走远后走回其家的位置                                                        |
-| `moveTowardsTarget`       | 行走的生物       | `tasks`   | `speed`, `distance`                        | 向远处的目标逼近                                                            |
-| `nearestAttackableTarget` | 行走的生物       | `targets` | `entity`, `sight`, `nearby`                | 以最近的指定实体为目标                                                      |
-| `ocelotAttack`            | 任何基础实体     | `tasks`   |                                            | 猫的潜行与扑击                                                              |
-| `ocelotSit`               | 猫               | `tasks`   | `speed`                                    | 坐在箱子、床和点燃的熔炉上。驯服后的豹猫变成了猫，所以这需要猫作为基础实体  |
-| `openDoor`                | 任何基础实体     | `tasks`   | `close`                                    | 打开它经过的木门                                                            |
-| `ownerHurtByTarget`       | 可驯服的基础实体 | `targets` |                                            | 攻击任何打了其主人的对象                                                    |
-| `ownerHurtTarget`         | 可驯服的基础实体 | `targets` |                                            | 攻击其主人所打的对象                                                        |
-| `panic`                   | 行走的生物       | `tasks`   | `speed`                                    | 受伤或着火时奔逃                                                            |
-| `play`                    | 村民             | 拒绝      |                                            | 村民用大脑，请用大脑行为 `playTagWithOtherKids`（别名 `play`）              |
-| `randomSwimming`          | 任何基础类型     | `tasks`   | `speed`、`chance`                          | 游向水中的随机位置；`chance` 为间隔                                         |
-| `removeBlock`             | 任何基础类型     | `tasks`   | `speed`、`distance`                        | 破坏附近的海龟蛋；`distance` 为垂直搜索范围                                 |
-| `resetUniversalAnger`     | 中立生物         | `targets` | `help`                                     | 将目标设为惹怒它的对象；`help` 会通知同类生物                               |
-| `restrictSun`             | 行走的生物       | `tasks`   |                                            | 白天待在阴影里                                                              |
-| `runAroundLikeCrazy`      | 马、驴、骡或羊驼 | `tasks`   | `speed`                                    | 甩掉尚未信任的骑乘者                                                        |
-| `sit`                     | 可驯服的基础实体 | `tasks`   |                                            | 被命令时坐下                                                                |
-| `skeletonRiders`          | 骷髅马           | `tasks`   |                                            | 玩家靠近时召来骷髅骑手，即陷阱马                                            |
-| `strollThroughVillage`    | 任何基础类型     | `tasks`   | `speed`                                    | 沿村庄的小路闲逛                                                            |
-| `swimming`                | 任何基础实体     | `tasks`   |                                            | 让头保持在水面以上                                                          |
-| `targetNonTamed`          | 可驯服的基础实体 | `targets` | `entity`, `sight`                          | 在尚未被驯服时以指定实体为目标                                              |
-| `tempt`                   | 行走的生物       | `tasks`   | `items`, `speed`, `scared`                 | 跟随手持 `items` 之一的玩家                                                 |
-| `tradePlayer`             | 村民             | `tasks`   |                                            | 交易时站着不动                                                              |
-| `tryFindWater`            | 会寻路的生物     | `tasks`   |                                            | 寻找水源以便返回                                                            |
-| `useItem`                 | 任何基础类型     | `tasks`   | `items`、`nocturnal`                       | 使用 `items` 中的第一个物品；`nocturnal` 为真时在夜间使用，否则白天使用     |
-| `villagerInteract`        | 村民             | 拒绝      |                                            | 村民用大脑，请用大脑行为 `tradeWithVillager`（别名 `villagerInteract`）     |
-| `villagerMate`            | 村民             | 拒绝      |                                            | 村民用大脑，请用大脑行为 `villagerMakeLove`（别名 `villagerMate`）          |
-| `wander`                  | 行走的生物       | `tasks`   | `speed`, `chance`                          | 四处闲逛                                                                    |
-| `wanderAvoidWater`        | 行走的生物       | `tasks`   | `speed`, `chance`                          | 闲逛，避开水                                                                |
-| `wanderAvoidWaterFlying`  | 行走的生物       | `tasks`   | `speed`                                    | 在空中闲逛并栖息在树上                                                      |
-| `watchClosest`            | 任何基础实体     | `tasks`   | `entity`, `distance`, `chance`             | 注视最近的指定实体，未指定则注视玩家                                        |
-| `watchClosest2`           | 任何基础实体     | `tasks`   | `entity`, `distance`, `chance`             | 同上，在另一个任务运行时仍保持                                              |
-| `zombieAttack`            | 僵尸             | `tasks`   | `speed`, `memory`                          | 僵尸的攻击，双臂抬起                                                        |
+| 任务                      | 需要             | 列表      | 读取                                       | 作用                                                                            |
+| ------------------------- | ---------------- | --------- | ------------------------------------------ | ------------------------------------------------------------------------------- |
+| `attackMelee`             | 行走的生物       | `tasks`   | `speed`, `memory`                          | 走向目标并攻击它                                                                |
+| `attackRanged`            | 会射击的基础实体 | `tasks`   | `speed`, `cooldown`, `distance`            | 保持距离，并射出其基础实体所射的东西                                            |
+| `attackRangedBow`         | 会射击的怪物     | `tasks`   | `speed`, `cooldown`, `distance`            | 骷髅的弓箭战斗：横向移动、拉弓、放箭                                            |
+| `avoidEntity`             | 行走的生物       | `tasks`   | `entity`, `distance`, `speed`, `nearSpeed` | 指定实体进入 `distance` 范围内时逃离它                                          |
+| `beg`                     | 狼               | `tasks`   | `distance`                                 | 向手持食物的玩家乞食                                                            |
+| `breakDoor`               | 任何基础实体     | `tasks`   |                                            | 在困难难度下破坏挡路的木门                                                      |
+| `breathAir`               | 会寻路的生物     | `tasks`   |                                            | 气息快耗尽时前往空气处                                                          |
+| `climbOnPowderedSnow`     | 任何基础类型     | `tasks`   |                                            | 攀上细雪，而不是陷入其中                                                        |
+| `creeperSwell`            | 苦力怕           | `tasks`   |                                            | 在目标旁发出嘶嘶声并爆炸                                                        |
+| `defendVillage`           | 铁傀儡           | `targets` |                                            | 攻击任何袭击过村民的对象                                                        |
+| `eatGrass`                | 任何基础实体     | `tasks`   |                                            | 像绵羊一样吃草                                                                  |
+| `findEntityNearest`       | 任何基础实体     | `targets` | `entity`                                   | 以最近的指定实体为目标，如同史莱姆或恶魂选定目标的方式                          |
+| `findEntityNearestPlayer` | 任何基础实体     | `targets` |                                            | 以它能够到的最近玩家为目标                                                      |
+| `fleeSun`                 | 行走的生物       | `tasks`   | `speed`                                    | 被阳光照到时寻找阴凉处                                                          |
+| `follow`                  | 任何基础实体     | `tasks`   | `speed`, `near`, `distance`                | 跟随同类                                                                        |
+| `followBoat`              | 会寻路的生物     | `tasks`   |                                            | 跟随在它附近漂浮的船                                                            |
+| `followOwner`             | 可驯服的基础实体 | `tasks`   | `speed`, `near`, `distance`                | 跟随主人，落后太远时传送到主人身边                                              |
+| `followOwnerFlying`       | 可驯服的基础实体 | `tasks`   | `speed`, `near`, `distance`                | 同上，但以飞行方式                                                              |
+| `followParent`            | 动物             | `tasks`   | `speed`                                    | 幼崽紧跟同类的成年个体                                                          |
+| `harvestFarmland`         | 村民             | 拒绝      |                                            | 村民使用大脑，请改用大脑行为 `harvestFarmland`，活动 `work`，仅限农夫           |
+| `hurtByTarget`            | 行走的生物       | `targets` | `help`                                     | 反击任何打了它的对象                                                            |
+| `landOnOwnersShoulder`    | 鹦鹉             | `tasks`   |                                            | 停在主人的肩膀上                                                                |
+| `leapAtTarget`            | 任何基础实体     | `tasks`   | `leap`                                     | 从近处向目标跳扑                                                                |
+| `llamaFollowCaravan`      | 羊驼             | `tasks`   | `speed`                                    | 排在被牵着的羊驼后面                                                            |
+| `lookAtTradePlayer`       | 村民             | `tasks`   |                                            | 面向正在与它交易的玩家                                                          |
+| `lookAtVillager`          | 铁傀儡           | `tasks`   |                                            | 时不时向村民递出虞美人并看着它                                                  |
+| `lookIdle`                | 任何基础实体     | `tasks`   |                                            | 时不时四处张望                                                                  |
+| `mate`                    | 动物             | `tasks`   | `speed`, `entity`                          | 处于求爱状态时繁殖，对象是同类或所指定的 `entity`                               |
+| `moveBackToVillage`       | 任何基础类型     | `tasks`   | `speed`                                    | 走出村庄后，走回村庄之内                                                        |
+| `moveIndoors`             | 村民             | 拒绝      |                                            | 村民使用大脑，请改用大脑行为 `setClosestHomeAsWalkTarget`（别名 `moveIndoors`） |
+| `moveThroughVillage`      | 行走的生物       | `tasks`   | `speed`, `nocturnal`                       | 沿村庄的道路从一扇门走到另一扇门                                                |
+| `moveTowardsRestriction`  | 行走的生物       | `tasks`   | `speed`                                    | 走远后走回其家的位置                                                            |
+| `moveTowardsTarget`       | 行走的生物       | `tasks`   | `speed`, `distance`                        | 向远处的目标逼近                                                                |
+| `nearestAttackableTarget` | 行走的生物       | `targets` | `entity`, `sight`, `nearby`                | 以最近的指定实体为目标                                                          |
+| `ocelotAttack`            | 任何基础实体     | `tasks`   |                                            | 猫的潜行与扑击                                                                  |
+| `ocelotSit`               | 猫               | `tasks`   | `speed`                                    | 坐在箱子、床和点燃的熔炉上。驯服后的豹猫变成了猫，所以这需要猫作为基础实体      |
+| `openDoor`                | 任何基础实体     | `tasks`   | `close`                                    | 打开它经过的木门                                                                |
+| `ownerHurtByTarget`       | 可驯服的基础实体 | `targets` |                                            | 攻击任何打了其主人的对象                                                        |
+| `ownerHurtTarget`         | 可驯服的基础实体 | `targets` |                                            | 攻击其主人所打的对象                                                            |
+| `panic`                   | 行走的生物       | `tasks`   | `speed`                                    | 受伤或着火时奔逃                                                                |
+| `play`                    | 村民             | 拒绝      |                                            | 村民使用大脑，请改用大脑行为 `playTagWithOtherKids`（别名 `play`）              |
+| `randomSwimming`          | 任何基础类型     | `tasks`   | `speed`、`chance`                          | 游向水中的随机位置；`chance` 为间隔                                             |
+| `removeBlock`             | 任何基础类型     | `tasks`   | `speed`、`distance`                        | 破坏附近的海龟蛋；`distance` 为垂直搜索范围                                     |
+| `resetUniversalAnger`     | 中立生物         | `targets` | `help`                                     | 将目标设为惹怒它的对象；`help` 会通知同类生物                                   |
+| `restrictSun`             | 行走的生物       | `tasks`   |                                            | 白天待在阴影里                                                                  |
+| `runAroundLikeCrazy`      | 马、驴、骡或羊驼 | `tasks`   | `speed`                                    | 甩掉尚未信任的骑乘者                                                            |
+| `sit`                     | 可驯服的基础实体 | `tasks`   |                                            | 被命令时坐下                                                                    |
+| `skeletonRiders`          | 骷髅马           | `tasks`   |                                            | 玩家靠近时召来骷髅骑手，即陷阱马                                                |
+| `strollThroughVillage`    | 任何基础类型     | `tasks`   | `speed`                                    | 沿村庄的小路闲逛                                                                |
+| `swimming`                | 任何基础实体     | `tasks`   |                                            | 让头保持在水面以上                                                              |
+| `targetNonTamed`          | 可驯服的基础实体 | `targets` | `entity`, `sight`                          | 在尚未被驯服时以指定实体为目标                                                  |
+| `tempt`                   | 行走的生物       | `tasks`   | `items`, `speed`, `scared`                 | 跟随手持 `items` 之一的玩家                                                     |
+| `tradePlayer`             | 村民             | `tasks`   |                                            | 交易时站着不动                                                                  |
+| `tryFindWater`            | 会寻路的生物     | `tasks`   |                                            | 寻找水源以便返回                                                                |
+| `useItem`                 | 任何基础类型     | `tasks`   | `items`、`nocturnal`                       | 使用 `items` 中的第一个物品；`nocturnal` 为真时在夜间使用，否则白天使用         |
+| `villagerInteract`        | 村民             | 拒绝      |                                            | 村民使用大脑，请改用大脑行为 `tradeWithVillager`（别名 `villagerInteract`）     |
+| `villagerMate`            | 村民             | 拒绝      |                                            | 村民使用大脑，请改用大脑行为 `villagerMakeLove`（别名 `villagerMate`）          |
+| `wander`                  | 行走的生物       | `tasks`   | `speed`, `chance`                          | 四处闲逛                                                                        |
+| `wanderAvoidWater`        | 行走的生物       | `tasks`   | `speed`, `chance`                          | 闲逛，避开水                                                                    |
+| `wanderAvoidWaterFlying`  | 行走的生物       | `tasks`   | `speed`                                    | 在空中闲逛并栖息在树上                                                          |
+| `watchClosest`            | 任何基础实体     | `tasks`   | `entity`, `distance`, `chance`             | 注视最近的指定实体，未指定则注视玩家                                            |
+| `watchClosest2`           | 任何基础实体     | `tasks`   | `entity`, `distance`, `chance`             | 同上，在另一个任务运行时仍保持                                                  |
+| `zombieAttack`            | 僵尸             | `tasks`   | `speed`, `memory`                          | 僵尸的攻击，双臂抬起                                                            |
 
 ### 大脑
 
@@ -1324,14 +1324,14 @@ Ad Astra 火箭的变种可以改变它的等级、燃料箱、货物和有效�
 | ------------------------------------------------------------------------------ | ---- | --------------------------------------------------------------- | ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `kind`                                                                         | 是   | `living`、`mob`、`animal`、`projectile`、`arrow` 或 `nonliving` | 无                     | 实体是什么。带有 `kind` 而没有 `entity` 的文件会创建新类型。`living` 自身没有 AI，只有 `tasks` 才能赋予它行为                                     |
 | `modelBase`                                                                    | 否   | 实体 id                                                         | 双足模型               | 当未设置 `model` 时，它借用其模型的生物。仅适用于 living、mob 和 animal 类型。少数原版模型会读取自己的生物，不会被借用；日志会说明是哪些          |
-| `model`                                                                        | 否   | `.geo.json` 文件的资源位置                                      | 无                     | 用 Blockbench 绘制的模型，代替 `modelBase`。仅适用于 living、mob 和 animal 类型。参见下文的“来自 Blockbench 的模型与动画”                         |
+| `model`                                                                        | 否   | `.geo.json` 文件的资源位置                                      | 无                     | 用 Blockbench 绘制的模型，代替 `modelBase`。仅适用于 living、mob 和 animal 类型。参见下文的“Blockbench 模型与动画”                                |
 | `animations`                                                                   | 否   | `.animation.json` 文件的资源位置                                | 无                     | `model` 的动画。需要 `model`                                                                                                                      |
 | `animationStates`                                                              | 否   | 对象                                                            | 无                     | 何时播放哪个动画：`idle`、`walk`、`attack`、`hurt` 和 `death`，每个值为文件中动画的完整名称。需要 `animations`                                    |
 | `ai`                                                                           | 否   | `tasks` 或 `brain`                                              | `tasks`                | 新类型用哪种 AI 思考。`brain` 会根据 `brain` 构建整个大脑，参见“任务”下的“大脑”。仅限 mob 和 animal 类型                                          |
 | `width`、`height`                                                              | 否   | 小数                                                            | 按类型                 | 碰撞箱尺寸                                                                                                                                        |
 | `lifespan`                                                                     | 否   | 秒                                                              | `0`                    | 投射物、箭和 nonliving 类型会在此时间后消失                                                                                                       |
 | `damage`                                                                       | 否   | 小数                                                            | `2`                    | 投射物和箭的伤害                                                                                                                                  |
-| `gravity`                                                                      | 否   | 小数                                                            | 类型自带的             | 投射物每个 tick 下落的速度。仅限 projectile 类型                                                                                                  |
+| `gravity`                                                                      | 否   | 小数                                                            | 类型自带的             | 投射物每刻下落的速度。仅限 projectile 类型                                                                                                        |
 | `item`                                                                         | 否   | 物品                                                            | `arrowItem` 指定的物品 | 投射物所绘制成的物品图像                                                                                                                          |
 | `arrowItem`                                                                    | 否   | 物品                                                            | 无                     | 箭被拾起时返还的物品                                                                                                                              |
 | `pickup`                                                                       | 否   | 布尔值                                                          | `false`                | 玩家能否拾起这支箭                                                                                                                                |

@@ -82,7 +82,7 @@ Mod自身のID `resourcedatapackloader` は予約されています。この名�
 
     { "enableTestingContent": { "default": true, "description": "Registers the test blocks and items" } }
 
-トップレベルの `stages` オブジェクトは、オプションとして読まれません。`hasStage`、`addStage`、`removeStage` やステージの条件が扱うステージの提供元を決めます。このバージョンにはGameStagesのビルドがないため、ステージは常にプレイヤーのタグです。`tags` はそれを示し、`gamestages` は記録されたうえで `tags` として読まれます。最初に `provider` を設定したパックが決め、別の値を指定した後のパックはログに記録されて無視されます。不明な値も同様です。ルートのパックはこの設定を読みません。
+トップレベルの `stages` は、オプションとしては読まれません。`hasStage`、`addStage`、`removeStage` やステージの条件が扱うステージの提供元を決めるキーです。このバージョンにはGameStagesのビルドがないため、ステージは常にプレイヤーのタグです。`tags` はそれを表し、`gamestages` はログに記録されたうえで `tags` として読まれます。最初に `provider` を設定したパックの値が使われ、後のパックが別の値を指定しても、ログに記録されて無視されます。不明な値も同様です。ルートのパックはこの設定を読みません。
 
 起動時に、パックのオプションファイルは、ユーザーが所有する1つの本物のコンフィグファイルになります。パック名にちなんだ `rdploader/config/PackA.json` という名前で、パックのデフォルト値で作られ、パックの更新時にはマージされるので、ユーザーがすでに設定したものに触れずに新しいオプションが加わります。変更は次のゲーム起動時に反映されます。ただし、[言語ゲート](04-crafting-loot-and-trade.md#言語ゲート)が読むオプションは、「完了」を押した時点で反映されます。ワールド選択画面とワールド作成画面にある「パックのオプション」ボタンで、プレイヤーが切り替えます。オプションは名前の付いたパック、つまりzipだけに属します。生成されるファイルがパック名で付けられるためで、`rdploader/assets` や `rdploader/data` の下のばらのファイルにはパック名がなくオプションも持てないので、スイッチが必要なら、ばらのコンテンツを名前付きのパックにzipでまとめてください。
 
@@ -210,7 +210,7 @@ RDPLは1つか2つのレシピを置き換えるのに向いています。自�
 
 ### バニラのレジストリファイル
 
-パックは、データパックと同じ方法でゲームのデータ駆動型レジストリにエントリを追加できます。ファイルは `data/<namespace>/<registry>/<name>.json` に置きます。例えば `data/mypack/damage_type/zap.json`、`data/mypack/enchantment/sharpish.json`、`data/mypack/trim_material/amber.json`、`data/mypack/trim_pattern/swirl.json`、`data/mypack/worldgen/configured_feature/gold_pad.json` です。エントリはそのID（`mypack:zap`）でコマンドやほかのファイルから参照できます。これらのレジストリはワールドの読み込み時に一度だけ読み込まれるため、変更には再起動が必要で、`/rdplserver reload` では反映されません。バニラ自身の `worldgen` フォルダは名前空間の下にあります。上の表にある RDPL の `worldgen` フォルダは別のものです。
+パックは、データパックと同じ方法でゲームのデータ駆動型レジストリにエントリを追加できます。ファイルは `data/<namespace>/<registry>/<name>.json` に置きます。例えば `data/mypack/damage_type/zap.json`、`data/mypack/enchantment/sharpish.json`、`data/mypack/trim_material/amber.json`、`data/mypack/trim_pattern/swirl.json`、`data/mypack/worldgen/configured_feature/gold_pad.json` です。エントリはそのID（`mypack:zap`）でコマンドやほかのファイルから参照できます。これらのレジストリはワールドの読み込み時に一度だけ読み込まれるため、変更には再起動が必要で、`/rdplserver reload` では反映されません。バニラ自身の `worldgen` フォルダーは名前空間の下にあります。上の表にある RDPL の `worldgen` フォルダは別のものです。
 
 ## レジストリ名の変更
 

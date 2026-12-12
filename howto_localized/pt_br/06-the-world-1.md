@@ -244,10 +244,10 @@ Um arquivo de bioma com o nome de um bioma que já existe, como `minecraft/biome
 }
 ```
 
-| Chave        | Obrigatória | Valor            | Padrão      | O que faz                                                                                                                                                                                                                                           |
-| ------------ | ----------- | ---------------- | ----------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `spawns`     | não         | lista de objetos | nenhum      | Entradas adicionadas às listas de spawn do bioma. O que o bioma já gera continua, e `keepDefaultSpawns` não tem efeito aqui. Uma entrada cai na categoria da própria entidade, qualquer que seja o `type`                                           |
-| `decoration` | não         | objeto           | como estava | Só `trees` se aplica, e só como `0`, que remove as características de árvore do bioma. Toda outra contagem não tem forma nesta linha e é registrada no log e ignorada. `pumpkins`, `desertwells`, `ice`, `fossils` e `rocks` são para um bioma novo |
+| Chave        | Obrigatória | Valor            | Padrão      | O que faz                                                                                                                                                                                                                                                        |
+| ------------ | ----------- | ---------------- | ----------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `spawns`     | não         | lista de objetos | nenhum      | Entradas adicionadas às listas de spawn do bioma. O que o bioma já gera continua, e `keepDefaultSpawns` não tem efeito aqui. Uma entrada cai na categoria da própria entidade, qualquer que seja o `type`                                                        |
+| `decoration` | não         | objeto           | como estava | Só `trees` se aplica, e só como `0`, que remove as características de árvore do bioma. Qualquer outra contagem não se aplica a um bioma existente e é registrada no log e ignorada. `pumpkins`, `desertwells`, `ice`, `fossils` e `rocks` são para um bioma novo |
 
 Toda outra chave é para um bioma novo, e é registrada no log e ignorada aqui.
 

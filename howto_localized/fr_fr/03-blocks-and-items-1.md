@@ -1882,11 +1882,11 @@ Une méthode est refusée, et l'entrée omise, lorsqu'elle est statique, finale,
 }
 ```
 
-| Nom    | Ce que reçoit le script                                                                                                       |
-| ------ | ----------------------------------------------------------------------------------------------------------------------------- |
-| `self` | L'objet lui-même                                                                                                              |
-| `args` | Un tableau JavaScript des arguments de la méthode, dans l'ordre                                                               |
-| `rdpl` | L'API de script. Son monde est celui parmi les arguments s'il y en a un, sinon l'Overworld, et son joueur est celui parmi eux |
+| Nom    | Ce que reçoit le script                                                                                                                     |
+| ------ | ------------------------------------------------------------------------------------------------------------------------------------------- |
+| `self` | L'objet lui-même                                                                                                                            |
+| `args` | Un tableau JavaScript des arguments de la méthode, dans l'ordre                                                                             |
+| `rdpl` | L'API de script. Son monde est celui des arguments s'il y en a un, sinon l'Overworld, et son joueur est celui des arguments, s'il y en a un |
 
 La valeur par laquelle le script se termine devient le résultat de la méthode, convertie au type de retour : un nombre pour un type numérique, `true` ou `false` pour un booléen, un objet de la bonne classe, ou une chaîne pour une pile d'objets, un enum ou une entrée de registre, comme `returns` les lit. Un script qui se termine sans valeur (`undefined`), qui échoue, ou qui renvoie une valeur du mauvais type laisse la méthode de base s'exécuter, et le journal le signale une fois par méthode. Une méthode sans valeur de retour est permise ici : le script tourne à sa place, et la méthode de base ne tourne que si le script échoue.
 

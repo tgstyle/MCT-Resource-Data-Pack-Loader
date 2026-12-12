@@ -338,7 +338,7 @@ Il percorso indica il bersaglio: tutto ciò che segue `overrides/` è il namespa
 
 Ovunque altrove un pack sostituisce un file o ne aggiunge uno. Un override non fa né l'uno né l'altro: cambia le proprietà di un blocco, oggetto o tipo di pozione già esistente, vanilla o di una mod, senza toccare nessuno dei suoi file. Il percorso indica il bersaglio, quindi `overrides/minecraft/stone.json` modifica `minecraft:stone`, e `overrides/tconstruct/<name>.json` modifica allo stesso modo il blocco di quella mod.
 
-Un file di override può prendere un selettore al posto di un percorso: `"items": [...]` oppure `"blocks": [...]`, uno dei due. Con un selettore il percorso non indica più il bersaglio, serve solo a dare un nome al file. Le chiavi degli oggetti raggiungono allora ogni oggetto selezionato, e le chiavi dei blocchi ogni blocco selezionato. Le voci del selettore sono nomi di oggetti o blocchi, `ns:*`, `#tag` e `@tab:<name>`. `effects` resta solo a percorso e viene ignorato con un errore in un file con selettore. `weight` si riferisce all'id di ogni oggetto, quindi funziona anche con i selettori.
+Un file di override può prendere un selettore al posto di un percorso: `"items": [...]` oppure `"blocks": [...]`, uno dei due. Con un selettore il percorso non indica più il bersaglio, serve solo a dare un nome al file. Le chiavi degli oggetti raggiungono allora ogni oggetto selezionato, e le chiavi dei blocchi ogni blocco selezionato. Le voci del selettore sono nomi di oggetti o blocchi, `ns:*`, `#tag` e `@tab:<name>`. `effects` funziona solo con il percorso: in un file con selettore viene ignorato e registra un errore. `weight` si riferisce all'id di ogni oggetto, quindi funziona anche con i selettori.
 
 ```json
 {
@@ -402,9 +402,9 @@ Ogni chiave è facoltativa e un file modifica solo ciò che indica, quindi un fi
 | `harvestTool`  | `pickaxe`, `axe`, `shovel`, `hoe` o `sword` | Ciò che lo estrae in fretta, scritto nei tag degli strumenti; `harvestToolLevel`, predefinito `0`, imposta il livello: 1 pietra, 2 ferro, 3 diamante, 4 e oltre netherite. Se il blocco lascia cadere qualcosa senza lo strumento giusto resta com'è nel blocco                            |
 | `flammability` | intero                                      | Con quanta facilità brucia; `fireSpread`, predefinito `5`, con quanta facilità il fuoco lo raggiunge                                                                                                                                                                                       |
 | `randomTick`   | oggetto                                     | Il blocco si trasforma in un altro blocco al suo tick casuale, con gli stessi `becomes`, `chance` e `sound` di una definizione di blocco: [`randomTick`](03-blocks-and-items-1.md#chiavi-del-file). Il tick casuale proprio del blocco, se ne ha uno, continua a essere eseguito per primo |
-| `collision`    | `false` o sei numeri, da 0 a 1              | Sostituisce ciò in cui le entità sbattono, scritto come la [`collision`](03-blocks-and-items-1.md#chiavi-del-file) di una definizione di blocco. `false` le lascia passare. Funziona sui blocchi che costruiscono i propri box, come recinzioni, scale e pannelli di vetro                 |
-| `speedFactor`  | numero, 0 o più                             | Ogni tick che un'entità passa sul blocco, la sua velocità viene moltiplicata per questo valore, come lo [`speedFactor`](03-blocks-and-items-1.md#chiavi-del-file) di una definizione di blocco. Sostituisce quello del blocco, come quello della sabbia delle anime                        |
-| `jumpFactor`   | numero, 0 o più                             | Moltiplica il salto di un mob o di un giocatore che salta dal blocco, come il [`jumpFactor`](03-blocks-and-items-1.md#chiavi-del-file) di una definizione di blocco. Sostituisce quello del blocco, come quello del miele                                                                  |
+| `collision`    | `false` o sei numeri, da 0 a 1              | Sostituisce ciò contro cui urtano le entità, scritto come la [`collision`](03-blocks-and-items-1.md#chiavi-del-file) di una definizione di blocco. `false` lascia che vi passino attraverso. Funziona sui blocchi che costruiscono i propri riquadri, come recinti, scale e vetrate        |
+| `speedFactor`  | numero, 0 o più                             | A ogni tick in cui un'entità sta sul blocco, la sua velocità viene moltiplicata per questo valore, come lo [`speedFactor`](03-blocks-and-items-1.md#chiavi-del-file) di una definizione di blocco. Sostituisce il valore del blocco, ad esempio quello della sabbia delle anime            |
+| `jumpFactor`   | numero, 0 o più                             | Moltiplica il salto di un mob o di un giocatore che salta dal blocco, come il [`jumpFactor`](03-blocks-and-items-1.md#chiavi-del-file) di una definizione di blocco. Sostituisce il valore del blocco, ad esempio quello del miele                                                         |
 
 ### Proprietà degli oggetti
 
@@ -422,7 +422,7 @@ Ogni chiave è facoltativa e un file modifica solo ciò che indica, quindi un fi
 | `rarity`        | `common`, `uncommon`, `rare` o `epic`             | Sostituisce la rarità dell'oggetto solo per questa chiave. Prevale sulla `rarity` di ogni variante. Un nome sconosciuto registra un errore nel log e l'oggetto diventa `common`                                                                                                                                                                                                                                                                                   |
 | `attributes`    | oggetto                                           | Sostituisce gli `attributes` dell'oggetto del pack solo per questa chiave. Accetta le stesse forme di un file oggetto: `{"attackDamage": 4}`, oppure la forma lunga con `amount`, `operation` (da `0` a `2`) e `slot` (`mainhand`, `offhand`, `feet`, `legs`, `chest` o `head`). Senza slot si usa lo slot naturale dell'oggetto                                                                                                                                  |
 | `repair`        | `false`, oppure un id di oggetto, un `#tag` o `*` | Sostituisce il `repair` dell'oggetto del pack solo per questa chiave. `false` rifiuta la riparazione all'incudine. `true` o una stringa vuota registrano un errore nel log e lasciano la riparazione com'è                                                                                                                                                                                                                                                        |
-| `components`    | object                                            | Componenti dell'oggetto per id, scritti come i `components` di un oggetto derivato, come `{"minecraft:max_stack_size": 16}`. Un valore `null` toglie il componente. Si applica dopo le altre chiavi dell'oggetto, quindi prevale su di esse. Un componente che non esiste o non si decodifica registra un errore nel log e viene saltato                                                                                                                          |
+| `components`    | oggetto                                           | Componenti dell'oggetto per id, scritti come i `components` di un oggetto derivato, come `{"minecraft:max_stack_size": 16}`. Un valore `null` toglie il componente. Si applica dopo le altre chiavi dell'oggetto, quindi prevale su di esse. Un componente che non esiste o non si decodifica registra un errore nel log e viene saltato                                                                                                                          |
 
 Un nome che è sia un blocco sia un oggetto, e lo è l'oggetto di ogni blocco piazzabile, riceve entrambi i gruppi da un solo file:
 
@@ -473,7 +473,7 @@ Un bersaglio che appartiene a un'altra mod dovrebbe avere quella mod in `require
 
 Gli override sono attivi. I valori originali vengono ricordati prima della prima modifica, quindi disattivare il pack ed eseguire `/rdplserver reload` riporta tutto a com'era, senza bisogno di riavviare; lo stesso avviene a ogni ingresso in un mondo. Un file per bersaglio: quando due pack sovrascrivono la stessa cosa, il file del pack successivo sostituisce per intero il precedente, e il log lo dice.
 
-Vale anche per `randomTick`: una regola aggiunta o rimossa da un ricaricamento ha effetto subito, sia nei chunk già caricati sia in quelli nuovi.
+Vale anche per `randomTick`: una regola aggiunta o rimossa da un ricaricamento ha effetto subito, nei chunk già caricati come in quelli nuovi.
 
 Due limiti da conoscere. Un blocco o un oggetto il cui codice calcola una proprietà ignora il campo che ne sta alla base, quindi l'override si applica ma non cambia nulla; vanilla lo fa solo per la resistenza alle esplosioni delle scale, ma le mod sono libere di farlo ovunque. E gli oggetti resi commestibili funzionano solo su oggetti senza un comportamento proprio al clic destro: un oggetto che fa già qualcosa quando viene usato continua a farlo.
 
@@ -645,9 +645,9 @@ Viene modificato solo lo scavo del giocatore stesso. Le macchine che rompono blo
 
 `<namespace>/compostables/*.json`
 
-Il percorso del file lo indica nel log e nient'altro lo legge, quindi più file si sommano.
+Il nome del file nel percorso lo identifica nel log e nient'altro lo legge, quindi più file si sommano.
 
-Cambia quali oggetti accetta una compostiera e quanto è probabile che ognuno alzi il livello. Un pack aggiunge i suoi oggetti o toglie quelli di vanilla. Il loader scrive il risultato come data map `neoforge:compostables`, quindi la compostiera e gli abitanti la leggono come leggono ogni altra data map.
+Cambia quali oggetti una compostiera accetta e quanto è probabile che ciascuno alzi il livello. Un pack aggiunge i propri oggetti o toglie quelli di vanilla. Il loader scrive il risultato come data map `neoforge:compostables`, quindi la compostiera e gli abitanti la leggono come ogni altra data map.
 
 ```json
 {
@@ -676,9 +676,9 @@ Quando due voci indicano lo stesso oggetto, vince quella letta per ultima. Un ca
 
 `<namespace>/grass_seeds/*.json`
 
-Il percorso del file lo indica nel log e nient'altro lo legge, quindi più file si sommano.
+Il nome del file nel percorso lo identifica nel log e nient'altro lo legge, quindi più file si sommano.
 
-Cambia i semi che può far cadere rompendo l'erba. Un pack aggiunge un proprio seme alla lista o ne toglie uno di vanilla. Il loader modifica le loot table `minecraft:blocks/short_grass` e `minecraft:blocks/tall_grass`: dove una tabella fa cadere semi di grano, ora ne sceglie uno da una lista pesata, mentre la probabilità della tabella, il bonus della fortuna e le regole delle esplosioni restano applicati alla scelta.
+Modifica i semi che può far cadere la rottura dell'erba e dell'erba alta. Un pack aggiunge il proprio seme all'elenco oppure toglie uno dei semi vanilla. Il loader modifica le tabelle di loot `minecraft:blocks/short_grass` e `minecraft:blocks/tall_grass`: dove una tabella fa cadere semi di grano, ora ne sceglie uno da un elenco pesato, con la probabilità, il bonus della fortuna e le regole delle esplosioni della tabella ancora applicati alla scelta.
 
 ```json
 {

@@ -233,7 +233,7 @@ Una voce di spawn accetta `entity` (obbligatorio), `type` (`creature`, uno tra `
 
 *biomi*
 
-Un file di bioma con il nome di un bioma che esiste già, come `minecraft/biomes/plains.json` per `minecraft:plains`, non definisce un bioma nuovo. Modifica quello esistente. Ogni bioma esistente si può modificare, anche quello di un'altra mod. Un file con il nome di un bioma di `minecraft` o di una mod caricata che non esiste viene registrato nel log e ignorato.
+Un file di bioma con il nome di un bioma che esiste già, come `minecraft/biomes/plains.json` per `minecraft:plains`, non definisce un bioma nuovo. Modifica quello esistente. Ogni bioma esistente si può modificare, anche quello di un'altra mod. Un file con il nome di un bioma di `minecraft` o di una mod caricata che non esiste viene scritto nel log e ignorato.
 
 ```json
 {
@@ -244,12 +244,12 @@ Un file di bioma con il nome di un bioma che esiste già, come `minecraft/biomes
 }
 ```
 
-| Chiave       | Obbligatorio | Valore            | Predefinito | Cosa fa                                                                                                                                                                                                                                                  |
-| ------------ | ------------ | ----------------- | ----------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `spawns`     | no           | elenco di oggetti | nessuno     | Voci aggiunte alle liste di spawn del bioma. Ciò che il bioma già fa spawnare resta, e `keepDefaultSpawns` qui non ha effetto. Una voce finisce nella categoria della sua entità, qualunque cosa dica `type`                                             |
-| `decoration` | no           | oggetto           | com'era     | Solo `trees` si applica, e solo come `0`, che rimuove le feature degli alberi del bioma. Ogni altro conteggio qui non ha effetto e viene registrato nel log e ignorato. `pumpkins`, `desertwells`, `ice`, `fossils` e `rocks` servono per un bioma nuovo |
+| Chiave       | Obbligatorio | Valore            | Predefinito | Cosa fa                                                                                                                                                                                                                                                       |
+| ------------ | ------------ | ----------------- | ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `spawns`     | no           | elenco di oggetti | nessuno     | Voci aggiunte alle liste di spawn del bioma. Ciò che il bioma già fa spawnare resta, e `keepDefaultSpawns` qui non ha effetto. Una voce finisce nella categoria della sua entità, qualunque cosa dica `type`                                                  |
+| `decoration` | no           | oggetto           | invariato   | Solo `trees` si applica, e solo come `0`, che rimuove le caratteristiche degli alberi del bioma. Ogni altro conteggio qui non ha effetto e viene scritto nel log e ignorato. `pumpkins`, `desertwells`, `ice`, `fossils` e `rocks` servono per un bioma nuovo |
 
-Ogni altra chiave serve per un bioma nuovo e qui viene registrata nel log e ignorata.
+Ogni altra chiave serve per un bioma nuovo e qui viene scritta nel log e ignorata.
 
 ### Dove si genera
 

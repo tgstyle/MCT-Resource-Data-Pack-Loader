@@ -70,7 +70,7 @@ Você escolhe o nome do arquivo; apenas a pasta é lida, e vários arquivos se a
 | Chave         | Obrigatória | Valor                   | Padrão | O que faz                                                                                                                                                                                                                                   |
 | ------------- | ----------- | ----------------------- | ------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `advancement` | sim         | `namespace:path`        | nenhum | O avanço que o jogador precisa ter conquistado para que esses itens apareçam para ele. Um arquivo sem avanço continua bloqueado para todos, assim como um que cita um avanço que nenhum pack define; o registro avisa ao iniciar o servidor |
-| `names`       | não         | lista de nomes de itens | nenhum | O que é bloqueado.  Um nome terminado em `*` casa com todo nome que começa com o restante                                                                                                                                                   |
+| `names`       | não         | lista de nomes de itens | nenhum | O que é bloqueado. Um nome terminado em `*` casa com todo nome que começa com o restante                                                                                                                                                    |
 | `namespaces`  | não         | lista de ids de mods    | nenhum | Todo item do mod                                                                                                                                                                                                                            |
 | `tags`        | não         | lista de tags de itens  | nenhum | Todo item na tag                                                                                                                                                                                                                            |
 | `requires`    | não         | lista de ids de mods    | nenhum | O arquivo é ignorado a menos que todos estejam carregados. Entradas `config:` e `file:` funcionam como em todo o resto                                                                                                                      |
@@ -582,20 +582,20 @@ Os marcadores são preenchidos em todo valor de texto e em toda chave de objeto,
 
 Um marcador desconhecido pula aquela correspondência com um erro no log que o nomeia; as outras correspondências são escritas. Uma receita cujo ingrediente é um conjunto de itens não relacionados deixa esse campo de fora, então um molde que o usa pula aquela receita.
 
-Os geradores rodam em quatro passes:
+Os geradores rodam em quatro etapas:
 
 | Etapa    | O que roda                                                                                                                                                                       |
 | -------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| registro | Geradores que correspondem por id, expressão regular ou `values`. Roda uma vez, quando o mod inicia, e é a única passe que pode gravar arquivos `items/` ou `blocks/`            |
-| tags     | Geradores com qualquer seletor `#`. Rodam a cada recarregamento de dados, quando as receitas carregam, antes da passe de receitas, sobre as tags de itens daquele recarregamento |
-| receitas | Geradores com `for_each.recipes`. Rodam a cada recarregamento de dados, quando as receitas carregam, depois da passe de tags                                                     |
+| registro | Geradores que correspondem por id, expressão regular ou `values`. Roda uma vez, quando o mod inicia, e é a única etapa que pode gravar arquivos `items/` ou `blocks/`            |
+| tags     | Geradores com qualquer seletor `#`. Rodam a cada recarregamento de dados, quando as receitas carregam, antes da etapa de receitas, sobre as tags de itens daquele recarregamento |
+| receitas | Geradores com `for_each.recipes`. Rodam a cada recarregamento de dados, quando as receitas carregam, depois da etapa de tags                                                     |
 | assets   | Geradores cujos arquivos são todos modelos, texturas, blockstates, idioma ou sons. Rodam só no cliente, e de novo a cada recarregamento do cliente                               |
 
 Um gerador de tags ou receitas que grava em `items/` ou `blocks/` é rejeitado inteiro, e o log diz que definições de itens só existem antes dos eventos de registro. Uma expressão regular ou `namespace:*` em um gerador que cria itens ou blocos vê só os ids vanilla, porque as definições de itens carregam antes que os outros mods registrem os deles; então cite os ids de outro mod em uma lista. Um gerador só de assets vê os ids de todos os mods.
 
 Qualquer tipo de receita funciona, já que toda receita é um arquivo JSON: uma receita de fundição ou de serra de pedra se escreve do mesmo jeito que uma de fabricação.
 
-As receitas das passes de tags e de receitas valem no mesmo recarregamento, então remoções, trocas e bloqueios de receitas as veem. Os outros arquivos que essas duas passes gravam valem a partir do próximo recarregamento.
+As receitas das etapas de tags e de receitas valem no mesmo recarregamento, então remoções, trocas e bloqueios de receitas as veem. Os outros arquivos que essas duas etapas gravam valem a partir do próximo recarregamento.
 
 Um arquivo que o pack traz à mão no mesmo caminho prevalece, e o log diz isso. `/rdplserver dump generated` grava cada arquivo gerado em `rdpl_generated/` na pasta do servidor, que é a forma mais rápida de conferir um modelo.
 
@@ -1845,10 +1845,10 @@ Um arquivo `burn_conversions`:
 | `becomes`  | objeto         | nenhum | Obrigatório. Em que o item se transforma, com as chaves abaixo.                                                                                                                                                                                               |
 | `requires` | lista          | nenhum | Ids de mod, namespaces de pack ou opções `config:` que precisam estar presentes, como nos demais.                                                                                                                                                             |
 
-| Chave de `becomes` | Tipo    | Padrão | O que faz                                                                   |
-| ------------------ | ------- | ------ | --------------------------------------------------------------------------- |
-| `item`             | item id | none   | O resultado, como `namespace:name`, seguido dos componentes se for preciso. |
-| `count`            | número  | `1`    | Quantos resultados cada item de entrada dá.                                 |
+| Chave de `becomes` | Tipo       | Padrão | O que faz                                                                   |
+| ------------------ | ---------- | ------ | --------------------------------------------------------------------------- |
+| `item`             | id de item | nenhum | O resultado, como `namespace:name`, seguido dos componentes se for preciso. |
+| `count`            | número     | `1`    | Quantos resultados cada item de entrada dá.                                 |
 
 Cada item de uma pilha largada se converte: 16 areias com `count` 2 dão 32 bolas de argila. O resultado ocupa o lugar do item largado, e o que não cabe em uma pilha cai ao lado em mais pilhas. Quando dois arquivos convertem o mesmo item (no mesmo fluido), vale o primeiro lido.
 
@@ -1921,10 +1921,10 @@ Transforma um bloco ou um item largado em outro quando uma explosão o atinge. U
 | `becomes`  | id ou objeto de bloco                             | nenhum | Obrigatório. Para um `block`, o bloco que fica no lugar, como `namespace:name`, com `[property=value,...]` se precisar. Para um `item`, um objeto com as chaves abaixo.                                                                                     |
 | `requires` | lista                                             | nenhum | Ids de mod, namespaces de pack ou opções `config:` que precisam estar presentes, como nos demais.                                                                                                                                                           |
 
-| Chave de `becomes` | Tipo    | Padrão | O que faz                                                                   |
-| ------------------ | ------- | ------ | --------------------------------------------------------------------------- |
-| `item`             | item id | none   | O resultado, como `namespace:name`, seguido dos componentes se for preciso. |
-| `count`            | número  | `1`    | Quantos resultados cada item de entrada dá.                                 |
+| Chave de `becomes` | Tipo       | Padrão | O que faz                                                                   |
+| ------------------ | ---------- | ------ | --------------------------------------------------------------------------- |
+| `item`             | id de item | nenhum | O resultado, como `namespace:name`, seguido dos componentes se for preciso. |
+| `count`            | número     | `1`    | Quantos resultados cada item de entrada dá.                                 |
 
 Um bloco convertido não é quebrado e não larga nada: vira o novo bloco onde estava. Uma regra com `properties` vence uma regra do bloco inteiro, e quando duas entradas nomeiam o mesmo bloco ou estado, vale a que for lida por último. Um item convertido ocupa o lugar do item largado e a explosão não o machuca. Todo item de uma pilha se converte, e o que não cabe em uma pilha cai ao lado em mais pilhas. Quando duas entradas nomeiam o mesmo item, vale a primeira lida. Só explosões no servidor convertem. Cada recarregamento começa sem regras, então tirar um arquivo interrompe a conversão. Um carregamento registra `Loaded N explosion conversion(s)`.
 

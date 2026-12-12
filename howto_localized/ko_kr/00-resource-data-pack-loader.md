@@ -72,7 +72,7 @@
 - [제작 규칙](04-crafting-loot-and-trade.md#제작-규칙)
 - [생성기](04-crafting-loot-and-trade.md#생성기)
 - [툴팁](04-crafting-loot-and-trade.md#툴팁)
-- [언어 게이트](04-crafting-loot-and-trade.md#언어-게이트)
+- [조건부 언어 항목](04-crafting-loot-and-trade.md#조건부-언어-항목)
 - [물약, 물약 유형, 양조](04-crafting-loot-and-trade.md#물약-물약-유형-양조)
 - [마법 부여](04-crafting-loot-and-trade.md#마법-부여)
 - [모루 작업](04-crafting-loot-and-trade.md#모루-작업)

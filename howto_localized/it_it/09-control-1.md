@@ -131,7 +131,7 @@ Un pack che vuole solo consegnare oggetti a un giocatore all'accesso non ha biso
 | `items` | elenco   | nessuno     | Le pile da dare. Ogni voce ha un `item` (come `minecraft:bread`, con dati extra come altrove) e un `count` da 1 in su, predefinito 1 |
 | `once`  | booleano | `true`      | `true`: ogni giocatore riceve gli oggetti al primo accesso dopo che il file compare, e mai più. `false`: ogni accesso li dà          |
 
-Il flag di `once` è tenuto per giocatore sotto il nome del pack e del file, quindi un file aggiunto dopo dà i suoi oggetti ai giocatori che sono già entrati. Ciò che non entra nell'inventario cade ai piedi del giocatore. Una voce senza `item` o con un `item` sconosciuto viene registrata nel log con il nome del file e la voce, e saltata.
+Il valore di `once` viene memorizzato per ogni giocatore, in base al nome del pack e del file, quindi un file aggiunto dopo dà i suoi oggetti anche a chi è già entrato. Ciò che non entra nell'inventario cade ai piedi del giocatore. Una voce senza `item` o con un `item` sconosciuto viene registrata nel log con il nome del file e la voce, e saltata.
 
 `rdpl.schedule` esegue una funzione più tardi. `scripts/altar_placed.js` gira quando un giocatore piazza un blocco d'oro nell'overworld, usa i dati del mondo, quelli del giocatore e quelli di una squadra, fa comparire una pecora, e mostra un secondo messaggio sulla barra delle azioni cinque secondi dopo:
 
@@ -181,7 +181,7 @@ drops.add("minecraft:emerald", 1);
 
 Il ciclo conta alla rovescia, così che togliere una pila non sposti quelle ancora da controllare.
 
-Uno script `loot_roll` lavora sul risultato di qualunque loot table, non solo su quello di un mob. Questo aggiunge uno smeraldo a ogni tiro della tabella dei forzieri del pack, `data/shrine/loot_table/chests/vault.json`, dallo script `data/shrine/scripts/vault_roll.js`:
+Uno script `loot_roll` lavora sul risultato di qualunque tabella di bottino, non solo su quello di un mob. Questo aggiunge uno smeraldo a ogni estrazione della tabella dei forzieri del pack, `data/shrine/loot_table/chests/vault.json`, dallo script `data/shrine/scripts/vault_roll.js`:
 
 ```json
 {
@@ -311,7 +311,7 @@ Valori semplici:
 | `amount`     | `entity_hurt`                       | Il danno, come numero                                                                             |
 | `from`, `to` | `dimension_change`, `entity_travel` | Nomi di dimensione come testo, come `minecraft:overworld` o `minecraft:the_nether`                |
 | `tick`       | `server_tick`, `entity_tick`        | Il tempo del mondo: quello dell'overworld per `server_tick`                                       |
-| `table`      | `loot_roll`                         | L'id della loot table che è stata tirata, come `minecraft:chests/simple_dungeon`                  |
+| `table`      | `loot_roll`                         | L'id della tabella di bottino estratta, come `minecraft:chests/simple_dungeon`                    |
 | `dimension`  | `entity_tick`                       | L'id della dimensione in cui si trova l'entità, come `minecraft:overworld`                        |
 | `shooter`    | `projectile_hit`                    | L'entità che ha sparato il proiettile, oppure `null` quando non ne ha                             |
 | `target`     | `projectile_hit`                    | L'entità colpita dal proiettile, oppure `null` quando ha colpito un blocco                        |
@@ -386,7 +386,7 @@ Il nome del file lo scegli tu, viene letta solo la cartella, e più file si somm
 | `hook`       | solo `mod_event` | oggetto           | nessuno                                     | Ascolta tramite un metodo di un'altra mod invece di un evento Forge. Prende il posto di `class`; vedi Hook fuori dal bus del caricatore più sotto                                                                                                                                                                             |
 | `when`       | no               | oggetto           | nessuno                                     | Le condizioni che ogni altro file accetta, come il `when` di un dialogo: `advancement`, `dimension`, `scoreAtLeast` con `objective`, `team`, `data`, `gate` e le altre. Controllato per il giocatore dell'evento; un evento senza giocatore non supera mai un `when`                                                          |
 | `runs`       | no               | testo             | nessuno                                     | Avviato per il giocatore: `mypack:name` esegue una funzione, `card:<id>` mostra una carta, `dialog:<id>` apre un dialogo, `command:<linea>` esegue un comando, anche un comando del pacchetto. Senza giocatore una funzione viene eseguita nella posizione dell'evento; una carta o un dialogo viene rifiutato al caricamento |
-| `cancel`     | no               | bool              | `false`                                     | Ferma l'evento dove può essere fermato. Elencato per ogni evento qui sotto; su uno che non può essere fermato viene registrato nel log e ignorato                                                                                                                                                                             |
+| `cancel`     | no               | booleano          | `false`                                     | Ferma l'evento dove può essere fermato. Elencato per ogni evento qui sotto; su uno che non può essere fermato viene registrato nel log e ignorato                                                                                                                                                                             |
 | `deny`       | no               | testo             | nessuno                                     | Mostrato al giocatore quando `when` fallisce, come riga della barra dei messaggi, oppure come carta con `card:<id>`. Mostrato al massimo ogni due secondi per voce                                                                                                                                                            |
 
 Una voce con `script` e `scriptFile` insieme viene saltata e registrata nel log come errore. Una voce deve avere almeno uno tra `runs`, `cancel` e uno script, altrimenti viene saltata e registrata. Quando `when` fallisce, `runs`, `cancel` e lo script vengono tutti saltati.
@@ -428,7 +428,7 @@ Tipi di evento:
 | `projectile_hit`    | Una freccia, una palla di fuoco o un oggetto lanciato colpisce un'entità o un blocco. `entity` è il proiettile, quindi il filtro `entity` lo indica, come `minecraft:arrow`. Filtri: `entity`, `dimension`, `biomes` | `rdpl`, `entity` (il proiettile), `shooter`, `target`, `hit` (`"entity"` o `"block"`), `pos`, `player` (quando un giocatore lo ha sparato) | Sì, e l'impatto si ferma                 |
 | `dimension_change`  | Un giocatore è arrivato in un'altra dimensione                                                                                                                                                                       | `rdpl`, `player`, `from`, `to` (nomi di dimensione come `minecraft:the_nether`)                                                            | No                                       |
 | `loot_drop`         | Un mob è morto e il suo bottino sta per apparire                                                                                                                                                                     | `rdpl`, `entity`, `attacker`, `damageType` (l'id del messaggio del tipo di danno), `drops`                                                 | No                                       |
-| `loot_roll`         | Una loot table viene tirata e i suoi drop stanno per apparire, per un forziere, un blocco, un mob, una pesca, un regalo, un baratto o uno scavo. `"cancel"` li svuota                                                | `rdpl`, `pos`, `entity`, `player`, `drops`, `table`, `targetType`                                                                          | Sì, e svuota i drop                      |
+| `loot_roll`         | Una tabella di bottino viene estratta e i suoi drop stanno per apparire, per un forziere, un blocco, un mob, una pesca, un regalo, un baratto o uno scavo. `"cancel"` li svuota                                      | `rdpl`, `pos`, `entity`, `player`, `drops`, `table`, `targetType`                                                                          | Sì, e svuota i drop                      |
 | `entity_travel`     | Un'entità sta per andare in un'altra dimensione                                                                                                                                                                      | `rdpl`, `entity`, `from`, `to` (nomi di dimensione come `minecraft:the_nether`)                                                            | Sì, e l'entità resta dov'è               |
 | `mod_event`         | L'evento indicato da `class` scatta sul server                                                                                                                                                                       | `rdpl`, `event`, `player`                                                                                                                  | Sì, quando quell'evento si può annullare |
 | `block_click`       | Un giocatore fa clic sinistro o destro su un blocco (`"cancel"` lo ferma)                                                                                                                                            | `rdpl`, `pos`, `state`, `player`, `hand`, `button`                                                                                         | Sì                                       |
@@ -482,9 +482,9 @@ Uno script di un tipo nuovo (`player_tick`, `server_tick`, `dimension_change`, `
 
 Uno script può aggiungere al massimo 32 pile per morte. Aggiungerne di più ferma lo script con l'errore `A loot_drop script can add at most 32 stacks`. Un oggetto sconosciuto o un conteggio sotto 1 lo fermano con `Unknown item`.
 
-`drops`, in `loot_roll`, è la lista che la tabella ha tirato, e ha gli stessi metodi. Il limite di 32 pile vale per ogni tiro, e l'errore dice `A loot_roll script can add at most 32 stacks`.
+`drops`, in `loot_roll`, è la lista estratta dalla tabella, e ha gli stessi metodi. Il limite di 32 pile vale per ogni estrazione, e l'errore dice `A loot_roll script can add at most 32 stacks`.
 
-`targetType` è `chest`, `block`, `entity`, `fishing`, `gift`, `barter` o `archaeology`, preso dall'inizio del percorso della tabella tirata. Una tabella con qualunque altro percorso ha il tipo `other`.
+`targetType` è `chest`, `block`, `entity`, `fishing`, `gift`, `barter` o `archaeology`, preso dall'inizio del percorso della tabella estratta. Una tabella con qualunque altro percorso ha il tipo `other`.
 
 `mod_event` permette a uno script di ascoltare un evento di un'altra mod, o uno del gioco stesso, tramite il nome della sua classe. Metti la classe in `class`, per nome completo. Conta solo quella classe esatta, a meno che `subclasses` non sia `true`. Con `subclasses` a `true`, anche un evento di una classe che estende `class` fa scattare lo script, e la riga di log finisce con `, and every event that extends it`. Lo script riceve `rdpl`, `event` (l'oggetto evento) e `player` (il giocatore a cui si riferisce l'evento, o `null`). `every` e le altre chiavi funzionano come per ogni evento. Un risultato `"cancel"` annulla l'evento quando l'evento si può annullare.
 
@@ -496,7 +496,7 @@ Una voce viene ignorata, e il log dice perché, nei casi seguenti:
 - `bus` non indica nessun bus noto (`the bus <bus> is not known, use one of forge, ignoring it`).
 - La classe è astratta e `subclasses` non è `true` (`the class <name> is abstract, so Forge never posts it; add "subclasses": true, ignoring it`).
 
-Ogni evento che uno script può ascoltare è pubblicato sul bus `forge`. Una classe pubblicata sul bus della mod (quella che implementa `IModBusEvent`, come `ModConfigEvent$Loading`) scatta mentre il gioco si carica, prima che i pacchetti vengano letti, quindi il log avvisa `<name> is posted on the mod bus, never on the forge bus, so this entry never runs`. Ogni voce mantenuta scrive nel log la riga `mod_event hears <name> on the forge bus`, così il log mostra cosa ascolta ogni voce.
+Ogni evento che uno script può ascoltare è pubblicato sul bus `forge`. Una classe pubblicata sul bus della mod (quella che implementa `IModBusEvent`, come `ModConfigEvent$Loading`) scatta mentre il gioco si carica, prima che i pacchetti vengano letti, quindi il log avvisa `<name> is posted on the mod bus, never on the forge bus, so this entry never runs`. Ogni voce caricata scrive nel log la riga `mod_event hears <name> on the forge bus`, così il log mostra cosa ascolta ogni voce.
 
 Uno script `mod_event` gira solo sul thread del server, nel mondo dell'entità o del mondo dell'evento, o nell'overworld quando l'evento non ha nessuno dei due. Un evento della stessa classe che lo script stesso causa non lo fa girare di nuovo.
 
@@ -580,7 +580,7 @@ Un file senza `key` o senza `name` viene registrato nel log e ignorato.
 
 `data/<namespace>/hud/*.json` (client RDPL)
 
-Il nome del file lo scegli tu, viene letta solo la cartella, e più file si sommano. Ogni file disegna una riga di parti sull'HUD in gioco. Il client la disegna dai valori sincronizzati che il server gli manda, quindi uno script del server che imposta un valore sincronizzato sposta la barra. Per questo non gira alcuno script sul client.
+Il nome del file lo scegli tu, viene letta solo la cartella, e più file si sommano. Ogni file disegna una riga di parti sull'HUD in gioco. Il client la disegna in base ai valori sincronizzati che riceve dal server, quindi uno script del server che imposta un valore sincronizzato sposta la barra. Per questo non gira alcuno script sul client.
 
 ```json
 {
@@ -594,7 +594,7 @@ Il nome del file lo scegli tu, viene letta solo la cartella, e più file si somm
 }
 ```
 
-Le parti stanno in una riga, da sinistra a destra, con una piccola distanza tra di loro. Una `line` non occupa spazio nella riga. Le chiavi `x` e `y` di ogni parte la spostano dal suo posto. Il `offset` del file sposta tutta la riga dal suo ancoraggio. Una parte non utilizzabile viene registrata nel log e saltata, e un file senza parti utilizzabili viene registrato nel log e ignorato.
+Le parti stanno in una riga, da sinistra a destra, con un piccolo spazio tra l'una e l'altra. Una `line` non occupa spazio nella riga. Le chiavi `x` e `y` di ogni parte la spostano dalla sua posizione. L'`offset` del file sposta tutta la riga dal suo ancoraggio. Una parte non utilizzabile viene registrata nel log e saltata, e un file senza parti utilizzabili viene registrato nel log e ignorato.
 
 In `value` e `max`, un `{nome}` che è l'intero valore legge il numero sincronizzato di quel nome. In `text`, `{nome}` viene sostituito dal valore sincronizzato, e `{nome|fallback}` mostra il fallback finché non è impostato nulla.
 
@@ -633,7 +633,7 @@ Chiavi delle parti. Ogni parte accetta `type` (obbligatorio), `x`, `y` (numeri i
 | `type`      | ogni parte                                   | `text`, `icon`, `bar`, `item`, `rectangle`, `gradient` o `line` | nessuno                                                           | Quale parte disegnare. Ogni altro valore viene registrato nel log e la parte è saltata                                                                  |
 | `text`      | `text`                                       | testo con `{nome}` o `{nome\|fallback}`                         | vuoto                                                             | Il testo disegnato. La sua larghezza è misurata dal testo                                                                                               |
 | `texture`   | `icon` obbligatoria, `rectangle` facoltativa | percorso di texture, `namespace:percorso`                       | nessuno                                                           | L'immagine disegnata. Un'icona senza texture viene registrata nel log e saltata. Un rettangolo con una texture disegna l'immagine invece del suo colore |
-| `item`      | `item` obbligatoria                          | id di oggetto                                                   | nessuno                                                           | L'oggetto disegnato. Un oggetto senza oggetto viene registrato nel log e saltato                                                                        |
+| `item`      | `item` obbligatoria                          | id di oggetto                                                   | nessuno                                                           | L'oggetto disegnato. Una parte `item` senza oggetto viene registrata nel log e saltata                                                                  |
 | `value`     | `bar`                                        | numero, o `{nome}` per un numero sincronizzato                  | `0`                                                               | Quanto è piena la barra, rispetto a `max`                                                                                                               |
 | `max`       | `bar`                                        | numero, o `{nome}` per un numero sincronizzato                  | `100`                                                             | Il valore che riempie la barra                                                                                                                          |
 | `color`     | `bar`, `rectangle`, `line`                   | colore esadecimale                                              | `#FFFFFF`                                                         | Il riempimento di una barra, il colore di un rettangolo o di una linea                                                                                  |
@@ -665,7 +665,7 @@ Il nome del file lo scegli tu, viene letta solo la cartella, e più file si somm
 | `client_start`    | Una volta, al primo tick del client dopo l'avvio del gioco. Non ha giocatore, quindi una voce con `when` non gira mai                                          |
 | `client_login`    | Ogni volta che il client entra in un mondo                                                                                                                     |
 | `client_logout`   | Quando il client esce da un mondo. Non ha giocatore, quindi una voce con `when` non gira mai                                                                   |
-| `client_tick`     | Ogni `every` tick del client, per il giocatore. `every` vale `20` per predefinito e deve essere almeno `1`                                                     |
+| `client_tick`     | Ogni `every` tick del client, per il giocatore. `every` vale `20` se non è indicato e deve essere almeno `1`                                                   |
 | `debug_text`      | Ogni volta che viene costruita la schermata F3, mentre le info di debug sono mostrate. La sua `line` viene aggiunta a sinistra, o a destra con `side`          |
 | `block_highlight` | Ogni volta che sta per essere disegnato il contorno di un blocco. La voce disegna una scatola del suo `color` con il suo `alpha` al posto del contorno vanilla |
 
@@ -875,7 +875,7 @@ Uno script di evento, uno script di oggetto e una funzione pianificata possono u
 
 Ogni script riceve `java(className)`: uno script di evento, di oggetto, di funzione di comando, una funzione programmata, uno script di registro e uno script `calls`. Restituisce la classe con quel nome completo, come `net.minecraft.world.item.Item`, così lo script può chiamarne i metodi statici o costruire un oggetto con `new`. Può caricare qualsiasi classe del classpath del gioco, senza lista di consenso, e nessuna classe viene rifiutata, `java.lang.Runtime` e gli oggetti di riflessione compresi. Se la classe non è ancora caricata, la chiamata la carica e la inizializza. Un nome che non è una classe fallisce con `The class <name> was not found`. Una classe che richiede una classe che da questo lato non c'è, come un server che usa una classe i cui metodi nominano tipi solo client, fallisce con `The class <name> cannot be used on this side`, indicando la classe mancante, e il server continua a girare. `Packages` non esiste in nessuno script.
 
-`rdpl.implement(interfaceName, methods)` restituisce un oggetto Java che implementa l'interfaccia con quel nome completo, così uno script può consegnare un listener a una classe Java che ne aspetta uno. `methods` è un oggetto le cui proprietà funzione sono i metodi dell'interfaccia, come `rdpl.implement("some.mod.Listener", { onDone: function (source) { rdpl.setScore("done", 1); } })`. Una chiamata all'oggetto esegue la funzione corrispondente sul thread del server, con lo stesso limite di tempo e budget di tick di ogni altra esecuzione di script. Gli argomenti arrivano alla funzione come valori di script, e il suo risultato viene convertito nel tipo di ritorno del metodo. Un metodo che l'oggetto non ha esegue il metodo predefinito dell'interfaccia quando ne ha uno, altrimenti restituisce il valore zero del suo tipo di ritorno (0, false o null) e scrive una riga nel log. `equals`, `hashCode` e `toString` agiscono sull'oggetto stesso. Una chiamata da un thread diverso da quello del server non esegue lo script, restituisce il valore zero e scrive una riga nel log. Una funzione che lancia un'eccezione viene registrata come qualsiasi errore di script, e la chiamata restituisce il valore zero.
+`rdpl.implement(interfaceName, methods)` restituisce un oggetto Java che implementa l'interfaccia con quel nome completo, così uno script può passare un listener a una classe Java che ne richiede uno. `methods` è un oggetto le cui proprietà funzione sono i metodi dell'interfaccia, come `rdpl.implement("some.mod.Listener", { onDone: function (source) { rdpl.setScore("done", 1); } })`. Una chiamata all'oggetto esegue la funzione corrispondente sul thread del server, con lo stesso limite di tempo e budget di tick di ogni altra esecuzione di script. Gli argomenti arrivano alla funzione come valori di script, e il suo risultato viene convertito nel tipo di ritorno del metodo. Un metodo che l'oggetto non ha esegue il metodo predefinito dell'interfaccia quando ne ha uno, altrimenti restituisce il valore zero del suo tipo di ritorno (0, false o null) e scrive una riga nel log. `equals`, `hashCode` e `toString` agiscono sull'oggetto stesso. Una chiamata da un thread diverso da quello del server non esegue lo script, restituisce il valore zero e scrive una riga nel log. Una funzione che lancia un'eccezione viene registrata come qualsiasi errore di script, e la chiamata restituisce il valore zero.
 
 ### Limiti
 
@@ -1040,7 +1040,7 @@ Ogni impostazione qui sotto viene letta tramite il suo gruppo, quindi la chiave 
 
 | Voce                     | Corrisponde a                                                                                                                                                             |
 | ------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `"name"`                 | Un nome amichevole o un nome completo del registro, in qualsiasi maiuscolo o minuscolo                                                                                    |
+| `"name"`                 | Un nome semplice o un nome completo del registro, senza distinguere maiuscole e minuscole                                                                                 |
 | `"#tag"`                 | Biomi in un tag di bioma come `#minecraft:is_ocean`, o una parola di tipo di bioma come `#ocean`. Non in `biomeWhitelist`                                                 |
 | `{"regex": "<pattern>"}` | Biomi il cui nome completo nel registro, come `minecraft:deep_ocean`, corrisponde a tutto il pattern. In `biomeWhitelist` la voce verifica il bioma, non il suo id di mod |
 | `{"and": [<entries>]}`   | Biomi che corrispondono a ogni voce al loro interno                                                                                                                       |
@@ -1052,7 +1052,7 @@ Una voce dentro `and` o `or` è un nome semplice o un altro oggetto. Un pattern 
 
 *cosa fa ogni gruppo*
 
-**Una voce di bioma può togliere caratteristiche del mondo e aggiungere un lago.** L'oggetto `biomes` dentro `settings` accetta una voce per bioma, indicata per id o per nome amichevole. `remove_features` elenca le caratteristiche che smettono di generarsi nei biomi nominati dalla voce. `lakes` aggiunge un lago di un blocco scelto in essi.
+**Una voce di bioma può togliere caratteristiche del mondo e aggiungere un lago.** L'oggetto `biomes` dentro `settings` accetta una voce per bioma, indicata per id o per nome semplice. `remove_features` elenca le caratteristiche che smettono di generarsi nei biomi nominati dalla voce. `lakes` aggiunge un lago di un blocco scelto in essi.
 
 ```json
 {

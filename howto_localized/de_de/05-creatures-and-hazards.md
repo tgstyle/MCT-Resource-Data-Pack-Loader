@@ -433,7 +433,7 @@ Die `overlay`-Textur wird vom Client gezeichnet, also braucht ein serverseitiges
 }
 ```
 
-Die Liste wird angewendet, nachdem `hostile`, `passive` und die Verhaltensweisen oben ihre Arbeit getan haben, sie hat also das letzte Wort. Aufgaben, die den Körper bewegen, sperren einander aus: eine läuft nur, wenn nichts vor ihr in der Priorität die Kreatur bewegt, und der Angriff, den ein Monster mitbringt, sitzt auf 2, also braucht ein Sprung oder eine Flucht auf einem Zombie Priorität 1, sonst kommt sie nie dran; Spinne und Wolf halten ihren Sprung aus demselben Grund vor ihrem Angriff. Eine Aufgabe, die die Basis schon ausführt, wird ein zweites Mal hinzugefügt statt ersetzt; entferne die alte zuerst. Manche Aufgaben ergeben nur auf einer Basis Sinn, die hat, was sie steuern: ein Bogenkampf braucht eine Basis, die schießt, Sitzen braucht eine zähmbare Basis, und Handeln braucht einen Dorfbewohner. Verlangst du eine auf einer Basis, die sie nicht tragen kann, sagt das Log, welche Basis sie braucht, und die Variante kommt ohne sie aus. Ein Dorfbewohner läuft in dieser Version über das Gehirn des Spiels statt über Aufgaben, die Dorfbewohner-Zeilen unten werden deshalb unter `tasks` abgelehnt; jede verweist auf das Gehirn-Verhalten, das dieselbe Arbeit tut (siehe Gehirne weiter unten).
+Die Liste wird angewendet, nachdem `hostile`, `passive` und die oben genannten Verhaltensweisen ihre Arbeit getan haben, daher hat sie das letzte Wort. Aufgaben, die den Körper bewegen, schließen sich gegenseitig aus: eine läuft nur, wenn vor ihr in der Priorität nichts das Wesen bewegt. Der Angriff, den ein Monster mitbringt, sitzt bei 2, daher braucht ein Sprung oder eine Flucht bei einem Zombie Priorität 1, sonst bekommt sie nie einen Zug; aus demselben Grund behalten die Spinne und der Wolf ihren Sprung vor ihrem Angriff. Eine Aufgabe, die die Basis schon ausführt, wird ein zweites Mal hinzugefügt statt ersetzt; entferne zuerst die alte. Manche Aufgaben ergeben nur auf einer Basis Sinn, die hat, was sie antreibt: ein Bogenkampf braucht eine Basis, die schießt, Sitzen braucht eine zähmbare Basis, und Handeln braucht einen Dorfbewohner. Fordert man eine solche auf einer Basis an, die sie nicht tragen kann, nennt das Log die benötigte Basis, und die Variante kommt ohne sie aus. Ein Dorfbewohner läuft in dieser Version über das Gehirn des Spiels statt über Aufgaben, die Dorfbewohner-Zeilen unten werden deshalb unter `tasks` abgelehnt; jede verweist auf das Gehirn-Verhalten, das dieselbe Arbeit tut (siehe Gehirne weiter unten).
 
 ```json
 {
@@ -1385,13 +1385,13 @@ Die Schlüssel nennen jede Datei vollständig, mit Endung, so wie es `texture` a
 
 **Welche Animation läuft.** Immer nur ein Zustand, und zwar der erste, der in dieser Reihenfolge zutrifft:
 
-| Zustand  | Läuft, solange                           | Seine Zeit                                      |
-| -------- | ---------------------------------------- | ----------------------------------------------- |
-| `death`  | der Mob stirbt                           | über die Sekunde gedehnt, bevor er verschwindet |
-| `hurt`   | der Mob nach einem Treffer rot aufblinkt | über das Aufblinken gedehnt                     |
-| `attack` | der Mob ausholt                          | über den Schlag gedehnt                         |
-| `walk`   | der Mob sich bewegt                      | echte Zeit, gelooped wie die Datei es vorgibt   |
-| `idle`   | sonst                                    | echte Zeit, gelooped wie die Datei es vorgibt   |
+| Zustand  | Läuft, solange                           | Seine Zeit                                         |
+| -------- | ---------------------------------------- | -------------------------------------------------- |
+| `death`  | der Mob stirbt                           | über die Sekunde gedehnt, bevor er verschwindet    |
+| `hurt`   | der Mob nach einem Treffer rot aufblinkt | über das Aufblinken gedehnt                        |
+| `attack` | der Mob ausholt                          | über den Schlag gedehnt                            |
+| `walk`   | der Mob sich bewegt                      | echte Zeit, als Schleife, wie die Datei es vorgibt |
+| `idle`   | sonst                                    | echte Zeit, als Schleife, wie die Datei es vorgibt |
 
 Ein weggelassener Zustand fällt auf den nächsttieferen zurück; sind keine mehr übrig, steht das Modell in seiner Ruhepose. `death`, `hurt` und `attack` passen sich immer dem Timing des Spiels an, unabhängig von der Länge der Animation. `loop` darf `true`, `false` oder `"hold_on_last_frame"` sein. Keyframes dürfen linear oder `catmullrom` sein; jeder andere `lerp_mode` wird linear abgespielt, und das Log sagt es. Der Kopf des Mobs folgt seinem Blick nicht von selbst: Dafür verwendet die Animation des Zustands `query.head_x_rotation` und `query.head_y_rotation`.
 

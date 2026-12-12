@@ -233,7 +233,7 @@ Položka spawnu přijímá `entity` (povinné), `type` (`creature`, jedno z `mon
 
 *biomy*
 
-Soubor biomu pojmenovaný podle existujícího biomu, například `minecraft/biomes/plains.json` pro `minecraft:plains`, nedefinuje nový biom. Změní ten, který existuje. Upravit lze jakýkoli existující biom, i z jiného módu. Soubor pojmenovaný podle biomu z `minecraft` nebo z načteného módu, který neexistuje, se zaloguje a ignoruje.
+Soubor biomu pojmenovaný podle existujícího biomu, například `minecraft/biomes/plains.json` pro `minecraft:plains`, nedefinuje nový biom. Změní ten, který existuje. Upravit lze jakýkoli existující biom, i z jiného módu. Soubor s názvem biomu z `minecraft` nebo z načteného módu, který ale neexistuje, se zaloguje a ignoruje.
 
 ```json
 {
@@ -244,12 +244,12 @@ Soubor biomu pojmenovaný podle existujícího biomu, například `minecraft/bio
 }
 ```
 
-| Klíč         | Povinné | Hodnota        | Výchozí    | Co dělá                                                                                                                                                                                                                |
-| ------------ | ------- | -------------- | ---------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `spawns`     | ne      | seznam objektů | žádný      | Přidá položky do seznamů spawnu biomu. Co biom už spawnuje, zůstane, a `keepDefaultSpawns` zde nemá žádný účinek. Položka skončí v kategorii svého vlastního mobu, bez ohledu na to, co říká `type`                    |
-| `decoration` | ne      | objekt         | jako dosud | Platí jen `trees` a jen jako `0`, které odebere stromové prvky biomu. Každý jiný počet na tomto řádku nemá podobu, zaloguje se a ignoruje se. `pumpkins`, `desertwells`, `ice`, `fossils` a `rocks` jsou pro nový biom |
+| Klíč         | Povinné | Hodnota        | Výchozí    | Co dělá                                                                                                                                                                                            |
+| ------------ | ------- | -------------- | ---------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `spawns`     | ne      | seznam objektů | žádný      | Přidá položky do seznamů spawnu biomu. Co biom už spawnuje, zůstane, a `keepDefaultSpawns` zde nemá žádný účinek. Položka se zařadí do kategorie podle samotného mobu, bez ohledu na `type`        |
+| `decoration` | ne      | objekt         | jako dosud | Platí jen `trees` a jen jako `0`, které odebere stromové prvky biomu. Jakákoli jiná hodnota se zaloguje a ignoruje. `pumpkins`, `desertwells`, `ice`, `fossils` a `rocks` patří jen k novému biomu |
 
-Každý další klíč je pro nový biom a zde se zaloguje a ignoruje.
+Každý další klíč patří k novému biomu a zde se zaloguje a ignoruje.
 
 ### Kde se generuje
 

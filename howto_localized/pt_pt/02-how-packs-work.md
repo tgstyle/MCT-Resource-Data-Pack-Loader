@@ -65,7 +65,7 @@ Todas as chaves que um ficheiro de opções aceita:
 | `default`                  | sim         | booleano               |                        | O valor da opção até o utilizador o alterar: `true` regista o conteúdo que ela condiciona, `false` deixa-o de fora. Um objeto sem um `default` booleano é ignorado, com um aviso                                    |
 | `hide` dentro de uma opção | não         | booleano               | `false`                | `true`: Oculta essa opção, que assim não pode ser alterada e fica na sua predefinição. `false`: Mostra-a no ecrã de opções, onde pode ser alterada                                                                  |
 | `description`              | não         | texto                  | nenhum                 | Mostrada por baixo do nome da opção no ecrã de opções                                                                                                                                                               |
-| `stages` ao nível superior | não         | objeto                 | `{"provider": "tags"}` | Não é uma opção: define onde vivem os estágios. Nesta versão os estágios são sempre tags no jogador, por isso a chave só importa para um pacote partilhado com a 1.12.2 e a 1.20.1; ver o parágrafo abaixo          |
+| `stages` ao nível superior | não         | objeto                 | `{"provider": "tags"}` | Não é uma opção: define onde ficam as fases. Nesta versão as fases são sempre tags no jogador, por isso a chave só importa para um pacote partilhado com a 1.12.2 e a 1.20.1; ver o parágrafo abaixo                |
 
 Um pacote pode trazer uma pasta `config` ao lado de `assets` e `data`, com ficheiros JSON de opções verdadeiro/falso e as suas predefinições:
 
@@ -82,7 +82,7 @@ Uma opção também pode ser um objeto com uma descrição, mostrada por baixo d
 
     { "enableTestingContent": { "default": true, "description": "Regista os blocos e itens de teste" } }
 
-O objeto `stages` ao nível superior não é lido como opção. Indica o fornecedor dos estágios com que `hasStage`, `addStage`, `removeStage` e as condições de estágio trabalham. Esta versão não tem build do GameStages, por isso os estágios são sempre tags no jogador: `tags` diz isso, e `gamestages` é registado no log e lido como `tags`. O primeiro pacote que define `provider` decide: um pacote posterior que nomeie outro é registado e ignorado, e o mesmo acontece com um valor desconhecido. O pacote-raiz não é lido para isto.
+O objeto `stages` ao nível superior não é lido como opção. Indica o fornecedor das fases com que `hasStage`, `addStage`, `removeStage` e as condições de fase funcionam. Esta versão não tem build do GameStages, por isso as fases são sempre tags no jogador: `tags` diz isso, e `gamestages` é registado no log e lido como `tags`. O primeiro pacote que define `provider` é que decide: um pacote posterior que indique outro é registado e ignorado, tal como um valor desconhecido. O pacote-raiz não é lido para este efeito.
 
 No arranque, os ficheiros de opções do pacote tornam-se um verdadeiro ficheiro de config que pertence ao utilizador, com o nome do pacote, `rdploader/config/PackA.json`, criado com as predefinições do pacote e fundido nas atualizações do pacote, para que as opções novas cheguem sem tocar no que o utilizador já definiu. As alterações aplicam-se no arranque seguinte do jogo, exceto as opções que uma [porta de idioma](04-crafting-loot-and-trade.md#portas-de-idioma) lê, que se aplicam assim que se carrega em Concluído. O botão Opções do pacote nos ecrãs de seleção de mundo e de criação de mundo é onde um jogador as altera. As opções pertencem apenas a pacotes com nome, isto é, a zips, já que o ficheiro gerado tem o nome do pacote; os ficheiros soltos em `rdploader/assets` e `rdploader/data` não têm nome de pacote e não trazem opções, por isso comprime o conteúdo solto num pacote com nome se precisar de um interruptor.
 
@@ -108,7 +108,7 @@ Os ficheiros de dimensão e de bioma herdam da mesma forma, mas indicam outro fi
     { "inherits": "mypack:ruby_overworld",
       "sky": { "fogColor": "112233" } }
 
-O filho parte de uma cópia do ficheiro pai. Os valores que o filho escreve substituem os herdados, listas como `requires` são substituídas por inteiro e um objeto como `sky` é fundido chave a chave um nível abaixo, pelo que o filho mantém as outras chaves de `sky` do pai. As cadeias resolvem-se a partir do pai, e um círculo ou um pai em falta fica registado em `rdpl.log` e deixa o filho como foi escrito. O pai é o ficheiro desse nome do pacote vencedor, esteja o filho em que pacote estiver. As dimensões só herdam de dimensões e os biomas só de biomas; para partir de um bioma vanilla, use `baseBiome`.
+O filho parte de uma cópia do ficheiro pai. Os valores que o filho escreve substituem os herdados, listas como `requires` são substituídas por inteiro e um objeto como `sky` é fundido chave a chave um nível abaixo, pelo que o filho mantém as outras chaves de `sky` do pai. As cadeias resolvem-se a partir do pai, e um círculo ou um pai em falta fica registado em `rdpl.log` e deixa o filho como foi escrito. O pai é o ficheiro desse nome do pacote vencedor, esteja o filho em que pacote estiver. As dimensões só herdam de dimensões e os biomas só de biomas; para partir de um bioma vanilla, usa `baseBiome`.
 
 ### Modelos de blocos e itens
 
@@ -172,7 +172,7 @@ O modelo nunca é registado, enquanto `jacks_ore` é registado com o material, o
 - **Remoções de saque**, tiram uma entrada ou um item de uma tabela de saque, ou esvaziam-na, sem substituir tudo
 - **Itens largados por blocos**, acrescentam ou substituem o que qualquer bloco larga quando é partido, experiência incluída
 - **Saque de jogadores**, lança uma tabela de saque quando um jogador morre, além do que transportava ou em vez disso
-- **Itens vinculados à alma**, mantenha os itens marcados após a morte e o renascimento
+- **Itens vinculados à alma**, mantém os itens marcados após a morte e o renascimento
 - **Propriedades de blocos, itens e poções existentes**, dureza, luz, tamanhos de pilha, comida em qualquer coisa, os efeitos de uma poção, ver [Substituições de propriedades](03-blocks-and-items-2.md#substituições-de-propriedades)
 - **Mobs existentes**, atributos, tarefas, cérebros, sons, marcas e spawns de um mob que o jogo ou um mod já tem, ver [Alterar um mob existente](05-creatures-and-hazards.md#alterar-um-mob-existente)
 - **Receitas de fornalha, tempos de queima de combustíveis, separadores criativos e eventos de som**
