@@ -6,6 +6,7 @@ import mctmods.resourcedatapackloader.common.scripts.RdplApi;
 import mctmods.resourcedatapackloader.common.scripts.ScriptData;
 import mctmods.resourcedatapackloader.common.scripts.ScriptMemory;
 import mctmods.resourcedatapackloader.common.scripts.ScriptValues;
+import mctmods.resourcedatapackloader.common.util.PackErrors;
 import mctmods.resourcedatapackloader.core.config.Config;
 import mctmods.resourcedatapackloader.core.rhino.Context;
 import mctmods.resourcedatapackloader.core.rhino.Function;
@@ -18,6 +19,7 @@ import mctmods.resourcedatapackloader.core.rhino.ScriptableObject;
 import mctmods.resourcedatapackloader.core.rhino.Undefined;
 import mctmods.resourcedatapackloader.core.rhino.Wrapper;
 import mctmods.resourcedatapackloader.core.util.ContentLog;
+import mctmods.resourcedatapackloader.core.util.PackMarks;
 
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
@@ -86,6 +88,7 @@ public final class ScriptEngine {
             source = read(ref);
             if (source == null) {
                 FAILED.add(key);
+                PackErrors.markNamespace(ref.namespace);
                 ContentLog.LOGGER.error("Script {} not found", sourceName);
                 return null;
             }
@@ -98,6 +101,7 @@ public final class ScriptEngine {
         }
         catch (RhinoException e) {
             FAILED.add(key);
+            PackErrors.markNamespace(ref.namespace);
             ContentLog.LOGGER.error("Script {} did not compile: {}", sourceName, e.getMessage());
             return null;
         }
@@ -107,6 +111,7 @@ public final class ScriptEngine {
 
     public static void logHeldBack(ScriptRef ref, @Nullable String entry) {
         String name = sourceName(ref);
+        PackErrors.markNamespace(ref.namespace);
         if (!mayLog(name)) { return; }
         if (entry == null) { ContentLog.LOGGER.error("The when script {} failed, so the entry it gates is held back", name); } else { ContentLog.LOGGER.error("Entry {} is held back: its when script {} failed", entry, name); }
     }
@@ -127,7 +132,10 @@ public final class ScriptEngine {
         if (outcome.verdict() != null) { return ItemStack.EMPTY; }
         Object value = outcome.result() instanceof Wrapper wrapper ? wrapper.unwrap() : outcome.result();
         if (value instanceof ItemStack stack) { return stack; }
-        if (!outcome.failed() && value != null && !Undefined.isUndefined(value) && mayLog(sourceName(ref))) { ContentLog.LOGGER.error("Script {} returned neither an item stack nor \"cancel\", so the result is kept", sourceName(ref)); }
+        if (!outcome.failed() && value != null && !Undefined.isUndefined(value) && mayLog(sourceName(ref))) {
+            PackErrors.markNamespace(ref.namespace);
+            ContentLog.LOGGER.error("Script {} returned neither an item stack nor \"cancel\", so the result is kept", sourceName(ref));
+        }
         return null;
     }
 
@@ -143,13 +151,21 @@ public final class ScriptEngine {
         if (outcome.verdict() != null) { return CANCEL; }
         Object value = outcome.result() instanceof Wrapper wrapper ? wrapper.unwrap() : outcome.result();
         if (value instanceof CharSequence) { return value.toString(); }
-        if (!outcome.failed() && value != null && !Undefined.isUndefined(value) && mayLog(sourceName(ref))) { ContentLog.LOGGER.error("Script {} returned neither text nor \"cancel\", so the result is kept", sourceName(ref)); }
+        if (!outcome.failed() && value != null && !Undefined.isUndefined(value) && mayLog(sourceName(ref))) {
+            PackErrors.markNamespace(ref.namespace);
+            ContentLog.LOGGER.error("Script {} returned neither text nor \"cancel\", so the result is kept", sourceName(ref));
+        }
         return null;
     }
 
     private record Outcome(@Nullable String verdict, @Nullable Object result, boolean failed) {}
 
     private static Outcome execute(@Nullable ScriptRef ref, Map<String, Object> bindings, boolean disableOnError) {
+        String pack = ref == null || ref.path == null ? null : PackManager.get().getPackName(PackManager.CONTENT, ref.namespace, ref.path);
+        return PackMarks.during(pack, () -> executeIn(ref, bindings, disableOnError));
+    }
+
+    private static Outcome executeIn(@Nullable ScriptRef ref, Map<String, Object> bindings, boolean disableOnError) {
         if (ref == null) { return new Outcome(null, null, false); }
         Script script = compile(ref);
         ScriptableObject shared = sharedScope;
@@ -245,6 +261,7 @@ public final class ScriptEngine {
     }
 
     private static void logTimeout(String name) {
+        PackErrors.markScript(current);
         if (mayLog(name)) { ContentLog.LOGGER.error("{} took longer than {} ms, stopped", name, ScriptFactory.limitMs()); }
     }
 
@@ -339,10 +356,12 @@ public final class ScriptEngine {
     @Nullable private static String verdict(Object result) { return CANCEL.equals(Context.toString(result)) ? CANCEL : null; }
 
     private static void logLinkage(String sourceName, LinkageError e) {
+        PackErrors.markScript(current);
         if (mayLog(sourceName)) { ContentLog.LOGGER.error("Script {} failed: a class it uses cannot be loaded on this side: {}", sourceName, e.toString()); }
     }
 
     private static void logFailure(String sourceName, RhinoException e) {
+        PackErrors.markScript(current);
         if (!mayLog(sourceName)) { return; }
         ContentLog.LOGGER.error("Script {} failed: {}\n{}", sourceName, e.getMessage(), e.getScriptStackTrace()); }
 }

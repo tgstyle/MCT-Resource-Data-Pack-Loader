@@ -568,6 +568,8 @@ Um comando é parado quando `when` se verifica, ou não é dado, e `unless` não
 
 **Verifica primeiro `logs/rdpl.log`.** Tudo o que o RDPL faz vai para aí, e não para o log principal. Progressos, tabelas de saque, receitas, funções, estruturas e cada elemento de conteúdo são registados com o pacote de onde vieram, e qualquer coisa malformada é registada com o motivo.
 
+**Os erros são comunicados aos operadores.** Quando um pacote causa um erro ao carregar ou ao correr (um ficheiro que não se consegue interpretar, um script que falha, uma receita ou tabela de saque mal formada), cada operador ligado (nível de permissão 2 ou superior) recebe uma linha no chat: "%s teve erros, consulte o rdpl.log para mais informações". Um operador que esteja desligado recebe-a da próxima vez que entrar. Cada pacote é comunicado uma vez por recarregamento, e a mesma linha vai para `logs/latest.log` pouco depois de o servidor arrancar. A linha indica qual o pacote a verificar; o `rdpl.log` diz o que está errado.
+
 **As texturas e outros recursos são diferentes.** São pedidos com demasiada frequência para serem registados um a um, pelo que `/rdpl unused` lista os ficheiros dos teus pacotes que nada pediu. Executa-o depois de o jogo terminar de carregar. Um ficheiro com o caminho certo é sempre pedido, pelo que o que aparecer listado é normalmente um erro de escrita, mas tem em conta que alguns ficheiros só carregam quando são necessários, como os idiomas diferentes daquele em que jogas.
 
 **Um zip sem uma pasta `assets` ou `data` lá dentro é ignorado,** e o mesmo acontece a qualquer pasta em `rdploader`, e o registo di-lo. Um zip cujo nível superior é uma só pasta a envolvê-las é ignorado da mesma maneira.

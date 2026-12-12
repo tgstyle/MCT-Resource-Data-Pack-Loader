@@ -12,6 +12,7 @@ import mctmods.resourcedatapackloader.common.pack.io.port.IPackPort;
 import mctmods.resourcedatapackloader.common.pack.io.port.Port;
 import mctmods.resourcedatapackloader.core.config.Config;
 import mctmods.resourcedatapackloader.core.util.ContentLog;
+import mctmods.resourcedatapackloader.core.util.PackMarks;
 import mctmods.resourcedatapackloader.core.util.json.Json;
 
 import com.google.gson.JsonElement;
@@ -346,6 +347,7 @@ public final class PackManager {
             return load(entry);
         }
         catch (IOException ex) {
+            PackMarks.mark(fileName);
             ContentLog.LOGGER.error("Could not open zip pack '{}'", fileName, ex);
             closeQuietly(zip);
             return null;
@@ -469,9 +471,16 @@ public final class PackManager {
             try (InputStream stream = openRaw(type, namespace, path, overriding)) {
                 if (stream != null) { return stream.readAllBytes(); }
             }
-            catch (IOException ex) { ContentLog.LOGGER.error("Could not read {}:{} from the packs", namespace, path, ex); }
+            catch (IOException ex) {
+                PackMarks.during(getPackName(type, namespace, path), () -> ContentLog.LOGGER.error("Could not read {}:{} from the packs", namespace, path, ex));
+            }
         }
         return null;
+    }
+
+    @Nullable public String getPackName(PackType type, String namespace, String path) {
+        Entry entry = lookup(type, namespace, path);
+        return entry == null ? null : entry.pack().getName();
     }
 
     @Nullable public String read(String namespace, String path, String type, String ext) {
@@ -571,6 +580,7 @@ public final class PackManager {
             String contents;
             try { contents = pack.readPackFile(PACK_META); }
             catch (IOException ex) {
+                PackMarks.mark(pack.getName());
                 ContentLog.LOGGER.error("Pack '{}': could not read {}", pack.getName(), PACK_META, ex);
                 continue;
             }

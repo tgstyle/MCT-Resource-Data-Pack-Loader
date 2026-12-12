@@ -64,6 +64,7 @@ import mctmods.resourcedatapackloader.common.worldgen.structure.dungeon.ContentD
 import mctmods.resourcedatapackloader.common.zones.ZoneRules;
 import mctmods.resourcedatapackloader.core.config.Config;
 import mctmods.resourcedatapackloader.core.util.ContentLog;
+import mctmods.resourcedatapackloader.core.util.PackMarks;
 
 import com.mojang.brigadier.Command;
 import com.mojang.brigadier.arguments.IntegerArgumentType;
@@ -337,6 +338,7 @@ public final class CommandShared {
             refuse(source, tr("rdpl.command.noroot"));
             return true;
         }
+        PackMarks.reset();
         PackManager.get().scan(root);
         PackManager.get().report();
         LangGates.logActive();

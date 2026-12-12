@@ -493,6 +493,7 @@
   "rdpl.game.board.playersonly": "Seul un joueur peut faire cela",
   "rdpl.game.board.badsquare": "'{square}' n'est pas une case de {board}",
   "rdpl.game.board.nopiece": "Il n'y a aucune pièce nommée {piece}",
+  "rdpl.pack.errors": "%s a rencontré des erreurs, consultez rdpl.log pour plus d'informations",
   "rdpl.team.none": "Aucun pack n'a présenté d'équipe",
   "rdpl.team.closed": " (fermée)",
   "rdpl.team.leadnote": " - chef : %s",

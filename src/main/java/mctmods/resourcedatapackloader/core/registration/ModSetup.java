@@ -171,6 +171,7 @@ import mctmods.resourcedatapackloader.common.trades.ContentWanderers;
 import mctmods.resourcedatapackloader.common.recipes.RecipeDisabled;
 import mctmods.resourcedatapackloader.common.util.ContentDisabled;
 import mctmods.resourcedatapackloader.common.util.ContentDisabledEvents;
+import mctmods.resourcedatapackloader.common.util.PackErrors;
 import mctmods.resourcedatapackloader.common.util.PlayerLogout;
 import mctmods.resourcedatapackloader.common.util.dimension.DimensionNames;
 import mctmods.resourcedatapackloader.common.util.messages.Toasts;
@@ -521,6 +522,8 @@ public class ModSetup {
         NeoForge.EVENT_BUS.addListener(CardEvents::onSmelt);
         NeoForge.EVENT_BUS.addListener(CardEvents::onToss);
         NeoForge.EVENT_BUS.addListener(EventPriority.LOW, DialogEvents::onInteract);
+        PackErrors.install();
+        NeoForge.EVENT_BUS.addListener(PackErrors::onTick);
         NeoForge.EVENT_BUS.addListener(CardScan::onTick);
         NeoForge.EVENT_BUS.addListener(FireworkBursts::onTick);
         NeoForge.EVENT_BUS.addListener(FireworkDetonations::onGameEvent);

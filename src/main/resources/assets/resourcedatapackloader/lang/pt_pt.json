@@ -497,6 +497,7 @@
   "rdpl.game.board.playersonly": "Só um jogador pode fazer isso",
   "rdpl.game.board.badsquare": "'{square}' não é uma casa de {board}",
   "rdpl.game.board.nopiece": "Não existe nenhuma peça chamada {piece}",
+  "rdpl.pack.errors": "%s teve erros, consulte o rdpl.log para mais informações",
   "rdpl.game.board.notallowed": "Não tens permissão para jogar este tabuleiro",
   "rdpl.team.none": "Nenhum pacote apresentou equipas",
   "rdpl.team.closed": " (fechada)",

@@ -493,6 +493,7 @@
   "rdpl.game.board.playersonly": "Это может сделать только игрок",
   "rdpl.game.board.badsquare": "'{square}' не клетка доски {board}",
   "rdpl.game.board.nopiece": "Фигуры {piece} нет",
+  "rdpl.pack.errors": "В паке %s были ошибки, подробности смотрите в rdpl.log",
   "rdpl.team.none": "Ни один пакет не выставил команд",
   "rdpl.team.closed": " (закрыта)",
   "rdpl.team.leadnote": " - лидер %s",
