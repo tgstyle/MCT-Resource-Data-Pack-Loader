@@ -16,6 +16,7 @@ import mctmods.resourcedatapackloader.common.pack.definitions.villages.RaidDef;
 import mctmods.resourcedatapackloader.common.pack.io.port.Ids;
 import mctmods.resourcedatapackloader.common.pack.loading.ContentRegistry;
 import mctmods.resourcedatapackloader.common.raids.RaidTarget;
+import mctmods.resourcedatapackloader.common.scripts.call.RunSpec;
 import mctmods.resourcedatapackloader.common.util.messages.BossBars;
 import mctmods.resourcedatapackloader.core.config.Settings;
 import mctmods.resourcedatapackloader.core.util.ContentLog;
@@ -261,8 +262,8 @@ public final class ContentParserGames {
                 Json.atLeast(json, "reach", 96, 16),
                 Json.atLeast(json, "timeout", 48000, 0),
                 Json.getString(json, "sound", "").trim(),
-                Json.getString(json, "wins", "").trim(),
-                Json.getString(json, "loses", "").trim(),
+                runs(json, "wins", key),
+                runs(json, "loses", key),
                 Json.strings(json, "bell"),
                 Json.getInt(json, "points", 0),
                 Json.getString(json, "loot", "").trim(),
@@ -270,10 +271,14 @@ public final class ContentParserGames {
                 BossBars.read("Raid " + key, json, color, BossEvent.BossBarOverlay.NOTCHED_10),
                 target,
                 target.contains(RaidTarget.Kind.BASE) || target.contains(RaidTarget.Kind.PLAYER) ? baseDef(Json.object(json, "base"), "Raid " + key + " base") : null,
-                Json.getString(json, "starts", "").trim(),
-                Json.getString(json, "onWave", "").trim(),
+                runs(json, "starts", key),
+                runs(json, "onWave", key),
                 Json.getString(json, "waveLoot", "").trim(),
                 json.has("when") ? CardParser.when(Json.getJsonObject(json, "when"), key, "Raid") : null);
+    }
+
+    public static RunSpec runs(JsonObject json, String member, ResourceLocation key) {
+        return RunSpec.read(json, member, key.toString());
     }
 
     private static List<RaidTarget.Kind> raidTargets(JsonObject json, ResourceLocation key) {
@@ -372,7 +377,7 @@ public final class ContentParserGames {
                 Json.names(json, "entities"), Json.names(json, "players"), box(json, key),
                 Json.getBoolean(json, "joinable", true),
                 leadWay(json, name), Json.getString(json, "leadOn", "").trim(), Json.getString(json, "leadIs", "").trim(),
-                Json.getString(json, "leadSays", "You are the current round leader"), Json.getString(json, "leadRuns", "").trim(),
+                Json.getString(json, "leadSays", "You are the current round leader"), runs(json, "leadRuns", key),
                 Json.getBoolean(json, "balance", false), Json.getBoolean(json, "scoreboard", true),
                 Json.atLeast(json, "picks", 0, 0), Json.names(json, "picksFrom"), gives(key, json),
                 standIn(json), standInAt(key, json), spawnAt(key, json), down(json), Json.getBoolean(json, "adoptsOutside", false));
@@ -506,7 +511,7 @@ public final class ContentParserGames {
         Map<String, List<String>> decks = new LinkedHashMap<>();
         JsonObject held = Json.getJsonObject(json, "decks", new JsonObject());
         Set<String> fixed = new HashSet<>();
-        Map<String, Map<String, String>> cardRuns = new LinkedHashMap<>();
+        Map<String, Map<String, RunSpec>> cardRuns = new LinkedHashMap<>();
         Map<String, Map<String, String>> cardLoot = new LinkedHashMap<>();
         for (Map.Entry<String, JsonElement> deck : held.entrySet()) {
             boolean object = deck.getValue().isJsonObject();
@@ -517,19 +522,30 @@ public final class ContentParserGames {
                 decks.put(deck.getKey().trim(), cards);
                 if (object && !Json.getBoolean(deck.getValue().getAsJsonObject(), "reshuffle", true)) { fixed.add(deck.getKey().trim()); }
                 if (object) {
-                    cardRuns.put(deck.getKey().trim(), perCard(key, deck.getKey(), cards, deck.getValue().getAsJsonObject(), "runs"));
-                    cardLoot.put(deck.getKey().trim(), perCard(key, deck.getKey(), cards, deck.getValue().getAsJsonObject(), "loot"));
+                    cardRuns.put(deck.getKey().trim(), perRuns(key, deck.getKey(), cards, deck.getValue().getAsJsonObject()));
+                    cardLoot.put(deck.getKey().trim(), perLoot(key, deck.getKey(), cards, deck.getValue().getAsJsonObject()));
                 }
             }
         }
         return new DiceDef(Json.getString(json, "audience", "").trim(), says, dice, decks, fixed, cardRuns, cardLoot);
     }
 
-    private static Map<String, String> perCard(ResourceLocation key, String deck, List<String> cards, JsonObject object, String member) {
+    private static Map<String, RunSpec> perRuns(ResourceLocation key, String deck, List<String> cards, JsonObject object) {
+        Map<String, RunSpec> given = new LinkedHashMap<>();
+        JsonObject held = Json.getJsonObject(object, "runs", new JsonObject());
+        for (Map.Entry<String, JsonElement> entry : held.entrySet()) {
+            String card = entry.getKey();
+            if (cards.contains(card)) { given.put(card, runs(held, card, key)); }
+            else { ContentLog.LOGGER.error("Dice file {} gives the deck '{}' runs for the card '{}', which is not one of its cards, so it is left out", key, deck, card); }
+        }
+        return given;
+    }
+
+    private static Map<String, String> perLoot(ResourceLocation key, String deck, List<String> cards, JsonObject object) {
         Map<String, String> given = new LinkedHashMap<>();
-        for (Map.Entry<String, String> entry : Json.map(object, member).entrySet()) {
+        for (Map.Entry<String, String> entry : Json.map(object, "loot").entrySet()) {
             if (cards.contains(entry.getKey())) { given.put(entry.getKey(), entry.getValue().trim()); }
-            else { ContentLog.LOGGER.error("Dice file {} gives the deck '{}' {} for the card '{}', which is not one of its cards, so it is left out", key, deck, member, entry.getKey()); }
+            else { ContentLog.LOGGER.error("Dice file {} gives the deck '{}' loot for the card '{}', which is not one of its cards, so it is left out", key, deck, entry.getKey()); }
         }
         return given;
     }

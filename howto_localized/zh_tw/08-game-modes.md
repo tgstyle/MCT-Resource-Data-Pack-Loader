@@ -228,6 +228,18 @@ See [the map](https://example.com/map) for the way, and \*this\* stays plain.
 
 *隊伍*
 
+`leadRuns` 也接受物件形式。其 `runs` 指定函式，`scriptFile` 或 `script`、`args` 與 `include` 則與它並列於同一個物件中。先執行函式，再執行腳本。腳本成員的說明見[任何定義中的腳本](09-control-1.md#任何定義中的腳本)。
+
+```json
+{
+  "leadRuns": {
+    "runs": "mypack:lead_chosen",
+    "scriptFile": "scripts/lead_chosen.js",
+    "args": { "side": "red" }
+  }
+}
+```
+
 | 設定       | 類型 | 預設                               | 作用                                                                                                                                                                                                                                                                                                                                                                                                                                       |
 | ---------- | ---- | ---------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | `lead`     | 文字 | `none`                             | 陣營的主導者如何產生：`none`；`first` 表示在線成員中最早加入該陣營的人，所以當有人離開時會依加入順序往下傳，等人回來又會回到他身上，他們抵達時（越過介紹與任何控制之後）以及輪到他們時都會收到通知；`topScore` 表示 `leadOn` 所指目標上分數最高的人；`appointed` 表示 `leadIs` 所指的玩家；`vote` 表示成員投票選出的人；`claim` 表示最先認領的人。主導者只是一個標籤和一種顏色，別無其他：它不賦予任何權力，所以主導者登出不會破壞任何東西 |
@@ -389,6 +401,18 @@ See [the map](https://example.com/map) for the way, and \*this\* stays plain.
   "open": { "allow": ["minecraft:chest"] },
   "fly": false,
   "message": "mypack.rift.nope"
+}
+```
+
+`enter` 與 `leave` 可採用物件形式，`runs` 與腳本成員並列於同一個物件中，先執行函式，再執行腳本。`when` 可以在其 JSON 鍵之外帶一個 `script` 成員：區域在腳本回傳 true 時生效。腳本執行失敗不會改變任何東西。腳本成員的說明見[任何定義中的腳本](09-control-1.md#任何定義中的腳本)。
+
+```json
+{
+  "id": "gate_rules",
+  "where": { "dimension": "minecraft:overworld", "box": [100, 0, 100, 140, 255, 140] },
+  "when": { "scriptFile": "scripts/gate_open.js" },
+  "enter": { "runs": "mypack:gate_enter", "scriptFile": "scripts/gate_enter.js", "args": { "gate": "north" } },
+  "leave": { "scriptFile": "scripts/gate_leave.js", "include": ["scripts/common.js"] }
 }
 ```
 
@@ -754,6 +778,15 @@ See [the map](https://example.com/map) for the way, and \*this\* stays plain.
 ### 突襲事件
 
 *突襲*
+
+`starts`、`onWave`、`wins` 與 `loses` 採用物件形式：`runs` 指定函式，`scriptFile` 或 `script`、`args` 與 `include` 與它並列。先執行函式，再執行腳本。腳本成員的說明見[任何定義中的腳本](09-control-1.md#任何定義中的腳本)。
+
+```json
+{
+  "starts": { "runs": "mypack:raid_begins", "scriptFile": "scripts/raid_begins.js", "args": { "tier": 2 } },
+  "wins": { "scriptFile": "scripts/raid_won.js", "include": ["scripts/raid_common.js"] }
+}
+```
 
 | 設定            | 類型           | 預設     | 作用                                                                                                                                                                                                                                                                                     |
 | --------------- | -------------- | -------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -1123,6 +1156,18 @@ See [the map](https://example.com/map) for the way, and \*this\* stays plain.
 }
 ```
 
+卡片可在其 `runs` 旁，於同一個物件中加入腳本成員：`scriptFile` 或 `script`、`args` 與 `include`。卡片腳本在函式之前執行，若回傳 `"cancel"`，卡片即停止，其函式不會執行。卡片的 `when` 也能帶一個 `script` 成員。腳本成員的說明見[任何定義中的腳本](09-control-1.md#任何定義中的腳本)。
+
+```json
+{
+  "lines": ["{text}", "Speak to the gatekeeper for more."],
+  "runs": "mypack:gate_card",
+  "scriptFile": "scripts/gate_card.js",
+  "args": { "tier": 2 },
+  "when": { "scriptFile": "scripts/gate_card_when.js" }
+}
+```
+
 | 設定         | 類型    | 預設             | 作用                                                                                                                                                  |
 | ------------ | ------- | ---------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `title`      | 文字    | 無               | 第一行，在中央卡片上以較大字級繪製                                                                                                                    |
@@ -1236,6 +1281,22 @@ RDPL 隨附這些字型和字元。卡片、提示或介紹的 `font` 可以用�
 
 *對話*
 
+`opens` 與 `closes` 採用物件形式，`runs` 與腳本成員並列於同一個物件中。回覆則在其 `runs` 旁直接放入腳本成員。回覆腳本若回傳 `"cancel"`，會拒絕此次選擇並重新繪製該節點，其函式不會執行。起始的 `when` 與回覆的 `when` 同樣可以帶一個 `script` 成員。腳本成員的說明見[任何定義中的腳本](09-control-1.md#任何定義中的腳本)。
+
+```json
+{
+  "start": "hello",
+  "opens": { "runs": "mypack:talk_opened", "scriptFile": "scripts/talk_opened.js" },
+  "closes": { "scriptFile": "scripts/talk_closed.js", "args": { "npc": "smith" } }
+}
+```
+
+節點中的回覆也能以同樣的方式帶上自己的腳本：
+
+```json
+{ "text": "I want work.", "runs": "mypack:give_work", "scriptFile": "scripts/work_pick.js", "args": { "pay": 5 } }
+```
+
 | 設定              | 類型                         | 預設             | 作用                                                                                                                                                                                                            |
 | ----------------- | ---------------------------- | ---------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `start`           | 文字                         | 無，必填         | 對話開始的節點名稱。`start` 不是其任何節點的對話會被捨棄                                                                                                                                                        |
@@ -1346,6 +1407,19 @@ RDPL 隨附這些字型和字元。卡片、提示或介紹的 `font` 可以用�
     "badaudience": "'{audience}' is not self, team, all, radius <blocks> or silent",
     "nodie": "There is no die called {name}",
     "noteam": "There is no team called {team}"
+  }
+}
+```
+
+牌組中每張牌的 `runs` 值採用物件形式，因此牌的函數可以在 `runs` 旁帶上自己的腳本成員。先執行函式，再執行腳本。腳本成員的說明見[任何定義中的腳本](09-control-1.md#任何定義中的腳本)。
+
+```json
+{
+  "decks": {
+    "fortune": {
+      "cards": ["Gold", "Curse"],
+      "runs": { "Curse": { "runs": "mypack:bad_luck", "scriptFile": "scripts/curse.js", "args": { "power": 2 } } }
+    }
   }
 }
 ```
@@ -1464,6 +1538,14 @@ RDPL 隨附這些字型和字元。卡片、提示或介紹的 `font` 可以用�
   "ai": 2,
   "quiet": false,
   "result": { "objective": "boardwins", "win": 3, "draw": 1, "loss": -1 }
+}
+```
+
+結果鍵 `wins`、`loses` 與 `draws` 採用物件形式，`runs` 與腳本成員並列於同一個物件中。先執行函式，再執行腳本。腳本成員的說明見[任何定義中的腳本](09-control-1.md#任何定義中的腳本)。
+
+```json
+{
+  "result": { "objective": "boardwins", "win": 3, "draw": 1, "loss": -1, "wins": { "runs": "mypack:chess_won", "scriptFile": "scripts/chess_won.js" } }
 }
 ```
 

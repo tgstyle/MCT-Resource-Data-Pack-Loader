@@ -3,7 +3,6 @@ package mctmods.resourcedatapackloader.common.cards;
 import mctmods.resourcedatapackloader.common.scoring.ContentScoring;
 import mctmods.resourcedatapackloader.common.scripts.ScriptEventHandlers;
 import mctmods.resourcedatapackloader.common.util.PlayerLogout;
-import mctmods.resourcedatapackloader.common.util.entity.Functions;
 import mctmods.resourcedatapackloader.common.util.loot.Rewards;
 import mctmods.resourcedatapackloader.core.util.ContentLog;
 
@@ -28,6 +27,7 @@ public final class CardFire {
 
     static void fire(CardRule rule, ServerPlayer subject, BlockPos place, Map<String, String> args) {
         if (blocked(rule, subject, place)) { return; }
+        if (rule.runs.scriptCancels(subject, Map.of())) { return; }
         CardLook look = CardLook.plain();
         sets(rule, subject);
         loot(rule, subject);
@@ -35,7 +35,7 @@ public final class CardFire {
         CardSend.dress(look, rule, subject, args);
         for (ServerPlayer player : CardSend.audience(rule, subject)) { CardSend.send(look, player); }
         ContentLog.LOGGER.debug("Card rule {} fired for {}", rule.key, subject.getName().getString());
-        runs(rule, subject);
+        rule.runs.runFunction(subject, "Card rule " + rule.key);
     }
 
     public static void builtin(String key, ServerPlayer subject, CardLook look) {
@@ -49,12 +49,13 @@ public final class CardFire {
     public static void show(CardRule rule, ServerPlayer subject, Map<String, String> args) { present(rule, subject, CardLook.plain(), args); }
 
     private static void present(CardRule rule, ServerPlayer subject, CardLook look, Map<String, String> args) {
+        if (rule.runs.scriptCancels(subject, Map.of())) { return; }
         sets(rule, subject);
         loot(rule, subject);
         pay(rule, subject);
         CardSend.dress(look, rule, subject, args);
         CardSend.send(look, subject);
-        runs(rule, subject);
+        rule.runs.runFunction(subject, "Card rule " + rule.key);
         ScriptEventHandlers.cardShow(subject, rule.key);
     }
 
@@ -90,8 +91,6 @@ public final class CardFire {
     private static void loot(CardRule rule, ServerPlayer subject) { Rewards.loot(subject.serverLevel(), subject, rule.loot, "Card rule " + rule.key); }
 
     private static void pay(CardRule rule, ServerPlayer subject) { if (!rule.payObjective.isEmpty()) { ContentScoring.creditPlayer(subject, rule.payObjective, rule.payAmount); } }
-
-    private static void runs(CardRule rule, ServerPlayer subject) { if (!rule.runs.isEmpty()) { Functions.runAs(subject, rule.runs, "Card rule " + rule.key); } }
 
     public static void afterIntro(ServerPlayer player) {
         CardScan.startClock(player);

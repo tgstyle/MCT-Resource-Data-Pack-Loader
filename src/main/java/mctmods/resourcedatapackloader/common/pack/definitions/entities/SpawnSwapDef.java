@@ -1,13 +1,14 @@
 package mctmods.resourcedatapackloader.common.pack.definitions.entities;
 
 import mctmods.resourcedatapackloader.common.pack.definitions.blocks.BlockMatchDef;
+import mctmods.resourcedatapackloader.common.scripts.call.RunSpec;
 
 import java.util.List;
 import java.util.Map;
 import javax.annotation.Nullable;
 
 public record SpawnSwapDef(List<String> entities, List<Result> becomes, List<String> biomes, List<String> biomeTypes, List<BlockMatchDef> blocks, boolean requireAll, SpawnGateDef gate,
-                           @Nullable Elsewhere elsewhere, int extra, boolean fromSpawners, String runs) {
+                           @Nullable Elsewhere elsewhere, int extra, boolean fromSpawners, RunSpec runs) {
     public record Elsewhere(float chance, int lightBelow, boolean night) {}
 
     public boolean swaps() { return !becomes.isEmpty(); }

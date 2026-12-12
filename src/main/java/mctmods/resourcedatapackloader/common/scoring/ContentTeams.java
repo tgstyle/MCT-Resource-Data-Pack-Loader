@@ -12,9 +12,9 @@ import mctmods.resourcedatapackloader.common.pack.definitions.items.ItemGiveDef;
 import mctmods.resourcedatapackloader.common.ownership.TeamDissolve;
 import mctmods.resourcedatapackloader.common.pack.loading.PackManager;
 import mctmods.resourcedatapackloader.common.pack.loading.parsers.ContentParserGames;
+import mctmods.resourcedatapackloader.common.scripts.call.RunSpec;
 import mctmods.resourcedatapackloader.common.stacks.ContentStacks;
 import mctmods.resourcedatapackloader.common.util.dimension.Travel;
-import mctmods.resourcedatapackloader.common.util.entity.Functions;
 import mctmods.resourcedatapackloader.common.util.entity.Scores;
 import mctmods.resourcedatapackloader.common.util.messages.Says;
 import mctmods.resourcedatapackloader.common.welcome.ContentWelcome;
@@ -23,6 +23,7 @@ import mctmods.resourcedatapackloader.core.util.Summary;
 import mctmods.resourcedatapackloader.core.util.json.Json;
 
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -471,7 +472,7 @@ public final class ContentTeams {
 
     private static void decided(MinecraftServer server) {
         for (TeamDef def : BY_NAME.values()) {
-            if (def.leadRuns().isEmpty() || def.leaderless()) { continue; }
+            if (def.leadRuns() == RunSpec.empty() || def.leaderless()) { continue; }
             String lead = leadOf(server.overworld(), def);
             if (lead == null) {
                 DECIDED.remove(def.name());
@@ -481,8 +482,11 @@ public final class ContentTeams {
             ServerPlayer player = server.getPlayerList().getPlayerByName(lead);
             if (player == null) { continue; }
             DECIDED.put(def.name(), lead);
-            ContentLog.LOGGER.info("{} is decided as the lead of {}, so {} runs", lead, def.displayName(), def.leadRuns());
-            Functions.runAs(player, def.leadRuns(), "The lead of " + def.name());
+            ContentLog.LOGGER.info("{} is decided as the lead of {}, so {} runs", lead, def.displayName(), def.leadRuns().runs == null ? "its script" : def.leadRuns().runs);
+            Map<String, Object> bindings = new HashMap<>();
+            bindings.put("player", player);
+            bindings.put("team", def.name());
+            def.leadRuns().runAs(player, "The lead of " + def.name(), bindings);
         }
     }
 

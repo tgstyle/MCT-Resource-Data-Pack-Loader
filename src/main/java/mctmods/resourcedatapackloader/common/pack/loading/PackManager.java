@@ -20,6 +20,7 @@ import java.io.ByteArrayInputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.UncheckedIOException;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.DirectoryStream;
 import java.nio.file.FileSystem;
 import java.nio.file.FileSystems;
@@ -471,6 +472,11 @@ public final class PackManager {
             catch (IOException ex) { ContentLog.LOGGER.error("Could not read {}:{} from the packs", namespace, path, ex); }
         }
         return null;
+    }
+
+    @Nullable public String read(String namespace, String path, String type, String ext) {
+        byte[] raw = bytes(CONTENT, namespace, type + "/" + path + "." + ext);
+        return raw == null ? null : new String(raw, StandardCharsets.UTF_8);
     }
 
     private static boolean drawable(PackType type, String path) { return type == PackType.CLIENT_RESOURCES && ContentPixelMaps.couldBeDrawn(path); }

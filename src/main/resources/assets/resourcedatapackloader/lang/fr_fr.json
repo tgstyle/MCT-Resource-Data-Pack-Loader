@@ -388,6 +388,7 @@
   "rdpl.command.schedule.unknown": "Aucun planning ne porte l'identifiant %s",
   "rdpl.command.schedule.ran": "Planning %s exécuté",
   "rdpl.command.schedule.line": "%1$s s'exécute %2$s, prochaine fois %3$s",
+  "rdpl.command.schedule.script": "un script",
   "rdpl.command.schedule.in": "dans %s ticks",
   "rdpl.command.schedule.daily": "dans %s ticks, puis chaque jour",
   "rdpl.command.schedule.finished": "plus jamais",

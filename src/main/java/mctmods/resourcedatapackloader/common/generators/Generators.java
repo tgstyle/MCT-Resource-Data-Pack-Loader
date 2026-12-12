@@ -125,6 +125,10 @@ public final class Generators {
             GeneratorStore.put(file.pass(), path, Json.PRETTY.toJson(json), file.id().toString());
             made++;
         }
+        for (Map.Entry<String, JsonElement> written : GeneratorScript.produce(file, match).entrySet()) {
+            GeneratorStore.put(file.pass(), written.getKey(), Json.PRETTY.toJson(written.getValue()), file.id().toString());
+            made++;
+        }
         return made;
     }
 }

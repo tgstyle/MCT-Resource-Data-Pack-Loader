@@ -2,17 +2,23 @@ package mctmods.resourcedatapackloader.common.loot;
 
 import mctmods.resourcedatapackloader.ResourceDataPackLoader;
 import mctmods.resourcedatapackloader.common.blocks.ContentStates;
+import mctmods.resourcedatapackloader.common.cards.CardWhen;
 import mctmods.resourcedatapackloader.common.pack.definitions.blocks.BlockMatchDef;
 import mctmods.resourcedatapackloader.common.pack.definitions.items.AmountDef;
+import mctmods.resourcedatapackloader.common.pack.definitions.scripts.ScriptRef;
 import mctmods.resourcedatapackloader.common.pack.loading.ContentRegistry;
 import mctmods.resourcedatapackloader.common.pack.loading.PackManager;
+import mctmods.resourcedatapackloader.common.pack.loading.parsers.CardParser;
 import mctmods.resourcedatapackloader.common.pack.loading.parsers.ContentParser;
 import mctmods.resourcedatapackloader.common.scripts.ScriptEventHandlers;
+import mctmods.resourcedatapackloader.common.scripts.ScriptEvents;
+import mctmods.resourcedatapackloader.common.scripts.ScriptLootRoll;
+import mctmods.resourcedatapackloader.common.scripts.call.RunSpec;
 import mctmods.resourcedatapackloader.common.stacks.ContentStacks;
 import mctmods.resourcedatapackloader.common.util.ContentDisabled;
+import mctmods.resourcedatapackloader.common.util.Lists;
 import mctmods.resourcedatapackloader.common.util.dimension.WhereRule;
 import mctmods.resourcedatapackloader.common.util.entity.Advancements;
-import mctmods.resourcedatapackloader.common.util.entity.Functions;
 import mctmods.resourcedatapackloader.common.util.entity.Standing;
 import mctmods.resourcedatapackloader.common.util.loot.Experience;
 import mctmods.resourcedatapackloader.common.util.worldgen.PackGeneration;
@@ -83,7 +89,9 @@ public final class BlockDrops extends LootModifier {
     private static final String GRANT = "grant";
     private static final String PLAYER = "player";
     private static final String WHERE = "where";
-    private static final List<String> RULE_KEYS = List.of("requires", "block", "meta", "properties", REPLACE, DROPS, ONCE, ADVANCEMENT, Json.RUNS, "team", "notTeam", "anyTeam", "tag", "objective", "scoreAtLeast", "scoreOf", "dietAtLeast", "dietCount", "luckAtLeast", "luckAtMost", WHERE);
+    private static final String WHEN = "when";
+    private static final String LABEL = "Block drops";
+    private static final List<String> RULE_KEYS = Lists.plus(List.of("requires", "block", "meta", "properties", REPLACE, DROPS, ONCE, ADVANCEMENT, Json.RUNS, "team", "notTeam", "anyTeam", "tag", "objective", "scoreAtLeast", "scoreOf", "dietAtLeast", "dietCount", "luckAtLeast", "luckAtMost", WHERE, WHEN), ScriptRef.KEYS);
     private static final List<String> DROP_KEYS = List.of(ITEM, EXPERIENCE, COUNT, CHANCE, FORTUNE, SILK_TOUCH);
     private static final List<String> ONCE_KEYS = List.of(PER, GRANT);
     public static final MapCodec<BlockDrops> CODEC = RecordCodecBuilder.mapCodec(instance -> codecStart(instance).apply(instance, BlockDrops::new));
@@ -99,7 +107,7 @@ public final class BlockDrops extends LootModifier {
 
     @Override @Nonnull public MapCodec<? extends IGlobalLootModifier> codec() { return CODEC; }
 
-    private record Rule(ResourceLocation key, @Nullable List<BlockState> states, boolean replace, String advancement, Standing standing, String grant, String runs, List<Drop> drops, WhereRule where) {}
+    private record Rule(ResourceLocation key, @Nullable List<BlockState> states, boolean replace, String advancement, Standing standing, String grant, RunSpec runs, List<Drop> drops, WhereRule where, @Nullable CardWhen when) {}
 
     private record TagRule(TagKey<Block> tag, Map<String, String> properties, Rule rule) {}
 
@@ -147,13 +155,16 @@ public final class BlockDrops extends LootModifier {
     }
 
     @Nullable private static Rule rule(ResourceLocation key, JsonObject json, @Nullable List<BlockState> states) {
-        if (Json.missing(json, DROPS, key, "Block drops {} has no drops, ignoring it")) { return null; }
+        ScriptRef script = ScriptRef.read(key, json);
+        if (script == null && Json.missing(json, DROPS, key, "Block drops {} has no drops, ignoring it")) { return null; }
         List<Drop> drops = new ArrayList<>();
-        for (JsonObject element : Json.objectsOrSkip(Json.getJsonArray(json, DROPS), "A drop in {} is not an object, skipping it", key)) {
-            Drop drop = drop(key, element);
-            if (drop != null) { drops.add(drop); }
+        if (json.has(DROPS)) {
+            for (JsonObject element : Json.objectsOrSkip(Json.getJsonArray(json, DROPS), "A drop in {} is not an object, skipping it", key)) {
+                Drop drop = drop(key, element);
+                if (drop != null) { drops.add(drop); }
+            }
         }
-        if (drops.isEmpty()) {
+        if (drops.isEmpty() && script == null) {
             ContentLog.LOGGER.error("Block drops {} has no usable drop, ignoring it", key);
             return null;
         }
@@ -164,7 +175,7 @@ public final class BlockDrops extends LootModifier {
             ContentLog.LOGGER.error("Block drops {} sets only one of objective and scoreAtLeast, so it leaves the score condition out", key);
             standing = standing.withoutScore();
         }
-        return new Rule(key, states, Json.getBoolean(json, REPLACE, false), Json.getString(json, ADVANCEMENT, "").trim(), standing, grant, Json.getString(json, Json.RUNS, "").trim(), drops, WhereRule.parseMember(json, WHERE));
+        return new Rule(key, states, Json.getBoolean(json, REPLACE, false), Json.getString(json, ADVANCEMENT, "").trim(), standing, grant, RunSpec.of(Json.getString(json, Json.RUNS, ""), script), drops, WhereRule.parseMember(json, WHERE), json.has(WHEN) ? CardParser.when(Json.object(json, WHEN), key, LABEL) : null);
     }
 
     @Nullable private static String grant(ResourceLocation key, JsonObject json) {
@@ -258,9 +269,17 @@ public final class BlockDrops extends LootModifier {
         return !Advancements.has(earner, rule.grant());
     }
 
-    private static void run(ServerLevel level, BlockPos pos, @Nullable Player player, String named) {
-        if (player != null) { Functions.runAs(player, named, "Block drops"); }
-        else { Functions.runAt(level, pos, named, "Block drops"); }
+    private static void run(Rule rule, ServerLevel level, BlockPos pos, BlockState state, @Nullable Player player, ObjectArrayList<ItemStack> generatedLoot) {
+        Map<String, Object> bindings = new HashMap<>();
+        bindings.put(ScriptEvents.DROPS, ScriptLootRoll.over(generatedLoot));
+        bindings.put(ScriptEvents.STATE, state);
+        bindings.put(ScriptEvents.POS, pos);
+        if (rule.runs().runCancels(level, player, pos, LABEL, bindings)) { generatedLoot.clear(); }
+    }
+
+    private static boolean skipped(Rule rule, ServerLevel level, BlockPos pos, @Nullable Player player) {
+        if (rule.when() == null) { return false; }
+        return player instanceof ServerPlayer judged ? rule.when().fails(judged, pos) : rule.when().failsAt(level, pos);
     }
 
     private static void roll(List<Rule> rules, ObjectArrayList<ItemStack> generatedLoot, BlockState state, ServerLevel level, BlockPos pos, @Nullable Player player, @Nullable ItemStack tool, @Nullable Float radius, RandomSource random, boolean prospecting) {
@@ -272,6 +291,7 @@ public final class BlockDrops extends LootModifier {
             if (!rule.advancement().isEmpty() && !Advancements.has(player, rule.advancement())) { continue; }
             if (rule.standing().any() && !(player instanceof ServerPlayer standingPlayer && rule.standing().met(standingPlayer))) { continue; }
             if (!rule.grant().isEmpty() && !open(player, rule)) { continue; }
+            if (skipped(rule, level, pos, player)) { continue; }
             if (rule.replace()) { generatedLoot.clear(); }
             for (Drop drop : rule.drops()) {
                 if (ONLY.equals(drop.silkTouch()) && !silk) { continue; }
@@ -287,7 +307,7 @@ public final class BlockDrops extends LootModifier {
                 if (prospecting || radius != null && random.nextFloat() > 1.0F / radius) { continue; }
                 generatedLoot.add(drop.item().copyWithCount(count));
             }
-            if (!rule.runs().isEmpty()) { run(level, pos, player, rule.runs()); }
+            run(rule, level, pos, state, player, generatedLoot);
             if (rule.grant().isEmpty()) { continue; }
             if (grants == null) { grants = new LinkedHashSet<>(); }
             grants.add(rule.grant());

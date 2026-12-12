@@ -1,7 +1,9 @@
 package mctmods.resourcedatapackloader.common.pack.loading;
 
+import mctmods.resourcedatapackloader.ResourceDataPackLoader;
 import mctmods.resourcedatapackloader.common.dimension.ContentWorldTemplates;
 import mctmods.resourcedatapackloader.common.pack.definitions.worlds.WorldTemplateDef;
+import mctmods.resourcedatapackloader.common.scripts.call.RunSpec;
 import mctmods.resourcedatapackloader.common.worldgen.structure.map.ContentCityMaps;
 import mctmods.resourcedatapackloader.core.config.Config;
 import mctmods.resourcedatapackloader.core.config.Settings;
@@ -9,6 +11,7 @@ import mctmods.resourcedatapackloader.core.util.ContentLog;
 import mctmods.resourcedatapackloader.core.util.Enums;
 import mctmods.resourcedatapackloader.core.util.Summary;
 import mctmods.resourcedatapackloader.core.util.VanillaClients;
+import mctmods.resourcedatapackloader.core.util.json.Json;
 
 import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
@@ -315,6 +318,16 @@ public final class ContentControl {
         if (value == null) { value = biomeSetting(group, key); }
         if (value == null) { value = setting(group, key); }
         return typed(value, key, "a text value", fallback, JsonElement::isJsonPrimitive, JsonElement::getAsString);
+    }
+
+    public static RunSpec runSpec(String file, String key, String fallback) {
+        JsonElement value = setting(file, key);
+        if (value == null) { return RunSpec.of(fallback, null); }
+        if (!Json.isString(value) && !value.isJsonObject()) { return rejected(key, "a function name or an object", RunSpec.of(fallback, null)); }
+        JsonObject held = new JsonObject();
+        held.add(key, value);
+        WorldTemplateDef template = ContentWorldTemplates.active();
+        return RunSpec.read(held, key, template == null ? ResourceDataPackLoader.MOD_ID + ":" + file : template.key().toString());
     }
 
     public static List<String> list(String group, String key, List<String> fallback) {

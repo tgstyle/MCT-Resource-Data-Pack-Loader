@@ -371,6 +371,7 @@
   "rdpl.command.schedule.unknown": "Немає розкладу з ідентифікатором %s",
   "rdpl.command.schedule.ran": "Запущено розклад %s",
   "rdpl.command.schedule.line": "%1$s запускає %2$s, наступний %3$s",
+  "rdpl.command.schedule.script": "скрипт",
   "rdpl.command.schedule.in": "через %s тіків",
   "rdpl.command.schedule.daily": "через %s тіків, далі щодня",
   "rdpl.command.schedule.finished": "більше ніколи",

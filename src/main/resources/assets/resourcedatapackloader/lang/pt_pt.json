@@ -370,6 +370,7 @@
   "rdpl.command.schedule.finished": "nunca mais",
   "rdpl.command.schedule.in": "em %s ticks",
   "rdpl.command.schedule.line": "%1$s corre %2$s, a seguinte %3$s",
+  "rdpl.command.schedule.script": "um script",
   "rdpl.command.schedule.none": "Nenhum pacote define um agendamento",
   "rdpl.command.schedule.ran": "Agendamento %s executado",
   "rdpl.command.schedule.unknown": "Nenhum agendamento tem o id %s",

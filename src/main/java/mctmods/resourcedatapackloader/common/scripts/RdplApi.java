@@ -29,6 +29,7 @@ import mctmods.resourcedatapackloader.common.util.entity.Scores;
 import mctmods.resourcedatapackloader.common.util.entity.Standing;
 import mctmods.resourcedatapackloader.common.weights.ContentWeights;
 import mctmods.resourcedatapackloader.common.weights.PlayerWeights;
+import mctmods.resourcedatapackloader.common.scripts.call.ScriptDrive;
 import mctmods.resourcedatapackloader.common.scripts.engine.ScriptEngine;
 import mctmods.resourcedatapackloader.common.scripts.engine.ScriptProxies;
 import mctmods.resourcedatapackloader.core.rhino.Function;
@@ -112,6 +113,16 @@ public final class RdplApi {
         DialogTalk.open(shown, def);
         return true;
     }
+
+    public boolean run(String kind, String id) { return run(kind, id, null); }
+
+    public boolean run(String kind, String id, @Nullable Object args) { return ScriptDrive.run(kind, id, args, level, player); }
+
+    public List<ItemStack> loot(String table) { return ScriptDrive.loot(level, player, table); }
+
+    public Object def(String kind, String id) { return ScriptDrive.def(kind, id); }
+
+    public boolean emit(String name, @Nullable Object values) { return ScriptEvents.emit(name, level, player, ScriptDrive.plain(values)); }
 
     public boolean playIntro() { return player instanceof ServerPlayer shown && ContentIntroPlay.play(shown); }
 

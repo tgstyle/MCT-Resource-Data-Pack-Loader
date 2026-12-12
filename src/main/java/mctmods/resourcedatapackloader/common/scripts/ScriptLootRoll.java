@@ -6,6 +6,7 @@ import mctmods.resourcedatapackloader.common.pack.definitions.scripts.ScriptEven
 import mctmods.resourcedatapackloader.common.stacks.ContentStacks;
 
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
+import java.util.List;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.resources.ResourceLocation;
@@ -20,10 +21,12 @@ import net.minecraft.world.phys.Vec3;
 public final class ScriptLootRoll {
     private static final int MAX_ADDS = 32;
     private static boolean firing;
-    private final ObjectArrayList<ItemStack> drops;
+    private final List<ItemStack> drops;
     private int added;
 
-    private ScriptLootRoll(ObjectArrayList<ItemStack> drops) { this.drops = drops; }
+    private ScriptLootRoll(List<ItemStack> drops) { this.drops = drops; }
+
+    public static ScriptLootRoll over(List<ItemStack> drops) { return new ScriptLootRoll(drops); }
 
     public static void fire(@Nullable ResourceLocation name, LootContext context, ObjectArrayList<ItemStack> drops) {
         if (firing || name == null || !ScriptEvents.has(ScriptEventDef.LOOT_ROLL)) { return; }

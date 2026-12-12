@@ -138,7 +138,7 @@ Questa guida è per le build 1.20.1 e 1.21.1. Leggono gli stessi pack; i pochi p
 - [Dadi e mazzi](08-game-modes.md#dadi-e-mazzi)
 
 **Controllo**
-- [Scripting](09-control-1.md#scripting)
+- [Script](09-control-1.md#script)
 - [Il livello di controllo](09-control-1.md#il-livello-di-controllo)
 - [Cosa fa ogni gruppo](09-control-1.md#cosa-fa-ogni-gruppo)
 

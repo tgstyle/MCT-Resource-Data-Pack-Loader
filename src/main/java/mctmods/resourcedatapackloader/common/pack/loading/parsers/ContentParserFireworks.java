@@ -1,6 +1,7 @@
 package mctmods.resourcedatapackloader.common.pack.loading.parsers;
 
 import mctmods.resourcedatapackloader.common.pack.definitions.items.FireworkDef;
+import mctmods.resourcedatapackloader.common.scripts.call.RunSpec;
 import mctmods.resourcedatapackloader.core.util.ContentLog;
 import mctmods.resourcedatapackloader.core.util.VanillaClients;
 import mctmods.resourcedatapackloader.core.util.json.Json;
@@ -42,7 +43,7 @@ final class ContentParserFireworks {
                 Json.choice(firework, "mode", FireworkDef.MODE_LAUNCH, owner, List.of(FireworkDef.MODE_LAUNCH, FireworkDef.MODE_BURST)),
                 Json.choice(firework, "on", FireworkDef.ON_BLOCK, owner, List.of(FireworkDef.ON_BLOCK, FireworkDef.ON_AIR, FireworkDef.ON_BOTH)),
                 bounded(firework, "flight", FireworkDef.DEFAULT_FLIGHT, FireworkDef.MIN_FLIGHT, FireworkDef.MAX_FLIGHT, owner),
-                Json.getBoolean(firework, "consume", true), Json.getBoolean(firework, "dispense", true), Collections.unmodifiableList(explosions), bursts(firework, owner), Json.getString(firework, "detonate", "").trim());
+                Json.getBoolean(firework, "consume", true), Json.getBoolean(firework, "dispense", true), Collections.unmodifiableList(explosions), bursts(firework, owner), RunSpec.read(firework, "detonate", key.toString()));
     }
 
     private static FireworkDef.Explosion explosion(JsonObject json, String owner) {

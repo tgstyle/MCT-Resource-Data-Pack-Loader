@@ -2,8 +2,8 @@ package mctmods.resourcedatapackloader.common.fireworks;
 
 import mctmods.resourcedatapackloader.common.pack.definitions.items.FireworkDef;
 import mctmods.resourcedatapackloader.common.scripts.ScriptEventHandlers;
-import mctmods.resourcedatapackloader.common.util.entity.Functions;
 
+import java.util.Map;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -41,7 +41,7 @@ public final class FireworkDetonations {
             FireworkBursts.fire(level, at.x, at.y, at.z, def.bursts());
             BlockPos pos = BlockPos.containing(at);
             String source = data.copyTag().getString(FireworkRockets.TAG_SOURCE);
-            if (!def.detonate().isEmpty()) { Functions.runAt(level, pos, def.detonate(), "The firework " + source); }
+            def.detonate().runAt(level, pos, "The firework " + source, Map.of("pos", pos));
             ScriptEventHandlers.fireworkBurst(level, pos, source);
         }
     }

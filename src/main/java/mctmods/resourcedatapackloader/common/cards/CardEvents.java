@@ -11,7 +11,6 @@ import mctmods.resourcedatapackloader.common.scripts.ScriptEventHandlers;
 import mctmods.resourcedatapackloader.common.stacks.ContentStacks;
 import mctmods.resourcedatapackloader.common.util.ItemUseOnce;
 import mctmods.resourcedatapackloader.common.util.PlayerLogout;
-import mctmods.resourcedatapackloader.common.util.entity.Functions;
 import mctmods.resourcedatapackloader.common.util.entity.Standing;
 import mctmods.resourcedatapackloader.core.util.ContentLog;
 import mctmods.resourcedatapackloader.core.util.IdNames;
@@ -167,8 +166,11 @@ public final class CardEvents {
             }
             ScriptEventHandlers.exposureLevel(player, hazard, before, level);
         }
-        String named = level > 0 ? def.levels().get(level - 1).onEnter() : def.onClear();
-        if (!named.isEmpty()) { Functions.runAs(player, named, "Exposure " + hazard); }
+        Map<String, Object> bindings = new HashMap<>();
+        bindings.put("player", player);
+        bindings.put("hazard", hazard);
+        bindings.put("level", level);
+        (level > 0 ? def.levels().get(level - 1).onEnter() : def.onClear()).runAs(player, "Exposure " + hazard, bindings);
     }
 
     public static void roundStart(MinecraftServer server) {

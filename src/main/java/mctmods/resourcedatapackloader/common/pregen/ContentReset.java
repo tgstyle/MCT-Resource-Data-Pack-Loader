@@ -12,12 +12,12 @@ import mctmods.resourcedatapackloader.common.scoring.ContentScoring;
 import mctmods.resourcedatapackloader.common.scoring.ContentTeams;
 import mctmods.resourcedatapackloader.common.scripts.ScriptData;
 import mctmods.resourcedatapackloader.common.scripts.ScriptEventHandlers;
-import mctmods.resourcedatapackloader.common.util.entity.Functions;
 import mctmods.resourcedatapackloader.common.util.entity.Scores;
 import mctmods.resourcedatapackloader.core.config.Config;
 import mctmods.resourcedatapackloader.core.util.ContentLog;
 
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
@@ -49,8 +49,7 @@ public final class ContentReset {
         strip(server, inventory, clearsExperience(), clearsEnderChest());
         if (inventory) { ContentTeams.giveAll(server); }
         forgetStores(server);
-        String runs = ContentPregenProgress.says("resetRuns", Config.chunks.resetRuns());
-        if (!runs.isEmpty()) { Functions.run(server, runs, "The reset"); }
+        ContentControl.runSpec(ContentControl.CHUNKS, ContentControl.RESET_RUNS, Config.chunks.resetRuns()).run(server, "The reset", Collections.emptyMap());
         place(server);
         noted(server);
         ContentPregenHold.releaseEveryone(server, true);
@@ -166,7 +165,7 @@ public final class ContentReset {
             ContentLog.LOGGER.error("resetSendsTo is '{}', which is not spawn, x,z, x,y,z, dimension:x,z or dimension:x,y,z, so players stay where they are", asked);
             return null;
         }
-        try { return new Landing(level, Integer.parseInt(parts[0].trim()), parts.length == 3 ? Integer.parseInt(parts[1].trim()) : level.getSeaLevel() + 1, Integer.parseInt(parts[parts.length - 1].trim())); }
+        try { return new Landing(level, Integer.parseInt(parts[0].trim()), parts.length == 3 ? Integer.parseInt(parts[1].trim()) : level.getChunkSource().getGenerator().getSeaLevel() + 1, Integer.parseInt(parts[parts.length - 1].trim())); }
         catch (NumberFormatException notNumbers) {
             ContentLog.LOGGER.error("resetSendsTo is '{}', whose position is not three whole numbers, so players stay where they are", asked);
             return null;

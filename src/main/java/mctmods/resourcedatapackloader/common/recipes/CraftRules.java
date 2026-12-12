@@ -4,6 +4,7 @@ import mctmods.resourcedatapackloader.common.pack.definitions.scripts.ScriptRef;
 import mctmods.resourcedatapackloader.common.pack.loading.ContentRegistry;
 import mctmods.resourcedatapackloader.common.pack.loading.PackManager;
 import mctmods.resourcedatapackloader.common.scripts.ScriptEvents;
+import mctmods.resourcedatapackloader.common.scripts.call.ScriptCall;
 import mctmods.resourcedatapackloader.common.scripts.engine.ScriptEngine;
 import mctmods.resourcedatapackloader.core.config.Config;
 import mctmods.resourcedatapackloader.core.util.Summary;
@@ -12,6 +13,7 @@ import mctmods.resourcedatapackloader.core.util.json.Json;
 import com.google.gson.JsonObject;
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import net.minecraft.core.HolderLookup;
@@ -65,7 +67,14 @@ public final class CraftRules {
                 rule.refuse(player);
                 return ItemStack.EMPTY;
             }
-            if (rule.script != null) { settled = scripted(rule.script, player, grid, settled); }
+            if (rule.whenScript != null && whenFails(rule.whenScript, rule.id(), player, grid, settled)) {
+                rule.refuse(player);
+                return ItemStack.EMPTY;
+            }
+            if (rule.script != null) {
+                settled = scripted(rule.script, player, grid, settled);
+                if (settled.isEmpty()) { rule.refuse(player); }
+            }
             if (settled.isEmpty()) { return ItemStack.EMPTY; }
         }
         return settled;
@@ -94,6 +103,13 @@ public final class CraftRules {
         if (wrapped.value() instanceof TransferShaped shaped) { shaped.rule(reshaping); }
         if (wrapped.value() instanceof TransferShapeless shapeless) { shapeless.rule(reshaping); }
         return wrapped;
+    }
+
+    private static boolean whenFails(ScriptRef script, String entry, Player player, CraftingContainer grid, ItemStack result) {
+        Map<String, Object> values = new LinkedHashMap<>();
+        values.put(RESULT, result.copy());
+        values.put(INPUTS, inputs(grid));
+        return ScriptCall.holdsBack(script, entry, player.level(), player, player.blockPosition(), values);
     }
 
     private static ItemStack scripted(ScriptRef script, Player player, CraftingContainer grid, ItemStack result) {

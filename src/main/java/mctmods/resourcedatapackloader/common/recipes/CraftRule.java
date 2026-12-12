@@ -2,6 +2,7 @@ package mctmods.resourcedatapackloader.common.recipes;
 
 import mctmods.resourcedatapackloader.common.cards.CardPlace;
 import mctmods.resourcedatapackloader.common.pack.definitions.scripts.ScriptRef;
+import mctmods.resourcedatapackloader.common.util.Lists;
 import mctmods.resourcedatapackloader.common.util.entity.LockCondition;
 import mctmods.resourcedatapackloader.common.util.messages.Denials;
 import mctmods.resourcedatapackloader.core.util.ContentLog;
@@ -19,13 +20,14 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.CraftingInput;
 
 final class CraftRule {
-    static final List<String> FILE_KEYS = List.of("requires", "recipes", "when", "result", "remainders", "deny", "scriptFile");
-    private static final List<String> WHEN_KEYS = LockCondition.keys("advancement", "dimensions");
+    static final List<String> FILE_KEYS = Lists.plus(List.of("requires", "recipes", "when", "result", "remainders", "deny"), ScriptRef.KEYS);
+    private static final List<String> WHEN_KEYS = Lists.plus(LockCondition.keys("advancement", "dimensions"), ScriptRef.KEYS);
     private static final List<String> RESULT_KEYS = List.of("count", "copy", "from", "set");
     private static final String KIND = "Craft rule";
     final RecipeSelector selector;
     final List<RecipeRemainders.Remainder> remainders;
     @Nullable final ScriptRef script;
+    @Nullable final ScriptRef whenScript;
     private final String id;
     private final String advancement;
     private final LockCondition condition;
@@ -35,7 +37,8 @@ final class CraftRule {
     @Nullable private final CompoundTag set;
     private final int count;
 
-    private CraftRule(String id, RecipeSelector selector, String advancement, LockCondition condition, List<String> dimensions, String deny, @Nullable RecipeTransfer.Transfer copy, @Nullable CompoundTag set, int count, List<RecipeRemainders.Remainder> remainders, @Nullable ScriptRef script) {
+    private CraftRule(String id, RecipeSelector selector, String advancement, LockCondition condition, List<String> dimensions, String deny, @Nullable RecipeTransfer.Transfer copy, @Nullable CompoundTag set, int count, List<RecipeRemainders.Remainder> remainders, @Nullable ScriptRef script, @Nullable ScriptRef whenScript) {
+        this.whenScript = whenScript;
         this.id = id;
         this.selector = selector;
         this.advancement = advancement;
@@ -54,7 +57,7 @@ final class CraftRule {
         Json.unknownKeys(when, "when", WHEN_KEYS);
         JsonObject result = Json.object(json, "result");
         Json.unknownKeys(result, "result", RESULT_KEYS);
-        CraftRule rule = new CraftRule(key.toString(), selector, Json.getString(when, "advancement", "").trim(), LockCondition.parse(when, key, KIND), Json.names(when, "dimensions"), Json.getString(json, "deny", "").trim(), copying(key, result), setting(key, Json.getString(result, "set", "").trim()), Math.max(0, Json.getInt(result, "count", 0)), RecipeRemainders.parse(key, json.get("remainders")), ScriptRef.read(key, json));
+        CraftRule rule = new CraftRule(key.toString(), selector, Json.getString(when, "advancement", "").trim(), LockCondition.parse(when, key, KIND), Json.names(when, "dimensions"), Json.getString(json, "deny", "").trim(), copying(key, result), setting(key, Json.getString(result, "set", "").trim()), Math.max(0, Json.getInt(result, "count", 0)), RecipeRemainders.parse(key, json.get("remainders")), ScriptRef.read(key, json), ScriptRef.read(key, when));
         if (rule.acts()) { return rule; }
         ContentLog.LOGGER.error("{} file {} sets no condition, result, remainder or script, ignoring it", KIND, key);
         return null;
@@ -77,7 +80,9 @@ final class CraftRule {
         }
     }
 
-    private boolean acts() { return !advancement.isEmpty() || condition.any() || !dimensions.isEmpty() || reshapes() || !remainders.isEmpty() || script != null; }
+    private boolean acts() { return !advancement.isEmpty() || condition.any() || !dimensions.isEmpty() || reshapes() || !remainders.isEmpty() || script != null || whenScript != null; }
+
+    String id() { return id; }
 
     boolean reshapes() { return copy != null || set != null || count > 0; }
 

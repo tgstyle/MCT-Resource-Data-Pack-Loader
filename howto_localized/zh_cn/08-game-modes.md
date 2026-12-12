@@ -228,6 +228,18 @@ See [the map](https://example.com/map) for the way, and \*this\* stays plain.
 
 *队伍*
 
+`leadRuns` 同样接受对象形式。它的 `runs` 指定函数，`scriptFile` 或 `script`、`args` 和 `include` 与它并列放在同一对象中。先运行函数，再运行脚本。脚本的各项成员在[任意定义中的脚本](09-control-1.md#任意定义中的脚本)中说明。
+
+```json
+{
+  "leadRuns": {
+    "runs": "mypack:lead_chosen",
+    "scriptFile": "scripts/lead_chosen.js",
+    "args": { "side": "red" }
+  }
+}
+```
+
 | 设置       | 类型 | 默认值                             | 作用                                                                                                                                                                                                                                                                                                                                                                                                                                       |
 | ---------- | ---- | ---------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | `lead`     | 文本 | `none`                             | 如何选出阵营的主导者：`none`；`first` 表示在线者中最早加入阵营的人，因此在有人离开时它会沿加入顺序向下传递，并在其返回时回到他们手中；他们会在抵达时（越过介绍和任何固定）以及它传给他们时收到通知；`topScore` 表示 `leadOn` 所指目标上得分最高的人；`appointed` 表示 `leadIs` 所指的玩家；`vote` 表示成员投票选出的人；`claim` 表示最先认领的人。主导者只是一个标签和一种颜色，别无其他：它不授予任何权力，因此主导者下线不会破坏任何东西 |
@@ -390,6 +402,18 @@ See [the map](https://example.com/map) for the way, and \*this\* stays plain.
   "open": { "allow": ["minecraft:chest"] },
   "fly": false,
   "message": "mypack.rift.nope"
+}
+```
+
+`enter` 和 `leave` 接受对象形式，`runs` 与脚本成员并列放在其中，先运行函数，再运行脚本。`when` 可以在它的 JSON 键旁带一个 `script` 成员：只要脚本返回真，区域就生效。脚本失败时不做任何改变。脚本的各项成员在[任意定义中的脚本](09-control-1.md#任意定义中的脚本)中说明。
+
+```json
+{
+  "id": "gate_rules",
+  "where": { "dimension": "minecraft:overworld", "box": [100, 0, 100, 140, 255, 140] },
+  "when": { "scriptFile": "scripts/gate_open.js" },
+  "enter": { "runs": "mypack:gate_enter", "scriptFile": "scripts/gate_enter.js", "args": { "gate": "north" } },
+  "leave": { "scriptFile": "scripts/gate_leave.js", "include": ["scripts/common.js"] }
 }
 ```
 
@@ -755,6 +779,15 @@ See [the map](https://example.com/map) for the way, and \*this\* stays plain.
 ### 单场袭击
 
 *袭击*
+
+`starts`、`onWave`、`wins` 和 `loses` 接受对象形式：`runs` 指定函数，`scriptFile` 或 `script`、`args` 和 `include` 与它并列放置。先运行函数，再运行脚本。脚本的各项成员在[任意定义中的脚本](09-control-1.md#任意定义中的脚本)中说明。
+
+```json
+{
+  "starts": { "runs": "mypack:raid_begins", "scriptFile": "scripts/raid_begins.js", "args": { "tier": 2 } },
+  "wins": { "scriptFile": "scripts/raid_won.js", "include": ["scripts/raid_common.js"] }
+}
+```
 
 | 设置            | 类型           | 默认值   | 作用                                                                                                                                                                                                                                                                                     |
 | --------------- | -------------- | -------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -1124,6 +1157,18 @@ See [the map](https://example.com/map) for the way, and \*this\* stays plain.
 }
 ```
 
+卡片的脚本成员与其 `runs` 并列放在同一对象中：`scriptFile` 或 `script`、`args` 和 `include`。返回 `"cancel"` 的卡片脚本会终止这张卡片，其函数不再运行，因为在卡片上脚本先于函数运行。卡片的 `when` 同样可以带一个 `script` 成员。脚本的各项成员在[任意定义中的脚本](09-control-1.md#任意定义中的脚本)中说明。
+
+```json
+{
+  "lines": ["{text}", "Speak to the gatekeeper for more."],
+  "runs": "mypack:gate_card",
+  "scriptFile": "scripts/gate_card.js",
+  "args": { "tier": 2 },
+  "when": { "scriptFile": "scripts/gate_card_when.js" }
+}
+```
+
 | 设置         | 类型   | 默认值           | 作用                                                                                                                                              |
 | ------------ | ------ | ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `title`      | 文本   | 无               | 第一行，在中央卡片上绘制得更大                                                                                                                    |
@@ -1237,6 +1282,22 @@ RDPL 附带以下字体和字符。卡片、提示或介绍的 `font` 可以用�
 
 *对话*
 
+`opens` 和 `closes` 接受对象形式，`runs` 与脚本成员并列放在其中。回复则将脚本成员直接平铺在其 `runs` 旁边。返回 `"cancel"` 的回复脚本会拒绝这次选择并重新绘制该节点，其函数不再运行。起始节点的 `when` 和回复的 `when` 同样可以带一个 `script` 成员。脚本的各项成员在[任意定义中的脚本](09-control-1.md#任意定义中的脚本)中说明。
+
+```json
+{
+  "start": "hello",
+  "opens": { "runs": "mypack:talk_opened", "scriptFile": "scripts/talk_opened.js" },
+  "closes": { "scriptFile": "scripts/talk_closed.js", "args": { "npc": "smith" } }
+}
+```
+
+节点中的回复也可以以同样方式携带自己的脚本：
+
+```json
+{ "text": "I want work.", "runs": "mypack:give_work", "scriptFile": "scripts/work_pick.js", "args": { "pay": 5 } }
+```
+
 | 设置              | 类型                         | 默认值           | 作用                                                                                                                                                                                                       |
 | ----------------- | ---------------------------- | ---------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `start`           | 文本                         | 无，必需         | 对话开始的节点名称。`start` 不是其任何节点的对话会被丢弃                                                                                                                                                   |
@@ -1347,6 +1408,19 @@ RDPL 附带以下字体和字符。卡片、提示或介绍的 `font` 可以用�
     "badaudience": "'{audience}' is not self, team, all, radius <blocks> or silent",
     "nodie": "There is no die called {name}",
     "noteam": "There is no team called {team}"
+  }
+}
+```
+
+牌堆中每张牌的 `runs` 值可以使用对象形式，使该牌的函数能在 `runs` 旁边带上自己的脚本成员。先运行函数，再运行脚本。脚本的各项成员在[任意定义中的脚本](09-control-1.md#任意定义中的脚本)中说明。
+
+```json
+{
+  "decks": {
+    "fortune": {
+      "cards": ["Gold", "Curse"],
+      "runs": { "Curse": { "runs": "mypack:bad_luck", "scriptFile": "scripts/curse.js", "args": { "power": 2 } } }
+    }
   }
 }
 ```
@@ -1465,6 +1539,14 @@ RDPL 附带以下字体和字符。卡片、提示或介绍的 `font` 可以用�
   "ai": 2,
   "quiet": false,
   "result": { "objective": "boardwins", "win": 3, "draw": 1, "loss": -1 }
+}
+```
+
+结果中的 `wins`、`loses` 和 `draws` 键接受对象形式，`runs` 与脚本成员并列放在其中。先运行函数，再运行脚本。脚本的各项成员在[任意定义中的脚本](09-control-1.md#任意定义中的脚本)中说明。
+
+```json
+{
+  "result": { "objective": "boardwins", "win": 3, "draw": 1, "loss": -1, "wins": { "runs": "mypack:chess_won", "scriptFile": "scripts/chess_won.js" } }
 }
 ```
 

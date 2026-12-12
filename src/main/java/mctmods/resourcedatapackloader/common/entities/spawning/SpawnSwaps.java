@@ -6,9 +6,12 @@ import mctmods.resourcedatapackloader.common.entities.behavior.MobStats;
 import mctmods.resourcedatapackloader.common.pack.definitions.blocks.BlockMatchDef;
 import mctmods.resourcedatapackloader.common.pack.definitions.entities.SpawnGateDef;
 import mctmods.resourcedatapackloader.common.pack.definitions.entities.SpawnSwapDef;
+import mctmods.resourcedatapackloader.common.pack.definitions.scripts.ScriptRef;
 import mctmods.resourcedatapackloader.common.pack.loading.PackManager;
 import mctmods.resourcedatapackloader.common.pack.loading.parsers.ContentParser;
 import mctmods.resourcedatapackloader.common.pack.loading.parsers.ContentWorldgenParser;
+import mctmods.resourcedatapackloader.common.scripts.call.RunSpec;
+import mctmods.resourcedatapackloader.common.scripts.call.ScriptCall;
 import mctmods.resourcedatapackloader.common.util.Lists;
 import mctmods.resourcedatapackloader.common.util.entity.Functions;
 import mctmods.resourcedatapackloader.common.util.worldgen.WeightedPicks;
@@ -32,6 +35,7 @@ import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.MobSpawnType;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.Property;
@@ -39,7 +43,7 @@ import net.neoforged.neoforge.event.entity.EntityJoinLevelEvent;
 import net.neoforged.neoforge.event.entity.living.FinalizeSpawnEvent;
 
 public final class SpawnSwaps {
-    private static final List<String> FILE_KEYS = List.of("entities", "becomes", "runs", "blocks", "biomes", "biomeTypes", "requireAll", "elsewhere", "extra", "fromSpawners", "dimensions", "structures", "radius", "timeFrom", "timeTo", "dayAtLeast", "environments", "moonPhases", "advancement", "team", "objective", "scoreAtLeast", "dietAtLeast", "dietCount", "tag", "notTeam", "anyTeam", "scoreOf", "seasons", "data", "gate", "claim");
+    private static final List<String> FILE_KEYS = Lists.plus(List.of("entities", "becomes", "runs", "blocks", "biomes", "biomeTypes", "requireAll", "elsewhere", "extra", "fromSpawners", "dimensions", "structures", "radius", "timeFrom", "timeTo", "dayAtLeast", "environments", "moonPhases", "advancement", "team", "objective", "scoreAtLeast", "dietAtLeast", "dietCount", "tag", "notTeam", "anyTeam", "scoreOf", "seasons", "data", "gate", "claim"), ScriptRef.KEYS);
     private static final List<String> ELSEWHERE_KEYS = List.of("chance", "lightBelow", "night");
     private static final String FRESH = "rdplSwapFresh";
     private static final String RAN = "rdplSpawnRan";
@@ -49,6 +53,7 @@ public final class SpawnSwaps {
     private static final int NIGHT_TO = 23000;
     private static final int MAX_EXTRA = 16;
     private static final List<SpawnSwapDef> SWAPS = new ArrayList<>();
+    private static final List<Pending> SCRIPTS = new ArrayList<>();
 
     private SpawnSwaps() {}
 
@@ -92,10 +97,23 @@ public final class SpawnSwaps {
     public static void onJoinRuns(EntityJoinLevelEvent event) {
         Entity entity = event.getEntity();
         if (SWAPS.isEmpty() || event.getLevel().isClientSide() || entity.getPersistentData().contains(RAN)) { return; }
-        List<String> functions = Lists.collect(SWAPS, swap -> !swap.runs().isEmpty() && MobStats.targets(swap.entities(), entity), SpawnSwapDef::runs);
-        if (functions.isEmpty()) { return; }
+        List<SpawnSwapDef> running = Lists.collect(SWAPS, swap -> swap.runs() != RunSpec.empty() && MobStats.targets(swap.entities(), entity), swap -> swap);
+        if (running.isEmpty()) { return; }
         entity.getPersistentData().putBoolean(RAN, true);
-        for (String function : functions) { Functions.runAs(entity, function, "A spawn swap for " + entity.getType()); }
+        for (SpawnSwapDef swap : running) {
+            if (swap.runs().runs != null) { Functions.runAs(entity, swap.runs().runs, "A spawn swap for " + entity.getType()); }
+            if (swap.runs().script != null) { SCRIPTS.add(new Pending(entity, swap.runs().script)); }
+        }
+    }
+
+    public static void drainScripts() {
+        if (SCRIPTS.isEmpty()) { return; }
+        List<Pending> due = new ArrayList<>(SCRIPTS);
+        SCRIPTS.clear();
+        for (Pending each : due) {
+            Entity entity = each.entity();
+            if (entity.isAlive() && entity.level() instanceof ServerLevel level && level.getEntity(entity.getUUID()) == entity) { ScriptCall.cancels(each.script(), entity.level(), entity instanceof Player player ? player : null, entity.blockPosition(), Map.of("entity", entity)); }
+        }
     }
 
     @Nullable private static SpawnSwapDef matching(ServerLevel level, Entity entity, byte origin) {
@@ -124,6 +142,8 @@ public final class SpawnSwaps {
         }
         return Map.copyOf(ContentEntityParser.equipment(entry, member, owner));
     }
+
+    private record Pending(Entity entity, ScriptRef script) {}
 
     private static boolean placeHolds(ServerLevel level, Entity entity, SpawnSwapDef swap) {
         if (!swap.placed()) { return true; }
@@ -183,9 +203,9 @@ public final class SpawnSwaps {
             return;
         }
         List<SpawnSwapDef.Result> becomes = ContentWorldgenParser.picks(json, "becomes", "entity", (name, weight, held) -> new SpawnSwapDef.Result(name, weight, gear(owner, held, "equipment"), gear(owner, held, "extraEquipment")));
-        String runs = Json.getString(json, Json.RUNS, "").trim();
-        if (becomes.isEmpty() && runs.isEmpty()) {
-            ContentLog.LOGGER.error("{} names nothing the entities become and no function it runs, ignoring it", owner);
+        RunSpec runs = RunSpec.of(Json.getString(json, Json.RUNS, ""), ScriptRef.read(key, json));
+        if (becomes.isEmpty() && runs == RunSpec.empty()) {
+            ContentLog.LOGGER.error("{} names nothing the entities become and no function or script it runs, ignoring it", owner);
             return;
         }
         SpawnSwapDef.Elsewhere elsewhere = null;

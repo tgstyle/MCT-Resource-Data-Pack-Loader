@@ -5,8 +5,10 @@ import mctmods.resourcedatapackloader.common.cards.CardIds;
 import mctmods.resourcedatapackloader.common.cards.CardPlace;
 import mctmods.resourcedatapackloader.common.cards.CardRule;
 import mctmods.resourcedatapackloader.common.pack.definitions.portals.GateDef;
+import mctmods.resourcedatapackloader.common.pack.definitions.scripts.ScriptRef;
+import mctmods.resourcedatapackloader.common.scripts.call.RunSpec;
+import mctmods.resourcedatapackloader.common.util.Lists;
 import mctmods.resourcedatapackloader.common.util.Nbts;
-import mctmods.resourcedatapackloader.common.util.entity.Functions;
 import mctmods.resourcedatapackloader.common.util.entity.PlayerPersisted;
 import mctmods.resourcedatapackloader.common.util.messages.Says;
 import mctmods.resourcedatapackloader.core.util.ContentLog;
@@ -18,6 +20,7 @@ import com.google.gson.JsonObject;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
+import java.util.Map;
 import javax.annotation.Nullable;
 import net.minecraft.ChatFormatting;
 import net.minecraft.nbt.CompoundTag;
@@ -26,13 +29,13 @@ import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 
 public final class GateStay {
-    public static final GateStay NONE = new GateStay(0, "", List.of(), "", true, "", "");
+    public static final GateStay NONE = new GateStay(0, "", List.of(), "", true, RunSpec.empty(), "");
     private static final String NEVER = "never";
     private static final String DAY = "day";
     private static final String VISIT = "visit";
     private static final List<String> RESETS = List.of(NEVER, DAY, VISIT);
     private static final List<Integer> DEFAULT_WARN = List.of(60, 30, 10, 5, 4, 3, 2, 1);
-    private static final List<String> EXPIRE_KEYS = List.of("exit", "function", "message");
+    private static final List<String> EXPIRE_KEYS = Lists.plus(List.of("exit", "function", "message"), ScriptRef.KEYS);
     private static final String SECTION = "rdplGateStay";
     private static final String USED = "used";
     private static final String DAY_KEY = "day";
@@ -45,10 +48,10 @@ public final class GateStay {
     private final List<Integer> warn;
     private final String message;
     private final boolean exit;
-    private final String function;
+    private final RunSpec function;
     private final String expired;
 
-    private GateStay(int minutes, String reset, List<Integer> warn, String message, boolean exit, String function, String expired) {
+    private GateStay(int minutes, String reset, List<Integer> warn, String message, boolean exit, RunSpec function, String expired) {
         this.minutes = minutes;
         this.reset = reset;
         this.warn = warn;
@@ -69,7 +72,7 @@ public final class GateStay {
         JsonObject onExpire = Json.getJsonObject(json, "onExpire", new JsonObject());
         Json.unknownKeys(onExpire, "onExpire", EXPIRE_KEYS);
         return new GateStay(minutes, Json.choice(json, "stayReset", NEVER, "Gate " + key, RESETS), warnings(json), Json.getString(json, "stayMessage", "%dim%: %time% left"),
-                Json.getBoolean(onExpire, "exit", true), Json.getString(onExpire, "function", "").trim(), Json.getString(onExpire, "message", "Your time in %dim% is up"));
+                Json.getBoolean(onExpire, "exit", true), RunSpec.of(Json.getString(onExpire, "function", ""), ScriptRef.read(key, onExpire)), Json.getString(onExpire, "message", "Your time in %dim% is up"));
     }
 
     private static List<Integer> warnings(JsonObject json) {
@@ -135,13 +138,14 @@ public final class GateStay {
 
     private static void expire(MinecraftServer server, ServerPlayer player, GateDef def) {
         GateStay stay = def.stay();
+        if (stay.function.scriptCancels(player, Map.of())) { return; }
         if (stay.exit) {
             GateEvents.sendOut(server, player, server.overworld());
             if (player.level().dimension().location().equals(def.dimension())) { ContentLog.LOGGER.warn("Gate {} could not send {} out of dimension {}", def.id(), player.getName().getString(), def.dimension()); }
             else { ContentLog.LOGGER.info("Gate {} sent {} out of dimension {}, the {} minute budget is used", def.id(), player.getName().getString(), def.dimension(), stay.minutes); }
         }
         refused(player, def);
-        if (!stay.function.isEmpty()) { Functions.runAs(player, stay.function, "Gate " + def.id()); }
+        stay.function.runFunction(player, "Gate " + def.id());
     }
 
     private static CompoundTag entry(ServerPlayer player, GateDef def) {
