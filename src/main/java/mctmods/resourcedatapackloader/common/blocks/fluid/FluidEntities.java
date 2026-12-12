@@ -44,7 +44,7 @@ public final class FluidEntities {
     private static void item(World world, BlockPos pos, EntityItem entity, ContentFluidBlock block) {
         FluidBehaviorDef.Items keys = block.behavior().items;
         if (keys == FluidBehaviorDef.Items.NONE && !block.lavaBurnOff()) { return; }
-        boolean feet = pos.equals(entity.getPosition());
+        boolean feet = pos.equals(new BlockPos(entity));
         if (feet && keys.drift != null) { flow(world, pos, entity, block, keys.drift); }
         if (feet && keys.buoyancy != null) {
             entity.motionY += keys.buoyancy;
