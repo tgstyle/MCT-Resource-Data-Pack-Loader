@@ -244,6 +244,7 @@ dependencies {
     if (companion('tconstruct')) { modRuntimeOnly "curse.maven:${version_tinkers_construct_curse}" }
     if (companion('mantle')) { modRuntimeOnly "curse.maven:${version_mantle_curse}" }
     if (companion('dynamictrees')) { modRuntimeOnly "curse.maven:${version_dynamictrees_curse}" }
+    if (companion('gravestone')) { modRuntimeOnly "maven.modrinth:${version_gravestone_modrinth}" }
     if (companion('biomesoplenty')) {
         modRuntimeOnly "curse.maven:${version_biomes_o_plenty_curse}"
         modRuntimeOnly "curse.maven:${version_terrablender_curse}"

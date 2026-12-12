@@ -650,7 +650,6 @@ public class ModSetup {
         MinecraftForge.EVENT_BUS.addListener(EventPriority.HIGHEST, PlayerLoot::onDrops);
         MinecraftForge.EVENT_BUS.addListener(EventPriority.HIGHEST, SoulboundDeath::onDeath);
         MinecraftForge.EVENT_BUS.addListener(EventPriority.LOWEST, true, SoulboundDeath::onDeathCanceled);
-        MinecraftForge.EVENT_BUS.addListener(EventPriority.LOWEST, true, SoulboundDeath::onDrops);
         MinecraftForge.EVENT_BUS.addListener(SoulboundDeath::onClone);
         MinecraftForge.EVENT_BUS.addListener(MobDrops::onDrops);
         MinecraftForge.EVENT_BUS.addListener(RegistryRemaps::onMissingMappings);
@@ -732,6 +731,7 @@ public class ModSetup {
                 ContentOverrides.reload();
                 ContentEntityOverrides.reload();
                 ContentWeights.load();
+                MinecraftForge.EVENT_BUS.addListener(EventPriority.LOWEST, true, SoulboundDeath::onDrops);
             });
             return;
         }
