@@ -128,7 +128,7 @@ O que cada visualizador lê:
 | `catalysts`    | sim                                         | sim                                                                                                                                                   |
 | `groups`       | não                                         | sim, como entradas recolhíveis                                                                                                                        |
 
-Os arquivos são lidos cada vez que o visualizador de receitas inicia, então uma mudança aparece depois que ele for reiniciado.
+Os arquivos são lidos sempre que o visualizador de receitas inicia, então uma mudança só aparece quando ele é reiniciado.
 
 ---
 

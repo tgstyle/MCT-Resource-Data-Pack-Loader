@@ -421,11 +421,11 @@
 | `containerItem` | 物品名稱                               | 留在合成格中，就像桶一樣                                                                                                                                                                                                                      |
 | `food`          | 物件                                   | 讓物品可食用，見下文                                                                                                                                                                                                                          |
 | `weight`        | 0 或更大的數字                         | 該物品（若為方塊則為其物品）的攜帶重量，單位與重量檔案相同。優先於所有重量檔案項目。見[物品重量](04-crafting-loot-and-trade.md#物品重量)                                                                                                      |
-| `fireResistant` | `true` or `false`                      | 掉落的物品不會在火焰或熔岩中燒毀。`false` 會移除火焰傷害抗性。僅取代此一鍵對物品的設定值。                                                                                                                                                    |
+| `fireResistant` | `true` 或 `false`                      | 掉落的物品不會在火焰或熔岩中燒毀。`false` 會移除火焰傷害抗性。僅取代此一鍵對物品的設定值。                                                                                                                                                    |
 | `rarity`        | `common`、`uncommon`、`rare` 或 `epic` | 只對這一個鍵取代物品的稀有度。它會覆蓋每個變體自己的 `rarity`。無法辨識的名稱會記錄錯誤，物品改為 `common`                                                                                                                                    |
 | `attributes`    | 物件                                   | 只對這一個鍵取代資源包物品的 `attributes`。寫法與物品檔案相同：`{"attackDamage": 4}`，或含 `amount`、`operation`（`0` 到 `2`）與 `slot`（`mainhand`、`offhand`、`feet`、`legs`、`chest` 或 `head`）的完整寫法。未指定欄位時使用物品的自然欄位 |
 | `repair`        | `false`，或物品 id、`#tag` 或 `*`      | 只取代資源包物品的 `repair` 此一鍵。`false` 會移除可修復元件，因此無法在鐵砧中修復。其他任何物品 id、`#tag` 或 `*` 都會設定它。`true` 或空字串會記錄一行錯誤，並保留修復設定不變。                                                            |
-| `components`    | object                                 | 依 id 指定的物品元件，寫法與衍生物品的 `components` 相同，例如 `{"minecraft:max_stack_size": 16}`。值為 `null` 時會移除該元件。它在其他物品鍵之後套用，因此會優先於它們。不存在或無法解碼的元件會記錄一行錯誤，並被略過。                     |
+| `components`    | 物件                                   | 依 id 指定的物品元件，寫法與衍生物品的 `components` 相同，例如 `{"minecraft:max_stack_size": 16}`。值為 `null` 時會移除該元件。它在其他物品鍵之後套用，因此會優先於它們。不存在或無法解碼的元件會記錄一行錯誤，並被略過。                     |
 
 同時是方塊與物品的名稱（每個可放置方塊的物品都是），可以在一個檔案中同時使用兩組：
 

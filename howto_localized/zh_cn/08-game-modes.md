@@ -287,8 +287,8 @@ See [the map](https://example.com/map) for the way, and \*this\* stays plain.
 | `onJoinTeam`       | 文本 | `keep`       | 玩家加入阵营时，其个人方块如何处理：`keep` 保留给玩家，`move` 交给阵营                                                                                                                                                                                  |
 | `onDissolve`       | 文本 | `keep`       | 阵营从计分板移除时，其方块如何处理：`keep` 让方块仍归已消失的阵营所有，因此等于无主；`release` 解除归属；`remove` 把方块从世界中移除                                                                                                                    |
 | `removeAs`         | 文本 | `drop`       | 配合 `remove` 使用：`drop` 以掉落物破坏方块，`vanish` 把方块变为空气                                                                                                                                                                                    |
-| `dissolvePerTick`  | 数字 | `64`         | 每个 tick 释放或移除的归属方块数，所有区块合计，包括扫描（1 到 100000）                                                                                                                                                                                 |
-| `checkTicks`       | 数字 | `20`         | 多久检查一次计分板中是否有已移除的阵营，单位为 tick（1 到 1200）                                                                                                                                                                                        |
+| `dissolvePerTick`  | 数字 | `64`         | 每个游戏刻释放或移除的归属方块数，所有区块合计，包括扫描（1 到 100000）                                                                                                                                                                                 |
+| `checkTicks`       | 数字 | `20`         | 多久检查一次计分板中是否有已移除的阵营，单位为游戏刻（1 到 1200）                                                                                                                                                                                       |
 | `teamSource`       | 文本 | `scoreboard` | 阵营从哪里来。`scoreboard` 取计分板队伍，`ftb` 改取玩家的 FTB Teams 队伍。`ftb` 需要 FTB Teams；没有时改用计分板，并在服务器启动时记录一行日志                                                                                                          |
 | `onFtbTeamDeleted` | 文本 | `follow`     | 仅在 `teamSource` 为 `ftb` 时生效：被删除的 FTB 队伍，其方块如何处理。`follow` 的行为与 `onDissolve` 相同；`keep`、`release` 和 `remove` 的取值与 `onDissolve` 相同，但仅适用于 FTB 队伍                                                                |
 | `ftbMirror`        | 文本 | `warn`       | 当 FTB Teams 的 `scoreboard_team` 开启 `team_sync_enabled` 时，FTB 会在玩家登录时把其从整合包的计分板队伍移入 `ftbteams-` 队伍。`warn` 会在整合包定义了队伍时于服务器启动时记录此情况；`packWins` 还会在 FTB 完成登录处理后，把玩家重新放回其整合包队伍 |
@@ -334,7 +334,7 @@ See [the map](https://example.com/map) for the way, and \*this\* stays plain.
 | `block`                  | 文本   | 空            | 声明方块，格式为 `modid:name`。为空则没有声明方块                                                                                                                   |
 | `blockRadius`            | 数字   | `0`           | 放置的声明方块会占用其四周各方向的区块数。0 表示只占自己所在的区块（0 到 64）                                                                                       |
 | `blockOverlap`           | 文本   | `refuse`      | 声明方块的正方形与其他所有者的区块相交时的处理方式。`refuse` 取消放置，`skip` 只占用空闲的区块                                                                      |
-| `claimCheckTicks`        | 数字   | `100`         | 多久检查一次已加载的声明方块是否被破坏或移动，单位为 tick（1 到 1200）                                                                                              |
+| `claimCheckTicks`        | 数字   | `100`         | 多久检查一次已加载的声明方块是否被破坏或移动，单位为游戏刻（1 到 1200）                                                                                             |
 | `limitMode`              | 文本   | `flat`        | `flat` 给每人 `limit`；`perMember` 按队伍中每名成员给 `limitPerMember`；`score` 读取计分板目标 `limitScore`                                                         |
 | `limit`                  | 数字   | `16`          | `flat` 模式下，每个声明者最多可持有的区块数。0 表示该所有者不能声明                                                                                                 |
 | `limitPerMember`         | 数字   | `4`           | `perMember` 模式下，每名队伍成员增加的区块数。一名玩家即为一名成员                                                                                                  |
@@ -367,7 +367,7 @@ See [the map](https://example.com/map) for the way, and \*this\* stays plain.
 | `claimOnDissolve`        | 文本   | `keep`        | 已消失的所有者的声明如何处理。`keep` 保留在已消失的所有者名下；`release` 释放为无主土地；`remove` 收回土地，并撤销其上所建的内容                                    |
 | `restore`                | 布尔值 | `false`       | `true`：配合 `remove` 使用时，若原始副本覆盖该区块，则先将其从原始副本还原。`false`：不从原始副本还原任何区块                                                       |
 | `regenerate`             | 布尔值 | `false`       | `true`：配合 `remove` 使用时，还原时未被覆盖的区块将根据世界种子重新生成。`false`：不重新生成任何区块                                                               |
-| `restorePerTick`         | 数字   | `1`           | 每个 tick 还原或重新生成的段数，所有区块合计（1 及以上）                                                                                                            |
+| `restorePerTick`         | 数字   | `1`           | 每个游戏刻还原或重新生成的段数，所有区块合计（1 及以上）                                                                                                            |
 | `movePlayers`            | 布尔值 | `true`        | `true`：正在被还原或重新生成的区块内的玩家会先被移出。`false`：不移出他们                                                                                           |
 | `entities`               | 文本   | `keep`        | 被还原或重新生成的区块中的实体如何处理。`keep` 保留它们；`remove` 移除所有非玩家实体                                                                                |
 | `ftbPolicy`              | 文本   | `independent` | 声明如何与 FTB Chunks 的声明并存。`independent` 忽略它们；`yield` 把 FTB 的区块交给 FTB；`exclusive` 在 FTB 声明生效期间拒绝 RDPL 的声明                            |
@@ -1128,7 +1128,7 @@ See [the map](https://example.com/map) for the way, and \*this\* stays plain.
 | `environments`              | 列表       | 玩家所在维度中，这些环境之一处于启用状态，包括 `default`                                                                                                                   |
 | `season`                    | 列表       | 按季节时钟，该维度处于这些季节之一，即使环境是手动切换的。季节名称是季节 `order` 中某一项的第一个环境名称                                                                  |
 | `dimension`                 | 文本       | `season` 读取季节所用的维度，写维度 ID，例如 `minecraft:overworld`。不写时为玩家所在的维度                                                                                 |
-| `dimensionIs`               | list       | 玩家位于以下维度之一；每个维度由维度 ID 指定，例如 `minecraft:the_nether`。`dimension` 只决定季节时钟，因此这里检验的是玩家所处的位置                                      |
+| `dimensionIs`               | 列表       | 玩家位于以下维度之一；每个维度由维度 ID 指定，例如 `minecraft:the_nether`。`dimension` 只决定季节时钟，因此这里检验的是玩家所处的位置                                      |
 | `noTag`                     | 列表       | 玩家不具有其中任何一个计分板标签                                                                                                                                           |
 | `holds`                     | 对象       | 玩家任一只手持有该物品：`{ "item": "minecraft:diamond", "count": 2 }`。`item` 的写法与资源包其他地方相同，`count` 默认为 `1`，表示堆叠所需的数量                           |
 | `timeFrom`、`timeTo`        | 整数       | 昼夜时钟位于此时间窗口内，窗口可以跨过午夜，例如 `13000` 到 `1000`                                                                                                         |
@@ -1567,8 +1567,8 @@ RDPL 附带以下字体和字符。卡片、提示或介绍的 `font` 可以用�
 | `result.paysSelf`    | true 或 false | `true`           | `true`：同时持有双方的玩家两方都会得分。`false`：一名玩家同时持有双方时，不发放任何分数                                                                   |
 | `result.paysClosed`  | true 或 false | `true`           | `true`：计分关闭时（例如大厅等待期间）仍发放分数。`false`：计分关闭时不发放任何分数。分数绝不会发放到已经结束的回合中                                     |
 | `result.paysMembers` | true 或 false | `false`          | `true`：分数按计分项的 `individuals` 和 `teamTotals` 所示，发给持有方队伍中的每位在线成员。`false`：只发放给持有方自己的那一行                            |
-| `result.draws`       | 文本          | none             | 对局判和时，以每位持有任一方的在线玩家身份运行的函数。同时持有双方的玩家适用同一规则                                                                      |
-| `seat`               | 对象          | none             | 与卡牌中相同的 `when` 条件，玩家必须满足它才能占据空闲座位。不满足的玩家会收到一条聊天消息被拒绝，不会占据该座位。已被占据的座位不再重复检查              |
+| `result.draws`       | 文本          | 无               | 对局判和时，以每位持有任一方的在线玩家身份运行的函数。同时持有双方的玩家适用同一规则                                                                      |
+| `seat`               | 对象          | 无               | 与卡牌中相同的 `when` 条件，玩家必须满足它才能占据空闲座位。不满足的玩家会收到一条聊天消息被拒绝，不会占据该座位。已被占据的座位不再重复检查              |
 | `quiet`              | true 或 false | `false`          | `true`：不在聊天中发送走棋、选子和将军的消息。拒绝提示和对局结果照常发送，每一步也照常写入 `logs/rdpl.log`。`false`：走棋、选子和将军的消息也会发到聊天中 |
 
 | 棋子键      | 类型          | 作用                                                                                                                                                                                                                                   |

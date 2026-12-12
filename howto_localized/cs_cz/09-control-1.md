@@ -106,7 +106,7 @@ seen.set("visits", visits);
 rdpl.actionbar("Shrine pack: visit " + visits + (rdpl.hasStage("shrine_blessed") ? ", blessed" : ", not blessed"));
 ```
 
-`rdpl.memory()` je druhé místo, kde si něco držet mezi běhy, a jediné, kde skripty sdílejí data. Vrací jednu mapu pro celý server, kterou každý skript čte a zapisuje přes `get(key)`, `set(key, value)`, `has(key)`, `remove(key)` a `keys()`. Na rozdíl od `rdpl.data()` drží libovolnou hodnotu tak, jak je dána, i funkci, takže jeden skript může uložit pomocný kód a jiný ho zavolat. Nikdy se neukládá: `/rdplserver reload` i zastavení serveru ji vyprázdní, takže skript, který klíč nenajde, ho nastaví znovu.
+`rdpl.memory()` je druhé místo, kde si lze něco ponechat mezi běhy, a jediné, kde skripty sdílejí data. Vrací jednu mapu pro celý server, kterou každý skript čte a zapisuje přes `get(key)`, `set(key, value)`, `has(key)`, `remove(key)` a `keys()`. Na rozdíl od `rdpl.data()` drží libovolnou hodnotu přesně tak, jak je dána, i funkci, takže jeden skript může uložit pomocný kód a jiný ho zavolat. Nikdy se neukládá: `/rdplserver reload` i zastavení serveru ji vyprázdní, takže skript, který klíč nenajde, ho nastaví znovu.
 
 ```js
 if (!rdpl.memory().has("greet")) { rdpl.memory().set("greet", function (name) { return "Welcome, " + name; }); }
@@ -124,10 +124,10 @@ Balíček, který chce hráči jen předat předměty při připojení, žádný
 }
 ```
 
-| Klíč    | Typ     | Výchozí | Význam                                                                                                                                         |
-| ------- | ------- | ------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
-| `items` | seznam  | žádný   | Svazky, které se předají. Každá položka má `item` (například `minecraft:bread`, s dodatečnými daty jako jinde) a `count` 1 nebo víc, výchozí 1 |
-| `once`  | boolean | `true`  | `true`: každý hráč dostane předměty při prvním přihlášení poté, co se soubor objeví, a nikdy znovu. `false`: každé přihlášení je dá            |
+| Klíč    | Typ             | Výchozí | Význam                                                                                                                                         |
+| ------- | --------------- | ------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
+| `items` | seznam          | žádný   | Stacky, které se předají. Každá položka má `item` (například `minecraft:bread`, s dodatečnými daty jako jinde) a `count` 1 nebo víc, výchozí 1 |
+| `once`  | logická hodnota | `true`  | `true`: každý hráč dostane předměty při prvním přihlášení po tom, co se soubor objeví, a nikdy znovu. `false`: každé přihlášení je předá       |
 
 Příznak `once` se drží pro každého hráče pod názvem balíčku a souboru, takže soubor přidaný později dá své předměty i hráčům, kteří se už připojili. Co se nevejde do inventáře, spadne hráči k nohám. Položka bez předmětu nebo s neznámým předmětem se zaloguje spolu s názvem souboru a položkou a přeskočí se.
 
@@ -325,11 +325,11 @@ Každá zpráva skriptu jde do `logs/rdpl.log` ve složce hry. Skript, který se
 | Přes 50 ms                                     | `Script <name> took longer than 50 ms, stopped`                                                                                                                                                                                   |
 | Vypnutý                                        | `Script <name> is turned off until the next reload`, zapsáno po selhání nebo časovém limitu skriptu `player_tick`, `server_tick`, `dimension_change`, `loot_drop`, `entity_travel` nebo `mod_event`, a u každého skriptu registru |
 | Chybějící třída Javy                           | `Script <name> failed: The class <name> was not found`, když `java(className)` pojmenuje třídu, která neexistuje                                                                                                                  |
-| Není interface                                 | `Script <name> failed: rdpl.implement: <interface> is not an interface`, když `rdpl.implement` pojmenuje třídu, která není interface                                                                                              |
-| Chybějící interface                            | `Script <name> failed: rdpl.implement: the interface <interface> was not found`, když `rdpl.implement` pojmenuje třídu, která neexistuje                                                                                          |
-| Metoda bez funkce                              | `Script <name>: the implemented method <interface>.<method> has no function in the table, so it returns <zero value>`, když volání dojde k metodě, kterou tabulka nemá, a interface pro ni nemá výchozí                           |
-| Metoda mimo serverové vlákno                   | `Script <name>: the implemented method <interface>.<method> was called off the server thread, so it did not run`, a volání vrátí nulovou hodnotu                                                                                  |
-| Metoda vrátí špatný typ                        | `Script <name>: the implemented method <interface>.<method> returned a value that is not a <type>: <message>`, a volání vrátí nulovou hodnotu                                                                                     |
+| Není rozhraní                                  | `Script <name> failed: rdpl.implement: <interface> is not an interface`, když `rdpl.implement` pojmenuje třídu, která není rozhraní                                                                                               |
+| Chybějící rozhraní                             | `Script <name> failed: rdpl.implement: the interface <interface> was not found`, když `rdpl.implement` pojmenuje třídu, která neexistuje                                                                                          |
+| Implementovaná metoda bez funkce               | `Script <name>: the implemented method <interface>.<method> has no function in the table, so it returns <zero value>`, když volání narazí na metodu, kterou tabulka nemá, a rozhraní pro ni nemá výchozí                          |
+| Implementovaná metoda mimo vlákno serveru      | `Script <name>: the implemented method <interface>.<method> was called off the server thread, so it did not run`, a volání vrátí nulovou hodnotu                                                                                  |
+| Implementovaná metoda vrátí špatný typ         | `Script <name>: the implemented method <interface>.<method> returned a value that is not a <type>: <message>`, a volání vrátí nulovou hodnotu                                                                                     |
 | Příliš mnoho naplánovaných funkcí              | `Script scheduler: too many scheduled script functions, dropped`, zapsáno jednou. Potom `rdpl.schedule` zahodí další funkce bez řádku v logu až do přenačtení                                                                     |
 | Naplánovaná funkce selže                       | `Script scheduled function took longer than 50 ms, stopped`, nebo `Script scheduled function failed: <message>`                                                                                                                   |
 | Skript `when` selže nebo přesáhne časový limit | `Entry <id> is held back: its when script <name> failed` pro pravidla receptů, nebo `The when script <name> failed, so the entry it gates is held back` pro karty, zóny a události. Záznam se přeskočí a zbytek balíčku běží dál  |
@@ -341,7 +341,7 @@ Skript, který se nezkompiloval, zůstane přeskočen až do `/rdplserver reload
 
 `data/<namespace>/scripts/events/*.json`
 
-Název souboru si volíš sám, čte se jen složka a více souborů se skládá. Každý soubor je jeden záznam: událost, na kterou se naslouchá, volitelný filtr a skript, který se spustí, když událost nastane.
+Název souboru si volíš sám, čte se jen složka a více souborů se skládá. Každý soubor je jeden záznam: sledovaná událost, volitelný filtr a skript, který se spustí, když událost nastane.
 
 ```json
 {
@@ -364,18 +364,18 @@ Název souboru si volíš sám, čte se jen složka a více souborů se skládá
 
 | Klíč         | Povinné         | Hodnota           | Výchozí                                     | Co dělá                                                                                                                                                                                                                                           |
 | ------------ | --------------- | ----------------- | ------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `event`      | ano             | druh události     | žádný                                       | Událost, na kterou se naslouchá, z tabulky níže                                                                                                                                                                                                   |
+| `event`      | ano             | druh události     | žádný                                       | Sledovaná událost, z tabulky níže                                                                                                                                                                                                                 |
 | `every`      | ne              | celé číslo, ticky | `1`; `20` pro `player_tick` a `server_tick` | Běží jen na ticích, kde je herní čas násobkem této hodnoty. Kontroluje se před během skriptu. Hodnota menší než 1 se zaloguje a záznam se přeskočí                                                                                                |
 | `filter`     | ne              | objekt            | všechny                                     | Zúží událost na odpovídající. Kontroluje se před během skriptu, viz klíče filtru níže                                                                                                                                                             |
 | `script`     | ne              | text              | žádný                                       | JavaScript, který se spustí přímo v záznamu                                                                                                                                                                                                       |
 | `scriptFile` | ne              | cesta             | žádný                                       | Cesta pod `scripts/` ve stejném namespace, končící na `.js`                                                                                                                                                                                       |
-| `class`      | jen `mod_event` | text              | žádný                                       | Úplný název třídy události, na kterou záznam `mod_event` naslouchá. Viz níže                                                                                                                                                                      |
+| `class`      | jen `mod_event` | text              | žádný                                       | Úplný název třídy události, kterou záznam `mod_event` sleduje. Viz níže                                                                                                                                                                           |
 | `bus`        | jen `mod_event` | text              | `forge`                                     | Sběrnice, na kterou se třída události posílá. V této verzi se přijímá jen `forge`                                                                                                                                                                 |
-| `subclasses` | jen `mod_event` | bool              | `false`                                     | `true` spustí záznam i pro každou třídu události, která rozšiřuje `class`                                                                                                                                                                         |
-| `hook`       | jen `mod_event` | objekt            | žádný                                       | Naslouchá přes metodu jiného modu místo události Forge. Nahrazuje `class`, viz Háčky mimo sběrnici loaderu níže                                                                                                                                   |
+| `subclasses` | jen `mod_event` | logická hodnota   | `false`                                     | `true` spustí záznam i pro každou třídu události, která rozšiřuje `class`                                                                                                                                                                         |
+| `hook`       | jen `mod_event` | objekt            | žádný                                       | Naslouchá přes metodu jiného módu místo události Forge. Nahrazuje `class`, viz Háčky mimo sběrnici loaderu níže                                                                                                                                   |
 | `when`       | ne              | objekt            | žádné                                       | Podmínky, které musí splnit každý jiný soubor, jako `when` v dialogu: `advancement`, `dimension`, `scoreAtLeast` s `objective`, `team`, `data`, `gate` a další. Kontroluje se u hráče události; událost bez hráče nikdy nepřejde `when`           |
 | `runs`       | ne              | text              | žádný                                       | Spustí se pro hráče: `mypack:name` spustí funkci, `card:<id>` ukáže kartu, `dialog:<id>` otevře dialog, `command:<line>` spustí příkaz, i příkaz balíčku. Bez hráče se funkce spustí na pozici události; karta nebo dialog se při načtení odmítne |
-| `cancel`     | ne              | bool              | `false`                                     | Zastaví událost tam, kde ji lze zastavit. U každé události je uvedeno níže; u události, kterou nelze zastavit, se zaloguje a ignoruje                                                                                                             |
+| `cancel`     | ne              | logická hodnota   | `false`                                     | Zastaví událost tam, kde ji lze zastavit. U každé události je uvedeno níže; u události, kterou nelze zastavit, se zaloguje a ignoruje                                                                                                             |
 | `deny`       | ne              | text              | žádný                                       | Ukáže se hráči, když `when` selže, jako řádek na liště zpráv, nebo karta jako `card:<id>`. Nejvýše jednou za dvě sekundy na každý záznam                                                                                                          |
 
 Záznam s oběma `script` a `scriptFile` se přeskočí a log dostane řádek s chybou. Záznam potřebuje aspoň jedno z `runs`, `cancel` a skriptu, jinak se přeskočí a zaloguje. Když `when` selže, přeskočí se `runs`, `cancel` i skript.
@@ -460,13 +460,13 @@ Skript nového druhu (`player_tick`, `server_tick`, `dimension_change`, `loot_dr
 
 `drops` v `loot_drop` je seznam toho, co mob upustí:
 
-- `drops.size()` vrátí, kolik svazků je v seznamu.
+- `drops.size()` vrátí, kolik stacků je v seznamu.
 - `drops.stack(index)` vrátí svazek předmětů na tom indexu.
 - `drops.remove(index)` odebere jeden svazek.
 - `drops.clear()` odebere všechny.
 - `drops.add(item, count)` přidá svazek, který se objeví tam, kde mob zemřel.
 
-Skript může na jednu smrt přidat nejvýš 32 svazků. Přidání dalších skript zastaví s chybou `A loot_drop script can add at most 32 stacks`. Neznámý předmět nebo počet menší než 1 ho zastaví s `Unknown item`. Obě se zapíší do logu jako každá chyba skriptu.
+Skript může na jednu smrt přidat nejvýš 32 stacků. Přidání dalších skript zastaví s chybou `A loot_drop script can add at most 32 stacks`. Neznámý předmět nebo počet menší než 1 ho zastaví s `Unknown item`. Obě se zapíší do logu jako každá chyba skriptu.
 
 `targetType` je `chest`, `block`, `entity`, `fishing`, `gift`, `barter` nebo `archaeology`, převzatý ze začátku cesty losované tabulky. Tabulka s jinou cestou má typ `other`.
 
@@ -476,15 +476,15 @@ Počítá se jen přesně tato třída, pokud `subclasses` není `true`. S ním 
 
 - chybí `class` (`a mod_event needs a class`)
 - taková třída neexistuje (`the class <name> was not found`)
-- to není třída události, na kterou lze naslouchat (`the class <name> is not a Forge event`)
+- to není třída události, kterou lze sledovat (`the class <name> is not a Forge event`)
 - `bus` nezná žádnou sběrnici (`the bus <bus> is not known, use one of forge, ignoring it`)
 - třída je abstraktní a `subclasses` není `true` (`the class <name> is abstract, so Forge never posts it; add "subclasses": true, ignoring it`)
 
-Každou událost, kterou skript může slyšet, posílá Forge na sběrnici `forge`. Třída, která jde na sběrnici modu (ta, která implementuje `IModBusEvent`, například `ModConfigEvent$Loading`), se spustí při načítání hry, ještě před čtením balíčků, takže log varuje `<name> is posted on the mod bus, never on the forge bus, so this entry never runs`. Každý ponechaný záznam zapíše řádek `mod_event hears <name> on the forge bus`, takže log ukazuje, na co který záznam naslouchá.
+Každou událost, kterou skript může slyšet, posílá Forge na sběrnici `forge`. Třída, která jde na sběrnici módu (ta, která implementuje `IModBusEvent`, například `ModConfigEvent$Loading`), se spustí při načítání hry, ještě před čtením balíčků, takže log varuje `<name> is posted on the mod bus, never on the forge bus, so this entry never runs`. Každý ponechaný záznam zapíše řádek `mod_event hears <name> on the forge bus`, takže log ukazuje, co který záznam sleduje.
 
 #### Háčky mimo sběrnici loaderu
 
-Některé mody mají vlastní sběrnici událostí a nikdy nepostují do NeoForge. Záznam `mod_event` s `hook` místo `class` zaregistruje jeden posluchač na té sběrnici, přes metodu, kterou mod pro to nabízí, a spustí skript pokaždé, když mod posluchače zavolá.
+Některé módy mají vlastní sběrnici událostí a do NeoForge nic neposílají. Záznam `mod_event` s `hook` místo `class` zaregistruje jednoho posluchače na této sběrnici, přes metodu, kterou mód k tomu nabízí, a skript spustí pokaždé, když mód posluchače zavolá.
 
 ```json
 {
@@ -494,17 +494,17 @@ Některé mody mají vlastní sběrnici událostí a nikdy nepostují do NeoForg
 }
 ```
 
-| Klíč     | Povinný | Hodnota | Co dělá                                                                                                                                                    |
-| -------- | ------- | ------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `class`  | ano     | text    | Celý název třídy, která drží metodu, nebo třídy, která drží `field`                                                                                        |
-| `field`  | ne      | text    | Statické pole `class`, jehož hodnota je objekt, na který se metoda volá. Vynech ho, když je metoda statická                                                |
-| `method` | ano     | text    | Metoda, která přijímá posluchače. Musí brát přesně jeden parametr a ten parametr musí být interface. Jedno z více přetížení pojmenuj jako `register(Type)` |
+| Klíč     | Povinný | Hodnota | Co dělá                                                                                                                                                   |
+| -------- | ------- | ------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `class`  | ano     | text    | Celý název třídy, která drží metodu, nebo třídy, která drží `field`                                                                                       |
+| `field`  | ne      | text    | Statické pole `class`, jehož hodnota je objekt, na který se metoda volá. Vynech ho, když je metoda statická                                               |
+| `method` | ano     | text    | Metoda, která přijímá posluchače. Musí brát přesně jeden parametr a ten parametr musí být rozhraní. Jedno z více přetížení pojmenuj jako `register(Type)` |
 
 Záznam bere `hook` nebo `class`, nikdy obojí, a `hook` se čte jen u `mod_event`. `every`, `filter` s `dimension` a `rank` a ostatní klíče fungují jako u každého `mod_event`. Skript dostane `args`, seznam argumentů, které mod předal posluchači, a `rdpl`. Dostane také `player`, když je jedním z argumentů hráč. Výsledek `"cancel"` se modu vrátí jen tehdy, když metoda posluchače vrací logickou hodnotu.
 
-Když mod posluchače volá na hlavním serverovém vlákně, skript běží hned. Volání z hlavního vlákna klienta se zahodí. Volání z jiného vlákna, když server běží, se dá do fronty o 256, kterou spustí další tik serveru, a mod hned dostane nulovou hodnotu. Jakmile je fronta plná, nová volání se zahodí. Když server neběží, volání se zahodí.
+Když mod volá posluchače na vlákně serveru, skript se spustí hned. Volání z hlavního vlákna klienta se zahodí. Volání z jakéhokoli jiného vlákna, zatímco běží server, se uloží do fronty na 256 míst, kterou příští tik serveru spustí, a mod hned dostane zpět nulovou hodnotu. Když je fronta plná, nová volání se zahodí. Když server neběží, volání se zahodí.
 
-Třída, která ještě není načtena, nebo pole, které před startem serveru nemá hodnotu, není chyba: záznam počká a zkusí se znovu, až server nastartuje. Při přenačtení po startu serveru se stejný případ odmítne hned. Přenačtení nezaregistruje druhý posluchač pro háček, který ho už má.
+Třída, která ještě není načtená, nebo pole, které před startem serveru nemá hodnotu, není chyba: záznam počká a zkusí se znovu, až server nastartuje. Při reloadu po startu serveru se stejný případ odmítne hned. Reload nezaregistruje druhého posluchače pro háček, který už jednoho má.
 
 | Případ                                          | Řádek                                                                                                             |
 | ----------------------------------------------- | ----------------------------------------------------------------------------------------------------------------- |
@@ -519,7 +519,7 @@ Třída, která ještě není načtena, nebo pole, které před startem serveru 
 | Několik přetížení                               | `<id>: hook method <method> has <n> overloads in <class>, name one as <method>(Type), ignoring it`                |
 | Není statická a bez pole                        | `<id>: hook method <method> is not static and the hook names no field, ignoring it`                               |
 | Špatný počet parametrů                          | `<id>: hook method <method> must take exactly one parameter, it takes <n>, ignoring it`                           |
-| Parametr není interface                         | `<id>: hook refused: <class>.<method> takes <type>, which is not an interface, ignoring it`                       |
+| Parametr není rozhraní                          | `<id>: hook refused: <class>.<method> takes <type>, which is not an interface, ignoring it`                       |
 | Volání modu selhalo                             | `<id>: the mod_event hook call <key> failed: <error>`                                                             |
 | `hook` u jiného druhu události                  | `<id>: hook is only read for a mod_event, ignoring the entry`                                                     |
 | `hook` a `class` dohromady                      | `<id>: a mod_event takes a class or a hook, not both, ignoring it`                                                |
@@ -542,13 +542,13 @@ Když hráč klávesu stiskne, klient posílá serveru jen id keybindu. Server p
 
 Id keybindu je jeho jmenný prostor a název souboru bez `.json`, například `mypack:board`. Záznam `key_press` ho pojmenuje klíčem filtru `keybind`.
 
-`command` dá vanilla klientům stejnou akci přes příkaz balíčku: jeho spuštění dělá totéž co stisk, se stejným cooldownem, stejnou funkcí a stejným záznamem `key_press`. Příkaz se objeví po `/reload` nebo po restartu, ne jen po `/rdplserver reload`.
+`command` dá vanilkovým klientům stejnou akci přes příkaz balíčku: jeho spuštění dělá totéž co stisk, se stejným cooldownem, stejnou funkcí a stejným záznamem `key_press`. Příkaz se objeví po `/reload` nebo po restartu, ne jen po `/rdplserver reload`.
 
-Keybind je funkce klienta RDPL, stejně jako textura, takže vanilla klient klávesu nedostane. Soubor keybindu přidaný nebo odebraný za chodu hry vyžaduje restart.
+Keybind je funkce klienta RDPL, stejně jako textura, takže vanilkový klient klávesu nedostane. Soubor keybindu přidaný nebo odebraný za chodu hry vyžaduje restart.
 
 | Klíč       | Povinné | Hodnota             | Výchozí | Co dělá                                                                                                                                                                                                                                   |
 | ---------- | ------- | ------------------- | ------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `key`      | ano     | název klávesy       | žádný   | Název vanilla klávesy, například `key.keyboard.g` nebo `key.mouse.left`; fungují i tlačítka myši. Neznámý název se zapíše do logu a klávesa se nezaregistruje                                                                             |
+| `key`      | ano     | název klávesy       | žádný   | Název vanilkové klávesy, například `key.keyboard.g` nebo `key.mouse.left`; fungují i tlačítka myši. Neznámý název se zapíše do logu a klávesa se nezaregistruje                                                                           |
 | `name`     | ano     | text                | žádný   | Popisek v nastavení ovládání. Jazykový klíč, například `key.mypack.board`, se tam přeloží, prostý text se ukáže tak, jak je napsán. Název s dvojtečkou, nebo název, který jiný keybind už používá, se zapíše do logu a soubor se ignoruje |
 | `category` | ne      | text                | `RDPL`  | Skupina, pod kterou klávesa v nastavení ovládání spadá                                                                                                                                                                                    |
 | `runs`     | ne      | text                | žádný   | Spustí se pro hráče při stisku, ve tvarech, které bere `runs` události skriptu: funkce, `card:<id>`, `dialog:<id>` nebo `command:<řádek>`                                                                                                 |
@@ -642,14 +642,14 @@ Název souboru si zvolíš sám, čte se jen složka a více souborů se sčít�
 { "event": "debug_text", "line": "Mana {mana} / {mana_max}", "side": "right" }
 ```
 
-| Druh              | Spustí se                                                                                                                     |
-| ----------------- | ----------------------------------------------------------------------------------------------------------------------------- |
-| `client_start`    | Jednou, na prvním ticku klienta po startu hry. Nemá hráče, takže záznam s `when` nikdy neběží                                 |
-| `client_login`    | Pokaždé, když se klient připojí do světa                                                                                      |
-| `client_logout`   | Když klient opustí svět. Nemá hráče, takže záznam s `when` nikdy neběží                                                       |
-| `client_tick`     | Každých `every` klientských ticků, pro hráče. `every` je výchozí `20` a musí být alespoň `1`                                  |
-| `debug_text`      | Pokaždé, když se sestaví obrazovka F3, dokud se ukazují ladicí informace. Jeho `line` se přidá vlevo, nebo vpravo, při `side` |
-| `block_highlight` | Pokaždé, když se má kreslit obrys bloku. Záznam nakreslí krabici ve své `color` s `alpha` místo vanilla obrysu                |
+| Druh              | Spustí se                                                                                                                       |
+| ----------------- | ------------------------------------------------------------------------------------------------------------------------------- |
+| `client_start`    | Jednou, na prvním ticku klienta po startu hry. Nemá hráče, takže záznam s `when` nikdy neběží                                   |
+| `client_login`    | Pokaždé, když se klient připojí do světa                                                                                        |
+| `client_logout`   | Když klient opustí svět. Nemá hráče, takže záznam s `when` nikdy neběží                                                         |
+| `client_tick`     | Každých `every` klientských ticků, pro hráče. `every` je výchozí `20` a musí být alespoň `1`                                    |
+| `debug_text`      | Pokaždé, když se sestaví obrazovka F3, dokud se ukazují ladicí informace. Jeho `line` se přidá vlevo, nebo vpravo, podle `side` |
+| `block_highlight` | Pokaždé, když se má kreslit obrys bloku. Záznam nakreslí krabici ve své `color` s `alpha` místo vanilkového obrysu              |
 
 Událost klienta bere `filter` s `dimension`, a u `block_highlight` také `block` a `item`. `every` počítá jen u `client_tick`; u jakéhokoli jiného druhu se zapíše do logu a ignoruje.
 
@@ -842,7 +842,7 @@ rdpl.data().set("reward", { name: "Vault", loot: [rdpl.stack("minecraft:diamond"
 
 Každý skript dostane `java(className)`: skript události, skript předmětu, skript příkazu, skript přepisu receptu, naplánovaná funkce a skript registru. Vrátí třídu s tímto úplným názvem, například `net.minecraft.world.item.Item`, takže skript může volat její statické metody nebo postavit objekt přes `new`. Může načíst jakoukoli třídu na herní cestě ke třídám, bez seznamu povolených, a žádná třída se neodmítne, včetně `java.lang.Runtime` a reflexních objektů. Pokud třída ještě není načtena, volání ji načte a inicializuje. Název, který není třídou, selže s `The class <name> was not found`. Třída, která potřebuje třídu, jakou tato strana nemá, například server používající třídu, jejíž metody jmenují jen klientské typy, selže s `The class <name> cannot be used on this side`, s názvem chybějící třídy, a server dál běží. `Packages` neexistuje v žádném skriptu.
 
-`rdpl.implement(interfaceName, methods)` vrátí objekt Javy, který implementuje interface s tímto úplným názvem, takže skript může předat posluchače třídě Javy, která ho čeká. `methods` je objekt, jehož funkční vlastnosti jsou metody interface, například `rdpl.implement("some.mod.Listener", { onDone: function (source) { rdpl.setScore("done", 1); } })`. Volání do objektu spustí odpovídající funkci na serverovém vlákně, pod stejným časovým limitem a rozpočtem tiků jako jakýkoli jiný běh skriptu. Argumenty dojdou funkci jako hodnoty skriptu a její výsledek se převede na návratový typ metody. Metoda, kterou objekt nemá, spustí výchozí metodu interface, pokud nějakou má, a jinak vrátí nulovou hodnotu svého návratového typu (0, false nebo null) a zaloguje jeden řádek. `equals`, `hashCode` a `toString` působí na samotný objekt. Volání z jiného vlákna než serverového skript nespustí, vrátí nulovou hodnotu a zaloguje jeden řádek. Funkce, která vyhodí chybu, se zaloguje jako jakákoli chyba skriptu a volání vrátí nulovou hodnotu.
+`rdpl.implement(interfaceName, methods)` vrátí objekt Javy, který implementuje rozhraní s tímto úplným názvem, takže skript může předat posluchače třídě Javy, která ho čeká. `methods` je objekt, jehož funkční vlastnosti jsou metodami rozhraní, například `rdpl.implement("some.mod.Listener", { onDone: function (source) { rdpl.setScore("done", 1); } })`. Volání do objektu spustí odpovídající funkci na serverovém vlákně, pod stejným časovým limitem a rozpočtem tiků jako jakýkoli jiný běh skriptu. Argumenty dojdou funkci jako hodnoty skriptu a její výsledek se převede na návratový typ metody. Metoda, kterou objekt nemá, spustí výchozí metodu rozhraní, pokud nějakou má, a jinak vrátí nulovou hodnotu svého návratového typu (0, false nebo null) a zaloguje jeden řádek. `equals`, `hashCode` a `toString` působí na samotný objekt. Volání z jiného vlákna než serverového skript nespustí, vrátí nulovou hodnotu a zaloguje jeden řádek. Funkce, která vyhodí chybu, se zaloguje jako jakákoli chyba skriptu a volání vrátí nulovou hodnotu.
 
 ### Limity
 

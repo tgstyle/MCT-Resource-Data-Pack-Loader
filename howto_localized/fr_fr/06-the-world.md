@@ -244,10 +244,10 @@ Un fichier de biome nommé pour un biome qui existe déjà, comme `minecraft/bio
 }
 ```
 
-| Clé          | Requis | Valeur         | Défaut   | Rôle                                                                                                                                                                                                                                                             |
-| ------------ | ------ | -------------- | -------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `spawns`     | non    | liste d'objets | aucun    | Entrées ajoutées aux listes d'apparition du biome. Ce que le biome fait déjà apparaître reste, et `keepDefaultSpawns` n'a aucun effet ici. Une entrée va dans la catégorie de son entité, quel que soit son `type`                                               |
-| `decoration` | non    | objet          | tel quel | Seul `trees` s'applique, et seulement à `0`, ce qui retire les arbres du biome. Tout autre nombre n'a pas de forme sur cette ligne : il est signalé dans le journal et ignoré. `pumpkins`, `desertwells`, `ice`, `fossils` et `rocks` sont pour un nouveau biome |
+| Clé          | Requis | Valeur         | Défaut   | Rôle                                                                                                                                                                                                                                                                       |
+| ------------ | ------ | -------------- | -------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `spawns`     | non    | liste d'objets | aucun    | Entrées ajoutées aux listes d'apparition du biome. Ce que le biome fait déjà apparaître reste, et `keepDefaultSpawns` n'a aucun effet ici. Une entrée va dans la catégorie de son entité, quel que soit son `type`                                                         |
+| `decoration` | non    | objet          | tel quel | Seul `trees` s'applique, et seulement à `0`, ce qui retire les arbres du biome. Tout autre nombre n'est pas pris en charge sur cette version : il est signalé dans le journal et ignoré. `pumpkins`, `desertwells`, `ice`, `fossils` et `rocks` sont pour un nouveau biome |
 
 Toute autre clé est destinée à un nouveau biome et est signalée dans le journal et ignorée ici.
 

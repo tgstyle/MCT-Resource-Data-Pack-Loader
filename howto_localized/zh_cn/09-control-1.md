@@ -461,7 +461,7 @@ if (id === "minecraft:gold_block" && player.isCreative()) { rdpl.actionbar("Crea
 
 新增类型（`player_tick`、`server_tick`、`dimension_change`、`loot_drop`、`entity_travel`、`mod_event`）的脚本若失败或超过时间限制，会被关闭直到下次重新加载，日志中会写明 `Script <name> is turned off until the next reload`。旧类型的脚本则继续运行。
 
-`drops` 在 `loot_drop` 中是该生物掉落物的列表，在 `loot_roll` 中则是该表抽取出的列表，二者的方法相同。32 个堆叠的上限针对每次抽取，错误消息为 `A loot_roll script can add at most 32 stacks`。方法如下：
+`drops` 在 `loot_drop` 中是该生物掉落物的列表，在 `loot_roll` 中则是该表抽取出的列表，二者的方法相同。32 个堆叠的上限按每次抽取分别计算，错误消息为 `A loot_roll script can add at most 32 stacks`。方法如下：
 
 - `drops.size()` 返回列表中的堆叠数量。
 - `drops.stack(index)` 返回该位置的物品堆叠。
@@ -473,7 +473,7 @@ if (id === "minecraft:gold_block" && player.isCreative()) { rdpl.actionbar("Crea
 
 `targetType` 为 `chest`、`block`、`entity`、`fishing`、`gift`、`barter` 或 `archaeology`，取自被抽取的表的路径开头。路径为其他任何内容的表，其类型为 `other`。
 
-`mod_event` 让脚本可以按类名监听其他模组或游戏本身的某个事件。将完整类名填入 `class`。脚本只在服务器线程上运行，运行在事件的实体或世界所在的世界中；若事件两者都没有，则在主世界运行。由脚本自己引起的同类事件不会再次运行该脚本。脚本获得 `rdpl`、`event`（事件对象）和 `player`（事件相关的玩家，若无则为 `null`）。`every` 及其他键的作用与任何事件相同。当事件可以取消时，返回 `"cancel"` 会取消该事件。
+`mod_event` 让脚本可以按类名监听其他模组或游戏本身的某个事件。将完整类名填入 `class`。脚本只在服务器线程上运行，所用的世界是事件的实体或世界所在的世界；若事件两者都没有，则用主世界。由脚本自己引起的同类事件不会再次运行该脚本。脚本获得 `rdpl`、`event`（事件对象）和 `player`（事件相关的玩家，若无则为 `null`）。`every` 及其他键的作用与任何事件相同。当事件可以取消时，返回 `"cancel"` 会取消该事件。
 
 除非 `subclasses` 为 `true`，否则只有这个确切的类会触发脚本。为 `true` 时，任何继承 `class` 的类的事件也会触发脚本，并且日志行以 `, and every event that extends it` 结尾。以下情况下条目会被忽略，并在日志中说明原因：
 
@@ -565,7 +565,7 @@ if (id === "minecraft:gold_block" && player.isCreative()) { rdpl.actionbar("Crea
 
 `data/<namespace>/hud/*.json`（RDPL 客户端）
 
-文件名由你自行选择，只读取该文件夹，多个文件会叠加生效。每个文件在游戏内 HUD 上绘制一行部件。客户端根据服务器发来的同步值进行绘制，因此服务器脚本设置某个同步值即可让进度条变化。客户端上不为它运行任何脚本。
+文件名由你自行选择，只读取该文件夹，多个文件会叠加生效。每个文件在游戏内 HUD 上绘制一行部件。客户端根据服务器发来的同步值进行绘制，因此服务器脚本设置某个同步值即可让进度条变化。客户端不会为它运行任何脚本。
 
 ```json
 {
@@ -579,7 +579,7 @@ if (id === "minecraft:gold_block" && player.isCreative()) { rdpl.actionbar("Crea
 }
 ```
 
-部件在一行中从左到右排列，部件之间留有小间距。`line` 不占用这一行的空间。每个部件的 `x` 和 `y` 会将其从原位移动。文件的 `offset` 会将整行从其锚点移动。不可用的部件会记入日志并被跳过，没有任何可用部件的文件会记入日志并被忽略。
+部件在一行中从左到右排列，部件之间留有小间距。`line` 不占用这一行的空间。每个部件的 `x` 和 `y` 可以让它偏离原位，文件的 `offset` 则让整行偏离其锚点。不可用的部件会记入日志并被跳过，没有任何可用部件的文件会记入日志并被忽略。
 
 在 `value` 和 `max` 中，整个值为 `{name}` 时，读取该名称对应的同步数字。在 `text` 中，`{name}` 会被替换为同步值，`{name|fallback}` 则在未设置任何值时显示备用文本。
 
@@ -609,7 +609,7 @@ if (id === "minecraft:gold_block" && player.isCreative()) { rdpl.actionbar("Crea
 | `stage`    | 否   | 阶段名称，或列表         | 无     | 仅当客户端持有所列的全部阶段时显示                                                                           |
 | `notStage` | 否   | 阶段名称，或列表         | 无     | 客户端持有所列任一阶段时隐藏                                                                                 |
 | `holds`    | 否   | 物品 ID、`#` 标签或 `*`  | 无     | 仅当主手或副手持有匹配的物品时显示                                                                           |
-| `screen`   | 否   | `none`、`any` 或界面类名 | any    | `none` 仅在没有界面打开时显示，`any` 仅在有界面打开时显示。类名（如 `GuiInventory`）则匹配该界面，忽略大小写 |
+| `screen`   | 否   | `none`、`any` 或界面类名 | `any`  | `none` 仅在没有界面打开时显示，`any` 仅在有界面打开时显示。类名（如 `GuiInventory`）则匹配该界面，忽略大小写 |
 
 部件键。每个部件都接受 `type`（必需）、`x`、`y`（整数，默认 `0`）和 `alpha`（0 到 1，默认 `1`）：
 
@@ -671,7 +671,7 @@ if (id === "minecraft:gold_block" && player.isCreative()) { rdpl.actionbar("Crea
 | `volume`   | 否                | 数字                     | `1.0`     | 声音的音量                                                                         |
 | `pitch`    | 否                | 数字                     | `1.0`     | 声音的音调                                                                         |
 | `line`     | `debug_text` 必需 | 含 `{name}` 占位符的文本 | 无        | 添加的 F3 行。仅允许用于 `debug_text`，且在那里必需                                |
-| `side`     | 否                | `left` 或 `right`        | `left`    | 该行放入的 F3 列。仅用于 `debug_text`                                              |
+| `side`     | 否                | `left` 或 `right`        | `left`    | 该行所在的 F3 列。仅用于 `debug_text`                                              |
 | `color`    | 否                | 十六进制颜色             | `#000000` | 方框的颜色。仅用于 `block_highlight`                                               |
 | `alpha`    | 否                | 0 到 1 之间的数字        | `0.4`     | 方框的透明度。仅用于 `block_highlight`                                             |
 
@@ -872,7 +872,7 @@ rdpl.data().set("reward", { name: "Vault", loot: [rdpl.stack("minecraft:diamond"
 
 | 设置                    | Type                      | Default | 作用                                                                                                                                                                                                                                  |
 | ----------------------- | ------------------------- | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `disableOnError`        | 事件类型的列表，或 `none` | empty   | 脚本失败或运行过久时，使其在下次重载前停用的事件类型。留空则保持默认值：除 `block_place`、`block_break`、`entity_hurt`、`entity_spawn`、`entity_despawn` 和 `player_login` 之外的所有类型。`none` 不停用任何脚本。 列表会替换默认集合 |
+| `disableOnError`        | 事件类型的列表，或 `none` | 空      | 脚本失败或运行过久时，使其在下次重载前停用的事件类型。留空则保持默认值：除 `block_place`、`block_break`、`entity_hurt`、`entity_spawn`、`entity_despawn` 和 `player_login` 之外的所有类型。`none` 不停用任何脚本。 列表会替换默认集合 |
 | `errorLogLimit`         | 整数，`0` 表示无上限      | `0`     | 日志为一个脚本记录的错误数量。达到上限时，会有一行提示该脚本已记录了这么多错误，之后的错误在下次重载前不再记录                                                                                                                        |
 | `timeLimitMs`           | milliseconds, at least 1  | `50`    | 一次脚本运行在被停止前最多可以用的时间                                                                                                                                                                                                |
 | `tickBudgetMs`          | 毫秒，`0` 表示无上限      | `0`     | 所有脚本在一个服务器刻内合计最多可以用的时间。若某次脚本运行要在此之后才开始，则等到下一刻；到期的计划函数则在队列中等待                                                                                                              |

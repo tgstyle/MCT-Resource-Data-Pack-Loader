@@ -82,7 +82,7 @@ Klíče čtyř souborů balíčku, které běží na klientu. Každá sekce má 
 
 | Klíč       | Povinné | Hodnota             | Výchozí | Co dělá                                                                                         |
 | ---------- | ------- | ------------------- | ------- | ----------------------------------------------------------------------------------------------- |
-| `requires` | ne      | seznam řetězců      | žádný   | Mody, jmenné prostory nebo možnosti `config:`, které musejí být přítomny                        |
+| `requires` | ne      | seznam řetězců      | žádný   | Módy, jmenné prostory nebo možnosti `config:`, které musejí být přítomny                        |
 | `key`      | ano     | název klávesy       | žádný   | Stisknutá klávesa, například `key.keyboard.g` nebo `key.mouse.left`                             |
 | `name`     | ano     | text                | žádný   | Popisek v nastavení ovládání; jazykový klíč se přeloží                                          |
 | `category` | ne      | text                | `RDPL`  | Skupina v nastavení ovládání                                                                    |
@@ -98,7 +98,7 @@ Klíče čtyř souborů balíčku, které běží na klientu. Každá sekce má 
 
 | Kde       | Klíč                                  | Hodnota                                                                                            | Výchozí              | Co dělá                                                                  |
 | --------- | ------------------------------------- | -------------------------------------------------------------------------------------------------- | -------------------- | ------------------------------------------------------------------------ |
-| soubor    | `requires`                            | seznam řetězců                                                                                     | žádný                | Mody, jmenné prostory nebo možnosti `config:`, které musejí být přítomny |
+| soubor    | `requires`                            | seznam řetězců                                                                                     | žádný                | Módy, jmenné prostory nebo možnosti `config:`, které musejí být přítomny |
 | soubor    | `anchor`                              | `top_left`, `top`, `top_right`, `left`, `center`, `right`, `bottom_left`, `bottom`, `bottom_right` | `top_left`           | Kde řádek na obrazovce stojí                                             |
 | soubor    | `offset`                              | `[x, y]`                                                                                           | `[0, 0]`             | Posun řádku od ukotvení, v pixelech                                      |
 | soubor    | `show`                                | objekt                                                                                             | vždy                 | Kdy se řádek ukazuje                                                     |
@@ -132,7 +132,7 @@ Klíče čtyř souborů balíčku, které běží na klientu. Každá sekce má 
 
 | Klíč       | Povinné              | Hodnota                                                                                         | Výchozí   | Co dělá                                                                  |
 | ---------- | -------------------- | ----------------------------------------------------------------------------------------------- | --------- | ------------------------------------------------------------------------ |
-| `requires` | ne                   | seznam řetězců                                                                                  | žádný     | Mody, jmenné prostory nebo možnosti `config:`, které musejí být přítomny |
+| `requires` | ne                   | seznam řetězců                                                                                  | žádný     | Módy, jmenné prostory nebo možnosti `config:`, které musejí být přítomny |
 | `event`    | ano                  | `client_start`, `client_login`, `client_logout`, `client_tick`, `debug_text`, `block_highlight` | žádný     | Druh události                                                            |
 | `every`    | ne                   | celé číslo ticků, alespoň 1                                                                     | `20`      | Jen pro `client_tick`                                                    |
 | `filter`   | ne                   | `dimension`; u `block_highlight` také `block` a `item`                                          | všechny   | Které události se počítají                                               |
@@ -157,7 +157,7 @@ Klíče `when` události klienta, které klient nedokáže přečíst, odmítnou
 
 | Klíč           | Povinné | Hodnota                                            | Výchozí | Co dělá                                                                                         |
 | -------------- | ------- | -------------------------------------------------- | ------- | ----------------------------------------------------------------------------------------------- |
-| `requires`     | ne      | seznam řetězců                                     | žádný   | Mody, jmenné prostory nebo možnosti `config:`, které musejí být přítomny                        |
+| `requires`     | ne      | seznam řetězců                                     | žádný   | Módy, jmenné prostory nebo možnosti `config:`, které musejí být přítomny                        |
 | `info`         | ne      | seznam objektů s `items` a `text`                  | žádný   | Stránka popisu v JEI pro uvedené předměty; `text` je klíč jazyka                                |
 | `hide_recipes` | ne      | výběr receptů, navíc `types` jako id kategorií JEI | žádný   | Skryje crafting recepty, které výběr vybere, a každou kategorii v `types`                       |
 | `add_items`    | ne      | seznam id předmětů, `{nbt}` povoleno               | žádný   | Stacky přidané do seznamu předmětů JEI; stack lišící se jen vlastními daty potřebuje `subtypes` |

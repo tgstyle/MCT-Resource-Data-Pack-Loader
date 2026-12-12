@@ -233,7 +233,7 @@ Uma entrada de spawn aceita `entity` (obrigatório), `type` (`creature`, um de `
 
 *biomas*
 
-Um ficheiro de bioma com o nome de um bioma que já existe, como `minecraft/biomes/plains.json` para `minecraft:plains`, não define um bioma novo. Altera o que existe. Qualquer bioma existente pode ser editado, incluindo os de outro mod. Um ficheiro com o nome de um bioma de `minecraft` ou de um mod carregado que não exista é registado e ignorado.
+Um ficheiro de bioma com o nome de um bioma que já existe, como `minecraft/biomes/plains.json` para `minecraft:plains`, não define um bioma novo. Altera o que existe. Qualquer bioma existente pode ser editado, incluindo os de outra mod. Um ficheiro com o nome de um bioma de `minecraft` ou de uma mod carregada que não exista é registado e ignorado.
 
 ```json
 {

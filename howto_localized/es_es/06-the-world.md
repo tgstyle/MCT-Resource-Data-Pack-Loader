@@ -244,10 +244,10 @@ Un archivo de bioma con el nombre de un bioma que ya existe, como `minecraft/bio
 }
 ```
 
-| Clave        | Obligatorio | Valor            | Por defecto | Qué hace                                                                                                                                                                                                                                                 |
-| ------------ | ----------- | ---------------- | ----------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `spawns`     | no          | lista de objetos | ninguno     | Entradas que se añaden a las listas de aparición del bioma. Lo que el bioma ya hace aparecer se mantiene, y `keepDefaultSpawns` no tiene efecto aquí. Una entrada va a la categoría de su propia entidad, diga lo que diga `type`                        |
-| `decoration` | no          | objeto           | como estaba | Solo `trees` se aplica, y solo como `0`, que quita las características de árbol del bioma. Cualquier otro recuento no tiene forma en esta línea y se registra y se ignora. `pumpkins`, `desertwells`, `ice`, `fossils` y `rocks` son para un bioma nuevo |
+| Clave        | Obligatorio | Valor            | Por defecto | Qué hace                                                                                                                                                                                                                                                           |
+| ------------ | ----------- | ---------------- | ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `spawns`     | no          | lista de objetos | ninguno     | Entradas que se añaden a las listas de aparición del bioma. Lo que el bioma ya hace aparecer se mantiene, y `keepDefaultSpawns` no tiene efecto aquí. Una entrada va a la categoría de su propia entidad, diga lo que diga `type`                                  |
+| `decoration` | no          | objeto           | como estaba | Solo `trees` se aplica, y solo como `0`, que quita las características de árbol del bioma. Cualquier otro número no tiene efecto en esta versión: se registra en el log y se ignora. `pumpkins`, `desertwells`, `ice`, `fossils` y `rocks` son para un bioma nuevo |
 
 Cualquier otra clave es para un bioma nuevo y se registra en el log y se ignora aquí.
 

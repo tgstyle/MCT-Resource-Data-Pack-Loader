@@ -62,7 +62,7 @@ Chaque entrée de `biomeNames`, `biomeWhitelist` et `flatBedrockBiomes` est un n
 
 | Forme                  | Correspond à                                                                                    |
 | ---------------------- | ----------------------------------------------------------------------------------------------- |
-| `"name"`               | Un nom convivial ou un nom de registre complet                                                  |
+| `"name"`               | Un nom courant ou un nom de registre complet                                                    |
 | `"#tag"`               | Les biomes d'un tag de biome, comme `#minecraft:is_ocean`, ou un mot de type de biome, `#ocean` |
 | `{"regex": "<motif>"}` | Les biomes dont le nom de registre complet, comme `minecraft:ocean`, correspond à tout le motif |
 | `{"and": [<entrées>]}` | Les biomes qui correspondent à toutes les entrées contenues                                     |
@@ -110,7 +110,7 @@ Les clés des quatre fichiers de pack qui s'exécutent sur le client. Chaque sec
 | affichage | `data`                                | une vérification, ou une liste                                                                     | aucun                | Vérifications comme dans les données synchronisées                   |
 | affichage | `stage`, `notStage`                   | nom d'étape, ou liste                                                                              | aucun                | Affichée avec, ou sans, ces étapes                                   |
 | affichage | `holds`                               | id d'objet, tag `#` ou `*`                                                                         | aucun                | Affichée tant qu'une main tient un objet correspondant               |
-| affichage | `screen`                              | `none`, `any`, ou un nom de classe d'écran                                                         | any                  | Quel écran peut être ouvert                                          |
+| affichage | `screen`                              | `none`, `any`, ou un nom de classe d'écran                                                         | `any`                | Quel écran peut être ouvert                                          |
 | partie    | `type`                                | `text`, `icon`, `bar`, `item`, `rectangle`, `gradient`, `line`                                     | aucun                | La partie à dessiner                                                 |
 | partie    | `text`                                | texte avec `{name}`                                                                                | vide                 | Texte d'une partie texte                                             |
 | partie    | `texture`                             | `namespace:path`                                                                                   | aucun                | Image d'une icône, ou d'un rectangle                                 |
@@ -155,17 +155,17 @@ Les clés `when` que le client ne peut pas lire refusent l'entrée d'événement
 { "info": [ { "items": ["mypack:rune_blade"], "text": "mypack.info.rune_blade" } ], "hide_recipes": { "names": ["minecraft:crafting_table"], "types": ["minecraft:fuel"] }, "add_items": ["minecraft:diamond_sword{tier:2}"], "subtypes": { "minecraft:diamond_sword": ["tier"] } }
 ```
 
-| Clé            | Requis | Valeur                                                       | Défaut | Rôle                                                                                                                             |
-| -------------- | ------ | ------------------------------------------------------------ | ------ | -------------------------------------------------------------------------------------------------------------------------------- |
-| `requires`     | non    | liste de chaînes                                             | aucun  | Mods, espaces de noms ou options `config:` qui doivent être présents                                                             |
-| `info`         | non    | liste d'objets avec `items` et `text`                        | aucun  | Une page de description dans JEI pour les objets listés ; `text` est une clé de langue                                           |
-| `hide_recipes` | non    | sélecteur de recette, plus `types` en ids de catégories JEI  | aucun  | Cache les recettes de fabrication choisies par le sélecteur, et chaque catégorie de `types`                                      |
-| `add_items`    | non    | liste d'ids d'objets, `{nbt}` permis                         | aucun  | Piles d'objets ajoutées à la liste d'objets JEI ; une pile qui ne diffère que par la donnée personnalisée a besoin de `subtypes` |
-| `hide_items`   | non    | liste de noms de blocs et d'objets, `#tag` permis            | aucun  | Objets cachés de la liste d'objets JEI                                                                                           |
-| `hide_fluids`  | non    | liste d'ids de fluides                                       | aucun  | Fluides cachés de la liste d'ingrédients JEI                                                                                     |
-| `subtypes`     | non    | objet, id d'objet vers liste de clés de donnée personnalisée | aucun  | Clés de donnée personnalisée qui font compter les piles d'un objet comme entrées différentes                                     |
-| `catalysts`    | non    | liste d'objets avec `category` et `items`                    | aucun  | Objets montrés comme catalyseurs d'une catégorie JEI                                                                             |
-| `groups`       | non    | liste d'objets                                               | aucun  | Non pris en charge sous JEI : journalisé une fois et non montré                                                                  |
+| Clé            | Requis | Valeur                                                       | Défaut | Rôle                                                                                                                         |
+| -------------- | ------ | ------------------------------------------------------------ | ------ | ---------------------------------------------------------------------------------------------------------------------------- |
+| `requires`     | non    | liste de chaînes                                             | aucun  | Mods, espaces de noms ou options `config:` qui doivent être présents                                                         |
+| `info`         | non    | liste d'objets avec `items` et `text`                        | aucun  | Une page de description dans JEI pour les objets listés ; `text` est une clé de langue                                       |
+| `hide_recipes` | non    | sélecteur de recette, plus `types` en ids de catégories JEI  | aucun  | Cache les recettes de fabrication choisies par le sélecteur, et chaque catégorie de `types`                                  |
+| `add_items`    | non    | liste d'ids d'objets, `{nbt}` permis                         | aucun  | Piles d'objets ajoutées à la liste d'objets JEI ; une pile qui ne diffère que par la donnée personnalisée demande `subtypes` |
+| `hide_items`   | non    | liste de noms de blocs et d'objets, `#tag` permis            | aucun  | Objets cachés de la liste d'objets JEI                                                                                       |
+| `hide_fluids`  | non    | liste d'ids de fluides                                       | aucun  | Fluides cachés de la liste d'ingrédients JEI                                                                                 |
+| `subtypes`     | non    | objet, id d'objet vers liste de clés de donnée personnalisée | aucun  | Clés de donnée personnalisée qui font compter les piles d'un objet comme entrées différentes                                 |
+| `catalysts`    | non    | liste d'objets avec `category` et `items`                    | aucun  | Objets montrés comme catalyseurs d'une catégorie JEI                                                                         |
+| `groups`       | non    | liste d'objets                                               | aucun  | Non pris en charge sous JEI : journalisé une fois et non montré                                                              |
 
 ## Liste des dossiers
 

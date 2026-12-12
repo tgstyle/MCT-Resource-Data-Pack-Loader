@@ -244,10 +244,10 @@ Eine Biomdatei, die nach einem schon vorhandenen Biom benannt ist, etwa `minecra
 }
 ```
 
-| Schlüssel    | Pflicht | Wert               | Standard   | Was er macht                                                                                                                                                                                                                                     |
-| ------------ | ------- | ------------------ | ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `spawns`     | nein    | Liste von Objekten | keine      | Einträge, die zu den Spawn-Listen des Bioms hinzukommen. Was das Biom ohnehin spawnt, bleibt, und `keepDefaultSpawns` hat hier keine Wirkung. Ein Eintrag landet in der eigenen Kategorie seines Mobs, egal was `type` sagt                      |
-| `decoration` | nein    | Objekt             | wie bisher | Nur `trees` gilt, und nur als `0`, das die Baumfeatures des Bioms entfernt. Jede andere Anzahl hat hier keine Form und wird ins Log geschrieben und ignoriert. `pumpkins`, `desertwells`, `ice`, `fossils` und `rocks` gelten für ein neues Biom |
+| Schlüssel    | Pflicht | Wert               | Standard   | Was er macht                                                                                                                                                                                                                                                              |
+| ------------ | ------- | ------------------ | ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `spawns`     | nein    | Liste von Objekten | keine      | Einträge, die zu den Spawn-Listen des Bioms hinzukommen. Was das Biom ohnehin spawnt, bleibt, und `keepDefaultSpawns` hat hier keine Wirkung. Ein Eintrag landet in der eigenen Kategorie seines Mobs, egal was `type` sagt                                               |
+| `decoration` | nein    | Objekt             | wie bisher | Nur `trees` gilt, und nur als `0`, das die Baumfeatures des Bioms entfernt. Jede andere Anzahl hat bei einem vorhandenen Biom keine Wirkung und wird ins Log geschrieben und ignoriert. `pumpkins`, `desertwells`, `ice`, `fossils` und `rocks` gelten für ein neues Biom |
 
 Jeder andere Schlüssel gilt für ein neues Biom und wird hier ins Log geschrieben und ignoriert.
 

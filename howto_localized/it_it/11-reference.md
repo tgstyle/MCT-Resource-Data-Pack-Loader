@@ -62,7 +62,7 @@ Ogni voce di `biomeNames`, `biomeWhitelist` e `flatBedrockBiomes` è un nome sem
 
 | Forma                    | Corrisponde a                                                                                   |
 | ------------------------ | ----------------------------------------------------------------------------------------------- |
-| `"name"`                 | Un nome amichevole o un nome completo del registro                                              |
+| `"name"`                 | Un nome semplice o il nome completo del registro                                                |
 | `"#tag"`                 | Biomi in un tag di bioma, come `#minecraft:is_ocean`, o una parola di tipo di bioma, `#ocean`   |
 | `{"regex": "<pattern>"}` | Biomi il cui nome completo nel registro, come `minecraft:ocean`, corrisponde a tutto il pattern |
 | `{"and": [<entries>]}`   | Biomi che corrispondono a ogni voce al loro interno                                             |
@@ -552,7 +552,7 @@ Un comando viene bloccato quando `when` è vero, o non è dato, e `unless` non �
 *riferimento*
 
 - KubeJS e CraftTweaker vengono eseguiti dopo RDPL, quindi le loro modifiche prevalgono comunque.
-- Ricette, loot table, progressi e funzioni sono qui i file di dati propri del gioco, quindi `/reload` recepisce una modifica e `/rdpl reload` un file nuovo. Gli scambi di ricette e le regole di creazione vengono letti insieme alle ricette, quindi anche una loro modifica viene recepita da `/reload`.
+- Ricette, tabelle di bottino, progressi e funzioni sono qui i file di dati propri del gioco, quindi `/reload` recepisce una modifica e `/rdpl reload` un file nuovo. Gli scambi di ricette e le regole di creazione vengono letti insieme alle ricette, quindi anche una loro modifica viene recepita da `/reload`.
 - Una struttura già generata resta caricata finché non esci dal mondo.
 - Le maiuscole nei nomi dei file contano. Se le maiuscole del tuo file non corrispondono a ciò che il gioco ha chiesto, RDPL lo carica comunque ma ti avvisa, perché su Linux non verrebbe trovato affatto.
 - Metti un `pack.png` in `rdploader` per dare un'icona al pack. Senza, viene mostrata l'icona di RDPL.

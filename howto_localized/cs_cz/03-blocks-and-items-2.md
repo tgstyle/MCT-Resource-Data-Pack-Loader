@@ -334,7 +334,7 @@ Cesta uvádí cíl: vše za `overrides/` je namespace a název bloku, předmětu
 
 Jinde balíček soubor nahrazuje nebo přidává. Přepsání neudělá ani jedno: mění vlastnosti bloku, předmětu nebo typu lektvaru, který už existuje, vanilla nebo z módu, aniž by se dotklo kteréhokoli z jeho souborů. Cesta uvádí cíl, takže `overrides/minecraft/stone.json` mění `minecraft:stone` a `overrides/tconstruct/<name>.json` mění stejným způsobem blok z toho módu.
 
-Soubor přepsání může místo cesty převzít selektor: `"items": [...]`, nebo `"blocks": [...]`, cokoli z toho. S selektorem cesta už cíl neurčuje, jen pojmenovává soubor. Klíče předmětu pak dosáhnou každého vybraného předmětu a klíče bloku každého vybraného bloku. Položky selektoru jsou názvy předmětů nebo bloků, `ns:*`, `#tag` a `@tab:<name>`. `effects` zůstává jen s cestou a v souboru se selektorem se ignoruje s chybou. `weight` se váže na id každého předmětu, takže funguje i se selektory.
+Soubor přepsání může místo cesty obsahovat selektor, a to `"items": [...]` nebo `"blocks": [...]`. Se selektorem cíl už neurčuje cesta, jen pojmenovává soubor. Klíče předmětu se pak použijí na každý vybraný předmět a klíče bloku na každý vybraný blok. Položky selektoru jsou názvy předmětů nebo bloků, `ns:*`, `#tag` a `@tab:<name>`. `effects` funguje jen s cestou a v souboru se selektorem se ignoruje a zaloguje chybu. `weight` se váže na id každého předmětu, takže funguje i se selektory.
 
 ```json
 {
@@ -386,20 +386,20 @@ Zobrazeny jsou všechny klíče najednou. Skutečný soubor obsahuje jen ty, kte
 
 Každý klíč je volitelný a soubor mění jen to, co uvádí, takže soubor v `overrides/minecraft/stone.json` s pouhými `hardness`, `light` a `soundType` způsobí, že se kámen těží téměř okamžitě, září a zní jako sklo. Jeden soubor nese klíče bloku, předmětu i lektvaru dohromady. Tyto platí, když je cílem blok:
 
-| Klíč           | Hodnota                                        | Co dělá                                                                                                                                                                                                                           |
-| -------------- | ---------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `hardness`     | desetinné číslo                                | Doba těžby, stejné číslo, jaké bere definice bloku. Bez `resistance` zvedne také odolnost proti výbuchu aspoň na stejnou hodnotu, jak to dělá 1.12.2                                                                              |
-| `resistance`   | desetinné číslo                                | Odolnost proti výbuchu tak, jak ji čte 1.12.2: blok si ponechá tři pětiny hodnoty, takže `10` dá kameni jeho `6`                                                                                                                  |
-| `slipperiness` | desetinné číslo                                | `0.6` je obyčejná zem, `0.98` je led                                                                                                                                                                                              |
-| `light`        | `0` až `15`                                    | Vyzařované světlo                                                                                                                                                                                                                 |
-| `lightOpacity` | `0` až `15`                                    | Kolik světla blok zastaví                                                                                                                                                                                                         |
-| `soundType`    | jeden z typů zvuku                             | Zvuky kroků, pokládání a rozbití                                                                                                                                                                                                  |
-| `harvestTool`  | `pickaxe`, `axe`, `shovel`, `hoe` nebo `sword` | Co ho těží rychle, zapsáno do tagů nástrojů; `harvestToolLevel`, výchozí `0`, nastavuje úroveň: 1 kámen, 2 železo, 3 diamant, 4 a víc netherit. Zda blok dropne bez správného nástroje, zůstává, jak ho blok má                   |
-| `flammability` | celé číslo                                     | Jak ochotně shoří; `fireSpread`, výchozí `5`, jak ochotně se k němu oheň dostane                                                                                                                                                  |
-| `randomTick`   | objekt                                         | Blok se na svém náhodném ticku promění v jiný blok se stejným `becomes`, `chance` a `sound`, jako u [`randomTick`](03-blocks-and-items-1.md#klíče-souboru) v definici bloku. Vlastní náhodný tick bloku, pokud ho má, běží napřed |
-| `collision`    | `false`, nebo šest čísel, 0 až 1               | Nahradí, do čeho entity narážejí, psané jako u [`collision`](03-blocks-and-items-1.md#klíče-souboru) v definici bloku. `false` je nechá projít. Funguje u bloků, které si staví vlastní boxy, jako ploty, schody a tabule         |
-| `speedFactor`  | číslo, 0 nebo více                             | Každý tick, který entita na bloku stráví, se její rychlost násobí tímto číslem, jako u [`speedFactor`](03-blocks-and-items-1.md#klíče-souboru) v definici bloku. Nahradí vlastní hodnotu bloku, například hodnotu duše písku      |
-| `jumpFactor`   | číslo, 0 nebo více                             | Násobí skok moba nebo hráče, který skáče z bloku, jako u [`jumpFactor`](03-blocks-and-items-1.md#klíče-souboru) v definici bloku. Nahradí vlastní hodnotu bloku                                                                   |
+| Klíč           | Hodnota                                        | Co dělá                                                                                                                                                                                                                                                         |
+| -------------- | ---------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `hardness`     | desetinné číslo                                | Doba těžby, stejné číslo, jaké bere definice bloku. Bez `resistance` zvedne také odolnost proti výbuchu aspoň na stejnou hodnotu, jak to dělá 1.12.2                                                                                                            |
+| `resistance`   | desetinné číslo                                | Odolnost proti výbuchu tak, jak ji čte 1.12.2: blok si ponechá tři pětiny hodnoty, takže `10` dá kameni jeho `6`                                                                                                                                                |
+| `slipperiness` | desetinné číslo                                | `0.6` je obyčejná zem, `0.98` je led                                                                                                                                                                                                                            |
+| `light`        | `0` až `15`                                    | Vyzařované světlo                                                                                                                                                                                                                                               |
+| `lightOpacity` | `0` až `15`                                    | Kolik světla blok zastaví                                                                                                                                                                                                                                       |
+| `soundType`    | jeden z typů zvuku                             | Zvuky kroků, pokládání a rozbití                                                                                                                                                                                                                                |
+| `harvestTool`  | `pickaxe`, `axe`, `shovel`, `hoe` nebo `sword` | Co ho těží rychle, zapsáno do tagů nástrojů; `harvestToolLevel`, výchozí `0`, nastavuje úroveň: 1 kámen, 2 železo, 3 diamant, 4 a víc netherit. Zda blok dropne bez správného nástroje, zůstává, jak ho blok má                                                 |
+| `flammability` | celé číslo                                     | Jak ochotně shoří; `fireSpread`, výchozí `5`, jak ochotně se k němu oheň dostane                                                                                                                                                                                |
+| `randomTick`   | objekt                                         | Blok se při náhodném ticku promění v jiný blok. Klíče `becomes`, `chance` a `sound` jsou stejné jako u [`randomTick`](03-blocks-and-items-1.md#klíče-souboru) v definici bloku. Vlastní náhodný tick bloku, pokud ho má, proběhne jako první                    |
+| `collision`    | `false`, nebo šest čísel, 0 až 1               | Nahrazuje kolizní tvar, o který entity narážejí. Zapisuje se stejně jako [`collision`](03-blocks-and-items-1.md#klíče-souboru) v definici bloku. `false` entity nechá projít. Funguje u bloků, které si staví vlastní kolizní boxy, jako ploty, schody a tabule |
+| `speedFactor`  | číslo, 0 nebo více                             | Za každý tick, který entita na bloku stráví, se její rychlost vynásobí tímto číslem, stejně jako u [`speedFactor`](03-blocks-and-items-1.md#klíče-souboru) v definici bloku. Nahrazuje vlastní hodnotu bloku, například hodnotu písku duší                      |
+| `jumpFactor`   | číslo, 0 nebo více                             | Násobí výšku skoku moba nebo hráče, který se odráží z bloku, stejně jako u [`jumpFactor`](03-blocks-and-items-1.md#klíče-souboru) v definici bloku. Nahrazuje vlastní hodnotu bloku                                                                             |
 
 ### Vlastnosti předmětů
 
@@ -421,11 +421,11 @@ Předmět může dostat pravidlo nástroje klíčem `tool`, takže `overrides/mi
 | `containerItem` | název předmětu                             | Zůstane v mřížce výroby, tak jako kbelík                                                                                                                                                                                                                                                                                                |
 | `food`          | objekt                                     | Udělá z předmětu poživatelný, viz níže                                                                                                                                                                                                                                                                                                  |
 | `weight`        | číslo od 0                                 | Nesená váha jednoho tohoto předmětu (u bloku jeho předmětu) v jednotce souborů vah. Přebíjí všechny záznamy souborů vah. Viz [Váha předmětů](04-crafting-loot-and-trade.md#váha-předmětů)                                                                                                                                               |
-| `fireResistant` | `true` or `false`                          | Upuštěný předmět nehoří v ohni ani v lávě. `false` odstraní odolnost vůči ohni. Nahradí hodnotu předmětu jen pro tento klíč                                                                                                                                                                                                             |
-| `rarity`        | `common`, `uncommon`, `rare` nebo `epic`   | Nahradí vzácnost předmětu jen pro tento klíč. Přebíjí `rarity` každé varianty. Neznámé jméno zaloguje chybu a předmět se stane `common`                                                                                                                                                                                                 |
-| `attributes`    | objekt                                     | Nahradí `attributes` předmětu z balíčku jen pro tento klíč. Má stejné tvary jako soubor předmětu: `{"attackDamage": 4}`, nebo dlouhý tvar s `amount`, `operation` (`0` až `2`) a `slot` (`mainhand`, `offhand`, `feet`, `legs`, `chest` nebo `head`). Bez slotu se použije přirozený slot předmětu                                      |
-| `repair`        | `false`, nebo id předmětu, `#tag` nebo `*` | Nahradí `repair` předmětu z balíčku jen pro tento klíč. `false` odstraní komponentu opravitelnosti, takže oprava na kovadlině je odmítnuta. Jakékoli jiné id předmětu, `#tag` nebo `*` ji nastaví. `true` nebo prázdný řetězec zaloguje chybu a oprava se nechá být                                                                     |
-| `components`    | object                                     | Komponenty předmětu podle id, zapsané tak, jak se píšou `components` odvozeného předmětu, například `{"minecraft:max_stack_size": 16}`. Hodnota `null` komponentu odstraní. Použije se až po ostatních klíčích předmětu, takže je přebije. Komponenta, která neexistuje nebo se nedá dekódovat, zaloguje chybu a vynechá se             |
+| `fireResistant` | `true` nebo `false`                        | Upuštěný předmět nehoří v ohni ani v lávě. `false` odolnost vůči ohni odebere. Nahrazuje hodnotu předmětu jen pro tento klíč                                                                                                                                                                                                            |
+| `rarity`        | `common`, `uncommon`, `rare` nebo `epic`   | Nahrazuje vzácnost předmětu jen pro tento klíč. Přebíjí `rarity` každé varianty. Neznámý název zaloguje chybu a předmět bude `common`                                                                                                                                                                                                   |
+| `attributes`    | objekt                                     | Nahrazuje `attributes` předmětu z balíčku jen pro tento klíč. Zapisuje se stejně jako v souboru předmětu: `{"attackDamage": 4}`, nebo dlouhým tvarem s `amount`, `operation` (`0` až `2`) a `slot` (`mainhand`, `offhand`, `feet`, `legs`, `chest` nebo `head`). Bez slotu se použije výchozí slot předmětu                             |
+| `repair`        | `false`, nebo id předmětu, `#tag` nebo `*` | Nahrazuje `repair` předmětu z balíčku jen pro tento klíč. `false` odebere komponentu opravitelnosti, takže kovadlina opravu odmítne. Jakékoli jiné id předmětu, `#tag` nebo `*` ji nastaví. `true` nebo prázdný řetězec zaloguje chybu a oprava zůstane beze změny                                                                      |
+| `components`    | objekt                                     | Komponenty předmětu podle id, zapisují se stejně jako `components` odvozeného předmětu, například `{"minecraft:max_stack_size": 16}`. Hodnota `null` komponentu odebere. Použijí se až po ostatních klíčích předmětu, takže je přebijí. Komponenta, která neexistuje nebo ji nelze dekódovat, zaloguje chybu a přeskočí se              |
 
 Název, který je zároveň blok i předmět, a to je každý umístitelný blok, přebírá obě skupiny z jednoho souboru:
 
@@ -476,7 +476,7 @@ Cíl, který vlastní jiný mód, by měl nést tento mód v `requires`, aby se 
 
 Přepsání jsou živá. Původní hodnoty se zapamatují před první změnou, takže vypnutí balíčku a spuštění `/rdplserver reload` vrátí všechno na původní stav, bez restartu; totéž se stane při každém vstupu do světa. Jeden soubor na cíl: když dva balíčky přepisují tutéž věc, soubor pozdějšího balíčku nahradí dřívější celý a log to řekne.
 
-To platí i pro `randomTick`: pravidlo přidané nebo odebrané reloadem se projeví hned, v chuncích, které jsou už načtené, i v nových.
+Totéž platí pro `randomTick`: pravidlo přidané nebo odebrané přenačtením se projeví hned, v už načtených i v nových chuncích.
 
 Dvě omezení, která stojí za to znát. Blok nebo předmět, jehož vlastní kód vlastnost počítá, ignoruje pole za ní, takže se přepsání použije, ale nic nezmění; vanilla to dělá jen u odolnosti schodů proti výbuchu, ale módy to mohou dělat kdekoli. A předměty udělané poživatelnými fungují jen u předmětů bez vlastního chování pravého kliknutí: předmět, který už při použití něco dělá, to dělat nepřestane.
 
@@ -650,7 +650,7 @@ Mění se jen vlastní těžba hráče. Stroje, které bloky rozbíjejí, čtou 
 
 Název souboru se objeví jen v logu a nic jiného ho nečte, takže více souborů se skládá.
 
-Mění, které předměty kompostér přijme a jak pravděpodobné je, že každý z nich zvedne úroveň. Balíček přidá vlastní předměty nebo vyjme vanilla. Načítač zapíše výsledek jako datovou mapu `neoforge:compostables`, takže kompostér i vesničané ji čtou stejně jako jakoukoli jinou datovou mapu.
+Mění, které předměty kompostér přijme a s jakou pravděpodobností každý z nich zvýší úroveň. Balíček může přidat vlastní předměty nebo vyjmout vanilkové. Načítač zapíše výsledek jako datovou mapu `neoforge:compostables`, takže ji kompostér i vesničané čtou stejně jako každou jinou datovou mapu.
 
 ```json
 {
@@ -665,13 +665,13 @@ Mění, které předměty kompostér přijme a jak pravděpodobné je, že každ
 
 | Klíč           | Typ                  | Výchozí | Co dělá                                                                                                                                                    |
 | -------------- | -------------------- | ------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `add`          | seznam               | žádný   | Předměty, které se stanou kompostovatelnými. Každá položka je objekt s klíči níže.                                                                         |
+| `add`          | seznam               | žádný   | Předměty, které půjdou kompostovat. Každá položka je objekt s klíči níže.                                                                                  |
 | `add[].item`   | id předmětu nebo tag | žádný   | Předmět jako `namespace:name`, nebo tag předmětů jako `#namespace:name`. Neznámý předmět zaloguje jeden řádek s názvem souboru a id a položka se přeskočí. |
-| `add[].chance` | číslo                | žádný   | Šance od 0 do 1, že jeden předmět zvedne kompostér o úroveň. Položka bez šance, nebo se šancí mimo rozsah 0 až 1, zaloguje řádek a přeskočí se.            |
+| `add[].chance` | číslo                | žádný   | Šance od 0 do 1, že jeden předmět zvýší úroveň kompostéru. Položka bez šance nebo se šancí mimo rozsah 0 až 1 zaloguje řádek a přeskočí se.                |
 | `remove`       | seznam předmětů      | žádný   | Předměty nebo `#` tagy, které se z tabulky vyjmou, včetně vanilla. Neznámý předmět zaloguje řádek a přeskočí se.                                           |
 | `requires`     | seznam               | žádný   | Id balíčků, které musí být všechny načtené, aby soubor platil.                                                                                             |
 
-Když dvě položky jmenují stejný předmět, platí ta, která se čte poslední. Načtení zaloguje `Loaded N compostable(s) and M compostable removal(s)`. Vyjmutí souboru vyjme jeho položky při dalším načtení balíčků.
+Když dvě položky uvádějí stejný předmět, platí ta, která se načte jako poslední. Načtení zaloguje `Loaded N compostable(s) and M compostable removal(s)`. Odebráním souboru zmizí jeho položky při dalším načtení balíčků.
 
 ## Semínka z trávy
 
@@ -681,7 +681,7 @@ Když dvě položky jmenují stejný předmět, platí ta, která se čte posled
 
 Název souboru se objeví jen v logu a nic jiného ho nečte, takže více souborů se skládá.
 
-Mění semena, která může vypadnout při rozbití trávy. Balíček přidá do seznamu vlastní semeno nebo vyjme některé z vanilla. Načítač upraví loot tabulky `minecraft:blocks/short_grass` a `minecraft:blocks/tall_grass`: kde tabulka vypouští semena pšenice, nyní vybere jedno semeno z váženého seznamu, přičemž šance tabulky, bonus štěstí i pravidla exploze se na výběr stále uplatní.
+Mění semínka, která mohou vypadnout při rozbití trávy. Balíček může do seznamu přidat vlastní semínko nebo vyjmout některé vanilkové. Načítač upraví tabulky kořisti `minecraft:blocks/short_grass` a `minecraft:blocks/tall_grass`: kde tabulka dává pšeničná semínka, vybere se nově jedno semínko z váženého seznamu, přičemž šance tabulky, bonus štěstí i pravidla výbuchu se na výběr dál uplatní.
 
 ```json
 {
@@ -691,15 +691,15 @@ Mění semena, která může vypadnout při rozbití trávy. Balíček přidá d
 }
 ```
 
-| Klíč           | Typ                | Výchozí | Co dělá                                                                                                                                              |
-| -------------- | ------------------ | ------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `add`          | seznam             | žádný   | Semínka k přidání. Každá položka je objekt s klíči níže.                                                                                             |
-| `add[].item`   | id předmětu        | žádný   | Semínko jako `namespace:name`. Neznámý předmět zaloguje jeden řádek s názvem souboru a id a položka se přeskočí.                                     |
-| `add[].weight` | číslo              | `10`    | Jak často padne proti ostatním semínkům v seznamu. Vanilla pšeničná semínka váží 10. Nikdy méně než 1.                                               |
-| `remove`       | seznam id předmětů | žádný   | Semínka, která se ze seznamu vyjmou. Jen pšeničná semínka jsou na začátku v seznamu. `remove`, které se neshoduje s ničím, zaloguje, že nic nenašlo. |
-| `requires`     | seznam             | žádný   | Id balíčků, které musí být všechny načtené, aby soubor platil.                                                                                       |
+| Klíč           | Typ                | Výchozí | Co dělá                                                                                                                                                        |
+| -------------- | ------------------ | ------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `add`          | seznam             | žádný   | Semínka, která se přidají. Každá položka je objekt s klíči níže.                                                                                               |
+| `add[].item`   | id předmětu        | žádný   | Semínko jako `namespace:name`. Neznámý předmět zaloguje jeden řádek s názvem souboru a id a položka se přeskočí.                                               |
+| `add[].weight` | číslo              | `10`    | Jak často padne proti ostatním semínkům v seznamu. Vanilla pšeničná semínka váží 10. Nikdy méně než 1.                                                         |
+| `remove`       | seznam id předmětů | žádný   | Semínka, která se ze seznamu vyjmou. Na začátku jsou v seznamu jen pšeničná semínka. `remove`, které se neshoduje s žádnou položkou, zaloguje, že nic nenašlo. |
+| `requires`     | seznam             | žádný   | Id balíčků, které musí být všechny načtené, aby soubor platil.                                                                                                 |
 
-Nejdřív se provedou všechna odebrání ze všech souborů, potom všechna přidání, takže semínko odebrané v jednom souboru a přidané v jiném zůstane. Tabulky se po každém načtení znovu vytvoří z těch herních, takže vyjmutí balíčku obnoví pšeničná semínka. Načtení zaloguje `Loaded N grass seed(s)`.
+Nejdřív se provedou všechna odebrání ze všech souborů, potom všechna přidání, takže semínko odebrané v jednom souboru a přidané v jiném zůstane. Před každým načtením se tabulky znovu vytvoří z herních, takže vyjmutí balíčku obnoví pšeničná semínka. Načtení zaloguje `Loaded N grass seed(s)`.
 
 ---
 
