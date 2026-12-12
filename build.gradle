@@ -203,6 +203,7 @@ dependencies {
         runtimeOnly "curse.maven:${version_better_advanced_tooltips_curse}"
     }
     if (companion('crafttweaker')) { runtimeOnly "curse.maven:${version_crafttweaker_curse}" }
+    if (companion('gravestone')) { runtimeOnly "maven.modrinth:gravestone-mod:${version_gravestone}" }
     if (companion('biomesoplenty')) {
         runtimeOnly "curse.maven:${version_biomes_o_plenty_curse}"
         runtimeOnly "curse.maven:${version_terrablender_curse}"
