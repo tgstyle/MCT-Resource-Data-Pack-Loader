@@ -16,6 +16,7 @@ import java.util.Arrays;
 import java.util.Date;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.function.Consumer;
 import java.util.function.Supplier;
 import java.util.zip.GZIPOutputStream;
 import javax.annotation.Nullable;
@@ -34,6 +35,7 @@ public final class ContentLog {
     private final Set<String> told = ConcurrentHashMap.newKeySet();
     private boolean failed;
     private boolean debug;
+    @Nullable private volatile Consumer<Object[]> errorHook;
     private final ThreadLocal<Boolean> quiet = ThreadLocal.withInitial(() -> false);
 
     private ContentLog() {}
@@ -59,7 +61,12 @@ public final class ContentLog {
 
     public void onceWarn(String message, Object... args) { if (told.add(message + Arrays.toString(args))) { warn(message, args); } }
 
-    public void error(String message, Object... args) { write(ERROR, message, args); }
+    public void onError(Consumer<Object[]> hook) { errorHook = hook; }
+
+    public void error(String message, Object... args) {
+        write(ERROR, message, args);
+        raised(args);
+    }
 
     public <T> void errorOnce(Set<T> told, T key, String message, Object... args) {
         boolean first;
@@ -69,7 +76,15 @@ public final class ContentLog {
 
     public void debug(String message, Object... args) { write(DEBUG, message, args); }
 
-    public void fatal(String message, Object... args) { write(FATAL, message, args); }
+    public void fatal(String message, Object... args) {
+        write(FATAL, message, args);
+        raised(args);
+    }
+
+    private void raised(Object[] args) {
+        Consumer<Object[]> hook = errorHook;
+        if (hook != null) { hook.accept(args); }
+    }
 
     private synchronized void write(String level, String message, Object... args) {
         if ((DEBUG.equals(level) && !debug) || (quiet.get() && (DEBUG.equals(level) || INFO.equals(level)))) { return; }

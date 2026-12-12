@@ -555,6 +555,7 @@
   "rdpl.sleep.awake": "%1$s s'est levé (%2$s sur %3$s endormis)",
   "rdpl.sleep.morning": "La nuit est passée. Bonjour !",
   "death.attack.rdpl.darkness": "%1$s a été englouti par les ténèbres",
+  "rdpl.pack.errors": "%s a rencontré des erreurs, consultez rdpl.log pour plus d'informations",
   "text.betterf3.module.debugtextleft": "Texte de débogage RDPL (gauche)",
   "text.betterf3.module.debugtextright": "Texte de débogage RDPL (droite)"
 }

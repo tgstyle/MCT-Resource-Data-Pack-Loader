@@ -555,6 +555,7 @@
   "rdpl.sleep.morning": "Ніч минула. Доброго ранку!",
   "death.attack.rdpl.darkness": "%1$s поглинула темрява",
   "tile.bed.explode": "Тут не можна спати",
+  "rdpl.pack.errors": "У паку %s були помилки, докладніше дивіться в rdpl.log",
   "text.betterf3.module.debugtextleft": "Налагоджувальний текст RDPL (ліворуч)",
   "text.betterf3.module.debugtextright": "Налагоджувальний текст RDPL (праворуч)"
 }

@@ -555,6 +555,7 @@
   "rdpl.sleep.awake": "%1$s 起床了（%2$s/%3$s 人在睡觉）",
   "rdpl.sleep.morning": "长夜已过，早上好！",
   "death.attack.rdpl.darkness": "%1$s 被黑暗吞没了",
+  "rdpl.pack.errors": "%s 出现错误，详情请查看 rdpl.log",
   "text.betterf3.module.debugtextleft": "RDPL 调试文本（左）",
   "text.betterf3.module.debugtextright": "RDPL 调试文本（右）"
 }

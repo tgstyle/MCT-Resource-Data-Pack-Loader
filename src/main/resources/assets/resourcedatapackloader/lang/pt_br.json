@@ -555,6 +555,7 @@
   "tile.bed.explode": "Você não pode dormir aqui",
   "death.attack.rdpl.darkness": "%1$s foi engolido pela escuridão",
   "rdpl.sleep.morning": "A noite passou. Bom dia!",
+  "rdpl.pack.errors": "%s teve erros, confira o rdpl.log para mais informações",
   "text.betterf3.module.debugtextleft": "Texto de depuração do RDPL (esquerda)",
   "text.betterf3.module.debugtextright": "Texto de depuração do RDPL (direita)"
 }

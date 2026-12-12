@@ -555,6 +555,7 @@
   "rdpl.sleep.awake": "%1$sが起きました（%3$s人中%2$s人が睡眠中）",
   "rdpl.sleep.morning": "夜が明けました。おはようございます！",
   "death.attack.rdpl.darkness": "%1$s は闇に飲み込まれました",
+  "rdpl.pack.errors": "%s でエラーが発生しました。詳しくは rdpl.log を確認してください",
   "text.betterf3.module.debugtextleft": "RDPL デバッグテキスト（左）",
   "text.betterf3.module.debugtextright": "RDPL デバッグテキスト（右）"
 }

@@ -173,6 +173,7 @@ import mctmods.resourcedatapackloader.common.trades.ContentWanderers;
 import mctmods.resourcedatapackloader.common.util.ContentDisabled;
 import mctmods.resourcedatapackloader.common.util.ContentDisabledEvents;
 import mctmods.resourcedatapackloader.common.util.ContentMaterials;
+import mctmods.resourcedatapackloader.common.util.PackErrors;
 import mctmods.resourcedatapackloader.common.util.PlayerLogout;
 import mctmods.resourcedatapackloader.common.util.dimension.DimensionNames;
 import mctmods.resourcedatapackloader.common.util.messages.Toasts;
@@ -231,6 +232,7 @@ import net.minecraftforge.fml.loading.FMLEnvironment;
 public class ModSetup {
     public static void construct(FMLJavaModLoadingContext context) {
         Lang.load();
+        PackErrors.install();
         context.getContainer().addConfig(new AtomicModConfig(ModConfig.Type.COMMON, Config.SPEC, context.getContainer()));
         ContentLog.LOGGER.setDebug(Config.worldgen.worldgenDebug());
         IEventBus modBus = context.getModEventBus();
