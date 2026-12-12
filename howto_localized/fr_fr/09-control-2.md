@@ -74,7 +74,7 @@
 
 `blockBiomes` et `biomeWhitelist` fonctionnent par mod, et `biomeNames` avec `biomeNamesAreBlacklist` par nom. Les biomes bloqués sont remplacés sur la carte de biomes terminée, ce qui est la seule façon d'atteindre les océans, les îles de champignons, les variantes de mesa, la jungle, les collines et les rivages, car ils sont choisis en dehors des listes qu'un mod peut modifier. Bloquez tous les biomes et l'Overworld devient de lui-même un monde du vide. `blockBiomeDimensions` limite le tout à certaines dimensions, vide signifiant chacune d'elles, et `blockBiomeDimensionsAreBlacklist` transforme cette liste en exclusion.
 
-`biomeNames`, `biomeWhitelist` et `flatBedrockBiomes` acceptent aussi, à côté des noms simples, des entrées à motif et des entrées combinées. Ceci bloque le biome Mésa, chaque biome dont le nom se termine par `ocean`, et chaque biome dont le nom contient `ocean` et qui est soit froid, soit l'océan profond :
+`biomeNames`, `biomeWhitelist` et `flatBedrockBiomes` acceptent aussi, à côté des noms simples, des entrées à motif et des entrées combinées. Cet exemple bloque le biome mesa, chaque biome dont le nom se termine par `ocean`, et chaque biome dont le nom contient `ocean` et qui est soit froid, soit l'océan profond :
 
 ```json
 {
@@ -101,7 +101,7 @@ Une entrée dans `and` ou `or` est un nom simple, sous les formes ci-dessus, ou 
 
 *ce que fait chaque groupe*
 
-**Une entrée de biome peut retirer des fonctionnalités du monde et ajouter un lac.** Le bloc `biomes` à l'intérieur de `settings` prend une entrée par biome, nommée par son id, un chemin nu comme `plains`, un nom convivial, ou un type de biome `#` comme `#SANDY`. `remove_features` liste les fonctionnalités qui cessent d'être générées dans les biomes nommés par l'entrée. `lakes` ajoute un lac fait d'un bloc choisi dans ces biomes.
+**Une entrée de biome peut retirer des fonctionnalités du monde et ajouter un lac.** Le bloc `biomes` à l'intérieur de `settings` prend une entrée par biome, nommée par son id, un chemin seul comme `plains`, un nom courant, ou un type de biome `#` comme `#SANDY`. `remove_features` liste les fonctionnalités qui cessent d'être générées dans les biomes que l'entrée nomme. `lakes` ajoute dans ces biomes un lac du bloc choisi.
 
 ```json
 {

@@ -119,12 +119,12 @@ Una entrada dentro de `and` u `or` es un nombre simple, en las formas de arriba,
 }
 ```
 
-| Clave             | Tipo          | Por defecto | Qué hace                                                                                                                                                                                                                                        |
-| ----------------- | ------------- | ----------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `remove_features` | lista de ids  | ninguno     | Características cuya generación se cancela en los biomas que nombra la entrada. Un id que no está en la tabla de abajo se registra una vez con los ids conocidos y se ignora                                                                    |
-| `lakes`           | objeto        | ninguno     | Añade un lago de `block` en los biomas que nombra la entrada, colocado por el generador de lagos de vanilla cuando termina la población del fragmento. Un fragmento con una aldea no recibe ninguno, igual que con los lagos de agua de vanilla |
-| `lakes.block`     | id de bloque  | ninguno     | El bloque con el que se llena el lago, `minecraft:water`, `minecraft:lava` o cualquier otro bloque. Obligatorio                                                                                                                                 |
-| `lakes.chance`    | número entero | `4`         | Uno de cada tantos fragmentos recibe un lago, como `waterLakeChance` de vanilla. `1` es todos los fragmentos. Cada lago es un intento en un sitio al azar, y un intento que no encuentra sitio para el lago no pone nada                        |
+| Clave             | Tipo          | Por defecto | Qué hace                                                                                                                                                                                                                                |
+| ----------------- | ------------- | ----------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `remove_features` | lista de ids  | ninguno     | Características cuya generación se cancela en los biomas que nombra la entrada. Un id que no está en la tabla de abajo se registra una vez con los ids conocidos y se ignora                                                            |
+| `lakes`           | objeto        | ninguno     | Añade un lago de `block` en los biomas que nombra la entrada, colocado por el generador de lagos de vanilla cuando termina la población del chunk. Un chunk con una aldea no recibe ninguno, igual que con los lagos de agua de vanilla |
+| `lakes.block`     | id de bloque  | ninguno     | El bloque con el que se llena el lago, `minecraft:water`, `minecraft:lava` o cualquier otro bloque. Obligatorio                                                                                                                         |
+| `lakes.chance`    | número entero | `4`         | Uno de cada tantos chunks recibe un lago, como `waterLakeChance` de vanilla. `1` es todos los chunks. Cada lago es un intento en un sitio al azar, y un intento que no encuentra sitio para el lago no pone nada                        |
 
 | Id de característica          | Qué deja de generarse                      |
 | ----------------------------- | ------------------------------------------ |
@@ -132,8 +132,8 @@ Una entrada dentro de `and` u `or` es un nombre simple, en las formas de arriba,
 | `minecraft:flower`            | Flores                                     |
 | `minecraft:grass`             | Hierba alta y helechos                     |
 | `minecraft:dead_bush`         | Arbustos muertos                           |
-| `minecraft:mushroom`          | Hongos                                     |
-| `minecraft:big_mushroom`      | Hongos gigantes                            |
+| `minecraft:mushroom`          | Setas                                      |
+| `minecraft:big_mushroom`      | Setas gigantes                             |
 | `minecraft:reed`              | Caña de azúcar                             |
 | `minecraft:cactus`            | Cactus                                     |
 | `minecraft:sand`              | Parches de arena                           |
@@ -148,7 +148,7 @@ Una entrada dentro de `and` u `or` es un nombre simple, en las formas de arriba,
 | `minecraft:lake_water`        | Lagos de agua                              |
 | `minecraft:lake_lava`         | Lagos de lava                              |
 | `minecraft:dungeon`           | Mazmorras                                  |
-| `minecraft:animals`           | Animales que aparecen con el fragmento     |
+| `minecraft:animals`           | Animales que aparecen con el chunk         |
 | `minecraft:freeze`            | Capas de hielo y nieve en la superficie    |
 | `minecraft:nether_fire`       | Fuego del Nether                           |
 | `minecraft:nether_glowstone`  | Agrupaciones de piedra luminosa del Nether |
@@ -156,7 +156,7 @@ Una entrada dentro de `and` u `or` es un nombre simple, en las formas de arriba,
 | `minecraft:nether_lava_small` | Bolsas pequeñas de lava del Nether         |
 | `minecraft:nether_magma`      | Magma del Nether                           |
 
-Una característica se juzga por el bioma en un punto del fragmento que se está poblando, así que un fragmento en el borde de un bioma sigue a ese bioma entero. `minecraft:lake_water` y `minecraft:lake_lava` detienen los lagos que el generador del mundo crea por sí mismo y dejan los que añade `lakes`.
+Una característica se juzga por el bioma en un punto del chunk que se está poblando, así que un chunk en el borde de un bioma sigue a ese bioma entero. `minecraft:lake_water` y `minecraft:lake_lava` detienen los lagos que el generador del mundo crea por sí mismo y dejan los que añade `lakes`.
 
 ### Generadores
 

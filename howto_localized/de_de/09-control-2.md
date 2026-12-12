@@ -89,19 +89,19 @@
 }
 ```
 
-| Eintrag                  | Trifft                                                                                                                                                          |
-| ------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `{"regex": "<pattern>"}` | Biome, deren vollständiger Registername, etwa `minecraft:deep_ocean`, das ganze Muster trifft. In `biomeWhitelist` prüft der Eintrag das Biom, nicht die Mod-ID |
-| `{"and": [<entries>]}`   | Biome, die jeder Eintrag darin trifft                                                                                                                           |
-| `{"or": [<entries>]}`    | Biome, die mindestens ein Eintrag darin trifft                                                                                                                  |
+| Eintrag                  | Passt auf                                                                                                                                                     |
+| ------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `{"regex": "<pattern>"}` | Biome, deren vollständiger Registername, etwa `minecraft:deep_ocean`, ganz zum Muster passt. In `biomeWhitelist` prüft der Eintrag das Biom, nicht die Mod-ID |
+| `{"and": [<entries>]}`   | Biome, auf die jeder Eintrag darin passt                                                                                                                      |
+| `{"or": [<entries>]}`    | Biome, auf die mindestens ein Eintrag darin passt                                                                                                             |
 
-Ein Eintrag in `and` oder `or` ist ein einfacher Name in den obigen Formen oder ein weiteres Objekt. Ein Muster, das kein gültiger regulärer Ausdruck ist, wird mit Datei, Liste und Muster ins Log geschrieben, und sein Eintrag wird ignoriert. Ein Muster, das kein registriertes Biom trifft, wird ebenfalls ins Log geschrieben. Die ganze Tabelle steht auf der Referenzseite.
+Ein Eintrag in `and` oder `or` ist ein einfacher Name in den obigen Formen oder ein weiteres Objekt. Ein Muster, das kein gültiger regulärer Ausdruck ist, wird mit Datei, Liste und Muster ins Log geschrieben, und sein Eintrag wird ignoriert. Ein Muster, das auf kein registriertes Biom passt, wird ebenfalls ins Log geschrieben. Die ganze Tabelle steht auf der Referenzseite.
 
 #### Features und Seen nach Biom
 
 *was jede Gruppe tut*
 
-**Ein Biom-Eintrag kann Welt-Features entfernen und einen See hinzufügen.** Das Objekt `biomes` in `settings` nimmt einen Eintrag je Biom, benannt nach seiner ID, einem nackten Pfad wie `plains`, einem freundlichen Namen oder einem `#`-Biomtyp wie `#SANDY`. `remove_features` listet Features, die in den genannten Biomen nicht mehr erzeugt werden. `lakes` fügt in ihnen einen See aus einem gewählten Block hinzu.
+**Ein Biom-Eintrag kann Welt-Features entfernen und einen See hinzufügen.** Das Objekt `biomes` in `settings` nimmt einen Eintrag je Biom, benannt nach seiner ID, einem nackten Pfad wie `plains`, einem Anzeigenamen oder einem `#`-Biomtyp wie `#SANDY`. `remove_features` listet Features, die in den genannten Biomen nicht mehr erzeugt werden. `lakes` fügt in ihnen einen See aus einem gewählten Block hinzu.
 
 ```json
 {

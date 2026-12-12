@@ -212,7 +212,7 @@ Una voce di spawn accetta `entity` (obbligatorio), `type` (`creature`, uno dei [
 
 *biomi*
 
-Un file di bioma con il nome di un bioma già registrato, come `minecraft/biomes/plains.json` per `minecraft:plains`, non definisce un bioma nuovo. Modifica quello esistente. Ogni bioma registrato si può modificare, anche quello di un'altra mod. Un file con il nome di un bioma non registrato di `minecraft` o di una mod caricata viene registrato nel log e ignorato.
+Un file di bioma con il nome di un bioma già registrato, come `minecraft/biomes/plains.json` per `minecraft:plains`, non definisce un bioma nuovo. Modifica quello esistente. Ogni bioma registrato si può modificare, anche quello di un'altra mod. Un file il cui nome non corrisponde a nessun bioma registrato di `minecraft` o di una mod caricata viene registrato nel log e ignorato.
 
 ```json
 {
@@ -223,10 +223,10 @@ Un file di bioma con il nome di un bioma già registrato, come `minecraft/biomes
 }
 ```
 
-| Chiave       | Obbligatorio | Valore            | Predefinito | Cosa fa                                                                                                                                                                                                                                                          |
-| ------------ | ------------ | ----------------- | ----------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `spawns`     | no           | elenco di oggetti | nessuno     | Voci aggiunte alle liste di spawn del bioma. Ciò che il bioma già fa spawnare resta, e `keepDefaultSpawns` qui non ha effetto                                                                                                                                    |
-| `decoration` | no           | oggetto           | com'era     | Imposta i conteggi per chunk che nomina, con gli stessi nomi di un bioma nuovo. Un conteggio che non nomina mantiene il suo valore. `pumpkins`, `desertwells`, `ice`, `fossils` e `rocks` servono per un bioma nuovo e qui vengono registrati nel log e ignorati |
+| Chiave       | Obbligatorio | Valore            | Predefinito | Cosa fa                                                                                                                                                                                                                                                      |
+| ------------ | ------------ | ----------------- | ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `spawns`     | no           | elenco di oggetti | nessuno     | Voci aggiunte alle liste di spawn del bioma. Gli spawn già presenti nel bioma restano, e `keepDefaultSpawns` qui non ha effetto                                                                                                                              |
+| `decoration` | no           | oggetto           | invariato   | Imposta i conteggi per chunk indicati, con gli stessi nomi di un bioma nuovo. Un conteggio non indicato mantiene il suo valore. `pumpkins`, `desertwells`, `ice`, `fossils` e `rocks` servono per un bioma nuovo e qui vengono registrati nel log e ignorati |
 
 Ogni altra chiave serve per un bioma nuovo e qui viene registrata nel log e ignorata.
 

@@ -58,8 +58,8 @@ Cada entrada de `biomeNames`, `biomeWhitelist` e `flatBedrockBiomes` é um nome 
 | ------------------------ | ----------------------------------------------------------------------------------------------- |
 | `"name"`                 | Um nome amigável, um nome completo do registro, um caminho simples ou um tipo de dicionário `#` |
 | `{"regex": "<pattern>"}` | Biomas cujo nome completo do registro, como `minecraft:ocean`, casa com o padrão inteiro        |
-| `{"and": [<entries>]}`   | Biomas que todas as entradas dentro dele casam                                                  |
-| `{"or": [<entries>]}`    | Biomas que pelo menos uma entrada dentro dele casa                                              |
+| `{"and": [<entries>]}`   | Biomas que casam com todas as entradas dentro dele                                              |
+| `{"or": [<entries>]}`    | Biomas que casam com pelo menos uma das entradas dentro dele                                    |
 
 ### Configurações do mundo
 
@@ -210,7 +210,7 @@ As chaves dos quatro arquivos de pacote que rodam no cliente. Cada seção tem s
 | exibição | `set`                                 | booleano                                                                                           | `true`               | `false` mostra só enquanto o valor não está definido              |
 | exibição | `data`                                | uma verificação ou uma lista                                                                       | nenhum               | Verificações como em dados sincronizados                          |
 | exibição | `stage`, `notStage`                   | nome de estágio ou lista                                                                           | nenhum               | Mostrado com, ou sem, estes estágios                              |
-| exibição | `holds`                               | id de item, tag `#` ou `*`                                                                         | nenhum               | Mostrado enquanto uma mão segura um item que combine              |
+| exibição | `holds`                               | id de item, tag `#` ou `*`                                                                         | nenhum               | Mostrado enquanto uma mão segura um item que case                 |
 | exibição | `screen`                              | `none`, `any`, ou nome de classe de tela                                                           | `any`                | Qual tela pode estar aberta                                       |
 | parte    | `type`                                | `text`, `icon`, `bar`, `item`, `rectangle`, `gradient`, `line`                                     | nenhum               | A parte a desenhar                                                |
 | parte    | `text`                                | texto com `{name}`                                                                                 | vazio                | Texto de uma parte de texto                                       |
@@ -221,7 +221,7 @@ As chaves dos quatro arquivos de pacote que rodam no cliente. Cada seção tem s
 | parte    | `back`                                | cor hexadecimal                                                                                    | `#000000`            | Fundo de uma barra                                                |
 | parte    | `from`, `to`                          | cores hexadecimais para gradiente                                                                  | `#FFFFFF`, `#000000` | Início e fim de um gradiente                                      |
 | parte    | `to`                                  | `[x, y]` para linha                                                                                | nenhum               | Ponto final de uma linha, relativo à parte                        |
-| parte    | `direction`                           | `vertical` ou `horizontal`                                                                         | `vertical`           | Sentido em que um gradiente corre                                 |
+| parte    | `direction`                           | `vertical` ou `horizontal`                                                                         | `vertical`           | Direção do gradiente                                              |
 | parte    | `width`, `height`                     | pixels inteiros                                                                                    | por tipo             | Tamanho da parte                                                  |
 | parte    | `x`, `y`, `alpha`                     | pixels inteiros; 0 a 1                                                                             | `0`, `1`             | Ajuste e nível de transparência                                   |
 
@@ -266,7 +266,7 @@ Chaves de `when` do evento do cliente que o cliente não consegue ler recusam a 
 | `hide_fluids`  | não         | lista de nomes de fluido                                       | nenhum | Fluidos escondidos da lista de ingredientes do JEI                                                          |
 | `subtypes`     | não         | objeto, id de item para lista de chaves NBT                    | nenhum | Chaves NBT que fazem pilhas de um item contarem como entradas diferentes                                    |
 | `catalysts`    | não         | lista de objetos com `category` e `items`                      | nenhum | Itens mostrados como catalisador de uma categoria do JEI                                                    |
-| `groups`       | não         | lista de objetos                                               | nenhum | Não suportado com o JEI: registrado no log uma vez e não mostrado                                           |
+| `groups`       | não         | lista de objetos                                               | nenhum | Sem suporte no JEI: registrado no log uma vez e não mostrado                                                |
 
 ## Lista de pastas
 

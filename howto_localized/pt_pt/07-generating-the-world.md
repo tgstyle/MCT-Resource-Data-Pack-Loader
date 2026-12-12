@@ -634,7 +634,7 @@ Uma paleta indica modelos pela chave de registo a partir de `<namespace>/structu
 
 Cada cópia sorteia uma das quatro orientações a partir da semente do mundo e o edifício inteiro roda em conjunto, modelos incluídos, pelo que as paredes que se encontram entre células continuam a encontrar-se. A camada do chão assenta na superfície do terreno amostrada por baixo do meio do edifício. Cada chunk constrói apenas a sua fatia da grelha, pelo que um edifício que abranja muitos chunks chega sem geração em cascata, seja qual for a ordem em que os chunks carregam. Uma [parcela de aldeia](#parcelas-de-aldeias) do tipo `template` também pode indicar um mapa como a sua `structure`, o que faz do composto um edifício da aldeia.
 
-Um mapa escava o terreno: cada bloco que um modelo contém, ar incluído, substitui o que lá estava, enquanto uma célula vazia ou o espaço em redor de um modelo mais pequeno continua sólido, por isso dê a cada sala o seu ar no modelo e a um poço as suas células até à superfície.
+Um mapa escava o terreno: cada bloco que um modelo contém, ar incluído, substitui o que lá estava, enquanto uma célula vazia ou o espaço em redor de um modelo mais pequeno continua sólido, por isso dá a cada sala o seu ar no modelo e a um poço as suas células até à superfície.
 
 ## Estruturas que reaparecem
 

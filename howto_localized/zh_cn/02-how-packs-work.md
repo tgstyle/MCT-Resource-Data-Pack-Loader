@@ -84,7 +84,7 @@
 | `description`     | 否   | 字符串         | 无                           | 显示在选项界面中该选项名称的下方                                                                                                      |
 | 顶层的 `stages`   | 否   | 对象           | `{"provider": "gamestages"}` | 不是选项：它决定阶段存放在哪里。`provider` 为 `gamestages` 或 `tags`，见下方段落                                                      |
 
-顶层的 `stages` 对象不作为选项读取。它决定 `hasStage`、`addStage`、`removeStage` 以及阶段条件所作用的阶段是什么。默认的 `gamestages` 会在安装了 GameStages 时把它们变为 GameStages 阶段，因此 GameStages 自己的命令和其他模组的阶段检查也能看到它们。`tags`，或者在没有 GameStages 的游戏中，则把它们变为玩家身上的标签。第一个设置了 `provider` 的资源包说了算：之后指定不同值的资源包会被记入日志并忽略，未知的值同样如此。根资源包不读取这一项。
+顶层的 `stages` 对象不作为选项读取。它决定 `hasStage`、`addStage`、`removeStage` 以及阶段条件所用的阶段存放在哪里。默认的 `gamestages` 在安装了 GameStages 时，会把它们存为 GameStages 阶段，因此 GameStages 自带的命令和其他模组的阶段检查也能看到它们。设为 `tags`，或游戏中没有 GameStages 时，则把它们存为玩家身上的标签。第一个设置了 `provider` 的资源包说了算：之后指定不同值的资源包会被记入日志并忽略，未知的值同样如此。根资源包不读取这一项。
 
 启动时，资源包的选项文件会合并成一个以资源包命名、归用户所有的真实配置文件，即 `rdploader/config/PackA.json`，它按资源包的默认值创建，并在资源包更新时合并，因此新增选项会加入，而不会触及用户已经设置的内容。更改在下次启动游戏时生效，只有语言闸门读取的选项例外，点击“完成”后立即生效。选项只属于有名称的资源包，也就是 zip，因为生成的文件以资源包命名；`rdploader/assets` 下的散装文件没有资源包名称，也不带选项，所以如果散装内容需要开关，请把它打包进一个有名称的资源包 zip。
 

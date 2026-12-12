@@ -30,7 +30,7 @@
 
 **着色。** `biome`、`none`，或六位十六进制颜色。定义中任何地方的颜色都是十六进制，开头的 `#` 可有可无。
 
-**物品选择器。** 凡列表接受物品名称的地方（禁用或锁定文件、配方文件的 `inputs`、提示列表），`"@tab:<label>"` 代表该标签页标签对应的创造模式标签页中的每个物品，例如 `"@tab:buildingBlocks"` 或 `"@tab:tools"`。标签区分大小写。未知标签会输出一条错误，列出所选择器和已知标签，且不选中任何内容。
+**物品选择器。** 凡列表接受物品名称的地方（禁用或锁定文件、配方文件的 `inputs`、提示列表），`"@tab:<label>"` 代表创造模式物品栏中标签为 `<label>` 的那个标签页里的所有物品，例如 `"@tab:buildingBlocks"` 或 `"@tab:tools"`。标签区分大小写。标签未知时，日志会记录一条错误，列出该选择器和所有已知标签，且不会选中任何物品。
 
 **行为**，用于 `behavesAs`。`till`、`path`、`bush`、`animals`。
 
@@ -236,7 +236,7 @@
 | `requires` | 否                | 字符串列表                                                                                      | 无        | 必须存在的模组、命名空间或 `config:` 选项    |
 | `event`    | 是                | `client_start`、`client_login`、`client_logout`、`client_tick`、`debug_text`、`block_highlight` | 无        | 事件类型                                     |
 | `every`    | 否                | 整数刻，至少为 1                                                                                | `20`      | 仅用于 `client_tick`                         |
-| `filter`   | 否                | `dimension`；`block_highlight` 另有 `block` 和 `item`                                           | 全部      | 哪些事件计入                                 |
+| `filter`   | 否                | `dimension`；`block_highlight` 另有 `block` 和 `item`                                           | 全部      | 限定哪些事件会触发                           |
 | `when`     | 否                | 对象                                                                                            | 无        | 客户端能够检查的条件；其他键会使该条目被拒绝 |
 | `show`     | 否                | HUD 文件 ID 列表                                                                                | 无        | 要显示的 HUD 元素                            |
 | `hide`     | 否                | HUD 文件 ID 列表                                                                                | 无        | 要隐藏的 HUD 元素                            |
@@ -264,9 +264,9 @@
 | `add_items`    | 否   | 物品 id 列表，允许 `{nbt}`                  | 无     | 添加到 JEI 物品列表中的物品堆叠；仅 NBT 不同的堆叠需要 `subtypes` |
 | `hide_items`   | 否   | 方块和物品名称列表，允许 `#矿物词典名称`    | 无     | 从 JEI 物品列表中隐藏的物品                                       |
 | `hide_fluids`  | 否   | 流体名称列表                                | 无     | 从 JEI 配料列表中隐藏的流体                                       |
-| `subtypes`     | 否   | 对象，物品 id 到 NBT 键列表                 | 无     | 使物品堆叠被计为不同条目的 NBT 键                                 |
+| `subtypes`     | 否   | 对象，物品 id 到 NBT 键列表                 | 无     | 用来区分物品堆叠条目的 NBT 键                                     |
 | `catalysts`    | 否   | 含 `category` 与 `items` 的对象列表         | 无     | 作为 JEI 类别催化剂显示的物品                                     |
-| `groups`       | 否   | 对象列表                                    | 无     | JEI 下不受支持：记入日志一次，且不予显示                          |
+| `groups`       | 否   | 对象列表                                    | 无     | JEI 不支持：只记一次日志，不会显示                                |
 
 ## 文件夹列表
 

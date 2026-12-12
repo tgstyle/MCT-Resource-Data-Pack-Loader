@@ -280,7 +280,7 @@ Un nome di `locates` che inizia con `#` è un tag, e questa versione non ha tag 
 | `fireResistant`       | no                | `true` o `false`                                             | `false`                            | `true`: l'oggetto caduto non brucia nel fuoco o nella lava                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
 | `rarity`              | no                | `common`, `uncommon`, `rare` o `epic`                        | `common`                           | Imposta la rarità dell'oggetto, che colora il suo nome. Prevale su ogni `rarity` delle varianti. Un nome sconosciuto registra un errore e l'oggetto diventa `common`                                                                                                                                                                                                                                                                                                                                                                                                                                          |
 | `attributes`          | no                | oggetto                                                      | nessuno                            | Modificatori di attributo aggiunti a quelli dell'oggetto, come `{"generic.attackDamage": 4}`. La forma estesa, `{"attackDamage": {"amount": 4, "operation": 0, "slot": "mainhand"}}`, imposta anche `operation` (da `0` a `2`) e `slot`: `mainhand`, `offhand`, `feet`, `legs`, `chest` o `head`. Senza slot si usa lo slot naturale dell'oggetto: quello dell'armatura per le armature, offhand per lo scudo, mainhand altrimenti. I modificatori si sommano a quelli dell'oggetto, quindi una spada di ferro con `+4` di danno mostra `1 + 5 + 4 = 10`                                                      |
-| `repair`              | no                | `false`, oppure un id di oggetto, `ns:id:meta`, `#ore` o `*` | nessuno                            | `false` rifiuta la riparazione all'incudine, anche se due oggetti uguali si combinano ancora. Una stringa è ciò che ripara l'oggetto, al costo vanilla. `true` o una stringa vuota registrano un errore e lasciano invariata la riparazione. Il `repair` dell'oggetto prevale su ogni regola di file dell'incudine e funziona anche con gli incudini disattivati. Su un `bow` una stringa resta il materiale di riparazione proprio dell'arco, come prima                                                                                                                                                     |
+| `repair`              | no                | `false`, oppure un id di oggetto, `ns:id:meta`, `#ore` o `*` | nessuno                            | `false` rifiuta la riparazione all'incudine, anche se due oggetti uguali si combinano ancora. Una stringa è ciò che ripara l'oggetto, al costo vanilla. `true` o una stringa vuota registrano un errore e lasciano invariata la riparazione. Il `repair` dell'oggetto prevale su ogni regola di file dell'incudine e funziona anche con le incudini disattivate. Su un `bow` una stringa resta il materiale di riparazione proprio dell'arco, come prima                                                                                                                                                      |
 
 `attractItems` accetta `radius`, in blocchi (`4.0`, da 0.5 a 32), e `strength`, quanto forte a ogni tick spinge un oggetto verso di te, in blocchi per tick al quadrato (`0.004`, da 0.0001 a 0.2; la gravità è 0.04). Gli oggetti che non si possono ancora raccogliere vengono lasciati stare. Due pezzi con `attractItems` attirano ciascuno, quindi si sommano. Una chiave impostata su un valore fuori dal suo intervallo registra un errore nel log e usa il valore predefinito.
 
@@ -535,11 +535,11 @@ Un metodo viene rifiutato, e la voce lasciata fuori, quando è statico, final, p
 }
 ```
 
-| Nome   | Cosa riceve lo script                                                                                                          |
-| ------ | ------------------------------------------------------------------------------------------------------------------------------ |
-| `self` | L'oggetto stesso                                                                                                               |
-| `args` | Un array JavaScript degli argomenti del metodo, in ordine                                                                      |
-| `rdpl` | L'API di script. Il suo mondo è quello tra gli argomenti, se c'è, altrimenti l'overworld, e il suo giocatore è quello tra loro |
+| Nome   | Cosa riceve lo script                                                                                                           |
+| ------ | ------------------------------------------------------------------------------------------------------------------------------- |
+| `self` | L'oggetto stesso                                                                                                                |
+| `args` | Un array JavaScript degli argomenti del metodo, in ordine                                                                       |
+| `rdpl` | L'API di script. Il mondo è quello tra gli argomenti, se c'è, altrimenti l'overworld, e il giocatore è quello tra gli argomenti |
 
 Il valore con cui termina lo script diventa il risultato del metodo, convertito nel tipo di ritorno: un numero per un tipo numerico, `true` o `false` per un booleano, un oggetto della classe giusta, oppure un testo per una pila di oggetti, un enum o una voce di registro, come le leggono `returns`. Uno script che termina senza valore (`undefined`), che fallisce, o che restituisce un valore del tipo sbagliato lascia girare il metodo base, e il log lo dice una volta per metodo. Un metodo senza valore di ritorno è ammesso qui: lo script gira al suo posto, e il metodo base gira solo se lo script fallisce.
 
@@ -623,7 +623,7 @@ Un blocco derivato è un blocco vero e proprio, con un nome suo, che funziona se
 
 Nomi dei campi e dei metodi, oggetti annidati e le regole su ciò che una copia non riceve sono quelli di un oggetto derivato sopra. Un nome di blocco già registrato viene saltato. Un blocco derivato non ha bisogno di file di modello propri, e una ricetta o una voce del dizionario dei minerali della base non viene copiata.
 
-`calls` su un blocco derivato nomina i metodi della classe del blocco con i loro nomi a runtime, con i tipi dei parametri quando il nome è sovraccarico, e ogni valore è uno script, esattamente come su un oggetto derivato. Il blocco sotto risponde a un clic destro e imposta la propria durezza da uno script.
+`calls` su un blocco derivato nomina i metodi della classe del blocco con i loro nomi a runtime, con i tipi dei parametri quando il nome è sovraccarico, e ogni valore è uno script, esattamente come su un oggetto derivato. Il blocco qui sotto risponde a un clic destro e imposta la propria durezza da uno script.
 
 ```json
 {
@@ -636,17 +636,17 @@ Nomi dei campi e dei metodi, oggetti annidati e le regole su ciò che una copia 
 }
 ```
 
-| Nome   | Cosa riceve lo script                                                                                                                                                          |
-| ------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `self` | Il blocco derivato                                                                                                                                                             |
-| `args` | Un array JavaScript degli argomenti del metodo, in ordine                                                                                                                      |
-| `rdpl` | L'API di script. Il suo mondo è quello tra gli argomenti (un `World`, o un `IBlockAccess` che è un mondo) se c'è, altrimenti l'overworld, e il suo giocatore è quello tra loro |
+| Nome   | Cosa riceve lo script                                                                                                                                                           |
+| ------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `self` | Il blocco derivato                                                                                                                                                              |
+| `args` | Un array JavaScript degli argomenti del metodo, in ordine                                                                                                                       |
+| `rdpl` | L'API di script. Il mondo è quello tra gli argomenti (un `World`, o un `IBlockAccess` che è un mondo) se c'è, altrimenti l'overworld, e il giocatore è quello tra gli argomenti |
 
 Il risultato viene convertito nel tipo di ritorno del metodo, e uno script che restituisce `undefined`, fallisce o restituisce il tipo sbagliato lascia girare il metodo base, come su un oggetto derivato. Lo script gira solo sul server logico; una chiamata fatta su un client esegue il metodo base.
 
 #### Messaggi del log
 
-`{}` sta per un nome o un valore che il log riempie. Per un blocco derivato le righe che dicono `Derived item {}` leggono invece `Derived block {}`.
+`{}` indica un nome o un valore che il log inserisce al suo posto. Per un blocco derivato le righe che dicono `Derived item {}` leggono invece `Derived block {}`.
 
 | Messaggio                                                                                                                 | Cosa significa                                                                               |
 | ------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------- |
@@ -1219,7 +1219,7 @@ Il percorso indica il bersaglio: tutto ciò che segue `overrides/` è il namespa
 
 Ovunque altrove un pack sostituisce un file o ne aggiunge uno. Un override non fa né l'uno né l'altro: cambia le proprietà di un blocco, oggetto o tipo di pozione già esistente, vanilla o di una mod, senza toccare nessuno dei suoi file. Il percorso indica il bersaglio, quindi `overrides/minecraft/stone.json` modifica `minecraft:stone`, e `overrides/tconstruct/<name>.json` modifica allo stesso modo il blocco di quella mod.
 
-Un file di override può usare un selettore al posto del percorso: `"items": [...]` oppure `"blocks": [...]`, uno dei due. Con il selettore il percorso non indica più il bersaglio, indica solo il file. Le chiavi degli oggetti raggiungono poi ogni oggetto selezionato, e le chiavi dei blocchi ogni blocco selezionato. Le voci del selettore usano le forme dei selettori di oggetti: id, `ns:*`, `ns:id:meta`, `#ore` e `@tab:<name>`. `effects` resta solo con il percorso e viene ignorato con un errore in un file con selettore. La chiave `weight` agisce sul id di ciascun oggetto, quindi funziona anche con i selettori.
+Un file di override può usare un selettore al posto del percorso: `"items": [...]` oppure `"blocks": [...]`, uno dei due. Con il selettore il percorso non indica più il bersaglio, indica solo il file. Le chiavi degli oggetti raggiungono poi ogni oggetto selezionato, e le chiavi dei blocchi ogni blocco selezionato. Le voci del selettore usano le forme dei selettori di oggetti: id, `ns:*`, `ns:id:meta`, `#ore` e `@tab:<name>`. `effects` resta solo con il percorso e viene ignorato con un errore in un file con selettore. La chiave `weight` agisce sull'id di ciascun oggetto, quindi funziona anche con i selettori.
 
 ```json
 {
@@ -1287,7 +1287,7 @@ Ogni chiave è facoltativa e un file modifica solo ciò che indica, quindi un fi
 | `blocksWeather` | oggetto                        | Fa sì che il blocco trattenga pioggia e neve attorno a sé, con lo stesso `radius` dello [scudo meteo](03-blocks-and-items-1.md#schermi-contro-spawn-e-meteo) di una definizione di blocco. Uno scudo impostato dalla definizione del blocco stesso viene sostituito da questo                                                  |
 | `randomTick`    | oggetto                        | Il blocco si trasforma in un altro blocco al suo tick casuale, con gli stessi `becomes`, `chance` e `sound` del [`randomTick`](03-blocks-and-items-1.md#chiavi-del-file) di una definizione di blocco. Il tick casuale proprio del blocco, se ne ha uno, viene eseguito per primo                                              |
 | `collision`     | `false` o sei numeri, da 0 a 1 | Sostituisce ciò contro cui urtano le entità, scritto come il [`collision`](03-blocks-and-items-1.md#chiavi-del-file) di una definizione di blocco. `false` lascia che vi passino attraverso. Funziona sui blocchi che costruiscono i propri riquadri, come recinti, scale e vetrate                                            |
-| `speedFactor`   | numero, 0 o più                | Ad ogni tick che un'entità passa sul blocco, la sua velocità viene moltiplicata per questo valore, come lo [`speedFactor`](03-blocks-and-items-1.md#chiavi-del-file) di una definizione di blocco                                                                                                                              |
+| `speedFactor`   | numero, 0 o più                | A ogni tick in cui un'entità sta sul blocco, la sua velocità viene moltiplicata per questo valore, come lo [`speedFactor`](03-blocks-and-items-1.md#chiavi-del-file) di una definizione di blocco                                                                                                                              |
 | `jumpFactor`    | numero, 0 o più                | Moltiplica il salto di un mob o di un giocatore che salta dal blocco, come lo [`jumpFactor`](03-blocks-and-items-1.md#chiavi-del-file) di una definizione di blocco                                                                                                                                                            |
 
 ### Proprietà degli oggetti
@@ -1568,7 +1568,7 @@ Modifica i semi che può far cadere la rottura dell'erba alta. Un pack aggiunge 
 | `add`          | elenco               | nessuno     | Semi da aggiungere. Ogni voce è un oggetto con le chiavi qui sotto.                                                                                                   |
 | `add[].item`   | id oggetto           | nessuno     | L'oggetto seme, come `namespace:name` o `namespace:name:meta`. Un oggetto sconosciuto registra una riga nel log con il nome del file e l'id, e la voce viene saltata. |
 | `add[].weight` | numero               | `10`        | Quanto è probabile il seme rispetto agli altri nell'elenco. I semi di grano vanilla pesano 10. Mai sotto 1.                                                           |
-| `remove`       | elenco di id oggetto | nessuno     | Semi da togliere dall'elenco, anche quelli vanilla. Una `remove` che non corrisponde a nessuna voce registra che non ha trovato nulla.                                |
+| `remove`       | elenco di id oggetto | nessuno     | Semi da togliere dall'elenco, anche quelli vanilla. Una voce di `remove` che non corrisponde a nulla viene registrata nel log come non trovata.                       |
 | `requires`     | elenco               | nessuno     | Id di pack che devono essere tutti caricati perché il file si applichi.                                                                                               |
 
 Prima vengono applicate le rimozioni di tutti i file, poi tutte le aggiunte, così un seme tolto in un file e aggiunto in un altro è presente. L'elenco torna quello del gioco prima di ogni ricaricamento, quindi togliendo un pack tornano i semi di grano.

@@ -247,7 +247,7 @@ Název souboru si volíš sám, čte se jen složka a více souborů se skládá
 }
 ```
 
-S `match` nastaveným na `all` soubor odebere jen recepty, které splňují každý klíč, který uvádí. Tento odebírá luky, které berou provázek:
+S `match` nastaveným na `all` soubor odebere jen recepty, které splňují každý klíč, který uvádí. Tento soubor odebere luky, na které se spotřebuje provázek:
 
 ```json
 {
@@ -268,7 +268,7 @@ Položka v `inputs` může být také `@tab:` a název kreativního panelu, kter
 | Klíč              | Povinné | Hodnota               | Výchozí | Co dělá                                                                                                                                                                                                                                               |
 | ----------------- | ------- | --------------------- | ------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `requires`        | ne      | seznam řetězců        | žádný   | Id modů, jmenné prostory packu nebo volby `config:`, které musí být přítomny, jako u každé definice                                                                                                                                                   |
-| `includeScripted` | ne      | logická hodnota       | `false` | `true`: tento soubor odebere i ušetřené recepty uvedené níže; `false`: zůstanou                                                                                                                                                                       |
+| `includeScripted` | ne      | logická hodnota       | `false` | `true`: tento soubor odebere i vyňaté recepty uvedené níže; `false`: zůstanou                                                                                                                                                                         |
 | `names`           | ne      | seznam                | žádný   | Názvy receptů k odebrání. Koncová `*` odpovídá každému názvu začínajícímu tímto textem                                                                                                                                                                |
 | `namespaces`      | ne      | seznam                | žádný   | Všechny recepty těchto namespace                                                                                                                                                                                                                      |
 | `outputs`         | ne      | seznam názvů předmětů | žádný   | Všechny recepty, které vyrábějí některý z těchto předmětů. Název začínající `#` je jméno oredict a odpovídá každému receptu, jehož výsledek je v něm                                                                                                  |
@@ -279,7 +279,7 @@ Položka v `inputs` může být také `@tab:` a název kreativního panelu, kter
 | `groups`          | ne      | seznam textů          | žádný   | Všechny recepty, jejichž řetězec `group` je některý z těchto                                                                                                                                                                                          |
 | `match`           | ne      | `any` nebo `all`      | `any`   | `any`: recept se vybere, když zasáhne kterýkoli uvedený klíč. `all`: jen když zasáhne každý uvedený klíč; v rámci jednoho klíče stačí kterákoli jeho hodnota. Jiná hodnota zapíše jeden řádek do logu a nevybere nic. Každý soubor má vlastní `match` |
 
-Recepty, které zaregistroval jiný mod až po tomto modu, a recepty CraftTweaker, KubeJS a GroovyScript se ušetří od odebrání i od blokování receptů. Soubor s `includeScripted` nastaveným na `true` odebere i je; blokování receptů je ušetří i tak. Recept, který výběr nemůže přečíst, například recept jiného módu, který při čtení vyhodí chybu, se přeskočí s jedním řádkem v logu a nevybere se.
+Recepty, které zaregistroval jiný mod až po tomto modu, a recepty CraftTweaker, KubeJS a GroovyScript jsou vyňaty z odebírání i z blokování receptů. Soubor s `includeScripted` nastaveným na `true` odebere i je; blokování receptů je vynechá i tak. Recept, který výběr nemůže přečíst, například recept jiného módu, který při čtení vyhodí chybu, se přeskočí s jedním řádkem v logu a nevybere se.
 
 ## Výměna receptů
 
@@ -514,7 +514,7 @@ Pravidlo může spustit skript samo, a `when` může mít také jeden. Tady skri
 | ------------ | ------- | -------------------------------------- | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | `requires`   | ne      | seznam řetězců                         | žádný   | Id modů, jmenné prostory packu nebo volby `config:`, které musí být přítomny, jako u každé definice                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
 | `recipes`    | ano     | objekt                                 | žádný   | Výrobní recepty, které pravidlo pokrývá, se stejnými klíči a `match` jako [Odebrání receptů](#odebrání-receptů). Soubor, který nevybere žádný recept, se přeskočí a log to uvede                                                                                                                                                                                                                                                                                                                                                                                               |
-| `when`       | ne      | objekt                                 | žádný   | Podmínky, které musí výrobce splnit, každý uvedený klíč: stejné podmínky hráče jako u [Zámků receptů](#zámky-receptů) (`tag`, `objective` se `scoreAtLeast`, `gate` a ostatní), plus `advancement` a `dimensions` (název jako `minecraft:the_nether`, nebo seznam, stačí kterákoli položka)                                                                                                                                                                                                                                                                                    |
+| `when`       | ne      | objekt                                 | žádný   | Podmínky, které musí výrobce splnit; musí platit každý uvedený klíč. Jsou to stejné podmínky hráče jako u [Zámků receptů](#zámky-receptů) (`tag`, `objective` se `scoreAtLeast`, `gate` a ostatní), plus `advancement` a `dimensions` (název jako `minecraft:the_nether`, nebo seznam, stačí kterákoli položka)                                                                                                                                                                                                                                                                |
 | `result`     | ne      | objekt                                 | žádný   | Změny výsledku: `count` (1 nebo víc, nikdy nad limit zásobníku), `copy` (seznam `damage`, `enchantments`, `name`, `nbt`) s `from` (ingredience, ze které se kopíruje: `armor`, `tool`, `weapon`, `book`, předmět, nebo jméno oredict začínající `#`, jako u přenosu) a `set` (NBT v textové podobě sloučené do výsledku)                                                                                                                                                                                                                                                       |
 | `remainders` | ne      | objekt nebo seznam                     | žádný   | Co ingredience zanechá v mřížce: každý klíč je jméno předmětu nebo jméno oredict začínající `#`, každá hodnota předmět, který po ní zůstane, nebo seznam položek s `ingredient`, `returns` a volitelným `slot`. `slot` je index mřížky od 0, řádek po řádku, vlastní index slotu výrobního inventáře: 0 až 8 ve výrobním stole a 0 až 3 v mřížce 2x2 v inventáři, takže slot 5 tam neexistuje. Položka pak platí jen pro ten slot. Bez `slot` platí pro každý slot. Slot mimo mřížku, ve které se vyrábí, zaloguje jeden řádek s pravidlem a slotem a tato položka se ignoruje |
 | `deny`       | ne      | text                                   | žádný   | Zobrazí se nad hotbarem hráči, jehož `when` neplatí, nejvýš jednou za 2 sekundy na hráče a soubor. `card:<id>` místo toho zobrazí tuto kartu                                                                                                                                                                                                                                                                                                                                                                                                                                   |
@@ -525,7 +525,7 @@ Pravidlo může spustit skript samo, a `when` může mít také jeden. Tady skri
 
 Pravidlo může držet skript samo, vedle `recipes`, bez jiného klíče. `when` bere stejné klíče skriptu a pravidlo výroby, jehož skript vrátí `"cancel"`, výrobu odmítne. Celá smlouva skriptu je v [Skripty v libovolné definici](09-control-1.md#skripty-v-libovolné-definici).
 
-Hráč, který nesplňuje `when`, vidí u odpovídajícího receptu prázdný výsledný slot, na pracovním stole i v mřížce 2x2 v inventáři, a zobrazí se `deny`; hráč, který podmínku splňuje, vyrábí jako obvykle. Recept je obalen, takže běžné kliknutí a shift-klik dají stejný výsledek a vanilla klient to vidí z aktualizace slotu. Recept, který žádné pravidlo nevybere, se nechá být. Vybírá-li více pravidel stejný recept, použijí se v pořadí souborů a první, jehož `when` neplatí, kontrolu ukončí. Výroba v cizí mřížce jiného modu, v JEI a automatizace dostanou změněný výsledek a zbytky, ale žádné `when`, `deny` ani skript. Modifikovaný stůl, který nepoužívá vanilla aktualizaci mřížky, také přeskočí `when`, `deny` a skript, takže recept vyrobí kdokoli. Pravidla se čtou, zatímco hra při startu sestavuje recepty, takže změna potřebuje restart, a `config` `recipes.swaps` nastavené na `false` složku vypne. Log to shrne: `Gave N crafting recipe(s) a craft rule`.
+Hráč, který nesplňuje `when`, vidí u odpovídajícího receptu prázdný výsledný slot, na pracovním stole i v mřížce 2x2 v inventáři, a zobrazí se `deny`; hráč, který podmínku splňuje, vyrábí jako obvykle. Recept je zabalený, takže náhled ve výsledném slotu, běžné kliknutí i shift-klik dají stejný výsledek a vanilla klient ho pozná z aktualizace slotu. Recept, který žádné pravidlo nevybere, zůstává beze změny. Vybírá-li více pravidel stejný recept, použijí se v pořadí souborů a první, jehož `when` neplatí, kontrolu ukončí. Výroba v cizí mřížce jiného modu, v JEI a automatizace dostanou změněný výsledek a zbytky, ale žádné `when`, `deny` ani skript. Modifikovaný stůl, který nepoužívá vanilla aktualizaci mřížky, také přeskočí `when`, `deny` a skript, takže recept vyrobí kdokoli. Pravidla se čtou, zatímco hra při startu sestavuje recepty, takže změna potřebuje restart, a `config` `recipes.swaps` nastavené na `false` složku vypne. Log to shrne: `Gave N crafting recipe(s) a craft rule`.
 
 ## Generátory
 
@@ -533,7 +533,7 @@ Hráč, který nesplňuje `when`, vidí u odpovídajícího receptu prázdný v�
 
 `<namespace>/for_each/*.json`
 
-Název souboru si zvolíš sám, čte se jen složka a více souborů se sčítá. Generátor zapisuje soubory balíčku podle šablony, jednou pro každý předmět, blok, entitu, hodnotu nebo recept, na který se shoduje, takže rodina ingotů potřebuje jeden soubor místo tuctu. První příklad vyrobí prachový předmět, jeho recept a jeho model pro dva ingoty. Druhý vyrobí recept z každého receptu, který výběr najde.
+Název souboru si zvolíš sám, čte se jen složka a více souborů se sčítá. Generátor zapisuje soubory balíčku podle šablony, jednou pro každý předmět, blok, entitu, hodnotu nebo recept, který vybere, takže rodina ingotů potřebuje jeden soubor místo tuctu. První příklad vyrobí prachový předmět, jeho recept a jeho model pro dva ingoty. Druhý z každého receptu, který výběr najde, vyrobí nový recept.
 
 ```json
 {
@@ -586,7 +586,7 @@ Generátor může stavět své soubory skriptem místo šablony. Skript běží 
 | ---------------------------------------- | ------------- | -------------------------------------- | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `requires`                               | ne            | seznam řetězců                         | žádný   | Id modů, jmenné prostory packu nebo volby `config:`, které musí být přítomny, jako u každé definice                                                                 |
 | `for_each`                               | ano           | objekt                                 | žádný   | Co se prochází: právě jedno z `items`, `blocks`, `entities`, `values` nebo `recipes`, a `as`, předpona zástupných symbolů                                           |
-| `for_each.items`, `.blocks`, `.entities` | ne            | seznam textů                           | žádný   | Id, na která se hledá. Každá položka je id, tvar `id@meta`, regulární výraz, `namespace:*` nebo `#oreName` pro jméno oreDict                                        |
+| `for_each.items`, `.blocks`, `.entities` | ne            | seznam textů                           | žádný   | Id, která se hledají. Každá položka je id, tvar `id@meta`, regulární výraz, `namespace:*` nebo `#oreName` pro jméno oreDict                                         |
 | `for_each.values`                        | ne            | seznam objektů                         | žádný   | Jedna shoda na objekt. `{as.<key>}` čte ten klíč objektu, u vnořených klíčů s tečkami                                                                               |
 | `for_each.recipes`                       | ne            | výběr receptů                          | žádný   | Vybírá recepty se stejnými klíči jako [odebrání receptů](#odebrání-receptů) a [zámky receptů](#zámky-receptů). Výběr nikdy nevybere recept, který vyrobil generátor |
 | `for_each.as`                            | ano           | text                                   | žádný   | Předpona zástupných symbolů, `ingot` v `{ingot.id}`                                                                                                                 |
@@ -620,9 +620,9 @@ Generátory běží ve čtyřech průchodech, v tomto pořadí:
 | recipes  | Generátory s `for_each.recipes`                                                                                                                    |
 | assets   | Generátory, jejichž soubory jsou všechny modely, textury, blockstate, lang nebo zvuky. Běží jen na klientu                                         |
 
-Generátor tags nebo recipes, který zapisuje `items/` nebo `blocks/`, se odmítne celý. Na 1.12.2 regulární výraz nebo `namespace:*` v generátoru, který vyrábí předměty nebo bloky, vidí jen vanilla id, protože definice předmětů se načtou dřív, než ostatní módy zaregistrují svá. Jmenuj proto id jiného módu ve výčtu. Generátor jen s assety vidí id všech módů.
+Generátor tags nebo recipes, který zapisuje `items/` nebo `blocks/`, se odmítne celý. Na 1.12.2 regulární výraz nebo `namespace:*` v generátoru, který vyrábí předměty nebo bloky, vidí jen vanilla id, protože definice předmětů se načtou dřív, než ostatní módy zaregistrují svá. Id jiného módu proto uveď přímo ve výčtu. Generátor jen s assety vidí id všech módů.
 
-Soubory receptů na 1.12.2 smějí být jen výrobní (`minecraft:crafting_shaped`, `minecraft:crafting_shapeless`, `forge:ore_shaped` nebo `forge:ore_shapeless`) nebo soubor `furnace/`. Jakýkoli jiný typ se zaloguje jako potřebující most a přeskočí se.
+Soubory receptů na 1.12.2 smějí být jen výrobní (`minecraft:crafting_shaped`, `minecraft:crafting_shapeless`, `forge:ore_shaped` nebo `forge:ore_shapeless`) nebo soubor `furnace/`. Jakýkoli jiný typ se zapíše do logu s poznámkou, že potřebuje most, a přeskočí se.
 
 Vygenerované soubory se chovají jako běžné soubory balíčku pro odebrání, výměny, zámky a ostatní. Soubor, který balíček dodává ručně pod stejnou cestou, vyhrává a log to uvede. `/rdplserver dump generated` zapíše každý vygenerovaný soubor do `rdpl_generated/` ve složce serveru, což je nejrychlejší způsob, jak šablonu zkontrolovat.
 
@@ -1756,7 +1756,7 @@ Soubor v této složce přidá pooly do tabulek kořisti, které už existují, 
 | Klíč         | Povinný                          | Hodnota                     | Výchozí | Co dělá                                                                                                                                                                                                                                                                                      |
 | ------------ | -------------------------------- | --------------------------- | ------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `requires`   | ne                               | seznam řetězců              | žádné   | ID modů, jmenné prostory balíčků nebo volby `config:`, které musí být přítomny, jako v jakékoli definici                                                                                                                                                                                     |
-| `target`     | ano, pokud není dán `targetType` | řetězec nebo seznam řetězců | žádné   | Tabulky, do kterých soubor přidává. Každé slovo je id tabulky (holé jméno dostane `minecraft:`), `@namespace` pro každou tabulku tohoto jmenného prostoru, nebo `/regex/`, který musí odpovídat celému `namespace:path`                                                                      |
+| `target`     | ano, pokud není dán `targetType` | řetězec nebo seznam řetězců | žádné   | Tabulky, do kterých soubor přidává. Každá položka je id tabulky (holé jméno dostane `minecraft:`), `@namespace` pro každou tabulku tohoto jmenného prostoru, nebo `/regex/`, který musí odpovídat celému `namespace:path`                                                                    |
 | `targetType` | ano, pokud není dán `target`     | řetězec                     | žádné   | Zúží tabulky podle druhu: `chest` (`chests/`), `block` (`blocks/`), `entity` (`entities/`) nebo `fishing` (`gameplay/fishing`). Spolu s `target` musí platit obě. `gift`, `barter` a `archaeology` se přijmou, ale na této verzi nic neodpovídají, s varováním. Jiná hodnota soubor ignoruje |
 | `pools`      | ano                              | seznam objektů poolů        | žádné   | Běžné pooly tabulky kořisti, psané jako v souboru v `loot_tables/`. Každý se přidá do každé tabulky, na kterou soubor míří. Dej každému vloženému poolu vlastní `name`, protože pool, jehož jméno v tabulce už je, se zapíše do logu a přeskočí                                              |
 | `where`      | ne                               | objekt                      | žádné   | `dimensions`, `environments`, `seasons`, `biomes` a `structures`. Přidá se jako podmínka ke každému poolu souboru, takže pool losuje jen na tom místě. Když chybí, platí všude                                                                                                               |
@@ -1810,12 +1810,12 @@ Objekt v `items` má tyto klíče a položka, která žádný z nich netestuje, 
 | Klíč                   | Hodnota                 | Co testuje                                                                                             |
 | ---------------------- | ----------------------- | ------------------------------------------------------------------------------------------------------ |
 | `id`                   | id předmětu             | Předmět je tento                                                                                       |
-| `enchanted`, `damaged` | logická hodnota         | Kus je, nebo není, očarovaný nebo poškozený                                                            |
+| `enchanted`, `damaged` | logická hodnota         | Kus je (`true`), nebo není (`false`) očarovaný či poškozený                                            |
 | `nbt` nebo `component` | objekt nebo řetězec NBT | Kus nese tyto tagy. Oba klíče na této verzi znamenají totéž, a když jsou dané oba, položka se ignoruje |
 | `allOf`, `anyOf`       | neprázdný seznam tvarů  | Platí všechny, nebo alespoň jeden tvar. Tvar je id předmětu, nebo objekt s těmito klíči                |
 | `not`                  | tvar předmětu           | Tvar neplatí                                                                                           |
 
-Objekt `entries` s `set` mění položky, které najde, a nic neodstraňuje. Potřebuje právě jeden z klíčů `item` (každá položka daného předmětu) nebo `entry` (položka tohoto jména). `pool` je nepovinný, když chybí, platí všechny pooly:
+Objekt `entries` s `set` mění položky, které najde, a nic neodstraňuje. Potřebuje právě jeden z klíčů `item` (každá položka daného předmětu) nebo `entry` (položka tohoto jména). `pool` je nepovinný; když chybí, platí všechny pooly:
 
 | Klíč (uvnitř `set`) | Hodnota                         | Co dělá                                                                                                       |
 | ------------------- | ------------------------------- | ------------------------------------------------------------------------------------------------------------- |
@@ -1825,13 +1825,13 @@ Objekt `entries` s `set` mění položky, které najde, a nic neodstraňuje. Pot
 
 Objekt `pools` potřebuje `pool` a aspoň jeden z ostatních klíčů:
 
-| Klíč         | Hodnota                  | Co dělá                                                  |
-| ------------ | ------------------------ | -------------------------------------------------------- |
-| `pool`       | jméno poolu              | Pool, který se mění, hledaný stejně jako u `entries`     |
-| `rolls`      | číslo, nebo `{min, max}` | Nahradí počet losování poolu                             |
-| `bonusRolls` | číslo, nebo `{min, max}` | Nahradí bonusová losování poolu                          |
-| `conditions` | seznam podmínek kořisti  | Nahradí každou podmínku poolu, takže `[]` ponechá žádnou |
-| `functions`  | seznam funkcí kořisti    | Přidá se za funkce každé předmětové položky poolu        |
+| Klíč         | Hodnota                  | Co dělá                                                           |
+| ------------ | ------------------------ | ----------------------------------------------------------------- |
+| `pool`       | jméno poolu              | Pool, který se mění, hledaný stejně jako u `entries`              |
+| `rolls`      | číslo, nebo `{min, max}` | Nahradí počet losování poolu                                      |
+| `bonusRolls` | číslo, nebo `{min, max}` | Nahradí bonusová losování poolu                                   |
+| `conditions` | seznam podmínek kořisti  | Nahradí každou podmínku poolu, takže `[]` pool nechá bez podmínek |
+| `functions`  | seznam funkcí kořisti    | Přidá se za funkce každé předmětové položky poolu                 |
 
 - `pool` nejdřív hledá podle jména poolu. Když žádný pool takové jméno nemá, `main` znamená první pool a `pool<N>` pool na indexu N, počítáno od 0.
 - `entry` je jméno položky, což je její id předmětu, pokud tabulka nenastaví `entryName`.
@@ -1981,7 +1981,7 @@ Druhý soubor dá wither kostlivci vlastní hlavu, pokud ji ještě neupustil:
 }
 ```
 
-Soubor může vyměnit jeden drop za jiný a přidání může záviset na dropu, který už tam je, dát zkušenost, nebo chtít, aby zabiják měl dané Luck:
+Soubor může vyměnit jeden drop za jiný a přidání může záviset na dropu, který už tam je, dát zkušenost, nebo vyžadovat, aby měl zabiják dané Luck:
 
 ```json
 {

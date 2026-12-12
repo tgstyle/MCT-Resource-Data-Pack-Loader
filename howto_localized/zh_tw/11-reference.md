@@ -56,7 +56,7 @@
 
 | 形式                     | 符合                                                         |
 | ------------------------ | ------------------------------------------------------------ |
-| `"name"`                 | 友善名稱、完整登錄名稱、裸路徑或 `#` 字典類型                |
+| `"name"`                 | 友善名稱、完整登錄名稱、裸路徑或 `#` 生態域類型              |
 | `{"regex": "<pattern>"}` | 完整登錄名稱（例如 `minecraft:ocean`）與整個模式相符的生態域 |
 | `{"and": [<entries>]}`   | 內含的每個項目都符合的生態域                                 |
 | `{"or": [<entries>]}`    | 內含的項目至少一個符合的生態域                               |
@@ -181,7 +181,7 @@
 { "key": "key.keyboard.g", "name": "Open the guild board", "category": "My Pack", "runs": "mypack:board/open", "cooldown": 20, "command": "board" }
 ```
 
-| 鍵         | 必要 | 值       | 預設   | 作用                                            |
+| 鍵         | 必填 | 值       | 預設   | 作用                                            |
 | ---------- | ---- | -------- | ------ | ----------------------------------------------- |
 | `requires` | 否   | 字串清單 | 無     | 必須存在的模組、命名空間或 `config:` 選項       |
 | `key`      | 是   | 按鍵名稱 | 無     | 按下的按鍵，例如 `key.keyboard.g`               |
@@ -211,10 +211,10 @@
 | 顯示 | `data`                                | 一項檢查或清單                                                                                     | 無                   | 檢查寫法與同步資料相同                    |
 | 顯示 | `stage`、`notStage`                   | 階段名稱或清單                                                                                     | 無                   | 持有或不持有這些階段時顯示                |
 | 顯示 | `holds`                               | 物品 ID、`#` 標籤或 `*`                                                                            | 無                   | 任一隻手持有符合的物品時顯示              |
-| 顯示 | `screen`                              | `none`、`any`，或畫面類別名稱                                                                      | any                  | 可以開啟哪個畫面                          |
+| 顯示 | `screen`                              | `none`、`any`，或畫面類別名稱                                                                      | any                  | 開啟哪個畫面時顯示                        |
 | 部件 | `type`                                | `text`、`icon`、`bar`、`item`、`rectangle`、`gradient`、`line`                                     | 無                   | 要繪製的部件                              |
 | 部件 | `text`                                | 含 `{name}` 的文字                                                                                 | 空                   | 文字部件的內容                            |
-| 部件 | `texture`                             | `namespace:path`                                                                                   | 無                   | icon 的圖片，或 rectangle 的圖片          |
+| 部件 | `texture`                             | `namespace:path`                                                                                   | 無                   | icon 或 rectangle 部件的圖片              |
 | 部件 | `item`                                | 物品 ID                                                                                            | 無                   | item 部件的物品                           |
 | 部件 | `value`、`max`                        | 數字或 `{name}`                                                                                    | `0`、`100`           | 進度條的填滿程度，相對於 `max`            |
 | 部件 | `color`                               | 十六進位顏色                                                                                       | `#FFFFFF`            | 進度條填色、矩形或線條的顏色              |
@@ -231,12 +231,12 @@
 { "event": "block_highlight", "filter": { "dimension": "0" }, "color": "#3366FF", "alpha": 0.5, "sound": "minecraft:block.note.pling" }
 ```
 
-| 鍵         | 必要              | 值                                                                                              | 預設      | 作用                                      |
+| 鍵         | 必填              | 值                                                                                              | 預設      | 作用                                      |
 | ---------- | ----------------- | ----------------------------------------------------------------------------------------------- | --------- | ----------------------------------------- |
 | `requires` | 否                | 字串清單                                                                                        | 無        | 必須存在的模組、命名空間或 `config:` 選項 |
 | `event`    | 是                | `client_start`、`client_login`、`client_logout`、`client_tick`、`debug_text`、`block_highlight` | 無        | 事件種類                                  |
 | `every`    | 否                | 整數刻，至少為 1                                                                                | `20`      | 只用於 `client_tick`                      |
-| `filter`   | 否                | `dimension`；`block_highlight` 另可用 `block` 與 `item`                                         | 全部      | 哪些事件會計入                            |
+| `filter`   | 否                | `dimension`；`block_highlight` 另可用 `block` 與 `item`                                         | 全部      | 套用於哪些事件                            |
 | `when`     | 否                | 物件                                                                                            | 無        | 用戶端可測試的條件；其他的會拒絕該項目    |
 | `show`     | 否                | HUD 檔 ID 清單                                                                                  | 無        | 要顯示的 HUD 元素                         |
 | `hide`     | 否                | HUD 檔 ID 清單                                                                                  | 無        | 要隱藏的 HUD 元素                         |
@@ -256,7 +256,7 @@
 { "info": [ { "items": ["mypack:rune_blade"], "text": "mypack.info.rune_blade" } ], "hide_recipes": { "names": ["minecraft:crafting_table"], "types": ["minecraft.fuel"] }, "add_items": ["minecraft:diamond_sword{tier:2}"], "subtypes": { "minecraft:diamond_sword": ["tier"] } }
 ```
 
-| 鍵             | 必要 | 值                                            | 預設 | 作用                                                              |
+| 鍵             | 必填 | 值                                            | 預設 | 作用                                                              |
 | -------------- | ---- | --------------------------------------------- | ---- | ----------------------------------------------------------------- |
 | `requires`     | 否   | 字串清單                                      | 無   | 必須存在的模組、命名空間或 `config:` 選項                         |
 | `info`         | 否   | 含 `items` 與 `text` 的物件清單               | 無   | 為列出的物品在 JEI 中顯示的說明頁；`text` 是語言鍵                |
@@ -264,9 +264,9 @@
 | `add_items`    | 否   | 物品 id 清單，允許 `{nbt}`                    | 無   | 加入 JEI 物品清單的物品堆；只因 NBT 而不同的物品堆需要 `subtypes` |
 | `hide_items`   | 否   | 方塊與物品名稱清單，允許 `#礦物`              | 無   | 從 JEI 物品清單中隱藏的物品                                       |
 | `hide_fluids`  | 否   | 流體名稱清單                                  | 無   | 從 JEI 成分清單中隱藏的流體                                       |
-| `subtypes`     | 否   | 物件，物品 id 對應到 NBT 鍵的清單             | 無   | 讓物品堆的 NBT 鍵不同即算作不同項目的 NBT 鍵                      |
+| `subtypes`     | 否   | 物件，物品 id 對應到 NBT 鍵的清單             | 無   | 用來區分同一物品不同項目的 NBT 鍵                                 |
 | `catalysts`    | 否   | 含 `category` 與 `items` 的物件清單           | 無   | 作為 JEI 分類催化劑顯示的物品                                     |
-| `groups`       | 否   | 物件清單                                      | 無   | JEI 下不支援：記錄一次，不顯示                                    |
+| `groups`       | 否   | 物件清單                                      | 無   | JEI 不支援：寫入一次日誌，不顯示                                  |
 
 ## 資料夾清單
 

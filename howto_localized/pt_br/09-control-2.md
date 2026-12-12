@@ -92,8 +92,8 @@
 | Entrada                  | Casa com                                                                                                                                                     |
 | ------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | `{"regex": "<pattern>"}` | Biomas cujo nome completo do registro, como `minecraft:deep_ocean`, casa com o padrão inteiro. Em `biomeWhitelist`, a entrada testa o bioma, não o id do mod |
-| `{"and": [<entries>]}`   | Biomas que todas as entradas dentro dele casam                                                                                                               |
-| `{"or": [<entries>]}`    | Biomas que pelo menos uma entrada dentro dele casa                                                                                                           |
+| `{"and": [<entries>]}`   | Biomas que casam com todas as entradas dentro dele                                                                                                           |
+| `{"or": [<entries>]}`    | Biomas que casam com pelo menos uma das entradas dentro dele                                                                                                 |
 
 Uma entrada dentro de `and` ou `or` é um nome simples, nas formas acima, ou outro objeto. Um padrão que não é uma regex válida é registrado no log com o arquivo, a lista e o padrão, e a entrada é ignorada. Um padrão que não casa com nenhum bioma registrado também é registrado no log. Veja a página de referência para a tabela completa.
 
@@ -124,7 +124,7 @@ Uma entrada dentro de `and` ou `or` é um nome simples, nas formas acima, ou out
 | `remove_features` | lista de ids   | nenhum | Recursos cuja geração é cancelada nos biomas que a entrada nomeia. Um id que não está na tabela abaixo é registrado no log uma vez, com os ids conhecidos, e ignorado                                                               |
 | `lakes`           | objeto         | nenhum | Adiciona um lago de `block` nos biomas que a entrada nomeia, posto pelo gerador de lagos do vanilla quando a população do chunk termina. Um chunk com uma vila nele não ganha nenhum, como acontece com os lagos de água do vanilla |
 | `lakes.block`     | id de bloco    | nenhum | O bloco que enche o lago: `minecraft:water`, `minecraft:lava` ou qualquer outro bloco. Obrigatório                                                                                                                                  |
-| `lakes.chance`    | número inteiro | `4`    | Um chunk em cada tantos ganha um lago, como o `waterLakeChance` do vanilla. `1` é todo chunk. Cada lago é uma tentativa em um ponto aleatório, e uma tentativa que não acha espaço para o lago não põe nada                         |
+| `lakes.chance`    | número inteiro | `4`    | Um em cada tantos chunks ganha um lago, como o `waterLakeChance` do vanilla. `1` é todo chunk. Cada lago é uma tentativa em um ponto aleatório, e uma tentativa que não acha espaço para o lago não põe nada                        |
 
 | Id do recurso                 | O que para de gerar                  |
 | ----------------------------- | ------------------------------------ |

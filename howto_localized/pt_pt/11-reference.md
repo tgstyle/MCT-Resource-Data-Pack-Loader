@@ -58,8 +58,8 @@ Cada entrada de `biomeNames`, `biomeWhitelist` e `flatBedrockBiomes` é um nome 
 | ------------------------ | ---------------------------------------------------------------------------------------------- |
 | `"name"`                 | Um nome amigável, um nome completo do registo, um caminho simples ou um tipo `#` do dicionário |
 | `{"regex": "<pattern>"}` | Biomas cujo nome completo do registo, como `minecraft:ocean`, corresponde ao padrão inteiro    |
-| `{"and": [<entries>]}`   | Biomas que todas as entradas lá dentro correspondem                                            |
-| `{"or": [<entries>]}`    | Biomas que pelo menos uma entrada lá dentro corresponde                                        |
+| `{"and": [<entries>]}`   | Biomas a que todas as entradas lá dentro correspondem                                          |
+| `{"or": [<entries>]}`    | Biomas a que pelo menos uma entrada lá dentro corresponde                                      |
 
 ### Definições do mundo
 
@@ -187,8 +187,8 @@ As chaves dos quatro ficheiros de pacote que correm no cliente. Cada secção te
 | `key`      | sim         | nome de tecla      | nenhum       | A tecla carregada, como `key.keyboard.g`                               |
 | `name`     | sim         | texto              | nenhum       | O rótulo no ecrã de controlos; uma chave de língua é traduzida         |
 | `category` | não         | texto              | `RDPL`       | O grupo do ecrã de controlos                                           |
-| `runs`     | não         | texto              | nenhum       | Começa para o jogador num carregamento                                 |
-| `cooldown` | não         | inteiro de ticks   | `0`          | O menor tempo entre dois carregamentos                                 |
+| `runs`     | não         | texto              | nenhum       | Executa-se para o jogador a cada carregamento                          |
+| `cooldown` | não         | inteiro de ticks   | `0`          | O tempo mínimo entre dois carregamentos                                |
 | `command`  | não         | nome em minúsculas | nenhum       | Um comando do pacote para a mesma ação; precisa de um `runs` de função |
 
 ### Chaves de HUD
@@ -210,7 +210,7 @@ As chaves dos quatro ficheiros de pacote que correm no cliente. Cada secção te
 | mostrar  | `set`                                 | booleano                                                                                           | `true`               | `false` mostra só enquanto o valor não estiver definido         |
 | mostrar  | `data`                                | uma verificação ou uma lista                                                                       | nenhum               | Verificações como nos dados sincronizados                       |
 | mostrar  | `stage`, `notStage`                   | nome de fase ou lista                                                                              | nenhum               | Mostrada com, ou sem, estas fases                               |
-| mostrar  | `holds`                               | id de item, tag `#` ou `*`                                                                         | nenhum               | Mostrada enquanto uma mão segura uma correspondência            |
+| mostrar  | `holds`                               | id de item, tag `#` ou `*`                                                                         | nenhum               | Mostrada enquanto uma das mãos tiver um item que corresponda    |
 | mostrar  | `screen`                              | `none`, `any`, ou nome de classe de ecrã                                                           | qualquer             | Que ecrã pode estar aberto                                      |
 | parte    | `type`                                | `text`, `icon`, `bar`, `item`, `rectangle`, `gradient`, `line`                                     | nenhum               | A parte a desenhar                                              |
 | parte    | `text`                                | texto com `{name}`                                                                                 | vazio                | Texto de uma parte de texto                                     |

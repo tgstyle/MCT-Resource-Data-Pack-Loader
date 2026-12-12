@@ -280,7 +280,7 @@ Un nom de `locates` qui commence par `#` est un tag, et cette version n'a pas de
 | `fireResistant`       | non                 | booléen                                                      | `false`                    | `true` : l'objet lâché ne brûle pas dans le feu ni dans la lave                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
 | `rarity`              | non                 | `common`, `uncommon`, `rare` ou `epic`                       | `common`                   | Fixe la rareté de l'objet, qui colore son nom. Elle l'emporte sur la `rarity` propre à chaque variante. Un nom inconnu est signalé dans le journal et l'objet devient `common`                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
 | `attributes`          | non                 | objet                                                        | aucun                      | Modificateurs d'attributs ajoutés à ceux de l'objet, comme `{"generic.attackDamage": 4}`. La forme longue, `{"attackDamage": {"amount": 4, "operation": 0, "slot": "mainhand"}}`, fixe aussi `operation` (`0` à `2`) et `slot` : `mainhand`, `offhand`, `feet`, `legs`, `chest` ou `head`. Sans `slot`, l'emplacement naturel de l'objet sert : son emplacement d'armure pour une armure, la main secondaire pour un bouclier, la main principale sinon. Les modificateurs s'ajoutent à ceux de l'objet, donc une épée de fer avec `+4` de dégâts d'attaque affiche `1 + 5 + 4 = 10`                                           |
-| `repair`              | non                 | `false`, ou un id d'objet, `ns:id:meta`, `#ore` ou `*`       | aucun                      | `false` refuse la réparation à l'enclume, même si deux objets identiques se combinent encore. Une chaîne est ce qui répare l'objet, au coût vanilla. `true` ou une chaîne vide est signalé dans le journal et laisse la réparation intacte. La `repair` de l'objet l'emporte sur tout fichier de règles d'enclume et fonctionne même enclumes désactivées. Sur un `bow`, une chaîne reste le matériau de réparation propre à l'arc, comme avant                                                                                                                                                                                |
+| `repair`              | non                 | `false`, ou un id d'objet, `ns:id:meta`, `#ore` ou `*`       | aucun                      | `false` refuse la réparation à l'enclume, même si deux objets identiques se combinent encore. Une chaîne désigne ce qui répare l'objet, au coût vanilla. `true` ou une chaîne vide est signalé dans le journal et laisse la réparation intacte. La `repair` de l'objet l'emporte sur tout fichier de règles d'enclume et fonctionne même enclumes désactivées. Sur un `bow`, une chaîne reste le matériau de réparation propre à l'arc, comme avant                                                                                                                                                                            |
 
 `attractItems` accepte `radius`, en blocs (`4.0`, de 0.5 à 32), et `strength`, la force avec laquelle chaque tick pousse un objet vers vous, en blocs par tick au carré (`0.004`, de 0.0001 à 0.2 ; la gravité vaut 0.04). Les objets qu'on ne peut pas encore ramasser sont laissés en place. Deux pièces avec `attractItems` attirent chacune, donc leurs effets s'additionnent. Une clé réglée sur une valeur hors de sa plage consigne une erreur et prend la valeur par défaut.
 
@@ -535,11 +535,11 @@ Une méthode est refusée, et l'entrée omise, lorsqu'elle est statique, finale,
 }
 ```
 
-| Nom    | Ce que le script reçoit                                                                                                      |
-| ------ | ---------------------------------------------------------------------------------------------------------------------------- |
-| `self` | L'objet lui-même                                                                                                             |
-| `args` | Un tableau JavaScript des arguments de la méthode, dans l'ordre                                                              |
-| `rdpl` | L'API de script. Son monde est celui parmi les arguments s'il y en a un, sinon la Surface, et son joueur est celui parmi eux |
+| Nom    | Ce que le script reçoit                                                                                                                                 |
+| ------ | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `self` | L'objet lui-même                                                                                                                                        |
+| `args` | Un tableau JavaScript des arguments de la méthode, dans l'ordre                                                                                         |
+| `rdpl` | L'API de script. Son monde est le monde passé en argument s'il y en a un, sinon la Surface ; son joueur est le joueur passé en argument, le cas échéant |
 
 La valeur avec laquelle le script se termine devient le résultat de la méthode, convertie au type de retour : un nombre pour un type numérique, `true` ou `false` pour un booléen, un objet de la bonne classe, ou une chaîne pour une pile d'objets, un enum ou une entrée de registre, de la même façon que `returns` les lit. Un script qui se termine sans valeur (`undefined`), qui échoue ou qui renvoie une valeur du mauvais type laisse la méthode de base s'exécuter, et le journal le dit une fois par méthode. Une méthode sans valeur de retour est admise ici : le script tourne à sa place, et la méthode de base ne tourne que si le script échoue.
 
@@ -636,17 +636,17 @@ Les noms de champs et de méthodes, les objets imbriqués et les règles sur ce 
 }
 ```
 
-| Nom    | Ce que le script reçoit                                                                                                                                                          |
-| ------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `self` | Le bloc dérivé                                                                                                                                                                   |
-| `args` | Un tableau JavaScript des arguments de la méthode, dans l'ordre                                                                                                                  |
-| `rdpl` | L'API de script. Son monde est celui parmi les arguments (un `World`, ou un `IBlockAccess` qui est un monde) s'il y en a un, sinon la Surface, et son joueur est celui parmi eux |
+| Nom    | Ce que le script reçoit                                                                                                                                                                                     |
+| ------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `self` | Le bloc dérivé                                                                                                                                                                                              |
+| `args` | Un tableau JavaScript des arguments de la méthode, dans l'ordre                                                                                                                                             |
+| `rdpl` | L'API de script. Son monde est le monde passé en argument (un `World`, ou un `IBlockAccess` qui est un monde) s'il y en a un, sinon la Surface ; son joueur est le joueur passé en argument, le cas échéant |
 
 Le résultat est converti au type de retour de la méthode, et un script qui renvoie `undefined`, qui échoue ou qui renvoie le mauvais type laisse la méthode de base s'exécuter, comme sur un objet dérivé. Le script ne tourne que sur le serveur logique ; un appel fait côté client exécute la méthode de base.
 
 #### Messages du journal
 
-`{}` représente un nom ou une valeur que le journal remplit. Pour un bloc dérivé, les lignes qui disent `Derived item {}` lisent `Derived block {}` à la place.
+`{}` représente un nom ou une valeur que le journal remplit. Pour un bloc dérivé, les lignes qui commencent par `Derived item {}` commencent par `Derived block {}` à la place.
 
 | Message                                                                                                                   | Signification                                                                                         |
 | ------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------- |

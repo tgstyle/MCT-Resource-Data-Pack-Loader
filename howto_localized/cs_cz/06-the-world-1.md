@@ -212,7 +212,7 @@ Položka spawnu přijímá `entity` (povinné), `type` (`creature`, jeden z [typ
 
 *biomy*
 
-Soubor biomu pojmenovaný podle bioma, který je už zaregistrovaný, například `minecraft/biomes/plains.json` pro `minecraft:plains`, nedefinuje nový biom. Mění ten existující. Upravit lze kterýkoli zaregistrovaný biom, i z jiného modu. Soubor pojmenovaný pro nezaregistrovaný biom z `minecraft` nebo z načteného modu se zaloguje a ignoruje.
+Soubor pojmenovaný podle už zaregistrovaného bioma, například `minecraft/biomes/plains.json` pro `minecraft:plains`, nedefinuje nový biom. Mění ten existující. Upravit lze kterýkoli zaregistrovaný biom, i z jiného modu. Soubor pojmenovaný pro nezaregistrovaný biom z `minecraft` nebo z načteného modu se zaloguje a ignoruje.
 
 ```json
 {
@@ -223,10 +223,10 @@ Soubor biomu pojmenovaný podle bioma, který je už zaregistrovaný, napříkla
 }
 ```
 
-| Klíč         | Povinné | Hodnota        | Výchozí  | Co dělá                                                                                                                                                                                                                               |
-| ------------ | ------- | -------------- | -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `spawns`     | ne      | seznam objektů | žádný    | Položky přidané do seznamů spawnů bioma. Co biom už spawnuje, zůstane, a `keepDefaultSpawns` tu nemá vliv                                                                                                                             |
-| `decoration` | ne      | objekt         | jak bylo | Nastaví počty na chunk, které jmenuje, se stejnými názvy jako u nového bioma. Počet, který neuvede, si ponechá svou hodnotu. `pumpkins`, `desertwells`, `ice`, `fossils` a `rocks` patří k novému biomu a tady se zalogují a ignorují |
+| Klíč         | Povinné | Hodnota        | Výchozí    | Co dělá                                                                                                                                                                                                             |
+| ------------ | ------- | -------------- | ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `spawns`     | ne      | seznam objektů | žádný      | Položky přidané do seznamů spawnů bioma. Co biom už spawnuje, zůstane, a `keepDefaultSpawns` tu nemá vliv                                                                                                           |
+| `decoration` | ne      | objekt         | beze změny | Nastaví jmenované počty na chunk; názvy jsou stejné jako u nového bioma. Neuvedený počet zůstane, jaký je. `pumpkins`, `desertwells`, `ice`, `fossils` a `rocks` patří k novému biomu a tady se zalogují a ignorují |
 
 Každý jiný klíč patří k novému biomu a tady se zaloguje a ignoruje.
 

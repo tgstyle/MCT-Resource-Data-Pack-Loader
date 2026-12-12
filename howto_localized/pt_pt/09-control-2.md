@@ -74,7 +74,7 @@
 
 `blockBiomes` e `biomeWhitelist` funcionam por mod, e `biomeNames` com `biomeNamesAreBlacklist` por nome. Os biomas bloqueados são substituídos no mapa de biomas já concluído, que é a única forma de chegar aos oceanos, ilhas de cogumelos, variantes das terras baldias, selva, colinas e margens, porque estes são escolhidos fora das listas que um mod pode editar. Bloqueia todos os biomas e a Superfície torna-se, por si só, um mundo vazio. `blockBiomeDimensions` limita tudo isto a certas dimensões (vazio significa todas), e `blockBiomeDimensionsAreBlacklist` transforma essa lista numa exclusão.
 
-`biomeNames`, `biomeWhitelist` e `flatBedrockBiomes` também aceitam entradas de padrão e combinadas, além dos nomes simples. Isto bloqueia o mesa, todos os biomas cujo nome termina em `ocean` e todos os biomas com `ocean` no nome que sejam frios ou o deep ocean:
+`biomeNames`, `biomeWhitelist` e `flatBedrockBiomes` também aceitam entradas de padrão e combinadas, além dos nomes simples. Isto bloqueia o bioma mesa, todos os biomas cujo nome termina em `ocean` e todos os biomas com `ocean` no nome que sejam frios ou o deep ocean:
 
 ```json
 {
@@ -92,8 +92,8 @@
 | Entrada                  | Corresponde a                                                                                                                                                   |
 | ------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `{"regex": "<pattern>"}` | Biomas cujo nome completo no registo, como `minecraft:deep_ocean`, corresponde ao padrão inteiro. Em `biomeWhitelist`, a entrada testa o bioma, não o id do mod |
-| `{"and": [<entries>]}`   | Biomas que todas as entradas lá dentro correspondem                                                                                                             |
-| `{"or": [<entries>]}`    | Biomas que pelo menos uma entrada lá dentro corresponde                                                                                                         |
+| `{"and": [<entries>]}`   | Biomas a que todas as entradas lá dentro correspondem                                                                                                           |
+| `{"or": [<entries>]}`    | Biomas a que pelo menos uma entrada lá dentro corresponde                                                                                                       |
 
 Uma entrada dentro de `and` ou `or` é um nome simples, nas formas acima, ou outro objeto. Um padrão que não é uma regex válida regista no log o ficheiro, a lista e o padrão, e a sua entrada é ignorada. Um padrão que não corresponde a nenhum bioma registado também fica registado no log. Ver a página de referência para a tabela completa.
 

@@ -111,7 +111,7 @@ Resource Data Pack Loader（RDPL）會讀取單一資料夾 `rdploader`，並負
 | `<namespace>/grass_seeds/*.json`                                                                | 割除高草時掉落的種子，可以新增或移除。[草種子](03-blocks-and-items-2.md#草種子)                                                                  |
 | `<namespace>/dispenser_behaviors/*.json`                                                        | 發射器對物品的處理方式：掉落、放置、射出、倒出，或什麼都不做。[發射器行為](04-crafting-loot-and-trade.md#發射器行為)                             |
 | `<namespace>/piston_conversions/*.json`                                                         | 被活塞推動時會變成其他方塊的方塊。[活塞轉換](04-crafting-loot-and-trade.md#活塞轉換)                                                             |
-| `<namespace>/item_in_fluid/*.json`                                                              | 掉落在流體中一段時間後會變成其他物品。[世界中的物品轉換](04-crafting-loot-and-trade.md#世界中的物品轉換)                                         |
+| `<namespace>/item_in_fluid/*.json`                                                              | 掉落的物品在流體中停留一段時間後，會變成其他物品。[世界中的物品轉換](04-crafting-loot-and-trade.md#世界中的物品轉換)                             |
 | `<namespace>/burn_conversions/*.json`                                                           | 掉落的物品在火焰或岩漿中不會燒毀，而是變成其他物品。[世界中的物品轉換](04-crafting-loot-and-trade.md#世界中的物品轉換)                           |
 | `<namespace>/explosion_conversions/*.json`                                                      | 爆炸時方塊與掉落物不會被炸毀，而是變成其他方塊或物品。[爆炸轉換](04-crafting-loot-and-trade.md#爆炸轉換)                                         |
 | `<namespace>/advancements/*.json`                                                               | 進度。[可以覆寫的內容](02-how-packs-work.md#可以覆寫的內容)                                                                                      |

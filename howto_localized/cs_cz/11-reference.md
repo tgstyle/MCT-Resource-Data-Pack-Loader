@@ -181,15 +181,15 @@ Klíče čtyř souborů balíčku, které běží na klientu. Každá sekce má 
 { "key": "key.keyboard.g", "name": "Open the guild board", "category": "My Pack", "runs": "mypack:board/open", "cooldown": 20, "command": "board" }
 ```
 
-| Klíč       | Povinné | Hodnota             | Výchozí | Co dělá                                                                  |
-| ---------- | ------- | ------------------- | ------- | ------------------------------------------------------------------------ |
-| `requires` | ne      | seznam řetězců      | žádný   | Mody, jmenné prostory nebo možnosti `config:`, které musejí být přítomny |
-| `key`      | ano     | název klávesy       | žádný   | Stisknutá klávesa, například `key.keyboard.g`                            |
-| `name`     | ano     | text                | žádný   | Popisek v nastavení ovládání; jazykový klíč se přeloží                   |
-| `category` | ne      | text                | `RDPL`  | Skupina v nastavení ovládání                                             |
-| `runs`     | ne      | text                | žádný   | Spustí se pro hráče při stisku                                           |
-| `cooldown` | ne      | celé číslo, ticky   | `0`     | Nejkratší čas mezi dvěma stisky                                          |
-| `command`  | ne      | malé písmeno, název | žádný   | Příkaz balíčku se stejnou akcí; potřebuje funkci v `runs`                |
+| Klíč       | Povinné | Hodnota               | Výchozí | Co dělá                                                                  |
+| ---------- | ------- | --------------------- | ------- | ------------------------------------------------------------------------ |
+| `requires` | ne      | seznam řetězců        | žádný   | Módy, jmenné prostory nebo možnosti `config:`, které musejí být přítomny |
+| `key`      | ano     | název klávesy         | žádný   | Stisknutá klávesa, například `key.keyboard.g`                            |
+| `name`     | ano     | text                  | žádný   | Popisek v nastavení ovládání; jazykový klíč se přeloží                   |
+| `category` | ne      | text                  | `RDPL`  | Skupina v nastavení ovládání                                             |
+| `runs`     | ne      | text                  | žádný   | Spustí se pro hráče při stisku                                           |
+| `cooldown` | ne      | celé číslo, ticky     | `0`     | Nejkratší čas mezi dvěma stisky                                          |
+| `command`  | ne      | název z malých písmen | žádný   | Příkaz balíčku se stejnou akcí; potřebuje funkci v `runs`                |
 
 ### Klíče HUD
 
@@ -199,14 +199,14 @@ Klíče čtyř souborů balíčku, které běží na klientu. Každá sekce má 
 
 | Kde       | Klíč                                  | Hodnota                                                                                            | Výchozí              | Co dělá                                                                  |
 | --------- | ------------------------------------- | -------------------------------------------------------------------------------------------------- | -------------------- | ------------------------------------------------------------------------ |
-| soubor    | `requires`                            | seznam řetězců                                                                                     | žádný                | Mody, jmenné prostory nebo možnosti `config:`, které musejí být přítomny |
+| soubor    | `requires`                            | seznam řetězců                                                                                     | žádný                | Módy, jmenné prostory nebo možnosti `config:`, které musejí být přítomny |
 | soubor    | `anchor`                              | `top_left`, `top`, `top_right`, `left`, `center`, `right`, `bottom_left`, `bottom`, `bottom_right` | `top_left`           | Kde řádek na obrazovce stojí                                             |
 | soubor    | `offset`                              | `[x, y]`                                                                                           | `[0, 0]`             | Posun řádku od ukotvení, v pixelech                                      |
 | soubor    | `show`                                | objekt                                                                                             | vždy                 | Kdy se řádek ukazuje                                                     |
 | soubor    | `parts`                               | seznam                                                                                             | žádný                | Části, zleva doprava                                                     |
 | zobrazení | `synced`                              | název synchronizované hodnoty                                                                      | žádný                | Hodnota, kterou testují klíče níže                                       |
 | zobrazení | `is`, `isNot`                         | text, číslo nebo true/false                                                                        | žádný                | Rovná se, nebo nerovná se                                                |
-| zobrazení | `atLeast`, `atMost`, `above`, `below` | číslo                                                                                              | žádný                | Číselné meze; `above` a `below` jsou ostré                               |
+| zobrazení | `atLeast`, `atMost`, `above`, `below` | číslo                                                                                              | žádný                | Číselné meze; `above` a `below` jsou ostře                               |
 | zobrazení | `set`                                 | logická hodnota                                                                                    | `true`               | `false` ukáže jen při nenastavené hodnotě                                |
 | zobrazení | `data`                                | jedna kontrola, nebo seznam                                                                        | žádný                | Kontroly jako v synchronizovaných datech                                 |
 | zobrazení | `stage`, `notStage`                   | název fáze, nebo seznam                                                                            | žádný                | Ukáže se s těmito fázemi, nebo bez nich                                  |
@@ -233,7 +233,7 @@ Klíče čtyř souborů balíčku, které běží na klientu. Každá sekce má 
 
 | Klíč       | Povinné              | Hodnota                                                                                         | Výchozí   | Co dělá                                                                  |
 | ---------- | -------------------- | ----------------------------------------------------------------------------------------------- | --------- | ------------------------------------------------------------------------ |
-| `requires` | ne                   | seznam řetězců                                                                                  | žádný     | Mody, jmenné prostory nebo možnosti `config:`, které musejí být přítomny |
+| `requires` | ne                   | seznam řetězců                                                                                  | žádný     | Módy, jmenné prostory nebo možnosti `config:`, které musejí být přítomny |
 | `event`    | ano                  | `client_start`, `client_login`, `client_logout`, `client_tick`, `debug_text`, `block_highlight` | žádný     | Druh události                                                            |
 | `every`    | ne                   | celé číslo ticků, alespoň 1                                                                     | `20`      | Jen pro `client_tick`                                                    |
 | `filter`   | ne                   | `dimension`; u `block_highlight` také `block` a `item`                                          | všechny   | Které události se počítají                                               |
@@ -256,17 +256,17 @@ Klíče `when` události klienta, které klient nedokáže přečíst, odmítnou
 { "info": [ { "items": ["mypack:rune_blade"], "text": "mypack.info.rune_blade" } ], "hide_recipes": { "names": ["minecraft:crafting_table"], "types": ["minecraft.fuel"] }, "add_items": ["minecraft:diamond_sword{tier:2}"], "subtypes": { "minecraft:diamond_sword": ["tier"] } }
 ```
 
-| Klíč           | Povinné | Hodnota                                           | Výchozí | Co dělá                                                                                       |
-| -------------- | ------- | ------------------------------------------------- | ------- | --------------------------------------------------------------------------------------------- |
-| `requires`     | ne      | seznam řetězců                                    | žádný   | Mody, jmenné prostory nebo možnosti `config:`, které musejí být přítomny                      |
-| `info`         | ne      | seznam objektů s `items` a `text`                 | žádný   | Stránka popisu v JEI pro uvedené předměty; `text` je jazykový klíč                            |
-| `hide_recipes` | ne      | výběr receptu, plus `types` jako id kategorií JEI | žádný   | Skryje crafting recepty, které výběr zachytí, a každou kategorii uvedenou v `types`           |
-| `add_items`    | ne      | seznam id předmětů, `{nbt}` je povoleno           | žádný   | Svazky předmětů přidané do seznamu předmětů JEI; svazek lišící se jen NBT vyžaduje `subtypes` |
-| `hide_items`   | ne      | seznam názvů bloků a předmětů, `#ore` je povoleno | žádný   | Předměty skryté v seznamu předmětů JEI                                                        |
-| `hide_fluids`  | ne      | seznam názvů tekutin                              | žádný   | Tekutiny skryté v seznamu ingrediencí JEI                                                     |
-| `subtypes`     | ne      | objekt, id předmětu k seznamu klíčů NBT           | žádný   | Klíče NBT, podle kterých se svazky předmětu počítají jako různé položky                       |
-| `catalysts`    | ne      | seznam objektů s `category` a `items`             | žádný   | Předměty zobrazené jako katalyzátory kategorie JEI                                            |
-| `groups`       | ne      | seznam objektů                                    | žádný   | Pod JEI nepodporováno: zaloguje se jednou a nezobrazí se                                      |
+| Klíč           | Povinné | Hodnota                                           | Výchozí | Co dělá                                                                                      |
+| -------------- | ------- | ------------------------------------------------- | ------- | -------------------------------------------------------------------------------------------- |
+| `requires`     | ne      | seznam řetězců                                    | žádný   | Módy, jmenné prostory nebo možnosti `config:`, které musejí být přítomny                     |
+| `info`         | ne      | seznam objektů s `items` a `text`                 | žádný   | Stránka popisu v JEI pro uvedené předměty; `text` je jazykový klíč                           |
+| `hide_recipes` | ne      | výběr receptu, plus `types` jako id kategorií JEI | žádný   | Skryje výrobní recepty, které výběr zachytí, a každou kategorii uvedenou v `types`           |
+| `add_items`    | ne      | seznam id předmětů, `{nbt}` je povoleno           | žádný   | Stacky předmětů přidané do seznamu předmětů JEI; stack lišící se jen NBT vyžaduje `subtypes` |
+| `hide_items`   | ne      | seznam názvů bloků a předmětů, `#ore` je povoleno | žádný   | Předměty skryté v seznamu předmětů JEI                                                       |
+| `hide_fluids`  | ne      | seznam názvů tekutin                              | žádný   | Tekutiny skryté v seznamu ingrediencí JEI                                                    |
+| `subtypes`     | ne      | objekt, id předmětu k seznamu klíčů NBT           | žádný   | Klíče NBT, podle kterých se stacky předmětu počítají jako různé položky                      |
+| `catalysts`    | ne      | seznam objektů s `category` a `items`             | žádný   | Předměty zobrazené jako katalyzátory kategorie JEI                                           |
+| `groups`       | ne      | seznam objektů                                    | žádný   | Pod JEI nepodporováno: zaloguje se jednou a nezobrazí se                                     |
 
 ## Seznam složek
 

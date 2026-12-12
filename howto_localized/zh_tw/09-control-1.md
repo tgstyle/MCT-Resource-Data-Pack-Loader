@@ -98,7 +98,7 @@ seen.set("visits", visits);
 rdpl.actionbar("Shrine pack: visit " + visits + (rdpl.hasStage("shrine_blessed") ? ", blessed" : ", not blessed"));
 ```
 
-`rdpl.memory()` 是另一處可在多次執行之間保留內容的地方，也是腳本之間唯一共用的地方。它回傳一個供整台伺服器使用的對照表，每個腳本都用 `get(key)`、`set(key, value)`、`has(key)`、`remove(key)` 與 `keys()` 讀寫它。與 `rdpl.data()` 不同，它可以保存任何值，包括函數，因此一個腳本可以存放輔助函數，由另一個腳本呼叫。它從不存檔：`/rdplserver reload` 與伺服器停止都會將其清空，因此腳本發現某個鍵遺失時，應重新設定它。
+`rdpl.memory()` 是另一個能在多次執行之間保留資料的地方，也是腳本之間唯一能共用資料的地方。它回傳一個供整台伺服器使用的對照表，每個腳本都用 `get(key)`、`set(key, value)`、`has(key)`、`remove(key)` 與 `keys()` 讀寫它。與 `rdpl.data()` 不同，它可以保存任何值，包括函數，因此一個腳本可以存放輔助函數，由另一個腳本呼叫。它不會存檔：`/rdplserver reload` 與伺服器停止都會將其清空，因此腳本發現某個鍵遺失時，應重新設定它。
 
 ```js
 if (!rdpl.memory().has("greet")) { rdpl.memory().set("greet", function (name) { return "Welcome, " + name; }); }
@@ -311,15 +311,15 @@ if (id === "minecraft:gold_block" && player.isCreative()) { rdpl.actionbar("Crea
 
 | 情況                           | 日誌行                                                                                                                                                                                                                            |
 | ------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 指定了檔案但遺失               | `Script <name> not found`                                                                                                                                                                                                         |
+| 指定的檔案不存在               | `Script <name> not found`                                                                                                                                                                                                         |
 | 編譯錯誤（打字錯誤、`class`）  | `Script <name> did not compile: <message>`，該腳本在下次重新載入前會被略過                                                                                                                                                        |
 | 執行期錯誤                     | `Script <name> failed: <message>`，接著列出附有行號的腳本堆疊                                                                                                                                                                     |
 | 超過時間上限                   | `Script <name> took longer than 50 ms, stopped`，預設為 50 毫秒，除非 `timeLimitMs` 另有設定                                                                                                                                      |
-| 已關閉                         | `Script <name> is turned off until the next reload`，於 `player_tick`、`server_tick`、`dimension_change`、`loot_drop`、`entity_travel`、`mod_event`、物品、`block_harvest`、`trade` 或 `weight_tier` 或註冊表腳本失敗或逾時後寫入 |
+| 已關閉                         | `Script <name> is turned off until the next reload`，於 `player_tick`、`server_tick`、`dimension_change`、`loot_drop`、`entity_travel`、`mod_event`、物品、`block_harvest`、`trade` 或 `weight_tier` 或登錄表腳本失敗或逾時後寫入 |
 | 缺少 Java 類別                 | `Script <name> failed: The class <name> was not found`，當 `java(className)` 指定的類別不存在時                                                                                                                                   |
 | 類別在此端不可用               | `Script <name> failed: The class <name> cannot be used on this side, it needs <class>, which is not here`，當該類別指定的另一個類別是專用伺服器所沒有的（例如僅限用戶端的程式碼）時                                               |
 | 不是介面                       | `Script <name> failed: rdpl.implement: <interface> is not an interface`，當 `rdpl.implement` 指定的類別不是介面時                                                                                                                 |
-| 缺少介面                       | `Script <name> failed: rdpl.implement: the interface <interface> was not found`，當 `rdpl.implement` 指定的類別不存在時                                                                                                           |
+| 找不到介面                     | `Script <name> failed: rdpl.implement: the interface <interface> was not found`，當 `rdpl.implement` 指定的類別不存在時                                                                                                           |
 | 已實作的方法沒有函數           | `Script <name>: the implemented method <interface>.<method> has no function in the table, so it returns <zero value>`，當呼叫到表格中沒有的方法，且該介面沒有預設值時                                                             |
 | 已實作的方法不在伺服器執行緒上 | `Script <name>: the implemented method <interface>.<method> was called off the server thread, so it did not run`，呼叫回傳零值                                                                                                    |
 | 已實作的方法回傳錯誤型別       | `Script <name>: the implemented method <interface>.<method> returned a value that is not a <type>: <message>`，呼叫回傳零值                                                                                                       |
@@ -395,20 +395,20 @@ if (id === "minecraft:gold_block" && player.isCreative()) { rdpl.actionbar("Crea
 
 篩選鍵：
 
-| 鍵            | 值                               | 比對                                                                                                     |
-| ------------- | -------------------------------- | -------------------------------------------------------------------------------------------------------- |
-| `dimension`   | 維度 ID，或其清單                | 事件發生的維度                                                                                           |
-| `block`       | 方塊 ID，或 `#` 形式             | 被放置或被破壞的方塊                                                                                     |
-| `entity`      | 實體 ID                          | 事件涉及的實體                                                                                           |
-| `item`        | 物品 ID，或 `#` 形式             | 玩家、攻擊者或放置者主手中的物品，見下方                                                                 |
-| `biomes`      | 生態域名稱，或其清單             | 事件位置的生態域，名稱寫法與卡牌規則的 `biomes` 相同                                                     |
-| `raid`        | 襲擊 ID，或其清單                | 事件所涉及的襲擊，用於 `raid_start`、`raid_wave` 與 `raid_end`。沒有命名空間的名稱會採用包檔案的命名空間 |
-| `caveRegions` | 洞穴區域的鍵，或其清單           | 事件位置所在的洞穴區域。沒有命名空間的鍵會採用包檔案的命名空間                                           |
-| `game`        | 遊戲檔名，或其清單               | 事件所涉及的桌上遊戲，用於 `board_move` 與 `board_end`，寫法與遊戲檔相同，例如 `chess`                   |
-| `command`     | 指令名稱                         | 指令名稱，用於 `command_run`                                                                             |
-| `advancement` | 進度 ID                          | 進度 ID，用於 `advancement`                                                                              |
-| `button`      | `left` 或 `right`                | 滑鼠按鍵，用於 `block_click`                                                                             |
-| `keybind`     | 按鍵綁定 ID，例如 `mypack:board` | 被按下的按鍵綁定，用於 `key_press`。見按鍵綁定檔                                                         |
+| 鍵            | 值                               | 比對                                                                                                         |
+| ------------- | -------------------------------- | ------------------------------------------------------------------------------------------------------------ |
+| `dimension`   | 維度 ID，或其清單                | 事件發生的維度                                                                                               |
+| `block`       | 方塊 ID，或 `#` 形式             | 被放置或被破壞的方塊                                                                                         |
+| `entity`      | 實體 ID                          | 事件涉及的實體                                                                                               |
+| `item`        | 物品 ID，或 `#` 形式             | 玩家、攻擊者或放置者主手中的物品，見下方                                                                     |
+| `biomes`      | 生態域名稱，或其清單             | 事件位置的生態域，名稱寫法與卡牌規則的 `biomes` 相同                                                         |
+| `raid`        | 襲擊 ID，或其清單                | 事件所涉及的襲擊，用於 `raid_start`、`raid_wave` 與 `raid_end`。沒有命名空間的名稱會採用資源包檔案的命名空間 |
+| `caveRegions` | 洞穴區域的鍵，或其清單           | 事件位置所在的洞穴區域。沒有命名空間的鍵會採用資源包檔案的命名空間                                           |
+| `game`        | 遊戲檔名，或其清單               | 事件所涉及的桌上遊戲，用於 `board_move` 與 `board_end`，寫法與遊戲檔相同，例如 `chess`                       |
+| `command`     | 指令名稱                         | 指令名稱，用於 `command_run`                                                                                 |
+| `advancement` | 進度 ID                          | 進度 ID，用於 `advancement`                                                                                  |
+| `button`      | `left` 或 `right`                | 滑鼠按鍵，用於 `block_click`                                                                                 |
+| `keybind`     | 按鍵綁定 ID，例如 `mypack:board` | 被按下的按鍵綁定，用於 `key_press`。見按鍵綁定檔                                                             |
 
 沒有方塊的事件永遠不會符合 `block` 篩選器，因此帶有 `block` 鍵的 `entity_hurt`、`entity_spawn`、`entity_despawn` 或 `player_login` 項目永遠不會執行。
 
@@ -645,25 +645,25 @@ Forge 大多數事件都發佈在預設的 `forge` 匯流排上。部分位於 `
 
 伺服器啟動前尚未載入的類別，或尚無值的欄位，不是錯誤：該項目會等待，並在伺服器啟動後再試一次。伺服器啟動後的重新載入若遇到同樣的情況，會立即被拒絕。重新載入時，已有監聽器的 hook 不會再註冊第二個監聽器。
 
-| 情況                                 | 日誌行                                                                                                       |
-| ------------------------------------ | ------------------------------------------------------------------------------------------------------------ |
-| 伺服器啟動前尚未就緒                 | `<id>: mod_event hook <key> is not ready yet, trying again when the server has started`                      |
-| 首次註冊一個監聽器                   | `<id>: mod_event hook registered one listener through <key>`                                                 |
-| 每次載入項目                         | `<id>: mod_event hook <key> runs its script when the mod calls the listener`                                 |
-| 類別遺失                             | `<id>: hook class <class> was not found, ignoring it`                                                        |
-| 欄位遺失                             | `<id>: hook field <field> was not found in <class>, ignoring it`                                             |
-| 欄位無法讀取                         | `<id>: hook field <field> could not be read: <error>, ignoring it`                                           |
-| 欄位沒有值                           | `<id>: hook field <field> of <class> has no value, ignoring it`                                              |
-| 方法遺失                             | `<id>: hook method <method> was not found in <class>, ignoring it`                                           |
-| 多載                                 | `<id>: hook method <method> has <n> overloads in <class>, name one as <method>(Type), ignoring it`           |
-| 非靜態且未指定欄位                   | `<id>: hook method <method> is not static and the hook names no field, ignoring it`                          |
-| 參數數量錯誤                         | `<id>: hook method <method> must take exactly one parameter, it takes <n>, ignoring it`                      |
-| 參數不是介面                         | `<id>: hook refused: <class>.<method> takes <type>, which is not an interface, ignoring it`                  |
-| 模組的呼叫失敗                       | `<id>: the mod_event hook call <key> failed: <error>`                                                        |
-| 在非 `mod_event` 的事件上使用 `hook` | `<id>: hook is only read for a mod_event, ignoring the entry`                                                |
-| 同時使用 `hook` 與 `class`           | `<id>: a mod_event takes a class or a hook, not both, ignoring it`                                           |
-| 缺少 `class` 或 `method`             | `<id>: a hook needs a class and a method, ignoring it`                                                       |
-| 佇列已滿                             | `Script hooks: 256 calls are already waiting for the server thread, dropping the new ones`，每次爆發記錄一次 |
+| 情況                                 | 日誌行                                                                                                         |
+| ------------------------------------ | -------------------------------------------------------------------------------------------------------------- |
+| 伺服器啟動前尚未就緒                 | `<id>: mod_event hook <key> is not ready yet, trying again when the server has started`                        |
+| 首次註冊一個監聽器                   | `<id>: mod_event hook registered one listener through <key>`                                                   |
+| 每次載入項目                         | `<id>: mod_event hook <key> runs its script when the mod calls the listener`                                   |
+| 找不到類別                           | `<id>: hook class <class> was not found, ignoring it`                                                          |
+| 找不到欄位                           | `<id>: hook field <field> was not found in <class>, ignoring it`                                               |
+| 欄位無法讀取                         | `<id>: hook field <field> could not be read: <error>, ignoring it`                                             |
+| 欄位沒有值                           | `<id>: hook field <field> of <class> has no value, ignoring it`                                                |
+| 找不到方法                           | `<id>: hook method <method> was not found in <class>, ignoring it`                                             |
+| 多載                                 | `<id>: hook method <method> has <n> overloads in <class>, name one as <method>(Type), ignoring it`             |
+| 非靜態且未指定欄位                   | `<id>: hook method <method> is not static and the hook names no field, ignoring it`                            |
+| 參數數量錯誤                         | `<id>: hook method <method> must take exactly one parameter, it takes <n>, ignoring it`                        |
+| 參數不是介面                         | `<id>: hook refused: <class>.<method> takes <type>, which is not an interface, ignoring it`                    |
+| 模組的呼叫失敗                       | `<id>: the mod_event hook call <key> failed: <error>`                                                          |
+| 在非 `mod_event` 的事件上使用 `hook` | `<id>: hook is only read for a mod_event, ignoring the entry`                                                  |
+| 同時使用 `hook` 與 `class`           | `<id>: a mod_event takes a class or a hook, not both, ignoring it`                                             |
+| 缺少 `class` 或 `method`             | `<id>: a hook needs a class and a method, ignoring it`                                                         |
+| 佇列已滿                             | `Script hooks: 256 calls are already waiting for the server thread, dropping the new ones`，每次湧入只記錄一次 |
 
 這些日誌行中，`<id>` 為資源包命名空間與項目檔案，`<key>` 為類別、欄位（若有）與方法，以 `class.field#method` 的形式寫出，例如 `mymod.api.MyBus.INSTANCE#register`。
 
@@ -677,15 +677,15 @@ Forge 大多數事件都發佈在預設的 `forge` 匯流排上。部分位於 `
 { "key": "key.keyboard.g", "name": "Open the guild board", "category": "My Pack", "runs": "mypack:board/open", "cooldown": 20, "command": "board" }
 ```
 
-按下按鍵時，用戶端只會把按鍵綁定的 ID 送到伺服器。伺服器接著為該玩家開始 `runs`（若有設定），並觸發該按鍵綁定的所有 `key_press` 腳本項目。兩者都會等待 `cooldown`，以刻計算，並在用戶端與伺服器上各自檢查。用戶端只能回報哪一個已宣告的按鍵被按下，因此按鍵綁定不需要用戶端腳本，也不需要接受值的清單。
+按下按鍵時，用戶端只會把按鍵綁定的 ID 送到伺服器。伺服器接著為該玩家開始 `runs`（若有設定），並觸發該按鍵綁定的所有 `key_press` 腳本項目。兩者都會等待 `cooldown`，以刻計算，並在用戶端與伺服器上各自檢查。用戶端只能回報哪一個已宣告的按鍵被按下，因此按鍵綁定不需要用戶端腳本，也不需要列出可接受的值。
 
 按鍵綁定的 ID 是其命名空間加上不含 `.json` 的檔名，例如 `mypack:board`。`key_press` 項目用 `keybind` 篩選鍵指定它。
 
-`command` 讓原版用戶端也能透過資源包指令做同一件事：執行它等同於按下按鍵，具有相同的冷卻、相同的函式與相同的 `key_press` 項目。
+`command` 讓原版用戶端也能透過資源包指令做同一件事：執行它等同於按下按鍵，冷卻、函式與 `key_press` 項目都相同。
 
 按鍵綁定是 RDPL 用戶端的功能，和材質一樣，因此原版用戶端不會有這個按鍵。在 1.12.2 上，資源重新載入新增的按鍵綁定無需重新啟動即可出現。
 
-| 鍵         | 必要 | 值       | 預設   | 作用                                                                                                                                                          |
+| 鍵         | 必填 | 值       | 預設   | 作用                                                                                                                                                          |
 | ---------- | ---- | -------- | ------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `key`      | 是   | 按鍵名稱 | 無     | 遊戲認得的按鍵，例如 `key.keyboard.g`。無法識別的名稱會寫入日誌，且不註冊該按鍵                                                                               |
 | `name`     | 是   | 文字     | 無     | 控制設定畫面中的標籤。`key.mypack.board` 這類語言鍵會在該處翻譯，一般文字照原樣顯示。含冒號的名稱，或已被另一個按鍵綁定使用的名稱，會寫入日誌，且該檔案被忽略 |
@@ -721,7 +721,7 @@ Forge 大多數事件都發佈在預設的 `forge` 匯流排上。部分位於 `
 
 檔案鍵：
 
-| 鍵         | 必要 | 值                                                                                                   | 預設       | 作用                                                             |
+| 鍵         | 必填 | 值                                                                                                   | 預設       | 作用                                                             |
 | ---------- | ---- | ---------------------------------------------------------------------------------------------------- | ---------- | ---------------------------------------------------------------- |
 | `requires` | 否   | 字串清單                                                                                             | 無         | 必須存在的模組 ID、資源包命名空間或 `config:` 選項               |
 | `anchor`   | 否   | `top_left`、`top`、`top_right`、`left`、`center`、`right`、`bottom_left`、`bottom` 或 `bottom_right` | `top_left` | 整列在螢幕上的位置。其他值會寫入日誌，且該檔案被忽略             |
@@ -731,7 +731,7 @@ Forge 大多數事件都發佈在預設的 `forge` 匯流排上。部分位於 `
 
 顯示鍵。沒有 `show` 時此列永遠顯示，繪製時會檢查每個鍵：
 
-| 鍵         | 必要 | 值                            | 預設   | 作用                                                                                                                   |
+| 鍵         | 必填 | 值                            | 預設   | 作用                                                                                                                   |
 | ---------- | ---- | ----------------------------- | ------ | ---------------------------------------------------------------------------------------------------------------------- |
 | `synced`   | 否   | 同步值名稱                    | 無     | 下方各鍵所測試的同步值。沒有 `synced` 時，下方各鍵不測試任何東西                                                       |
 | `is`       | 否   | 文字、數字或真假值            | 無     | 搭配 `synced`：值必須等於此值                                                                                          |
@@ -783,7 +783,7 @@ Forge 大多數事件都發佈在預設的 `forge` 匯流排上。部分位於 `
 
 | 種類              | 觸發時機                                                                                       |
 | ----------------- | ---------------------------------------------------------------------------------------------- |
-| `client_start`    | 遊戲開始後的第一個用戶端刻，只一次。沒有玩家，因此帶有 `when` 的項目永遠不會執行               |
+| `client_start`    | 遊戲開始後的第一個用戶端刻，只觸發一次。沒有玩家，因此帶有 `when` 的項目永遠不會執行           |
 | `client_login`    | 用戶端每次加入世界時                                                                           |
 | `client_logout`   | 用戶端離開世界時。沒有玩家，因此帶有 `when` 的項目永遠不會執行                                 |
 | `client_tick`     | 每 `every` 個用戶端刻，針對該玩家。`every` 預設為 `20`，且至少為 `1`                           |
@@ -794,10 +794,10 @@ Forge 大多數事件都發佈在預設的 `forge` 匯流排上。部分位於 `
 
 用戶端事件的鍵：
 
-| 鍵         | 必要              | 值                       | 預設      | 作用                                                                         |
+| 鍵         | 必填              | 值                       | 預設      | 作用                                                                         |
 | ---------- | ----------------- | ------------------------ | --------- | ---------------------------------------------------------------------------- |
 | `requires` | 否                | 字串清單                 | 無        | 必須存在的模組 ID、資源包命名空間或 `config:` 選項                           |
-| `event`    | 是                | 上表六種種類之一         | 無        | 事件種類。未知或缺少的種類會寫入日誌，且該項目被忽略                         |
+| `event`    | 是                | 上表六種事件種類之一     | 無        | 事件種類。未知或缺少的種類會寫入日誌，且該項目被忽略                         |
 | `every`    | 否                | 整數刻，至少為 1         | `20`      | 用戶端刻之間的執行間隔，只用於 `client_tick`                                 |
 | `filter`   | 否                | 物件                     | 全部      | 上述的篩選鍵                                                                 |
 | `when`     | 否                | 物件                     | 無        | 用戶端可測試的條件。用戶端無法讀取的鍵會拒絕該項目，日誌會寫出此鍵（見下方） |

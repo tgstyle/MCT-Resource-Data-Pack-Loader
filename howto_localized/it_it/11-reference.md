@@ -58,8 +58,8 @@ Ogni voce di `biomeNames`, `biomeWhitelist` e `flatBedrockBiomes` è un nome sem
 | ------------------------ | ---------------------------------------------------------------------------------------------------- |
 | `"name"`                 | Un nome leggibile, un nome completo del registro, un percorso semplice o un tipo di dizionario `#`   |
 | `{"regex": "<pattern>"}` | I biomi il cui nome completo nel registro, come `minecraft:ocean`, corrisponde per intero al pattern |
-| `{"and": [<voci>]}`      | I biomi che tutte le voci contenute corrispondono                                                    |
-| `{"or": [<voci>]}`       | I biomi che almeno una voce contenuta corrisponde                                                    |
+| `{"and": [<voci>]}`      | I biomi a cui corrispondono tutte le voci contenute                                                  |
+| `{"or": [<voci>]}`       | I biomi a cui corrisponde almeno una voce contenuta                                                  |
 
 ### Impostazioni del mondo
 
@@ -266,7 +266,7 @@ Le chiavi di `when` che il client non riesce a leggere rifiutano la voce: `envir
 | `hide_fluids`  | no           | elenco di nomi di fluidi                                 | nessuno     | Fluidi nascosti dall'elenco degli ingredienti di JEI                                                          |
 | `subtypes`     | no           | oggetto, id di oggetto con elenco di chiavi NBT          | nessuno     | Chiavi NBT che fanno contare come voci diverse le pile di un oggetto                                          |
 | `catalysts`    | no           | elenco di oggetti con `category` e `items`               | nessuno     | Oggetti mostrati come catalizzatori di una categoria di JEI                                                   |
-| `groups`       | no           | elenco di oggetti                                        | nessuno     | Non supportato con JEI: segnalato nel log e non mostrato                                                      |
+| `groups`       | no           | elenco di oggetti                                        | nessuno     | Non supportato da JEI: segnalato nel log e non mostrato                                                       |
 
 ## Elenco delle cartelle
 

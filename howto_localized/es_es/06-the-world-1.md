@@ -223,10 +223,10 @@ Un archivo de bioma con el nombre de un bioma que ya está registrado, como `min
 }
 ```
 
-| Clave        | Obligatorio | Valor            | Por defecto | Qué hace                                                                                                                                                                                                                                                 |
-| ------------ | ----------- | ---------------- | ----------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `spawns`     | no          | lista de objetos | ninguno     | Entradas que se añaden a las listas de aparición del bioma. Lo que el bioma ya hace aparecer se mantiene, y `keepDefaultSpawns` no tiene efecto aquí                                                                                                     |
-| `decoration` | no          | objeto           | como estaba | Fija los recuentos por fragmento que nombra, con los mismos nombres que para un bioma nuevo. Un recuento que no nombra conserva su valor. `pumpkins`, `desertwells`, `ice`, `fossils` y `rocks` son para un bioma nuevo y se registran y se ignoran aquí |
+| Clave        | Obligatorio | Valor            | Por defecto | Qué hace                                                                                                                                                                                                                                             |
+| ------------ | ----------- | ---------------- | ----------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `spawns`     | no          | lista de objetos | ninguno     | Entradas que se añaden a las listas de aparición del bioma. Lo que el bioma ya hace aparecer se mantiene, y `keepDefaultSpawns` no tiene efecto aquí                                                                                                 |
+| `decoration` | no          | objeto           | como estaba | Fija los recuentos por chunk que nombra, con los mismos nombres que para un bioma nuevo. Un recuento que no nombra conserva su valor. `pumpkins`, `desertwells`, `ice`, `fossils` y `rocks` son para un bioma nuevo y se registran y se ignoran aquí |
 
 Cualquier otra clave es para un bioma nuevo y se registra en el log y se ignora aquí.
 

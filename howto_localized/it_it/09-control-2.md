@@ -74,7 +74,7 @@
 
 `blockBiomes` e `biomeWhitelist` agiscono per mod, mentre `biomeNames` con `biomeNamesAreBlacklist` agisce per nome. I biomi bloccati vengono sostituiti sulla mappa dei biomi finita, che è l'unico modo per raggiungere oceani, isole dei funghi, varianti della mesa, giungla, colline e coste, perché vengono scelti fuori dagli elenchi che una mod può modificare. Blocca ogni bioma e l'Overworld diventa da solo un mondo vuoto. `blockBiomeDimensions` limita tutto questo a certe dimensioni, e vuoto significa ogni dimensione, mentre `blockBiomeDimensionsAreBlacklist` trasforma quell'elenco in un'esclusione.
 
-`biomeNames`, `biomeWhitelist` e `flatBedrockBiomes` accettano anche voci a pattern e combinate, oltre ai nomi semplici. Questo blocca il mesa, ogni bioma il cui nome finisce con `ocean`, e ogni bioma con `ocean` nel nome che sia freddo oppure il deep ocean:
+`biomeNames`, `biomeWhitelist` e `flatBedrockBiomes` accettano, oltre ai nomi semplici, anche voci con pattern e voci combinate. Questo esclude il mesa, ogni bioma il cui nome finisce con `ocean`, e ogni bioma con `ocean` nel nome che sia freddo oppure il deep ocean:
 
 ```json
 {
@@ -92,8 +92,8 @@
 | Voce                     | Corrisponde a                                                                                                                                                                |
 | ------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `{"regex": "<pattern>"}` | I biomi il cui nome completo nel registro, come `minecraft:deep_ocean`, corrisponde per intero al pattern. In `biomeWhitelist` la voce verifica il bioma, non l'id della mod |
-| `{"and": [<voci>]}`      | I biomi che tutte le voci contenute corrispondono                                                                                                                            |
-| `{"or": [<voci>]}`       | I biomi che almeno una voce contenuta corrisponde                                                                                                                            |
+| `{"and": [<voci>]}`      | I biomi a cui corrispondono tutte le voci contenute                                                                                                                          |
+| `{"or": [<voci>]}`       | I biomi a cui corrisponde almeno una voce contenuta                                                                                                                          |
 
 Una voce dentro `and` o `or` è un nome semplice, nelle forme sopra, oppure un altro oggetto. Un pattern che non è una regex valida viene registrato nel log con il file, l'elenco e il pattern, e la sua voce viene ignorata. Anche un pattern che non corrisponde a nessun bioma registrato viene registrato nel log. Vedi la pagina di riferimento per la tabella completa.
 
@@ -121,12 +121,12 @@ Una voce dentro `and` o `or` è un nome semplice, nelle forme sopra, oppure un a
 
 | Chiave            | Tipo          | Predefinito | Cosa fa                                                                                                                                                                                                               |
 | ----------------- | ------------- | ----------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `remove_features` | elenco di id  | nessuno     | Caratteristiche la cui generazione viene annullata nei biomi che la voce nomina. Un id che non è nella tabella qui sotto viene registrato una volta con gli id noti, e ignorato                                       |
-| `lakes`           | oggetto       | nessuno     | Aggiunge un lago di `block` nei biomi che la voce nomina, piazzato dal generatore di laghi vanilla quando la popolazione del chunk finisce. Un chunk con un villaggio non ne riceve, come con i laghi d'acqua vanilla |
+| `remove_features` | elenco di id  | nessuno     | Caratteristiche la cui generazione viene annullata nei biomi indicati dalla voce. Un id che non è nella tabella qui sotto viene registrato una volta con gli id noti, e ignorato                                      |
+| `lakes`           | oggetto       | nessuno     | Aggiunge un lago di `block` nei biomi indicati dalla voce, piazzato dal generatore di laghi vanilla al termine della popolazione del chunk. Un chunk con un villaggio non ne riceve, come con i laghi d'acqua vanilla |
 | `lakes.block`     | id blocco     | nessuno     | Il blocco con cui si riempie il lago, `minecraft:water`, `minecraft:lava` o un altro blocco. Obbligatorio                                                                                                             |
-| `lakes.chance`    | numero intero | `4`         | Un chunk ogni tot riceve un lago, come `waterLakeChance` del vanilla. `1` significa ogni chunk. Ogni lago è un tentativo in un punto casuale, e un tentativo che non trova spazio per il lago non piazza nulla        |
+| `lakes.chance`    | numero intero | `4`         | Un chunk su tot riceve un lago, come `waterLakeChance` di vanilla. `1` significa ogni chunk. Ogni lago è un tentativo in un punto casuale, e un tentativo che non trova spazio per il lago non piazza nulla           |
 
-| Id della caratteristica       | Cosa smette di generarsi                |
+| Id della caratteristica       | Cosa non viene più generato             |
 | ----------------------------- | --------------------------------------- |
 | `minecraft:tree`              | Alberi                                  |
 | `minecraft:flower`            | Fiori                                   |

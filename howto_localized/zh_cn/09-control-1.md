@@ -374,22 +374,22 @@ if (id === "minecraft:gold_block" && player.isCreative()) { rdpl.actionbar("Crea
 }
 ```
 
-| 键           | 必需           | 值         | 默认值                                      | 作用                                                                                                                                                                                              |
-| ------------ | -------------- | ---------- | ------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `requires`   | 否             | 字符串列表 | 无                                          | 必须存在的模组 ID、资源包命名空间或 `config:` 选项，与任何定义中的写法相同                                                                                                                        |
-| `event`      | 是             | 事件类型   | 无                                          | 要监听的事件，见下表                                                                                                                                                                              |
-| `every`      | 否             | 整数，刻   | `1`；`player_tick` 和 `server_tick` 为 `20` | 只在世界时间为其倍数的刻上运行。在脚本运行之前检查。小于 1 的值会记入日志，并跳过该条目                                                                                                           |
-| `filter`     | 否             | 对象       | 全部                                        | 把事件限定为匹配的事件。在脚本运行之前检查，见下方的过滤键                                                                                                                                        |
-| `script`     | 否             | 文本       | 无                                          | 要运行的内联 JavaScript                                                                                                                                                                           |
-| `scriptFile` | 否             | 路径       | 无                                          | `scripts/` 下同一命名空间中、以 `.js` 结尾的路径                                                                                                                                                  |
-| `class`      | 仅 `mod_event` | 文本       | 无                                          | `mod_event` 条目所监听的事件类的完整名称。见下文                                                                                                                                                  |
-| `bus`        | 仅 `mod_event` | 文本       | `forge`                                     | 类所发布到的事件总线，即 `forge`、`terrain_gen` 或 `ore_gen`。见下文                                                                                                                              |
-| `subclasses` | 仅 `mod_event` | 布尔值     | `false`                                     | `true` 时，也会为每个继承 `class` 的事件类运行该条目                                                                                                                                              |
-| `hook`       | 仅 `mod_event` | 对象       | 无                                          | 通过另一个模组的方法监听，而不是 Forge 事件。它代替 `class`，见下文“加载器总线之外的钩子”                                                                                                         |
-| `when`       | 否             | 对象       | 无                                          | 每个其他文件都接受的条件，与对话中的 `when` 相同：`advancement`、`dimension`、带 `objective` 的 `scoreAtLeast`、`team`、`data`、`gate` 等。针对事件的玩家检查；没有玩家的事件永远不会通过 `when`  |
-| `runs`       | 否             | 文本       | 无                                          | 为玩家启动：`mypack:name` 运行一个函数，`card:<id>` 显示卡牌，`dialog:<id>` 打开对话，`command:<line>` 运行一条命令，包括包中的命令。没有玩家时，函数会在事件位置运行；卡牌或对话会在加载时被拒绝 |
-| `cancel`     | 否             | 布尔值     | `false`                                     | 在可以阻止事件的地方阻止它。每种事件是否支持见下表；对无法阻止的事件，该值会被记入日志并忽略                                                                                                      |
-| `deny`       | 否             | 文本       | 无                                          | `when` 未通过时显示给玩家，以消息栏中的一行显示，或以 `card:<id>` 形式显示为卡牌。每个条目最多每两秒显示一次                                                                                      |
+| 键           | 必需           | 值         | 默认值                                      | 作用                                                                                                                                                                                                     |
+| ------------ | -------------- | ---------- | ------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `requires`   | 否             | 字符串列表 | 无                                          | 必须存在的模组 ID、资源包命名空间或 `config:` 选项，与任何定义中的写法相同                                                                                                                               |
+| `event`      | 是             | 事件类型   | 无                                          | 要监听的事件，见下表                                                                                                                                                                                     |
+| `every`      | 否             | 整数，刻   | `1`；`player_tick` 和 `server_tick` 为 `20` | 只在世界时间为其倍数的刻上运行。在脚本运行之前检查。小于 1 的值会记入日志，并跳过该条目                                                                                                                  |
+| `filter`     | 否             | 对象       | 全部                                        | 把事件限定为匹配的事件。在脚本运行之前检查，见下方的过滤键                                                                                                                                               |
+| `script`     | 否             | 文本       | 无                                          | 要运行的内联 JavaScript                                                                                                                                                                                  |
+| `scriptFile` | 否             | 路径       | 无                                          | `scripts/` 下同一命名空间中、以 `.js` 结尾的路径                                                                                                                                                         |
+| `class`      | 仅 `mod_event` | 文本       | 无                                          | `mod_event` 条目所监听的事件类的完整名称。见下文                                                                                                                                                         |
+| `bus`        | 仅 `mod_event` | 文本       | `forge`                                     | 类所发布到的事件总线，即 `forge`、`terrain_gen` 或 `ore_gen`。见下文                                                                                                                                     |
+| `subclasses` | 仅 `mod_event` | 布尔值     | `false`                                     | `true` 时，也会为每个继承 `class` 的事件类运行该条目                                                                                                                                                     |
+| `hook`       | 仅 `mod_event` | 对象       | 无                                          | 通过另一个模组的方法监听，而不是 Forge 事件。它代替 `class`，见下文“加载器总线之外的钩子”                                                                                                                |
+| `when`       | 否             | 对象       | 无                                          | 各类文件通用的条件，写法与对话中的 `when` 相同：`advancement`、`dimension`、带 `objective` 的 `scoreAtLeast`、`team`、`data`、`gate` 等。条件针对事件所涉及的玩家检查；没有玩家的事件永远不会通过 `when` |
+| `runs`       | 否             | 文本       | 无                                          | 为玩家启动：`mypack:name` 运行一个函数，`card:<id>` 显示卡牌，`dialog:<id>` 打开对话，`command:<line>` 运行一条命令，包括包中的命令。没有玩家时，函数会在事件位置运行；卡牌或对话会在加载时被拒绝        |
+| `cancel`     | 否             | 布尔值     | `false`                                     | 在可以阻止事件的地方阻止它。每种事件是否支持见下表；对无法阻止的事件，该值会被记入日志并忽略                                                                                                             |
+| `deny`       | 否             | 文本       | 无                                          | `when` 未通过时显示给玩家，以消息栏中的一行显示，或以 `card:<id>` 形式显示为卡牌。每个条目最多每两秒显示一次                                                                                             |
 
 同时设置了 `script` 和 `scriptFile` 的条目会被跳过，并在日志中记为错误。条目至少需要 `runs`、`cancel` 和脚本中的一项，否则会被跳过并记入日志。`when` 未通过时，`runs`、`cancel` 和脚本都会被跳过。`when` 脚本失败、超时或无法编译时，同样视为未通过，条目照此被跳过，日志会记录该脚本的名称。
 
@@ -607,7 +607,7 @@ if (id === "minecraft:gold_block" && player.isCreative()) { rdpl.actionbar("Crea
 
 `drops` 在 `loot_drop` 中是该生物掉落物的列表。`drops.size()` 统计数量，`drops.stack(index)` 为某一位置的物品堆叠，`drops.remove(index)` 移除其中一项，`drops.clear()` 全部移除，`drops.add(item, count)` 添加一组堆叠，它会出现在生物死亡的位置。每次死亡，脚本最多可添加 32 组堆叠。超出时脚本会停止，并显示 `A loot_drop script can add at most 32 stacks`；未知物品或数量小于 1 会以 `Unknown item` 停止，与其他脚本错误相同。
 
-在 `loot_roll` 中，`drops` 是该战利品表抽取出的掉落物列表，方法相同。32 组堆叠的上限针对每次抽取，报错信息为 `A loot_roll script can add at most 32 stacks`。
+在 `loot_roll` 中，`drops` 是该战利品表抽取出的掉落物列表，方法相同。32 个堆叠的上限按每次抽取分别计算，报错信息为 `A loot_roll script can add at most 32 stacks`。
 
 `mod_event` 让脚本可以按类名监听其他模组或游戏本身的事件。将完整类名填入 `class`。出现以下情况时，日志会说明原因并忽略该条目：
 
@@ -619,7 +619,7 @@ if (id === "minecraft:gold_block" && player.isCreative()) { rdpl.actionbar("Crea
 
 `forge` 是大多数事件所在的总线，也是默认值。`net.minecraftforge.event.terraingen` 包中的一些世界生成事件位于各自的总线上。在 `terrain_gen` 上的有：`InitNoiseGensEvent`、`InitMapGenEvent`、`PopulateChunkEvent$Populate`、`DecorateBiomeEvent$Decorate`、`SaplingGrowTreeEvent`、`WorldTypeEvent$BiomeSize`、`WorldTypeEvent$InitBiomeGens`、`BiomeEvent$GetVillageBlockID` 和 `BiomeEvent$CreateDecorator`。在 `ore_gen` 上的有：`OreGenEvent$Pre`、`OreGenEvent$Post` 和 `OreGenEvent$GenerateMinable`。该包中的其他事件，如 `PopulateChunkEvent$Pre` 和 `DecorateBiomeEvent$Post`，仍在 `forge` 上。若条目的类发布在与其 `bus` 不同的总线上，该条目会被保留，日志会警告 `<name> is posted on the <its bus> bus, never on the <bus> bus, so this entry never runs; set "bus": "<its bus>"`。每个被保留的条目都会记录一行 `mod_event hears <name> on the <bus> bus`，因此日志能显示每个条目所监听的内容。
 
-除非 `subclasses` 为 `true`，否则只有这个确切的类会触发脚本。为 `true` 时，任何继承 `class` 的类的事件也会触发脚本，并且日志行以 `, and every event that extends it` 结尾。脚本只在服务器线程上运行，运行在事件的实体或世界所在的世界中；若事件两者都没有，则在主世界运行。脚本自己引起的同类事件不会再次运行该脚本。脚本获得 `rdpl`、`event`（事件对象）和 `player`（事件所涉及的玩家，或为 `null`）。对于铁砧更新（`net.minecraftforge.event.AnvilUpdateEvent`），该玩家是站在铁砧旁的玩家，脚本在该玩家所在的维度中运行。对于附魔等级事件（`net.minecraftforge.event.enchanting.EnchantmentLevelSetEvent`），脚本在附魔台所在的维度中运行，`pos` 为附魔台，`player` 为距其 8 格以内最近的玩家，没有则为 `null`。`mod_event` 的 `filter` 接受 `dimension`，并接受事件所涉及实体的 `rank`。`every` 及其他键的作用与任何事件相同。当事件可以取消时，返回 `"cancel"` 会取消该事件。
+除非 `subclasses` 为 `true`，否则只有这个确切的类会触发脚本。为 `true` 时，任何继承 `class` 的类的事件也会触发脚本，并且日志行以 `, and every event that extends it` 结尾。脚本只在服务器线程上运行，所用的世界是事件的实体或世界所在的世界；若事件两者都没有，则用主世界。脚本自己引起的同类事件不会再次运行该脚本。脚本获得 `rdpl`、`event`（事件对象）和 `player`（事件所涉及的玩家，或为 `null`）。对于铁砧更新（`net.minecraftforge.event.AnvilUpdateEvent`），该玩家是站在铁砧旁的玩家，脚本在该玩家所在的维度中运行。对于附魔等级事件（`net.minecraftforge.event.enchanting.EnchantmentLevelSetEvent`），脚本在附魔台所在的维度中运行，`pos` 为附魔台，`player` 为距其 8 格以内最近的玩家，没有则为 `null`。`mod_event` 的 `filter` 接受 `dimension`，并接受事件所涉及实体的 `rank`。`every` 及其他键的作用与任何事件相同。当事件可以取消时，返回 `"cancel"` 会取消该事件。
 
 #### 加载器总线之外的钩子
 
@@ -645,25 +645,25 @@ if (id === "minecraft:gold_block" && player.isCreative()) { rdpl.actionbar("Crea
 
 类尚未加载，或字段在服务器启动前还没有值，都不算错误：条目会等待，并在服务器启动后再尝试一次。服务器启动后的重载遇到同样的情况会立即被拒绝。重载不会为已有监听器的钩子再注册第二个监听器。
 
-| 情况                        | 日志行                                                                                                   |
-| --------------------------- | -------------------------------------------------------------------------------------------------------- |
-| 服务器启动前尚未就绪        | `<id>: mod_event hook <key> is not ready yet, trying again when the server has started`                  |
-| 监听器已注册，仅首次        | `<id>: mod_event hook registered one listener through <key>`                                             |
-| 条目每次加载                | `<id>: mod_event hook <key> runs its script when the mod calls the listener`                             |
-| 缺少类                      | `<id>: hook class <class> was not found, ignoring it`                                                    |
-| 缺少字段                    | `<id>: hook field <field> was not found in <class>, ignoring it`                                         |
-| 字段无法读取                | `<id>: hook field <field> could not be read: <error>, ignoring it`                                       |
-| 字段没有值                  | `<id>: hook field <field> of <class> has no value, ignoring it`                                          |
-| 缺少方法                    | `<id>: hook method <method> was not found in <class>, ignoring it`                                       |
-| 多个重载                    | `<id>: hook method <method> has <n> overloads in <class>, name one as <method>(Type), ignoring it`       |
-| 非静态且没有字段            | `<id>: hook method <method> is not static and the hook names no field, ignoring it`                      |
-| 参数个数不对                | `<id>: hook method <method> must take exactly one parameter, it takes <n>, ignoring it`                  |
-| 参数不是接口                | `<id>: hook refused: <class>.<method> takes <type>, which is not an interface, ignoring it`              |
-| 模组的调用失败              | `<id>: the mod_event hook call <key> failed: <error>`                                                    |
-| 在其他事件类型上使用 `hook` | `<id>: hook is only read for a mod_event, ignoring the entry`                                            |
-| `hook` 和 `class` 同时存在  | `<id>: a mod_event takes a class or a hook, not both, ignoring it`                                       |
-| 缺少 `class` 或 `method`    | `<id>: a hook needs a class and a method, ignoring it`                                                   |
-| 队列已满                    | `Script hooks: 256 calls are already waiting for the server thread, dropping the new ones`，每次突发一次 |
+| 情况                        | 日志行                                                                                                         |
+| --------------------------- | -------------------------------------------------------------------------------------------------------------- |
+| 服务器启动前尚未就绪        | `<id>: mod_event hook <key> is not ready yet, trying again when the server has started`                        |
+| 监听器已注册，仅首次        | `<id>: mod_event hook registered one listener through <key>`                                                   |
+| 条目每次加载                | `<id>: mod_event hook <key> runs its script when the mod calls the listener`                                   |
+| 缺少类                      | `<id>: hook class <class> was not found, ignoring it`                                                          |
+| 缺少字段                    | `<id>: hook field <field> was not found in <class>, ignoring it`                                               |
+| 字段无法读取                | `<id>: hook field <field> could not be read: <error>, ignoring it`                                             |
+| 字段没有值                  | `<id>: hook field <field> of <class> has no value, ignoring it`                                                |
+| 缺少方法                    | `<id>: hook method <method> was not found in <class>, ignoring it`                                             |
+| 多个重载                    | `<id>: hook method <method> has <n> overloads in <class>, name one as <method>(Type), ignoring it`             |
+| 非静态且没有字段            | `<id>: hook method <method> is not static and the hook names no field, ignoring it`                            |
+| 参数个数不对                | `<id>: hook method <method> must take exactly one parameter, it takes <n>, ignoring it`                        |
+| 参数不是接口                | `<id>: hook refused: <class>.<method> takes <type>, which is not an interface, ignoring it`                    |
+| 模组的调用失败              | `<id>: the mod_event hook call <key> failed: <error>`                                                          |
+| 在其他事件类型上使用 `hook` | `<id>: hook is only read for a mod_event, ignoring the entry`                                                  |
+| `hook` 和 `class` 同时存在  | `<id>: a mod_event takes a class or a hook, not both, ignoring it`                                             |
+| 缺少 `class` 或 `method`    | `<id>: a hook needs a class and a method, ignoring it`                                                         |
+| 队列已满                    | `Script hooks: 256 calls are already waiting for the server thread, dropping the new ones`，每次突发只记录一次 |
 
 这些日志行中，`<id>` 是包的命名空间加条目文件，`<key>` 是类、字段（如有）和方法，写作 `class.field#method`，例如 `mymod.api.MyBus.INSTANCE#register`。
 
@@ -683,7 +683,7 @@ if (id === "minecraft:gold_block" && player.isCreative()) { rdpl.actionbar("Crea
 
 `command` 为原版客户端提供同样的动作：通过包命令运行它，效果与按下该键相同，冷却、函数和 `key_press` 条目都一致。
 
-键位是 RDPL 客户端的功能，与材质一样，原版客户端得不到该按键。在 1.12.2 上，由资源重载添加的键位无需重启即可出现。
+键位是 RDPL 客户端才有的功能，和材质一样，原版客户端上不会出现这个按键。在 1.12.2 上，由资源重载添加的键位无需重启即可出现。
 
 | 键         | 必需 | 值         | 默认值 | 作用                                                                                                                                           |
 | ---------- | ---- | ---------- | ------ | ---------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -701,7 +701,7 @@ if (id === "minecraft:gold_block" && player.isCreative()) { rdpl.actionbar("Crea
 
 `<namespace>/hud/*.json`（RDPL 客户端）
 
-文件名由你自行选择，只读取该文件夹，多个文件会叠加生效。每个文件在游戏内 HUD 上绘制一行部件。客户端根据服务器发来的同步值进行绘制，因此服务器脚本设置某个同步值即可让进度条变化。客户端上不为它运行任何脚本。
+文件名由你自行选择，只读取该文件夹，多个文件会叠加生效。每个文件在游戏内 HUD 上绘制一行部件。客户端根据服务器发来的同步值进行绘制，因此服务器脚本设置某个同步值即可让进度条变化。客户端不会为它运行任何脚本。
 
 ```json
 {
@@ -715,7 +715,7 @@ if (id === "minecraft:gold_block" && player.isCreative()) { rdpl.actionbar("Crea
 }
 ```
 
-部件在一行中从左到右排列，部件之间留有小间距。`line` 不占用这一行的空间。每个部件的 `x` 和 `y` 会将其从原位移动。文件的 `offset` 会将整行从其锚点移动。不可用的部件会记入日志并被跳过，没有任何可用部件的文件会记入日志并被忽略。
+部件在一行中从左到右排列，部件之间留有小间距。`line` 不占用这一行的空间。每个部件的 `x` 和 `y` 可以让它偏离原位，文件的 `offset` 则让整行偏离其锚点。不可用的部件会记入日志并被跳过，没有任何可用部件的文件会记入日志并被忽略。
 
 在 `value` 和 `max` 中，整个值为 `{name}` 时，读取该名称对应的同步数字。在 `text` 中，`{name}` 会被替换为同步值，`{name|fallback}` 则在未设置任何值时显示备用文本。
 
@@ -807,7 +807,7 @@ if (id === "minecraft:gold_block" && player.isCreative()) { rdpl.actionbar("Crea
 | `volume`   | 否                | 数字                     | `1.0`     | 声音的音量                                                                         |
 | `pitch`    | 否                | 数字                     | `1.0`     | 声音的音调                                                                         |
 | `line`     | `debug_text` 必需 | 含 `{name}` 占位符的文本 | 无        | 添加的 F3 行。仅允许用于 `debug_text`，且在那里必需                                |
-| `side`     | 否                | `left` 或 `right`        | `left`    | 该行放入的 F3 列。仅用于 `debug_text`                                              |
+| `side`     | 否                | `left` 或 `right`        | `left`    | 该行所在的 F3 列。仅用于 `debug_text`                                              |
 | `color`    | 否                | 十六进制颜色             | `#000000` | 方框的颜色。仅用于 `block_highlight`                                               |
 | `alpha`    | 否                | 0 到 1 之间的数字        | `0.4`     | 方框的透明度。仅用于 `block_highlight`                                             |
 
@@ -1041,16 +1041,16 @@ rdpl.data().set("reward", { name: "Vault", loot: [rdpl.stack("minecraft:diamond"
 }
 ```
 
-| 键                       | 值                       | 默认值  | 作用                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
-| ------------------------ | ------------------------ | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `disableOnError`         | 事件类型列表，或 `none`  | empty   | 脚本失败或运行过久时，使其在下次重载前停用的事件类型。留空则保持默认值：除 `block_place`、`block_break`、`entity_hurt`、`entity_spawn`、`entity_despawn` 和 `player_login` 之外的所有类型。`none` 不停用任何脚本。 列表会替换默认集合                                                                                                                                                                                                                                                                                                                                                            |
-| `errorLogLimit`          | 整数，`0` 表示无限制     | `0`     | 日志为一个脚本记录的错误数量。达到上限时，会有一行提示该脚本已记录了这么多错误，之后的错误在下次重载前不再记录                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
-| `timeLimitMs`            | milliseconds, at least 1 | `50`    | 一次脚本运行在被停止前最多可以用的时间                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
-| `tickBudgetMs`           | 毫秒，`0` 表示无限制     | `0`     | 所有脚本在一个服务器刻内合计最多可以用的时间。若某次脚本运行要在此之后才开始，则等到下一刻；到期的计划函数则在队列中等待                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
-| `maxScheduledPerScript`  | 整数，`0` 表示无限制     | `0`     | 一个脚本同时等待中的计划函数数量上限。超出的会被丢弃                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
-| `respectClaims`          | `true` or `false`        | `false` | `true`：`placeStructure`、`summon`、位置形式的 `capability` 以及 `scanAt` 会拒绝脚本玩家不能建造的声明范围内的位置。没有玩家时，任何声明都会拒绝。`false`：忽略声明                                                                                                                                                                                                                                                                                                                                                                                                                              |
-| `commands.scriptLevel`   | `0` 到 `4`               | `2`     | `rdpl.runCommand` 运行其命令时所用的权限等级。`2` 允许其运行命令方块能运行的内容，`4` 则允许运行任何命令                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
-| `commands.commandLevels` | `name=level` 的列表      | 空      | `/rdplserver` 每个部分的权限等级，每个部分写一条 `name=level` 条目，等级刻度与 `goto` 所用的相同：`4` 对所有人关闭该部分，`3` 仅限管理员，`2` 还包括命令方块，`0` 任何人。未列出的部分保留其自身等级：`card`、`data`、`portway`、`environment`、`season`、`portal` 和 `talk open` 为 `2`；`intro`、`team`、`round`、`game`、`sneak`、`talk` 和 `weight own` 为 `0`（`weight own` 即 `/rdplserver weight`，只读取你自己的负重）；`claim`、`unclaim` 和 `claims` 使用领地文件中的等级；其余部分为 `3`。`goto` 和 `game` 保留各自的 `gotoLevel` 与 `gameLevels`。补全提示只显示发送者可以运行的部分 |
+| 键                       | 值                      | 默认值  | 作用                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
+| ------------------------ | ----------------------- | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `disableOnError`         | 事件类型列表，或 `none` | 空      | 脚本失败或运行过久时，使其在下次重载前停用的事件类型。留空则保持默认值：除 `block_place`、`block_break`、`entity_hurt`、`entity_spawn`、`entity_despawn` 和 `player_login` 之外的所有类型。`none` 不停用任何脚本。 列表会替换默认集合                                                                                                                                                                                                                                                                                                                                                            |
+| `errorLogLimit`          | 整数，`0` 表示无上限    | `0`     | 日志为一个脚本记录的错误数量。达到上限时，会有一行提示该脚本已记录了这么多错误，之后的错误在下次重载前不再记录                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
+| `timeLimitMs`            | 毫秒，至少 1            | `50`    | 一次脚本运行在被停止前最多可以用的时间                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
+| `tickBudgetMs`           | 毫秒，`0` 表示无上限    | `0`     | 所有脚本在一个服务器刻内合计最多可以用的时间。若某次脚本运行要在此之后才开始，则等到下一刻；到期的计划函数则在队列中等待                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
+| `maxScheduledPerScript`  | 整数，`0` 表示无上限    | `0`     | 一个脚本同时等待中的计划函数数量上限。超出的会被丢弃                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
+| `respectClaims`          | `true` 或 `false`       | `false` | `true`：`placeStructure`、`summon`、位置形式的 `capability` 以及 `scanAt` 会拒绝脚本玩家不能建造的声明范围内的位置。没有玩家时，任何声明都会拒绝。`false`：忽略声明                                                                                                                                                                                                                                                                                                                                                                                                                              |
+| `commands.scriptLevel`   | `0` 到 `4`              | `2`     | `rdpl.runCommand` 运行其命令时所用的权限等级。`2` 允许其运行命令方块能运行的内容，`4` 则允许运行任何命令                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
+| `commands.commandLevels` | `name=level` 的列表     | 空      | `/rdplserver` 每个部分的权限等级，每个部分写一条 `name=level` 条目，等级刻度与 `goto` 所用的相同：`4` 对所有人关闭该部分，`3` 仅限管理员，`2` 还包括命令方块，`0` 任何人。未列出的部分保留其自身等级：`card`、`data`、`portway`、`environment`、`season`、`portal` 和 `talk open` 为 `2`；`intro`、`team`、`round`、`game`、`sneak`、`talk` 和 `weight own` 为 `0`（`weight own` 即 `/rdplserver weight`，只读取你自己的负重）；`claim`、`unclaim` 和 `claims` 使用领地文件中的等级；其余部分为 `3`。`goto` 和 `game` 保留各自的 `gotoLevel` 与 `gameLevels`。补全提示只显示发送者可以运行的部分 |
 
 ## 控制层
 

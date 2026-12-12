@@ -84,7 +84,7 @@
 | `description`   | 否   | 字串           | 無                           | 顯示在選項畫面中該選項名稱的下方                                                                                                        |
 | 頂層的 `stages` | 否   | 物件           | `{"provider": "gamestages"}` | 不是選項：它決定階段存放在哪裡。`provider` 為 `gamestages` 或 `tags`，見下方段落                                                        |
 
-頂層的 `stages` 物件不會被當成選項讀取。它決定 `hasStage`、`addStage`、`removeStage` 以及階段條件所使用的階段是什麼。`gamestages` 為預設值，安裝 GameStages 時會讓它們成為 GameStages 的階段，因此 GameStages 自己的指令與其他模組的階段檢查也看得到。`tags`，或是沒有安裝 GameStages 的遊戲，則會讓它們成為玩家身上的標籤。第一個設定 `provider` 的資源包決定其值；之後若有資源包指定不同的值，會被記錄並忽略，未知的值同樣如此。根資源包不會讀取這個設定。
+頂層的 `stages` 物件不會被當成選項讀取。它決定 `hasStage`、`addStage`、`removeStage` 與階段條件所用的階段存放在哪裡。`gamestages` 為預設值，安裝 GameStages 時，階段就是 GameStages 的階段，因此 GameStages 自己的指令與其他模組的階段檢查也看得到。`tags`，或是沒有安裝 GameStages 的遊戲，階段則是玩家身上的標籤。由第一個設定 `provider` 的資源包決定其值；之後若有資源包指定不同的值，會寫入日誌並忽略，未知的值同樣如此。根資源包不會讀取這個設定。
 
 啟動時，資源包的選項檔案會變成一個歸使用者所有的真正設定檔，以資源包命名，即 `rdploader/config/PackA.json`，建立時帶有資源包的預設值，並在資源包更新時合併，因此新選項會加入，而不會動到使用者已設定的內容。變更會在下次遊戲啟動時生效，只有語言閘門讀取的選項例外，按下「完成」後立即生效。選項只屬於具名的資源包，也就是 zip，因為產生的檔案是以資源包命名；`rdploader/assets` 下的散裝檔案沒有資源包名稱，也不帶選項，所以如果需要開關，請把散裝內容壓縮成具名的資源包。
 

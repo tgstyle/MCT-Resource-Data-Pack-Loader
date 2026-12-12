@@ -1333,13 +1333,13 @@ Die Schlüssel nennen jede Datei vollständig, mit Endung, so wie es `texture` a
 
 **Welche Animation läuft.** Immer nur ein Zustand, und zwar der erste, der in dieser Reihenfolge zutrifft:
 
-| Zustand  | Läuft, solange                           | Seine Zeit                                      |
-| -------- | ---------------------------------------- | ----------------------------------------------- |
-| `death`  | der Mob stirbt                           | über die Sekunde gedehnt, bevor er verschwindet |
-| `hurt`   | der Mob nach einem Treffer rot aufblinkt | über das Aufblinken gedehnt                     |
-| `attack` | der Mob ausholt                          | über den Schlag gedehnt                         |
-| `walk`   | der Mob sich bewegt                      | echte Zeit, gelooped wie die Datei es vorgibt   |
-| `idle`   | sonst                                    | echte Zeit, gelooped wie die Datei es vorgibt   |
+| Zustand  | Läuft, solange                           | Seine Zeit                                         |
+| -------- | ---------------------------------------- | -------------------------------------------------- |
+| `death`  | der Mob stirbt                           | über die Sekunde gedehnt, bevor er verschwindet    |
+| `hurt`   | der Mob nach einem Treffer rot aufblinkt | über das Aufblinken gedehnt                        |
+| `attack` | der Mob ausholt                          | über den Schlag gedehnt                            |
+| `walk`   | der Mob sich bewegt                      | echte Zeit, als Schleife, wie die Datei es vorgibt |
+| `idle`   | sonst                                    | echte Zeit, als Schleife, wie die Datei es vorgibt |
 
 Ein weggelassener Zustand fällt auf den nächsttieferen zurück; sind keine mehr übrig, steht das Modell in seiner Ruhepose. `death`, `hurt` und `attack` passen sich immer dem Timing des Spiels an, unabhängig von der Länge der Animation. `loop` darf `true`, `false` oder `"hold_on_last_frame"` sein. Keyframes dürfen linear oder `catmullrom` sein; jeder andere `lerp_mode` wird linear abgespielt, und das Log sagt es. Der Kopf des Mobs folgt seinem Blick nicht von selbst: Dafür verwendet die Animation des Zustands `query.head_x_rotation` und `query.head_y_rotation`.
 

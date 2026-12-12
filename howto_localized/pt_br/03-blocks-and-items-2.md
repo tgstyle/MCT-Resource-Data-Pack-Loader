@@ -535,11 +535,11 @@ Um método é recusado, e a entrada deixada de fora, quando é estático, final,
 }
 ```
 
-| Nome   | O que o script recebe                                                                                                                 |
-| ------ | ------------------------------------------------------------------------------------------------------------------------------------- |
-| `self` | O próprio item                                                                                                                        |
-| `args` | Um array JavaScript dos argumentos do método, em ordem                                                                                |
-| `rdpl` | A API de script. O mundo dela é o mundo entre os argumentos, se houver um, senão a overworld, e o jogador dela é o jogador entre eles |
+| Nome   | O que o script recebe                                                                                                                     |
+| ------ | ----------------------------------------------------------------------------------------------------------------------------------------- |
+| `self` | O próprio item                                                                                                                            |
+| `args` | Um array JavaScript dos argumentos do método, em ordem                                                                                    |
+| `rdpl` | A API de script. Ela usa o mundo que estiver entre os argumentos, ou a overworld se não houver nenhum, e o jogador que estiver entre eles |
 
 O valor com que o script termina vira o resultado do método, convertido para o tipo de retorno: um número para um tipo numérico, `true` ou `false` para um booleano, um objeto da classe certa, ou uma string para uma pilha de item, um enum ou uma entrada de registro, do jeito que `returns` lê. Um script que termina sem valor (`undefined`), que falha ou que devolve um valor do tipo errado deixa o método base rodar, e o log diz isso uma vez por método. Um método sem valor de retorno é aceito aqui: o script roda no lugar dele, e o método base só roda se o script falhar.
 
@@ -609,17 +609,17 @@ Um bloco derivado é um bloco próprio que roda sobre o comportamento de outro b
 }
 ```
 
-| Chave         | Obrigatória | Valor                                            | Padrão | O que faz                                                                                                                      |
-| ------------- | ----------- | ------------------------------------------------ | ------ | ------------------------------------------------------------------------------------------------------------------------------ |
-| `block`       | sim         | `<mod>:<block>`                                  |        | O bloco a copiar. Ele precisa estar registrado quando o bloco derivado carrega, então use `requires` para um mod que o fornece |
-| `set`         | não         | objeto de caminho de campo pontilhado para valor | nenhum | Escreve campos da cópia, escrito como `set` em um item derivado                                                                |
-| `returns`     | não         | objeto de nome de método para constante          | nenhum | Faz métodos da cópia devolverem uma constante, escrito como `returns` em um item derivado                                      |
-| `calls`       | não         | objeto de nome de método para script             | nenhum | Roda um script quando o jogo chama um método da cópia, escrito como `calls` em um item derivado                                |
-| `addTo`       | não         | `<fully.qualified.Class>.<member>`               | nenhum | Adiciona o novo bloco a uma coleção estática de outra classe, escrito como `addTo` em um item derivado                         |
-| `name`        | não         | texto                                            | nenhum | O nome de exibição. Uma entrada `returns` para `getLocalizedName()` prevalece sobre ele                                        |
-| `creativeTab` | não         | nome da aba                                      | nenhum | A aba em que aparece                                                                                                           |
-| `requires`    | não         | array de ids de mod                              | nenhum | Deixa o bloco de fora quando um mod listado não está carregado                                                                 |
-| `inherits`    | não         | o arquivo do bloco pai                           | nenhum | Recebe as chaves do pai. Um `set` do filho substitui o do pai inteiro, não é mesclado                                          |
+| Chave         | Obrigatória | Valor                                           | Padrão | O que faz                                                                                                                      |
+| ------------- | ----------- | ----------------------------------------------- | ------ | ------------------------------------------------------------------------------------------------------------------------------ |
+| `block`       | sim         | `<mod>:<block>`                                 |        | O bloco a copiar. Ele precisa estar registrado quando o bloco derivado carrega, então use `requires` para um mod que o fornece |
+| `set`         | não         | objeto de caminho de campo com ponto para valor | nenhum | Escreve campos da cópia, como o `set` de um item derivado                                                                      |
+| `returns`     | não         | objeto de nome de método para constante         | nenhum | Faz métodos da cópia devolverem uma constante, como o `returns` de um item derivado                                            |
+| `calls`       | não         | objeto de nome de método para script            | nenhum | Roda um script quando o jogo chama um método da cópia, como o `calls` de um item derivado                                      |
+| `addTo`       | não         | `<fully.qualified.Class>.<member>`              | nenhum | Adiciona o novo bloco a uma coleção estática de outra classe, como o `addTo` de um item derivado                               |
+| `name`        | não         | texto                                           | nenhum | O nome de exibição. Uma entrada `returns` para `getLocalizedName()` prevalece sobre ele                                        |
+| `creativeTab` | não         | nome da aba                                     | nenhum | A aba em que aparece                                                                                                           |
+| `requires`    | não         | array de ids de mod                             | nenhum | Deixa o bloco de fora quando um mod listado não está carregado                                                                 |
+| `inherits`    | não         | o arquivo do bloco pai                          | nenhum | Recebe as chaves do pai. Um `set` do filho substitui o do pai inteiro, não é mesclado                                          |
 
 Nomes de campo e de método, objetos aninhados e as regras do que uma cópia não recebe são os de um item derivado acima. Um nome de bloco já registrado é ignorado. Um bloco derivado não precisa de arquivos de modelo próprios, e uma entrada de receita ou de dicionário de minérios da base não é copiada.
 
@@ -636,11 +636,11 @@ Nomes de campo e de método, objetos aninhados e as regras do que uma cópia nã
 }
 ```
 
-| Nome   | O que o script recebe                                                                                                                                                                     |
-| ------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `self` | O bloco derivado                                                                                                                                                                          |
-| `args` | Um array JavaScript dos argumentos do método, em ordem                                                                                                                                    |
-| `rdpl` | A API de script. O mundo dela é o mundo entre os argumentos (um `World`, ou um `IBlockAccess` que seja um mundo) se houver um, senão a overworld, e o jogador dela é o jogador entre eles |
+| Nome   | O que o script recebe                                                                                                                                                                          |
+| ------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `self` | O bloco derivado                                                                                                                                                                               |
+| `args` | Um array JavaScript dos argumentos do método, em ordem                                                                                                                                         |
+| `rdpl` | A API de script. Ela usa o mundo que estiver entre os argumentos (um `World`, ou um `IBlockAccess` que seja um mundo), ou a overworld se não houver nenhum, e o jogador que estiver entre eles |
 
 O resultado é convertido para o tipo de retorno do método, e um script que devolve `undefined`, que falha ou que devolve o tipo errado deixa o método base rodar, como em um item derivado. O script roda só no servidor lógico; uma chamada feita no cliente roda o método base.
 

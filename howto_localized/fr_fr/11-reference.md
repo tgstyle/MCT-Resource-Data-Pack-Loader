@@ -56,7 +56,7 @@ Chaque entrée de `biomeNames`, `biomeWhitelist` et `flatBedrockBiomes` est un n
 
 | Forme                    | Correspond à                                                                                    |
 | ------------------------ | ----------------------------------------------------------------------------------------------- |
-| `"name"`                 | Un nom convivial, un nom de registre complet, un chemin nu ou un type de dictionnaire `#`       |
+| `"name"`                 | Un nom usuel, un nom de registre complet, un chemin seul ou un type de biome `#`                |
 | `{"regex": "<pattern>"}` | Les biomes dont le nom de registre complet, comme `minecraft:ocean`, correspond à tout le motif |
 | `{"and": [<entrées>]}`   | Les biomes auxquels correspondent toutes les entrées incluses                                   |
 | `{"or": [<entrées>]}`    | Les biomes auxquels correspond au moins une entrée incluse                                      |
@@ -211,7 +211,7 @@ Les clés des quatre fichiers de pack qui s'exécutent sur le client. Chaque sec
 | affichage | `data`                                | une vérification, ou une liste                                                                     | aucun                | Vérifications comme dans les données synchronisées                   |
 | affichage | `stage`, `notStage`                   | nom d'étape, ou liste                                                                              | aucun                | Affichée avec, ou sans, ces étapes                                   |
 | affichage | `holds`                               | id d'objet, tag `#` ou `*`                                                                         | aucun                | Affichée tant qu'une main tient un objet correspondant               |
-| affichage | `screen`                              | `none`, `any`, ou un nom de classe d'écran                                                         | any                  | Quel écran peut être ouvert                                          |
+| affichage | `screen`                              | `none`, `any`, ou un nom de classe d'écran                                                         | `any`                | Quel écran peut être ouvert                                          |
 | partie    | `type`                                | `text`, `icon`, `bar`, `item`, `rectangle`, `gradient`, `line`                                     | aucun                | La partie à dessiner                                                 |
 | partie    | `text`                                | texte avec `{name}`                                                                                | vide                 | Texte d'une partie texte                                             |
 | partie    | `texture`                             | `namespace:path`                                                                                   | aucun                | Image d'une icône, ou d'un rectangle                                 |
@@ -260,7 +260,7 @@ Les clés `when` que le client ne peut pas lire refusent l'entrée d'événement
 | -------------- | ------ | ---------------------------------------------------------- | ------ | ----------------------------------------------------------------------------------------------------------------- |
 | `requires`     | non    | liste de chaînes                                           | aucun  | Mods, espaces de noms ou options `config:` qui doivent être présents                                              |
 | `info`         | non    | liste d'objets avec `items` et `text`                      | aucun  | Une page de description dans JEI pour les objets listés ; `text` est une clé de langue                            |
-| `hide_recipes` | non    | sélecteur de recette, plus `types` en ids de catégorie JEI | aucun  | Masque les recettes d'artisanat que le sélecteur choisit, et chaque catégorie de `types`                          |
+| `hide_recipes` | non    | sélecteur de recette, plus `types` en ids de catégorie JEI | aucun  | Masque les recettes d'artisanat que le sélecteur désigne, et chaque catégorie de `types`                          |
 | `add_items`    | non    | liste d'ids d'objet, `{nbt}` permis                        | aucun  | Piles d'objets ajoutées à la liste des objets de JEI ; une pile qui ne diffère que par son NBT demande `subtypes` |
 | `hide_items`   | non    | liste de noms de blocs et d'objets, `#ore` permis          | aucun  | Objets masqués de la liste des objets de JEI                                                                      |
 | `hide_fluids`  | non    | liste de noms de fluides                                   | aucun  | Fluides masqués de la liste des ingrédients de JEI                                                                |
