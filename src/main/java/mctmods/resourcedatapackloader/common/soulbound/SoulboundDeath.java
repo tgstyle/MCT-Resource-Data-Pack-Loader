@@ -108,9 +108,10 @@ public final class SoulboundDeath {
         NBTTagList stash = stash(player);
         Iterator<EntityItem> drops = event.getDrops().iterator();
         while (drops.hasNext()) {
-            ItemStack stack = drops.next().getItem();
+            EntityItem drop = drops.next();
+            ItemStack stack = drop.getItem();
             Held held = take(recorded, stack);
-            if (held == null) { continue; }
+            if (held == null || drop.isDead) { continue; }
             List<SoulboundMark> marks = marksAt(player, held.slot, stack);
             ContentSoulbound.roll(marks, mark -> mark.loseFirst, stack, player.getRNG());
             marks = marksAt(player, held.slot, stack);
