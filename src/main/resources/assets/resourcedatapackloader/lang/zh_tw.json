@@ -446,6 +446,7 @@
   "rdpl.game.board.playersonly": "只有玩家能做這件事",
   "rdpl.game.board.badsquare": "'{square}' 不是 {board} 上的格子",
   "rdpl.game.board.nopiece": "沒有名為 {piece} 的棋子",
+  "rdpl.pack.errors": "%s 發生錯誤，詳情請查看 rdpl.log",
   "rdpl.team.none": "沒有資料包派出任何隊伍",
   "rdpl.team.closed": " （已關閉）",
   "rdpl.team.leadnote": " - 隊長 %s",

@@ -167,6 +167,7 @@ import mctmods.resourcedatapackloader.common.trades.ContentVillagers;
 import mctmods.resourcedatapackloader.common.trades.ContentWanderers;
 import mctmods.resourcedatapackloader.common.util.ContentDisabled;
 import mctmods.resourcedatapackloader.common.util.ContentDisabledEvents;
+import mctmods.resourcedatapackloader.common.util.PackErrors;
 import mctmods.resourcedatapackloader.common.util.PlayerLogout;
 import mctmods.resourcedatapackloader.common.util.dimension.DimensionNames;
 import mctmods.resourcedatapackloader.common.util.messages.Toasts;
@@ -223,6 +224,7 @@ import net.neoforged.neoforge.resource.VanillaServerListeners;
 public class ModSetup {
     public static void construct(IEventBus modBus, ModContainer container) {
         Lang.load();
+        PackErrors.install();
         LineCompat.registerConfig(container, Config.SPEC);
         ContentLog.LOGGER.setDebug(Config.worldgen.worldgenDebug());
         PackFinder.ensureScanned();

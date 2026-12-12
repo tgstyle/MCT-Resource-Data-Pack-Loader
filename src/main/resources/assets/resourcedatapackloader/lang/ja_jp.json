@@ -446,6 +446,7 @@
   "rdpl.game.board.playersonly": "それができるのはプレイヤーだけです",
   "rdpl.game.board.badsquare": "'{square}' は {board} のマスではありません",
   "rdpl.game.board.nopiece": "{piece} という名前の駒はありません",
+  "rdpl.pack.errors": "%s でエラーが発生しました。詳しくは rdpl.log を確認してください",
   "rdpl.team.none": "チームを登録しているパックはありません",
   "rdpl.team.closed": " (締切)",
   "rdpl.team.leadnote": " - リーダー %s",

@@ -446,6 +446,7 @@
   "rdpl.game.board.playersonly": "Das kann nur ein Spieler",
   "rdpl.game.board.badsquare": "'{square}' ist kein Feld auf {board}",
   "rdpl.game.board.nopiece": "Es gibt keine Figur namens {piece}",
+  "rdpl.pack.errors": "%s hatte Fehler, weitere Informationen stehen in der rdpl.log",
   "rdpl.team.none": "Kein Paket hat ein Team aufgestellt",
   "rdpl.team.closed": " (geschlossen)",
   "rdpl.team.leadnote": " - Anführer %s",

@@ -568,6 +568,8 @@ Ein Befehl wird gestoppt, wenn `when` zutrifft oder fehlt, und `unless` nicht zu
 
 **Sieh zuerst in `logs/rdpl.log`.** Alles, was RDPL tut, landet dort statt im Hauptlog. Fortschritte, Beutetabellen, Rezepte, Funktionen, Strukturen und jeder Inhalt werden mit dem Pack protokolliert, aus dem sie kamen, und alles Fehlerhafte mit dem Grund.
 
+**Fehler werden den Operatoren gemeldet.** Verursacht ein Pack beim Laden oder im Betrieb einen Fehler (eine Datei, die sich nicht parsen lässt, ein Skript, das abbricht, ein fehlerhaftes Rezept oder eine fehlerhafte Beutetabelle), bekommt jeder online Operator (Berechtigungsstufe 2 oder höher) eine Chat-Zeile: "<pack> hatte Fehler, weitere Informationen stehen in der rdpl.log". Ein Operator, der offline ist, bekommt sie beim nächsten Einloggen. Jedes Pack wird pro Neuladen einmal gemeldet, und dieselbe Zeile landet kurz nach dem Serverstart auch in `logs/latest.log`. Die Zeile sagt, welches Pack man sich ansehen sollte; `rdpl.log` sagt, was falsch ist.
+
 **Bei Texturen und anderen Assets ist es anders.** Nach ihnen wird viel zu oft gefragt, um sie einzeln zu protokollieren, stattdessen listet `/rdpl unused` die Dateien in deinen Packs auf, nach denen nichts gefragt hat. Führ ihn aus, wenn das Spiel fertig geladen hat. Nach einer Datei mit dem richtigen Pfad wird immer gefragt, alles Aufgelistete ist also meist ein Tippfehler, bedenke aber, dass manche Dateien nur bei Bedarf laden, etwa andere Sprachen als die, in der du spielst.
 
 **Eine Zip ohne `assets`- oder `data`-Verzeichnis darin wird übersprungen,** ebenso jeder Ordner in `rdploader`, und das Log sagt es. Eine Zip, deren oberste Ebene ein einzelner Ordner um sie herum ist, wird genauso übersprungen.

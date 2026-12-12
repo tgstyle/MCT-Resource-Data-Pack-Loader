@@ -568,6 +568,8 @@ Příkaz je zastaven, když platí `when`, nebo není zadán, a neplatí `unless
 
 **Nejdřív se podívej do `logs/rdpl.log`.** Vše, co RDPL dělá, jde sem a ne do hlavního logu. Advancementy, tabulky kořisti, recepty, funkce, struktury i každý kus obsahu se zapisují s balíčkem, ze kterého pocházejí, a cokoli chybně utvořeného se zapíše i s důvodem.
 
+**Chyby se hlásí operátorům.** Když balíček způsobí chybu při načítání nebo běhu (soubor, který nejde zpracovat, skript, který selže, recept nebo tabulka kořisti se špatnou strukturou), dostane každý připojený operátor (úroveň oprávnění 2 nebo vyšší) jeden řádek do chatu: "Balíček <pack> měl chyby, další informace najdete v rdpl.log". Operátor, který je offline, ho dostane při příštím přihlášení. Každý balíček se hlásí jednou za každé načtení a stejný řádek se krátce po startu serveru zapíše i do `logs/latest.log`. Řádek říká, který balíček se má prohlédnout; `rdpl.log` říká, co je špatně.
+
 **U textur a dalších assetů je to jiné.** Žádají se příliš často na to, aby se zapisovaly jednotlivě, proto `/rdpl unused` vypíše soubory ve tvých balíčcích, o které nikdo nepožádal. Spusť to, až se hra dočte. Soubor se správnou cestou je vždy vyžádán, takže cokoli ve výpisu je obvykle překlep, ale pamatuj, že některé soubory se načítají, jen když jsou potřeba, například jazyky jiné než ten, ve kterém hraješ.
 
 **Zip bez adresáře `assets` nebo `data` uvnitř se přeskočí,** stejně jako každá složka v `rdploader`, a log to řekne. Stejně se přeskočí zip, jehož nejvyšší úroveň je jedna složka, která je obaluje.

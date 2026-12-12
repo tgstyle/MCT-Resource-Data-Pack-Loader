@@ -9,8 +9,10 @@ import mctmods.resourcedatapackloader.common.pack.definitions.PackReport;
 import mctmods.resourcedatapackloader.common.pack.io.GeneratedResources;
 import mctmods.resourcedatapackloader.common.pack.io.port.IPackPort;
 import mctmods.resourcedatapackloader.common.pack.io.port.Port;
+import mctmods.resourcedatapackloader.common.util.PackErrors;
 import mctmods.resourcedatapackloader.core.config.Config;
 import mctmods.resourcedatapackloader.core.util.ContentLog;
+import mctmods.resourcedatapackloader.core.util.PackMarks;
 import mctmods.resourcedatapackloader.core.util.json.Json;
 
 import com.google.gson.JsonElement;
@@ -343,6 +345,7 @@ public final class PackManager {
             return load(entry);
         }
         catch (IOException ex) {
+            PackMarks.mark(fileName);
             ContentLog.LOGGER.error("Could not open zip pack '{}'", fileName, ex);
             closeQuietly(zip);
             return null;
@@ -462,7 +465,10 @@ public final class PackManager {
             try (InputStream stream = openRaw(type, namespace, path, overriding)) {
                 if (stream != null) { return stream.readAllBytes(); }
             }
-            catch (IOException ex) { ContentLog.LOGGER.error("Could not read {}:{} from the packs", namespace, path, ex); }
+            catch (IOException ex) {
+                PackErrors.markNamespace(namespace);
+                ContentLog.LOGGER.error("Could not read {}:{} from the packs", namespace, path, ex);
+            }
         }
         return null;
     }
@@ -522,6 +528,11 @@ public final class PackManager {
         return drawable(type, path) && lookup(type, namespace, path + JSON_SUFFIX) != null;
     }
 
+    @Nullable public String packName(String namespace, String path) {
+        List<RDPLPack> held = holders(CONTENT, namespace, path);
+        return held.isEmpty() ? null : held.getLast().getName();
+    }
+
     public List<RDPLPack> holders(PackType type, String namespace, String path) {
         List<RDPLPack> result = new ArrayList<>();
         Entry entry = lookup(type, namespace, path);
@@ -564,6 +575,7 @@ public final class PackManager {
             String contents;
             try { contents = pack.readPackFile(PACK_META); }
             catch (IOException ex) {
+                PackMarks.mark(pack.getName());
                 ContentLog.LOGGER.error("Pack '{}': could not read {}", pack.getName(), PACK_META, ex);
                 continue;
             }

@@ -5,6 +5,7 @@ import mctmods.resourcedatapackloader.common.pack.io.port.Port;
 import mctmods.resourcedatapackloader.common.pack.io.port.Ported;
 import mctmods.resourcedatapackloader.common.pack.io.port.cross.Crossed;
 import mctmods.resourcedatapackloader.core.util.ContentLog;
+import mctmods.resourcedatapackloader.core.util.PackMarks;
 
 import java.io.ByteArrayInputStream;
 import java.io.FileNotFoundException;
@@ -237,7 +238,10 @@ public final class RDPLPack {
     public void forEach(PackType type, String folder, String ext, IPackConsumer consumer) {
         matching(type, folder, ext, (namespace, id) -> {
             String path = folder + "/" + id + "." + ext;
-            try { consumer.accept(namespace, id, read(type, namespace, path)); }
+            try {
+                String contents = read(type, namespace, path);
+                PackMarks.during(name, () -> consumer.accept(namespace, id, contents));
+            }
             catch (IOException ex) { ContentLog.LOGGER.error("Pack '{}': could not read {}/{}/{}", name, type.getDirectory(), namespace, path, ex); }
         });
     }

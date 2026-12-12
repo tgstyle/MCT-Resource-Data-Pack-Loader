@@ -447,6 +447,7 @@
   "rdpl.game.board.playersonly": "Only a player can do that",
   "rdpl.game.board.badsquare": "'{square}' is not a square on {board}",
   "rdpl.game.board.nopiece": "There is no piece called {piece}",
+  "rdpl.pack.errors": "%s had errors, check rdpl.log for more information",
   "rdpl.team.none": "No pack has fielded any team",
   "rdpl.team.closed": " (closed)",
   "rdpl.team.leadnote": " - lead %s",

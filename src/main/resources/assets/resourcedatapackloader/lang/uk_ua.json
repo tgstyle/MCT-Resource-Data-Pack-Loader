@@ -460,6 +460,7 @@
   "rdpl.game.board.playersonly": "Це може робити лише гравець",
   "rdpl.game.board.badsquare": "'{square}' не є клітинкою на {board}",
   "rdpl.game.board.nopiece": "Немає фігури з назвою {piece}",
+  "rdpl.pack.errors": "У паку %s були помилки, докладніше дивіться в rdpl.log",
   "rdpl.team.none": "Жоден набір не виставив жодної команди",
   "rdpl.team.closed": " (закрито)",
   "rdpl.team.leadnote": " - лідер: %s",
