@@ -409,6 +409,7 @@
   "rdpl.command.schedule.unknown": "ID %s のスケジュールはありません",
   "rdpl.command.schedule.ran": "スケジュール %s を実行しました",
   "rdpl.command.schedule.line": "%1$s は %2$s に実行され、次回は %3$s",
+  "rdpl.command.schedule.script": "スクリプト",
   "rdpl.command.schedule.in": "%s tick 後",
   "rdpl.command.schedule.daily": "%s tick 後、その後は毎日",
   "rdpl.command.schedule.finished": "今後は実行されません",

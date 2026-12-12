@@ -88,6 +88,10 @@ public final class Generators {
             store(file, path, json, recipes);
             made++;
         }
+        for (Map.Entry<String, JsonElement> written : GeneratorScript.produce(file, match).entrySet()) {
+            store(file, written.getKey(), written.getValue(), recipes);
+            made++;
+        }
         return made;
     }
 

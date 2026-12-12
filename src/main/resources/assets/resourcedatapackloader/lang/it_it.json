@@ -104,6 +104,7 @@
   "rdpl.command.schedule.finished": "mai più",
   "rdpl.command.schedule.in": "tra %s tick",
   "rdpl.command.schedule.line": "%1$s esegue %2$s, prossimo %3$s",
+  "rdpl.command.schedule.script": "uno script",
   "rdpl.command.schedule.none": "Nessun pacchetto definisce una pianificazione",
   "rdpl.command.schedule.ran": "Pianificazione %s eseguita",
   "rdpl.command.schedule.unknown": "Nessuna pianificazione ha l'id %s",

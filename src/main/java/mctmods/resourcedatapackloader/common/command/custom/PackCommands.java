@@ -26,7 +26,7 @@ import net.minecraft.resources.ResourceLocation;
 
 public final class PackCommands {
     public static final Pattern NAME = Pattern.compile("[a-z0-9_]+");
-    private static final List<String> COMMAND_KEYS = List.of("requires", "runs", "script", "scriptFile", "name", "permission", "args");
+    private static final List<String> COMMAND_KEYS = List.of("requires", "runs", "script", "scriptFile", "name", "permission", "args", "include");
     private static final List<String> ARG_KEYS = List.of("name", "optional", "type", "default");
     private static final List<String> TYPES = List.of(CommandArg.PLAYER, CommandArg.INT, CommandArg.NUMBER, CommandArg.STRING, CommandArg.TEXT);
 
@@ -53,7 +53,7 @@ public final class PackCommands {
             ContentLog.LOGGER.error("Command file {} has more than one of runs, script and scriptFile, ignoring it", key);
             return;
         }
-        ScriptRef script = hasScript ? ScriptRef.read(key, json) : null;
+        ScriptRef script = hasScript ? ScriptRef.readCommand(key, json) : null;
         if (hasScript && script == null) { return; }
         String name = Json.getString(json, "name", key.getPath()).trim().toLowerCase(Locale.ROOT);
         if (!NAME.matcher(name).matches()) {

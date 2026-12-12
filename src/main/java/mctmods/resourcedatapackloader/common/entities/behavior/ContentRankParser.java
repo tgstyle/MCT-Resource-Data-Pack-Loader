@@ -6,6 +6,8 @@ import mctmods.resourcedatapackloader.common.pack.definitions.entities.RankDef;
 import mctmods.resourcedatapackloader.common.pack.definitions.entities.RankRandomDef;
 import mctmods.resourcedatapackloader.common.pack.definitions.entities.RankScalingDef;
 import mctmods.resourcedatapackloader.common.pack.definitions.entities.SpawnGateDef;
+import mctmods.resourcedatapackloader.common.pack.definitions.scripts.ScriptRef;
+import mctmods.resourcedatapackloader.common.scripts.call.RunSpec;
 import mctmods.resourcedatapackloader.core.util.ContentLog;
 import mctmods.resourcedatapackloader.core.util.json.Json;
 
@@ -19,7 +21,7 @@ import javax.annotation.Nullable;
 import net.minecraft.resources.ResourceLocation;
 
 final class ContentRankParser {
-    private static final List<String> KEYS = Stream.concat(Stream.of("entities", "weight", "name", "health", "damage", "effects", "loot", "dimensions", "equipment", "dropChance", "picksUpLoot", "digs", "digItem", "breaksDoors", "random", "steals", "scaling", "gate", "speed", "attributes", "except", "layer"), ContentRankBehaviorParser.KEYS.stream()).toList();
+    private static final List<String> KEYS = Stream.concat(Stream.of("entities", "weight", "name", "health", "damage", "effects", "loot", "dimensions", "equipment", "dropChance", "picksUpLoot", "digs", "digItem", "breaksDoors", "random", "steals", "scaling", "gate", "speed", "attributes", "except", "layer", Json.RUNS), Stream.concat(ScriptRef.KEYS.stream(), ContentRankBehaviorParser.KEYS.stream())).toList();
     private static final List<String> ATTRIBUTE_KEYS = List.of("armor", "followRange", "knockbackResistance", "speed");
     private static final List<String> RANDOM_KEYS = List.of("armor", "armorPiece", "weapon", "offhand", "enchant", "enchantLevel", "treasure", "exclude");
     private static final String MULTIPLIER = "a multiplier of 0 or more";
@@ -85,7 +87,7 @@ final class ContentRankParser {
         Map<String, Float> attributes = attributes(owner, json);
         if (attributes == null) { return null; }
         List<String> dimensions = CardPlace.dimensionIds(Json.strings(json, "dimensions"));
-        return new RankDef(key, entities, weight.intValue(), label, health, damage, Map.copyOf(effects), loot, List.copyOf(dimensions), Map.copyOf(ContentEntityParser.equipment(key, json)), dropChance, picksUpLoot, digs, digItem, breaksDoors, steals, random, scaling, gate, Map.copyOf(attributes), List.copyOf(except), layer, behavior);
+        return new RankDef(key, entities, weight.intValue(), label, health, damage, Map.copyOf(effects), loot, List.copyOf(dimensions), Map.copyOf(ContentEntityParser.equipment(key, json)), dropChance, picksUpLoot, digs, digItem, breaksDoors, steals, random, scaling, gate, Map.copyOf(attributes), List.copyOf(except), layer, behavior, RunSpec.of(Json.getString(json, Json.RUNS, "").trim(), ScriptRef.read(key, json)));
     }
 
     @Nullable private static Map<String, Float> attributes(String owner, JsonObject json) {

@@ -4,6 +4,7 @@ import mctmods.resourcedatapackloader.common.pack.definitions.blocks.FluidBehavi
 import mctmods.resourcedatapackloader.common.pack.definitions.blocks.FluidPlace;
 import mctmods.resourcedatapackloader.common.pack.definitions.blocks.FluidRain;
 import mctmods.resourcedatapackloader.common.pack.definitions.blocks.FluidReactionDef;
+import mctmods.resourcedatapackloader.common.scripts.call.RunSpec;
 import mctmods.resourcedatapackloader.common.util.dimension.PlaceScope;
 import mctmods.resourcedatapackloader.core.util.ContentLog;
 import mctmods.resourcedatapackloader.core.util.json.Json;
@@ -92,13 +93,13 @@ public final class ContentParserFluids {
                 ContentLog.LOGGER.error("{} is not an object, so it is dropped", label);
                 continue;
             }
-            FluidReactionDef rule = reaction(label, element.getAsJsonObject(), vanilla);
+            FluidReactionDef rule = reaction(label, key.toString(), element.getAsJsonObject(), vanilla);
             if (rule != null) { found.add(rule); }
         }
         return Collections.unmodifiableList(found);
     }
 
-    @Nullable private static FluidReactionDef reaction(String label, JsonObject json, boolean vanilla) {
+    @Nullable private static FluidReactionDef reaction(String label, String owner, JsonObject json, boolean vanilla) {
         Json.unknownKeys(json, "reactions", REACTION_KEYS);
         List<String> touching = touching(json);
         if (touching.isEmpty()) {
@@ -112,8 +113,8 @@ public final class ContentParserFluids {
         String flowing = Json.text(json, "flowing", "");
         String sound = Json.text(json, "sound", "");
         String particles = Json.text(json, "particles", "");
-        String function = Json.text(json, "function", "");
-        if (becomes.isEmpty() && source.isEmpty() && flowing.isEmpty() && explosion == null && sound.isEmpty() && particles.isEmpty() && function.isEmpty()) {
+        RunSpec function = RunSpec.read(json, "function", owner);
+        if (becomes.isEmpty() && source.isEmpty() && flowing.isEmpty() && explosion == null && sound.isEmpty() && particles.isEmpty() && function == RunSpec.empty()) {
             ContentLog.LOGGER.error("{} has no becomes, source, flowing, explosion, sound, particles or function, so it is dropped", label);
             return null;
         }

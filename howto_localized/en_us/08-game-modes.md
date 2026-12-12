@@ -228,6 +228,18 @@ Three ways to join, and a side may use all of them. `entities` names entity ids,
 
 *teams*
 
+`leadRuns` takes the object form as well. Its `runs` names the function, and `scriptFile` or `script`, `args` and `include` sit beside it in the same object. The function runs first, then the script. The script members are set out under [Scripts in any definition](09-control-1.md#scripts-in-any-definition).
+
+```json
+{
+  "leadRuns": {
+    "runs": "mypack:lead_chosen",
+    "scriptFile": "scripts/lead_chosen.js",
+    "args": { "side": "red" }
+  }
+}
+```
+
 | Setting    | Type | Default                            | What it does                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
 | ---------- | ---- | ---------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | `lead`     | text | `none`                             | How the side's lead is chosen: `none`, `first` for whoever joined the side earliest among those online, so it passes down the order of joining while one is away and comes back with them; they are told as they arrive, past the intro and any hold, and again when it passes to them, `topScore` for whoever is highest on the objective `leadOn` names, `appointed` for the player `leadIs` names, `vote` for whoever the members vote for, or `claim` for whoever claims it first. A lead is a label and a color and nothing more: it grants no power, so a lead who logs out breaks nothing |
@@ -391,6 +403,18 @@ The file name is yours to choose, only the folder is read, one zone per file, an
   "open": { "allow": ["minecraft:chest"] },
   "fly": false,
   "message": "mypack.rift.nope"
+}
+```
+
+`enter` and `leave` take the object form, with `runs` and the script members beside it, and the function runs first, then the script. `when` takes a `script` member beside its JSON keys: the zone applies while the script returns true. A `when` script that fails counts as false, so the zone does not apply, and the log names it. The script members are set out under [Scripts in any definition](09-control-1.md#scripts-in-any-definition).
+
+```json
+{
+  "id": "gate_rules",
+  "where": { "dimension": "minecraft:overworld", "box": [100, 0, 100, 140, 255, 140] },
+  "when": { "scriptFile": "scripts/gate_open.js" },
+  "enter": { "runs": "mypack:gate_enter", "scriptFile": "scripts/gate_enter.js", "args": { "gate": "north" } },
+  "leave": { "scriptFile": "scripts/gate_leave.js", "include": ["scripts/common.js"] }
 }
 ```
 
@@ -756,6 +780,15 @@ While a wave is on the village, its villagers run home and stay there, as they d
 ### The raid
 
 *raids*
+
+`starts`, `onWave`, `wins` and `loses` take the object form: `runs` names the function, and `scriptFile` or `script`, `args` and `include` sit beside it. The function runs first, then the script. The script members are set out under [Scripts in any definition](09-control-1.md#scripts-in-any-definition).
+
+```json
+{
+  "starts": { "runs": "mypack:raid_begins", "scriptFile": "scripts/raid_begins.js", "args": { "tier": 2 } },
+  "wins": { "scriptFile": "scripts/raid_won.js", "include": ["scripts/raid_common.js"] }
+}
+```
 
 | Setting         | Type               | Default        | What it does                                                                                                                                                                                                                                                                                                                                                                                     |
 | --------------- | ------------------ | -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
@@ -1126,6 +1159,18 @@ A `worn` rule is a live meter, for a durability bar or a status line. Every `eve
 }
 ```
 
+A card takes the script members beside its `runs`, in the same object: `scriptFile` or `script`, `args` and `include`. A card script that returns `"cancel"` stops the card, and its function does not run, since the script runs before the function on a card. The card's `when` takes a `script` member too. The script members are set out under [Scripts in any definition](09-control-1.md#scripts-in-any-definition).
+
+```json
+{
+  "lines": ["{text}", "Speak to the gatekeeper for more."],
+  "runs": "mypack:gate_card",
+  "scriptFile": "scripts/gate_card.js",
+  "args": { "tier": 2 },
+  "when": { "scriptFile": "scripts/gate_card_when.js" }
+}
+```
+
 | Setting      | Type    | Default          | What it does                                                                                                                                                                                                               |
 | ------------ | ------- | ---------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `title`      | text    | none             | The first line, drawn larger on a center card                                                                                                                                                                              |
@@ -1239,6 +1284,22 @@ The first reply goes to the `who` node, which has a `title` of its own and a rep
 
 *dialogs*
 
+`opens` and `closes` take the object form, with `runs` and the script members beside it. A reply takes the script members flat, beside its `runs`. A reply script that returns `"cancel"` refuses the pick and draws the node again, and its function does not run. A start's `when` and a reply's `when` take a `script` member as well. The script members are set out under [Scripts in any definition](09-control-1.md#scripts-in-any-definition).
+
+```json
+{
+  "start": "hello",
+  "opens": { "runs": "mypack:talk_opened", "scriptFile": "scripts/talk_opened.js" },
+  "closes": { "scriptFile": "scripts/talk_closed.js", "args": { "npc": "smith" } }
+}
+```
+
+A reply in a node can carry its own script the same way:
+
+```json
+{ "text": "I want work.", "runs": "mypack:give_work", "scriptFile": "scripts/work_pick.js", "args": { "pay": 5 } }
+```
+
 | Setting           | Type                               | Default            | What it does                                                                                                                                                                                                                                    |
 | ----------------- | ---------------------------------- | ------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `start`           | text                               | none, required     | The name of the node a talk opens at. A dialog whose `start` is not one of its nodes is dropped                                                                                                                                                 |
@@ -1349,6 +1410,19 @@ The file name is yours to choose, and several files stack. A file names dice who
     "badaudience": "'{audience}' is not self, team, all, radius <blocks> or silent",
     "nodie": "There is no die called {name}",
     "noteam": "There is no team called {team}"
+  }
+}
+```
+
+A deck's per-card `runs` values take the object form, so a card's function can carry its own script members beside `runs`. The function runs first, then the script. The script members are set out under [Scripts in any definition](09-control-1.md#scripts-in-any-definition).
+
+```json
+{
+  "decks": {
+    "fortune": {
+      "cards": ["Gold", "Curse"],
+      "runs": { "Curse": { "runs": "mypack:bad_luck", "scriptFile": "scripts/curse.js", "args": { "power": 2 } } }
+    }
   }
 }
 ```
@@ -1467,6 +1541,14 @@ A file is one board game, named by its file name. It sets the board, the two sid
   "ai": 2,
   "quiet": false,
   "result": { "objective": "boardwins", "win": 3, "draw": 1, "loss": -1 }
+}
+```
+
+The result keys `wins`, `loses` and `draws` take the object form, with `runs` and the script members beside it. The function runs first, then the script. The script members are set out under [Scripts in any definition](09-control-1.md#scripts-in-any-definition).
+
+```json
+{
+  "result": { "objective": "boardwins", "win": 3, "draw": 1, "loss": -1, "wins": { "runs": "mypack:chess_won", "scriptFile": "scripts/chess_won.js" } }
 }
 ```
 

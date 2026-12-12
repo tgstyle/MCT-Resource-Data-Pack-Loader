@@ -439,6 +439,7 @@ public class ModSetup {
         MinecraftForge.EVENT_BUS.addListener(ContentHardness::onLevelLoad);
         MinecraftForge.EVENT_BUS.addListener(ContentEntities::onJoin);
         MinecraftForge.EVENT_BUS.addListener(EventPriority.LOW, SpawnSwaps::runs);
+        MinecraftForge.EVENT_BUS.addListener(SpawnSwaps::onServerTick);
         MinecraftForge.EVENT_BUS.addListener(HurtRules::onAttack);
         MinecraftForge.EVENT_BUS.addListener(EventPriority.HIGH, CommandGuards::onCommand);
         MinecraftForge.EVENT_BUS.addListener(ContentEntities::onShot);

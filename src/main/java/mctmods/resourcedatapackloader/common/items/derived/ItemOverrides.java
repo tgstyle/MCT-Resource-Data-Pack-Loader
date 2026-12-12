@@ -70,6 +70,7 @@ public final class ItemOverrides {
                 called.remove(method);
                 continue;
             }
+            if (entry.getValue().isJsonObject()) { Json.unknownKeys(entry.getValue().getAsJsonObject(), "calls " + entry.getKey(), ScriptRef.KEYS); }
             ScriptRef script = entry.getValue().isJsonObject() ? ScriptRef.read(key, entry.getValue().getAsJsonObject()) : null;
             if (script == null) {
                 DerivedLog.skip(key, "calls {} without a valid script or scriptFile", entry.getKey());

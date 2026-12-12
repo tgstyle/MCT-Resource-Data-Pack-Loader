@@ -409,6 +409,7 @@
   "rdpl.command.schedule.unknown": "Расписания с идентификатором %s нет",
   "rdpl.command.schedule.ran": "Запущено расписание %s",
   "rdpl.command.schedule.line": "%1$s запускает %2$s, следующий запуск %3$s",
+  "rdpl.command.schedule.script": "скрипт",
   "rdpl.command.schedule.in": "через %s тиков",
   "rdpl.command.schedule.daily": "через %s тиков, затем каждый день",
   "rdpl.command.schedule.finished": "больше не запустится",

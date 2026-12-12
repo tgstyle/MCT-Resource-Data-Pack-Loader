@@ -40,7 +40,7 @@ final class ScheduleCommand {
             ScheduleDef def = all.get(index);
             long ticks = PackSchedules.ticksUntil(source.getServer(), index);
             Component next = ticks < 0 ? CommandShared.tr("rdpl.command.schedule.finished") : CommandShared.tr(def.at() >= 0 ? "rdpl.command.schedule.daily" : "rdpl.command.schedule.in", ticks);
-            CommandShared.send(source, ChatFormatting.WHITE, CommandShared.tr("rdpl.command.schedule.line", def.id(), def.runs(), next));
+            CommandShared.send(source, ChatFormatting.WHITE, CommandShared.tr("rdpl.command.schedule.line", def.id(), def.runs().runs == null ? CommandShared.tr("rdpl.command.schedule.script") : def.runs().runs, next));
         }
         return all.size();
     }

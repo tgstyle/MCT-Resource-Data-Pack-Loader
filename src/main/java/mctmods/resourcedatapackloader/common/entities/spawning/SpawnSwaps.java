@@ -10,8 +10,9 @@ import mctmods.resourcedatapackloader.common.pack.definitions.entities.SpawnSwap
 import mctmods.resourcedatapackloader.common.pack.loading.PackManager;
 import mctmods.resourcedatapackloader.common.pack.loading.parsers.ContentParser;
 import mctmods.resourcedatapackloader.common.pack.loading.parsers.ContentWorldgenParser;
+import mctmods.resourcedatapackloader.common.pack.definitions.scripts.ScriptRef;
+import mctmods.resourcedatapackloader.common.scripts.call.RunSpec;
 import mctmods.resourcedatapackloader.common.util.Lists;
-import mctmods.resourcedatapackloader.common.util.entity.Functions;
 import mctmods.resourcedatapackloader.common.util.worldgen.BiomeNames;
 import mctmods.resourcedatapackloader.common.util.worldgen.WeightedPicks;
 import mctmods.resourcedatapackloader.core.util.ContentLog;
@@ -37,11 +38,12 @@ import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.MobSpawnType;
 import net.minecraft.world.level.biome.Biome;
+import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.event.entity.EntityJoinLevelEvent;
 import net.minecraftforge.event.entity.living.MobSpawnEvent;
 
 public final class SpawnSwaps {
-    private static final List<String> FILE_KEYS = List.of("entities", "becomes", "runs", "blocks", "biomes", "biomeTypes", "requireAll", "elsewhere", "extra", "fromSpawners", "dimensions", "structures", "radius", "timeFrom", "timeTo", "dayAtLeast", "environments", "moonPhases", "advancement", "team", "objective", "scoreAtLeast", "dietAtLeast", "dietCount", "tag", "notTeam", "anyTeam", "scoreOf", "seasons", "data", "gate", "claim");
+    private static final List<String> FILE_KEYS = Lists.plus(List.of("entities", "becomes", "runs", "blocks", "biomes", "biomeTypes", "requireAll", "elsewhere", "extra", "fromSpawners", "dimensions", "structures", "radius", "timeFrom", "timeTo", "dayAtLeast", "environments", "moonPhases", "advancement", "team", "objective", "scoreAtLeast", "dietAtLeast", "dietCount", "tag", "notTeam", "anyTeam", "scoreOf", "seasons", "data", "gate", "claim"), ScriptRef.KEYS);
     private static final List<String> ELSEWHERE_KEYS = List.of("chance", "lightBelow", "night");
     private static final String MARK = "rdplSwapFresh";
     private static final String RAN = "rdplSpawnRan";
@@ -52,6 +54,7 @@ public final class SpawnSwaps {
     private static final int MOST_EXTRA = 16;
     private static final int BRIGHTEST = 16;
     private static final List<Rule> RULES = new ArrayList<>();
+    private static final List<Pending> SCRIPTS = new ArrayList<>();
     private static final Set<String> WARNED = new HashSet<>();
 
     private SpawnSwaps() {}
@@ -105,10 +108,22 @@ public final class SpawnSwaps {
     public static void runs(EntityJoinLevelEvent event) {
         if (RULES.isEmpty() || event.getLevel().isClientSide()) { return; }
         Entity entity = event.getEntity();
-        List<String> functions = Lists.collect(RULES, rule -> !rule.def().runs().isEmpty() && MobStats.targets(rule.def().entities(), entity), rule -> rule.def().runs());
-        if (functions.isEmpty() || entity.getPersistentData().contains(RAN)) { return; }
+        List<RunSpec> running = Lists.collect(RULES, rule -> rule.def().runs() != RunSpec.empty() && MobStats.targets(rule.def().entities(), entity), rule -> rule.def().runs());
+        if (running.isEmpty() || entity.getPersistentData().contains(RAN)) { return; }
         entity.getPersistentData().putBoolean(RAN, true);
-        for (String function : functions) { Functions.runAs(entity, function, "A spawn swap for " + entity.getName().getString()); }
+        for (RunSpec spec : running) {
+            spec.runFunction(entity, "A spawn swap for " + entity.getName().getString());
+            if (spec.script != null) { SCRIPTS.add(new Pending(entity, spec)); }
+        }
+    }
+
+    public static void onServerTick(TickEvent.ServerTickEvent event) {
+        if (event.phase != TickEvent.Phase.END || SCRIPTS.isEmpty()) { return; }
+        List<Pending> due = new ArrayList<>(SCRIPTS);
+        SCRIPTS.clear();
+        for (Pending each : due) {
+            if (each.entity().isAlive() && each.entity().isAddedToWorld()) { each.runs().scriptCancels(each.entity(), Map.of("entity", each.entity())); }
+        }
     }
 
     private static boolean applies(Rule rule, ServerLevel level, Mob mob) {
@@ -178,9 +193,9 @@ public final class SpawnSwaps {
             return;
         }
         List<SpawnSwapDef.Result> becomes = ContentWorldgenParser.picks(json, "becomes", "entity", (name, weight, held) -> new SpawnSwapDef.Result(name, weight, gear(owner, held, "equipment"), gear(owner, held, "extraEquipment")));
-        String runs = Json.getString(json, Json.RUNS, "").trim();
-        if (becomes.isEmpty() && runs.isEmpty()) {
-            ContentLog.LOGGER.error("{} names nothing under becomes and no function it runs, ignoring it", owner);
+        RunSpec runs = RunSpec.of(Json.getString(json, Json.RUNS, ""), ScriptRef.read(key, json));
+        if (becomes.isEmpty() && runs == RunSpec.empty()) {
+            ContentLog.LOGGER.error("{} names nothing it becomes and no function or script it runs, ignoring it", owner);
             return;
         }
         List<String> types = Json.strings(json, "biomeTypes");
@@ -197,6 +212,8 @@ public final class SpawnSwaps {
                 elsewhere && where.has("lightBelow") ? Math.max(1, Math.min(BRIGHTEST, Json.getInt(where, "lightBelow", BRIGHTEST))) : 0, elsewhere && Json.getBoolean(where, "night", false),
                 Json.clamped(json, "extra", 0, 0, MOST_EXTRA), Json.getBoolean(json, "fromSpawners", false), runs)));
     }
+
+    private record Pending(Entity entity, RunSpec runs) {}
 
     private static final class Rule {
         private final SpawnSwapDef def;

@@ -9,10 +9,13 @@ import mctmods.resourcedatapackloader.common.cards.CardWhen;
 import mctmods.resourcedatapackloader.common.cards.TravelRoute;
 import mctmods.resourcedatapackloader.common.entities.behavior.ContentRanks;
 import mctmods.resourcedatapackloader.common.entities.behavior.MobStats;
+import mctmods.resourcedatapackloader.common.pack.definitions.scripts.ScriptRef;
+import mctmods.resourcedatapackloader.common.scripts.call.RunSpec;
 import mctmods.resourcedatapackloader.common.stacks.ContentStacks;
 import mctmods.resourcedatapackloader.common.syncdata.DataCheck;
 import mctmods.resourcedatapackloader.common.syncdata.DataSets;
 import mctmods.resourcedatapackloader.common.syncdata.SyncData;
+import mctmods.resourcedatapackloader.common.util.Lists;
 import mctmods.resourcedatapackloader.common.util.entity.Standing;
 import mctmods.resourcedatapackloader.common.util.entity.WornCheck;
 import mctmods.resourcedatapackloader.core.config.Settings;
@@ -33,6 +36,8 @@ import net.minecraft.world.level.Level;
 public final class CardParser {
     private static final List<String> CARD_KEYS = List.of("trigger", "dimension", "biomes", "structures", "caveRegions", "radius", "advancement", "item", "entity", "count", "below", "above", "time", "day", "minutes", "objective", "scoreOf", "score", "roll", "drew", "order", "exposure", "reward", "loss", "environment", "portway", "portal", "gate", "raid", "dialog", "data", "game", "loot", "rank", "entities", "killedBy", "includeVariants", "at", "damageType", "network", "reason", "level", "atLeast", "atMost", "when", "change", "title", "lines", "icon", "color", "image", "background", "font", "style", "ticks", "sound", "audience", "repeat", "cooldown", "runs", "sets", "worldSets", "teamSets", "requires", "every", "group", "team", "points");
     private static final List<String> WHEN_KEYS = List.of("biomes", "environments", "season", "dimension", "timeFrom", "timeTo", "dayAtLeast", "advancement", "gameMode", "portway", "network", "via", "scoreAtLeast", "dietAtLeast", "dietCount", "team", "objective", "notTeam", "anyTeam", "scoreOf", "worn", "each", "data", "gate", "structures", "radius", "caveRegions", "dimensionIs", "tag", "noTag", "holds");
+    private static final List<String> CARD_ALLOWED = withScript(CARD_KEYS);
+    private static final List<String> WHEN_ALLOWED = withScript(WHEN_KEYS);
     private static final List<String> POINTS_KEYS = List.of("objective", "amount");
     private static final int MOST_LINES = 16;
     private static final int METER_TICKS = 40;
@@ -43,7 +48,7 @@ public final class CardParser {
     @Nullable public static CardRule parse(ResourceLocation id, String contents) {
         JsonObject json = Json.object(id, contents, "card file");
         if (json == null) { return null; }
-        Json.unknownKeys(json, "the top level", CARD_KEYS);
+        Json.unknownKeys(json, "the top level", CARD_ALLOWED);
         String key = id.toString();
         CardRule rule = new CardRule(key);
         boolean builtin = CardIds.ALL.contains(key);
@@ -117,12 +122,14 @@ public final class CardParser {
         rule.audience = Json.choice(json, "audience", CardRule.PLAYER, owner, CardRule.AUDIENCES);
         rule.repeat = Json.choice(json, "repeat", CardRule.ALWAYS, owner, CardRule.REPEATS);
         rule.cooldown = Math.max(0, Json.getInt(json, "cooldown", 0));
-        rule.runs = Json.getString(json, Json.RUNS, "").trim();
+        rule.runs = RunSpec.of(Json.getString(json, Json.RUNS, ""), ScriptRef.read(id, json));
         rule.sets = DataSets.parse(json, "Card rule", key, id);
         if (CardRule.WORN.equals(rule.trigger)) { meter(rule, json); }
         rule.requires = Json.strings(json, "requires");
         return missing(rule) ? null : rule;
     }
+
+    private static List<String> withScript(List<String> keys) { return Lists.plus(keys, ScriptRef.KEYS); }
 
     private static boolean victims(CardRule rule, JsonObject json) {
         String owner = "Card rule " + rule.key;
@@ -170,7 +177,7 @@ public final class CardParser {
 
     public static CardWhen when(JsonObject json, ResourceLocation key, String kind) {
         CardWhen when = new CardWhen();
-        Json.unknownKeys(json, "when", WHEN_KEYS);
+        Json.unknownKeys(json, "when", WHEN_ALLOWED);
         when.biomes = Json.strings(json, "biomes");
         when.environments = Json.strings(json, "environments");
         when.seasons = Json.strings(json, "season");
@@ -194,6 +201,7 @@ public final class CardParser {
         when.portway = Json.getString(json, "portway", "").trim();
         when.network = Json.getString(json, "network", "").trim();
         when.via = Json.choice(json, "via", "", key, TravelRoute.ROUTES);
+        when.script = ScriptRef.read(key, json);
         when.standing = Standing.parse(json);
         when.worn = WornCheck.parse(json, key, kind);
         if (json.has("data")) { when.data = DataCheck.parse(json.get("data"), kind, "when", key); }

@@ -10,6 +10,7 @@ import mctmods.resourcedatapackloader.common.generated.ContentFormats;
 import mctmods.resourcedatapackloader.common.pack.definitions.portals.GateDef;
 import mctmods.resourcedatapackloader.common.pack.loading.ContentRegistry;
 import mctmods.resourcedatapackloader.common.pack.loading.PackManager;
+import mctmods.resourcedatapackloader.common.pack.loading.parsers.CardParser;
 import mctmods.resourcedatapackloader.common.scripts.ScriptEventHandlers;
 import mctmods.resourcedatapackloader.common.stacks.ContentStacks;
 import mctmods.resourcedatapackloader.common.syncdata.DataCheck;
@@ -57,7 +58,7 @@ public final class ContentGates {
     private static final List<String> TEAMLESS = List.of(GateDef.PLAYER, GateDef.REFUSE);
     private static final List<String> TALLIES = List.of(GateDef.PLAYER, GateDef.TEAM);
     private static final List<String> STANDINGS = List.of(GateDef.ALONE, GateDef.WITH);
-    private static final List<String> GATE_KEYS = List.of("scope", "dimension", "name", "teamless", "open", "unlock", "portalBlocks", "blockedMessage", "unlockedMessage", "safeReturn", "requires", "stayMinutes", "stayReset", "stayWarn", "stayMessage", "onExpire", "dropOnLeave", "environments", "seasons", "seasonsIn");
+    private static final List<String> GATE_KEYS = List.of("scope", "dimension", "name", "teamless", "open", "unlock", "portalBlocks", "blockedMessage", "unlockedMessage", "safeReturn", "requires", "stayMinutes", "stayReset", "stayWarn", "stayMessage", "onExpire", "dropOnLeave", "environments", "seasons", "seasonsIn", "when");
     private static final List<String> UNLOCK_KEYS = List.of("craft", "pickup", "use", "smelt", "consume", "consumeCount", "hold", "holdIn", "advancement", "killed", "killedCount", "killedDrops", "killedTally", "killedRank", "scoreAtLeast", "team", "objective", "dietAtLeast", "dietCount", "tag", "notTeam", "anyTeam", "scoreOf", "teamAndScore", "worn", "each", "data");
     private static final List<String> HOLD_IN = List.of(GateDef.INVENTORY, GateDef.CONTENTS);
 
@@ -126,7 +127,8 @@ public final class ContentGates {
                 Json.getBoolean(json, "safeReturn", false), Json.strings(json, "requires"), WornCheck.parse(unlock, key, "Gate"),
                 GateStay.parse(json, key, dimension), GateLoot.parse(json, key, dimension),
                 unlock.has("data") ? DataCheck.parse(unlock.get("data"), "Gate", "unlock", key) : Collections.emptyList(),
-                Json.strings(json, "environments"), Json.strings(json, "seasons"), Json.getString(json, "seasonsIn", "").trim());
+                Json.strings(json, "environments"), Json.strings(json, "seasons"), Json.getString(json, "seasonsIn", "").trim(),
+                json.has("when") ? CardParser.when(Json.getJsonObject(json, "when"), key, "gate") : null);
     }
 
     public static boolean idle() { return USABLE.isEmpty(); }
@@ -166,6 +168,7 @@ public final class ContentGates {
 
     public static boolean bars(ServerPlayer player, GateDef def) {
         if (turnedAway(player, def) || GateStay.spent(player, def) || outsideWhere(player, def)) { return true; }
+        if (def.when() != null && def.when().fails(player)) { return true; }
         if (!def.data().isEmpty() && !DataCheck.met(def.data(), DataReader.server(player))) { return true; }
         return def.standsAlone() ? !(openFor(player, def) || def.standing().earnedBy(player)) : !(openFor(player, def) && def.standing().met(player));
     }

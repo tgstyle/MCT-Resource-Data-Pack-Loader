@@ -316,23 +316,24 @@ Prosté hodnoty:
 
 Každá zpráva skriptu jde do `logs/rdpl.log` ve složce hry. Skript, který selže, nikdy neshodí hru a nezastaví ostatní skripty. Názvy v řádcích jsou `<namespace>:<path>` pro soubor, například `shrine:scripts/chest_broken.js`, a `<entry file id>#<number>` pro vložený skript.
 
-| Případ                                    | Řádek                                                                                                                                                                                                                         |
-| ----------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Soubor pojmenovaný, ale chybí             | `Script <name> not found`                                                                                                                                                                                                     |
-| Chyba kompilace (překlep, `class`)        | `Script <name> did not compile: <message>`, a skript se přeskočí až do dalšího přenačtení                                                                                                                                     |
-| Chyba za běhu                             | `Script <name> failed: <message>`, pak zásobník skriptu s čísly řádků                                                                                                                                                         |
-| Přes 50 ms                                | `Script <name> took longer than 50 ms, stopped`                                                                                                                                                                               |
-| Vypnutý                                   | `Script <name> is turned off until the next reload`, zapíše se po selhání nebo timeoutu skriptu `player_tick`, `server_tick`, `dimension_change`, `loot_drop`, `entity_travel` nebo `mod_event`, a po každém skriptu registru |
-| Chybějící třída Javy                      | `Script <name> failed: The class <name> was not found`, když `java(className)` pojmenuje třídu, která neexistuje                                                                                                              |
-| Třída nepoužitelná na této straně         | `Script <name> failed: The class <name> cannot be used on this side, it needs <class>, which is not here`, když třída potřebuje jinou třídu, kterou dedikovaný server nemá                                                    |
-| Není rozhraní                             | `Script <name> failed: rdpl.implement: <interface> is not an interface`, když `rdpl.implement` pojmenuje třídu, která není rozhraní                                                                                           |
-| Chybějící rozhraní                        | `Script <name> failed: rdpl.implement: the interface <interface> was not found`, když `rdpl.implement` pojmenuje třídu, která neexistuje                                                                                      |
-| Implementovaná metoda bez funkce          | `Script <name>: the implemented method <interface>.<method> has no function in the table, so it returns <zero value>`, když volání narazí na metodu, kterou tabulka nemá, a rozhraní pro ni nemá výchozí implementaci         |
-| Implementovaná metoda mimo vlákno serveru | `Script <name>: the implemented method <interface>.<method> was called off the server thread, so it did not run`, a volání vrátí nulovou hodnotu                                                                              |
-| Implementovaná metoda vrátí špatný typ    | `Script <name>: the implemented method <interface>.<method> returned a value that is not a <type>: <message>`, a volání vrátí nulovou hodnotu                                                                                 |
-| Naplánovaná funkce selže                  | `Script scheduled function took longer than 50 ms, stopped`, nebo `Script scheduled function failed: <message>`                                                                                                               |
-| Záznam se nenačte                         | `<file id>: <reason>, ignoring it`, s důvody vypsanými pod tabulkami událostí a registrů                                                                                                                                      |
-| Příliš mnoho naplánovaných funkcí         | `Script scheduler: too many scheduled script functions, dropped`, jednou; potom `rdpl.schedule` zahazuje další funkce bez řádku, až do přenačtení                                                                             |
+| Případ                                         | Řádek                                                                                                                                                                                                                            |
+| ---------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Soubor pojmenovaný, ale chybí                  | `Script <name> not found`                                                                                                                                                                                                        |
+| Chyba kompilace (překlep, `class`)             | `Script <name> did not compile: <message>`, a skript se přeskočí až do dalšího přenačtení                                                                                                                                        |
+| Chyba za běhu                                  | `Script <name> failed: <message>`, pak zásobník skriptu s čísly řádků                                                                                                                                                            |
+| Přes 50 ms                                     | `Script <name> took longer than 50 ms, stopped`                                                                                                                                                                                  |
+| Vypnutý                                        | `Script <name> is turned off until the next reload`, zapíše se po selhání nebo timeoutu skriptu `player_tick`, `server_tick`, `dimension_change`, `loot_drop`, `entity_travel` nebo `mod_event`, a po každém skriptu registru    |
+| Chybějící třída Javy                           | `Script <name> failed: The class <name> was not found`, když `java(className)` pojmenuje třídu, která neexistuje                                                                                                                 |
+| Třída nepoužitelná na této straně              | `Script <name> failed: The class <name> cannot be used on this side, it needs <class>, which is not here`, když třída potřebuje jinou třídu, kterou dedikovaný server nemá                                                       |
+| Není rozhraní                                  | `Script <name> failed: rdpl.implement: <interface> is not an interface`, když `rdpl.implement` pojmenuje třídu, která není rozhraní                                                                                              |
+| Chybějící rozhraní                             | `Script <name> failed: rdpl.implement: the interface <interface> was not found`, když `rdpl.implement` pojmenuje třídu, která neexistuje                                                                                         |
+| Implementovaná metoda bez funkce               | `Script <name>: the implemented method <interface>.<method> has no function in the table, so it returns <zero value>`, když volání narazí na metodu, kterou tabulka nemá, a rozhraní pro ni nemá výchozí implementaci            |
+| Implementovaná metoda mimo vlákno serveru      | `Script <name>: the implemented method <interface>.<method> was called off the server thread, so it did not run`, a volání vrátí nulovou hodnotu                                                                                 |
+| Implementovaná metoda vrátí špatný typ         | `Script <name>: the implemented method <interface>.<method> returned a value that is not a <type>: <message>`, a volání vrátí nulovou hodnotu                                                                                    |
+| Naplánovaná funkce selže                       | `Script scheduled function took longer than 50 ms, stopped`, nebo `Script scheduled function failed: <message>`                                                                                                                  |
+| Skript `when` selže nebo přesáhne časový limit | `Entry <id> is held back: its when script <name> failed` pro pravidla receptů, nebo `The when script <name> failed, so the entry it gates is held back` pro karty, zóny a události. Záznam se přeskočí a zbytek balíčku běží dál |
+| Záznam se nenačte                              | `<file id>: <reason>, ignoring it`, s důvody vypsanými pod tabulkami událostí a registrů                                                                                                                                         |
+| Příliš mnoho naplánovaných funkcí              | `Script scheduler: too many scheduled script functions, dropped`, jednou; potom `rdpl.schedule` zahazuje další funkce bez řádku, až do přenačtení                                                                                |
 
 Skript, který se nezkompiloval, zůstává selhaný, dokud se neprovede `/rdplserver reload`. Oprav soubor a pak přenačti.
 
@@ -737,6 +738,72 @@ Skript, který selže nebo přeběhne limit, se vypne až do dalšího přenačt
 
 Objekt registrovaný tímto způsobem má jen to, co mu skript dal. Blok nebo předmět stále potřebuje vlastní model, texturu a záznamy jazyka.
 
+### Skripty v libovolné definici
+
+Mnoho definic bere skript vedle svého klíče funkce, vždy se stejnými čtyřmi klíči skriptu:
+
+- `script`: skript jako text, napsaný přímo na místě.
+- `scriptFile`: cesta k souboru `.js` pod `scripts/`, například `"scriptFile": "scripts/greet.js"`. Dej `script` nebo `scriptFile`, ne obojí.
+- `args`: objekt hodnot, které skript čte jako `args`. Jeden skript může obsloužit mnoho položek, každou s vlastními hodnotami.
+- `include`: seznam cest `.js`, které se spustí jako první, ve stejném rozsahu, takže jejich funkce jsou pro skript k dispozici. Chybějící cesta zaloguje `Script <id> not found` jednou.
+
+Klíče přicházejí ve dvou tvarech. V objektovém tvaru klíč, který bere id funkce, bere i objekt s `runs` a klíči skriptu:
+
+```json
+{
+  "wins": {
+    "runs": "mypack:give_reward",
+    "scriptFile": "scripts/reward.js",
+    "args": { "tier": 2 },
+    "include": ["scripts/common.js"]
+  }
+}
+```
+
+V plochém tvaru už objekt má svůj klíč funkce, `runs` (u vypršení brány `function`), a čtyři klíče skriptu sedí vedle něj ve stejném objektu:
+
+```json
+{
+  "runs": "mypack:greet",
+  "scriptFile": "scripts/greet.js",
+  "args": { "tier": 2 }
+}
+```
+
+| Místo                          | Klíče                                      | Tvar   |
+| ------------------------------ | ------------------------------------------ | ------ |
+| Dialog                         | `opens`, `closes`                          | Objekt |
+| Zakázka                        | `wins`                                     | Objekt |
+| Nastavení šablony světa        | `pregenRuns`, `resetRuns`                  | Objekt |
+| Nájezd                         | `starts`, `onWave`, `wins`, `loses`        | Objekt |
+| Tým                            | `leadRuns`                                 | Objekt |
+| Výsledek deskové hry           | `wins`, `loses`, `draws`                   | Objekt |
+| Balíček, jeden záznam na kartu | `runs`                                     | Objekt |
+| Expozice                       | `onClear`, a `onEnter` úrovně              | Objekt |
+| Reakce v tekutině              | `function`                                 | Objekt |
+| Pravidlo zóny                  | `enter`, `leave`                           | Objekt |
+| Ohňostroj                      | `detonate`                                 | Objekt |
+| Soubor hodnosti mobů           | `runs`                                     | Ploché |
+| Soubor zranění                 | `runs`                                     | Ploché |
+| Soubor výměny spawnu           | `runs`                                     | Ploché |
+| Soubor plánu                   | `runs`                                     | Ploché |
+| Stupeň variety jídla           | `runs`                                     | Ploché |
+| Vstup do fáze entity           | `runs` a `leaveRuns`, jeden skript pro obě | Ploché |
+| Karta                          | `runs`                                     | Ploché |
+| Odpověď dialogu                | `runs`                                     | Ploché |
+| Pravidlo dropu bloku           | `runs`                                     | Ploché |
+| Položka dropu moba             | `runs`                                     | Ploché |
+| Vypršení brány                 | `function`, uvnitř `onExpire`              | Ploché |
+| Příkaz balíčku                 | `runs`                                     | Ploché |
+
+Když jsou dány funkce i skript, funkce běží první, pak skript. Výjimkou jsou karta, odpověď dialogu a vypršení brány: tam běží skript první a když vrátí `"cancel"`, funkce neběží.
+
+`when` karty, brány, zóny, pravidla výroby, začátku nebo odpovědi dialogu, dropu bloku, dropu moba nebo lootu hráče bere také člena `script`, vedle svých klíčů JSON. Skript vrací true nebo false a podmínka platí jen tehdy, když vrátí true. U dropu moba `when` posuzuje moba, který skript vidí jako `entity`.
+
+Skript, který vrátí `"cancel"`, zruší událost, kde se to dá zrušit: pravidlo zranění (bez poškození), vypršení brány (hráč zůstane po zbytek toho pobytu), karta, odpověď dialogu (odmítnuta a uzel se vykreslí znovu), skript dropu bloku nebo moba (dropy se smažou) a pravidlo výroby (výroba je odmítnuta).
+
+Skript, který selže, se počítá jako žádná změna, takže rozbitý skript nikdy nerozbije definici kolem sebe. Každé selhání zaloguje chybu s výpisem zásobníku skriptu, až do limitu `errorLogLimit` nastaveného v konfiguraci módu; potom se chyby skriptu už neloguji, dokud se nenačte znovu. Znovunačtení vymaže `memory`, naplánované funkce a zkompilované skripty naráz.
+
 ### Kam patří soubory skriptů
 
 Všechny skripty leží pod složkou `scripts/` balíčku. Záznamy událostí jdou do `scripts/events/`. Soubor `.js` může být kdekoli pod `scripts/` a pojmenovává se podle své cesty v balíčku, takže `"scriptFile": "scripts/trophy_altar.js"` čte `<namespace>/scripts/trophy_altar.js`.
@@ -786,6 +853,10 @@ rdpl.data().set("reward", { name: "Vault", loot: [rdpl.stack("minecraft:diamond"
 | `world.capability(x, y, z, type)`                    | Handler bloku na dané pozici pro `"items"`, `"fluids"` nebo `"energy"`. Nejdřív se ptá bloku bez strany, pak každé ze šesti stran. `"items"` funguje i u každého prostého inventářového bloku. Vrátí `null`, když chunk není načtený, blok takový handler nemá, nebo je `type` cokoli jiného                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
 | `world.placeStructure(template, x, y, z)`            | Položí šablonu struktury na pozici. Vrátí false, když taková šablona není                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
 | `world.summon(id, x, y, z, nbt)`                     | Spawne entitu na pozici, s volitelným NBT. Špatné NBT vyhodí chybu skriptu (`Bad entity NBT`). Vrátí false, když entitu nelze vytvořit. Při prázdném NBT dostane mob stejné nastavení spawnu jako příkaz `/summon`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
+| `run(kind, id, args)`                                | Spustí hráči kartu, dialog, bránu, příkaz, kolo nebo zónu. `args` je objekt dvojic `key` a `value`, které dostane karta; ostatní druhy ho ignorují. Vrátí false a zaloguje proč, když balíček takové id nemá nebo je potřeba hráč a chybí. Jakýkoli jiný druh zaloguje `A script runs the kind <kind>, which is not card, dialog, gate, command, round or zone, so nothing is started`                                                                                                                                                                                                                                                                                                                                                                                                |
+| `loot(table)`                                        | Vylosuje loot tabulku s tím id, například `minecraft:chests/simple_dungeon`, na pozici hráče (bez hráče na spawnu světa) a vrátí stacky jako seznam                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
+| `def(kind, id)`                                      | Načtený JSON definice toho druhu, například `cards` nebo `dialogs`, jen ke čtení. Objekt je zmrazený, takže měň kopii. Vrátí `undefined` a zaloguje proč u neznámého druhu, chybějícího nebo neplatného souboru, nebo když neběží žádný skript                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
+| `emit(name, values)`                                 | Spustí událost skriptu `pack:<name>` pro záznamy v `scripts/events`, které ji pojmenovávají, s `values` jako jejich navázanými hodnotami. Vrátí true, když ji některý z nich zruší, jinak false                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
 
 ### Co skript dosáhne
 

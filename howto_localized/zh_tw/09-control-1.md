@@ -316,23 +316,24 @@ if (id === "Block{minecraft:gold_block}" && player.isCreative()) { rdpl.actionba
 
 所有腳本訊息都會寫入遊戲資料夾中的 `logs/rdpl.log`。腳本失敗不會讓遊戲當機，也不會停止其他腳本。日誌中的名稱，檔案為 `<namespace>:<path>`，例如 `shrine:scripts/chest_broken.js`；行內腳本則為 `<entry file id>#<number>`。
 
-| 情況                      | 日誌行                                                                                                                                                                                         |
-| ------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 指定了檔案但找不到        | `Script <name> not found`                                                                                                                                                                      |
-| 編譯錯誤（拼錯、`class`） | `Script <name> did not compile: <message>`，該腳本在下次重新載入前略過                                                                                                                         |
-| 執行時錯誤                | `Script <name> failed: <message>`，接著是附有行號的腳本堆疊                                                                                                                                    |
-| 超過 50 毫秒              | `Script <name> took longer than 50 ms, stopped`                                                                                                                                                |
-| 已關閉                    | `Script <name> is turned off until the next reload`，於 `player_tick`、`server_tick`、`dimension_change`、`loot_drop`、`entity_travel` 或 `mod_event` 腳本失敗或逾時後寫入，每個登錄表腳本亦然 |
-| 缺少 Java 類別            | `Script <name> failed: The class <name> was not found`，當 `java(className)` 指定的類別不存在時                                                                                                |
-| 類別在此端無法使用        | `Script <name> failed: The class <name> cannot be used on this side, it needs <class>, which is not here`，當該類別需要專用伺服器沒有的另一個類別時                                            |
-| 不是介面                  | `Script <name> failed: rdpl.implement: <interface> is not an interface`，當 `rdpl.implement` 指定的類別不是介面時                                                                              |
-| 缺少介面                  | `Script <name> failed: rdpl.implement: the interface <interface> was not found`，當 `rdpl.implement` 指定的類別不存在時                                                                        |
-| 方法沒有函式              | `Script <name>: the implemented method <interface>.<method> has no function in the table, so it returns <zero value>`，當呼叫到表中沒有的方法，且該介面沒有預設方法時                          |
-| 方法不在伺服器執行緒上    | `Script <name>: the implemented method <interface>.<method> was called off the server thread, so it did not run`，呼叫回傳零值                                                                 |
-| 方法回傳錯誤型別          | `Script <name>: the implemented method <interface>.<method> returned a value that is not a <type>: <message>`，呼叫回傳零值                                                                    |
-| 排程函式失敗              | `Script scheduled function took longer than 50 ms, stopped`，或 `Script scheduled function failed: <message>`                                                                                  |
-| 項目無法載入              | `<file id>: <reason>, ignoring it`，原因列於事件與登錄表表格之下                                                                                                                               |
-| 排程函式過多              | `Script scheduler: too many scheduled script functions, dropped`，只寫入一次；之後 `rdpl.schedule` 會直接丟棄後續函式且不再寫入日誌，直到重新載入為止                                          |
+| 情況                      | 日誌行                                                                                                                                                                                                   |
+| ------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 指定了檔案但找不到        | `Script <name> not found`                                                                                                                                                                                |
+| 編譯錯誤（拼錯、`class`） | `Script <name> did not compile: <message>`，該腳本在下次重新載入前略過                                                                                                                                   |
+| 執行時錯誤                | `Script <name> failed: <message>`，接著是附有行號的腳本堆疊                                                                                                                                              |
+| 超過 50 毫秒              | `Script <name> took longer than 50 ms, stopped`                                                                                                                                                          |
+| 已關閉                    | `Script <name> is turned off until the next reload`，於 `player_tick`、`server_tick`、`dimension_change`、`loot_drop`、`entity_travel` 或 `mod_event` 腳本失敗或逾時後寫入，每個登錄表腳本亦然           |
+| 缺少 Java 類別            | `Script <name> failed: The class <name> was not found`，當 `java(className)` 指定的類別不存在時                                                                                                          |
+| 類別在此端無法使用        | `Script <name> failed: The class <name> cannot be used on this side, it needs <class>, which is not here`，當該類別需要專用伺服器沒有的另一個類別時                                                      |
+| 不是介面                  | `Script <name> failed: rdpl.implement: <interface> is not an interface`，當 `rdpl.implement` 指定的類別不是介面時                                                                                        |
+| 缺少介面                  | `Script <name> failed: rdpl.implement: the interface <interface> was not found`，當 `rdpl.implement` 指定的類別不存在時                                                                                  |
+| 方法沒有函式              | `Script <name>: the implemented method <interface>.<method> has no function in the table, so it returns <zero value>`，當呼叫到表中沒有的方法，且該介面沒有預設方法時                                    |
+| 方法不在伺服器執行緒上    | `Script <name>: the implemented method <interface>.<method> was called off the server thread, so it did not run`，呼叫回傳零值                                                                           |
+| 方法回傳錯誤型別          | `Script <name>: the implemented method <interface>.<method> returned a value that is not a <type>: <message>`，呼叫回傳零值                                                                              |
+| 排程函式失敗              | `Script scheduled function took longer than 50 ms, stopped`，或 `Script scheduled function failed: <message>`                                                                                            |
+| `when` 腳本失敗或逾時     | `Entry <id> is held back: its when script <name> failed`（配方規則），或 `The when script <name> failed, so the entry it gates is held back`（卡片、區域與事件）。該項目會被略過，資源包其餘部分照常執行 |
+| 項目無法載入              | `<file id>: <reason>, ignoring it`，原因列於事件與登錄表表格之下                                                                                                                                         |
+| 排程函式過多              | `Script scheduler: too many scheduled script functions, dropped`，只寫入一次；之後 `rdpl.schedule` 會直接丟棄後續函式且不再寫入日誌，直到重新載入為止                                                    |
 
 未能編譯的腳本會一直保持失敗，直到 `/rdplserver reload`；修正檔案後重新載入即可。
 
@@ -737,6 +738,72 @@ registry.register("mypack:script_food", new Item(new Properties().food(food)));
 
 以這種方式註冊的物件只擁有腳本賦予它的內容。方塊或物品仍需要自己的模型、材質和語言條目。
 
+### 任何定義中的腳本
+
+許多定義會在函式鍵旁邊接受腳本，且每次都使用相同的四個腳本鍵：
+
+- `script`：以文字寫成的內嵌腳本。
+- `scriptFile`：`scripts/` 下 `.js` 檔案的路徑，例如 `"scriptFile": "scripts/greet.js"`。`script` 與 `scriptFile` 只能給其中一個。
+- `args`：一個物件，其值由腳本以 `args` 讀取。一個腳本可以服務許多項目，每項各自有自己的值。
+- `include`：要先執行的 `.js` 路徑清單，與腳本位於同一範圍，因此其中的函式可供腳本使用。缺少的檔案會記錄一次 `Script <id> not found`。
+
+這些鍵有兩種形式。在物件形式中，接受函式 id 的鍵也接受帶有 `runs` 與腳本鍵的物件：
+
+```json
+{
+  "wins": {
+    "runs": "mypack:give_reward",
+    "scriptFile": "scripts/reward.js",
+    "args": { "tier": 2 },
+    "include": ["scripts/common.js"]
+  }
+}
+```
+
+在扁平形式中，物件本身已有函式鍵 `runs`（對於閘門到期則是 `function`），四個腳本鍵就與它並列於同一物件中：
+
+```json
+{
+  "runs": "mypack:greet",
+  "scriptFile": "scripts/greet.js",
+  "args": { "tier": 2 }
+}
+```
+
+| 位置             | 鍵                                      | 形式 |
+| ---------------- | --------------------------------------- | ---- |
+| 對話             | `opens`、`closes`                       | 物件 |
+| 工作訂單         | `wins`                                  | 物件 |
+| 世界範本設定     | `pregenRuns`、`resetRuns`               | 物件 |
+| 突襲             | `starts`、`onWave`、`wins`、`loses`     | 物件 |
+| 隊伍             | `leadRuns`                              | 物件 |
+| 棋盤遊戲結果     | `wins`、`loses`、`draws`                | 物件 |
+| 牌組，每張卡一項 | `runs`                                  | 物件 |
+| 曝露             | `onClear`，以及等級的 `onEnter`         | 物件 |
+| 流體反應         | `function`                              | 物件 |
+| 區域規則         | `enter`、`leave`                        | 物件 |
+| 煙火             | `detonate`                              | 物件 |
+| 生物等級檔       | `runs`                                  | 扁平 |
+| 傷害規則檔       | `runs`                                  | 扁平 |
+| 生成替換檔       | `runs`                                  | 扁平 |
+| 排程檔           | `runs`                                  | 扁平 |
+| 食物多樣性階層   | `runs`                                  | 扁平 |
+| 實體階段進入     | `runs` 與 `leaveRuns`，兩者共用一個腳本 | 扁平 |
+| 卡片             | `runs`                                  | 扁平 |
+| 對話回覆         | `runs`                                  | 扁平 |
+| 方塊掉落規則     | `runs`                                  | 扁平 |
+| 生物掉落項目     | `runs`                                  | 扁平 |
+| 閘門到期         | `function`，位於 `onExpire` 內          | 扁平 |
+| 指令包           | `runs`                                  | 扁平 |
+
+當函式與腳本都有給定時，先執行函式，再執行腳本。卡片、對話回覆與閘門到期是例外：此時先執行腳本，若其回傳 `"cancel"`，則不執行函式。
+
+卡片、閘門、區域、合成規則、對話開始或回覆、方塊掉落、生物掉落或玩家戰利品的 `when`，也可以在其 JSON 鍵旁加上 `script` 成員。腳本回傳 true 或 false，只有回傳 true 時條件才成立。對於生物掉落，`when` 判斷的是生物，腳本會以 `entity` 看到它。
+
+腳本回傳 `"cancel"` 時，會取消其觸發器可被取消的事件：傷害規則（不造成傷害）、閘門到期（玩家在該次停留期間留下）、卡片、對話回覆（拒絕，並重新繪製該節點）、方塊或生物掉落腳本（清除掉落物），以及合成規則（拒絕合成）。
+
+腳本失敗視為沒有改變，因此出錯的腳本不會破壞其周圍的定義。每次失敗都會記錄一則錯誤，包含腳本的堆疊追蹤，直到模組設定中的 `errorLogLimit` 為止；之後直到下次重新載入前，都不再記錄該腳本的錯誤。重新載入會同時清除 `memory`、排程函式與已編譯的腳本。
+
 ### 腳本檔案的存放位置
 
 所有腳本都位於資源包的 `scripts/` 資料夾下。事件項目放在 `scripts/events/` 中。`.js` 檔案可以放在 `scripts/` 下的任何位置，並以其資源包路徑命名，因此 `"scriptFile": "scripts/trophy_altar.js"` 讀取的是 `<namespace>/scripts/trophy_altar.js`。
@@ -786,6 +853,10 @@ rdpl.data().set("reward", { name: "Vault", loot: [rdpl.stack("minecraft:diamond"
 | `world.capability(x, y, z, type)`                    | 該位置方塊對於 `"items"`、`"fluids"` 或 `"energy"` 的處理器。會先詢問不指定面的方塊，再依序詢問六個面。`"items"` 也適用於任何一般的物品欄方塊。區塊未載入、方塊沒有該處理器，或 `type` 為其他值時，回傳 `null`                                                                                                                                                                                                                                                                                                                                                                                                                 |
 | `world.placeStructure(template, x, y, z)`            | 在該位置放置一個結構範本。沒有該範本時回傳 false                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
 | `world.summon(id, x, y, z, nbt)`                     | 在該位置生成一個實體，可帶可選的 NBT。NBT 有誤會拋出腳本錯誤（`Bad entity NBT`）。無法建立實體時回傳 false。NBT 為空時，生物也會取得與 `/summon` 指令相同的生成設定                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
+| `run(kind, id, args)`                                | 為玩家啟動一張卡片、對話、閘門、指令、回合或區域。`args` 是一個物件，內含卡片會取得的 `key` 與 `value` 配對；其他種類會忽略它。套件沒有該 id，或需要玩家而玩家不存在時，回傳 false 並記錄原因。其他種類會記錄 `A script runs the kind <kind>, which is not card, dialog, gate, command, round or zone, so nothing is started`，且不啟動任何東西                                                                                                                                                                                                                                                                                |
+| `loot(table)`                                        | 在玩家位置擲出該 id 的戰利品表，例如 `minecraft:chests/simple_dungeon`（沒有玩家時為世界出生點），並以清單形式回傳堆疊                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
+| `def(kind, id)`                                      | 回傳該種類定義的已載入 JSON，例如 `cards` 或 `dialogs`，唯讀。物件已凍結，因此請修改副本。種類未知、檔案遺失或無效，或沒有腳本執行時，回傳 `undefined` 並記錄原因                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
+| `emit(name, values)`                                 | 為 `scripts/events` 中指名的項目觸發腳本事件 `pack:<name>`，並以 `values` 作為其綁定。其中任一項取消時回傳 true，否則回傳 false                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
 
 ### 腳本能接觸的內容
 

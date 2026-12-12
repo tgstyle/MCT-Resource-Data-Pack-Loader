@@ -1,8 +1,10 @@
 package mctmods.resourcedatapackloader.common.generators;
 
 import mctmods.resourcedatapackloader.common.pack.definitions.PackRequirements;
+import mctmods.resourcedatapackloader.common.pack.definitions.scripts.ScriptRef;
 import mctmods.resourcedatapackloader.common.pack.loading.PackManager;
 import mctmods.resourcedatapackloader.common.pack.loading.RDPLPack;
+import mctmods.resourcedatapackloader.common.util.Lists;
 import mctmods.resourcedatapackloader.core.util.ContentLog;
 import mctmods.resourcedatapackloader.core.util.json.Json;
 
@@ -33,9 +35,10 @@ public final class GeneratorFile {
     private static final String FOR_EACH = PackManager.FOR_EACH;
     private static final String AS = "as";
     private static final String FILES = "files";
+    private static final String SCRIPT = "script";
     private static final String SCRIPT_FILE = "scriptFile";
     private static final String TAG_PREFIX = "#";
-    private static final Set<String> TOP_KEYS = new HashSet<>(Arrays.asList(FOR_EACH, FILES, SCRIPT_FILE, PackRequirements.REQUIRES));
+    private static final Set<String> TOP_KEYS = new HashSet<>(Lists.plus(Arrays.asList(FOR_EACH, FILES, PackRequirements.REQUIRES), ScriptRef.KEYS));
     private static final Set<String> EACH_KEYS = new HashSet<>(Arrays.asList("items", "blocks", "entities", "values", "recipes", AS));
     private static final Set<String> ASSET_FOLDERS = new HashSet<>(Arrays.asList("models", "textures", "blockstates", "lang", "sounds"));
     private static final Set<String> DEFINITION_FOLDERS = new HashSet<>(Arrays.asList(PackManager.ITEMS, PackManager.BLOCKS));
@@ -46,8 +49,10 @@ public final class GeneratorFile {
     private final JsonElement selector;
     private final Map<String, JsonElement> files;
     private final Pass pass;
+    @Nullable private final ScriptRef script;
 
-    private GeneratorFile(ResourceLocation id, String alias, Kind kind, JsonElement selector, Map<String, JsonElement> files) {
+    private GeneratorFile(ResourceLocation id, String alias, Kind kind, JsonElement selector, Map<String, JsonElement> files, @Nullable ScriptRef script) {
+        this.script = script;
         this.id = id;
         this.alias = alias;
         this.kind = kind;
@@ -67,6 +72,8 @@ public final class GeneratorFile {
     public Map<String, JsonElement> files() { return files; }
 
     public Pass pass() { return pass; }
+
+    @Nullable public ScriptRef script() { return script; }
 
     public List<String> entries() {
         List<String> out = new ArrayList<>();
@@ -93,10 +100,12 @@ public final class GeneratorFile {
             if (kind != null) { ContentLog.LOGGER.error("Generator file {} has no '{}.{}' name, skipping it", id, FOR_EACH, AS); }
             return null;
         }
-        Map<String, JsonElement> files = filesOf(id, json);
+        ScriptRef script = ScriptRef.read(id, json);
+        boolean scripted = json.has(SCRIPT) || json.has(SCRIPT_FILE);
+        if (scripted && script == null) { return null; }
+        Map<String, JsonElement> files = filesOf(id, json, scripted);
         if (files == null) { return null; }
-        if (json.has(SCRIPT_FILE)) { ContentLog.LOGGER.onceWarn("Generator file {}: '{}' is not read, ignoring it", id, SCRIPT_FILE); }
-        GeneratorFile file = new GeneratorFile(id, alias, kind, each.get(kind.key), files);
+        GeneratorFile file = new GeneratorFile(id, alias, kind, each.get(kind.key), files, script);
         return file.holdsDefinitionsOnlyBeforeRegistry() ? null : file;
     }
 
@@ -114,7 +123,8 @@ public final class GeneratorFile {
         return found;
     }
 
-    @Nullable private static Map<String, JsonElement> filesOf(ResourceLocation id, JsonObject json) {
+    @Nullable private static Map<String, JsonElement> filesOf(ResourceLocation id, JsonObject json, boolean scripted) {
+        if (scripted && !json.has(FILES)) { return Collections.emptyMap(); }
         if (!json.has(FILES) || !json.get(FILES).isJsonObject() || json.getAsJsonObject(FILES).size() == 0) {
             ContentLog.LOGGER.error("Generator file {} has no '{}' to write, skipping it", id, FILES);
             return null;
@@ -128,6 +138,14 @@ public final class GeneratorFile {
             files.put(entry.getKey(), entry.getValue());
         }
         return Collections.unmodifiableMap(files);
+    }
+
+    static boolean writable(String path) { return folderOf(path) != null; }
+
+    boolean readsFolderOf(String path) {
+        if (pass == Pass.ASSETS) { return isAsset(path); }
+        if (pass == Pass.REGISTRY) { return !isAsset(path); }
+        return !isDefinition(path);
     }
 
     @Nullable private static String folderOf(String path) {

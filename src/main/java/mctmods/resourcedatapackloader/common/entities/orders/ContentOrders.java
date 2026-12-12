@@ -6,6 +6,7 @@ import mctmods.resourcedatapackloader.common.pack.definitions.entities.EntityVar
 import mctmods.resourcedatapackloader.common.pack.definitions.entities.SpawnGateDef;
 import mctmods.resourcedatapackloader.common.pack.definitions.villages.OrderDef;
 import mctmods.resourcedatapackloader.common.pack.loading.PackManager;
+import mctmods.resourcedatapackloader.common.scripts.call.RunSpec;
 import mctmods.resourcedatapackloader.common.stacks.ContentStacks;
 import mctmods.resourcedatapackloader.common.util.Nbts;
 import mctmods.resourcedatapackloader.common.util.entity.Scores;
@@ -145,11 +146,12 @@ public final class ContentOrders {
         if (json.has("areaByTier")) {
             for (JsonElement radius: Json.getJsonArray(json, "areaByTier")) { byTier.add(Math.max(1, Json.asInt(radius, "areaByTier", 1))); }
         }
+        RunSpec wins = RunSpec.read(json, "wins", key.toString());
         TagKey<Item> items = tag == null ? null : TagKey.create(Registries.ITEM, tag);
         return new OrderDef(name, job, items, Json.atLeast(json, "area", 16, 1), List.copyOf(byTier), "self".equalsIgnoreCase(deliver), Json.atLeast(json, "limit", 64, 1),
                 Json.atLeast(json, "standing", 0, 0), Json.atLeast(json, "workers", 1, 1), Json.getInt(json, "priority", 0), takers,
                 Json.getString(json, "sign", "").trim(), Json.atLeast(json, "speed", 1.0F, 0.01F), Json.getString(json, "tool", "").trim(),
-                Json.getString(json, "wins", "").trim(), Json.getInt(json, "points", 0), Json.getString(json, "loot", "").trim(),
+                wins, Json.getInt(json, "points", 0), Json.getString(json, "loot", "").trim(),
                 "owner".equals(Json.choice(json, "claims", "ignore", "Order " + name, CLAIMS)), SpawnGateDef.read(key, json, "Order file"));
     }
 

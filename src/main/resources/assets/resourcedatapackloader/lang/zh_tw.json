@@ -409,6 +409,7 @@
   "rdpl.command.schedule.unknown": "沒有 ID 為 %s 的排程",
   "rdpl.command.schedule.ran": "已執行排程 %s",
   "rdpl.command.schedule.line": "%1$s 執行 %2$s，下次 %3$s",
+  "rdpl.command.schedule.script": "腳本",
   "rdpl.command.schedule.in": "%s 刻後",
   "rdpl.command.schedule.daily": "%s 刻後，之後每日一次",
   "rdpl.command.schedule.finished": "不再執行",

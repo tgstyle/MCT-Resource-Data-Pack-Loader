@@ -6,10 +6,11 @@ import mctmods.resourcedatapackloader.common.pack.definitions.blocks.FluidDef;
 import mctmods.resourcedatapackloader.common.pack.definitions.blocks.FluidReactionDef;
 import mctmods.resourcedatapackloader.common.portways.PortwayFx;
 import mctmods.resourcedatapackloader.common.util.ContentDisabled;
-import mctmods.resourcedatapackloader.common.util.entity.Functions;
+import mctmods.resourcedatapackloader.common.scripts.call.RunSpec;
 import mctmods.resourcedatapackloader.core.util.ContentLog;
 
 import java.util.Collections;
+import java.util.HashMap;
 import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Map;
@@ -91,7 +92,7 @@ public final class FluidReactions {
 
     private static void fire(ServerLevel level, BlockPos pos, BlockState state, BlockPos touched, FluidReactionDef rule) {
         BlockState self = state.getFluidState().isSource() ? rule.sourceState() : rule.flowingState();
-        int cost = (rule.becomesState() == null ? 0 : COST_BLOCK) + (self == null ? 0 : COST_BLOCK) + (rule.function.isEmpty() ? 0 : COST_FUNCTION) + (rule.explosion == null ? 0 : COST_EXPLOSION);
+        int cost = (rule.becomesState() == null ? 0 : COST_BLOCK) + (self == null ? 0 : COST_BLOCK) + (rule.function == RunSpec.empty() ? 0 : COST_FUNCTION) + (rule.explosion == null ? 0 : COST_EXPLOSION);
         if (!FluidReactionQueue.spend(level, pos, cost)) {
             FluidReactionQueue.watch(level, pos, FluidReactionQueue.RECHECK, false);
             return;
@@ -104,7 +105,12 @@ public final class FluidReactions {
                 BlockPos at = blast.atSelf() ? pos : touched;
                 level.explode(null, at.getX() + 0.5D, at.getY() + 0.5D, at.getZ() + 0.5D, blast.power(), blast.fire(), blast.grief() ? Level.ExplosionInteraction.BLOCK : Level.ExplosionInteraction.NONE);
             }
-            if (!rule.function.isEmpty()) { Functions.runAt(level, pos, rule.function, "A fluid reaction at " + state.getBlock()); }
+            if (rule.function != RunSpec.empty()) {
+                Map<String, Object> bindings = new HashMap<>();
+                bindings.put("pos", pos);
+                bindings.put("state", state);
+                rule.function.runAt(level, pos, "A fluid reaction at " + state.getBlock(), bindings);
+            }
             BlockState becomes = rule.becomesState();
             if (becomes != null && mayPlace(level, touched, rule)) { place(level, touched, pos, becomes, rule.drops); }
             if (self != null && mayPlace(level, pos, rule)) { place(level, pos, pos, self, false); }

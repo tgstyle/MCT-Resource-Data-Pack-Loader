@@ -10,6 +10,7 @@ import mctmods.resourcedatapackloader.common.entities.spawning.ContentSpawnGate;
 import mctmods.resourcedatapackloader.common.pack.definitions.entities.RankScalingDef;
 import mctmods.resourcedatapackloader.common.pack.definitions.entities.SpawnGateDef;
 import mctmods.resourcedatapackloader.common.pack.loading.PackManager;
+import mctmods.resourcedatapackloader.common.scripts.call.RunSpec;
 import mctmods.resourcedatapackloader.common.stacks.ContentStacks;
 import mctmods.resourcedatapackloader.common.util.ContentEffects;
 import mctmods.resourcedatapackloader.common.util.worldgen.PackGeneration;
@@ -56,6 +57,7 @@ import net.minecraftforge.registries.ForgeRegistries;
 
 public final class ContentRanks {
     public static final String ANY_KILL = "*";
+    private static final List<Pending> PENDING = new ArrayList<>();
     private static final String RANK = "rdplRank";
     private static final String STEPS = "rdplRankSteps";
     private static final String GEAR_PENDING = "rdplRankGear";
@@ -183,6 +185,7 @@ public final class ContentRanks {
             if (def.scaling() != null) { data.putFloat(STEPS, steps); }
             impose(mob, def, steps, named);
             geared = givesGear(def);
+            queue(mob, def);
         }
         if (!layers.isEmpty()) {
             CompoundTag held = new CompoundTag();
@@ -191,6 +194,7 @@ public final class ContentRanks {
                 held.putFloat(layer.key().toString(), steps);
                 impose(mob, layer, steps, named);
                 geared |= givesGear(layer);
+                queue(mob, layer);
             }
             data.put(LAYERS, held);
         }
@@ -342,6 +346,25 @@ public final class ContentRanks {
     }
 
     public static void onLevelTick(TickEvent.LevelTickEvent event) {
-        if (event.phase == TickEvent.Phase.END && event.level instanceof ServerLevel level && level.getGameTime() % RESTORE == 0) { BlockRestore.get(level).tick(level); }
+        if (event.phase != TickEvent.Phase.END || !(event.level instanceof ServerLevel level)) { return; }
+        if (level.getGameTime() % RESTORE == 0) { BlockRestore.get(level).tick(level); }
+        if (!PENDING.isEmpty()) { drain(level); }
     }
+
+    private static void queue(Mob mob, RankDef def) {
+        if (def.runs() != RunSpec.empty()) { PENDING.add(new Pending(mob, def)); }
+    }
+
+    private static void drain(ServerLevel level) {
+        List<Pending> due = new ArrayList<>();
+        for (Pending each : PENDING) {
+            if (each.mob().level() == level) { due.add(each); }
+        }
+        PENDING.removeAll(due);
+        for (Pending each : due) {
+            if (each.mob().isAlive() && each.mob().isAddedToWorld()) { each.def().runs().runAs(each.mob(), "Rank " + each.def().key(), Map.of("entity", each.mob())); }
+        }
+    }
+
+    private record Pending(Mob mob, RankDef def) {}
 }
