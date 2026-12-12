@@ -75,9 +75,9 @@ final class SwapEntry {
 
     private static void readFile(ResourceLocation key, JsonObject json) {
         if (!ContentRegistry.available(json, key)) { return; }
-        if (!json.has(KEY) && (json.has(RecipeRemainders.KEY) || json.has(RecipeTransfer.KEY))) { return; }
+        if (!json.has(KEY) && (json.has(RecipeRemainders.KEY) || json.has(RecipeTransfer.KEY) || RecipeRewrites.reads(json))) { return; }
         if (!json.has(KEY)) {
-            if (!unsupported("Recipe swap file", key, json, "a template", "an edit", "a scriptFile", "a script")) { ContentLog.LOGGER.error("Recipe swap file {} has no swaps array, ignoring it", key); }
+            ContentLog.LOGGER.error("Recipe swap file {} has no swaps array, ignoring it", key);
             return;
         }
         Json.unknownKeys(json, "the top level", FILE_KEYS);
@@ -87,16 +87,6 @@ final class SwapEntry {
         }
     }
 
-    private static boolean unsupported(String subject, ResourceLocation key, JsonObject json, String... members) {
-        boolean found = false;
-        for (String member : members) {
-            if (!json.has(member.substring(member.lastIndexOf(' ') + 1))) { continue; }
-            ContentLog.LOGGER.error("{} {} has {}, which 1.12.2 does not read, ignoring it", subject, key, member);
-            found = true;
-        }
-        return found;
-    }
-
     @Nullable private static SwapEntry read(ResourceLocation key, JsonObject json) {
         if (!json.has("from") || !json.get("from").isJsonObject()) {
             ContentLog.LOGGER.error("A swap in {} needs a from object, skipping it", key);
@@ -104,7 +94,8 @@ final class SwapEntry {
         }
         Json.unknownKeys(json, "swaps", SWAP_KEYS);
         Json.unknownKeys(json.getAsJsonObject("from"), "from", FROM_KEYS);
-        unsupported("A swap in", key, json, "types", "paths");
+        if (json.has("types")) { ContentLog.LOGGER.error("A swap in {} has types, which 1.12.2 does not read, ignoring it", key); }
+        if (json.has("paths")) { ContentLog.LOGGER.error("A swap in {} has paths, which 1.12.2 does not read, ignoring it", key); }
         String target = Json.getString(json, "to", "");
         String tag = ItemSelection.oreName(target);
         if (tag != null && OreDictionary.getOres(tag, false).isEmpty()) {

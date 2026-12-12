@@ -231,6 +231,17 @@ public final class RecipeOverrides {
         }
     }
 
+    static JsonContext constants(String modid, Path root) {
+        JsonContext ctx = new JsonContext(modid);
+        loadConstants(root, ctx);
+        return ctx;
+    }
+
+    @Nullable static IRecipe parsed(JsonObject json, JsonContext ctx) {
+        try { return CraftingHelper.processConditions(json, CONDITIONS, ctx) ? CraftingHelper.getRecipe(json, ctx) : null; }
+        catch (IllegalArgumentException | JsonParseException ex) { return null; }
+    }
+
     public static void registerAdditions(IForgeRegistry<IRecipe> registry) {
         if (skipped > 0) { Summary.info("recipes.skipped", "Skipped " + skipped + " recipe(s) that use items which are not registered, usually content a mod's config has disabled"); }
         skipped = 0;

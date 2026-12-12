@@ -10,6 +10,7 @@ import mctmods.resourcedatapackloader.core.config.Config;
 import mctmods.resourcedatapackloader.core.rhino.ClassCache;
 import mctmods.resourcedatapackloader.core.rhino.Context;
 import mctmods.resourcedatapackloader.core.rhino.Function;
+import mctmods.resourcedatapackloader.core.rhino.NativeJSON;
 import mctmods.resourcedatapackloader.core.rhino.NativeJavaClass;
 import mctmods.resourcedatapackloader.core.rhino.RhinoException;
 import mctmods.resourcedatapackloader.core.rhino.Script;
@@ -278,6 +279,41 @@ public final class ScriptEngine {
 
     private static void logTimeout(String name) {
         if (mayLog(name)) { ContentLog.LOGGER.error("{} took longer than {} ms, stopped", name, ScriptFactory.limitMs()); }
+    }
+
+    public static final class Called {
+        @Nullable public final String text;
+        @Nullable public final String failure;
+
+        private Called(@Nullable String text, @Nullable String failure) {
+            this.text = text;
+            this.failure = failure;
+        }
+    }
+
+    public static Called callWith(ScriptRef ref, String argument) {
+        prepare();
+        Script script = compile(ref);
+        ScriptableObject shared = sharedScope;
+        if (script == null || shared == null) { return new Called(null, "it did not compile or was not found"); }
+        try (Context cx = FACTORY.enterContext()) {
+            ScriptFactory.arm(cx);
+            Scriptable scope = cx.newObject(shared);
+            scope.setPrototype(shared);
+            scope.setParentScope(null);
+            Object evaluated = script.exec(cx, scope, scope);
+            if (!(evaluated instanceof Function)) { return new Called(null, "it does not evaluate to a function"); }
+            Function fn = (Function) evaluated;
+            return new Called(text(cx, scope, fn.call(cx, scope, scope, new Object[] {argument})), null);
+        }
+        catch (RhinoException e) { FAILED.add(ref.key()); return new Called(null, e.getMessage()); }
+        catch (ScriptTimeout e) { FAILED.add(ref.key()); return new Called(null, "it took longer than " + ScriptFactory.limitMs() + " ms"); }
+    }
+
+    @Nullable private static String text(Context cx, Scriptable scope, @Nullable Object result) {
+        if (result == null || Undefined.isUndefined(result)) { return null; }
+        if (result instanceof Scriptable && !(result instanceof Function)) { return Context.toString(NativeJSON.stringify(cx, scope, result, null, null)); }
+        return Context.toString(result);
     }
 
     private static void turnOff(ScriptRef ref, boolean disableOnError) {

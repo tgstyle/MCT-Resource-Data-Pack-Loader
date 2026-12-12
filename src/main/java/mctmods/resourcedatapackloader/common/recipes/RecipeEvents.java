@@ -25,6 +25,7 @@ import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
 
     @SubscribeEvent(priority = EventPriority.LOWEST) public static void onRemoveRecipes(RegistryEvent.Register<IRecipe> event) {
         RecipeSpared.settle(event.getRegistry());
+        RecipeRewrites.apply(event.getRegistry());
         RecipeRemovals.apply(event.getRegistry());
         RecipeLocks.reload();
         ContentItemLocks.load();

@@ -47,6 +47,7 @@ public final class RecipeSelector {
     private boolean typesListed;
     private boolean all;
     private boolean badMatch;
+    private int invalid;
 
     static boolean lacksRecipes(String kind, ResourceLocation key, JsonObject json) {
         if (json.has("recipes") && json.get("recipes").isJsonObject()) { return false; }
@@ -73,6 +74,12 @@ public final class RecipeSelector {
     }
 
     public boolean selectsNothing() { return names.isEmpty() && namePrefixes.isEmpty() && spacePrefixes.isEmpty() && outputs.isEmpty() && outputOres.isEmpty() && patterns.isEmpty() && inputTexts.isEmpty() && groups.isEmpty(); }
+
+    int invalid() { return invalid; }
+
+    boolean badMatch() { return badMatch; }
+
+    boolean isAll() { return all; }
 
     void read(ResourceLocation key, JsonObject json) {
         for (JsonElement element : array(json, "names")) {
@@ -117,7 +124,7 @@ public final class RecipeSelector {
 
     private void readPattern(ResourceLocation key, String regex) {
         try { patterns.add(Pattern.compile(regex)); }
-        catch (PatternSyntaxException ex) { ContentLog.LOGGER.error("The regex '{}' in {} is not valid, skipping it: {}", regex, key, ex.getDescription()); }
+        catch (PatternSyntaxException ex) { invalid++; ContentLog.LOGGER.error("The regex '{}' in {} is not valid, skipping it: {}", regex, key, ex.getDescription()); }
     }
 
     public boolean selects(ResourceLocation id, @Nullable IRecipe recipe) { return judge(id, recipe, null); }

@@ -318,12 +318,12 @@
 }
 ```
 
-| 键          | 必需 | 值           | 默认值 | 作用                                                                                                                                                                                                                                                                                                                                                                                     |
-| ----------- | ---- | ------------ | ------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `requires`  | 否   | 模组 id 列表 | 无     | 仅当这些模组全部加载时才读取该文件                                                                                                                                                                                                                                                                                                                                                       |
-| `swaps`     | 是   | 列表         | 无     | 替换项，按顺序应用                                                                                                                                                                                                                                                                                                                                                                       |
-| `transfer`  | 否   | 对象         | 无     | 同时设置 `transfer` 与 `recipes` 对象、且不设置 `swaps` 的文件，使所选合成配方把数据从合成格保留到结果上，见下文的转移                                                                                                                                                                                                                                                                   |
-| `remainder` | 否   | 列表         | 无     | 同时设置 `recipes` 对象且不设置 `swaps` 的文件，用于指定所选合成配方在合成格中留下的物品：每个条目有 `ingredient`（物品名称或以 `#` 开头的矿物词典名）和 `returns` 物品，还可以有可选的 `slot`（从 0 开始的合成格序号，与合成规则中的写法相同；省略时每个格子都算）。每个被消耗的 `ingredient` 都会留下 `returns`，代替它原先留下的物品。`recipes` 接受[配方移除](#配方移除)中的选择条件 |
+| 键          | 必需                                                                                   | 值           | 默认值 | 作用                                                                                                                                                                                                                                                                                                                                                                                     |
+| ----------- | -------------------------------------------------------------------------------------- | ------------ | ------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `requires`  | 否                                                                                     | 模组 id 列表 | 无     | 仅当这些模组全部加载时才读取该文件                                                                                                                                                                                                                                                                                                                                                       |
+| `swaps`     | 是，除非文件含有 `remainder`、`transfer`、`template`、`edit`、`script` 或 `scriptFile` | 列表         | 无     | 替换项，按顺序应用                                                                                                                                                                                                                                                                                                                                                                       |
+| `transfer`  | 否                                                                                     | 对象         | 无     | 同时设置 `transfer` 与 `recipes` 对象、且不设置 `swaps` 的文件，使所选合成配方把数据从合成格保留到结果上，见下文的转移                                                                                                                                                                                                                                                                   |
+| `remainder` | 否                                                                                     | 列表         | 无     | 同时设置 `recipes` 对象且不设置 `swaps` 的文件，用于指定所选合成配方在合成格中留下的物品：每个条目有 `ingredient`（物品名称或以 `#` 开头的矿物词典名）和 `returns` 物品，还可以有可选的 `slot`（从 0 开始的合成格序号，与合成规则中的写法相同；省略时每个格子都算）。每个被消耗的 `ingredient` 都会留下 `returns`，代替它原先留下的物品。`recipes` 接受[配方移除](#配方移除)中的选择条件 |
 
 `swaps` 下的条目：
 
@@ -365,11 +365,64 @@
 
 合成格中第一个匹配的原料用于每一项，且两者必须位于不同的槽位。配方会被包装，因此结果槽的预览、普通点击和 shift 点击给出的结果相同，原版客户端也会从槽位更新中看到它。日志会汇总为：`Gave N crafting recipe(s) a transfer`。
 
-在其他版本中，`recipe_swaps` 里的文件可以用 `template` 或 `edit` 代替 `swaps`，来改写它所涵盖的配方。1.12.2 不读取这些键：
+配方改写：`recipe_swaps` 中的文件若含有 `template`、`edit`、`script` 之一或其中几项，且不需要 `swaps`，则按配方 JSON 改写配方。它覆盖 `recipes` 限制和 `types` 列表所指定的配方；两者都给出时，配方必须同时符合二者。在 1.12.2 上，改写只作用于来自配方文件的合成配方：原版配方、模组 `assets/<mod>/recipes` 文件夹中的配方，以及整合包自己的 `recipes` 文件夹中的配方。配方 JSON 采用 1.12.2 的写法，因此结果写作 `result.item`、`result.data` 和 `result.count`，矿物词典槽位写作 `{ "type": "forge:ore_dict", "ore": "ingotIron" }`。带子类型的物品（如染料）要求模板写出的每个物品都带有 `data`，例如 `"data": 0`；缺少它，改写后的形式无法解析，配方将保持不变。
 
-- 只有 `template` 或 `edit`、没有 `swaps` 的文件会被跳过。日志会记录 `Recipe swap file <file> has a template, which 1.12.2 does not read, ignoring it`（若为 `edit` 则是 `has an edit`）。
-- 只有 `script` 或 `scriptFile`、没有 `swaps` 的文件同样会被跳过，日志会记录 `has a scriptFile` 或 `has a script`。
-- 同时包含 `swaps` 的文件中，`template`、`edit`、`script` 和 `scriptFile` 都会被忽略，且不记录日志。
+编辑：一个文件，使每个木板配方的结果数量翻倍，并设置其 group。
+
+```json
+{
+  "types": ["minecraft:crafting_shaped", "minecraft:crafting_shapeless"],
+  "recipes": { "namespaces": ["minecraft"], "regex": ["_planks$"] },
+  "edit": [
+    { "op": "multiply", "path": "result.count", "by": 2 },
+    { "op": "set", "path": "group", "value": "boards" }
+  ]
+}
+```
+
+模板：一个文件，把每个指定的配方替换为一个保留结果数量的无序合成配方。
+
+```json
+{
+  "recipes": { "names": ["mypack:iron_rod"] },
+  "template": {
+    "type": "minecraft:crafting_shapeless",
+    "ingredients": [{ "item": "{result.item}" }],
+    "result": { "item": "mypack:rod_bundle", "count": "{result.count}" }
+  }
+}
+```
+
+脚本：一个文件，使每个指定的木棍配方产出 8 个。
+
+```json
+{
+  "recipes": { "names": ["minecraft:stick"] },
+  "script": "(function (text) { var recipe = JSON.parse(text); recipe.result.count = 8; return recipe; })"
+}
+```
+
+| 键           | 必需                | 值       | 默认值 | 作用                                                                                                                                                                                                                                                                                                                                                                                                                |
+| ------------ | ------------------- | -------- | ------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `requires`   | 否                  | 模组列表 | 无     | 只有列出的每个模组都已加载时才读取该文件                                                                                                                                                                                                                                                                                                                                                                            |
+| `recipes`    | 与 `types` 二选一   | 对象     | 无     | 选择哪些配方，键与 `match` 和[配方移除](#配方移除)相同：`names`（结尾的 `*` 匹配所有以该文本开头的名称）、`namespaces`、`regex`（一组针对整个配方 id（例如 `minecraft:iron_ingot`）测试的表达式，id 中任一位置匹配即算数），另有 `outputs`、`inputs`、`groups` 和 `types`。在 1.12.2 上，`inputs`、`outputs` 和 `groups` 读取已注册的配方，`recipes` 内的 `types` 会被忽略。不合法的 `regex` 会记录日志，文件被跳过 |
+| `types`      | 与 `recipes` 二选一 | 列表     | 无     | 配方的 JSON `type` 字符串，末尾可加 `*` 作为前缀匹配，与替换中的 `types` 相同。未写命名空间的类型名（如原版写法）归入配方自身的命名空间，因此原版文件中的 `crafting_shaped` 即 `minecraft:crafting_shaped`                                                                                                                                                                                                          |
+| `template`   | 否                  | 对象     | 无     | 配方变为该对象。每个字符串中的 `{path}` 会被替换为旧配方在该点分路径上的内容，例如 `{result.item}` 或 `{ingredients.0.item}`。只含一个占位符的字符串按原样取值，可以是数字、文本、对象或列表。较长文本中的占位符必须对应单个值，否则该配方保持不动，日志会说明原因。旧配方缺少的路径会使该配方保持不动。不是对象的模板会记录日志并忽略。模板没有条件时，保留配方原有的条件                                          |
+| `edit`       | 否                  | 列表     | 无     | 按顺序对配方做出的修改，见下文                                                                                                                                                                                                                                                                                                                                                                                      |
+| `script`     | 否                  | 文本     | 无     | 修改每个匹配配方的 JavaScript，见下文。不能与 `scriptFile` 同时使用                                                                                                                                                                                                                                                                                                                                                 |
+| `scriptFile` | 否                  | 路径     | 无     | 相同用途，为同一命名空间下 `scripts/` 中以 `.js` 结尾的路径，见[脚本](09-control-1.md#脚本)                                                                                                                                                                                                                                                                                                                         |
+
+| `edit` 键 | 必需                    | 值        | 默认值    | 作用                                                                                                                                                                 |
+| --------- | ----------------------- | --------- | --------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `op`      | 是                      | 文本      | 无        | `set` 把 `value` 放到 `path`，路径缺失时会添加，前提是其上一级已存在。`replace` 把 `value` 放到 `path`，并且要求该路径已存在。`multiply` 把 `path` 处的数字乘以 `by` |
+| `path`    | 是                      | 点分路径  | 无        | 配方 JSON 中的位置，例如 `cookingtime`、`result.count` 或 `ingredients.0.item`。路径中有空的部分会记录并跳过该修改                                                   |
+| `value`   | `set` 和 `replace` 必填 | 任意 JSON | 无        | 要放入的内容。缺少 `value` 会记录并跳过该修改                                                                                                                        |
+| `by`      | `multiply` 必填         | 数字      | 无        | 倍数。缺少或非数字的 `by` 会记录并跳过该修改                                                                                                                         |
+| `round`   | 否                      | 文本      | `nearest` | 对整数执行 `multiply` 时：`nearest`、`down` 或 `up`。正数绝不会舍入为 0，而是变为 1。写有小数点的数字保持为小数。其他值会记录日志，并使用 `nearest`                  |
+
+改写脚本对每个匹配的配方运行一次，在文件的 `edit` 列表和 `template` 之后运行。脚本必须求值为一个函数，因此要像示例那样用括号包起来。函数只接收配方 JSON 的文本，别无其他，返回 JSON 文本或对象，该返回值即成为配方。函数返回 null 或什么也不返回、返回的不是 JSON 对象、返回的配方无法解析，或函数失败时，配方保持脚本运行前的样子。脚本失败或运行超过 50 毫秒后，直到下一次重载才会再次调用，因此该文件的其他配方保持原样。每个文件在每次重载时，每种情况只记录一次日志：`The script of recipe rewrite file <file> <why> (first seen on <recipe>), keeping each such recipe as it was before the script`，其中 `<why>` 为 `failed: <message>`、`returned null`、`returned text that is not JSON`、`returned JSON that is not an object` 或 `returned a recipe that does not parse`。同时设置 `script` 和 `scriptFile` 的文件会记录为 `Recipe rewrite file <file> has more than one of script and scriptFile, ignoring both`；其 `edit` 列表和 `template` 仍然生效。
+
+无法应用的修改（因 `replace` 或 `multiply` 的路径缺失，或其值不是数字）会使该配方保持不动，日志会说明是哪一个。改写后无法解析的配方保持原样，日志写着 `Left <recipe> alone, its rewritten form from <file> does not parse`。`op` 不是上述三者之一、或没有 `path` 的修改会记录日志并跳过。日志汇总为 `Edited N recipe(s) and rewrote N recipe(s) from a template`。`recipe_swaps` 中既没有 `swaps`、`template`、`edit`、`remainder`，也没有 `transfer` 的文件，会记录为没有 swaps 数组。在 `recipes` 配置中把 `swaps` 设为 `false`，会同时关闭改写和替换。由代码注册的配方、脚本模组生成的配方，以及原版的特殊配方（护甲染色、烟花、地图与书的复制、旗帜、盾牌装饰、附魔箭、修补、潜影盒染色）等，不是由任何配方文件生成的，会保持原样；若某个 `recipes` 限制指定了它们，日志会为每一个记录 `Left <recipe> alone, no recipe file made it`。在配方注册时，改写先于替换和移除运行，且每个改写文件在启动时只运行一次，因此 `before_swaps` 不会被读取。
 
 ## 配方锁
 
