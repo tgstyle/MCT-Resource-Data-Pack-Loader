@@ -608,7 +608,7 @@ Uma paleta indica modelos pela chave de registo a partir de `<namespace>/structu
 
 Cada cópia sorteia uma das quatro orientações a partir da semente do mundo e o edifício inteiro roda em conjunto, modelos incluídos, pelo que as paredes que se encontram entre células continuam a encontrar-se; um mapa roda mas nunca é espelhado. A camada do solo assenta na superfície do terreno amostrada sob o meio do edifício, e o mapa inteiro partilha essa altura única. Um mapa espalhado é, para o jogo, uma estrutura por si só, colocada através de um conjunto de estruturas escrito por ti, pelo que cada chunk constrói apenas a sua fatia da grelha e um edifício que abrange muitos chunks surge sem geração em cascata, seja qual for a ordem em que os chunks carregam. Uma [parcela de aldeia](#parcelas-de-aldeias) do tipo `template` também pode indicar um mapa como `structure`, o que faz do conjunto um edifício da cidade.
 
-Um mapa escava o terreno: cada bloco que um modelo contém, ar incluído, substitui o que lá estava, enquanto uma célula vazia ou o espaço em redor de um modelo mais pequeno continua sólido, por isso dê a cada sala o seu ar no modelo e a um poço as suas células até à superfície.
+Um mapa escava o terreno: cada bloco que um modelo contém, ar incluído, substitui o que lá estava, enquanto uma célula vazia ou o espaço em redor de um modelo mais pequeno continua sólido, por isso dá a cada sala o seu ar no modelo e a um poço as suas células até à superfície.
 
 ## Estruturas que reaparecem
 

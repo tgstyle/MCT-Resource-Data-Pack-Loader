@@ -80,7 +80,7 @@
 { "key": "key.keyboard.g", "name": "Open the guild board", "category": "My Pack", "runs": "mypack:board/open", "cooldown": 20, "command": "board" }
 ```
 
-| 鍵         | 必要 | 值       | 預設   | 作用                                                                           |
+| 鍵         | 必填 | 值       | 預設   | 作用                                                                           |
 | ---------- | ---- | -------- | ------ | ------------------------------------------------------------------------------ |
 | `requires` | 否   | 字串清單 | 無     | 必須存在的模組、命名空間或 `config:` 選項                                      |
 | `key`      | 是   | 按鍵名稱 | 無     | 按下的按鍵，例如 `key.keyboard.g` 或 `key.mouse.left`                          |
@@ -105,16 +105,16 @@
 | 檔案 | `parts`                               | 清單                                                                                               | 無                   | 部件，由左至右繪製                        |
 | 顯示 | `synced`                              | 同步值名稱                                                                                         | 無                   | 下方各鍵所測試的同步值                    |
 | 顯示 | `is`、`isNot`                         | 文字、數字或真假值                                                                                 | 無                   | 等於，或不等於                            |
-| 顯示 | `atLeast`、`atMost`、`above`、`below` | 數字                                                                                               | 無                   | 數值界限；`above` 與 `below` 為嚴格比較   |
+| 顯示 | `atLeast`、`atMost`、`above`、`below` | 數字                                                                                               | 無                   | 數值界限；`above` 與 `below` 不含相等     |
 | 顯示 | `set`                                 | 布林值                                                                                             | `true`               | `false` 只在該值未設定時顯示              |
 | 顯示 | `data`                                | 一項檢查或清單                                                                                     | 無                   | 檢查寫法與同步資料相同                    |
 | 顯示 | `stage`、`notStage`                   | 階段名稱或清單                                                                                     | 無                   | 持有或不持有這些階段時顯示                |
 | 顯示 | `holds`                               | 物品 ID、`#` 標籤或 `*`                                                                            | 無                   | 任一隻手持有符合的物品時顯示              |
-| 顯示 | `screen`                              | `none`、`any`，或畫面類別名稱                                                                      | any                  | 可以開啟哪個畫面                          |
+| 顯示 | `screen`                              | `none`、`any`，或畫面類別名稱                                                                      | `any`                | 依開啟的畫面而定                          |
 | 部件 | `type`                                | `text`、`icon`、`bar`、`item`、`rectangle`、`gradient`、`line`                                     | 無                   | 要繪製的部件                              |
 | 部件 | `text`                                | 含 `{name}` 的文字                                                                                 | 空                   | 文字部件的內容                            |
-| 部件 | `texture`                             | `namespace:path`                                                                                   | 無                   | icon 的圖片，或 rectangle 的圖片          |
-| 部件 | `item`                                | 物品 ID                                                                                            | 無                   | item 部件的物品                           |
+| 部件 | `texture`                             | `namespace:path`                                                                                   | 無                   | `icon` 的圖片，或 `rectangle` 的圖片      |
+| 部件 | `item`                                | 物品 ID                                                                                            | 無                   | `item` 部件的物品                         |
 | 部件 | `value`、`max`                        | 數字或 `{name}`                                                                                    | `0`、`100`           | 進度條的填滿程度，相對於 `max`            |
 | 部件 | `color`                               | 十六進位顏色                                                                                       | `#FFFFFF`            | 進度條填色、矩形或線條的顏色              |
 | 部件 | `back`                                | 十六進位顏色                                                                                       | `#000000`            | 進度條的底色                              |
@@ -130,7 +130,7 @@
 { "event": "block_highlight", "filter": { "dimension": "0" }, "color": "#3366FF", "alpha": 0.5, "sound": "minecraft:block.note.pling" }
 ```
 
-| 鍵         | 必要              | 值                                                                                              | 預設      | 作用                                      |
+| 鍵         | 必填              | 值                                                                                              | 預設      | 作用                                      |
 | ---------- | ----------------- | ----------------------------------------------------------------------------------------------- | --------- | ----------------------------------------- |
 | `requires` | 否                | 字串清單                                                                                        | 無        | 必須存在的模組、命名空間或 `config:` 選項 |
 | `event`    | 是                | `client_start`、`client_login`、`client_logout`、`client_tick`、`debug_text`、`block_highlight` | 無        | 事件種類                                  |
@@ -142,7 +142,7 @@
 | `sound`    | 否                | 音效事件 ID                                                                                     | 無        | 要播放的音效，在 UI 類別中播放，不帶位置  |
 | `volume`   | 否                | 數字                                                                                            | `1.0`     | 音效的音量                                |
 | `pitch`    | 否                | 數字                                                                                            | `1.0`     | 音效的音調                                |
-| `line`     | `debug_text` 必要 | 含 `{name}` 的文字                                                                              | 無        | 加入的 F3 行                              |
+| `line`     | `debug_text` 必填 | 含 `{name}` 的文字                                                                              | 無        | 加入的 F3 行                              |
 | `side`     | 否                | `left` 或 `right`                                                                               | `left`    | 這行放在 F3 畫面的哪一欄                  |
 | `color`    | 否                | 十六進位顏色                                                                                    | `#000000` | `block_highlight` 的方框顏色              |
 | `alpha`    | 否                | 0 到 1                                                                                          | `0.4`     | `block_highlight` 方框的透明度            |
@@ -155,7 +155,7 @@
 { "info": [ { "items": ["mypack:rune_blade"], "text": "mypack.info.rune_blade" } ], "hide_recipes": { "names": ["minecraft:crafting_table"], "types": ["minecraft:fuel"] }, "add_items": ["minecraft:diamond_sword{tier:2}"], "subtypes": { "minecraft:diamond_sword": ["tier"] } }
 ```
 
-| 鍵             | 必要 | 值                                      | 預設 | 作用                                                                |
+| 鍵             | 必填 | 值                                      | 預設 | 作用                                                                |
 | -------------- | ---- | --------------------------------------- | ---- | ------------------------------------------------------------------- |
 | `requires`     | 否   | 字串清單                                | 無   | 必須存在的模組、命名空間或 `config:` 選項                           |
 | `info`         | 否   | 物件清單，含 `items` 與 `text`          | 無   | JEI 中為列出的物品顯示的說明頁；`text` 是語言鍵                     |

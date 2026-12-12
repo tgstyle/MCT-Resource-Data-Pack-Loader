@@ -480,7 +480,7 @@
 | `followOwner`             | 可驯服的基础类型 | `tasks` | `speed`、`near`、`distance` | 跟随其主人，落后太远时会传送到主人身边                                |
 | `followOwnerFlying`       | 可驯服的基础类型 | `tasks` | `speed`、`near`、`distance` | 相同，但会飞行                                                                           |
 | `followParent`            | 动物 | `tasks` | `speed` | 幼崽紧跟同类的成年个体                                             |
-| `harvestFarmland`         | 村民             | 拒绝      |                                            | 村民用大脑，请用大脑行为 `harvestFarmland`，活动 `work`，仅限农夫                                                      |
+| `harvestFarmland`         | 村民             | 拒绝      |                                            | 村民使用大脑，请改用大脑行为 `harvestFarmland`，活动 `work`，仅限农夫                                                      |
 | `hurtByTarget`            | 会行走的生物 | `targets` | `help` | 反击击伤它的任何对象                                                             |
 | `landOnOwnersShoulder`    | 鹦鹉 | `tasks` | | 站在主人的肩膀上                                                              |
 | `leapAtTarget` | 任何基础类型 | `tasks` | `leap` | 从近处朝目标扑跃                                                          |
@@ -490,7 +490,7 @@
 | `lookIdle` | 任何基础类型 | `tasks` |  | 时不时四处张望                                                                   |
 | `mate` | 动物 | `tasks` | `speed`, `entity` | 处于求偶状态时与同类交配，或与所指定的 `entity` 交配                               |
 | `moveBackToVillage` | 任何基础类型 | `tasks` | `speed` | 走出村庄后，走回村庄之内 |
-| `moveIndoors`             | 村民             | 拒绝      |                                            | 村民用大脑，请用大脑行为 `setClosestHomeAsWalkTarget`（别名 `moveIndoors`）                                                   |
+| `moveIndoors`             | 村民             | 拒绝      |                                            | 村民使用大脑，请改用大脑行为 `setClosestHomeAsWalkTarget`（别名 `moveIndoors`）                                                   |
 | `moveThroughVillage` | 会行走的生物 | `tasks` | `speed`, `nocturnal` | 沿村庄的小路从一户走到另一户                                                  |
 | `moveTowardsRestriction` | 会行走的生物 | `tasks` | `speed` | 走偏时朝它的限制区域走回                                             |
 | `moveTowardsTarget` | 会行走的生物 | `tasks` | `speed`, `distance` | 朝远处的目标靠近                                                      |
@@ -501,7 +501,7 @@
 | `ownerHurtByTarget` | 可驯服的基础类型 | `targets` |  | 追击伤害其主人的任何对象                                                          |
 | `ownerHurtTarget` | 可驯服的基础类型 | `targets` |  | 追击其主人攻击的任何对象                                                          |
 | `panic` | 会行走的生物 | `tasks` | `speed` | 受伤或着火时逃跑                                                                  |
-| `play`                    | 村民             | 拒绝      |                                            | 村民用大脑，请用大脑行为 `playTagWithOtherKids`（别名 `play`）                                                          |
+| `play`                    | 村民             | 拒绝      |                                            | 村民使用大脑，请改用大脑行为 `playTagWithOtherKids`（别名 `play`）                                                          |
 | `randomSwimming` | 任何基础类型 | `tasks` | `speed`、`chance` | 游向水中的随机位置；`chance` 为间隔 |
 | `removeBlock` | 任何基础类型 | `tasks` | `speed`、`distance` | 破坏附近的海龟蛋；`distance` 为垂直搜索范围 |
 | `resetUniversalAnger` | 中立生物 | `targets` | `help` | 将目标设为惹怒它的对象；`help` 会通知同类生物 |
@@ -516,8 +516,8 @@
 | `tradePlayer` | 村民 | `tasks` |  | 交易时站立不动                                                                 |
 | `tryFindWater` | 会寻路的生物 | `tasks` | | 寻找水源以便返回 |
 | `useItem` | 任何基础类型 | `tasks` | `items`、`nocturnal` | 使用 `items` 中的第一个物品；`nocturnal` 为真时在夜间使用，否则白天使用 |
-| `villagerInteract`        | 村民             | 拒绝      |                                            | 村民用大脑，请用大脑行为 `tradeWithVillager`（别名 `villagerInteract`）                                                                 |
-| `villagerMate`            | 村民             | 拒绝      |                                            | 村民用大脑，请用大脑行为 `villagerMakeLove`（别名 `villagerMate`）                                                           |
+| `villagerInteract`        | 村民             | 拒绝      |                                            | 村民使用大脑，请改用大脑行为 `tradeWithVillager`（别名 `villagerInteract`）                                                                 |
+| `villagerMate`            | 村民             | 拒绝      |                                            | 村民使用大脑，请改用大脑行为 `villagerMakeLove`（别名 `villagerMate`）                                                           |
 | `wander` | 会行走的生物 | `tasks` | `speed`, `chance` | 四处漫步                                                                              |
 | `wanderAvoidWater` | 会行走的生物 | `tasks` | `speed`, `chance` | 漫步，避开水域                                                          |
 | `wanderAvoidWaterFlying` | 会行走的生物 | `tasks` | `speed` | 在空中漫游，并停歇在树上                                                    |
@@ -610,7 +610,7 @@
 | `wakeUp`                                          | 任何生物     |                                                                    |                                                                                                    | 当大脑不在休息活动中时，把睡着的生物从床上叫起来                                                                    |
 | `updateActivityFromSchedule`                      | 任何生物     |                                                                    |                                                                                                    | 根据生物的日程，把活动切换为当前时段对应的活动                                                                      |
 | `animalPanic`                                     | 行走的生物   | `speed` (`2.0`)                                                    | `is_panicking`, `hurt_by`, `walk_target`                                                           | 受到引起恐慌的伤害后或着火时，奔跑 100 到 120 刻，并在能找到水时朝水跑去                                            |
-| `stopBeingAngryIfTargetDead`                      | 任何生物     |                                                                    | `angry_at`                                                                                         | 愤怒的对象一死就立即忘记它（死亡的玩家仅在 forgive dead players 游戏规则开启时才会被忘记）                          |
+| `stopBeingAngryIfTargetDead`                      | 任何生物     |                                                                    | `angry_at`                                                                                         | 愤怒的对象一死就立即忘记它（死亡的玩家仅在“原谅死亡玩家”游戏规则开启时才会被忘记）                                  |
 | `randomStroll`                                    | 行走的生物   | `speed` (`1.0`)                                                    | `walk_target`                                                                                      | 没有行走目标时，走向水平最远 10 格、上下 7 格以内的随机位置                                                         |
 | `flyingRandomStroll`                              | 行走的生物   | `speed` (`1.0`)                                                    | `walk_target`                                                                                      | 没有行走目标时，走向它前方空中或水中的随机位置，水平最远 10 格、上下 7 格以内                                       |
 | `randomSwim`                                      | 行走的生物   | `speed` (`1.0`)                                                    | `walk_target`                                                                                      | 游向随机位置，仅在水中时生效                                                                                        |
@@ -623,7 +623,7 @@
 | `doNothing`                                       | 任何生物     |                                                                    |                                                                                                    | 什么也不做，持续 30 到 60 刻                                                                                        |
 | `jumpOnBed`                                       | 任何生物     | `speed` (`0.5`)                                                    | `nearest_bed`, `walk_target`                                                                       | 幼崽走到最近的床上，跳 3 到 6 次                                                                                    |
 | `babyFollowAdult`                                 | 可成长的生物 | `speed` (`1.25`)                                                   | `nearest_visible_adult`, `look_target`, `walk_target`                                              | 距离最近的可见成年个体超过 5 格、且在 17 格之内的幼崽，会走向它                                                     |
-| `animalMakeLove`                                  | 动物         | `entity` (its own type), `speed` (`1.0`)                           | `breed_target`, `visible_mobs`, `walk_target`, `look_target`, `is_panicking`                       | 处于求爱状态且同类伴侣也处于求爱状态时，走向伴侣，60 到 110 刻后繁殖                                                |
+| `animalMakeLove`                                  | 动物         | `entity`（自身类型）, `speed` (`1.0`)                              | `breed_target`, `visible_mobs`, `walk_target`, `look_target`, `is_panicking`                       | 处于求爱状态且同类伴侣也处于求爱状态时，走向伴侣，60 到 110 刻后繁殖                                                |
 | `goToWantedItem`                                  | 任何生物     | `speed` (`1.0`), `distance` (`9`)                                  | `look_target`, `walk_target`, `nearest_visible_wanted_item`, `item_pickup_cooldown_ticks`          | 走向 `distance` 之内它在地面上看见的想要物品                                                                        |
 | `startAttacking`                                  | 任何生物     | `entity` (players)                                                 | `attack_target`, `cant_reach_walk_target_since`, `visible_mobs`                                    | 没有攻击目标时，选择它可以攻击的、最近的可见的该类实体作为攻击目标                                                  |
 | `stopAttackingIfTargetInvalid`                    | 任何生物     |                                                                    | `attack_target`, `cant_reach_walk_target_since`                                                    | 丢弃已死亡、位于其他维度、不再可攻击，或超过 200 刻无法到达的目标                                                   |
@@ -1294,7 +1294,7 @@ Ad Astra 火箭的一个变体可以改变其等级、燃料箱、货物和载�
 | `width`、`height`                                                              | 否   | 小数                                                            | 按类型                 | 碰撞箱尺寸                                                                                                                                        |
 | `lifespan`                                                                     | 否   | 秒                                                              | `0`                    | 投射物、箭和 nonliving 类型会在此时间后消失                                                                                                       |
 | `damage`                                                                       | 否   | 小数                                                            | `2`                    | 投射物和箭的伤害                                                                                                                                  |
-| `gravity`                                                                      | 否   | 小数                                                            | 类型自带的             | 投射物每个 tick 下落的速度。仅限 projectile 类型                                                                                                  |
+| `gravity`                                                                      | 否   | 小数                                                            | 类型自带的             | 投射物每刻下落的速度。仅限 projectile 类型                                                                                                        |
 | `item`                                                                         | 否   | 物品                                                            | `arrowItem` 指定的物品 | 投射物所绘制成的物品图像                                                                                                                          |
 | `arrowItem`                                                                    | 否   | 物品                                                            | 无                     | 箭被拾起时返还的物品                                                                                                                              |
 | `pickup`                                                                       | 否   | 布尔值                                                          | `false`                | 玩家能否拾起这支箭                                                                                                                                |

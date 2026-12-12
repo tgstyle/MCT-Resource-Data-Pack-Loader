@@ -127,7 +127,7 @@ Ein Pack, das einem Spieler beim Betreten nur Items geben will, braucht keinen E
 | `items`   | Liste   | keine    | Die Stapel, die gegeben werden. Jeder Eintrag hat ein `item` (etwa `minecraft:bread`, mit zusätzlichen Daten wie überall sonst) und eine `count` von 1 oder mehr, Standard 1 |
 | `once`    | boolean | `true`   | `true`: Jeder Spieler bekommt die Items beim ersten Login nach dem Erscheinen der Datei und nie wieder. `false`: Jeder Login gibt sie                                        |
 
-Der Schalter `once` wird pro Spieler unter Pack- und Dateiname gehalten, daher bekommt eine später hinzugefügte Datei ihre Items an Spieler, die schon beigetreten sind. Was nicht ins Inventar passt, fällt dem Spieler vor die Füße. Ein Eintrag ohne Item oder mit einem unbekannten Item wird mit Dateiname und Eintrag ins Log geschrieben und übersprungen.
+Der Schalter `once` wird pro Spieler unter Pack- und Dateiname gehalten, daher bekommen auch Spieler, die schon beigetreten sind, die Items einer Datei, die erst später hinzukommt. Was nicht ins Inventar passt, fällt dem Spieler vor die Füße. Ein Eintrag ohne Item oder mit einem unbekannten Item wird mit Dateiname und Eintrag ins Log geschrieben und übersprungen.
 
 `rdpl.schedule` führt eine Funktion später aus. `scripts/altar_placed.js` läuft, wenn ein Spieler einen Goldblock in der Oberwelt platziert. Es nutzt die Daten der Welt, die des Spielers und die eines Teams, beschwört ein Schaf und zeigt fünf Sekunden später eine zweite Nachricht in der Aktionsleiste:
 
@@ -304,11 +304,11 @@ Einfache Werte:
 | `event`      | `mod_event`                         | Das Ereignisobjekt der Klasse, die in `class` genannt ist; seine lesbaren Methoden funktionieren          |
 | `drops`      | `loot_drop`                         | Die Beuteliste, siehe unter der Tabelle der Ereignisarten                                                 |
 | `dimension`  | `entity_tick`                       | Die Dimensionsnummer, in der die Entität steht, `0` für die Oberwelt                                      |
-| `shooter`    | `projectile_hit`                    | Die Entität, die das Geschoss abgefeuert hat, oder `null`, wenn es keine hat                              |
+| `shooter`    | `projectile_hit`                    | Die Entität, die das Geschoss abgefeuert hat, oder `null`, wenn es keinen gibt                            |
 | `target`     | `projectile_hit`                    | Die Entität, die das Geschoss getroffen hat, oder `null`, wenn es einen Block traf                        |
 | `hit`        | `projectile_hit`                    | `"entity"` oder `"block"`, was das Geschoss getroffen hat                                                 |
 | `table`      | `loot_roll`                         | Die ID der Beutetabelle, die gewürfelt wurde, etwa `minecraft:chests/simple_dungeon`                      |
-| `targetType` | `loot_roll`                         | Wofür die Tabelle ist, aus dem Anfang ihres Pfads genommen, siehe unten                                   |
+| `targetType` | `loot_roll`                         | Wofür die Tabelle gilt, aus dem Anfang ihres Pfads genommen, siehe unten                                  |
 
 `rdpl.level` ist die Serverwelt. `rdpl.level.getBlockState(pos)` liefert einen Blockzustand, und `rdpl.level.getGameTime()` liefert die Spielzeit.
 
@@ -327,7 +327,7 @@ Jede Skriptmeldung geht in `logs/rdpl.log` im Spielordner. Ein Skript, das fehls
 | Klasse auf dieser Seite nicht verwendbar                   | `Script <name> failed: The class <name> cannot be used on this side, it needs <class>, which is not here`, wenn die Klasse eine andere Klasse braucht, die ein dedizierter Server nicht hat                                                              |
 | Keine Schnittstelle                                        | `Script <name> failed: rdpl.implement: <interface> is not an interface`, wenn `rdpl.implement` eine Klasse nennt, die keine Schnittstelle ist                                                                                                            |
 | Fehlende Schnittstelle                                     | `Script <name> failed: rdpl.implement: the interface <interface> was not found`, wenn `rdpl.implement` eine Klasse nennt, die es nicht gibt                                                                                                              |
-| Methode ohne Funktion                                      | `Script <name>: the implemented method <interface>.<method> has no function in the table, so it returns <zero value>`, wenn ein Aufruf eine Methode erreicht, die die Tabelle nicht hat und die Schnittstelle dafür keinen Standardwert hat              |
+| Methode ohne Funktion                                      | `Script <name>: the implemented method <interface>.<method> has no function in the table, so it returns <zero value>`, wenn ein Aufruf eine Methode erreicht, die die Tabelle nicht hat und die Schnittstelle dafür keine Standardmethode hat            |
 | Methode außerhalb des Server-Threads                       | `Script <name>: the implemented method <interface>.<method> was called off the server thread, so it did not run`, und der Aufruf gibt den Nullwert zurück                                                                                                |
 | Methode gibt falschen Typ zurück                           | `Script <name>: the implemented method <interface>.<method> returned a value that is not a <type>: <message>`, und der Aufruf gibt den Nullwert zurück                                                                                                   |
 | Eine geplante Funktion schlägt fehl                        | `Script scheduled function took longer than 50 ms, stopped`, oder `Script scheduled function failed: <message>`                                                                                                                                          |
@@ -497,7 +497,7 @@ Das Skript bekommt `rdpl`, `event` (das Ereignisobjekt) und `player` (den Spiele
 
 #### Hooks außerhalb des Loader-Busses
 
-Manche Mods haben ihren eigenen Ereignisbus und posten nie an Forge. Ein `mod_event`-Eintrag mit `hook` statt `class` registriert einen Listener auf diesem Bus, über eine Methode, die der Mod dafür anbietet, und führt das Skript jedes Mal aus, wenn der Mod den Listener aufruft.
+Manche Mods haben ihren eigenen Ereignisbus und senden nie an Forge. Ein `mod_event`-Eintrag mit `hook` statt `class` registriert einen Listener auf diesem Bus, über eine Methode, die der Mod dafür anbietet, und führt das Skript jedes Mal aus, wenn der Mod den Listener aufruft.
 
 ```json
 {
@@ -565,7 +565,7 @@ Eine Tastenbelegung ist ein Merkmal des RDPL-Clients, wie eine Textur, daher bek
 | `name`     | ja      | Text             | keine    | Die Beschriftung im Steuerungsbildschirm. Ein Sprachschlüssel wie `key.mypack.board` wird dort übersetzt, Klartext wird wie geschrieben gezeigt. Ein Name mit Doppelpunkt oder einer, die schon eine andere Tastenbelegung nutzt, wird geloggt, und die Datei wird ignoriert |
 | `category` | nein    | Text             | `RDPL`   | Die Gruppe, unter der die Taste im Steuerungsbildschirm steht                                                                                                                                                                                                                |
 | `runs`     | nein    | Text             | keine    | Wird bei einem Druck für den Spieler gestartet, in den Formen, die `runs` eines Skriptereignisses nimmt: `card:<id>`, `dialog:<id>`, `command:<line>` oder eine Funktion                                                                                                     |
-| `cooldown` | nein    | ganze Ticks      | `0`      | Die kürzeste Zeit zwischen zwei Drücken dieser Taste. Ein Wert unter `0` zählt als `0`                                                                                                                                                                                       |
+| `cooldown` | nein    | ganze Ticks      | `0`      | Die kürzeste Zeit zwischen zwei Tastendrücken. Ein Wert unter `0` zählt als `0`                                                                                                                                                                                              |
 | `command`  | nein    | Kleinbuchstaben  | keine    | Ein Pack-Befehl mit diesem Namen, aus Kleinbuchstaben, Ziffern und Unterstrichen. Er braucht ein `runs`, das eine Funktion ist. Sonst wird der Befehl geloggt und verworfen, und die Tastenbelegung funktioniert trotzdem                                                    |
 | `requires` | nein    | Liste von Texten | keine    | Mod-IDs, Pack-Namensräume oder `config:`-Optionen, die vorhanden sein müssen, wie bei jeder Definition                                                                                                                                                                       |
 
@@ -668,24 +668,24 @@ Ein Client-Ereignis nimmt einen `filter` mit `dimension`, dazu `block` und `item
 
 Client-Ereignisschlüssel:
 
-| Schlüssel  | Pflicht              | Wert                           | Standard  | Was er macht                                                                                                                                 |
-| ---------- | -------------------- | ------------------------------ | --------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
-| `requires` | nein                 | Liste von Texten               | keine     | Mod-IDs, Pack-Namensräume oder `config:`-Optionen, die vorhanden sein müssen                                                                 |
-| `event`    | ja                   | eine der sechs Arten oben      | keine     | Die Art des Ereignisses. Eine unbekannte oder fehlende Art wird geloggt, und der Eintrag ignoriert                                           |
-| `every`    | nein                 | ganze Ticks, mindestens 1      | `20`      | Client-Ticks zwischen den Läufen, nur für `client_tick`                                                                                      |
-| `filter`   | nein                 | Objekt                         | alle      | Die Filterschlüssel oben                                                                                                                     |
-| `when`     | nein                 | Objekt                         | keine     | Bedingungen, die der Client prüfen kann. Ein Schlüssel, den er nicht lesen kann, verweigert den Eintrag, und das Log nennt ihn (siehe unten) |
-| `show`     | nein                 | Liste von HUD-Datei-IDs        | keine     | Zeigt diese HUD-Elemente wieder, etwa `mypack:mana`                                                                                          |
-| `hide`     | nein                 | Liste von HUD-Datei-IDs        | keine     | Blendet diese HUD-Elemente aus, bis ein `show` derselben ID läuft                                                                            |
-| `sound`    | nein                 | Sound-Ereignis-ID              | keine     | Spielt diesen Sound in der UI-Kategorie, ohne Position. Eine nicht registrierte ID wird einmal geloggt und spielt nichts                     |
-| `volume`   | nein                 | Zahl                           | `1.0`     | Die Lautstärke des Sounds                                                                                                                    |
-| `pitch`    | nein                 | Zahl                           | `1.0`     | Die Tonhöhe des Sounds                                                                                                                       |
-| `line`     | `debug_text` Pflicht | Text mit `{name}`-Platzhaltern | keine     | Die F3-Zeile, die hinzukommt. Nur bei `debug_text` erlaubt, dort Pflicht                                                                     |
-| `side`     | nein                 | `left` oder `right`            | `left`    | Welche F3-Spalte die Zeile bekommt. Nur für `debug_text`                                                                                     |
-| `color`    | nein                 | Hexfarbe                       | `#000000` | Die Farbe des Kastens. Nur für `block_highlight`                                                                                             |
-| `alpha`    | nein                 | Zahl von 0 bis 1               | `0.4`     | Die Durchsichtigkeit des Kastens. Nur für `block_highlight`                                                                                  |
+| Schlüssel  | Pflicht              | Wert                           | Standard  | Was er macht                                                                                                                               |
+| ---------- | -------------------- | ------------------------------ | --------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
+| `requires` | nein                 | Liste von Texten               | keine     | Mod-IDs, Pack-Namensräume oder `config:`-Optionen, die vorhanden sein müssen                                                               |
+| `event`    | ja                   | eine der sechs Arten oben      | keine     | Die Art des Ereignisses. Eine unbekannte oder fehlende Art wird geloggt, und der Eintrag ignoriert                                         |
+| `every`    | nein                 | ganze Ticks, mindestens 1      | `20`      | Client-Ticks zwischen den Läufen, nur für `client_tick`                                                                                    |
+| `filter`   | nein                 | Objekt                         | alle      | Die Filterschlüssel oben                                                                                                                   |
+| `when`     | nein                 | Objekt                         | keine     | Bedingungen, die der Client prüfen kann. Ein Schlüssel, den er nicht lesen kann, lehnt den Eintrag ab, und das Log nennt ihn (siehe unten) |
+| `show`     | nein                 | Liste von HUD-Datei-IDs        | keine     | Zeigt diese HUD-Elemente wieder, etwa `mypack:mana`                                                                                        |
+| `hide`     | nein                 | Liste von HUD-Datei-IDs        | keine     | Blendet diese HUD-Elemente aus, bis ein `show` derselben ID läuft                                                                          |
+| `sound`    | nein                 | Sound-Ereignis-ID              | keine     | Spielt diesen Sound in der UI-Kategorie, ohne Position. Eine nicht registrierte ID wird einmal geloggt und spielt nichts                   |
+| `volume`   | nein                 | Zahl                           | `1.0`     | Die Lautstärke des Sounds                                                                                                                  |
+| `pitch`    | nein                 | Zahl                           | `1.0`     | Die Tonhöhe des Sounds                                                                                                                     |
+| `line`     | `debug_text` Pflicht | Text mit `{name}`-Platzhaltern | keine     | Die F3-Zeile, die hinzukommt. Nur bei `debug_text` erlaubt, dort Pflicht                                                                   |
+| `side`     | nein                 | `left` oder `right`            | `left`    | Welche F3-Spalte die Zeile bekommt. Nur für `debug_text`                                                                                   |
+| `color`    | nein                 | Hexfarbe                       | `#000000` | Die Farbe des Kastens. Nur für `block_highlight`                                                                                           |
+| `alpha`    | nein                 | Zahl von 0 bis 1               | `0.4`     | Die Deckkraft des Kastens. Nur für `block_highlight`                                                                                       |
 
-Jeder `when`-Schlüssel, den der Client nicht lesen kann, verweigert den Eintrag, und das Log nennt ihn: `environments`, `season`, `structures`, `caveRegions`, `gate`, `portway`, `network`, `via` sowie die Team-, Punkte- und Diät-Schlüssel. Ein solcher Eintrag wird geloggt als `when keys ... are only testable on the server, so a client event cannot use them; ignoring the entry`. Die übrigen `when`-Schlüssel verwendet man wie auf dem Server.
+Jeder `when`-Schlüssel, den der Client nicht lesen kann, lehnt den Eintrag ab, und das Log nennt ihn: `environments`, `season`, `structures`, `caveRegions`, `gate`, `portway`, `network`, `via` sowie die Team-, Punkte- und Diät-Schlüssel. Ein solcher Eintrag wird geloggt als `when keys ... are only testable on the server, so a client event cannot use them; ignoring the entry`. Die übrigen `when`-Schlüssel verwendet man wie auf dem Server.
 
 ### Registry-Skripte
 
@@ -870,7 +870,7 @@ Ein Ereignisskript, ein Item-Skript und eine geplante Funktion bekommen außer `
 - die Werte, die das Ereignis liefert (siehe die Tabelle der Ereignisarten)
 - was die Methoden dieser Objekte zurückgeben
 
-Jedes Skript bekommt `java(className)`, egal welcher Art. Es gibt die Klasse mit diesem vollen Namen zurück, etwa `net.minecraft.world.item.Item`, damit das Skript deren statische Methoden aufrufen oder mit `new` ein Objekt bauen kann. Es kann jede Klasse auf dem Klassenpfad des Spiels laden, ohne Erlaubnisliste, und keine Klasse wird abgelehnt, auch `java.lang.Runtime` und Reflection-Objekte nicht. Eine Klasse, die noch nicht geladen ist, wird durch den Aufruf geladen und initialisiert. Ein Name, der keine Klasse ist, schlägt mit `The class <name> was not found` fehl. Eine Klasse, die eine Klasse dieser Seite braucht, die es nicht gibt, etwa wenn ein Server eine Klasse nutzt, deren Methoden nur Client-Typen nennen, schlägt mit `The class <name> cannot be used on this side` fehl, nennt die fehlende Klasse, und der Server läuft weiter. `Packages` gibt es in keinem Skript.
+Jedes Skript bekommt `java(className)`, egal welcher Art. Es gibt die Klasse mit diesem vollen Namen zurück, etwa `net.minecraft.world.item.Item`, damit das Skript deren statische Methoden aufrufen oder mit `new` ein Objekt bauen kann. Es kann jede Klasse auf dem Klassenpfad des Spiels laden, ohne Erlaubnisliste, und keine Klasse wird abgelehnt, auch `java.lang.Runtime` und Reflection-Objekte nicht. Eine Klasse, die noch nicht geladen ist, wird durch den Aufruf geladen und initialisiert. Ein Name, der keine Klasse ist, schlägt mit `The class <name> was not found` fehl. Braucht eine Klasse eine andere, die es auf dieser Seite nicht gibt, etwa wenn ein Server eine Klasse lädt, deren Methoden nur Client-Typen nennen, schlägt der Aufruf mit `The class <name> cannot be used on this side` fehl. Die Meldung nennt die fehlende Klasse, und der Server läuft weiter. `Packages` gibt es in keinem Skript.
 
 `rdpl.implement(interfaceName, methods)` liefert ein Java-Objekt, das die Schnittstelle mit diesem vollen Namen implementiert, damit ein Skript einen Listener an eine Java-Klasse übergeben kann, die einen erwartet. `methods` ist ein Objekt, dessen Funktionseigenschaften die Methoden der Schnittstelle sind, etwa `rdpl.implement("some.mod.Listener", { onDone: function (source) { rdpl.setScore("done", 1); } })`. Ein Aufruf in das Objekt führt die passende Funktion auf dem Server-Thread aus, unter demselben Zeitlimit und Tick-Budget wie jeder andere Skriptlauf. Die Argumente kommen als Skriptwerte bei der Funktion an, und ihr Ergebnis wird in den Rückgabetyp der Methode umgewandelt. Eine Methode, die das Objekt nicht hat, führt die Standardmethode der Schnittstelle aus, wenn es eine gibt, und sonst liefert sie den Nullwert ihres Rückgabetyps (0, false oder null) und protokolliert eine Zeile. `equals`, `hashCode` und `toString` wirken auf das Objekt selbst. Ein Aufruf von einem anderen Thread als dem Server-Thread führt das Skript nicht aus, gibt den Nullwert zurück und protokolliert eine Zeile. Eine Funktion, die eine Exception wirft, wird wie jeder Skriptfehler protokolliert, und der Aufruf gibt den Nullwert zurück.
 
@@ -1020,7 +1020,7 @@ Jede Einstellung unten wird über ihre Gruppe gelesen, der `control`-Schlüssel 
 | `blockBiomeDimensions`             | Liste   | `["minecraft:overworld"]` | Die Dimensionen, in denen Biome blockiert werden. Leer heißt jede                                                                                                                                                                                                                                                                                                              |
 | `blockBiomeDimensionsAreBlacklist` | boolean | `false`                   | `true`: Das Blockieren überspringt die genannten Dimensionen. `false`: Es gilt nur für sie                                                                                                                                                                                                                                                                                     |
 
-`biomeNames`, `biomeWhitelist` und `flatBedrockBiomes` nehmen neben einfachen Namen auch Muster- und Kombinationseinträge an. Das sperrt die Badlands und jedes Biom, dessen Registername auf `ocean` endet, sowie jedes Biom mit `ocean` im Namen, das entweder der Deep Ocean oder der Cold Ocean ist:
+`biomeNames`, `biomeWhitelist` und `flatBedrockBiomes` nehmen neben einfachen Namen auch Muster- und Kombinationseinträge an. Das sperrt die Badlands, jedes Biom, dessen Registername auf `ocean` endet, und jedes Biom mit `ocean` im Namen, das zugleich der Deep Ocean oder der Cold Ocean ist:
 
 ```json
 {
@@ -1047,9 +1047,9 @@ Ein Eintrag innerhalb von `and` oder `or` ist ein einfacher Name oder ein andere
 
 #### Features und Seen nach Biom
 
-*was jede gruppe macht*
+*was jede Gruppe tut*
 
-**Ein Biom-Eintrag kann Weltfeatures entfernen und einen See hinzufügen.** Das Objekt `biomes` innerhalb von `settings` nimmt je Biom einen Eintrag an, benannt nach seiner ID oder einem Anzeigenamen. `remove_features` listet Features auf, die in den genannten Bioms nicht mehr generiert werden. `lakes` fügt darin einen See aus einem gewählten Block hinzu.
+**Ein Biom-Eintrag kann Welt-Features entfernen und einen See hinzufügen.** Das Objekt `biomes` in `settings` nimmt einen Eintrag je Biom, benannt nach seiner ID oder einem Anzeigenamen. `remove_features` listet Features, die in den genannten Biomen nicht mehr erzeugt werden. `lakes` fügt darin einen See aus einem gewählten Block hinzu.
 
 ```json
 {
@@ -1064,12 +1064,12 @@ Ein Eintrag innerhalb von `and` oder `or` ist ein einfacher Name oder ein andere
 }
 ```
 
-| Schlüssel         | Typ           | Standard | Was sie macht                                                                                                                                                                                                                                           |
-| ----------------- | ------------- | -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `remove_features` | Liste von IDs | keine    | Platzierte Features, die in den genannten Bioms nicht mehr generiert werden, nach ID wie `minecraft:trees_plains`. Eine ID, auf die kein platziertes Feature des Spiels, eines Mods oder eines Packs antwortet, wird einmal protokolliert und ignoriert |
-| `lakes`           | Objekt        | keine    | Fügt einen See aus `block` in den genannten Bioms hinzu, als eigenes platziertes Feature. Ein Lavasee liegt unterirdisch, ein See aus einem anderen Block an der Oberfläche                                                                             |
-| `lakes.block`     | Block-ID      | keine    | Der Block, mit dem der See gefüllt wird, `minecraft:water`, `minecraft:lava` oder ein anderer Block. Pflichtangabe                                                                                                                                      |
-| `lakes.chance`    | ganze Zahl    | `4`      | Jeder so-vielte Chunk bekommt einen See. `1` ist jeder Chunk. Ein Wert, der keine ganze Zahl von 1 oder mehr ist, wird protokolliert, und `4` wird benutzt                                                                                              |
+| Schlüssel         | Typ           | Standard | Was er macht                                                                                                                                                                                                                                           |
+| ----------------- | ------------- | -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `remove_features` | Liste von IDs | keine    | Platzierte Features, die in den genannten Biomen nicht mehr erzeugt werden, nach ID wie `minecraft:trees_plains`. Eine ID, auf die kein platziertes Feature des Spiels, eines Mods oder eines Packs antwortet, wird einmal protokolliert und ignoriert |
+| `lakes`           | Objekt        | keine    | Fügt einen See aus `block` in den genannten Biomen hinzu, als eigenes platziertes Feature. Ein Lavasee liegt unterirdisch, ein See aus einem anderen Block an der Oberfläche                                                                           |
+| `lakes.block`     | Block-ID      | keine    | Der Block, mit dem der See gefüllt wird, `minecraft:water`, `minecraft:lava` oder ein anderer Block. Pflichtangabe                                                                                                                                     |
+| `lakes.chance`    | ganze Zahl    | `4`      | Einer von so vielen Chunks bekommt einen See. `1` ist jeder Chunk. Ein Wert, der keine ganze Zahl von 1 oder mehr ist, wird protokolliert, und `4` wird benutzt                                                                                        |
 
 ### Generatoren
 

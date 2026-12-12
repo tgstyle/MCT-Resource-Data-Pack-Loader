@@ -1472,7 +1472,7 @@ Obyčejný předmět s `sleepingBag` je spacák. Pravým kliknutím na horní st
 | `fireResistant`       | ne            | logická hodnota                            | `false`              | `true`: upuštěný předmět nehoří v ohni ani v lávě                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
 | `rarity`              | ne            | `common`, `uncommon`, `rare` nebo `epic`   | `common`             | Nastaví vzácnost předmětu, která barví jeho jméno. Přebíjí `rarity` každé varianty. Neznámé jméno zaloguje chybu a předmět se stane `common`                                                                                                                                                                                                                                                                                                                                                                                         |
 | `attributes`          | ne            | objekt                                     | žádný                | Modifikátory atributů přidané k vlastním atributům předmětu, například `{"attackDamage": 4}`. Dlouhý tvar `{"attackDamage": {"amount": 4, "operation": 0, "slot": "mainhand"}}` nastaví navíc `operation` (`0` přidá, `1` násobí základ, `2` násobí součet) a `slot`: `mainhand`, `offhand`, `feet`, `legs`, `chest` nebo `head`. Bez slotu se použije přirozený slot předmětu: slot brnění u brnění, jinak hlavní ruka. Modifikátory se přičtou k vlastním a stack, který už nese vlastní modifikátory atributů, zůstane beze změny |
-| `repair`              | ne            | `false`, nebo id předmětu, `#tag` nebo `*` | žádný                | `false` odmítne opravu na kovadlině, i když se dva stejné předměty dál sloučí. Řetězec je to, co předmět opraví, za vanilla cenu. `true` nebo prázdný řetězec zaloguje chybu a oprava se nechá být. Vlastní `repair` předmětu přebíjí jakékoli pravidlo ze souboru oprav kovadliny. U `bow` řetězec zůstává vlastním materiálem opravy luku, jako dřív                                                                                                                                                                               |
+| `repair`              | ne            | `false`, nebo id předmětu, `#tag` nebo `*` | žádný                | `false` odmítne opravu na kovadlině, i když se dva stejné předměty dál sloučí. Řetězec je to, co předmět opraví, za vanilla cenu. `true` nebo prázdný řetězec zaloguje chybu a oprava zůstane beze změny. Vlastní `repair` předmětu přebíjí jakékoli pravidlo ze souboru oprav kovadliny. U `bow` řetězec zůstává vlastním materiálem opravy luku, jako dřív                                                                                                                                                                         |
 
 ### Ohňostroje
 
@@ -1840,7 +1840,7 @@ Metoda je odmítnuta a položka vynechána, když je statická, final, private, 
 
 #### `calls`
 
-`calls` spustí skript, když hra zavolá metodu, místo aby vrátila konstantu. Klíče pojmenovávají metody stejně jako `returns`, s typy parametrů, když je název přetížený. Každá hodnota je skript napsaný jako každý jiný skript RDPL: `script` pro vložený kód nebo `scriptFile` pro soubor v `scripts/`.
+`calls` spustí skript, když hra zavolá metodu, místo vrácení konstanty. Klíče pojmenovávají metody stejně jako `returns`, s typy parametrů, když je název přetížený. Každá hodnota je skript napsaný jako každý jiný skript RDPL: `script` pro vložený kód nebo `scriptFile` pro soubor v `scripts/`.
 
 ```json
 {
@@ -1859,7 +1859,7 @@ Metoda je odmítnuta a položka vynechána, když je statická, final, private, 
 | `args` | JavaScriptové pole argumentů metody v pořadí                                                                     |
 | `rdpl` | Skriptové API. Jeho svět je svět mezi argumenty, pokud nějaký je, jinak overworld, a jeho hráč je hráč mezi nimi |
 
-Hodnota, kterou skript skončí, se stane výsledkem metody, převedeným na návratový typ: číslo pro číselný typ, `true` nebo `false` pro logický typ, objekt správné třídy, nebo text pro stoh předmětů, výčet nebo položku registru, stejně jako je čte `returns`. Skript, který skončí bez hodnoty (`undefined`), selže, nebo vrátí hodnotu špatného typu, nechá běžet základní metodu, a log to řekne jednou pro každou metodu. Metoda bez návratové hodnoty je tu povolena: skript běží na jejím místě a základní metoda poběží, jen když skript selže.
+Hodnota, kterou skript skončí, se stane výsledkem metody, převedeným na návratový typ: číslo pro číselný typ, `true` nebo `false` pro logický typ, objekt správné třídy, nebo text pro stack předmětů, výčet nebo položku registru, stejně jako je čte `returns`. Skript, který skončí bez hodnoty (`undefined`), selže, nebo vrátí hodnotu špatného typu, nechá běžet základní metodu, a log to řekne jednou pro každou metodu. Metoda bez návratové hodnoty je tu povolena: skript běží na jejím místě a základní metoda poběží, jen když skript selže.
 
 Skript běží jen na logickém serveru. Když se metoda volá na klientu, běží základní metoda. Metoda je odmítnuta a položka vynechána, když je statická, final, private, nebo package-private mimo balíček základu. Když je jedna metoda pojmenována v `returns` i v `calls`, `calls` vyhraje a log to řekne.
 
@@ -1953,7 +1953,7 @@ Kopie nedostane žádné recepty IE pro ocelovou hlavu, takže nové hlavě dej 
 
 `<namespace>/blocks/*.json`
 
-Odvozený blok je skutečný blok vlastní, který běží podle chování jiného bloku. Základ uvedeš klíčem `block` místo `item`: soubor dostane kopii třídy, polí a stavů základního bloku pod vlastním registračním názvem a základní blok zůstane beze změny. `set`, `returns`, `calls`, `addTo`, `name`, `requires` a `inherits` fungují jako u odvozeného předmětu, s vlastními poli a metodami bloku. Skript `calls` běží za pojmenovanou metodou bloku, a když nevrátí nic použitelného, běží chování základního bloku. `creativeTab` zařadí předmět bloku do kreativní záložky, stejně jako u předmětu.
+Odvozený blok je samostatný blok s vlastním názvem, který funguje podle chování jiného bloku. Základ uvedeš klíčem `block` místo `item`: soubor dostane kopii třídy, polí a stavů základního bloku pod vlastním registračním názvem a základní blok zůstane beze změny. `set`, `returns`, `calls`, `addTo`, `name`, `requires` a `inherits` fungují jako u odvozeného předmětu, s vlastními poli a metodami bloku. Skript `calls` běží za pojmenovanou metodou bloku, a když nevrátí nic použitelného, běží chování základního bloku. `creativeTab` zařadí předmět bloku do kreativní záložky, stejně jako u předmětu.
 
 ```json
 {
@@ -1966,7 +1966,7 @@ Odvozený blok je skutečný blok vlastní, který běží podle chování jiné
 | ------- | ------- | --------------- | ------- | -------------------------------------------------------------------------------------------------------------------------------- |
 | `block` | ano     | `<mod>:<block>` |         | Blok ke zkopírování. Musí být zaregistrován, když se odvozený blok načítá, takže pro modu, která ho poskytuje, použij `requires` |
 
-Bloky se registrují před předměty, takže odvozený blok může vzít libovolný blok, který mod nebo jiný soubor balíčku zaregistroval dřív. Odvozený blok dostane blokový předmět pod stejným názvem, když ho jeho základní blok má, a při rozbití ho upustí, pokud základní blok používá svou výchozí tabulku kořisti. Jeho blockstate, model bloku, model předmětu a tabulka kořisti se vygenerují podle základního bloku, a soubor vlastní na stejné cestě vygenerovaný nahradí. Odvozený blok se v logu níže zapisuje se slovem blok místo předmět, například `Derived block {} is based on {}, which nothing registers, leaving it out`.
+Bloky se registrují před předměty, takže odvozený blok může vzít libovolný blok, který mod nebo jiný soubor balíčku zaregistroval dřív. Odvozený blok dostane blokový předmět pod stejným názvem, když ho jeho základní blok má, a při rozbití ho upustí, pokud základní blok používá svou výchozí tabulku kořisti. Jeho blockstate, model bloku, model předmětu a tabulka kořisti se vygenerují podle základního bloku, a vlastní soubor balíčku na stejné cestě je nahradí vygenerovaný. V logu níže se odvozený blok uvádí slovem blok místo předmět, například `Derived block {} is based on {}, which nothing registers, leaving it out`.
 
 #### Zprávy logu
 

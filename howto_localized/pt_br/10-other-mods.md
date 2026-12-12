@@ -88,7 +88,7 @@ Não são chaves de pacote: o log de depuração do Blast Plaster e o seu paream
 
 `data/<namespace>/viewer/*.json` (cliente RDPL)
 
-O nome do arquivo é de sua escolha, apenas a pasta é lida, e vários arquivos se acumulam. Um arquivo de visualização muda o que o visualizador de receitas mostra sem mudar o jogo: ele acrescenta páginas de descrição, esconde itens, fluidos, receitas e categorias inteiras, adiciona pilhas de itens, diferencia variantes de um item, nomeia catalisadores e reúne itens em grupos. Ele funciona com JEI, REI e EMI e não faz nada sem um deles; a tabela depois das chaves diz o que cada visualizador lê.
+O nome do arquivo é você quem escolhe, só a pasta é lida, e vários arquivos se somam. Um arquivo de visualização muda o que o visualizador de receitas mostra sem mudar o jogo: ele acrescenta páginas de descrição, esconde itens, fluidos, receitas e categorias inteiras, adiciona pilhas de itens, diferencia variantes de um item, nomeia catalisadores e reúne itens em grupos. Ele funciona com JEI, REI e EMI e não faz nada sem um deles; a tabela depois das chaves diz o que cada visualizador lê.
 
 ```json
 {
@@ -127,7 +127,7 @@ O que cada visualizador lê:
 | `catalysts`    | sim                                         | sim                                                                                                                                                   | sim, `category` recebe um id de categoria do EMI                                                                                             |
 | `groups`       | não                                         | sim, como entradas recolhíveis                                                                                                                        | não, registrado no log como não suportado                                                                                                    |
 
-Os arquivos são lidos cada vez que o visualizador de receitas inicia, então uma mudança aparece depois que ele for reiniciado.
+Os arquivos são lidos sempre que o visualizador de receitas inicia, então uma mudança só aparece quando ele é reiniciado.
 
 ---
 

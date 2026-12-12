@@ -1488,7 +1488,7 @@ Dynamic Trees 的树苗始终交给 Dynamic Trees 处理。命中其中一个的
 
 `<namespace>/item_in_fluid/*.json`, `<namespace>/burn_conversions/*.json`
 
-文件路径会在日志中给出，除此之外没有其他读取方式，因此多个文件会叠加生效。
+文件路径只用于在日志中标识该文件，不会另作他用，因此多个文件会叠加生效。
 
 掉落物会在流体中停留一段时间后，或一被点燃时，转换为另一种物品。每个文件包含一条转换。
 
@@ -1531,7 +1531,7 @@ Dynamic Trees 的树苗始终交给 Dynamic Trees 处理。命中其中一个的
 
 `<namespace>/dispenser_behaviors/*.json`
 
-文件的路径会在日志中标明它，除此之外没有任何地方读取它，因此多个文件会叠加。
+文件路径只用于在日志中标识该文件，不会另作他用，因此多个文件会叠加生效。
 
 决定发射器如何处理一件物品。文件可以是一个对象，也可以是每件物品一个对象的列表。
 
@@ -1569,7 +1569,7 @@ Dynamic Trees 的树苗始终交给 Dynamic Trees 处理。命中其中一个的
 
 `<namespace>/explosion_conversions/*.json`
 
-文件路径会在日志中给出，除此之外没有其他读取方式，因此多个文件会叠加生效。
+文件路径只用于在日志中标识该文件，不会另作他用，因此多个文件会叠加生效。
 
 爆炸波及方块或掉落物时，将其转换为另一种。文件可以是一个对象，也可以是列表；列表中的每个对象都包含 `block` 或 `item` 之一。
 
@@ -1833,10 +1833,10 @@ Dynamic Trees 的树苗始终交给 Dynamic Trees 处理。命中其中一个的
 | `adds[].unlessDropped`                                                                                         | 否   | 物品 ID 或 `#标签` 列表          | 无      | 若掉落物（包括之前的添加）中已有其中之一，则跳过此添加                                                                                                                    |
 | `adds[].killerWears`                                                                                           | 否   | 物品 ID 或 `#标签` 列表          | 无      | 击杀者（玩家）在护甲栏或 Curios 栏位中穿戴其中之一。与 `killerHolds` 叠加：两者都必须满足                                                                                 |
 | `adds[].advancement`                                                                                           | 否   | `namespace:path`                 | 无      | 只有玩家击杀了该生物并拥有此进度时，添加项才生效                                                                                                                          |
-| `adds[].team`、`notTeam`、`anyTeam`、`tag`、`objective`、`scoreAtLeast`、`scoreOf`、`dietAtLeast`、`dietCount` | 否   | 与配方锁相同                     | 无      | 击杀的玩家需要具备的地位，检查方式与配方锁相同。非玩家的击杀永远不满足此条件                                                                                              |
+| `adds[].team`、`notTeam`、`anyTeam`、`tag`、`objective`、`scoreAtLeast`、`scoreOf`、`dietAtLeast`、`dietCount` | 否   | 与配方锁相同                     | 无      | 击杀的玩家需要满足的条件，检查方式与配方锁相同。不是玩家造成的击杀永远不满足此条件                                                                                        |
 | `adds[].ifDropped`                                                                                             | 否   | 物品 ID 列表                     | 无      | 只有掉落物（包括之前的添加）中至少有其中一项时，添加项才生效                                                                                                              |
 | `adds[].experience`                                                                                            | 否   | 数字或 `low-high`                | 无      | 添加项生效时在生物处生成的经验球，在范围内均匀掷出。没有 `item` 时，该添加项只给出经验。`chance`、击杀条件和 `runs` 的适用方式与物品相同。`count` 和 `looting` 只影响物品 |
-| `adds[].luckAtLeast`, `luckAtMost`                                                                             | 否   | 浮点数                           | 无      | 击杀的玩家的幸运属性必须至少或至多为该值。非玩家的击杀永远不满足此条件                                                                                                    |
+| `adds[].luckAtLeast`, `luckAtMost`                                                                             | 否   | 浮点数                           | 无      | 击杀的玩家的幸运属性必须至少或至多为该值。不是玩家造成的击杀永远不满足此条件                                                                                              |
 | `adds[].runs`                                                                                                  | 否   | 函数 ID                          | 无      | 每次添加项生效时运行的函数，以击杀的玩家身份运行；若没有玩家击杀，则在生物处运行                                                                                          |
 | `adds[].script`                                                                                                | 否   | 文本                             | 无      | 代替 `adds[].scriptFile` 的内联脚本文本，二者不可同时使用。它将生物视为 `entity`，并同时看到 `drops`。返回 `"cancel"` 会清空该生物的掉落物                                |
 | `adds[].scriptFile`                                                                                            | 否   | `scripts/<name>.js`              | 无      | 运行方式与 `adds[].script` 相同的脚本文件，代替它使用                                                                                                                     |

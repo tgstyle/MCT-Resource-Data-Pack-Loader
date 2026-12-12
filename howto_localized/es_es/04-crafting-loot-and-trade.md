@@ -494,7 +494,7 @@ Una regla puede ejecutar un script por sí sola, y `when` también puede tener u
 
 Una regla puede tener solo un script junto a `recipes`, sin otra clave. Un `when` admite las mismas claves de script, y un script de regla de fabricación que devuelve `"cancel"` rechaza la fabricación. El contrato completo del script está en [Scripts en cualquier definición](09-control-1.md#scripts-en-cualquier-definición).
 
-Un jugador que no cumple `when` ve una casilla de resultado vacía para una receta que coincide, en una mesa de crafteo y en la cuadrícula de 2x2 del inventario, y se muestra `deny`; quien la cumple fabrica como de costumbre. Un clic normal y un clic con Mayús dan el mismo resultado, y un cliente vanilla lo ve en la actualización de la casilla. Una receta que ninguna regla selecciona no se toca. `result` solo funciona en las recetas de fabricación normales, con forma o sin forma; en cualquier otra, el registro la nombra y el resultado no se toca, mientras que `when`, `deny`, `remainders` y el script siguen aplicándose. Cuando varias reglas seleccionan una receta, se aplican en el orden de los archivos, y la primera cuyo `when` falla termina la comprobación. La fabricación a través de la cuadrícula propia de otro mod, JEI y la automatización reciben el resultado y los restos cambiados, pero no `when`, `deny` ni el script. Una mesa de fabricación con mod que no usa la actualización habitual de la cuadrícula vanilla también omite `when`, `deny` y el script, así que fabrica la receta para cualquiera. Las reglas se leen cada vez que el servidor carga sus datos: al arrancar, con `/reload` y con `/rdplserver reload`; y la opción `recipes.swaps` de `config` en `false` desactiva la carpeta. El registro lo resume con la línea `Gave N crafting recipe(s) a craft rule`.
+Un jugador que no cumple `when` ve una casilla de resultado vacía para una receta que coincide, en una mesa de crafteo y en la cuadrícula de 2x2 del inventario, y se muestra `deny`; quien la cumple fabrica como de costumbre. Un clic normal y un clic con Mayús dan el mismo resultado, y un cliente vanilla lo recibe con la actualización de la casilla. Una receta que ninguna regla selecciona no se toca. `result` solo funciona en las recetas de fabricación normales, con forma o sin forma; en cualquier otra, el registro la nombra y el resultado no se toca, mientras que `when`, `deny`, `remainders` y el script siguen aplicándose. Cuando varias reglas seleccionan una receta, se aplican en el orden de los archivos, y la primera cuyo `when` falla termina la comprobación. La fabricación a través de la cuadrícula propia de otro mod, JEI y la automatización reciben el resultado y los restos cambiados, pero no `when`, `deny` ni el script. Una mesa de fabricación con mod que no usa la actualización habitual de la cuadrícula vanilla también omite `when`, `deny` y el script, así que fabrica la receta para cualquiera. Las reglas se leen cada vez que el servidor carga sus datos: al arrancar, con `/reload` y con `/rdplserver reload`; y la opción `recipes.swaps` de `config` en `false` desactiva la carpeta. El registro lo resume con la línea `Gave N crafting recipe(s) a craft rule`.
 
 ## Generadores
 
@@ -592,7 +592,7 @@ Un generador de tags o de recetas que escribe `items/`, `blocks/` o `entities/` 
 
 Cada tipo de receta es JSON en esta versión, así que un generador puede escribir una receta de cualquier tipo que el juego conozca, incluido el de otro mod. Un tipo que nada ha registrado falla cuando el juego carga la receta, y el juego lo registra como cualquier otra receta que no se puede leer.
 
-Las recetas de las pasadas de tags y de recetas están en la misma recarga de datos que las crea, así que las eliminaciones, intercambios y bloqueos de recetas las ven como recetas normales del pack. Los demás archivos que escriben esas dos pasadas, por ejemplo un modelo o una tabla de botín, surten efecto en la siguiente recarga. Los archivos generados actúan como archivos normales del pack para eliminaciones, intercambios, bloqueos y el resto. Un archivo que el pack trae a mano con la misma ruta gana, y el registro lo indica. `/rdplserver dump generated` escribe cada archivo generado en `rdpl_generated/` dentro de la carpeta del servidor, que es la forma más rápida de revisar una plantilla.
+Las recetas de las pasadas de tags y de recetas se crean dentro de la misma recarga de datos que las lee, así que las eliminaciones, intercambios y bloqueos de recetas las ven como recetas normales del pack. Los demás archivos que escriben esas dos pasadas, por ejemplo un modelo o una tabla de botín, surten efecto en la siguiente recarga. Los archivos generados actúan como archivos normales del pack para eliminaciones, intercambios, bloqueos y el resto. Un archivo que el pack incluye a mano con la misma ruta prevalece, y el registro lo indica. `/rdplserver dump generated` escribe cada archivo generado en `rdpl_generated/` dentro de la carpeta del servidor, que es la forma más rápida de revisar una plantilla.
 
 Una ruta de script que la pasada no puede escribir, porque no está bajo `data/<namespace>/<folder>/<name>.json` o `assets/<namespace>/<folder>/<name>.json`, o porque su carpeta no se lee en esa pasada, se registra y solo se omite esa ruta; las demás rutas se siguen escribiendo.
 
@@ -1462,7 +1462,7 @@ Dos puertas se emparejan cuando la pareja está justo al lado de la puerta, tien
 
 `<namespace>/piston_conversions/*.json`
 
-El nombre del archivo es libre, solo se lee la carpeta, y varios archivos se suman.
+El nombre del archivo es libre, solo se lee la carpeta, y varios archivos se acumulan.
 
 Convierte un bloque en otro cuando un pistón lo empuja: el bloque se mueve un paso y queda como el bloque nuevo. Un archivo contiene un objeto o una lista de objetos, uno por bloque.
 
@@ -1480,7 +1480,7 @@ Convierte un bloque en otro cuando un pistón lo empuja: el bloque se mueve un p
 | `becomes`  | sí          | id de bloque, con `[property=value,...]` si hace falta | ninguno     | En lo que queda convertido el bloque; las propiedades que no se nombran conservan los valores por defecto del bloque. Un bloque desconocido, o ninguno, registra una línea y omite la entrada.                   |
 | `requires` | no          | lista de textos                                        | ninguno     | Ids de mod, espacios de nombres del pack o opciones `config:` que deben estar presentes, como en el resto.                                                                                                       |
 
-Solo un empuje convierte: un pistón pegajoso que jala un bloque hacia atrás lo deja como está. Una regla con `properties` gana a una regla para todo el bloque, y cuando dos entradas nombran el mismo bloque o estado, gana la que se lee al final. Los bloques que el pistón rompe en vez de mover, como las flores, y los ítems que empuja no se convierten. El bloque muestra su nueva apariencia mientras se mueve, y un mundo guardado a mitad de un empuje conserva el bloque nuevo. En un servidor cuyos jugadores no tienen el pack, ven el bloque viejo moverse y el nuevo cuando queda colocado. Cada recarga parte sin reglas, así que quitar un archivo detiene la conversión. Una carga registra `Loaded N piston conversion(s)`, donde N cuenta cada bloque completo y cada estado de bloque suelto que cubren las reglas.
+Solo un empuje convierte: un pistón pegajoso que tira de un bloque hacia atrás lo deja como está. Una regla con `properties` prevalece sobre una regla para todo el bloque, y cuando dos entradas nombran el mismo bloque o estado, prevalece la que se lee la última. Los bloques que el pistón rompe en vez de mover, como las flores, y los ítems que empuja no se convierten. El bloque muestra su nueva apariencia mientras se mueve, y un mundo guardado a mitad de un empuje conserva el bloque nuevo. En un servidor cuyos jugadores no tienen el pack, ven el bloque viejo moverse y el nuevo cuando queda colocado. Cada recarga parte sin reglas, así que quitar un archivo detiene la conversión. Una carga registra `Loaded N piston conversion(s)`, donde N cuenta cada bloque completo y cada estado de bloque suelto que cubren las reglas.
 
 ## Conversiones de ítems en el mundo
 
@@ -1488,7 +1488,7 @@ Solo un empuje convierte: un pistón pegajoso que jala un bloque hacia atrás lo
 
 `<namespace>/item_in_fluid/*.json`, `<namespace>/burn_conversions/*.json`
 
-La ruta del archivo lo nombra en el registro y nada más lo lee, así que varios archivos se suman.
+La ruta del archivo lo nombra en el registro y nada más lo lee, así que varios archivos se acumulan.
 
 Un ítem soltado se convierte en otro ítem, ya sea después de quedarse un rato en un fluido o en el momento en que se prende fuego. Cada archivo contiene una conversión.
 
@@ -1531,7 +1531,7 @@ El tiempo que un ítem ha pasado en un fluido se guarda con él. Ambas carpetas 
 
 `<namespace>/dispenser_behaviors/*.json`
 
-La ruta del archivo lo nombra en el registro y nada más lo lee, así que varios archivos se suman.
+La ruta del archivo lo nombra en el registro y nada más lo lee, así que varios archivos se acumulan.
 
 Decide qué hace un dispensador con un ítem. Un archivo contiene un objeto o una lista de objetos, uno por ítem.
 
@@ -1549,8 +1549,8 @@ Decide qué hace un dispensador con un ítem. Un archivo contiene un objeto o un
 | `action`     | texto         | ninguno                   | Una de las acciones de abajo. Una desconocida registra una línea con el nombre del archivo y omite la entrada.                                                          |
 | `block`      | id de bloque  | el bloque propio del ítem | Solo `place`. El bloque que se coloca delante del dispensador, como `namespace:name`, con `[property=value,...]` si hace falta. Un bloque desconocido omite la entrada. |
 | `entity`     | id de entidad | ninguno                   | Solo `shoot`, obligatorio. La entidad que aparece delante del dispensador. Un id desconocido, o ninguno, omite la entrada.                                              |
-| `speed`      | número        | `1.1`                     | Solo `shoot`. Qué tan rápido sale la entidad del dispensador.                                                                                                           |
-| `inaccuracy` | número        | `6.0`                     | Solo `shoot`. Cuánto puede desviarse el disparo de recto hacia delante. `0` vuela recto.                                                                                |
+| `speed`      | número        | `1.1`                     | Solo `shoot`. A qué velocidad sale la entidad del dispensador.                                                                                                          |
+| `inaccuracy` | número        | `6.0`                     | Solo `shoot`. Cuánto puede desviarse el disparo de la trayectoria recta hacia delante. Con `0` sale en línea recta.                                                     |
 | `requires`   | lista         | ninguno                   | Ids de mod, espacios de nombres del pack o opciones `config:` que deben estar presentes, como en el resto.                                                              |
 
 | Acción  | Qué hace el dispensador                                                                                                                                                |
@@ -1569,7 +1569,7 @@ La entrada reemplaza cualquier comportamiento que tuviera el ítem, incluido el 
 
 `<namespace>/explosion_conversions/*.json`
 
-La ruta del archivo lo nombra en el registro y nada más lo lee, así que varios archivos se suman.
+La ruta del archivo lo nombra en el registro y nada más lo lee, así que varios archivos se acumulan.
 
 Convierte un bloque o un ítem soltado en otro cuando una explosión lo alcanza. Un archivo contiene un objeto o una lista de objetos, cada uno con `block` o `item`.
 
@@ -1581,19 +1581,19 @@ Convierte un bloque o un ítem soltado en otro cuando una explosión lo alcanza.
 ]
 ```
 
-| Clave      | Tipo                                              | Por defecto | Qué hace                                                                                                                                                                                                                                             |
-| ---------- | ------------------------------------------------- | ----------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `block`    | id de bloque, o objeto con `block` y `properties` | ninguno     | Un bloque que la explosión rompería. Un id cubre todos los estados de ese bloque; un objeto con `properties` cubre solo los estados con esos valores. Un bloque desconocido registra una línea y omite la entrada. Da `block` o `item`, nunca ambos. |
-| `item`     | id de ítem                                        | ninguno     | Un ítem soltado que la explosión alcanza, como `namespace:name`. Un ítem desconocido registra una línea y omite la entrada.                                                                                                                          |
-| `becomes`  | id/objeto de bloque                               | ninguno     | Obligatorio. Para un `block`, el bloque que queda en su lugar, como `namespace:name`, con `[property=value,...]` si hace falta. Para un `item`, un objeto con las claves de abajo.                                                                   |
-| `requires` | lista                                             | ninguno     | Ids de mod, espacios de nombres del pack o opciones `config:` que deben estar presentes, como en el resto.                                                                                                                                           |
+| Clave      | Tipo                                              | Por defecto | Qué hace                                                                                                                                                                                                                                                 |
+| ---------- | ------------------------------------------------- | ----------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `block`    | id de bloque, o objeto con `block` y `properties` | ninguno     | Un bloque que la explosión rompería. Un id cubre todos los estados de ese bloque; un objeto con `properties` cubre solo los estados con esos valores. Un bloque desconocido registra una línea y omite la entrada. Indica `block` o `item`, nunca ambos. |
+| `item`     | id de ítem                                        | ninguno     | Un ítem soltado que la explosión alcanza, como `namespace:name`. Un ítem desconocido registra una línea y omite la entrada.                                                                                                                              |
+| `becomes`  | id/objeto de bloque                               | ninguno     | Obligatorio. Para un `block`, el bloque que queda en su lugar, como `namespace:name`, con `[property=value,...]` si hace falta. Para un `item`, un objeto con las claves de abajo.                                                                       |
+| `requires` | lista                                             | ninguno     | Ids de mod, espacios de nombres del pack o opciones `config:` que deben estar presentes, como en el resto.                                                                                                                                               |
 
 | Clave de `becomes` | Tipo       | Por defecto | Qué hace                                                                   |
 | ------------------ | ---------- | ----------- | -------------------------------------------------------------------------- |
 | `item`             | id de ítem | ninguno     | El resultado, como `namespace:name`, con datos extra detrás si hace falta. |
 | `count`            | número     | `1`         | Cuántos resultados da cada ítem de entrada.                                |
 
-Un bloque convertido no se rompe ni suelta nada: se convierte en el bloque nuevo donde estaba. Una regla con `properties` gana a una regla para todo el bloque, y cuando dos entradas nombran el mismo bloque o estado, gana la que se lee al final. Un ítem convertido ocupa el lugar del ítem soltado, y la explosión no le hace daño. Cada ítem de una pila se convierte, y lo que no cabe en una pila cae al lado como más pilas. Cuando dos entradas nombran el mismo ítem, gana la primera que se lee. Solo las explosiones en el servidor convierten. Cada recarga parte sin reglas, así que quitar un archivo detiene la conversión. Una carga registra `Loaded N explosion conversion(s)`.
+Un bloque convertido no se rompe ni suelta nada: se convierte en el bloque nuevo donde estaba. Una regla con `properties` prevalece sobre una regla para todo el bloque, y cuando dos entradas nombran el mismo bloque o estado, prevalece la que se lee la última. Un ítem convertido ocupa el lugar del ítem soltado, y la explosión no le hace daño. Cada ítem de una pila se convierte, y lo que no cabe en una pila cae al lado como más pilas. Cuando dos entradas nombran el mismo ítem, gana la primera que se lee. Solo las explosiones en el servidor convierten. Cada recarga parte sin reglas, así que quitar un archivo detiene la conversión. Una carga registra `Loaded N explosion conversion(s)`.
 
 ## Inyecciones de botín
 
@@ -1601,7 +1601,7 @@ Un bloque convertido no se rompe ni suelta nada: se convierte en el bloque nuevo
 
 `data/<namespace>/loot_injections/*.json`
 
-Un archivo aquí añade reservas a una tabla de botín que ya existe, sea de vanilla o de un mod, sin reemplazarla como lo hace un archivo en `loot_tables/`. El nombre del archivo es libre, solo se lee la carpeta, y varios archivos se suman. Una reserva inyectada se añade después de que se ejecutan las quitas de [Quitar botín](#quitar-botín), así que una quita nunca la saca.
+Un archivo aquí añade reservas a una tabla de botín que ya existe, sea de vanilla o de un mod, sin reemplazarla como lo hace un archivo en `loot_tables/`. El nombre del archivo es libre, solo se lee la carpeta, y varios archivos se acumulan. Una reserva inyectada se añade después de que se ejecutan las quitas de [Quitar botín](#quitar-botín), así que una quita nunca la saca.
 
 ```json
 {
@@ -1625,10 +1625,10 @@ Un archivo aquí añade reservas a una tabla de botín que ya existe, sea de van
 | `requires`   | no                               | lista de textos             | ninguno     | Ids de mod, espacios de nombres del pack o opciones `config:` que deben estar presentes, como en cualquier definición                                                                                                                                                                                                                                              |
 | `target`     | sí, salvo que se dé `targetType` | texto o lista de textos     | ninguno     | Las tablas a las que añade el archivo. Cada palabra es un id de tabla (un nombre sin espacio de nombres recibe `minecraft:`), `@namespace` para cada tabla de ese espacio, o `/regex/`, que debe coincidir con todo el `namespace:path`                                                                                                                            |
 | `targetType` | sí, salvo que se dé `target`     | texto                       | ninguno     | Filtra las tablas por tipo: `chest` (`chests/`), `block` (`blocks/`), `entity` (`entities/`), `fishing` (`gameplay/fishing`), `gift` (`gameplay/hero_of_the_village/` y `gameplay/cat_morning_gift`), `barter` (`gameplay/piglin_bartering`) o `archaeology` (`archaeology/`). Con `target` también, ambos deben coincidir. Cualquier otro valor ignora el archivo |
-| `pools`      | sí                               | lista de objetos de reserva | ninguno     | Reservas normales de tabla de botín, escritas como en un archivo de `data/<namespace>/loot_tables/`. Cada una se añade a cada tabla que apunta el archivo. Dale a cada reserva inyectada su propio `name`, porque una reserva cuyo nombre ya está en la tabla se registra y se omite                                                                               |
-| `where`      | no                               | objeto                      | ninguno     | `dimensions`, `environments`, `seasons`, `biomes` y `structures`. Se añade como condición a cada reserva del archivo, para que la reserva solo tire en ese lugar. Si falta, vale en todas partes                                                                                                                                                                   |
+| `pools`      | sí                               | lista de objetos de reserva | ninguno     | Reservas normales de tabla de botín, escritas como en un archivo de `data/<namespace>/loot_tables/`. Cada una se añade a cada tabla a la que apunta el archivo. Da a cada reserva inyectada su propio `name`, porque una reserva cuyo nombre ya está en la tabla se registra y se omite                                                                            |
+| `where`      | no                               | objeto                      | ninguno     | `dimensions`, `environments`, `seasons`, `biomes` y `structures`. Se añade como condición a cada reserva del archivo, de modo que la reserva solo se tire en ese lugar. Si falta, vale en todas partes                                                                                                                                                             |
 
-- Pon `lootInjections` en `false` en la categoría `data` de la configuración para apagar la carpeta. Las tablas de botín son datos del servidor, así que basta con el servidor.
+- Con `lootInjections` en `false` en la categoría `data` de la configuración, la carpeta se desactiva. Las tablas de botín son datos del servidor, así que basta con el servidor.
 - Las claves `target` y `targetType` funcionan igual en [Quitar botín](#quitar-botín).
 - [Funciones y condiciones de botín que añade RDPL](#funciones-y-condiciones-de-botín-que-añade-rdpl) se pueden usar en una reserva inyectada.
 
@@ -1662,26 +1662,26 @@ Un archivo aquí edita una tabla de botín que ya existe, sea de vanilla o de un
 { "targetType": "entity", "target": "@nyx", "clear": true }
 ```
 
-| Clave        | Tipo                                                   | Significado                                                                                                                                                                                                                                                 |
-| ------------ | ------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `requires`   | lista de textos                                        | Ids de mod, espacios de nombres del pack o opciones `config:` que deben estar presentes, como en cualquier definición                                                                                                                                       |
-| `target`     | texto o lista de textos                                | Las tablas que edita el archivo: un id de tabla (un nombre sin espacio de nombres recibe `minecraft:`), `@namespace` para cada tabla de ese espacio, o `/regex/` que se compara con el `namespace:path` completo. Se necesita salvo que se dé `targetType`. |
-| `targetType` | texto                                                  | `chest`, `block`, `entity`, `fishing`, `gift`, `barter` o `archaeology`: solo las tablas de ese tipo. Con `target` también, ambos deben coincidir. Otro valor ignora el archivo.                                                                            |
-| `clear`      | booleano, por defecto `false`                          | `true` quita cada reserva. La tabla queda vacía, y las demás claves se ignoran. `false`: las reservas se mantienen tal como están.                                                                                                                          |
-| `entries`    | array de `{pool, entry}` o `{pool, item o entry, set}` | `{pool, entry}` quita la entrada llamada `entry` de la reserva llamada `pool`. Un objeto con `set` edita entradas en vez de quitarlas; vea abajo.                                                                                                           |
-| `items`      | array de ids de ítem u objetos de ítem                 | Quita cada entrada de ese ítem, en cada reserva, también dentro de alternativas, grupos y secuencias. Un objeto prueba el ítem con más detalle; vea abajo.                                                                                                  |
-| `pools`      | array de objetos                                       | Cambia una reserva en su lugar; vea abajo.                                                                                                                                                                                                                  |
-| `replace`    | objeto, id de ítem a id de ítem                        | Cada entrada de ítem de nivel superior del primer ítem, en cada reserva, da el segundo en su lugar. El peso, la calidad, las funciones y las condiciones se mantienen.                                                                                      |
+| Clave        | Tipo                                                   | Significado                                                                                                                                                                                                                                                      |
+| ------------ | ------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `requires`   | lista de textos                                        | Ids de mod, espacios de nombres del pack o opciones `config:` que deben estar presentes, como en cualquier definición                                                                                                                                            |
+| `target`     | texto o lista de textos                                | Las tablas que edita el archivo: un id de tabla (un nombre sin espacio de nombres recibe `minecraft:`), `@namespace` para cada tabla de ese espacio, o `/regex/` que se compara con el `namespace:path` completo. Obligatorio salvo que se indique `targetType`. |
+| `targetType` | texto                                                  | `chest`, `block`, `entity`, `fishing`, `gift`, `barter` o `archaeology`: solo las tablas de ese tipo. Con `target` también, ambos deben coincidir. Otro valor ignora el archivo.                                                                                 |
+| `clear`      | booleano, por defecto `false`                          | `true` quita cada reserva. La tabla queda vacía, y las demás claves se ignoran. `false`: las reservas se mantienen tal como están.                                                                                                                               |
+| `entries`    | array de `{pool, entry}` o `{pool, item o entry, set}` | `{pool, entry}` quita la entrada llamada `entry` de la reserva llamada `pool`. Un objeto con `set` edita entradas en vez de quitarlas; véase abajo.                                                                                                              |
+| `items`      | array de ids de ítem u objetos de ítem                 | Quita cada entrada de ese ítem, en cada reserva, también dentro de alternativas, grupos y secuencias. Un objeto comprueba el ítem con más detalle; véase abajo.                                                                                                  |
+| `pools`      | array de objetos                                       | Modifica una reserva directamente; véase abajo.                                                                                                                                                                                                                  |
+| `replace`    | objeto, id de ítem a id de ítem                        | Cada entrada de nivel superior del primer ítem, en cada reserva, pasa a dar el segundo. El peso, la calidad, las funciones y las condiciones se mantienen.                                                                                                       |
 
-Un objeto de `items` acepta estas claves, y una entrada que no prueba ninguna se ignora:
+Un objeto de `items` acepta estas claves, y una entrada que no comprueba ninguna se ignora:
 
-| Clave                  | Valor                            | Qué prueba                                                                                                                                                                              |
-| ---------------------- | -------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `id`                   | id de ítem                       | El ítem es este                                                                                                                                                                         |
-| `enchanted`, `damaged` | booleano                         | La pila está, o no está, encantada o dañada                                                                                                                                             |
-| `nbt` o `component`    | objeto o texto NBT               | La pila lleva estas etiquetas, como coincidencia parcial de NBT. `component` es un alias de `nbt`: ambas claves significan lo mismo en esta versión, y darlas las dos ignora la entrada |
-| `allOf`, `anyOf`       | lista no vacía de formas de ítem | Todas, o al menos una, de las formas coinciden. Una forma es un id de ítem o un objeto con estas claves                                                                                 |
-| `not`                  | una forma de ítem                | La forma no coincide                                                                                                                                                                    |
+| Clave                  | Valor                            | Qué prueba                                                                                                                                                                                     |
+| ---------------------- | -------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `id`                   | id de ítem                       | El ítem es este                                                                                                                                                                                |
+| `enchanted`, `damaged` | booleano                         | La pila está, o no está, encantada o dañada                                                                                                                                                    |
+| `nbt` o `component`    | objeto o texto NBT               | La pila lleva estas etiquetas, como coincidencia parcial de NBT. `component` es un alias de `nbt`: ambas claves significan lo mismo en esta versión, y si se dan las dos, la entrada se ignora |
+| `allOf`, `anyOf`       | lista no vacía de formas de ítem | Todas, o al menos una, de las formas coinciden. Una forma es un id de ítem o un objeto con estas claves                                                                                        |
+| `not`                  | una forma de ítem                | La forma no coincide                                                                                                                                                                           |
 
 Un objeto de `entries` con `set` cambia las entradas que encuentra y no quita nada. Necesita exactamente uno de `item` (cada entrada de ítem de ese ítem) o `entry` (la entrada de ese nombre), y `pool` es opcional; si se omite, cuenta cada reserva:
 
@@ -1703,7 +1703,7 @@ Un objeto de `pools` necesita `pool` y al menos una de las otras claves:
 
 - `pool` coincide primero con el nombre de una reserva. Si ninguna reserva tiene ese nombre, `main` es la primera reserva y `pool<N>` la reserva en el índice N, contando desde 0.
 - Las entradas no tienen nombre, así que `entry` coincide con lo que da una entrada: un id de ítem, un id de etiqueta o un id de tabla de botín. Un pack que nombra una entrada con un `entryName` propio debe usar el id del ítem.
-- Un `items` con id simple ignora las funciones de una entrada, así que quita la entrada sea cual sea la cantidad, el daño o el NBT que habría dado. Un objeto de `items` que prueba `enchanted`, `damaged` o `nbt` solo se puede juzgar sobre la pila que tira una tabla, así que quita las pilas que coinciden de lo que da la tabla en vez de quitar la entrada. Una entrada `tag` que daría el ítem se queda, así que nombra la etiqueta en `entry`.
+- Un `items` con id simple ignora las funciones de una entrada, así que quita la entrada sea cual sea la cantidad, el daño o el NBT que habría dado. Un objeto de `items` que comprueba `enchanted`, `damaged` o `nbt` solo se puede juzgar sobre la pila que tira una tabla, así que quita las pilas que coinciden de lo que da la tabla en vez de quitar la entrada. Una entrada `tag` que daría el ítem se queda, así que nombra la etiqueta en `entry`.
 - `replace` mantiene las funciones de cada entrada.
 - En un archivo el orden es: las quitas de `entries`, después `items`, `replace`, `entries` con `set`, y por último `pools`.
 - Una entrada de alternativas, grupo o secuencia que se queda sin hijos también se quita.
@@ -2096,7 +2096,7 @@ Un archivo también puede quitar comercios antes de añadir los suyos.
 | `clear[].sells`      | no          | selectores de ítem                                     | ninguno     | Quita solo los intercambios cuyo ítem de resultado coincide; los demás intercambios de la carrera se quedan                                               |
 | `clear[].buys`       | no          | selectores de ítem                                     | ninguno     | Quita solo los intercambios con un ítem de precio que coincide en cualquiera de las dos ranuras de precio; los demás intercambios de la carrera se quedan |
 
-`sells` y `buys` aceptan un nombre o una lista de ellos: `mod:item`, `mod:*` para un mod entero, `#tag` y `@tab:Label`. Con los dos, un comercio debe coincidir con ambos para salir. Un `clear` con `sells` o `buys` quita los comercios coincidentes de las listas que la profesión ya tiene, dentro del `level` que des, y deja el resto. Un selector que no coincide con ningún ítem registra una línea con el nombre del archivo y el selector, y esa entrada no quita nada.
+`sells` y `buys` aceptan un nombre o una lista de ellos: `mod:item`, `mod:*` para un mod entero, `#tag` y `@tab:Label`. Con ambos, un comercio solo se quita si coincide con los dos. Un `clear` con `sells` o `buys` quita los comercios coincidentes de las listas que la profesión ya tiene, dentro del `level` que indiques, y deja el resto. Un selector que no coincide con ningún ítem registra una línea con el nombre del archivo y el selector, y esa entrada no quita nada.
 
 Vaciar quita los comercios que dieron vanilla y otros mods, después de que cada mod haya añadido los suyos y antes de los de tu paquete. Una profesión de 1.12.2 sin carrera abarca todas las profesiones en las que se convirtieron sus carreras, así que `minecraft:farmer` vacía al granjero, al pescador, al pastor y al flechero. Los aldeanos que ya tienen comercios los conservan. Vaciar el nivel 1 sin añadir nada deja un aldeano que no puede comerciar. Los comercios del paquete ahora van después de los de otros mods en el mismo nivel.
 
@@ -2142,7 +2142,7 @@ Un comercio también puede depender del jugador que abre la ventana. Quien no cu
 
 `<namespace>/wandering_traders/*.json`
 
-El nombre del archivo es libre, solo se lee la carpeta, y varios archivos se suman.
+El nombre del archivo es libre, solo se lee la carpeta, y varios archivos se acumulan.
 
 El comerciante errante tiene dos reservas de intercambios, una genérica y una rara. Un archivo añade intercambios a cualquiera de las dos, y puede quitar intercambios antes, como lo hace un archivo de intercambios de aldeanos.
 

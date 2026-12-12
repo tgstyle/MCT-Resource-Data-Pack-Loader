@@ -88,7 +88,7 @@ Keine Pack-Schlüssel: Blast Plasters Debug-Log und seine Holz-zu-Laub-Paarung (
 
 `data/<namespace>/viewer/*.json` (RDPL-Client)
 
-Der Dateiname ist deine Wahl, gelesen wird nur der Ordner, und mehrere Dateien addieren sich. Eine Viewer-Datei formt, was die Rezeptanzeige zeigt, ohne das Spiel zu ändern: Sie fügt Beschreibungsseiten hinzu, blendet Items, Flüssigkeiten, Rezepte und ganze Kategorien aus, fügt Item-Stacks hinzu, unterscheidet Varianten eines Items, benennt Katalysatoren und fasst Items zu Gruppen zusammen. Sie wirkt mit JEI, REI und EMI und tut ohne eine davon nichts; die Tabelle nach den Schlüsseln sagt, was jede Anzeige liest.
+Der Dateiname ist frei wählbar, gelesen wird nur der Ordner, und mehrere Dateien addieren sich. Eine Viewer-Datei bestimmt, was die Rezeptanzeige zeigt, ohne das Spiel zu ändern: Sie fügt Beschreibungsseiten hinzu, blendet Items, Flüssigkeiten, Rezepte und ganze Kategorien aus, fügt Item-Stacks hinzu, unterscheidet Varianten eines Items, legt Katalysatoren fest und fasst Items zu Gruppen zusammen. Sie funktioniert mit JEI, REI und EMI und bewirkt ohne eines davon nichts; die Tabelle nach den Schlüsseln zeigt, was jede Anzeige liest.
 
 ```json
 {

@@ -111,7 +111,7 @@ if (!rdpl.memory().has("greet")) { rdpl.memory().set("greet", function (name) { 
 rdpl.actionbar(rdpl.memory().get("greet")(player.getName().getString()));
 ```
 
-无需事件条目，只想在玩家登录时发放物品的资源包即可实现。`starting_items/` 中的文件会在玩家登录时发放其中的物品：
+只想在玩家加入时给他们物品的资源包无需事件条目。`starting_items/` 中的文件会在玩家登录时发放其中的物品：
 
 ```json
 {
@@ -471,7 +471,7 @@ if (id === "Block{minecraft:gold_block}" && player.isCreative()) { rdpl.actionba
 
 每次死亡，脚本最多只能添加 32 个堆叠。添加更多会抛出错误，消息为 `A loot_drop script can add at most 32 stacks`。未知物品或数量小于 1 会抛出错误，消息为 `Unknown item`。两者都会像其他脚本错误一样停止脚本。
 
-在 `loot_roll` 中，`drops` 是该表抽取出的列表，其方法相同。32 个堆叠的上限针对每次抽取，错误消息为 `A loot_roll script can add at most 32 stacks`。
+在 `loot_roll` 中，`drops` 是该表抽取出的列表，其方法相同。32 个堆叠的上限按每次抽取分别计算，错误消息为 `A loot_roll script can add at most 32 stacks`。
 
 `targetType` 取自被抽取的表的路径开头，可以是 `chest`、`block`、`entity`、`fishing`、`gift`、`barter` 或 `archaeology`。路径为其他任何内容的表，其类型为 `other`。
 
@@ -515,25 +515,25 @@ if (id === "Block{minecraft:gold_block}" && player.isCreative()) { rdpl.actionba
 
 类尚未加载，或字段在服务器启动前还没有值，都不算错误：条目会等待，并在服务器启动后再尝试一次。服务器启动后的重载遇到同样的情况会立即被拒绝。重载不会为已有监听器的钩子再注册第二个监听器。
 
-| 情况                        | 日志行                                                                                                   |
-| --------------------------- | -------------------------------------------------------------------------------------------------------- |
-| 服务器启动前尚未就绪        | `<id>: mod_event hook <key> is not ready yet, trying again when the server has started`                  |
-| 监听器已注册，仅首次        | `<id>: mod_event hook registered one listener through <key>`                                             |
-| 条目每次加载                | `<id>: mod_event hook <key> runs its script when the mod calls the listener`                             |
-| 缺少类                      | `<id>: hook class <class> was not found, ignoring it`                                                    |
-| 缺少字段                    | `<id>: hook field <field> was not found in <class>, ignoring it`                                         |
-| 字段无法读取                | `<id>: hook field <field> could not be read: <error>, ignoring it`                                       |
-| 字段没有值                  | `<id>: hook field <field> of <class> has no value, ignoring it`                                          |
-| 缺少方法                    | `<id>: hook method <method> was not found in <class>, ignoring it`                                       |
-| 多个重载                    | `<id>: hook method <method> has <n> overloads in <class>, name one as <method>(Type), ignoring it`       |
-| 非静态且没有字段            | `<id>: hook method <method> is not static and the hook names no field, ignoring it`                      |
-| 参数个数不对                | `<id>: hook method <method> must take exactly one parameter, it takes <n>, ignoring it`                  |
-| 参数不是接口                | `<id>: hook refused: <class>.<method> takes <type>, which is not an interface, ignoring it`              |
-| 模组的调用失败              | `<id>: the mod_event hook call <key> failed: <error>`                                                    |
-| 在其他事件类型上使用 `hook` | `<id>: hook is only read for a mod_event, ignoring the entry`                                            |
-| `hook` 和 `class` 同时存在  | `<id>: a mod_event takes a class or a hook, not both, ignoring it`                                       |
-| 缺少 `class` 或 `method`    | `<id>: a hook needs a class and a method, ignoring it`                                                   |
-| 队列已满                    | `Script hooks: 256 calls are already waiting for the server thread, dropping the new ones`，每次突发一次 |
+| 情况                        | 日志行                                                                                                         |
+| --------------------------- | -------------------------------------------------------------------------------------------------------------- |
+| 服务器启动前尚未就绪        | `<id>: mod_event hook <key> is not ready yet, trying again when the server has started`                        |
+| 监听器已注册，仅首次        | `<id>: mod_event hook registered one listener through <key>`                                                   |
+| 条目每次加载                | `<id>: mod_event hook <key> runs its script when the mod calls the listener`                                   |
+| 缺少类                      | `<id>: hook class <class> was not found, ignoring it`                                                          |
+| 缺少字段                    | `<id>: hook field <field> was not found in <class>, ignoring it`                                               |
+| 字段无法读取                | `<id>: hook field <field> could not be read: <error>, ignoring it`                                             |
+| 字段没有值                  | `<id>: hook field <field> of <class> has no value, ignoring it`                                                |
+| 缺少方法                    | `<id>: hook method <method> was not found in <class>, ignoring it`                                             |
+| 多个重载                    | `<id>: hook method <method> has <n> overloads in <class>, name one as <method>(Type), ignoring it`             |
+| 非静态且没有字段            | `<id>: hook method <method> is not static and the hook names no field, ignoring it`                            |
+| 参数个数不对                | `<id>: hook method <method> must take exactly one parameter, it takes <n>, ignoring it`                        |
+| 参数不是接口                | `<id>: hook refused: <class>.<method> takes <type>, which is not an interface, ignoring it`                    |
+| 模组的调用失败              | `<id>: the mod_event hook call <key> failed: <error>`                                                          |
+| 在其他事件类型上使用 `hook` | `<id>: hook is only read for a mod_event, ignoring the entry`                                                  |
+| `hook` 和 `class` 同时存在  | `<id>: a mod_event takes a class or a hook, not both, ignoring it`                                             |
+| 缺少 `class` 或 `method`    | `<id>: a hook needs a class and a method, ignoring it`                                                         |
+| 队列已满                    | `Script hooks: 256 calls are already waiting for the server thread, dropping the new ones`，每次突发只记录一次 |
 
 这些日志行中，`<id>` 是包的命名空间加条目文件，`<key>` 是类、字段（如有）和方法，写作 `class.field#method`，例如 `mymod.api.MyBus.INSTANCE#register`。
 
@@ -571,7 +571,7 @@ if (id === "Block{minecraft:gold_block}" && player.isCreative()) { rdpl.actionba
 
 `data/<namespace>/hud/*.json`（RDPL 客户端）
 
-文件名由你自行选择，只读取该文件夹，多个文件会叠加生效。每个文件在游戏内 HUD 上绘制一行部件。客户端根据服务器发来的同步值进行绘制，因此服务器脚本设置某个同步值即可让进度条变化。客户端上不为它运行任何脚本。
+文件名由你自行选择，只读取该文件夹，多个文件会叠加生效。每个文件在游戏内 HUD 上绘制一行部件。客户端根据服务器发来的同步值进行绘制，因此服务器脚本设置某个同步值即可让进度条变化。客户端不会为它运行任何脚本。
 
 ```json
 {
@@ -585,7 +585,7 @@ if (id === "Block{minecraft:gold_block}" && player.isCreative()) { rdpl.actionba
 }
 ```
 
-部件在一行中从左到右排列，部件之间留有小间距。`line` 不占用这一行的空间。每个部件的 `x` 和 `y` 会将其从原位移动。文件的 `offset` 会将整行从其锚点移动。不可用的部件会记入日志并被跳过，没有任何可用部件的文件会记入日志并被忽略。
+部件在一行中从左到右排列，部件之间留有小间距。`line` 不占用这一行的空间。每个部件的 `x` 和 `y` 可以让它偏离原位，文件的 `offset` 则让整行偏离其锚点。不可用的部件会记入日志并被跳过，没有任何可用部件的文件会记入日志并被忽略。
 
 在 `value` 和 `max` 中，整个值为 `{name}` 时，读取该名称对应的同步数字。在 `text` 中，`{name}` 会被替换为同步值，`{name|fallback}` 则在未设置任何值时显示备用文本。
 
@@ -677,7 +677,7 @@ if (id === "Block{minecraft:gold_block}" && player.isCreative()) { rdpl.actionba
 | `volume`   | 否                | 数字                     | `1.0`     | 声音的音量                                                                         |
 | `pitch`    | 否                | 数字                     | `1.0`     | 声音的音调                                                                         |
 | `line`     | `debug_text` 必需 | 含 `{name}` 占位符的文本 | 无        | 添加的 F3 行。仅允许用于 `debug_text`，且在那里必需                                |
-| `side`     | 否                | `left` 或 `right`        | `left`    | 该行放入的 F3 列。仅用于 `debug_text`                                              |
+| `side`     | 否                | `left` 或 `right`        | `left`    | 该行所在的 F3 列。仅用于 `debug_text`                                              |
 | `color`    | 否                | 十六进制颜色             | `#000000` | 方框的颜色。仅用于 `block_highlight`                                               |
 | `alpha`    | 否                | 0 到 1 之间的数字        | `0.4`     | 方框的透明度。仅用于 `block_highlight`                                             |
 
@@ -860,13 +860,13 @@ rdpl.data().set("reward", { name: "Vault", loot: [rdpl.stack("minecraft:diamond"
 
 ### 脚本可以触及的内容
 
-事件脚本、物品脚本和计划函数除 `java` 外，还能获得以下内容：
+事件脚本、物品脚本和计划函数可以使用 `java`，此外只能获得以下内容：
 
 - `rdpl` 对象
 - 事件交给它们的值（见事件类型表）
 - 这些对象的方法所返回的内容
 
-每个脚本都能使用 `java(className)`，无论其种类如何。它按完整类名返回对应的类，例如 `net.minecraft.world.item.Item`，使脚本可以调用其静态方法，或用 `new` 构造对象。游戏类路径上的任何类都可以通过这种方式加载，没有白名单，任何类都不会被拒绝，包括 `java.lang.Runtime` 和反射对象。若类尚未加载，调用会加载并初始化它。不是类的名称会失败，并提示 `The class <name> was not found`。若某个类需要本侧没有的类（例如服务器使用了一个方法涉及仅客户端类型的类），则会失败并提示 `The class <name> cannot be used on this side`，同时指出缺少的类，服务器照常运行。`Packages` 在任何脚本中都不存在。
+每个脚本都能使用 `java(className)`，无论其种类如何。它按完整类名返回对应的类，例如 `net.minecraft.world.item.Item`，使脚本可以调用其静态方法，或用 `new` 构造对象。游戏类路径上的任何类都可以通过这种方式加载，没有白名单，任何类都不会被拒绝，包括 `java.lang.Runtime` 和反射对象。若类尚未加载，调用会加载并初始化它。不是类的名称会失败，并提示 `The class <name> was not found`。若某个类依赖本侧不存在的类（例如在专用服务器上加载含有仅客户端类型的类），则会失败并提示 `The class <name> cannot be used on this side`，同时指出缺少的类，服务器照常运行。`Packages` 在任何脚本中都不存在。
 
 `rdpl.implement(interfaceName, methods)` 返回一个实现了该全名接口的 Java 对象，使脚本可以把监听器交给需要它的 Java 类。`methods` 是一个对象，其函数属性即为接口的方法，例如 `rdpl.implement("some.mod.Listener", { onDone: function (source) { rdpl.setScore("done", 1); } })`。对该对象的调用会在服务器线程上运行对应的函数，并受与其他脚本运行相同的时间限制和刻预算约束。参数以脚本值的形式传给函数，函数的结果会转换为方法的返回类型。对象缺少的方法若接口有默认方法则运行默认方法，否则返回其返回类型的零值（0、false 或 null），并记录一行日志。`equals`、`hashCode` 和 `toString` 作用于对象本身。若调用来自服务器线程以外的任何线程，则不会运行脚本，返回零值，并记录一行日志。抛出错误的函数会像其他脚本失败一样被记录，调用返回零值。
 
@@ -893,14 +893,14 @@ rdpl.data().set("reward", { name: "Vault", loot: [rdpl.stack("minecraft:diamond"
 }
 ```
 
-| 设置                    | Type                      | Default | 作用                                                                                                                                                                                                                                  |
+| 设置                    | 类型                      | 默认值  | 作用                                                                                                                                                                                                                                  |
 | ----------------------- | ------------------------- | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `disableOnError`        | 事件类型的列表，或 `none` | empty   | 脚本失败或运行过久时，使其在下次重载前停用的事件类型。留空则保持默认值：除 `block_place`、`block_break`、`entity_hurt`、`entity_spawn`、`entity_despawn` 和 `player_login` 之外的所有类型。`none` 不停用任何脚本。 列表会替换默认集合 |
+| `disableOnError`        | 事件类型的列表，或 `none` | 空      | 脚本失败或运行过久时，使其在下次重载前停用的事件类型。留空则保持默认值：除 `block_place`、`block_break`、`entity_hurt`、`entity_spawn`、`entity_despawn` 和 `player_login` 之外的所有类型。`none` 不停用任何脚本。 列表会替换默认集合 |
 | `errorLogLimit`         | 整数，`0` 表示无上限      | `0`     | 日志为一个脚本记录的错误数量。达到上限时，会有一行提示该脚本已记录了这么多错误，之后的错误在下次重载前不再记录                                                                                                                        |
 | `timeLimitMs`           | 毫秒，至少 1              | `50`    | 一次脚本运行在被停止前最多可以用的时间                                                                                                                                                                                                |
 | `tickBudgetMs`          | 毫秒，`0` 表示无上限      | `0`     | 所有脚本在一个服务器刻内合计最多可以用的时间。若某次脚本运行要在此之后才开始，则等到下一刻；到期的计划函数则在队列中等待                                                                                                              |
 | `maxScheduledPerScript` | 整数，`0` 表示无上限      | `0`     | 一个脚本同时等待中的计划函数数量上限。超出的会被丢弃                                                                                                                                                                                  |
-| `respectClaims`         | `true` or `false`         | `false` | `true`：`placeStructure`、`summon`、位置形式的 `capability` 以及 `scanAt` 会拒绝脚本玩家不能建造的声明范围内的位置。没有玩家时，任何声明都会拒绝。`false`：忽略声明                                                                   |
+| `respectClaims`         | `true` 或 `false`         | `false` | `true`：`placeStructure`、`summon`、位置形式的 `capability` 以及 `scanAt` 会拒绝脚本玩家不能建造的声明范围内的位置。没有玩家时，任何声明都会拒绝。`false`：忽略声明                                                                   |
 
 ## 控制层
 

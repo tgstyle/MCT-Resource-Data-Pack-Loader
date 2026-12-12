@@ -135,7 +135,7 @@
 | `requires` | 否                | 字符串列表                                                                                      | 无        | 必须存在的模组、命名空间或 `config:` 选项    |
 | `event`    | 是                | `client_start`、`client_login`、`client_logout`、`client_tick`、`debug_text`、`block_highlight` | 无        | 事件类型                                     |
 | `every`    | 否                | 整数刻，至少为 1                                                                                | `20`      | 仅用于 `client_tick`                         |
-| `filter`   | 否                | `dimension`；`block_highlight` 另有 `block` 和 `item`                                           | 全部      | 哪些事件计入                                 |
+| `filter`   | 否                | `dimension`；`block_highlight` 另有 `block` 和 `item`                                           | 全部      | 限定哪些事件会触发                           |
 | `when`     | 否                | 对象                                                                                            | 无        | 客户端能够检查的条件；其他键会使该条目被拒绝 |
 | `show`     | 否                | HUD 文件 ID 列表                                                                                | 无        | 要显示的 HUD 元素                            |
 | `hide`     | 否                | HUD 文件 ID 列表                                                                                | 无        | 要隐藏的 HUD 元素                            |

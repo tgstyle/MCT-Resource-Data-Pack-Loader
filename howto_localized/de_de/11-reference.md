@@ -30,7 +30,7 @@ Das sind die Namen, die der Parser überall dort annimmt, wo die Tabellen oben �
 
 **Färbungen.** `biome`, `none` oder eine sechsstellige Hex-Farbe. Farben sind überall in einer Definition Hex-Werte, mit oder ohne führendes `#`.
 
-**Item-Selektoren.** Überall, wo eine Liste Item-Namen nimmt (eine Deaktivierungs- oder Sperrdatei, das `inputs` einer Rezeptdatei, eine Tooltip-Liste), steht `"@tab:<id>"` für jedes Item im Kreativ-Tab mit dieser ID, zum Beispiel `"@tab:building_blocks"` oder `"@tab:minecraft:tools_and_utilities"`. Ohne Namespace gilt `minecraft`. Ein unbekannter Tab protokolliert einen Fehler, der den Selektor und die bekannten Tabs nennt, und wählt nichts aus.
+**Item-Selektoren.** Überall, wo eine Liste Item-Namen nimmt (eine Deaktivierungs- oder Sperrdatei, das `inputs` einer Rezeptdatei, eine Tooltip-Liste), steht `"@tab:<id>"` für jedes Item im Kreativ-Tab mit dieser ID, zum Beispiel `"@tab:building_blocks"` oder `"@tab:minecraft:tools_and_utilities"`. Ohne Namensraum gilt `minecraft`. Ein unbekannter Tab protokolliert einen Fehler, der den Selektor und die bekannten Tabs nennt, und wählt nichts aus.
 
 **Verhalten** für `behavesAs`. `till`, `path`, `bush`, `animals`.
 
@@ -62,7 +62,7 @@ Jeder Eintrag von `biomeNames`, `biomeWhitelist` und `flatBedrockBiomes` ist ein
 
 | Form                     | Trifft                                                                                   |
 | ------------------------ | ---------------------------------------------------------------------------------------- |
-| `"name"`                 | Ein freundlicher Name oder ein vollständiger Registername                                |
+| `"name"`                 | Ein Anzeigename oder ein vollständiger Registername                                      |
 | `"#tag"`                 | Biome in einem Biom-Tag, etwa `#minecraft:is_ocean`, oder ein Biomtyp-Wort, `#ocean`     |
 | `{"regex": "<pattern>"}` | Biome, deren vollständiger Registername, etwa `minecraft:ocean`, das ganze Muster trifft |
 | `{"and": [<entries>]}`   | Biome, die jeder Eintrag darin trifft                                                    |
@@ -87,7 +87,7 @@ Die Schlüssel der vier Pack-Dateien, die auf dem Client laufen. Jeder Abschnitt
 | `name`     | ja      | Text             | keine    | Die Beschriftung im Steuerungsbildschirm; ein Sprachschlüssel wird übersetzt                                           |
 | `category` | nein    | Text             | `RDPL`   | Die Gruppe im Steuerungsbildschirm                                                                                     |
 | `runs`     | nein    | Text             | keine    | Wird bei einem Druck für den Spieler gestartet                                                                         |
-| `cooldown` | nein    | ganze Ticks      | `0`      | Die kürzeste Zeit zwischen zwei Drücken                                                                                |
+| `cooldown` | nein    | ganze Ticks      | `0`      | Die kürzeste Zeit zwischen zwei Tastendrücken                                                                          |
 | `command`  | nein    | Kleinbuchstaben  | keine    | Ein Pack-Befehl für dieselbe Aktion; braucht eine Funktion als `runs`. Er erscheint nach `/reload` oder einem Neustart |
 
 ### HUD-Schlüssel
@@ -104,12 +104,12 @@ Die Schlüssel der vier Pack-Dateien, die auf dem Client laufen. Jeder Abschnitt
 | Datei   | `show`                                | Objekt                                                                                             | immer                | Wann die Reihe gezeigt wird                                          |
 | Datei   | `parts`                               | Liste                                                                                              | keine                | Die Teile, von links nach rechts gezeichnet                          |
 | Anzeige | `synced`                              | Name eines synchronisierten Werts                                                                  | keine                | Der Wert, den die Schlüssel unten prüfen                             |
-| Anzeige | `is`, `isNot`                         | Text, Zahl oder true/false                                                                         | keine                | Gleich, oder nicht gleich                                            |
+| Anzeige | `is`, `isNot`                         | Text, Zahl oder true/false                                                                         | keine                | Gleich oder ungleich                                                 |
 | Anzeige | `atLeast`, `atMost`, `above`, `below` | Zahl                                                                                               | keine                | Zahlengrenzen; `above` und `below` sind strikt                       |
 | Anzeige | `set`                                 | Wahrheitswert                                                                                      | `true`               | `false` zeigt nur, solange der Wert nicht gesetzt ist                |
 | Anzeige | `data`                                | eine Prüfung oder eine Liste                                                                       | keine                | Prüfungen wie bei synchronisierten Daten                             |
 | Anzeige | `stage`, `notStage`                   | Stufenname oder Liste                                                                              | keine                | Gezeigt mit oder ohne diese Stufen                                   |
-| Anzeige | `holds`                               | Item-ID, `#`-Tag oder `*`                                                                          | keine                | Gezeigt, solange eine Hand ein Passendes hält                        |
+| Anzeige | `holds`                               | Item-ID, `#`-Tag oder `*`                                                                          | keine                | Wird gezeigt, solange eine Hand ein passendes Item hält              |
 | Anzeige | `screen`                              | `none`, `any` oder ein Klassenname                                                                 | jeder                | Welcher Screen offen sein darf                                       |
 | Teil    | `type`                                | `text`, `icon`, `bar`, `item`, `rectangle`, `gradient`, `line`                                     | keine                | Das Teil, das gezeichnet wird                                        |
 | Teil    | `text`                                | Text mit `{name}`                                                                                  | leer                 | Text eines Textteils                                                 |
@@ -122,7 +122,7 @@ Die Schlüssel der vier Pack-Dateien, die auf dem Client laufen. Jeder Abschnitt
 | Teil    | `to`                                  | `[x, y]` für eine Linie                                                                            | keine                | Endpunkt einer Linie, relativ zum Teil                               |
 | Teil    | `direction`                           | `vertical` oder `horizontal`                                                                       | `vertical`           | Richtung eines Verlaufs                                              |
 | Teil    | `width`, `height`                     | ganze Pixel                                                                                        | nach Art             | Größe des Teils                                                      |
-| Teil    | `x`, `y`, `alpha`                     | ganze Pixel; 0 bis 1                                                                               | `0`, `1`             | Verschiebung und Durchsichtigkeit                                    |
+| Teil    | `x`, `y`, `alpha`                     | ganze Pixel; 0 bis 1                                                                               | `0`, `1`             | Verschiebung und Deckkraft                                           |
 
 ### Client-Ereignis-Schlüssel
 
@@ -130,24 +130,24 @@ Die Schlüssel der vier Pack-Dateien, die auf dem Client laufen. Jeder Abschnitt
 { "event": "block_highlight", "filter": { "dimension": "0" }, "color": "#3366FF", "alpha": 0.5, "sound": "minecraft:block.note.pling" }
 ```
 
-| Schlüssel  | Pflicht              | Wert                                                                                            | Standard  | Was er macht                                                                |
-| ---------- | -------------------- | ----------------------------------------------------------------------------------------------- | --------- | --------------------------------------------------------------------------- |
-| `requires` | nein                 | Liste von Texten                                                                                | keine     | Mods, Namensräume oder `config:`-Optionen, die vorhanden sein müssen        |
-| `event`    | ja                   | `client_start`, `client_login`, `client_logout`, `client_tick`, `debug_text`, `block_highlight` | keine     | Die Art                                                                     |
-| `every`    | nein                 | ganze Ticks, mindestens 1                                                                       | `20`      | Nur für `client_tick`                                                       |
-| `filter`   | nein                 | `dimension`; dazu `block` und `item` bei `block_highlight`                                      | alle      | Welche Ereignisse zählen                                                    |
-| `when`     | nein                 | Objekt                                                                                          | keine     | Bedingungen, die der Client prüfen kann; die übrigen verweigern den Eintrag |
-| `show`     | nein                 | Liste von HUD-Datei-IDs                                                                         | keine     | HUD-Elemente zeigen                                                         |
-| `hide`     | nein                 | Liste von HUD-Datei-IDs                                                                         | keine     | HUD-Elemente verbergen                                                      |
-| `sound`    | nein                 | Sound-Ereignis-ID                                                                               | keine     | Abzuspielender Sound, in der UI-Kategorie, ohne Position                    |
-| `volume`   | nein                 | Zahl                                                                                            | `1.0`     | Lautstärke des Sounds                                                       |
-| `pitch`    | nein                 | Zahl                                                                                            | `1.0`     | Tonhöhe des Sounds                                                          |
-| `line`     | `debug_text` Pflicht | Text mit `{name}`                                                                               | keine     | Hinzugefügte F3-Zeile                                                       |
-| `side`     | nein                 | `left` oder `right`                                                                             | `left`    | F3-Spalte der Zeile                                                         |
-| `color`    | nein                 | Hexfarbe                                                                                        | `#000000` | Farbe des Kastens bei `block_highlight`                                     |
-| `alpha`    | nein                 | 0 bis 1                                                                                         | `0.4`     | Durchsichtigkeit des Kastens bei `block_highlight`                          |
+| Schlüssel  | Pflicht              | Wert                                                                                            | Standard  | Was er macht                                                               |
+| ---------- | -------------------- | ----------------------------------------------------------------------------------------------- | --------- | -------------------------------------------------------------------------- |
+| `requires` | nein                 | Liste von Texten                                                                                | keine     | Mods, Namensräume oder `config:`-Optionen, die vorhanden sein müssen       |
+| `event`    | ja                   | `client_start`, `client_login`, `client_logout`, `client_tick`, `debug_text`, `block_highlight` | keine     | Die Art                                                                    |
+| `every`    | nein                 | ganze Ticks, mindestens 1                                                                       | `20`      | Nur für `client_tick`                                                      |
+| `filter`   | nein                 | `dimension`; dazu `block` und `item` bei `block_highlight`                                      | alle      | Welche Ereignisse zählen                                                   |
+| `when`     | nein                 | Objekt                                                                                          | keine     | Bedingungen, die der Client prüfen kann; die übrigen lehnen den Eintrag ab |
+| `show`     | nein                 | Liste von HUD-Datei-IDs                                                                         | keine     | HUD-Elemente zeigen                                                        |
+| `hide`     | nein                 | Liste von HUD-Datei-IDs                                                                         | keine     | HUD-Elemente verbergen                                                     |
+| `sound`    | nein                 | Sound-Ereignis-ID                                                                               | keine     | Abzuspielender Sound, in der UI-Kategorie, ohne Position                   |
+| `volume`   | nein                 | Zahl                                                                                            | `1.0`     | Lautstärke des Sounds                                                      |
+| `pitch`    | nein                 | Zahl                                                                                            | `1.0`     | Tonhöhe des Sounds                                                         |
+| `line`     | `debug_text` Pflicht | Text mit `{name}`                                                                               | keine     | Hinzugefügte F3-Zeile                                                      |
+| `side`     | nein                 | `left` oder `right`                                                                             | `left`    | F3-Spalte der Zeile                                                        |
+| `color`    | nein                 | Hexfarbe                                                                                        | `#000000` | Farbe des Kastens bei `block_highlight`                                    |
+| `alpha`    | nein                 | 0 bis 1                                                                                         | `0.4`     | Deckkraft des Kastens bei `block_highlight`                                |
 
-Client-Ereignis-`when`-Schlüssel, die der Client nicht lesen kann, verweigern den Eintrag: `environments`, `season`, `structures`, `caveRegions`, `gate`, `portway`, `network`, `via`, sowie die Team-, Punkte- und Diät-Schlüssel.
+Client-Ereignis-`when`-Schlüssel, die der Client nicht lesen kann, lehnen den Eintrag ab: `environments`, `season`, `structures`, `caveRegions`, `gate`, `portway`, `network`, `via`, sowie die Team-, Punkte- und Diät-Schlüssel.
 
 ### Viewer-Schlüssel
 

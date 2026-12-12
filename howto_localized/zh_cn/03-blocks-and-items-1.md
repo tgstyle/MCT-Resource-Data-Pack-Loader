@@ -1949,7 +1949,7 @@ Immersive Engineering 把每个钻头头部的数值保存在一个对象 `perms
 
 #### 派生方块
 
-*blocks*
+*方块*
 
 `<namespace>/blocks/*.json`
 

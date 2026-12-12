@@ -643,7 +643,7 @@ Ids e nomes sem namespace são tomados como `minecraft:`. Uma entrada recebe as 
 | `villagerMakeLove`                                | um aldeão             |                                                                     | `breed_target`, `visible_mobs`, `home`                                                             | Fica virado para o seu alvo de reprodução por cerca de 275 a 325 ticks, depois tem um filho se puder ocupar uma cama vaga. Alias `villagerMate`                                        |
 | `script`                                          | qualquer mob          | `runs`                                                              |                                                                                                    | Reservado. Recusado nesta versão: o log nomeia o nome reservado e o seu `runs`, e a entrada é descartada                                                                               |
 
-Um comportamento pedido em um mob que não é o que a sua coluna Precisa de diz é ignorado com um erro no log, na forma "pede o comportamento X, que precisa de um aldeão; minecraft:cow não é um". O resto da atividade continua sendo aplicado.
+Um comportamento pedido para um mob que não é do tipo indicado na coluna Precisa de é ignorado, com um erro no log, na forma "pede o comportamento X, que precisa de um aldeão; minecraft:cow não é um". O resto da atividade continua sendo aplicado.
 
 ### Spawn e despawn
 
@@ -1310,9 +1310,9 @@ Um tipo de entidade é um novo mob, projétil ou objeto que nenhum mod tem. É u
 
 Um tipo é um arquivo de `entities/` como uma variante, então `tasks`, `spawns`, `storage` e as outras chaves de variante também funcionam nele. `model`, `animations` e `animationStates` são chaves de tipo: uma variante que as define recebe um aviso, e elas são ignoradas. Barcos e tridentes não são tipos.
 
-O RDPL não dá nome a um tipo. O jogo procura `entity.<namespace>.<path>`, então coloque essa linha no `assets/<namespace>/lang/en_us.json` do seu pack; sem ela, o ovo de spawn e a etiqueta de nome mostram a chave crua.
+O RDPL não dá nome a um tipo. O jogo procura `entity.<namespace>.<path>`, então coloque essa linha no `assets/<namespace>/lang/en_us.json` do seu pacote; sem ela, o ovo de spawn e a etiqueta de nome mostram a chave crua.
 
-Se o pack for removido, as entidades dos seus tipos são ignoradas quando o chunk delas carrega, e os dados se perdem; o log diz "Skipping Entity with id ...".
+Se o pacote for removido, as entidades dos seus tipos são ignoradas quando o chunk delas carrega, e os dados se perdem; o log diz "Skipping Entity with id ...".
 
 ### Modelos e animações do Blockbench
 
@@ -1336,7 +1336,7 @@ Um tipo de entidade living, mob ou animal pode ser desenhado com um modelo feito
 }
 ```
 
-| Arquivo   | Onde fica no pack                                     |
+| Arquivo   | Onde fica no pacote                                   |
 | --------- | ----------------------------------------------------- |
 | Modelo    | `assets/<namespace>/models/entity/<name>.geo.json`    |
 | Animações | `assets/<namespace>/animations/<name>.animation.json` |
@@ -1367,7 +1367,7 @@ Um estado que você deixa de fora cai para o próximo abaixo; sem nenhum restant
 
 Qualquer outra coisa, como `variable.`, `math.random`, comparações ou `?:`, descarta aquela animação, e o log cita a animação, o osso e a expressão. Divisão por zero dá 0.
 
-**Quando um arquivo está errado.** Um modelo que não pode ser usado (dois ossos com o mesmo nome, um pai que falta ou forma um laço, um cubo sem tamanho) é recusado por inteiro, o log diz o motivo uma vez, e o mob mantém o `modelBase` ou o modelo bípede. Uma animação ruim é descartada sozinha e as outras continuam tocando. Uma animação que move um osso que o modelo não tem pula esse osso. F3+T lê todos os modelos e animações de novo, então o pack pode ser editado com o jogo rodando.
+**Quando um arquivo está errado.** Um modelo que não pode ser usado (dois ossos com o mesmo nome, um pai que falta ou forma um laço, um cubo sem tamanho) é recusado por inteiro, o log diz o motivo uma vez, e o mob mantém o `modelBase` ou o modelo bípede. Uma animação ruim é descartada sozinha e as outras continuam tocando. Uma animação que move um osso que o modelo não tem pula esse osso. F3+T lê todos os modelos e animações de novo, então o pacote pode ser editado com o jogo rodando.
 
 ## Níveis de mobs
 

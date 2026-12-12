@@ -30,7 +30,7 @@ Estes são os nomes que o analisador aceita sempre que as tabelas acima dizem "u
 
 **Tonalidades.** `biome`, `none`, ou uma cor hexadecimal de seis dígitos. As cores em qualquer parte de uma definição são hexadecimais, com ou sem `#` à frente.
 
-**Seletores de itens.** Onde quer que uma lista receba nomes de itens (um ficheiro de desativação ou de bloqueio, os `inputs` de um ficheiro de receitas, uma lista de dicas de ferramenta), `"@tab:<id>"` representa todos os itens do separador criativo com esse id, como `"@tab:building_blocks"` ou `"@tab:minecraft:tools_and_utilities"`. Sem espaço de nomes, entende-se `minecraft`. Um separador desconhecido regista um erro que indica o seletor e os separadores conhecidos, e não seleciona nada.
+**Seletores de itens.** Onde quer que uma lista receba nomes de itens (um ficheiro de desativação ou de bloqueio, os `inputs` de um ficheiro de receitas, uma lista de dicas de ferramenta), `"@tab:<id>"` representa todos os itens do separador criativo com esse id, como `"@tab:building_blocks"` ou `"@tab:minecraft:tools_and_utilities"`. Sem namespace, assume-se `minecraft`. Um separador desconhecido regista um erro no log, com o seletor e os separadores conhecidos, e não seleciona nada.
 
 **Comportamentos** para `behavesAs`. `till`, `path`, `bush`, `animals`.
 
@@ -65,8 +65,8 @@ Cada entrada de `biomeNames`, `biomeWhitelist` e `flatBedrockBiomes` é um nome 
 | `"name"`                 | Um nome amigável ou um nome de registo completo                                                 |
 | `"#tag"`                 | Biomas numa tag de bioma, como `#minecraft:is_ocean`, ou uma palavra de tipo de bioma, `#ocean` |
 | `{"regex": "<pattern>"}` | Biomas cujo nome de registo completo, como `minecraft:ocean`, corresponde ao padrão inteiro     |
-| `{"and": [<entries>]}`   | Biomas que todas as entradas dentro correspondem                                                |
-| `{"or": [<entries>]}`    | Biomas que pelo menos uma entrada dentro corresponde                                            |
+| `{"and": [<entries>]}`   | Biomas que correspondem a todas as entradas de dentro                                           |
+| `{"or": [<entries>]}`    | Biomas que correspondem a pelo menos uma das entradas de dentro                                 |
 
 ## Teclas de atalho, HUD e eventos do cliente
 
@@ -86,7 +86,7 @@ As chaves dos quatro ficheiros de pacote que correm no cliente. Cada secção te
 | `key`      | sim         | nome de tecla      | nenhum       | A tecla carregada, como `key.keyboard.g` ou `key.mouse.left`                                                          |
 | `name`     | sim         | texto              | nenhum       | O rótulo no ecrã de controlos; uma chave de língua é traduzida                                                        |
 | `category` | não         | texto              | `RDPL`       | O grupo do ecrã de controlos                                                                                          |
-| `runs`     | não         | texto              | nenhum       | Começa para o jogador num carregamento                                                                                |
+| `runs`     | não         | texto              | nenhum       | Executa-se para o jogador a cada carregamento                                                                         |
 | `cooldown` | não         | inteiro de ticks   | `0`          | O menor tempo entre dois carregamentos                                                                                |
 | `command`  | não         | nome em minúsculas | nenhum       | Um comando do pacote para a mesma ação; precisa de um `runs` de função. Aparece depois de `/reload` ou de um reinício |
 
@@ -109,7 +109,7 @@ As chaves dos quatro ficheiros de pacote que correm no cliente. Cada secção te
 | mostrar  | `set`                                 | booleano                                                                                           | `true`               | `false` mostra só enquanto o valor não estiver definido         |
 | mostrar  | `data`                                | uma verificação ou uma lista                                                                       | nenhum               | Verificações como nos dados sincronizados                       |
 | mostrar  | `stage`, `notStage`                   | nome de fase ou lista                                                                              | nenhum               | Mostrada com, ou sem, estas fases                               |
-| mostrar  | `holds`                               | id de item, tag `#` ou `*`                                                                         | nenhum               | Mostrada enquanto uma mão segura uma correspondência            |
+| mostrar  | `holds`                               | id de item, tag `#` ou `*`                                                                         | nenhum               | Mostrada enquanto uma das mãos tiver um item que corresponda    |
 | mostrar  | `screen`                              | `none`, `any`, ou nome de classe de ecrã                                                           | qualquer             | Que ecrã pode estar aberto                                      |
 | parte    | `type`                                | `text`, `icon`, `bar`, `item`, `rectangle`, `gradient`, `line`                                     | nenhum               | A parte a desenhar                                              |
 | parte    | `text`                                | texto com `{name}`                                                                                 | vazio                | Texto de uma parte de texto                                     |
@@ -159,13 +159,13 @@ As chaves de `when` que o cliente não consegue ler recusam a entrada de evento 
 | -------------- | ----------- | ------------------------------------------------------------ | ------------ | ------------------------------------------------------------------------------------------------------ |
 | `requires`     | não         | lista de textos                                              | nenhum       | Mods, namespaces ou opções `config:` que têm de estar presentes                                        |
 | `info`         | não         | lista de objetos com `items` e `text`                        | nenhum       | Uma página de descrição no JEI para os itens listados; `text` é uma chave de idioma                    |
-| `hide_recipes` | não         | seletor de receitas, mais `types` como ids de categorias JEI | nenhum       | Oculta as receitas de fabrico que o seletor escolhe, e cada categoria em `types`                       |
+| `hide_recipes` | não         | seletor de receitas, mais `types` como ids de categorias JEI | nenhum       | Esconde as receitas de fabrico que o seletor escolhe, e cada categoria em `types`                      |
 | `add_items`    | não         | lista de ids de itens, `{nbt}` permitido                     | nenhum       | Pilhas de itens acrescentadas à lista de itens do JEI; uma que só difere por NBT precisa de `subtypes` |
-| `hide_items`   | não         | lista de nomes de blocos e itens, `#tag` permitido           | nenhum       | Itens ocultos da lista de itens do JEI                                                                 |
-| `hide_fluids`  | não         | lista de ids de fluidos                                      | nenhum       | Fluidos ocultos da lista de ingredientes do JEI                                                        |
+| `hide_items`   | não         | lista de nomes de blocos e itens, `#tag` permitido           | nenhum       | Itens escondidos da lista de itens do JEI                                                              |
+| `hide_fluids`  | não         | lista de ids de fluidos                                      | nenhum       | Fluidos escondidos da lista de ingredientes do JEI                                                     |
 | `subtypes`     | não         | objeto, id de item para lista de chaves NBT                  | nenhum       | Chaves NBT que fazem as pilhas de um item contar como entradas diferentes                              |
 | `catalysts`    | não         | lista de objetos com `category` e `items`                    | nenhum       | Itens mostrados como catalisadores de uma categoria do JEI                                             |
-| `groups`       | não         | lista de objetos                                             | nenhum       | Não suportado no JEI: registado uma vez e não mostrado                                                 |
+| `groups`       | não         | lista de objetos                                             | nenhum       | Não suportado no JEI: registado no log uma vez e não mostrado                                          |
 
 ## Lista de pastas
 

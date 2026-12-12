@@ -529,7 +529,7 @@ if (id === "Block{minecraft:gold_block}" && player.isCreative()) { rdpl.actionba
 | 非靜態且未指定欄位                   | `<id>: hook method <method> is not static and the hook names no field, ignoring it`                          |
 | 參數數量錯誤                         | `<id>: hook method <method> must take exactly one parameter, it takes <n>, ignoring it`                      |
 | 參數不是介面                         | `<id>: hook refused: <class>.<method> takes <type>, which is not an interface, ignoring it`                  |
-| 模組的呼叫失敗                       | `<id>: the mod_event hook call <key> failed: <error>`                                                        |
+| 模組呼叫失敗                         | `<id>: the mod_event hook call <key> failed: <error>`                                                        |
 | 在非 `mod_event` 的事件上使用 `hook` | `<id>: hook is only read for a mod_event, ignoring the entry`                                                |
 | 同時使用 `hook` 與 `class`           | `<id>: a mod_event takes a class or a hook, not both, ignoring it`                                           |
 | 缺少 `class` 或 `method`             | `<id>: a hook needs a class and a method, ignoring it`                                                       |
@@ -541,13 +541,13 @@ if (id === "Block{minecraft:gold_block}" && player.isCreative()) { rdpl.actionba
 
 `data/<namespace>/keybinds/*.json`（RDPL 用戶端）
 
-檔名由你決定，只會讀取該資料夾，多個檔案會疊加。每個檔案宣告一個按鍵。用戶端會把它加入控制設定畫面，歸在其 `category` 之下。
+檔名由你決定，只會讀取該資料夾，多個檔案會疊加。每個檔案宣告一個按鍵。用戶端會把它加進控制設定畫面，並歸入其 `category` 分組。
 
 ```json
 { "key": "key.keyboard.g", "name": "Open the guild board", "category": "My Pack", "runs": "mypack:board/open", "cooldown": 20, "command": "board" }
 ```
 
-按下按鍵時，用戶端只會把按鍵綁定的 ID 送到伺服器。伺服器接著為該玩家開始 `runs`（若有設定），並觸發該按鍵綁定的所有 `key_press` 腳本項目。兩者都會等待 `cooldown`，以刻計算，並在用戶端與伺服器上各自檢查。用戶端只能回報哪一個已宣告的按鍵被按下，因此按鍵綁定不需要用戶端腳本，也不需要接受值的清單。
+按下按鍵時，用戶端只會把按鍵綁定的 ID 送到伺服器。伺服器接著為該玩家開始 `runs`（若有設定），並觸發該按鍵綁定的所有 `key_press` 腳本項目。兩者都會等待 `cooldown`，以刻計算，並在用戶端與伺服器上各自檢查。用戶端只會回報按下了哪一個已宣告的按鍵，因此按鍵綁定不需要用戶端腳本，也不用列出可接受的值。
 
 按鍵綁定的 ID 是其命名空間加上不含 `.json` 的檔名，例如 `mypack:board`。`key_press` 項目用 `keybind` 篩選鍵指定它。
 
@@ -555,7 +555,7 @@ if (id === "Block{minecraft:gold_block}" && player.isCreative()) { rdpl.actionba
 
 按鍵綁定是 RDPL 用戶端的功能，和材質一樣，因此原版用戶端不會有這個按鍵。在遊戲執行期間新增或移除按鍵綁定檔，需要重新啟動。
 
-| 鍵         | 必要 | 值           | 預設   | 作用                                                                                                                                                          |
+| 鍵         | 必填 | 值           | 預設   | 作用                                                                                                                                                          |
 | ---------- | ---- | ------------ | ------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `key`      | 是   | 原版按鍵名稱 | 無     | 原版按鍵名稱，例如 `key.keyboard.g` 或 `key.mouse.left`；滑鼠按鍵也可以。無法識別的名稱會寫入日誌，且不註冊該按鍵                                             |
 | `name`     | 是   | 文字         | 無     | 控制設定畫面中的標籤。`key.mypack.board` 這類語言鍵會在該處翻譯，一般文字照原樣顯示。含冒號的名稱，或已被另一個按鍵綁定使用的名稱，會寫入日誌，且該檔案被忽略 |
@@ -591,7 +591,7 @@ if (id === "Block{minecraft:gold_block}" && player.isCreative()) { rdpl.actionba
 
 檔案鍵：
 
-| 鍵         | 必要 | 值                                                                                                   | 預設       | 作用                                                             |
+| 鍵         | 必填 | 值                                                                                                   | 預設       | 作用                                                             |
 | ---------- | ---- | ---------------------------------------------------------------------------------------------------- | ---------- | ---------------------------------------------------------------- |
 | `requires` | 否   | 字串清單                                                                                             | 無         | 必須存在的模組 ID、資源包命名空間或 `config:` 選項               |
 | `anchor`   | 否   | `top_left`、`top`、`top_right`、`left`、`center`、`right`、`bottom_left`、`bottom` 或 `bottom_right` | `top_left` | 整列在螢幕上的位置。其他值會寫入日誌，且該檔案被忽略             |
@@ -601,39 +601,39 @@ if (id === "Block{minecraft:gold_block}" && player.isCreative()) { rdpl.actionba
 
 顯示鍵。沒有 `show` 時此列永遠顯示，繪製時會檢查每個鍵：
 
-| 鍵         | 必要 | 值                            | 預設   | 作用                                                                                                                   |
+| 鍵         | 必填 | 值                            | 預設   | 作用                                                                                                                   |
 | ---------- | ---- | ----------------------------- | ------ | ---------------------------------------------------------------------------------------------------------------------- |
 | `synced`   | 否   | 同步值名稱                    | 無     | 下方各鍵所測試的同步值。沒有 `synced` 時，下方各鍵不測試任何東西                                                       |
 | `is`       | 否   | 文字、數字或真假值            | 無     | 搭配 `synced`：值必須等於此值                                                                                          |
 | `isNot`    | 否   | 文字、數字或真假值            | 無     | 搭配 `synced`：值不可等於此值                                                                                          |
 | `atLeast`  | 否   | 數字                          | 無     | 搭配 `synced`：值必須是數字，且等於或大於此值                                                                          |
 | `atMost`   | 否   | 數字                          | 無     | 搭配 `synced`：值必須是數字，且等於或小於此值                                                                          |
-| `above`    | 否   | 數字                          | 無     | 搭配 `synced`：值必須是數字，且嚴格大於此值                                                                            |
-| `below`    | 否   | 數字                          | 無     | 搭配 `synced`：值必須是數字，且嚴格小於此值                                                                            |
+| `above`    | 否   | 數字                          | 無     | 搭配 `synced`：值必須是數字，且大於此值（不含相等）                                                                    |
+| `below`    | 否   | 數字                          | 無     | 搭配 `synced`：值必須是數字，且小於此值（不含相等）                                                                    |
 | `set`      | 否   | 布林值                        | `true` | 搭配 `synced`：`true` 需要該值已設定，包括由預設值設定。`false` 只在該值未設定時顯示此列                               |
 | `data`     | 否   | 一項檢查或其清單              | 無     | 檢查寫法與同步資料一節相同，每一項都必須成立                                                                           |
 | `stage`    | 否   | 階段名稱，或清單              | 無     | 只在用戶端持有所列的每個階段時顯示                                                                                     |
 | `notStage` | 否   | 階段名稱，或清單              | 無     | 用戶端持有任一所列階段時隱藏                                                                                           |
 | `holds`    | 否   | 物品 ID、`#` 標籤或 `*`       | 無     | 只在主手或副手持有符合的物品時顯示                                                                                     |
-| `screen`   | 否   | `none`、`any`，或畫面類別名稱 | any    | `none` 只在沒有開啟任何畫面時顯示，`any` 只在有開啟畫面時顯示。類別名稱（例如 `GuiInventory`）會比對該畫面，不分大小寫 |
+| `screen`   | 否   | `none`、`any`，或畫面類別名稱 | `any`  | `none` 只在沒有開啟任何畫面時顯示，`any` 只在有開啟畫面時顯示。類別名稱（例如 `GuiInventory`）會比對該畫面，不分大小寫 |
 
-部件鍵。每個部件都接受 `type`（必要）、`x`、`y`（整數，預設 `0`）與 `alpha`（0 到 1，預設 `1`）：
+部件鍵。每個部件都接受 `type`（必填）、`x`、`y`（整數，預設 `0`）與 `alpha`（0 到 1，預設 `1`）：
 
-| 鍵          | 用於                          | 值                                                               | 預設                                                              | 作用                                                                                         |
-| ----------- | ----------------------------- | ---------------------------------------------------------------- | ----------------------------------------------------------------- | -------------------------------------------------------------------------------------------- |
-| `type`      | 每個部件                      | `text`、`icon`、`bar`、`item`、`rectangle`、`gradient` 或 `line` | 無                                                                | 要繪製的部件。其他值會寫入日誌，且略過該部件                                                 |
-| `text`      | `text`                        | 含 `{name}` 或 `{name\|fallback}` 的文字                         | 空                                                                | 繪製的文字。其寬度依文字量測                                                                 |
-| `texture`   | `icon` 必要，`rectangle` 可選 | 材質路徑，`namespace:path`                                       | 無                                                                | 繪製的圖片。沒有材質的 `icon` 會寫入日誌並略過。`rectangle` 若有材質，會繪製該圖片而非其顏色 |
-| `item`      | `item` 必要                   | 物品 ID                                                          | 無                                                                | 繪製的物品。沒有物品的 `item` 會寫入日誌並略過                                               |
-| `value`     | `bar`                         | 數字，或 `{name}` 表示同步數字                                   | `0`                                                               | 進度條的填滿程度，相對於 `max`                                                               |
-| `max`       | `bar`                         | 數字，或 `{name}` 表示同步數字                                   | `100`                                                             | 使進度條填滿的值                                                                             |
-| `color`     | `bar`、`rectangle`、`line`    | 十六進位顏色                                                     | `#FFFFFF`                                                         | 進度條的填色、矩形的顏色，或線條的顏色                                                       |
-| `back`      | `bar`                         | 十六進位顏色                                                     | `#000000`                                                         | 進度條後方的底色                                                                             |
-| `from`      | `gradient`                    | 十六進位顏色                                                     | `#FFFFFF`                                                         | 漸層的起始顏色                                                                               |
-| `to`        | `gradient`；`line` 必要       | 漸層為十六進位顏色；線條為 `[x, y]`                              | 漸層為 `#000000`                                                  | 線條的終點，相對於部件的位置                                                                 |
-| `direction` | `gradient`                    | `vertical` 或 `horizontal`                                       | `vertical`                                                        | 漸層的方向。其他值一律視為 `vertical`                                                        |
-| `width`     | 除 text 外的每個部件          | 整數像素                                                         | 進度條 `80`；icon、item、rectangle、gradient 為 `16`；line 為 `1` | 部件的寬度                                                                                   |
-| `height`    | 除 text 與 line 外的每個部件  | 整數像素                                                         | 進度條 `8`；其他為 `16`                                           | 部件的高度                                                                                   |
+| 鍵          | 用於                             | 值                                                               | 預設                                                                          | 作用                                                                                         |
+| ----------- | -------------------------------- | ---------------------------------------------------------------- | ----------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------- |
+| `type`      | 每個部件                         | `text`、`icon`、`bar`、`item`、`rectangle`、`gradient` 或 `line` | 無                                                                            | 要繪製的部件。其他值會寫入日誌，且略過該部件                                                 |
+| `text`      | `text`                           | 含 `{name}` 或 `{name\|fallback}` 的文字                         | 空                                                                            | 繪製的文字。其寬度依文字量測                                                                 |
+| `texture`   | `icon` 必填，`rectangle` 選填    | 材質路徑，`namespace:path`                                       | 無                                                                            | 繪製的圖片。沒有材質的 `icon` 會寫入日誌並略過。`rectangle` 若有材質，會繪製該圖片而非其顏色 |
+| `item`      | `item` 必填                      | 物品 ID                                                          | 無                                                                            | 繪製的物品。沒有物品的 `item` 會寫入日誌並略過                                               |
+| `value`     | `bar`                            | 數字，或 `{name}` 表示同步數字                                   | `0`                                                                           | 進度條的填滿程度，相對於 `max`                                                               |
+| `max`       | `bar`                            | 數字，或 `{name}` 表示同步數字                                   | `100`                                                                         | 使進度條填滿的值                                                                             |
+| `color`     | `bar`、`rectangle`、`line`       | 十六進位顏色                                                     | `#FFFFFF`                                                                     | 進度條的填色、矩形的顏色，或線條的顏色                                                       |
+| `back`      | `bar`                            | 十六進位顏色                                                     | `#000000`                                                                     | 進度條後方的底色                                                                             |
+| `from`      | `gradient`                       | 十六進位顏色                                                     | `#FFFFFF`                                                                     | 漸層的起始顏色                                                                               |
+| `to`        | `gradient`；`line` 必填          | 漸層為十六進位顏色；線條為 `[x, y]`                              | 漸層為 `#000000`                                                              | 線條的終點，相對於部件的位置                                                                 |
+| `direction` | `gradient`                       | `vertical` 或 `horizontal`                                       | `vertical`                                                                    | 漸層的方向。其他值一律視為 `vertical`                                                        |
+| `width`     | 除 `text` 外的每個部件           | 整數像素                                                         | `bar` 為 `80`；`icon`、`item`、`rectangle`、`gradient` 為 `16`；`line` 為 `1` | 部件的寬度                                                                                   |
+| `height`    | 除 `text` 與 `line` 外的每個部件 | 整數像素                                                         | `bar` 為 `8`；其他為 `16`                                                     | 部件的高度                                                                                   |
 
 十六進位顏色的寫法與定義中其他地方相同，有無開頭的 `#` 皆可。
 
@@ -664,7 +664,7 @@ if (id === "Block{minecraft:gold_block}" && player.isCreative()) { rdpl.actionba
 
 用戶端事件的鍵：
 
-| 鍵         | 必要              | 值                       | 預設      | 作用                                                                           |
+| 鍵         | 必填              | 值                       | 預設      | 作用                                                                           |
 | ---------- | ----------------- | ------------------------ | --------- | ------------------------------------------------------------------------------ |
 | `requires` | 否                | 字串清單                 | 無        | 必須存在的模組 ID、資源包命名空間或 `config:` 選項                             |
 | `event`    | 是                | 上表六種種類之一         | 無        | 事件種類。未知或缺少的種類會寫入日誌，且該項目被忽略                           |
@@ -676,7 +676,7 @@ if (id === "Block{minecraft:gold_block}" && player.isCreative()) { rdpl.actionba
 | `sound`    | 否                | 音效事件 ID              | 無        | 在 UI 類別中播放此音效，不帶位置。未註冊的 ID 會寫入日誌一次，且不播放任何聲音 |
 | `volume`   | 否                | 數字                     | `1.0`     | 音效的音量                                                                     |
 | `pitch`    | 否                | 數字                     | `1.0`     | 音效的音調                                                                     |
-| `line`     | `debug_text` 必要 | 含 `{name}` 佔位符的文字 | 無        | 加入 F3 畫面的行。只允許用於 `debug_text`，且在該種類中必要                    |
+| `line`     | `debug_text` 必填 | 含 `{name}` 佔位符的文字 | 無        | 加入 F3 畫面的行。只能用於 `debug_text`，且該種類必須設定                      |
 | `side`     | 否                | `left` 或 `right`        | `left`    | 這行放在 F3 畫面的哪一欄。只用於 `debug_text`                                  |
 | `color`    | 否                | 十六進位顏色             | `#000000` | 方框的顏色。只用於 `block_highlight`                                           |
 | `alpha`    | 否                | 0 到 1 的數字            | `0.4`     | 方框的透明度。只用於 `block_highlight`                                         |

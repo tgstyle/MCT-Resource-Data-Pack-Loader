@@ -71,8 +71,8 @@ Resource Data Pack Loader(RDPL)는 `rdploader` 폴더 하나를 읽으며 세 �
 | `<namespace>/item_locks/*.json`              | 플레이어가 발전 과제를 달성할 때까지 해당 플레이어의 목록에서 숨기는 아이템. [아이템 잠금](04-crafting-loot-and-trade.md#아이템-잠금)                                                   |
 | `<namespace>/weights/*.json`                 | 아이템 무게, 짐 한도와 무게 단계. [아이템 무게](04-crafting-loot-and-trade.md#아이템-무게)                                                                                              |
 | `<namespace>/recipe_locks/*.json`            | 플레이어가 발전 과제를 달성할 때까지 잠겨 있는 레시피. [레시피 잠금](04-crafting-loot-and-trade.md#레시피-잠금)                                                                         |
-| `<namespace>/craft_rules/*.json`             | 이름을 든 제작 레시피가 만드는 것과 남기는 것, 그리고 누가 제작할 수 있는지. [제작 규칙](04-crafting-loot-and-trade.md#제작-규칙)                                                       |
-| `<namespace>/for_each/*.json`                | 파일을 템플릿으로 삼아, 일치 항목마다 한 번씩 팩 파일을 쓰는 생성기. [생성기](04-crafting-loot-and-trade.md#생성기)                                                                     |
+| `<namespace>/craft_rules/*.json`             | 지정한 제작 레시피의 결과물과 남는 것, 그리고 누가 제작할 수 있는지. [제작 규칙](04-crafting-loot-and-trade.md#제작-규칙)                                                               |
+| `<namespace>/for_each/*.json`                | 템플릿 파일 하나로 일치하는 항목마다 팩 파일을 하나씩 만드는 생성기. [생성기](04-crafting-loot-and-trade.md#생성기)                                                                     |
 | `<namespace>/spawn_locks/*.json`             | 조건이 충족될 때까지 스폰되지 않는 몹. [스폰 잠금](05-creatures-and-hazards.md#스폰-잠금)                                                                                               |
 | `<namespace>/hurt_rules/*.json`              | 다른 몹을 해치는 몹의 공격을 취소하거나 함수를 실행합니다. [피해 규칙](05-creatures-and-hazards.md#피해-규칙)                                                                           |
 | `<namespace>/zones/*.json`                   | 플레이어가 부수거나, 놓거나, 쓰거나, 열거나, 날 수 없는 고정된 구역입니다. [구역 규칙](08-game-modes.md#구역-규칙)                                                                      |
@@ -114,7 +114,7 @@ Resource Data Pack Loader(RDPL)는 `rdploader` 폴더 하나를 읽으며 세 �
 | `<namespace>/item_in_fluid/*.json`           | 유체에 잠기면 다른 아이템으로 바뀌는 떨어진 아이템입니다. [월드의 아이템 변환](04-crafting-loot-and-trade.md#월드의-아이템-변환)                                                        |
 | `<namespace>/burn_conversions/*.json`        | 불에 타면 다른 아이템으로 바뀌는 떨어진 아이템입니다. [월드의 아이템 변환](04-crafting-loot-and-trade.md#월드의-아이템-변환)                                                            |
 | `<namespace>/dispenser_behaviors/*.json`     | 디스펜서가 아이템을 어떻게 다룰지 정합니다. [디스펜서 동작](04-crafting-loot-and-trade.md#디스펜서-동작)                                                                                |
-| `<namespace>/explosion_conversions/*.json`   | 폭발로 다른 것으로 바뀌는 블록과 떨어진 아이템입니다. [폭발 변환](04-crafting-loot-and-trade.md#폭발-변환)                                                                              |
+| `<namespace>/explosion_conversions/*.json`   | 폭발할 때 다른 것으로 바뀌는 블록과 떨어진 아이템입니다. [폭발 변환](04-crafting-loot-and-trade.md#폭발-변환)                                                                           |
 | `<namespace>/wandering_traders/*.json`       | 떠돌이 상인의 거래를 추가하거나 제거합니다. [떠돌이 상인](04-crafting-loot-and-trade.md#떠돌이-상인)                                                                                    |
 | `<namespace>/compostables/*.json`            | 퇴비통이 받는 아이템과 각 아이템이 퇴비통의 단계를 올릴 확률입니다. [퇴비](03-blocks-and-items-2.md#퇴비)                                                                               |
 | `<namespace>/grass_seeds/*.json`             | 풀을 부술 때 떨어질 수 있는 씨앗입니다. [풀 씨앗](03-blocks-and-items-2.md#풀-씨앗)                                                                                                     |
