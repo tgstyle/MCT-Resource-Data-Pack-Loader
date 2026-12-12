@@ -3,6 +3,11 @@ package mctmods.resourcedatapackloader.common.scripts;
 import mctmods.resourcedatapackloader.common.pack.definitions.scripts.ScriptEventDef;
 import mctmods.resourcedatapackloader.common.util.Lists;
 
+import java.util.HashSet;
+import java.util.Map;
+import java.util.Set;
+import java.util.WeakHashMap;
+
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.Entity;
@@ -18,6 +23,7 @@ import net.neoforged.neoforge.event.entity.ProjectileImpactEvent;
 import net.neoforged.neoforge.event.tick.LevelTickEvent;
 
 public final class ScriptEntityEvents {
+    private static final Map<Entity, Set<Object>> CANCELED = new WeakHashMap<>();
     private ScriptEntityEvents() {}
 
     @SubscribeEvent(priority = EventPriority.LOW) public static void onLevelTick(LevelTickEvent.Post event) {
@@ -37,8 +43,22 @@ public final class ScriptEntityEvents {
         HitResult result = event.getRayTraceResult();
         Entity target = result instanceof EntityHitResult hit ? hit.getEntity() : null;
         BlockPos pos = target != null ? target.blockPosition() : result instanceof BlockHitResult hit ? hit.getBlockPos() : BlockPos.containing(result.getLocation());
+        Object key = target != null ? target.getUUID() : (Object) pos.asLong();
+        Set<Object> seen = CANCELED.get(projectile);
+        if (seen != null && seen.contains(key)) {
+            event.setCanceled(true);
+            return;
+        }
         Entity shooter = projectile.getOwner();
         Player player = shooter instanceof Player owner ? owner : null;
-        if (ScriptEventHandlers.fireWith(ScriptEventDef.PROJECTILE_HIT, level, pos, null, projectile, ItemStack.EMPTY, player, ScriptEvents.ENTITY, projectile, "shooter", shooter, "target", target, "hit", target != null ? "entity" : "block", ScriptEvents.POS, pos)) { event.setCanceled(true); }
+        if (ScriptEventHandlers.fireWith(ScriptEventDef.PROJECTILE_HIT, level, pos, null, projectile, ItemStack.EMPTY, player, ScriptEvents.ENTITY, projectile, "shooter", shooter, "target", target, "hit", target != null ? "entity" : "block", ScriptEvents.POS, pos)) {
+            CANCELED.computeIfAbsent(projectile, p -> new HashSet<>()).add(key);
+            event.setCanceled(true);
+        }
+    }
+
+    public static boolean passingThrough(Entity projectile) {
+        Set<Object> seen = projectile.level() instanceof ServerLevel ? CANCELED.get(projectile) : null;
+        return seen != null && !seen.isEmpty();
     }
 }

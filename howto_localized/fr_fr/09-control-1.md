@@ -450,11 +450,12 @@ Types d'événements :
 
 Un script dont la valeur finale est le texte `"cancel"` annule l'événement là où le tableau indique que cela fonctionne.
 
-Trois autres règles s'appliquent aux événements :
+Quatre autres règles s'appliquent aux événements :
 
 - Un événement déjà annulé par une règle de zone ou par un autre mod n'atteint jamais un script.
 - `entity_despawn` ne se déclenche pas pour les morts, les déchargements de chunks ni `/kill`.
 - `player_tick` et `server_tick` s'exécutent toutes les 20 ticks, sauf si `every` en décide autrement.
+- Un `projectile_hit` annulé laisse le projectile poursuivre sa course : il n'est pas retiré, n'inflige aucun dégât et ne se plante pas. L'entrée s'exécute une fois pour chaque entité ou bloc que traverse le projectile, et les ticks suivants à l'intérieur de la même cible sont annulés sans l'exécuter à nouveau. Un mur épais l'exécute une fois pour chaque bloc que traverse le projectile.
 
 Les types récents ne lisent que certaines clés de filtre :
 

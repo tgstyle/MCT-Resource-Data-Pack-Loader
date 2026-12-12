@@ -450,11 +450,12 @@ Tipi di evento:
 
 Uno script il cui valore finale è il testo `"cancel"` annulla l'evento dove la tabella dice che funziona.
 
-Tre altre regole per gli eventi:
+Quattro altre regole per gli eventi:
 
 - Un evento che una regola di zona o un'altra mod ha già annullato non arriva mai a uno script.
 - `entity_despawn` non scatta per le uccisioni, lo scaricamento dei chunk o `/kill`.
 - `player_tick` e `server_tick` girano ogni 20 tick, salvo diversa indicazione di `every`.
+- Un `projectile_hit` annullato lascia il proiettile in volo: non viene rimosso, non infligge danni e non si conficca. La voce viene eseguita una volta per ogni entità o blocco che il proiettile attraversa, e i tick successivi dentro lo stesso bersaglio vengono annullati senza eseguirla di nuovo. Un muro spesso la esegue una volta per ogni blocco che il proiettile attraversa.
 
 I tipi più nuovi leggono solo alcune chiavi di filtro:
 

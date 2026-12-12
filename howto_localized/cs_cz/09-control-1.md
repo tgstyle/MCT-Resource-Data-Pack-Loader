@@ -450,11 +450,12 @@ Druhy událostí:
 
 Skript, jehož konečná hodnota je text `"cancel"`, zruší událost všude tam, kde tabulka říká, že to funguje.
 
-Tři další pravidla pro události:
+Čtyři další pravidla pro události:
 
 - Událost, kterou už zrušilo pravidlo zóny nebo jiný mod, se do skriptu nedostane.
 - `entity_despawn` se nespustí u zabití, uvolnění chunku ani u `/kill`.
 - `player_tick` a `server_tick` běží každých 20 tiků, pokud `every` neříká jinak.
+- Zrušený `projectile_hit` nechá projektil letět dál: nezmizí, nezpůsobí zranění a nezapíchne se. Záznam běží jednou pro každou entitu nebo blok, kterým projektil proletí; pozdější ticky uvnitř téhož cíle se zruší, aniž by záznam znovu běžel. Silná zeď spustí záznam jednou pro každý blok, který projektil překříží.
 
 Novější druhy čtou jen některé klíče filtru:
 

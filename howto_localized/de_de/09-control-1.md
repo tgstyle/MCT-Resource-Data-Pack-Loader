@@ -450,11 +450,12 @@ Ereignisarten:
 
 Ein Skript, dessen Endwert der Text `"cancel"` ist, bricht das Ereignis ab, überall dort, wo die Tabelle sagt, dass es wirkt.
 
-Drei weitere Regeln für Ereignisse:
+Vier weitere Regeln für Ereignisse:
 
 - Ein Ereignis, das eine Zonenregel oder ein anderer Mod schon abgebrochen hat, erreicht nie ein Skript.
 - `entity_despawn` löst nicht bei Abschüssen, beim Entladen von Chunks oder bei `/kill` aus.
 - `player_tick` und `server_tick` laufen alle 20 Ticks, sofern `every` nichts anderes sagt.
+- Ein abgebrochenes `projectile_hit` lässt das Projektil weiterfliegen: Es wird nicht entfernt, verursacht keinen Schaden und bleibt nicht stecken. Der Eintrag läuft einmal für jede Entität oder jeden Block, den das Projektil durchquert; spätere Ticks innerhalb desselben Ziels werden abgebrochen, ohne ihn erneut auszuführen. Eine dicke Wand führt ihn einmal für jeden Block aus, den das Projektil durchquert.
 
 Die neueren Arten lesen nur einige Filterschlüssel:
 

@@ -450,11 +450,12 @@ Event kinds:
 
 A script whose final value is the string `"cancel"` cancels the event wherever the table says it works.
 
-Three more rules for events:
+Four more rules for events:
 
 - An event that a zone rule or another mod already canceled never reaches a script.
 - `entity_despawn` does not fire for kills, chunk unloads or `/kill`.
 - `player_tick` and `server_tick` run every 20 ticks unless `every` says otherwise.
+- A cancelled `projectile_hit` leaves the projectile flying on: it is not removed, does no damage and does not stick. The entry runs once for each entity or block the projectile passes through, and later ticks inside the same target are cancelled without running it again. A thick wall runs it once for each block the projectile crosses.
 
 The newer kinds read only some filter keys:
 
