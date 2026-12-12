@@ -60,7 +60,7 @@ public final class LootRemovals {
     private static void reload() {
         int[] count = new int[1];
         GENERATION.load(!Config.data.lootRemovalsOff(), LootRemovals::clearRules, PackManager.LOOT_REMOVALS, "loot removal", (key, json) -> read(key, json, count), () -> {
-            if (count[0] > 0) { Summary.info("loot.removed", "Loaded " + count[0] + " loot removal(s) across " + BY_TARGET.size() + " rule(s)"); }
+            if (count[0] > 0) { Summary.info("loot.removed", "Loaded " + count[0] + " loot removal(s) across " + BY_TARGET.size() + " target(s)"); }
         });
     }
 
