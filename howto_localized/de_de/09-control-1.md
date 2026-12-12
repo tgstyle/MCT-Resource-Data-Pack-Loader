@@ -461,6 +461,7 @@ Hinweise zu den Filterschlüsseln und zum Timing:
 - `table` und `targetType` nehmen einen Wert oder eine Liste. `table` trifft die volle ID (`shrine:chests/vault`) oder die ID ohne ihren Namensraum (`chests/vault`).
 - Ein `loot_roll`-Skript feuert nicht erneut für einen Wurf, den seine eigenen Befehle auslösen.
 - `player_tick` und `server_tick` laufen alle 20 Ticks, sofern `every` nichts anderes sagt.
+- Ein abgebrochenes `projectile_hit` lässt das Projektil weiterfliegen: Es wird nicht entfernt, verursacht keinen Schaden und bleibt nicht stecken. Der Eintrag läuft einmal für jede Entität oder jeden Block, den das Projektil durchquert; spätere Ticks innerhalb desselben Ziels werden abgebrochen, ohne ihn erneut auszuführen. Eine dicke Wand führt ihn einmal für jeden Block aus, den das Projektil durchquert.
 - `server_tick` läuft einmal pro Intervall für den ganzen Server, nach der Uhr der Oberwelt, und hat keinen Spieler.
 
 Ein Skript einer neuen Art (`player_tick`, `server_tick`, `dimension_change`, `loot_drop`, `entity_travel`, `mod_event`), das fehlschlägt oder die Zeitgrenze überschreitet, wird bis zum nächsten Neuladen abgeschaltet, und das Log sagt `Script <name> is turned off until the next reload`. Skripte der älteren Arten laufen weiter.

@@ -460,6 +460,7 @@ Notas sobre as chaves de filtro e o tempo:
 - `table` e `targetType` aceitam um valor ou uma lista. `table` corresponde ao id completo (`shrine:chests/vault`) ou ao id sem o seu namespace (`chests/vault`).
 - Um script `loot_roll` não dispara de novo para uma jogada que os seus próprios comandos causam.
 - `player_tick` e `server_tick` correm a cada 20 ticks, salvo se `every` disser outra coisa.
+- Um `projectile_hit` cancelado deixa o projétil a voar: não é removido, não causa dano e não fica preso. A entrada corre uma vez por cada entidade ou bloco que o projétil atravessa, e os ticks seguintes dentro do mesmo alvo são cancelados sem a executar de novo. Uma parede espessa faz correr a entrada uma vez por cada bloco que o projétil atravessa.
 - `server_tick` corre uma vez por intervalo para o servidor inteiro, no relógio da Superfície, e não tem jogador.
 
 Um script de um tipo novo (`player_tick`, `server_tick`, `dimension_change`, `loot_drop`, `entity_travel`, `mod_event`) que falha ou passa do limite de tempo fica desligado até ao próximo reload, e o registo diz `Script <name> is turned off until the next reload`. Os scripts dos tipos antigos continuam a correr.

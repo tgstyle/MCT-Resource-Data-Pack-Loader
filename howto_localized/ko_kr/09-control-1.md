@@ -457,6 +457,7 @@ if (id === "Block{minecraft:gold_block}" && player.isCreative()) { rdpl.actionba
 - `entity`는 엔티티 id, 종류 `#monster`, `#creature`, `#ambient`, `#water_creature`, 그리고 `#minecraft:skeletons`처럼 네임스페이스가 있는 엔티티 타입 태그를 받습니다.
 - `loot_drop`에서 `entity`는 죽은 몹이고 `item`은 그를 죽인 자가 든 것입니다. `entity_travel`에서 `entity`는 이동하는 엔티티입니다.
 - `player_tick`과 `server_tick`은 `every`가 다르게 정하지 않으면 20틱마다 실행됩니다.
+- `projectile_hit`이 취소되면 발사체는 그대로 날아갑니다. 제거되지 않고, 피해를 주지 않으며, 박히지도 않습니다. 발사체가 지나치는 엔티티나 블록마다 이 항목이 한 번씩 실행되며, 같은 대상 안에서 이후의 틱은 취소되고 다시 실행되지 않습니다. 두꺼운 벽은 발사체가 가로지르는 블록마다 한 번씩 실행됩니다.
 - `server_tick`은 서버 전체에 대해 간격마다 한 번씩, 오버월드의 시계에 따라 실행되며 플레이어는 없습니다.
 
 새 종류(`player_tick`, `server_tick`, `dimension_change`, `loot_drop`, `entity_travel`, `mod_event`)의 스크립트가 실패하거나 제한 시간을 넘기면 다음 리로드 전까지 꺼지고, 로그에 `Script <name> is turned off until the next reload`라고 남습니다. 이전 종류의 스크립트는 계속 실행됩니다.

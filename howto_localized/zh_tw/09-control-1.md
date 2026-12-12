@@ -457,6 +457,7 @@ if (id === "Block{minecraft:gold_block}" && player.isCreative()) { rdpl.actionba
 - `entity` 接受 id、類別 `#monster`、`#creature`、`#ambient` 和 `#water_creature`，以及帶命名空間的生物類型標籤，例如 `#minecraft:skeletons`。
 - 在 `loot_drop` 中，`entity` 是死亡的生物，`item` 是其擊殺者手持的物品；在 `entity_travel` 中，`entity` 是旅行者。
 - 除非 `every` 另有設定，`player_tick` 和 `server_tick` 每 20 刻執行一次。
+- 被取消的 `projectile_hit` 會讓拋射物繼續飛行：它不會被移除、不造成傷害，也不會插入目標。事件會針對拋射物穿過的每一個實體或方塊各執行一次；同一目標內之後的 tick 會被取消，且不會再次執行。厚牆會針對拋射物穿越的每一個方塊各執行一次。
 - `server_tick` 以伺服器身分、按主世界的時鐘執行一次，沒有玩家。
 
 新種類（`player_tick`、`server_tick`、`dimension_change`、`loot_drop`、`entity_travel`、`mod_event`）的腳本若失敗或超過時間限制，會被關閉直到下次重新載入，日誌會顯示 `Script <name> is turned off until the next reload`。舊種類的腳本則照常執行。

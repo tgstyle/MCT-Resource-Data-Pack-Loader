@@ -457,6 +457,7 @@ Remarques sur les clés de filtre et le timing :
 - `entity` accepte des ids d'entité, les genres `#monster`, `#creature`, `#ambient` et `#water_creature`, et des tags de types d'entités avec un espace de noms, comme `#minecraft:skeletons`.
 - Dans `loot_drop`, `entity` est le mob mort et `item` est l'objet que tient son tueur. Dans `entity_travel`, `entity` est le voyageur.
 - `player_tick` et `server_tick` s'exécutent toutes les 20 ticks, sauf si `every` indique autre chose.
+- Un `projectile_hit` annulé laisse le projectile poursuivre sa course : il n'est pas retiré, n'inflige aucun dégât et ne se plante pas. L'entrée s'exécute une fois pour chaque entité ou bloc que traverse le projectile, et les ticks suivants à l'intérieur de la même cible sont annulés sans l'exécuter à nouveau. Un mur épais l'exécute une fois pour chaque bloc que traverse le projectile.
 - `server_tick` s'exécute une fois par intervalle pour tout le serveur, sur l'horloge de l'Overworld, et n'a pas de joueur.
 
 Si un script d'un type plus récent (`player_tick`, `server_tick`, `dimension_change`, `loot_drop`, `entity_travel`, `mod_event`) échoue ou dépasse la limite de temps, il est désactivé jusqu'au prochain rechargement. Le journal indique `Script <name> is turned off until the next reload`. Les scripts des anciens types continuent de tourner.

@@ -460,6 +460,7 @@ Note su chiavi di filtro e tempi:
 - `table` e `targetType` accettano un valore o un elenco. `table` corrisponde all'id completo (`shrine:chests/vault`) o all'id senza il suo namespace (`chests/vault`).
 - Uno script `loot_roll` non scatta di nuovo per un tiro che i suoi stessi comandi causano.
 - `player_tick` e `server_tick` girano ogni 20 tick, salvo diversa indicazione di `every`.
+- Un `projectile_hit` annullato lascia il proiettile in volo: non viene rimosso, non infligge danni e non si conficca. La voce viene eseguita una volta per ogni entità o blocco che il proiettile attraversa, e i tick successivi dentro lo stesso bersaglio vengono annullati senza eseguirla di nuovo. Un muro spesso la esegue una volta per ogni blocco che il proiettile attraversa.
 - `server_tick` gira una volta per intervallo per tutto il server, sull'orologio dell'Overworld, e non ha un giocatore.
 
 Uno script di un tipo nuovo (`player_tick`, `server_tick`, `dimension_change`, `loot_drop`, `entity_travel`, `mod_event`) che fallisce o supera il limite di tempo viene spento fino al prossimo ricaricamento, e il log dice `Script <name> is turned off until the next reload`. Gli script dei tipi più vecchi continuano a girare.

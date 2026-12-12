@@ -460,6 +460,7 @@ if (id === "Block{minecraft:gold_block}" && player.isCreative()) { rdpl.actionba
 - `table` と `targetType` は、1つの値かリストを取ります。`table` は、完全なID（`shrine:chests/vault`）か、名前空間を除いたID（`chests/vault`）に一致します。
 - `loot_roll` のスクリプトは、自身のコマンドが引き起こした抽選では再び発生しません。
 - `player_tick` と `server_tick` は、`every` で別の指定がない限り、20ティックごとに実行されます。
+- キャンセルされた `projectile_hit` は、発射物を飛ばしたままにします。発射物は削除されず、ダメージも与えず、刺さりもしません。このエントリは、発射物が通過するエンティティやブロックごとに1回実行されます。同じ対象の中でのそれ以降のティックはキャンセルされ、再度実行されません。厚い壁の場合は、発射物が横切るブロックごとに1回実行されます。
 - `server_tick` は、サーバー全体に対して、オーバーワールドの時計で一定の間隔ごとに一度だけ実行されます。プレイヤーはいません。
 
 新しい種類（`player_tick`、`server_tick`、`dimension_change`、`loot_drop`、`entity_travel`、`mod_event`）のスクリプトが失敗したり、制限時間を超えたりすると、次の再読み込みまでオフになり、ログには `Script <name> is turned off until the next reload` と出ます。古い種類のスクリプトは実行され続けます。

@@ -461,6 +461,7 @@ Notes on the filter keys and timing:
 - `table` and `targetType` take one value or a list. `table` matches the full id (`shrine:chests/vault`) or the id without its namespace (`chests/vault`).
 - A `loot_roll` script does not fire again for a roll its own commands cause.
 - `player_tick` and `server_tick` run every 20 ticks unless `every` says otherwise.
+- A cancelled `projectile_hit` leaves the projectile flying on: it is not removed, does no damage and does not stick. The entry runs once for each entity or block the projectile passes through, and later ticks inside the same target are cancelled without running it again. A thick wall runs it once for each block the projectile crosses.
 - `server_tick` runs once per interval for the whole server, on the overworld's clock, and has no player.
 
 If a script of a newer kind (`player_tick`, `server_tick`, `dimension_change`, `loot_drop`, `entity_travel`, `mod_event`) fails or runs past the time limit, it is turned off until the next reload. The log says `Script <name> is turned off until the next reload`. Scripts of the older kinds keep running.
