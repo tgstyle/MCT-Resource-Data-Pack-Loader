@@ -9,6 +9,7 @@ import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import net.minecraft.client.Camera;
+import net.minecraft.client.Minecraft;
 import net.minecraft.server.packs.resources.PreparableReloadListener;
 import net.minecraft.client.model.Model;
 import net.minecraft.client.renderer.PostPass;
@@ -76,6 +77,8 @@ public final class LineClientCompat {
     public static <S> void submitModel(SubmitNodeCollector collector, Model<? super S> model, S state, PoseStack pose, RenderType type, int light, int overlay, int outline, @Nullable ModelFeatureRenderer.CrumblingOverlay crumbling) { collector.submitModel(model, state, pose, type, light, overlay, outline, crumbling); }
 
     public static <S> void submitModel(SubmitNodeCollector collector, Model<? super S> model, S state, PoseStack pose, Identifier texture, int light, int overlay, int outline) { collector.submitModel(model, state, pose, texture, light, overlay, outline, null); }
+
+    public static boolean keyDown(int key) { return InputConstants.isKeyDown(Minecraft.getInstance().getWindow(), key); }
 
     public abstract static class ForwardingVertices implements VertexConsumer {
         protected final VertexConsumer inner;

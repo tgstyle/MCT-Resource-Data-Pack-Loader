@@ -4,10 +4,12 @@ import com.mojang.blaze3d.pipeline.RenderTarget;
 import com.mojang.blaze3d.systems.RenderSystem;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.components.ChatComponent;
+import net.minecraft.client.gui.components.toasts.SystemToast;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.renderer.GameRenderer;
 import net.minecraft.client.renderer.Sheets;
 import net.minecraft.client.renderer.rendertype.RenderType;
+import net.minecraft.network.chat.Component;
 import net.minecraft.server.packs.resources.PreparableReloadListener;
 import net.minecraft.world.entity.LivingEntity;
 import javax.annotation.Nullable;
@@ -18,6 +20,8 @@ public final class ClientCompat {
     private ClientCompat() {}
 
     public static float nightVision(LivingEntity living, float partialTick) { return GameRenderer.nightVisionScale(living, partialTick); }
+
+    public static void toast(Minecraft mc, Component title, Component text) { SystemToast.addOrUpdate(mc.gui.toastManager(), SystemToast.SystemToastId.PERIODIC_NOTIFICATION, title, text); }
 
     @Nullable public static Screen screen(Minecraft mc) { return mc.gui.screen(); }
 

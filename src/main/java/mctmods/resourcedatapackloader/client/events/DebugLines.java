@@ -1,9 +1,6 @@
 package mctmods.resourcedatapackloader.client.events;
 
 import mctmods.resourcedatapackloader.ResourceDataPackLoader;
-import mctmods.resourcedatapackloader.common.clientevents.ClientEventDef;
-import mctmods.resourcedatapackloader.common.clientevents.ClientEvents;
-import mctmods.resourcedatapackloader.common.syncdata.DataReader;
 
 import java.util.ArrayList;
 import java.util.Collection;
@@ -35,13 +32,9 @@ public final class DebugLines {
     }
 
     public static List<String> lines(boolean right) {
-        List<String> lines = new ArrayList<>();
         Player player = Minecraft.getInstance().player;
-        if (player == null || !Minecraft.getInstance().debugEntries.isCurrentlyEnabled(ID)) { return lines; }
-        for (ClientEventDef def : ClientEvents.of(ClientEventDef.DEBUG_TEXT)) {
-            if (def.right == right && ClientEventRunner.passes(def, player, player.blockPosition(), null)) { lines.add(def.lineValue.text(DataReader.client())); }
-        }
-        return lines;
+        if (player == null || !Minecraft.getInstance().debugEntries.isCurrentlyEnabled(ID)) { return new ArrayList<>(); }
+        return ClientEventRunner.debugText(player, right);
     }
 
     public static List<String> column(List<String> lines, boolean left, Collection<Identifier> visibleEntries) {

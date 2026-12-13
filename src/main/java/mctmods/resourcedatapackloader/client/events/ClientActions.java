@@ -20,16 +20,16 @@ public final class ClientActions {
     public static void run(ClientEventDef def) {
         for (String id : def.show) { PackHud.show(id); }
         for (String id : def.hide) { PackHud.hide(id); }
-        if (!def.sound.isEmpty()) { play(def); }
+        if (!def.sound.isEmpty()) { play("Client event " + def.id, def.sound, def.volume, def.pitch); }
     }
 
-    private static void play(ClientEventDef def) {
-        Identifier id = Identifier.tryParse(def.sound);
+    public static void play(String owner, String name, float volume, float pitch) {
+        Identifier id = Identifier.tryParse(name);
         SoundEvent sound = id == null ? null : BuiltInRegistries.SOUND_EVENT.getOptional(id).orElse(null);
         if (sound == null) {
-            ContentLog.LOGGER.errorOnce(TOLD, def.id, "Client event {} plays the sound '{}', which is not registered, so it plays nothing", def.id, def.sound);
+            ContentLog.LOGGER.errorOnce(TOLD, owner, "{} plays the sound '{}', which is not registered, so it plays nothing", owner, name);
             return;
         }
-        Minecraft.getInstance().getSoundManager().play(SimpleSoundInstance.forUI(sound, def.pitch, def.volume));
+        Minecraft.getInstance().getSoundManager().play(SimpleSoundInstance.forUI(sound, pitch, volume));
     }
 }

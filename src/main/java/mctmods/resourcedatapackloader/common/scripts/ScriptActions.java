@@ -43,6 +43,6 @@ final class ScriptActions {
             }
             return false;
         }
-        return ScriptEngine.CANCEL.equals(ScriptEngine.run(entry.script(), bindings, disable));
+        return ScriptEngine.CANCEL.equals(ScriptEngine.run(entry.script(), bindings, disable, entry.id()));
     }
 }

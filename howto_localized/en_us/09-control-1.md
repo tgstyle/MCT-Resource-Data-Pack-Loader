@@ -317,23 +317,26 @@ Plain values:
 
 Every script message goes to `logs/rdpl.log` in the game folder. A failing script never crashes the game and never stops other scripts. In the log lines, a file script is named `<namespace>:<path>`, such as `shrine:scripts/chest_broken.js`, and an inline script is named `<entry file id>#<code>`, where the code is a short hexadecimal number computed from the script's text.
 
-| Case                               | Line                                                                                                                                                                                                                              |
-| ---------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| File named but missing             | `Script <name> not found`                                                                                                                                                                                                         |
-| Compile error (a typo, `class`)    | `Script <name> did not compile: <message>`, and the script is skipped until the next reload                                                                                                                                       |
-| Runtime error                      | `Script <name> failed: <message>`, then the script stack with line numbers                                                                                                                                                        |
-| Past 50 ms                         | `Script <name> took longer than 50 ms, stopped`                                                                                                                                                                                   |
-| Turned off                         | `Script <name> is turned off until the next reload`, written after a failure or a timeout of a `player_tick`, `server_tick`, `dimension_change`, `loot_drop`, `entity_travel` or `mod_event` script, and of every registry script |
-| Missing Java class                 | `Script <name> failed: The class <name> was not found`, when `java(className)` names a class that does not exist                                                                                                                  |
-| Not an interface                   | `Script <name> failed: rdpl.implement: <interface> is not an interface`, when `rdpl.implement` names a class that is not an interface                                                                                             |
-| Missing interface                  | `Script <name> failed: rdpl.implement: the interface <interface> was not found`, when `rdpl.implement` names a class that does not exist                                                                                          |
-| Method without a function          | `Script <name>: the implemented method <interface>.<method> has no function in the table, so it returns <zero value>`, when a call reaches a method the table lacks and the interface has no default for it                       |
-| Method off the server thread       | `Script <name>: the implemented method <interface>.<method> was called off the server thread, so it did not run`, and the call returns the zero value                                                                             |
-| Method returns the wrong type      | `Script <name>: the implemented method <interface>.<method> returned a value that is not a <type>: <message>`, and the call returns the zero value                                                                                |
-| A scheduled function fails         | `Script scheduled function took longer than 50 ms, stopped`, or `Script scheduled function failed: <message>`                                                                                                                     |
-| Too many scheduled functions       | `Script scheduler: too many scheduled script functions, dropped`, logged once. After that `rdpl.schedule` drops further functions with no log line until a reload                                                                 |
-| A `when` script fails or times out | `Entry <id> is held back: its when script <name> failed` for recipe rules, or `The when script <name> failed, so the entry it gates is held back` for cards, zones and events. The entry is skipped and the rest of the pack runs |
-| Entry does not load                | `<file id>: <reason>, ignoring it`, with the reasons listed under the event and registry tables                                                                                                                                   |
+| Case                                        | Line                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
+| ------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| File named but missing                      | `Script <name> not found`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
+| Compile error (a typo, `class`)             | `Script <name> did not compile: <message>`, and the script is skipped until the next reload                                                                                                                                                                                                                                                                                                                                                                                                                                   |
+| Runtime error                               | `Script <name> failed: <message>`, then the script stack with line numbers                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
+| Past the time limit                         | `Script <name> took longer than 50 ms, stopped`, with 50 ms unless `timeLimitMs` says otherwise, and 5 ms for a client script                                                                                                                                                                                                                                                                                                                                                                                                 |
+| Turned off                                  | `Script <name> (<side> side) is turned off until the next reload after <n> failures in a row; entry <id>; last error: <text>`, written when a script fails or runs too long three times in a row. A clean run starts the count again. `<side>` is `server` or `client`. On the server, the `disableOnError` setting says which kinds do this: empty means every kind except `block_place`, `block_break`, `entity_hurt`, `entity_spawn`, `entity_despawn` and `player_login`. A client script always does, and is only logged |
+| Missing Java class                          | `Script <name> failed: The class <name> was not found`, when `java(className)` names a class that does not exist                                                                                                                                                                                                                                                                                                                                                                                                              |
+| Not an interface                            | `Script <name> failed: rdpl.implement: <interface> is not an interface`, when `rdpl.implement` names a class that is not an interface                                                                                                                                                                                                                                                                                                                                                                                         |
+| Missing interface                           | `Script <name> failed: rdpl.implement: the interface <interface> was not found`, when `rdpl.implement` names a class that does not exist                                                                                                                                                                                                                                                                                                                                                                                      |
+| Method without a function                   | `Script <name>: the implemented method <interface>.<method> has no function in the table, so it returns <zero value>`, when a call reaches a method the table lacks and the interface has no default for it                                                                                                                                                                                                                                                                                                                   |
+| Method off the server thread                | `Script <name>: the implemented method <interface>.<method> was called off the server thread, so it did not run`, and the call returns the zero value                                                                                                                                                                                                                                                                                                                                                                         |
+| Method returns the wrong type               | `Script <name>: the implemented method <interface>.<method> returned a value that is not a <type>: <message>`, and the call returns the zero value                                                                                                                                                                                                                                                                                                                                                                            |
+| A scheduled function fails                  | `Script scheduled function took longer than 50 ms, stopped`, or `Script scheduled function failed: <message>`                                                                                                                                                                                                                                                                                                                                                                                                                 |
+| Too many scheduled functions                | `Script scheduler: too many scheduled script functions, dropped`, logged once. After that `rdpl.schedule` drops further functions with no log line until a reload                                                                                                                                                                                                                                                                                                                                                             |
+| One script has too many scheduled functions | `Script scheduler: <name> has <N> scheduled functions waiting, dropped one`, logged once per script until the queue empties. `N` is `maxScheduledPerScript`, and further ones are dropped with no log line                                                                                                                                                                                                                                                                                                                    |
+| Over the tick budget                        | `Scripts used the <N> ms budget of this tick, the rest wait for the next tick`, logged once per tick. `N` is `tickBudgetMs`. A script run that would start after that is skipped until the next tick, and due scheduled functions wait in the queue                                                                                                                                                                                                                                                                           |
+| Past `errorLogLimit`                        | `Script <name> has logged <N> errors, its later errors are not logged until the next reload`, once per script, at the first error after `N`. `N` is `errorLogLimit`                                                                                                                                                                                                                                                                                                                                                           |
+| A `when` script fails or times out          | `Entry <id> is held back: its when script <name> failed` for recipe rules, or `The when script <name> failed, so the entry it gates is held back` for cards, zones and events. The entry is skipped and the rest of the pack runs                                                                                                                                                                                                                                                                                             |
+| Entry does not load                         | `<file id>: <reason>, ignoring it`, with the reasons listed under the event and registry tables                                                                                                                                                                                                                                                                                                                                                                                                                               |
 
 A script that did not compile stays skipped until `/rdplserver reload`, so fix the file and reload.
 
@@ -533,6 +536,36 @@ A class that is not loaded yet, or a field that has no value yet before the serv
 
 In these lines `<id>` is the pack namespace and the entry file, and `<key>` is the class, the field if any, and the method written as `class.field#method`, such as `mymod.api.MyBus.INSTANCE#register`.
 
+#### Messages from a client
+
+A client script sends the server a message with `rdpl.send(name, values)`, and a script event entry named `pack:<name>` with `"from": "client"` receives it. The server only listens to what the entry accepts.
+
+```json
+{
+  "event": "pack:mypack:cast",
+  "from": "client",
+  "accepts": { "spell": ["fire", "ice"], "power": { "min": 1, "max": 5 }, "note": { "length": 40 } },
+  "every": 10,
+  "script": "rdpl.actionbar(player.getName() + ' cast ' + message.spell + ' at ' + message.power);"
+}
+```
+
+On the client, `rdpl.send("mypack:cast", { spell: "fire", power: 3, note: "go" })` sends it. The name is `<namespace>:<path>` in lower case, and the entry's `event` is `pack:` and that name.
+
+| Key       | Required        | Value                | Default  | What it does                                                                                                                                                                                                                                                                                                                                                         |
+| --------- | --------------- | -------------------- | -------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `from`    | no              | `server` or `client` | `server` | `client` makes the entry hear messages from clients, and only those: a `pack:` event a server script emits never reaches it. Only read for a `pack:` event. Any other value is logged and the entry ignored                                                                                                                                                          |
+| `accepts` | `from` `client` | object               | none     | The values the message may hold, one rule per name. A list is the allowed texts or numbers. `{ "min": 1, "max": 5 }` is a number in that range. `{ "length": 40 }` is text of at most that many characters. Every named value must be there, and any other value drops the whole message. Only read for a `from` `client` entry, and the entry is ignored without it |
+| `every`   | no              | int ticks            | `1`      | For a `from` `client` entry, the least time between two messages of that name from one player. A message sooner than that is dropped, and nothing is logged                                                                                                                                                                                                          |
+
+The entry's script runs on the server for the sending player. It gets `rdpl`, `player`, `pos` (the block the player stands in) and `message`, an object holding the checked values. They are never spread into the other names, so a client cannot overwrite `rdpl` or `player`. The entry's `runs`, `when`, `cancel` and `deny` work as for any entry.
+
+A message holds a flat object of text, numbers and `true` or `false`, at most 2048 bytes of JSON, under a name of at most 96 characters. `rdpl.send` refuses a bad name, a nested value or too much text as a script error and sends nothing. The server drops a message with no matching entry, one the `accepts` rules do not pass, or one that is malformed or too big. A drop is logged once per name and reason until the next reload:
+
+`Client message '<name>' from <player> dropped: <reason>`
+
+where the reason is `no entry`, `not accepted` or `malformed`. An entry with an unknown `from`, a `from` `client` with no `accepts` or a name that is not `pack:`, or an `accepts` on an entry that is not `from` `client`, is logged and ignored. A bad rule in `accepts` ignores the entry too.
+
 ### Keybind files
 
 `data/<namespace>/keybinds/*.json` (RDPL client)
@@ -567,7 +600,7 @@ A file with no `key` or no `name` is logged and ignored.
 
 `data/<namespace>/hud/*.json` (RDPL client)
 
-The file name is yours to choose, only the folder is read, and several files stack. Each file draws one row of parts on the in-game HUD. The client draws it from synced values the server sends, so a server script that sets a synced value moves the bar. No script runs on the client for it.
+The file name is yours to choose, only the folder is read, and several files stack. Each file draws one row of parts on the in-game HUD. The client draws it from synced values the server sends, so a server script that sets a synced value moves the bar. No script runs on the client for it, unless a part is of type `script`, see [HUD scripts](#hud-scripts).
 
 ```json
 {
@@ -597,39 +630,39 @@ File keys:
 
 Show keys. Without a `show` the row is always shown, and every key is tested when the row is drawn:
 
-| Key        | Required | Value                                 | Default | What it does                                                                                                                                  |
-| ---------- | -------- | ------------------------------------- | ------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
-| `synced`   | no       | synced value name                     | none    | The synced value the keys below test. Without `synced` they test nothing                                                                      |
-| `is`       | no       | text, number or true/false            | none    | With `synced`: the value must equal this                                                                                                      |
-| `isNot`    | no       | text, number or true/false            | none    | With `synced`: the value must not equal this                                                                                                  |
-| `atLeast`  | no       | number                                | none    | With `synced`: the value must be a number, equal to or above this                                                                             |
-| `atMost`   | no       | number                                | none    | With `synced`: the value must be a number, equal to or below this                                                                             |
-| `above`    | no       | number                                | none    | With `synced`: the value must be a number strictly above this                                                                                 |
-| `below`    | no       | number                                | none    | With `synced`: the value must be a number strictly below this                                                                                 |
-| `set`      | no       | boolean                               | `true`  | With `synced`: `true` needs the value set, by a default too. `false` shows the row only while the value is not set                            |
-| `data`     | no       | one check or a list of them           | none    | Checks as in the synced data section, every one must hold                                                                                     |
-| `stage`    | no       | stage name, or a list                 | none    | Shown only while the client holds every listed stage                                                                                          |
-| `notStage` | no       | stage name, or a list                 | none    | Hidden while the client holds any listed stage                                                                                                |
-| `holds`    | no       | item id, `#` tag, or `*`              | none    | Shown only while the main or the off hand holds a matching item                                                                               |
-| `screen`   | no       | `none`, `any`, or a screen class name | any     | `none` shows only with no screen open, `any` only while one is open. A class name, such as `GuiInventory`, matches that screen, ignoring case |
+| Key        | Required | Value                                 | Default | What it does                                                                                                                                     |
+| ---------- | -------- | ------------------------------------- | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `synced`   | no       | synced value name                     | none    | The synced value the keys below test. Without `synced` they test nothing                                                                         |
+| `is`       | no       | text, number or true/false            | none    | With `synced`: the value must equal this                                                                                                         |
+| `isNot`    | no       | text, number or true/false            | none    | With `synced`: the value must not equal this                                                                                                     |
+| `atLeast`  | no       | number                                | none    | With `synced`: the value must be a number, equal to or above this                                                                                |
+| `atMost`   | no       | number                                | none    | With `synced`: the value must be a number, equal to or below this                                                                                |
+| `above`    | no       | number                                | none    | With `synced`: the value must be a number strictly above this                                                                                    |
+| `below`    | no       | number                                | none    | With `synced`: the value must be a number strictly below this                                                                                    |
+| `set`      | no       | boolean                               | `true`  | With `synced`: `true` needs the value set, by a default too. `false` shows the row only while the value is not set                               |
+| `data`     | no       | one check or a list of them           | none    | Checks as in the synced data section, every one must hold                                                                                        |
+| `stage`    | no       | stage name, or a list                 | none    | Shown only while the client holds every listed stage                                                                                             |
+| `notStage` | no       | stage name, or a list                 | none    | Hidden while the client holds any listed stage                                                                                                   |
+| `holds`    | no       | item id, `#` tag, or `*`              | none    | Shown only while the main or the off hand holds a matching item                                                                                  |
+| `screen`   | no       | `none`, `any`, or a screen class name | any     | `none` shows only with no screen open, `any` only while one is open. A class name, such as `InventoryScreen`, matches that screen, ignoring case |
 
 Part keys. Every part takes `type` (required), `x`, `y` (whole numbers, default `0`) and `alpha` (0 to 1, default `1`):
 
-| Key         | Used by                               | Value                                                            | Default                                                  | What it does                                                                                                                  |
-| ----------- | ------------------------------------- | ---------------------------------------------------------------- | -------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
-| `type`      | every part                            | `text`, `icon`, `bar`, `item`, `rectangle`, `gradient` or `line` | none                                                     | Which part to draw. Any other value is logged and the part skipped                                                            |
-| `text`      | `text`                                | text with `{name}` or `{name\|fallback}`                         | empty                                                    | The text drawn. Its width is measured from the text                                                                           |
-| `texture`   | `icon` required, `rectangle` optional | texture path, `namespace:path`                                   | none                                                     | The picture drawn. An icon with no texture is logged and skipped. A rectangle with one draws the picture instead of its color |
-| `item`      | `item` required                       | item id                                                          | none                                                     | The item drawn. An item with no item is logged and skipped                                                                    |
-| `value`     | `bar`                                 | number, or `{name}` for a synced number                          | `0`                                                      | How full the bar is, against `max`                                                                                            |
-| `max`       | `bar`                                 | number, or `{name}` for a synced number                          | `100`                                                    | The value that fills the bar                                                                                                  |
-| `color`     | `bar`, `rectangle`, `line`            | hex color                                                        | `#FFFFFF`                                                | The fill of a bar, the color of a rectangle or of a line                                                                      |
-| `back`      | `bar`                                 | hex color                                                        | `#000000`                                                | The background behind a bar                                                                                                   |
-| `from`      | `gradient`                            | hex color                                                        | `#FFFFFF`                                                | The start color of a gradient                                                                                                 |
-| `to`        | `gradient`; `line` required           | hex color for a gradient; `[x, y]` for a line                    | `#000000` for a gradient                                 | For a line, the end point, relative to the part's place                                                                       |
-| `direction` | `gradient`                            | `vertical` or `horizontal`                                       | `vertical`                                               | The way the gradient runs. Any other value reads as `vertical`                                                                |
-| `width`     | every part but text                   | whole number of pixels                                           | bar `80`; icon, item, rectangle, gradient `16`; line `1` | The width of the part                                                                                                         |
-| `height`    | every part but text and line          | whole number of pixels                                           | bar `8`; others `16`                                     | The height of the part                                                                                                        |
+| Key         | Used by                               | Value                                                                      | Default                                                  | What it does                                                                                                                  |
+| ----------- | ------------------------------------- | -------------------------------------------------------------------------- | -------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
+| `type`      | every part                            | `text`, `icon`, `bar`, `item`, `rectangle`, `gradient`, `line` or `script` | none                                                     | Which part to draw. Any other value is logged and the part skipped. A `script` part also takes `script` or `scriptFile`       |
+| `text`      | `text`                                | text with `{name}` or `{name\|fallback}`                                   | empty                                                    | The text drawn. Its width is measured from the text                                                                           |
+| `texture`   | `icon` required, `rectangle` optional | texture path, `namespace:path`                                             | none                                                     | The picture drawn. An icon with no texture is logged and skipped. A rectangle with one draws the picture instead of its color |
+| `item`      | `item` required                       | item id                                                                    | none                                                     | The item drawn. An item with no item is logged and skipped                                                                    |
+| `value`     | `bar`                                 | number, or `{name}` for a synced number                                    | `0`                                                      | How full the bar is, against `max`                                                                                            |
+| `max`       | `bar`                                 | number, or `{name}` for a synced number                                    | `100`                                                    | The value that fills the bar                                                                                                  |
+| `color`     | `bar`, `rectangle`, `line`            | hex color                                                                  | `#FFFFFF`                                                | The fill of a bar, the color of a rectangle or of a line                                                                      |
+| `back`      | `bar`                                 | hex color                                                                  | `#000000`                                                | The background behind a bar                                                                                                   |
+| `from`      | `gradient`                            | hex color                                                                  | `#FFFFFF`                                                | The start color of a gradient                                                                                                 |
+| `to`        | `gradient`; `line` required           | hex color for a gradient; `[x, y]` for a line                              | `#000000` for a gradient                                 | For a line, the end point, relative to the part's place                                                                       |
+| `direction` | `gradient`                            | `vertical` or `horizontal`                                                 | `vertical`                                               | The way the gradient runs. Any other value reads as `vertical`                                                                |
+| `width`     | every part but text                   | whole number of pixels                                                     | bar `80`; icon, item, rectangle, gradient `16`; line `1` | The width of the part                                                                                                         |
+| `height`    | every part but text and line          | whole number of pixels                                                     | bar `8`; others `16`                                     | The height of the part                                                                                                        |
 
 A hex color takes the same form as anywhere else in a definition, with or without a leading `#`.
 
@@ -637,7 +670,7 @@ A hex color takes the same form as anywhere else in a definition, with or withou
 
 `data/<namespace>/scripts/client/*.json` (RDPL client)
 
-The file name is yours to choose, only the folder is read, and several files stack. A client event runs on the client with no script. Each entry names an event kind and at least one action: show or hide HUD elements, play a sound, add a debug line, or set a block highlight color. An entry with none of those is logged and ignored. A client event sends nothing to the server and has no `runs` or `cooldown`; for a press use a keybind, and for a message a client script's `rdpl.send`.
+The file name is yours to choose, only the folder is read, and several files stack. A client event runs on the client. Each entry names an event kind and at least one action: show or hide HUD elements, play a sound, add a debug line, set a block highlight color, or run a script. An entry with none of those is logged and ignored. A client event has no `runs` or `cooldown`, and sends nothing to the server by itself; for a press use a keybind, and for a message a script's `rdpl.send`.
 
 ```json
 { "event": "client_tick", "every": 10, "when": { "dimension": "minecraft:overworld" }, "hide": ["mypack:mana"] }
@@ -645,6 +678,14 @@ The file name is yours to choose, only the folder is read, and several files sta
 
 ```json
 { "event": "debug_text", "line": "Mana {mana} / {mana_max}", "side": "right" }
+```
+
+```json
+{ "event": "tooltip", "filter": { "item": "minecraft:clock" }, "scriptFile": "scripts/clock_tip.js" }
+```
+
+```json
+{ "event": "client_event", "class": "net.neoforged.neoforge.client.event.ScreenEvent$Init$Post", "script": "rdpl.actionbar('Opened ' + event.getScreen().getClass().getSimpleName());" }
 ```
 
 | Kind              | Fires                                                                                                                                      |
@@ -655,29 +696,83 @@ The file name is yours to choose, only the folder is read, and several files sta
 | `client_tick`     | Every `every` client ticks, for the player. `every` defaults to `20` and must be at least `1`                                              |
 | `debug_text`      | Each time the F3 screen is built, while debug info shows. Its `line` is added to the left, or the right with `side`                        |
 | `block_highlight` | Each time the outline of a block is about to be drawn. The entry draws a box in its `color` at its `alpha` in place of the vanilla outline |
+| `tooltip`         | Each time an item tooltip is built, after the pack's own tooltip rows. Only its script runs                                                |
+| `screen_open`     | Before a screen opens, never for a screen closing. `"cancel"` keeps the screen from opening                                                |
+| `key_press`       | When the key of a keybind file is pressed, as the server hears it. The entry names the keybind in `key`                                    |
+| `client_event`    | When a NeoForge event of the class in `class` is posted on the client, while there is a player                                             |
 
-A client event takes a `filter` with `dimension`, and `block` and `item` for `block_highlight`. `every` counts only on `client_tick`; on any other kind it is logged and ignored.
+`hud_draw` is not a kind of its own: it is a script part of a HUD file, see [HUD scripts](#hud-scripts). `screen_close` is refused at load with `not available on this version yet`.
+
+A client event takes a `filter` with `dimension`, `item` for `tooltip`, and `block` and `item` for `block_highlight`. `every` counts only on `client_tick`; on any other kind it is logged and ignored.
 
 Client event keys:
 
-| Key        | Required              | Value                           | Default   | What it does                                                                                                 |
-| ---------- | --------------------- | ------------------------------- | --------- | ------------------------------------------------------------------------------------------------------------ |
-| `requires` | no                    | list of strings                 | none      | Mod ids, pack namespaces or `config:` options that must be present                                           |
-| `event`    | yes                   | one of the six kinds above      | none      | The kind of event. An unknown or missing kind is logged and the entry ignored                                |
-| `every`    | no                    | int ticks, at least 1           | `20`      | Client ticks between runs, for `client_tick` only                                                            |
-| `filter`   | no                    | object                          | all       | The filter keys above                                                                                        |
-| `when`     | no                    | object                          | none      | Conditions the client can test. A key it cannot read refuses the entry and the log names the key (see below) |
-| `show`     | no                    | list of HUD file ids            | none      | Shows these HUD elements again, such as `mypack:mana`                                                        |
-| `hide`     | no                    | list of HUD file ids            | none      | Hides these HUD elements until a `show` for the same id runs                                                 |
-| `sound`    | no                    | sound event id                  | none      | Plays this sound in the UI category, without a position. An unregistered id is logged once and plays nothing |
-| `volume`   | no                    | number                          | `1.0`     | The volume of the sound                                                                                      |
-| `pitch`    | no                    | number                          | `1.0`     | The pitch of the sound                                                                                       |
-| `line`     | `debug_text` required | text with `{name}` placeholders | none      | The F3 line added. Only allowed on `debug_text`, and required there                                          |
-| `side`     | no                    | `left` or `right`               | `left`    | Which F3 column the line goes in. Only for `debug_text`                                                      |
-| `color`    | no                    | hex color                       | `#000000` | The color of the box. Only for `block_highlight`                                                             |
-| `alpha`    | no                    | number from 0 to 1              | `0.4`     | The see-through level of the box. Only for `block_highlight`                                                 |
+| Key          | Required                | Value                           | Default   | What it does                                                                                                                           |
+| ------------ | ----------------------- | ------------------------------- | --------- | -------------------------------------------------------------------------------------------------------------------------------------- |
+| `requires`   | no                      | list of strings                 | none      | Mod ids, pack namespaces or `config:` options that must be present                                                                     |
+| `event`      | yes                     | one of the kinds above          | none      | The kind of event. An unknown or missing kind is logged and the entry ignored                                                          |
+| `every`      | no                      | int ticks, at least 1           | `20`      | Client ticks between runs, for `client_tick` only                                                                                      |
+| `filter`     | no                      | object                          | all       | The filter keys above                                                                                                                  |
+| `when`       | no                      | object                          | none      | Conditions the client can test. A key it cannot read refuses the entry and the log names the key (see below)                           |
+| `show`       | no                      | list of HUD file ids            | none      | Shows these HUD elements again, such as `mypack:mana`                                                                                  |
+| `hide`       | no                      | list of HUD file ids            | none      | Hides these HUD elements until a `show` for the same id runs                                                                           |
+| `sound`      | no                      | sound event id                  | none      | Plays this sound in the UI category, without a position. An unregistered id is logged once and plays nothing                           |
+| `volume`     | no                      | number                          | `1.0`     | The volume of the sound                                                                                                                |
+| `pitch`      | no                      | number                          | `1.0`     | The pitch of the sound                                                                                                                 |
+| `line`       | `debug_text` required   | text with `{name}` placeholders | none      | The F3 line added. Only allowed on `debug_text`, and required there                                                                    |
+| `side`       | no                      | `left` or `right`               | `left`    | Which F3 column the line goes in. Only for `debug_text`                                                                                |
+| `color`      | no                      | hex color                       | `#000000` | The color of the box. Only for `block_highlight`                                                                                       |
+| `alpha`      | no                      | number from 0 to 1              | `0.4`     | The see-through level of the box. Only for `block_highlight`                                                                           |
+| `script`     | no                      | text                            | none      | Inline JavaScript to run, see [Client scripts](#client-scripts). Not with `scriptFile`                                                 |
+| `scriptFile` | no                      | path                            | none      | A path under `scripts/` in the same namespace, ending in `.js`                                                                         |
+| `key`        | `key_press` required    | keybind id                      | none      | The keybind the entry listens to, such as `mypack:board`. Only for `key_press`                                                         |
+| `class`      | `client_event` required | text                            | none      | The full name of the event class to listen for, as in a `mod_event`. Only for `client_event`                                           |
+| `bus`        | no                      | `forge`                         | `forge`   | The event bus the class is posted on. Only `forge` is accepted, any other bus is logged and the entry ignored. Only for `client_event` |
+| `subclasses` | no                      | boolean                         | `false`   | `true` also runs the entry for every event class that extends `class`. Only for `client_event`                                         |
 
-Each `when` key the client cannot read makes the entry refused, and the log names it: `environments`, `season`, `structures`, `caveRegions`, `gate`, `portway`, `network`, `via`, and the team, score and diet keys. Such an entry is logged as `when keys ... are only testable on the server, so a client event cannot use them; ignoring the entry`. Use the rest of the `when` keys as on the server.
+Each `when` key the client cannot read makes the entry refused, and the log names it: `environments`, `season`, `structures`, `caveRegions`, `gate`, `portway`, `network`, `via`, and the team, score and diet keys. Such an entry is logged as `when keys ... are only testable on the server, so a client event cannot use them; ignoring the entry`. Use the rest of the `when` keys as on the server. A `when` with a `script` is refused too: `a client event cannot use a when script, ignoring the entry`.
+
+#### Client scripts
+
+A client entry with `script` or `scriptFile` runs it on the client thread each time the event fires, after the entry's `filter` and `when` pass. The script gets the client [rdpl object](#the-client-rdpl-object), `player` (also `null` where noted) and the values of its kind:
+
+| Kind                                                           | The script also gets                                                                                                                                    | A `"cancel"` result                                                 |
+| -------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------- |
+| `client_start`, `client_login`, `client_logout`, `client_tick` | Nothing more. `client_start` and `client_logout` have no player, so `player` is `null`                                                                  | Skips the entry's own `show`, `hide` and `sound`                    |
+| `tooltip`                                                      | `item` (the stack), `lines` (the tooltip rows as a list that the script edits in place), `advanced` (true with F3+H on). `filter.item` picks the item   | Nothing                                                             |
+| `screen_open`                                                  | `screen` (the simple class name of the new screen, such as `InventoryScreen`) and `title` (the screen's title text, which may be empty)                 | The screen does not open, and later entries do not run              |
+| `key_press`                                                    | `key` (the keybind id)                                                                                                                                  | Skips the entry's own `show`, `hide` and `sound`                    |
+| `debug_text`                                                   | `left` and `right`, the lists of lines the pack adds to the F3 columns. They hold only the pack's own lines, the `line` rows first, also under BetterF3 | Nothing                                                             |
+| `block_highlight`                                              | `pos` and `state` of the block looked at                                                                                                                | Hides the box. Without it the box the entry would draw anyway stays |
+| `client_event`                                                 | `event`, the event object. The entry is skipped while there is no player                                                                                | Cancels the event when it can be canceled                           |
+
+A script with an entry's `show`, `hide` or `sound` runs first, and those actions follow unless it returned `"cancel"`.
+
+#### HUD scripts
+
+A HUD file part of type `script` draws with code. The row's `show` still decides whether it is drawn, and a `script` part takes no room in the row.
+
+```json
+{
+  "anchor": "top_left",
+  "show": { "synced": "mana", "above": 0 },
+  "parts": [
+    { "type": "script", "script": "draw.bar(4, 4, width, 6, rdpl.synced('mana'), rdpl.synced('mana_max'), '#3366FF', '#000000'); draw.text('Mana', 4, 14, '#FFFFFF');" }
+  ]
+}
+```
+
+A `script` part takes `script` or `scriptFile`. A `hud_draw` entry in `scripts/client` is refused at load. The script gets `width` and `height` (the size of the screen) and `draw`, which works only during that run and is a script error after it:
+
+| Call                                                     | What it draws                                                          |
+| -------------------------------------------------------- | ---------------------------------------------------------------------- |
+| `draw.text(text, x, y, color)`                           | The text at that place, in a hex color                                 |
+| `draw.bar(x, y, width, height, value, max, color, back)` | A bar filled `value` out of `max` in `color`, over a `back` background |
+| `draw.icon(texture, x, y, width, height)`                | The picture of a texture path, `namespace:path`                        |
+| `draw.item(item, x, y)`                                  | The item of that id, 16 pixels                                         |
+| `draw.rect(x, y, width, height, color, alpha)`           | A filled rectangle, with `alpha` from 0 to 1                           |
+
+Calls are in order, so a later one draws over an earlier one. `x` and `y` are pixels from the top left of the screen, not from the file's `anchor`.
 
 ### Registry scripts
 
@@ -803,6 +898,8 @@ Two other kinds of script get their own variables:
 - An item script runs on the server when a player right clicks the item. It gets `rdpl`, `item` (the stack in the hand that clicked) and `hand` (the text `MAIN_HAND` or `OFF_HAND`). A result of `"cancel"` only skips the item's `cooldown`. The right click itself still goes through.
 - A command script gets `rdpl`, `sender` (see [Pack commands](11-reference.md#pack-commands) for its methods) and one variable for each argument.
 
+Client script entries go in `scripts/client/`, and their `.js` files live under `scripts/` like the others, named by `scriptFile` the same way. They are read by the client, not the server, and are part of [Client events](#client-events). A HUD file can also name a script for a part, see [HUD scripts](#hud-scripts). F3+T reloads them: it rescans the packs, clears the compiled scripts, the failure counts, the client `memory()` and the scheduled functions, and reads the files again.
+
 ### The rdpl object
 
 A script works with the game through `rdpl`. Its members:
@@ -843,6 +940,31 @@ rdpl.data().set("reward", { name: "Vault", loot: [rdpl.stack("minecraft:diamond"
 | `def(kind, id)`                                      | The loaded JSON of a definition of that kind, such as `cards` or `dialogs`, read only. The object is frozen, so change a copy. Gives `undefined`, and logs why, for an unknown kind, a missing or invalid file, or when no script is running                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
 | `emit(name, values)`                                 | Fires the script event `pack:<name>` for the entries in `scripts/events` that name it, with `values` as their bindings. Returns true when one of them cancels, false otherwise                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
 
+#### The client rdpl object
+
+A client script gets a smaller `rdpl`. The server members `data`, `runCommand`, `give`, `summon` and `sync`, and the rest of the table above, do not exist there, and calling one is a script error that names it.
+
+```js
+if (rdpl.keyDown("key.keyboard.left.shift") && rdpl.synced("mana") < 5) { rdpl.actionbar("Low on mana"); }
+rdpl.send("mypack:cast", { spell: "fire", power: 3 });
+rdpl.schedule(40, function () { rdpl.sound("minecraft:block.note_block.pling"); });
+```
+
+| Member                              | What it does                                                                                                                                                         |
+| ----------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `player`, `level`                   | The client's own player and world, to read only. `player` is `null` for `client_start` and `client_logout`                                                           |
+| `synced(name)`                      | The synced value the server sent this client, or `null` when none is set                                                                                             |
+| `memory()`                          | One map kept for the whole client, shared by every client script. A reload, and leaving a world, empty it                                                            |
+| `keyDown(key)`                      | True while that key is held, by the name a keybind file uses, such as `key.keyboard.left.shift`. An unknown name gives false                                         |
+| `actionbar(text)`                   | Shows text on the action bar                                                                                                                                         |
+| `toast(title, text)`                | Shows a toast with that title and text                                                                                                                               |
+| `sound(id)`                         | Plays the sound event at full volume and normal pitch. An unregistered id is logged and plays nothing                                                                |
+| `send(name, values)`                | Sends a message to the server, see [Messages from a client](#messages-from-a-client)                                                                                 |
+| `schedule(ticks, function)`         | Runs the function after that many client ticks, and never sooner than 1. Takes the same times as the server `schedule`. A reload and leaving a world clear the queue |
+| `implement(interfaceName, methods)` | The same as on the server, for a Java class that expects a listener. The call runs on the client thread, under the 5 ms limit                                        |
+
+`java(className)` is there too, as on the server. The drawing calls are not on `rdpl`: a HUD script gets them as `draw`, see [HUD scripts](#hud-scripts).
+
 ### What a script can reach
 
 Every script gets `java(className)`: an event script, an item script, a command script, a recipe rewrite script, a scheduled function and a registry script. It returns the class with that full name, such as `net.minecraft.world.item.Item`, so the script can call its static methods or build an object with `new`. It can load any class on the game's class path, with no allowlist, and no class is refused, `java.lang.Runtime` and reflection objects included. If the class is not loaded yet, the call loads and initializes it. A name that is not a class fails with `The class <name> was not found`. A class that needs a class this side does not have, such as a server using a class whose methods name client only types, fails with `The class <name> cannot be used on this side`, naming the missing class, and the server keeps running. `Packages` does not exist in any script.
@@ -856,6 +978,10 @@ Every script gets `java(className)`: an event script, an item script, a command 
 - Errors are logged with the script's pack path and never crash the game.
 - `every` and the filters are checked before a script runs, which keeps the cost down.
 - Scripts are compiled once and cached until `/rdplserver reload`.
+- A client script stops after 5 ms per run. There is no setting for it, and the same 10000 instruction clock check applies, so it can overshoot a little.
+- A script that fails or runs too long three times in a row is turned off until the next reload. A clean run starts the count again, and the failures count against the script, so a `tooltip` script that fails on every hover is off after three hovers. On the server, `disableOnError` decides which kinds do this.
+- A client script that is turned off, or fails, is only logged in `logs/rdpl.log` of the client's run folder. Nobody is told in chat.
+- A message sent with `rdpl.send` is at most 2048 bytes of JSON under a name of at most 96 characters, and the server takes one per player per `every` ticks. See [Messages from a client](#messages-from-a-client).
 
 These limits are set in the config's `scripts` category:
 

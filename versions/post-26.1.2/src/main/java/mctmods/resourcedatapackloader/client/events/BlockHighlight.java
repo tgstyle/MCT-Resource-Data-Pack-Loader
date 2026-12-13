@@ -29,6 +29,10 @@ public final class BlockHighlight {
         if (defs.isEmpty() || game.player == null || state.isAir() || !level.getWorldBorder().isWithinBounds(pos)) { return; }
         for (ClientEventDef def : defs) {
             if (!ClientEventRunner.passes(def, game.player, pos, state)) { continue; }
+            if (ClientEventRunner.scriptCancels(def, game.player, pos, state)) {
+                event.setCanceled(true);
+                return;
+            }
             VoxelShape shape = Shapes.create(state.getShape(level, pos, event.getCollisionContext()).bounds().inflate(GROW));
             int argb = ARGB.colorFromFloat(def.alpha, def.red, def.green, def.blue);
             event.addCustomRenderer((renderState, collector, poseStack, levelRenderState) -> {

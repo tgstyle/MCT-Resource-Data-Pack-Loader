@@ -29,6 +29,7 @@ import mctmods.resourcedatapackloader.common.intro.ContentIntroPlay;
 import mctmods.resourcedatapackloader.common.items.ContentWornContainers;
 import mctmods.resourcedatapackloader.common.pack.definitions.entities.BossBackgroundDef;
 import mctmods.resourcedatapackloader.common.rules.ContentRuleSwitch;
+import mctmods.resourcedatapackloader.common.scripts.ClientMessages;
 import mctmods.resourcedatapackloader.common.sleeping.ContentSleep;
 import mctmods.resourcedatapackloader.common.util.messages.Says;
 import mctmods.resourcedatapackloader.common.weights.WeightStacks;
@@ -96,6 +97,7 @@ public final class RDPLNetwork {
         registrar.playToServer(PouchRenameMessage.TYPE, PouchRenameMessage.CODEC, (message, context) -> { if (context.player() instanceof ServerPlayer player) { PouchRenameMessage.apply(player, message.name()); } });
         registrar.playToClient(ShadowHandMessage.TYPE, ShadowHandMessage.CODEC, (message, _) -> { if (FMLEnvironment.getDist() == Dist.CLIENT) { ShadowHandOverlay.show(message.texture(), message.ticks()); } });
         registrar.playToServer(KeyPressMessage.TYPE, KeyPressMessage.CODEC, (message, context) -> { if (context.player() instanceof ServerPlayer player) { KeyPressMessage.receive(player, message.id()); } });
+        registrar.playToServer(ScriptSendMessage.TYPE, ScriptSendMessage.CODEC, (message, context) -> { if (context.player() instanceof ServerPlayer player) { ClientMessages.receive(player, message.name(), message.json()); } });
         registrar.playToClient(StageTagsMessage.TYPE, StageTagsMessage.CODEC, (message, _) -> { if (FMLEnvironment.getDist() == Dist.CLIENT) { ClientStages.receive(message.tags()); } });
     }
 
@@ -112,6 +114,8 @@ public final class RDPLNetwork {
     public static void renamePouch(String name) { ClientPacketDistributor.sendToServer(new PouchRenameMessage(name)); }
 
     public static void pressKey(String id) { ClientPacketDistributor.sendToServer(new KeyPressMessage(id)); }
+
+    public static void sendScript(String name, String json) { ClientPacketDistributor.sendToServer(new ScriptSendMessage(name, json)); }
 
     public static boolean sendStages(ServerPlayer player, Collection<String> tags) { return send(player, new StageTagsMessage(StringListCodec.capped(tags))); }
 

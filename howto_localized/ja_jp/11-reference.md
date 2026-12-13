@@ -130,24 +130,30 @@
 { "event": "block_highlight", "filter": { "dimension": "0" }, "color": "#3366FF", "alpha": 0.5, "sound": "minecraft:block.note.pling" }
 ```
 
-| キー       | 必須                  | 値                                                                                              | デフォルト | 役割                                                 |
-| ---------- | --------------------- | ----------------------------------------------------------------------------------------------- | ---------- | ---------------------------------------------------- |
-| `requires` | いいえ                | 文字列のリスト                                                                                  | なし       | Mod、名前空間、または `config:` の選択肢             |
-| `event`    | はい                  | `client_start`、`client_login`、`client_logout`、`client_tick`、`debug_text`、`block_highlight` | なし       | 種類                                                 |
-| `every`    | いいえ                | 整数（ティック）、1以上                                                                         | `20`       | `client_tick` のみ                                   |
-| `filter`   | いいえ                | `dimension`、`block` と `item`（`block_highlight` のみ）                                        | すべて     | どのイベントを数えるか                               |
-| `when`     | いいえ                | オブジェクト                                                                                    | なし       | クライアントが確認できる条件。ほかは項目を拒否します |
-| `show`     | いいえ                | HUDファイルのIDのリスト                                                                         | なし       | 表示するHUD要素                                      |
-| `hide`     | いいえ                | HUDファイルのIDのリスト                                                                         | なし       | 隠すHUD要素                                          |
-| `sound`    | いいえ                | サウンドイベントのID                                                                            | なし       | UIカテゴリで、位置なしに鳴らすサウンド               |
-| `volume`   | いいえ                | 数値                                                                                            | `1.0`      | サウンドの音量                                       |
-| `pitch`    | いいえ                | 数値                                                                                            | `1.0`      | サウンドの音程                                       |
-| `line`     | `debug_text` では必須 | `{name}` を含むテキスト                                                                         | なし       | 追加されるF3の行                                     |
-| `side`     | いいえ                | `left` または `right`                                                                           | `left`     | F3の行が入る列                                       |
-| `color`    | いいえ                | 16進数の色                                                                                      | `#000000`  | `block_highlight` の箱の色                           |
-| `alpha`    | いいえ                | 0から1                                                                                          | `0.4`      | `block_highlight` の箱の不透明度                     |
+| キー         | 必須                    | 値                                                                                                                                                     | デフォルト | 役割                                                      |
+| ------------ | ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ | ---------- | --------------------------------------------------------- |
+| `requires`   | いいえ                  | 文字列のリスト                                                                                                                                         | なし       | Mod、名前空間、または `config:` の選択肢                  |
+| `event`      | はい                    | `client_start`、`client_login`、`client_logout`、`client_tick`、`debug_text`、`block_highlight`、`tooltip`、`screen_open`、`key_press`、`client_event` | なし       | 種類                                                      |
+| `every`      | いいえ                  | 整数（ティック）、1以上                                                                                                                                | `20`       | `client_tick` のみ                                        |
+| `filter`     | いいえ                  | `dimension`、`tooltip` では `item`、`block_highlight` では `block` と `item`                                                                           | すべて     | どのイベントを数えるか                                    |
+| `when`       | いいえ                  | オブジェクト                                                                                                                                           | なし       | クライアントが確認できる条件。ほかは項目を拒否します      |
+| `show`       | いいえ                  | HUDファイルのIDのリスト                                                                                                                                | なし       | 表示するHUD要素                                           |
+| `hide`       | いいえ                  | HUDファイルのIDのリスト                                                                                                                                | なし       | 隠すHUD要素                                               |
+| `sound`      | いいえ                  | サウンドイベントのID                                                                                                                                   | なし       | UIカテゴリで、位置なしに鳴らすサウンド                    |
+| `volume`     | いいえ                  | 数値                                                                                                                                                   | `1.0`      | サウンドの音量                                            |
+| `pitch`      | いいえ                  | 数値                                                                                                                                                   | `1.0`      | サウンドの音程                                            |
+| `line`       | `debug_text` では必須   | `{name}` を含むテキスト                                                                                                                                | なし       | 追加されるF3の行                                          |
+| `side`       | いいえ                  | `left` または `right`                                                                                                                                  | `left`     | F3の行が入る列                                            |
+| `color`      | いいえ                  | 16進数の色                                                                                                                                             | `#000000`  | `block_highlight` の箱の色                                |
+| `alpha`      | いいえ                  | 0から1                                                                                                                                                 | `0.4`      | `block_highlight` の箱の不透明度                          |
+| `script`     | いいえ                  | テキスト                                                                                                                                               | なし       | インラインのJavaScript。`scriptFile` と一緒には使えません |
+| `scriptFile` | いいえ                  | `scripts/` 以下のパス（`.js` で終わる）                                                                                                                | なし       | 同じ名前空間のスクリプトファイル                          |
+| `key`        | `key_press` では必須    | キーバインドのID                                                                                                                                       | なし       | 項目が聞き取るキーバインド                                |
+| `class`      | `client_event` では必須 | 完全なイベントクラス名                                                                                                                                 | なし       | 聞き取るイベントクラス                                    |
+| `bus`        | いいえ                  | `forge` のみ                                                                                                                                           | `forge`    | クラスのバス。`client_event` のみ                         |
+| `subclasses` | いいえ                  | 真偽値                                                                                                                                                 | `false`    | `class` を継承するクラスについても実行                    |
 
-クライアントイベントの `when` のキーのうち、クライアントが読めないもの（`environments`、`season`、`structures`、`caveRegions`、`gate`、`portway`、`network`、`via`、チーム、スコア、食事のキー）は項目を拒否します。
+クライアントイベントの `when` のキーのうち、クライアントが読めないもの（`environments`、`season`、`structures`、`caveRegions`、`gate`、`portway`、`network`、`via`、チーム、スコア、食事のキー）は項目を拒否します。`script` を持つ `when` も拒否されます。`hud_draw` は独自の種類ではなく、`script` 型のHUDファイルのパーツです。`screen_close` は読み込み時に拒否されます。スクリプトについては [クライアントイベント](09-control-1.md#クライアントイベント) を参照してください。
 
 ### ビューアーのキー
 

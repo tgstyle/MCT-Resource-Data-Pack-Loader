@@ -81,6 +81,8 @@ public final class LineClientCompat {
 
     public static <S> void submitModel(SubmitNodeCollector collector, Model<? super S> model, S state, PoseStack pose, Identifier texture, int light, int overlay, int outline) { collector.submitModel(model, state, pose, texture, light, overlay, outline); }
 
+    public static boolean keyDown(int key) { return InputConstants.isKeyDown(key); }
+
     public abstract static class ForwardingVertices implements VertexConsumer {
         protected final VertexConsumer inner;
 

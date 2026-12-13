@@ -130,24 +130,30 @@
 { "event": "block_highlight", "filter": { "dimension": "0" }, "color": "#3366FF", "alpha": 0.5, "sound": "minecraft:block.note.pling" }
 ```
 
-| 键         | 必需              | 值                                                                                              | 默认值    | 作用                                         |
-| ---------- | ----------------- | ----------------------------------------------------------------------------------------------- | --------- | -------------------------------------------- |
-| `requires` | 否                | 字符串列表                                                                                      | 无        | 必须存在的模组、命名空间或 `config:` 选项    |
-| `event`    | 是                | `client_start`、`client_login`、`client_logout`、`client_tick`、`debug_text`、`block_highlight` | 无        | 事件类型                                     |
-| `every`    | 否                | 整数刻，至少为 1                                                                                | `20`      | 仅用于 `client_tick`                         |
-| `filter`   | 否                | `dimension`；`block_highlight` 另有 `block` 和 `item`                                           | 全部      | 哪些事件计入                                 |
-| `when`     | 否                | 对象                                                                                            | 无        | 客户端能够检查的条件；其他键会使该条目被拒绝 |
-| `show`     | 否                | HUD 文件 ID 列表                                                                                | 无        | 要显示的 HUD 元素                            |
-| `hide`     | 否                | HUD 文件 ID 列表                                                                                | 无        | 要隐藏的 HUD 元素                            |
-| `sound`    | 否                | 声音事件 ID                                                                                     | 无        | 要播放的声音，以 UI 分类播放，不带位置       |
-| `volume`   | 否                | 数字                                                                                            | `1.0`     | 声音的音量                                   |
-| `pitch`    | 否                | 数字                                                                                            | `1.0`     | 声音的音调                                   |
-| `line`     | `debug_text` 必需 | 含 `{name}` 的文本                                                                              | 无        | 添加的 F3 行                                 |
-| `side`     | 否                | `left` 或 `right`                                                                               | `left`    | 该行所在的 F3 列                             |
-| `color`    | 否                | 十六进制颜色                                                                                    | `#000000` | `block_highlight` 的方框颜色                 |
-| `alpha`    | 否                | 0 到 1                                                                                          | `0.4`     | `block_highlight` 方框的透明度               |
+| 键           | 必需                | 值                                                                                                                                                     | 默认值    | 作用                                                          |
+| ------------ | ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ | --------- | ------------------------------------------------------------- |
+| `requires`   | 否                  | 字符串列表                                                                                                                                             | 无        | 必须存在的模组、命名空间或 `config:` 选项                     |
+| `event`      | 是                  | `client_start`、`client_login`、`client_logout`、`client_tick`、`debug_text`、`block_highlight`、`tooltip`、`screen_open`、`key_press`、`client_event` | 无        | 事件类型                                                      |
+| `every`      | 否                  | 整数刻，至少为 1                                                                                                                                       | `20`      | 仅用于 `client_tick`                                          |
+| `filter`     | 否                  | `dimension`；`tooltip` 另有 `item`，`block_highlight` 另有 `block` 和 `item`                                                                           | 全部      | 哪些事件计入                                                  |
+| `when`       | 否                  | 对象                                                                                                                                                   | 无        | 客户端能够检查的条件；其他键会使该条目被拒绝                  |
+| `show`       | 否                  | HUD 文件 ID 列表                                                                                                                                       | 无        | 要显示的 HUD 元素                                             |
+| `hide`       | 否                  | HUD 文件 ID 列表                                                                                                                                       | 无        | 要隐藏的 HUD 元素                                             |
+| `sound`      | 否                  | 声音事件 ID                                                                                                                                            | 无        | 要播放的声音，以 UI 分类播放，不带位置                        |
+| `volume`     | 否                  | 数字                                                                                                                                                   | `1.0`     | 声音的音量                                                    |
+| `pitch`      | 否                  | 数字                                                                                                                                                   | `1.0`     | 声音的音调                                                    |
+| `line`       | `debug_text` 必需   | 含 `{name}` 的文本                                                                                                                                     | 无        | 添加的 F3 行                                                  |
+| `side`       | 否                  | `left` 或 `right`                                                                                                                                      | `left`    | 该行所在的 F3 列                                              |
+| `color`      | 否                  | 十六进制颜色                                                                                                                                           | `#000000` | `block_highlight` 的方框颜色                                  |
+| `alpha`      | 否                  | 0 到 1                                                                                                                                                 | `0.4`     | `block_highlight` 方框的透明度                                |
+| `script`     | 否                  | 文本                                                                                                                                                   | 无        | 内联 JavaScript，不可与 `scriptFile` 同用                     |
+| `scriptFile` | 否                  | `scripts/` 下的路径，以 `.js` 结尾                                                                                                                     | 无        | 同一命名空间的脚本文件                                        |
+| `key`        | `key_press` 必需    | 键位 ID                                                                                                                                                | 无        | 条目所监听的键位                                              |
+| `class`      | `client_event` 必需 | 事件类的完整名称                                                                                                                                       | 无        | 要监听的事件类                                                |
+| `bus`        | 否                  | `forge`                                                                                                                                                | `forge`   | 该类所发布到的事件总线，仅接受 `forge`，仅用于 `client_event` |
+| `subclasses` | 否                  | 布尔值                                                                                                                                                 | `false`   | 也针对继承 `class` 的类运行                                   |
 
-客户端事件的 `when` 键若客户端无法读取，则会使该条目被拒绝：`environments`、`season`、`structures`、`caveRegions`、`gate`、`portway`、`network`、`via`，以及队伍、计分和饮食键。
+客户端事件的 `when` 键若客户端无法读取，则会使该条目被拒绝：`environments`、`season`、`structures`、`caveRegions`、`gate`、`portway`、`network`、`via`，以及队伍、计分和饮食键。带有 `script` 的 `when` 同样会被拒绝。`hud_draw` 是类型为 `script` 的 HUD 文件部件，不是此处的事件类型；`screen_close` 加载时会被拒绝。脚本参见：[客户端事件](09-control-1.md#客户端事件)。
 
 ### 查看器键
 

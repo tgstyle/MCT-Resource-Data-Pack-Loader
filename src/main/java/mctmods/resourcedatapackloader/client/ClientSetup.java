@@ -28,6 +28,9 @@ import mctmods.resourcedatapackloader.client.renderer.sky.ContentSeasonTint;
 import mctmods.resourcedatapackloader.client.renderer.sky.ContentSkyGates;
 import mctmods.resourcedatapackloader.client.renderer.sky.SeamSkyRenderer;
 import mctmods.resourcedatapackloader.client.particle.FireworkBurstParticle;
+import mctmods.resourcedatapackloader.client.scripts.ClientModEvents;
+import mctmods.resourcedatapackloader.client.scripts.ClientScriptEvents;
+import mctmods.resourcedatapackloader.client.scripts.ClientScripts;
 import mctmods.resourcedatapackloader.client.util.ChatHistoryKeeper;
 import mctmods.resourcedatapackloader.client.util.ClientCommands;
 import mctmods.resourcedatapackloader.client.util.ClientDiet;
@@ -80,6 +83,9 @@ public class ClientSetup {
         LineClientCompat.registerDebugModules();
         modBus.addListener((AddClientReloadListenersEvent held) -> held.addListener(ResourceDataPackLoader.id("face_cache_reset"), FaceCacheReset.INSTANCE));
         modBus.addListener((AddClientReloadListenersEvent held) -> held.addListener(ResourceDataPackLoader.id("bedrock_models"), (ResourceManagerReloadListener) _ -> BedrockModels.reload()));
+        ClientScripts.listen();
+        ClientModEvents.register();
+        modBus.addListener((AddClientReloadListenersEvent held) -> held.addListener(ResourceDataPackLoader.id("client_scripts"), (ResourceManagerReloadListener) _ -> ClientScripts.reload()));
         modBus.addListener((RegisterParticleProvidersEvent held) -> held.registerSpecial(FireworkParticles.BURST_ITEM.get(), new FireworkBurstParticle.Provider()));
         modBus.addListener((RegisterParticleProvidersEvent held) -> held.registerSpecial(FireworkParticles.BURST_TEXTURE.get(), new FireworkBurstParticle.TextureProvider()));
         modBus.addListener(WornContainers::onLayers);
@@ -131,6 +137,8 @@ public class ClientSetup {
         NeoForge.EVENT_BUS.addListener(HoldView::onFog);
         NeoForge.EVENT_BUS.addListener(HoldView::onHud);
         modBus.addListener((RegisterGuiLayersEvent held) -> held.registerBelow(VanillaGuiLayers.CHAT, ResourceDataPackLoader.id("pregen_bar"), HoldView::onBar));
+        NeoForge.EVENT_BUS.addListener(EventPriority.LOWEST, ClientScriptEvents::onTooltip);
+        NeoForge.EVENT_BUS.addListener(ClientScriptEvents::onOpen);
         NeoForge.EVENT_BUS.addListener(ProspectTooltip::onTooltip);
         NeoForge.EVENT_BUS.addListener(PackTooltips::onTooltip);
         NeoForge.EVENT_BUS.addListener(EventPriority.LOWEST, PackTooltips::onTooltipLast);
@@ -154,6 +162,7 @@ public class ClientSetup {
             ClientWeights.clear();
             ClientStages.clear();
             ClientViewerHides.clear();
+            ClientScripts.clearSession();
             SleepScreen.receive(ContentSleep.HIDDEN);
         });
         ContentClient.register(modBus);

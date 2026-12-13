@@ -17,9 +17,13 @@ import java.util.regex.Pattern;
 import javax.annotation.Nullable;
 import net.minecraft.resources.Identifier;
 
-public record ScriptEventDef(String id, String kind, int every, EventFilter filter, @Nullable ScriptRef script, @Nullable String className, @Nullable String busName, boolean subclasses, @Nullable ScriptHookDef hook, @Nullable CardWhen when, @Nullable RunTarget runs, boolean cancel, @Nullable String deny) {
+public record ScriptEventDef(String id, String kind, int every, EventFilter filter, @Nullable ScriptRef script, @Nullable String className, @Nullable String busName, boolean subclasses, @Nullable ScriptHookDef hook, @Nullable CardWhen when, @Nullable RunTarget runs, boolean cancel, @Nullable String deny, @Nullable MessageAccepts accepts) {
     public static final String KIND = "event";
     public static final String PACK_PREFIX = "pack:";
+    private static final String FROM = "from";
+    private static final String ACCEPTS = "accepts";
+    private static final String CLIENT = "client";
+    private static final String SERVER = "server";
     public static final String BLOCK_PLACE = "block_place";
     public static final String BLOCK_BREAK = "block_break";
     public static final String ENTITY_HURT = "entity_hurt";
@@ -105,8 +109,8 @@ public record ScriptEventDef(String id, String kind, int every, EventFilter filt
         PLAYER_TICK, SERVER_TICK, DIMENSION_CHANGE, LOOT_DROP, ENTITY_TRAVEL, MOD_EVENT, MAP_RESET, PREGEN_DONE, GATE_OPEN, CARD_SHOW, PLAYER_LOGOUT, PLAYER_RESPAWN, PLAYER_DEATH, ENTITY_DEATH, ENTITY_PHASE, BLOCK_INTERACT,
         STRUCTURE_PLACE, STRUCTURE_RESPAWN, ENVIRONMENT_CHANGE, ITEM_USE, ITEM_CONSUME, ITEM_CRAFT, ITEM_PICKUP, ITEM_TOSS, BLOCK_HARVEST, TRADE, WEIGHT_TIER, FIREWORK_BURST, BELL_RING, ORDER_DONE,
         HEARTS_CHANGE, PLAYER_DOWNED, PLAYER_REVIVED, EXPOSURE_LEVEL, RAID_START, RAID_WAVE, RAID_END, DIALOG_PICK, DIALOG_END, PORTAL_LIT, PORTAL_TRAVEL, GATE_UNLOCK, GATE_REFUSED, PORTWAY_ACTIVATE, PORTWAY_TRAVEL, CONTAINER_OPEN, ROUND_START, ROUND_END, TEAM_JOIN, TEAM_LEAVE, INTRO_DONE, DICE_ROLL, BOARD_MOVE, BOARD_END));
-    private static final List<String> EVENT_KEYS = Lists.plus(List.of("requires", KIND, "every", "filter", "class", "bus", "subclasses", "hook", "when", "runs", "cancel", "deny"), ScriptRef.KEYS);
-    private static final Pattern PACK_NAME = Pattern.compile("[a-z0-9_]+");
+    private static final List<String> EVENT_KEYS = Lists.plus(List.of("requires", KIND, "every", "filter", "class", "bus", "subclasses", "hook", "when", "runs", "cancel", "deny", FROM, ACCEPTS), ScriptRef.KEYS);
+    private static final Pattern PACK_NAME = Pattern.compile("[a-z0-9_]+(:[a-z0-9_/]+)?");
     private static final Set<String> NEW_KINDS = withAdded(Set.of(PLAYER_TICK, SERVER_TICK, DIMENSION_CHANGE, LOOT_DROP, ENTITY_TRAVEL, MOD_EVENT,
         MAP_RESET, PREGEN_DONE, GATE_OPEN, CARD_SHOW, PLAYER_LOGOUT, PLAYER_RESPAWN, PLAYER_DEATH, ENTITY_DEATH, ENTITY_PHASE, BLOCK_INTERACT, STRUCTURE_PLACE, STRUCTURE_RESPAWN, ENVIRONMENT_CHANGE,
         ITEM_USE, ITEM_CONSUME, ITEM_CRAFT, ITEM_PICKUP, ITEM_TOSS, BLOCK_HARVEST, TRADE, WEIGHT_TIER, FIREWORK_BURST, BELL_RING, ORDER_DONE,
@@ -118,6 +122,8 @@ public record ScriptEventDef(String id, String kind, int every, EventFilter filt
         all.addAll(ADDED_KINDS);
         return Set.copyOf(all);
     }
+
+    public boolean fromClient() { return accepts != null; }
 
     public static boolean due(int every, long time) { return every == 1 || time % every == 0; }
 
@@ -179,6 +185,9 @@ public record ScriptEventDef(String id, String kind, int every, EventFilter filt
             ContentLog.LOGGER.error("{}: unknown or missing event '{}', ignoring it", owner, kind);
             return null;
         }
+        if (badOrigin(owner, json, kind)) { return null; }
+        MessageAccepts accepts = json.has(ACCEPTS) ? MessageAccepts.read(owner, json.get(ACCEPTS)) : null;
+        if (json.has(ACCEPTS) && accepts == null) { return null; }
         int every = Json.number(json, "every", defaultEvery(kind));
         if (every < 1) {
             ContentLog.LOGGER.error("{}: every must be at least 1, ignoring it", owner);
@@ -222,6 +231,31 @@ public record ScriptEventDef(String id, String kind, int every, EventFilter filt
         }
         ScriptHookDef hook = json.has("hook") ? ScriptHookDef.read(owner, Json.object(json, "hook")) : null;
         if (json.has("hook") && hook == null) { return null; }
-        return new ScriptEventDef(owner.toString(), kind, every, filter, script, className, busName, subclasses, hook, when, runs, cancel, deny);
+        return new ScriptEventDef(owner.toString(), kind, every, filter, script, className, busName, subclasses, hook, when, runs, cancel, deny, accepts);
+    }
+
+    private static boolean namespaced(String kind) { return kind.indexOf(':', PACK_PREFIX.length()) > 0; }
+
+    private static boolean badOrigin(Identifier owner, JsonObject json, String kind) {
+        boolean sent = json.has(FROM) || json.has(ACCEPTS);
+        if (sent && !isPack(kind)) {
+            ContentLog.LOGGER.error("{}: from and accepts are only read for a pack event, ignoring the entry", owner);
+            return true;
+        }
+        String from = Json.text(json, FROM, SERVER);
+        if (!SERVER.equals(from) && !CLIENT.equals(from)) {
+            ContentLog.LOGGER.error("{}: from must be server or client, not '{}', ignoring the entry", owner, from);
+            return true;
+        }
+        boolean client = CLIENT.equals(from);
+        if (client && (!namespaced(kind) || !json.has(ACCEPTS))) {
+            ContentLog.LOGGER.error("{}: a from client entry needs an event named pack:<namespace>:<name> and an accepts, ignoring the entry", owner);
+            return true;
+        }
+        if (!client && json.has(ACCEPTS)) {
+            ContentLog.LOGGER.error("{}: accepts is only read for a from client entry, ignoring the entry", owner);
+            return true;
+        }
+        return false;
     }
 }
