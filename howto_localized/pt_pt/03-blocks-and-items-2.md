@@ -473,6 +473,8 @@ Um alvo que pertence a outro mod deve levar esse mod em `requires`, para que o f
 
 As substituições são em direto. Os valores originais são memorizados antes da primeira alteração, por isso desativar o pacote e executar `/rdplserver reload` repõe tudo como estava, sem reiniciar; o mesmo acontece em cada entrada num mundo. Um ficheiro por alvo: quando dois pacotes substituem a mesma coisa, o ficheiro do pacote posterior substitui o anterior por inteiro, e o registo di-lo.
 
+Isto inclui `randomTick`: uma regra acrescentada ou removida por um recarregamento entra em vigor de imediato, tanto nos chunks já carregados como nos novos.
+
 Dois limites que vale a pena conhecer. Um bloco ou item cujo próprio código calcula uma propriedade ignora o campo que está por trás, por isso a substituição aplica-se mas não muda nada; o vanilla só faz isto com a resistência a explosões das escadas, mas os mods são livres de o fazer em qualquer lado. E os itens tornados comestíveis só funcionam em itens sem comportamento próprio de clique direito: um item que já faz alguma coisa quando usado continua a fazê-lo.
 
 As substituições exigem o pacote tanto no cliente como no servidor, já que a velocidade de mineração, a luz e o ato de comer acontecem todos no ecrã do jogador, por isso não servem para pacotes do lado do servidor. `overrides` na categoria de config `content` desativa a pasta por completo.
