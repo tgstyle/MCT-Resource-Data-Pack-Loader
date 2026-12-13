@@ -398,26 +398,37 @@ if (id === "Block{minecraft:gold_block}" && player.isCreative()) { rdpl.actionba
 
 篩選鍵：
 
-| 鍵            | 值                               | 符合                                                                                   |
-| ------------- | -------------------------------- | -------------------------------------------------------------------------------------- |
-| `dimension`   | 維度 ID，或其清單                | 事件發生的維度                                                                         |
-| `block`       | 方塊 ID，或 `#` 形式             | 被放置或破壞的方塊                                                                     |
-| `detector`    | 偵測器名稱，或其清單             | 發生變化的方塊之 `detector` 名稱                                                       |
-| `entity`      | 實體 ID                          | 事件所涉及的實體                                                                       |
-| `item`        | 物品 ID，或 `#` 形式             | 玩家、攻擊者或放置者主手中的物品，見下文                                               |
-| `game`        | 遊戲檔名，或其清單               | 事件所涉及的桌上遊戲，用於 `board_move` 與 `board_end`，寫法與遊戲檔相同，例如 `chess` |
-| `command`     | 指令名稱                         | 指令名稱，用於 `command_run`                                                           |
-| `advancement` | 進度 ID                          | 進度 ID，用於 `advancement`                                                            |
-| `button`      | `left` 或 `right`                | 滑鼠按鍵，用於 `block_click`                                                           |
-| `keybind`     | 按鍵綁定 ID，例如 `mypack:board` | 被按下的按鍵綁定，用於 `key_press`。見按鍵綁定檔                                       |
+| 鍵            | 值                               | 符合                                                                                                       |
+| ------------- | -------------------------------- | ---------------------------------------------------------------------------------------------------------- |
+| `dimension`   | 維度 ID，或其清單                | 事件發生的維度                                                                                             |
+| `block`       | 方塊 ID，或 `#` 形式             | 被放置或破壞的方塊                                                                                         |
+| `detector`    | 偵測器名稱，或其清單             | 發生變化的方塊之 `detector` 名稱                                                                           |
+| `entity`      | 實體 ID                          | 事件所涉及的實體                                                                                           |
+| `item`        | 物品 ID，或 `#` 形式             | 玩家、攻擊者或放置者主手中的物品，見下文                                                                   |
+| `biomes`      | 生態域名稱，或其清單             | 事件位置的生態域，寫法與卡片規則的 `biomes` 相同                                                           |
+| `raid`        | 襲擊 ID，或其清單                | 事件所涉及的襲擊，用於 `raid_start`、`raid_wave` 與 `raid_end`。沒有命名空間的名稱採用資料包檔案的命名空間 |
+| `caveRegions` | 洞穴區域鍵，或其清單             | 事件位置的洞穴區域。沒有命名空間的鍵採用資料包檔案的命名空間                                               |
+| `rank`        | 等級鍵，或其清單                 | 事件所涉及實體帶有的等級，見下文。沒有命名空間的鍵採用資料包檔案的命名空間                                 |
+| `gate`        | 閘門名稱，或其清單               | 事件所涉及的閘門，用於 `gate_open`、`gate_unlock` 與 `gate_refused`                                        |
+| `portal`      | 傳送門名稱，或其清單             | 事件所涉及的傳送門，用於 `portal_lit` 與 `portal_travel`                                                   |
+| `portway`     | 傳送通道名稱，或其清單           | 事件所涉及的傳送通道，用於 `portway_activate` 與 `portway_travel`                                          |
+| `container`   | 容器名稱，或其清單               | 事件所涉及的資料包容器，用於 `container_open` 與 `container_close`                                         |
+| `game`        | 遊戲檔名，或其清單               | 事件所涉及的桌上遊戲，用於 `board_move` 與 `board_end`，寫法與遊戲檔相同，例如 `chess`                     |
+| `command`     | 指令名稱                         | 指令名稱，用於 `command_run`                                                                               |
+| `advancement` | 進度 ID                          | 進度 ID，用於 `advancement`                                                                                |
+| `button`      | `left` 或 `right`                | 滑鼠按鍵，用於 `block_click`                                                                               |
+| `keybind`     | 按鍵綁定 ID，例如 `mypack:board` | 被按下的按鍵綁定，用於 `key_press`。見按鍵綁定檔                                                           |
 
 沒有方塊的事件永遠不會符合 `block` 篩選器。因此，帶有 `block` 鍵的 `entity_hurt`、`entity_spawn`、`entity_despawn` 或 `player_login` 項目永遠不會執行。
 
-`item` 篩選器會檢查以下對象的主手：
+`item` 篩選器會檢查以下的手：
 
-- `entity_hurt` 中的攻擊者，生物也算在內
-- `block_break` 與 `player_login` 中的玩家
-- `block_place` 中的放置者；玩家用任一手放置方塊都會符合
+- `entity_hurt` 與 `loot_drop`：攻擊者的主手，攻擊者可以是生物
+- `block_break`、`player_login`、`block_harvest` 與 `weight_tier`：玩家的主手
+- `block_place`：玩家放置方塊所用的那隻手；放置者不是玩家時，為放置者的主手
+- `item_use`、`item_consume`、`item_craft`、`item_pickup`、`item_toss` 與 `trade`：事件所涉及的物品堆疊，即被使用、合成、拾取、丟出或交易得到的那一組
+
+每種事件都會取得 `pos`、`entity`、`player` 與 `item`，除了下方的值之外，因此腳本不必知道自己是為哪個事件執行。`pos` 是事件的位置（`server_tick` 與 `map_reset` 為世界原點）。`entity` 是事件所涉及的實體，否則為 `null`。`player` 若該實體是玩家即為該實體，否則為事件背後的玩家，例如攻擊者或擊殺者，若都沒有則為 `null`。`item` 是 `item` 篩選器所檢查的物品堆疊，沒有時為空。下方的值是事件自行加入或命名的值。`mod_event` 會從其事件取得同樣的四項。
 
 事件種類：
 
@@ -508,11 +519,23 @@ if (id === "Block{minecraft:gold_block}" && player.isCreative()) { rdpl.actionba
 
 新增的種類只讀取部分過濾鍵：
 
-- `player_tick` 與 `dimension_change` 讀取 `dimension` 與 `item`。
-- `loot_drop` 與 `entity_travel` 讀取 `dimension`、`entity` 與 `item`。
-- `entity_tick` 會讀取 `dimension`、`entity`、`biomes` 與 `caveRegions`；`projectile_hit` 會讀取 `dimension`、`entity` 與 `biomes`，其中 `entity` 指的是拋射物。
-- `server_tick` 與 `mod_event` 不讀取任何篩選鍵。
-- `key_press` 會讀取 `dimension` 與 `keybind`。
+- `player_tick`、`dimension_change`、`chat` 與 `inventory_change` 讀取 `dimension`、`item`、`biomes` 與 `caveRegions`。
+- `loot_drop`、`entity_travel`、`map_reset`、`pregen_done`、`card_show`、`order_done`、`dialog_pick`、`dialog_end`、`hearts_change`、`player_downed`、`player_revived`、`exposure_level`、`player_logout`、`player_respawn`、`player_death`、`entity_death`、`entity_phase`、`entity_interact`、`item_use`、`item_consume`、`item_craft`、`item_pickup`、`item_toss`、`trade`、`weight_tier`、`team_join`、`team_leave`、`intro_done` 與 `dice_roll` 讀取 `dimension`、`entity`、`item`、`rank`、`biomes` 與 `caveRegions`。
+- `loot_roll` 讀取 `dimension`、`entity`、`table` 與 `targetType`。
+- `block_interact`、`block_harvest`、`block_place`、`block_break`、`entity_hurt`、`entity_spawn` 與 `entity_despawn` 讀取所有鍵。
+- `block_click` 讀取 `dimension`、`block`、`item`、`biomes`、`caveRegions` 與 `button`。
+- `block_random_tick`、`block_fall_start` 與 `block_fall_end` 讀取 `dimension`、`block`、`biomes` 與 `caveRegions`；`block_pick` 讀取 `dimension`、`block`、`item` 與 `biomes`。
+- `bell_ring` 讀取 `dimension` 與 `block`。
+- `entity_tick` 與 `explosion` 讀取 `dimension`、`entity`、`biomes` 與 `caveRegions`；`projectile_hit` 讀取 `dimension`、`entity` 與 `biomes`，其中 `entity` 指的是拋射物。
+- `structure_place`、`structure_respawn` 與 `firework_burst` 讀取 `dimension`、`biomes` 與 `caveRegions`；`environment_change` 與 `level_tick` 讀取 `dimension`。
+- `raid_start`、`raid_wave` 與 `raid_end` 讀取 `dimension` 與 `raid`。
+- `gate_open`、`gate_unlock` 與 `gate_refused` 讀取 `dimension`、`entity`、`item`、`rank`、`biomes`、`caveRegions` 與 `gate`。`portal_lit` 與 `portal_travel` 讀取相同的鍵，另加 `portal`；`portway_activate` 與 `portway_travel` 另加 `portway`；`container_open` 另加 `container`。`container_close` 只讀取 `container`。
+- `board_move` 與 `board_end` 讀取 `dimension` 與 `game`；`command_run` 讀取 `dimension` 與 `command`；`advancement` 讀取 `dimension` 與 `advancement`。
+- `mod_event` 讀取 `dimension` 與 `rank`。
+- `server_tick`、`server_started`、`server_stopping`、`round_start`、`round_end` 與資料包自行命名的腳本事件不讀取任何篩選鍵。
+- `key_press` 讀取 `dimension` 與 `keybind`。
+
+`rank` 接受等級定義的鍵，或鍵的清單，事件所涉及的實體帶有其中任一等級時即符合。沒有命名空間的鍵採用篩選器所在資料包檔案的命名空間。沒有等級的實體所觸發的事件永遠不會符合含 `rank` 的篩選器。`rdpl.rank(entity)` 會以文字形式給腳本相同的鍵，對沒有等級的實體則為空字串。
 
 事件未讀取的過濾鍵會跳過該條目，日誌寫著 `the <event> event does not read the filter key '<key>', skipping the entry`。
 

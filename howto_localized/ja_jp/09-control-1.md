@@ -398,26 +398,37 @@ if (id === "Block{minecraft:gold_block}" && player.isCreative()) { rdpl.actionba
 
 フィルターのキー:
 
-| キー          | 値                                   | 一致するもの                                                                                                               |
-| ------------- | ------------------------------------ | -------------------------------------------------------------------------------------------------------------------------- |
-| `dimension`   | ディメンションID、またはその一覧     | イベントが発生するディメンション                                                                                           |
-| `block`       | ブロックID、または `#` の形          | 置かれた、または壊されたブロック                                                                                           |
-| `detector`    | 検出器の名前、またはその一覧         | 変化したブロックの `detector` の名前                                                                                       |
-| `entity`      | エンティティID                       | イベントの対象になるエンティティ                                                                                           |
-| `item`        | アイテムID、または `#` の形          | プレイヤー、攻撃者、設置者のメインハンドにあるアイテム。下を参照                                                           |
-| `game`        | ゲームファイル名、またはそのリスト   | 対象のイベントに関わるボードゲーム。`board_move` と `board_end` で使い、ゲームファイルと同じ名前（`chess` など）で書きます |
-| `command`     | コマンド名                           | コマンド名。`command_run` で使われます                                                                                     |
-| `advancement` | 進捗のID                             | 進捗のID。`advancement` で使われます                                                                                       |
-| `button`      | `left` または `right`                | マウスのボタン。`block_click` で使われます                                                                                 |
-| `keybind`     | キーバインドのID、例: `mypack:board` | 押されたキー。`key_press` で使われます。キーバインドファイルを参照                                                         |
+| キー          | 値                                   | 一致するもの                                                                                                                           |
+| ------------- | ------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------- |
+| `dimension`   | ディメンションID、またはその一覧     | イベントが発生するディメンション                                                                                                       |
+| `block`       | ブロックID、または `#` の形          | 置かれた、または壊されたブロック                                                                                                       |
+| `detector`    | 検出器の名前、またはその一覧         | 変化したブロックの `detector` の名前                                                                                                   |
+| `entity`      | エンティティID                       | イベントの対象になるエンティティ                                                                                                       |
+| `item`        | アイテムID、または `#` の形          | プレイヤー、攻撃者、設置者のメインハンドにあるアイテム。下を参照                                                                       |
+| `biomes`      | バイオーム名、またはその一覧         | イベントの位置にあるバイオーム。カードルールの `biomes` と同じ名前で書きます                                                           |
+| `raid`        | レイドID、またはその一覧             | イベントの対象になるレイド。`raid_start`、`raid_wave`、`raid_end` で使われます。名前空間のない名前はパックファイルの名前空間になります |
+| `caveRegions` | 洞窟リージョンのキー、またはその一覧 | イベントの位置にある洞窟リージョン。名前空間のないキーはパックファイルの名前空間になります                                             |
+| `rank`        | ランクのキー、またはその一覧         | イベントの対象のエンティティが持つランク。下を参照。名前空間のないキーはパックファイルの名前空間になります                             |
+| `gate`        | ゲート名、またはその一覧             | イベントの対象になるゲート。`gate_open`、`gate_unlock`、`gate_refused` で使われます                                                    |
+| `portal`      | ポータル名、またはその一覧           | イベントの対象になるポータル。`portal_lit` と `portal_travel` で使われます                                                             |
+| `portway`     | ポートウェイ名、またはその一覧       | イベントの対象になるポートウェイ。`portway_activate` と `portway_travel` で使われます                                                  |
+| `container`   | コンテナー名、またはその一覧         | イベントの対象になるパックのコンテナー。`container_open` と `container_close` で使われます                                             |
+| `game`        | ゲームファイル名、またはそのリスト   | 対象のイベントに関わるボードゲーム。`board_move` と `board_end` で使い、ゲームファイルと同じ名前（`chess` など）で書きます             |
+| `command`     | コマンド名                           | コマンド名。`command_run` で使われます                                                                                                 |
+| `advancement` | 進捗のID                             | 進捗のID。`advancement` で使われます                                                                                                   |
+| `button`      | `left` または `right`                | マウスのボタン。`block_click` で使われます                                                                                             |
+| `keybind`     | キーバインドのID、例: `mypack:board` | 押されたキー。`key_press` で使われます。キーバインドファイルを参照                                                                     |
 
 ブロックを持たないイベントは、`block` フィルターに決して一致しません。そのため、`block` キーを持つ `entity_hurt`、`entity_spawn`、`entity_despawn`、`player_login` の項目は、決して実行されません。
 
 `item` フィルターが確認するのは、次の者のメインハンドです:
 
-- `entity_hurt` の攻撃者（モブも含みます）
-- `block_break` と `player_login` のプレイヤー
-- `block_place` の設置者。ブロックを置いたプレイヤーは、どちらの手でも一致します
+- `entity_hurt` と `loot_drop`: 攻撃者のメインハンド（攻撃者はモブの場合もあります）
+- `block_break`、`player_login`、`block_harvest` と `weight_tier`: プレイヤーのメインハンド
+- `block_place`: プレイヤーがブロックを置いた手。設置者がプレイヤーでない場合は、設置者のメインハンド
+- `item_use`、`item_consume`、`item_craft`、`item_pickup`、`item_toss` と `trade`: イベントが対象とするスタック。使われた、作られた、拾われた、捨てられた、または取引で受け取られたもの
+
+すべてのイベントの種類は、下に挙げる値のほかに `pos`、`entity`、`player`、`item` を受け取るので、スクリプトはどのイベントで実行されるかを知る必要がありません。`pos` はイベントの位置です（`server_tick` と `map_reset` では、ワールドの原点）。`entity` はイベントが対象とするエンティティで、なければ `null` です。`player` は、そのエンティティがプレイヤーならそのエンティティで、そうでなければ攻撃者や倒した者など、イベントの背後にいるプレイヤーです。なければ `null` です。`item` は `item` フィルターが確認するスタックで、なければ空です。下に挙げる値は、イベントが自ら追加または名付ける値です。`mod_event` は、そのイベントから同じ4つを受け取ります。
 
 イベントの種類:
 
@@ -508,11 +519,23 @@ if (id === "Block{minecraft:gold_block}" && player.isCreative()) { rdpl.actionba
 
 新しい種類は、一部のフィルターキーだけを読み取ります:
 
-- `player_tick` と `dimension_change` は `dimension` と `item` を読みます。
-- `loot_drop` と `entity_travel` は `dimension`、`entity`、`item` を読みます。
-- `entity_tick` は `dimension`、`entity`、`biomes`、`caveRegions` を読みます。`projectile_hit` は `dimension`、`entity`、`biomes` を読みます。ここで `entity` は発射物を指します。
-- `server_tick` と `mod_event` は、フィルターキーを何も読みません。
+- `player_tick`、`dimension_change`、`chat` と `inventory_change` は `dimension`、`item`、`biomes`、`caveRegions` を読みます。
+- `loot_drop`、`entity_travel`、`map_reset`、`pregen_done`、`card_show`、`order_done`、`dialog_pick`、`dialog_end`、`hearts_change`、`player_downed`、`player_revived`、`exposure_level`、`player_logout`、`player_respawn`、`player_death`、`entity_death`、`entity_phase`、`entity_interact`、`item_use`、`item_consume`、`item_craft`、`item_pickup`、`item_toss`、`trade`、`weight_tier`、`team_join`、`team_leave`、`intro_done` と `dice_roll` は `dimension`、`entity`、`item`、`rank`、`biomes`、`caveRegions` を読みます。
+- `loot_roll` は `dimension`、`entity`、`table` と `targetType` を読みます。
+- `block_interact`、`block_harvest`、`block_place`、`block_break`、`entity_hurt`、`entity_spawn` と `entity_despawn` は、すべてのキーを読みます。
+- `block_click` は `dimension`、`block`、`item`、`biomes`、`caveRegions`、`button` を読みます。
+- `block_random_tick`、`block_fall_start` と `block_fall_end` は `dimension`、`block`、`biomes`、`caveRegions` を読みます。`block_pick` は `dimension`、`block`、`item`、`biomes` を読みます。
+- `bell_ring` は `dimension` と `block` を読みます。
+- `entity_tick` と `explosion` は `dimension`、`entity`、`biomes`、`caveRegions` を読みます。`projectile_hit` は `dimension`、`entity`、`biomes` を読みます。ここで `entity` は発射物を指します。
+- `structure_place`、`structure_respawn` と `firework_burst` は `dimension`、`biomes`、`caveRegions` を読みます。`environment_change` と `level_tick` は `dimension` を読みます。
+- `raid_start`、`raid_wave` と `raid_end` は `dimension` と `raid` を読みます。
+- `gate_open`、`gate_unlock` と `gate_refused` は `dimension`、`entity`、`item`、`rank`、`biomes`、`caveRegions`、`gate` を読みます。`portal_lit` と `portal_travel` は同じキーに `portal` を加えて読みます。`portway_activate` と `portway_travel` は `portway` を、`container_open` は `container` を加えて読みます。`container_close` は `container` だけを読みます。
+- `board_move` と `board_end` は `dimension` と `game` を読みます。`command_run` は `dimension` と `command` を読みます。`advancement` は `dimension` と `advancement` を読みます。
+- `mod_event` は `dimension` と `rank` を読みます。
+- `server_tick`、`server_started`、`server_stopping`、`round_start`、`round_end` と、パックが自ら名付けるスクリプトイベントは、フィルターキーを何も読みません。
 - `key_press` は `dimension` と `keybind` を読みます。
+
+`rank` は、ランク定義のキー、またはそのリストを取ります。イベントの対象のエンティティがそのランクのどれかを持つと一致します。名前空間のないキーは、フィルターがあるパックファイルの名前空間になります。ランクを持たないエンティティのイベントは、`rank` のフィルターに決して一致しません。`rdpl.rank(entity)` は、そのエンティティのキーを文字列でスクリプトに渡します。ランクがないエンティティには空の文字列を返します。
 
 フィルターにイベントが読まないキーがあると、その項目は飛ばされ、ログには `the <event> event does not read the filter key '<key>', skipping the entry` と出ます。
 

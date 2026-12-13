@@ -398,26 +398,37 @@ if (id === "Block{minecraft:gold_block}" && player.isCreative()) { rdpl.actionba
 
 Ключи фильтра:
 
-| Ключ          | Значение                                          | Совпадает с                                                                                                     |
-| ------------- | ------------------------------------------------- | --------------------------------------------------------------------------------------------------------------- |
-| `dimension`   | id измерения или список таких id                  | Измерение, в котором происходит событие                                                                         |
-| `block`       | id блока или форма с `#`                          | Блок, который поставили или сломали                                                                             |
-| `detector`    | имя детектора или список таких имён               | Имя `detector` блока, который изменился                                                                         |
-| `entity`      | id сущности                                       | Сущность, о которой событие                                                                                     |
-| `item`        | id предмета или форма с `#`                       | Предмет в основной руке игрока, атакующего или ставящего блок, см. ниже                                         |
-| `game`        | имя файла игры или список таких                   | Игра, о которой событие, для `board_move` и `board_end`, названная так же, как файл игры, например `chess`      |
-| `command`     | имя команды                                       | Имя команды, для `command_run`                                                                                  |
-| `advancement` | id достижения                                     | id достижения, для `advancement`                                                                                |
-| `button`      | `left` или `right`                                | Кнопка мыши, для `block_click`                                                                                  |
-| `keybind`     | id клавиатурной привязки, например `mypack:board` | Нажатая клавиатурная привязка, для `key_press`. См. [Файлы клавиатурных привязок](#файлы-клавиатурных-привязок) |
+| Ключ          | Значение                                          | Совпадает с                                                                                                                       |
+| ------------- | ------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------- |
+| `dimension`   | id измерения или список таких id                  | Измерение, в котором происходит событие                                                                                           |
+| `block`       | id блока или форма с `#`                          | Блок, который поставили или сломали                                                                                               |
+| `detector`    | имя детектора или список таких имён               | Имя `detector` блока, который изменился                                                                                           |
+| `entity`      | id сущности                                       | Сущность, о которой событие                                                                                                       |
+| `item`        | id предмета или форма с `#`                       | Предмет в основной руке игрока, атакующего или ставящего блок, см. ниже                                                           |
+| `biomes`      | имя биома или список таких                        | Биом в позиции события, названный так же, как в `biomes` правила карт                                                             |
+| `raid`        | id рейда или список таких                         | Рейд, о котором событие, для `raid_start`, `raid_wave` и `raid_end`. Имя без пространства имён берёт пространство имён файла пака |
+| `caveRegions` | ключ пещерного региона или список таких           | Пещерный регион в позиции события. Ключ без пространства имён берёт пространство имён файла пака                                  |
+| `rank`        | ключ ранга или список таких                       | Ранг, который несёт сущность события, см. ниже. Ключ без пространства имён берёт пространство имён файла пака                     |
+| `gate`        | имя ворот или список таких                        | Ворота, о которых событие, для `gate_open`, `gate_unlock` и `gate_refused`                                                        |
+| `portal`      | имя портала или список таких                      | Портал, о котором событие, для `portal_lit` и `portal_travel`                                                                     |
+| `portway`     | имя портвея или список таких                      | Портвей, о котором событие, для `portway_activate` и `portway_travel`                                                             |
+| `container`   | имя контейнера или список таких                   | Контейнер пака, о котором событие, для `container_open` и `container_close`                                                       |
+| `game`        | имя файла игры или список таких                   | Игра, о которой событие, для `board_move` и `board_end`, названная так же, как файл игры, например `chess`                        |
+| `command`     | имя команды                                       | Имя команды, для `command_run`                                                                                                    |
+| `advancement` | id достижения                                     | id достижения, для `advancement`                                                                                                  |
+| `button`      | `left` или `right`                                | Кнопка мыши, для `block_click`                                                                                                    |
+| `keybind`     | id клавиатурной привязки, например `mypack:board` | Нажатая клавиатурная привязка, для `key_press`. См. [Файлы клавиатурных привязок](#файлы-клавиатурных-привязок)                   |
 
 Событие без блока никогда не совпадает с фильтром `block`. Запись `entity_hurt`, `entity_spawn`, `entity_despawn` или `player_login` с ключом `block`, таким образом, никогда не запускается.
 
-Фильтр `item` проверяет основную руку:
+Фильтр `item` проверяет эти руки:
 
-- атакующего в `entity_hurt`, где считается и моб
-- игрока в `block_break` и `player_login`
-- ставящего блок в `block_place`; игрок, который ставит блок, совпадает с любой рукой
+- основная рука атакующего в `entity_hurt` и `loot_drop`; атакующим может быть моб
+- основная рука игрока в `block_break`, `player_login`, `block_harvest` и `weight_tier`
+- рука, которой игрок поставил блок, в `block_place`; если ставящий не игрок, то основная рука ставящего
+- стопка, о которой событие, в `item_use`, `item_consume`, `item_craft`, `item_pickup`, `item_toss` и `trade`: та, что использована, скрафчена, поднята, выброшена или получена в сделке
+
+Каждое событие получает `pos`, `entity`, `player` и `item` помимо значений ниже, поэтому скрипту никогда не нужно знать, для какого события он запускается. `pos` — позиция события (начало мира для `server_tick` и `map_reset`). `entity` — сущность, о которой событие, или `null`. `player` — эта сущность, если это игрок, иначе игрок, стоящий за событием, например атакующий или убийца, либо `null`. `item` — стопка, которую проверяет фильтр `item`; она пуста, когда её нет. Значения ниже — это то, что событие добавляет или называет само. `mod_event` получает те же четыре значения из своего события.
 
 Виды событий:
 
@@ -508,11 +519,23 @@ if (id === "Block{minecraft:gold_block}" && player.isCreative()) { rdpl.actionba
 
 Новые виды читают только некоторые ключи фильтра:
 
-- `player_tick` и `dimension_change` читают `dimension` и `item`.
-- `loot_drop` и `entity_travel` читают `dimension`, `entity` и `item`.
-- `entity_tick` читает `dimension`, `entity`, `biomes` и `caveRegions`; `projectile_hit` читает `dimension`, `entity` и `biomes`, где `entity` называет снаряд.
-- `server_tick` и `mod_event` не читают ничего.
+- `player_tick`, `dimension_change`, `chat` и `inventory_change` читают `dimension`, `item`, `biomes` и `caveRegions`.
+- `loot_drop`, `entity_travel`, `map_reset`, `pregen_done`, `card_show`, `order_done`, `dialog_pick`, `dialog_end`, `hearts_change`, `player_downed`, `player_revived`, `exposure_level`, `player_logout`, `player_respawn`, `player_death`, `entity_death`, `entity_phase`, `entity_interact`, `item_use`, `item_consume`, `item_craft`, `item_pickup`, `item_toss`, `trade`, `weight_tier`, `team_join`, `team_leave`, `intro_done` и `dice_roll` читают `dimension`, `entity`, `item`, `rank`, `biomes` и `caveRegions`.
+- `loot_roll` читает `dimension`, `entity`, `table` и `targetType`.
+- `block_interact`, `block_harvest`, `block_place`, `block_break`, `entity_hurt`, `entity_spawn` и `entity_despawn` читают все ключи.
+- `block_click` читает `dimension`, `block`, `item`, `biomes`, `caveRegions` и `button`.
+- `block_random_tick`, `block_fall_start` и `block_fall_end` читают `dimension`, `block`, `biomes` и `caveRegions`; `block_pick` читает `dimension`, `block`, `item` и `biomes`.
+- `bell_ring` читает `dimension` и `block`.
+- `entity_tick` и `explosion` читают `dimension`, `entity`, `biomes` и `caveRegions`; `projectile_hit` читает `dimension`, `entity` и `biomes`, где `entity` называет снаряд.
+- `structure_place`, `structure_respawn` и `firework_burst` читают `dimension`, `biomes` и `caveRegions`; `environment_change` и `level_tick` читают `dimension`.
+- `raid_start`, `raid_wave` и `raid_end` читают `dimension` и `raid`.
+- `gate_open`, `gate_unlock` и `gate_refused` читают `dimension`, `entity`, `item`, `rank`, `biomes`, `caveRegions` и `gate`. `portal_lit` и `portal_travel` читают то же с `portal`, `portway_activate` и `portway_travel` с `portway`, а `container_open` с `container`. `container_close` читает только `container`.
+- `board_move` и `board_end` читают `dimension` и `game`; `command_run` читает `dimension` и `command`; `advancement` читает `dimension` и `advancement`.
+- `mod_event` читает `dimension` и `rank`.
+- `server_tick`, `server_started`, `server_stopping`, `round_start`, `round_end` и события скриптов, которые пак называет сам, не читают ключей фильтра.
 - `key_press` читает `dimension` и `keybind`.
+
+`rank` принимает ключ определения ранга или список ключей и совпадает, когда сущность, о которой событие, несёт один из этих рангов. Ключ без пространства имён берёт пространство имён файла пака, где стоит фильтр. События, у которых сущность не имеет ранга, никогда не совпадают с фильтром `rank`. `rdpl.rank(entity)` даёт скрипту тот же ключ в виде текста или пустую строку для сущности без ранга.
 
 Если в фильтре есть ключ, который событие не читает, запись пропускается, а лог пишет `the <event> event does not read the filter key '<key>', skipping the entry`.
 
