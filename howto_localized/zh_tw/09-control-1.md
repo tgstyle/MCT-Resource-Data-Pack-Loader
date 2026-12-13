@@ -393,12 +393,23 @@ if (id === "minecraft:gold_block" && player.isCreative()) { rdpl.actionbar("Crea
 
 同時有 `script` 與 `scriptFile` 的項目會被跳過，並記錄為錯誤。項目至少需要 `runs`、`cancel` 與腳本其中之一，否則會被跳過並記錄。`when` 不通過時，`runs`、`cancel` 與腳本都會被略過。`when` 腳本若失敗、逾時或無法編譯，同樣視為不通過，因此該項目以相同方式被略過，日誌也會記下其名稱。
 
+`detector_change` 項目，位於 `assets/<namespace>/scripts/events/` 中：
+
+```json
+{
+  "event": "detector_change",
+  "filter": { "detector": "gate_sensor", "dimension": "overworld" },
+  "runs": "function mypack:gate_toggled"
+}
+```
+
 篩選鍵：
 
 | 鍵            | 值                               | 比對                                                                                                         |
 | ------------- | -------------------------------- | ------------------------------------------------------------------------------------------------------------ |
 | `dimension`   | 維度 ID，或其清單                | 事件發生的維度                                                                                               |
 | `block`       | 方塊 ID，或 `#` 形式             | 被放置或被破壞的方塊                                                                                         |
+| `detector`    | 偵測器名稱，或其清單             | 發生變化的方塊之 `detector` 名稱                                                                             |
 | `entity`      | 實體 ID                          | 事件涉及的實體                                                                                               |
 | `item`        | 物品 ID，或 `#` 形式             | 玩家、攻擊者或放置者主手中的物品，見下方                                                                     |
 | `biomes`      | 生態域名稱，或其清單             | 事件位置的生態域，名稱寫法與卡牌規則的 `biomes` 相同                                                         |
@@ -485,6 +496,7 @@ if (id === "minecraft:gold_block" && player.isCreative()) { rdpl.actionbar("Crea
 | `server_stopping`    | 伺服器即將停止                                                                                                                                                                            | `rdpl`（主世界）                                                                                                        | 否                     |
 | `level_tick`         | 每 `every` 刻（20）一次，於每個維度                                                                                                                                                       | `rdpl`、`tick`、`dimension`                                                                                             | 否                     |
 | `block_random_tick`  | 方塊獲得一次隨機刻                                                                                                                                                                        | `rdpl`、`pos`、`state`                                                                                                  | 否                     |
+| `detector_change`    | 帶有 `detector` 鍵的包方塊，其紅石供電開啟或關閉時觸發。篩選鍵：`detector`、`dimension`、`block`、`biomes`、`caveRegions`                                                                 | `rdpl`、`pos`、`state`、`detector`、`powered`                                                                           | 否                     |
 | `block_fall_start`   | 方塊開始掉落                                                                                                                                                                              | `rdpl`、`pos`、`state`、`entity`                                                                                        | 否                     |
 | `block_fall_end`     | 掉落的方塊落地，並放置在其落點。方塊改為破壞時不會觸發                                                                                                                                    | `rdpl`、`pos`、`state`、`entity`                                                                                        | 否                     |
 | `block_pick`         | 創造模式的玩家以中鍵選取方塊                                                                                                                                                              | `rdpl`、`pos`、`state`、`item`、`player`                                                                                | 否                     |
@@ -537,6 +549,7 @@ if (id === "minecraft:gold_block" && player.isCreative()) { rdpl.actionbar("Crea
 - `loot_roll` 腳本由自身指令引起的擲出，不會再次觸發該腳本。
 - 除非 `every` 另有設定，`player_tick` 與 `server_tick` 每 20 刻執行一次。
 - `server_tick` 對伺服器執行一次，以主世界的時鐘為準，且沒有玩家。
+- `detector_change` 在世界刻結束時觸發，即方塊的 `powered` 狀態改變之後。`state` 是翻轉後偵測器的狀態，`powered` 是新的值。它沒有玩家，也無法取消，因此需要玩家的 `runs` 會被拒絕。放在已有供電處的偵測器，不會為原本已有的供電而觸發。
 
 新增事件種類的腳本若失敗或超過時間限制，會被關閉直到下次重新載入，日誌會顯示 `Script <name> is turned off until the next reload`。其他事件的腳本則照常執行。
 

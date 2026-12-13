@@ -393,12 +393,23 @@ Název souboru si volíš sám, čte se jen složka a více souborů se skládá
 
 Záznam, který má `script` i `scriptFile`, se přeskočí a log dostane řádek s chybou. Záznam potřebuje aspoň jedno z `runs`, `cancel` a skriptu, jinak se přeskočí a zaloguje. Když `when` selže, přeskočí se `runs`, `cancel` i skript. Skript `when`, který selže, vyprší na čase nebo se nezkompiluje, se počítá jako false, takže se záznam přeskočí stejně a log ho jmenuje.
 
+Záznam `detector_change` v `assets/<namespace>/scripts/events/`:
+
+```json
+{
+  "event": "detector_change",
+  "filter": { "detector": "gate_sensor", "dimension": "overworld" },
+  "runs": "function mypack:gate_toggled"
+}
+```
+
 Klíče filtru:
 
 | Klíč          | Hodnota                                 | Odpovídá                                                                                                                                      |
 | ------------- | --------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
 | `dimension`   | id dimenze, nebo seznam jich            | Dimenze, ve které se událost stane                                                                                                            |
 | `block`       | id bloku, nebo tvar `#`                 | Blok položený nebo rozbitý                                                                                                                    |
+| `detector`    | název detektoru, nebo seznam jich       | Název `detector` bloku, který se změnil                                                                                                       |
 | `entity`      | id entity                               | Entita, o které událost je                                                                                                                    |
 | `item`        | id předmětu, nebo tvar `#`              | Předmět v hlavní ruce hráče, útočníka nebo toho, kdo blok položil, viz níže                                                                   |
 | `biomes`      | název biomu, nebo seznam jich           | Biom na pozici události, pojmenovaný jako v `biomes` pravidla karty                                                                           |
@@ -485,6 +496,7 @@ Druhy událostí:
 | `server_stopping`    | Server se chystá zastavit                                                                                                                                                                                                             | `rdpl` (overworld)                                                                                                                                  | Ne                              |
 | `level_tick`         | Každých `every` ticků (20), v každé dimenzi                                                                                                                                                                                           | `rdpl`, `tick`, `dimension`                                                                                                                         | Ne                              |
 | `block_random_tick`  | Blok dostane náhodný tick                                                                                                                                                                                                             | `rdpl`, `pos`, `state`                                                                                                                              | Ne                              |
+| `detector_change`    | Blok s klíčem `detector` vidí, že se jeho redstonový signál zapne nebo vypne. Filtry: `detector`, `dimension`, `block`, `biomes`, `caveRegions`                                                                                       | `rdpl`, `pos`, `state`, `detector`, `powered`                                                                                                       | Ne                              |
 | `block_fall_start`   | Blok začne padat                                                                                                                                                                                                                      | `rdpl`, `pos`, `state`, `entity`                                                                                                                    | Ne                              |
 | `block_fall_end`     | Padající blok dopadne a položí se na místo dopadu. Když se blok místo toho rozbije, nespustí se                                                                                                                                       | `rdpl`, `pos`, `state`, `entity`                                                                                                                    | Ne                              |
 | `block_pick`         | Hráč v kreativním režimu vybere blok prostředním tlačítkem                                                                                                                                                                            | `rdpl`, `pos`, `state`, `item`, `player`                                                                                                            | Ne                              |
@@ -537,6 +549,7 @@ Další k těmto událostem:
 - Skript `loot_roll` se znovu nespustí pro losování, které způsobí jeho vlastní příkazy.
 - `player_tick` a `server_tick` běží každých 20 ticků, pokud `every` neříká jinak.
 - `server_tick` běží jednou pro server, podle hodin overworldu, a nemá hráče.
+- `detector_change` se spustí na konci světového ticku, až poté, co se změnil stav `powered` bloku. `state` je stav detektoru po překlopení a `powered` je nová hodnota. Nemá hráče a nelze ho zrušit, takže `runs`, které potřebuje hráče, se odmítne. Detektor položený vedle napájení nespustí událost pro napájení, které už měl.
 
 Skript jednoho z nových druhů událostí, který selže nebo přeběhne časový limit, se vypne až do dalšího přenačtení a log říká `Script <name> is turned off until the next reload`. Skripty ostatních událostí běží dál.
 

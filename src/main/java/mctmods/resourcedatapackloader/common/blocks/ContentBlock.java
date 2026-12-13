@@ -4,11 +4,13 @@ import mctmods.resourcedatapackloader.common.items.ContentBlockItem;
 import mctmods.resourcedatapackloader.common.pack.definitions.blocks.BlockDef;
 import mctmods.resourcedatapackloader.common.util.block.EnchantPower;
 import mctmods.resourcedatapackloader.common.pack.definitions.blocks.BlockVariant;
+import mctmods.resourcedatapackloader.common.scripts.ScriptWorldEvents;
 import mctmods.resourcedatapackloader.common.types.PropertyVariant;
 import mctmods.resourcedatapackloader.common.util.dimension.GrassSpread;
 import mctmods.resourcedatapackloader.common.util.ticks.RandomBecomes;
 import mctmods.resourcedatapackloader.core.util.Registries;
 import mctmods.resourcedatapackloader.common.util.world.BlockEffects;
+import mctmods.resourcedatapackloader.common.util.world.BlockFlags;
 import mctmods.resourcedatapackloader.common.util.world.WorldEvents;
 
 import java.util.Random;
@@ -52,7 +54,8 @@ import net.minecraftforge.fml.relauncher.SideOnly;
         this.variant = BlockVariants.property();
         ContentSetup.apply(this, def);
         setDefaultSlipperiness(def.slipperiness);
-        setDefaultState(this.blockState.getBaseState().withProperty(this.variant, def.at(0).name));
+        IBlockState base = this.blockState.getBaseState().withProperty(this.variant, def.at(0).name);
+        setDefaultState(def.detector == null ? base : base.withProperty(BlockVariants.POWERED, false));
         setTickRandomly(!def.spreadsOnto.isEmpty() || def.randomTick != null);
     }
 
@@ -82,11 +85,17 @@ import net.minecraftforge.fml.relauncher.SideOnly;
 
     @Override public void getSubBlocks(@Nonnull CreativeTabs tab, @Nonnull NonNullList<ItemStack> list) { BlockVariants.subBlocks(this, def, list); }
 
-    @Override @Nonnull public IBlockState getStateFromMeta(int meta) { return getDefaultState().withProperty(variant, def.at(meta).name); }
+    @Override @Nonnull public IBlockState getStateFromMeta(int meta) {
+        IBlockState state = getDefaultState().withProperty(variant, def.at(meta).name);
+        return def.detector == null ? state : state.withProperty(BlockVariants.POWERED, (meta & BlockDef.POWERED_META) != 0);
+    }
 
-    @Override public int getMetaFromState(IBlockState state) { return ContentSetup.metaOf(def, state.getValue(variant)); }
+    @Override public int getMetaFromState(IBlockState state) {
+        int meta = ContentSetup.metaOf(def, state.getValue(variant));
+        return def.detector != null && state.getValue(BlockVariants.POWERED) ? meta | BlockDef.POWERED_META : meta;
+    }
 
-    @Override public int damageDropped(@Nonnull IBlockState state) { return getMetaFromState(state); }
+    @Override public int damageDropped(@Nonnull IBlockState state) { return ContentSetup.metaOf(def, state.getValue(variant)); }
 
     @Override public int getLightValue(@Nonnull IBlockState state, @Nonnull IBlockAccess world, @Nonnull BlockPos pos) { return ContentSetup.variantOf(def, variant, state).light; }
 
@@ -131,6 +140,24 @@ import net.minecraftforge.fml.relauncher.SideOnly;
     @Override public void breakBlock(@Nonnull World world, @Nonnull BlockPos pos, @Nonnull IBlockState state) {
         BlockVariants.gatedBreakDrops(world, pos, def, ContentSetup.variantOf(def, variant, state));
         super.breakBlock(world, pos, state);
+    }
+
+    @Override public void onBlockAdded(@Nonnull World world, @Nonnull BlockPos pos, @Nonnull IBlockState state) {
+        super.onBlockAdded(world, pos, state);
+        if (detects(world)) { repowered(world, pos, state); }
+    }
+
+    @Override public void neighborChanged(@Nonnull IBlockState state, @Nonnull World world, @Nonnull BlockPos pos, @Nonnull Block block, @Nonnull BlockPos from) {
+        if (detects(world) && repowered(world, pos, state)) { ScriptWorldEvents.detectorChanged(world, pos, world.getBlockState(pos), def.detector); }
+    }
+
+    private boolean detects(World world) { return def.detector != null && !world.isRemote; }
+
+    private boolean repowered(World world, BlockPos pos, IBlockState state) {
+        boolean powered = world.isBlockPowered(pos);
+        if (powered == state.getValue(BlockVariants.POWERED)) { return false; }
+        world.setBlockState(pos, state.withProperty(BlockVariants.POWERED, powered), BlockFlags.UPDATE_CLIENTS);
+        return true;
     }
 
     @Override @SideOnly(Side.CLIENT) @Nonnull public BlockRenderLayer getRenderLayer() { return def().renderLayer; }

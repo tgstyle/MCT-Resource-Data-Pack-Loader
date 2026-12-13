@@ -161,4 +161,10 @@ public final class ContentStates {
         ContentLog.LOGGER.error("Block {} has no state with meta {}, using its default state", block.getRegistryName(), meta);
         return block.getDefaultState();
     }
+
+    public static int variantMeta(IBlockState state) {
+        Block block = state.getBlock();
+        int meta = block.getMetaFromState(state);
+        return block instanceof IContentBlock ? ((IContentBlock) block).getDef().variantMeta(meta) : meta;
+    }
 }

@@ -1,5 +1,6 @@
 package mctmods.resourcedatapackloader.common.loot;
 
+import mctmods.resourcedatapackloader.common.blocks.ContentStates;
 import mctmods.resourcedatapackloader.common.cards.CardWhen;
 import mctmods.resourcedatapackloader.common.pack.definitions.blocks.BlockMatch;
 import mctmods.resourcedatapackloader.common.pack.definitions.items.AmountDef;
@@ -294,7 +295,7 @@ public final class BlockDrops {
         Block block = event.getState().getBlock();
         List<Rule> rules = rulesFor(event, block);
         if (rules == null) { return; }
-        int meta = block.getMetaFromState(event.getState());
+        int meta = ContentStates.variantMeta(event.getState());
         Random random = event.getWorld().rand;
         Set<String> grants = null;
         for (Rule rule : rules) {

@@ -53,7 +53,7 @@ import net.minecraftforge.common.util.FakePlayer;
         if (this.container.facing) { setDefaultState(getDefaultState().withProperty(BlockHorizontal.FACING, EnumFacing.NORTH)); }
     }
 
-    @Override @Nonnull protected BlockStateContainer createBlockState() { return held().facing ? new BlockStateContainer(this, BlockVariants.property(), BlockHorizontal.FACING) : super.createBlockState(); }
+    @Override @Nonnull protected BlockStateContainer createBlockState() { return held().facing ? BlockVariants.container(this, BlockHorizontal.FACING) : super.createBlockState(); }
 
     @Override @Nonnull public IBlockState getActualState(@Nonnull IBlockState state, @Nonnull IBlockAccess world, @Nonnull BlockPos pos) {
         IBlockState actual = super.getActualState(state, world, pos);

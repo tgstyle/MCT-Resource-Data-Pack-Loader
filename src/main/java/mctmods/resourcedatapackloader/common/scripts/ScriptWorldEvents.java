@@ -1,5 +1,7 @@
 package mctmods.resourcedatapackloader.common.scripts;
 
+import mctmods.resourcedatapackloader.common.blocks.BlockVariants;
+import mctmods.resourcedatapackloader.common.pack.definitions.scripts.EventFilter;
 import mctmods.resourcedatapackloader.common.pack.definitions.scripts.ScriptEventDef;
 
 import java.util.ArrayList;
@@ -67,13 +69,18 @@ public final class ScriptWorldEvents {
 
     public static void randomTicked(World world, BlockPos pos, IBlockState state) {
         if (!ScriptEvents.has(ScriptEventDef.BLOCK_RANDOM_TICK) || !(world instanceof WorldServer)) { return; }
-        queue(world, new Pending(ScriptEventDef.BLOCK_RANDOM_TICK, pos.toImmutable(), state, null));
+        queue(world, new Pending(ScriptEventDef.BLOCK_RANDOM_TICK, pos.toImmutable(), state, null, null));
     }
 
     public static void fallEnded(EntityFallingBlock entity, BlockPos landing) {
         World world = entity.world;
         if (!ScriptEvents.has(ScriptEventDef.BLOCK_FALL_END) || !(world instanceof WorldServer)) { return; }
-        queue(world, new Pending(ScriptEventDef.BLOCK_FALL_END, landing.toImmutable(), entity.getBlock(), entity));
+        queue(world, new Pending(ScriptEventDef.BLOCK_FALL_END, landing.toImmutable(), entity.getBlock(), entity, null));
+    }
+
+    public static void detectorChanged(World world, BlockPos pos, IBlockState state, String detector) {
+        if (!ScriptEvents.has(ScriptEventDef.DETECTOR_CHANGE) || !(world instanceof WorldServer)) { return; }
+        queue(world, new Pending(ScriptEventDef.DETECTOR_CHANGE, pos.toImmutable(), state, null, detector));
     }
 
     private static void queue(World world, Pending pending) { QUEUES.computeIfAbsent(world, key -> new ArrayList<>()).add(pending); }
@@ -84,8 +91,14 @@ public final class ScriptWorldEvents {
         if (due == null) { return; }
         for (Pending pending : due) {
             if (pending.entity != null && !world.getBlockState(pending.pos).equals(pending.state)) { continue; }
+            if (pending.detector != null) { detected(world, pending); continue; }
             ScriptEventHandlers.fireWith(pending.kind, world, pending.pos, pending.state, pending.entity, ItemStack.EMPTY, null, ScriptEvents.POS, pending.pos, ScriptEvents.STATE, pending.state, ScriptEvents.ENTITY, pending.entity);
         }
+    }
+
+    private static void detected(World world, Pending pending) {
+        if (world.getBlockState(pending.pos).getBlock() != pending.state.getBlock()) { return; }
+        ScriptEventHandlers.fireWith(pending.kind, world, pending.pos, pending.state, null, ItemStack.EMPTY, null, ScriptEvents.POS, pending.pos, ScriptEvents.STATE, pending.state, EventFilter.DETECTOR, pending.detector, "powered", pending.state.getValue(BlockVariants.POWERED));
     }
 
     private static final class Pending {
@@ -93,12 +106,14 @@ public final class ScriptWorldEvents {
         private final BlockPos pos;
         private final IBlockState state;
         @Nullable private final Entity entity;
+        @Nullable private final String detector;
 
-        private Pending(String kind, BlockPos pos, IBlockState state, @Nullable Entity entity) {
+        private Pending(String kind, BlockPos pos, IBlockState state, @Nullable Entity entity, @Nullable String detector) {
             this.kind = kind;
             this.pos = pos;
             this.state = state;
             this.entity = entity;
+            this.detector = detector;
         }
     }
 }

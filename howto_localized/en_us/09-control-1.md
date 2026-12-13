@@ -393,12 +393,23 @@ The file name is yours to choose, only the folder is read, and several files sta
 
 An entry with both `script` and `scriptFile` is skipped and logged as an error. An entry needs at least one of `runs`, `cancel` and a script, otherwise it is skipped and logged. When `when` fails, `runs`, `cancel` and the script are all skipped. A `when` script that fails, times out or does not compile counts as false, so the entry is skipped the same way and the log names it.
 
+A `detector_change` entry, in `assets/<namespace>/scripts/events/`:
+
+```json
+{
+  "event": "detector_change",
+  "filter": { "detector": "gate_sensor", "dimension": "overworld" },
+  "runs": "function mypack:gate_toggled"
+}
+```
+
 Filter keys:
 
 | Key           | Value                              | Matches                                                                                                                                  |
 | ------------- | ---------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
 | `dimension`   | dimension id, or a list of them    | The dimension the event happens in                                                                                                       |
 | `block`       | block id, or a `#` form            | The block placed or broken                                                                                                               |
+| `detector`    | detector name, or a list of them   | The `detector` name of the block that changed                                                                                            |
 | `entity`      | entity id                          | The entity the event is about                                                                                                            |
 | `item`        | item id, or a `#` form             | The item in the main hand of the player, attacker or placer, see below                                                                   |
 | `biomes`      | biome name, or a list of them      | The biome at the position of the event, named as in a card rule's `biomes`                                                               |
@@ -485,6 +496,7 @@ Event kinds:
 | `server_stopping`    | The server is about to stop                                                                                                                                                                                                                  | `rdpl` (the overworld)                                                                                                                                          | No                                    |
 | `level_tick`         | Every `every` ticks (20), in each dimension                                                                                                                                                                                                  | `rdpl`, `tick`, `dimension`                                                                                                                                     | No                                    |
 | `block_random_tick`  | A block gets a random tick                                                                                                                                                                                                                   | `rdpl`, `pos`, `state`                                                                                                                                          | No                                    |
+| `detector_change`    | A pack block with a `detector` key sees its redstone power turn on or off. Filters: `detector`, `dimension`, `block`, `biomes`, `caveRegions`                                                                                                | `rdpl`, `pos`, `state`, `detector`, `powered`                                                                                                                   | No                                    |
 | `block_fall_start`   | A block starts to fall                                                                                                                                                                                                                       | `rdpl`, `pos`, `state`, `entity`                                                                                                                                | No                                    |
 | `block_fall_end`     | A falling block lands and is placed at its landing spot. It does not fire when the block breaks instead                                                                                                                                      | `rdpl`, `pos`, `state`, `entity`                                                                                                                                | No                                    |
 | `block_pick`         | A creative player picks a block with the middle button                                                                                                                                                                                       | `rdpl`, `pos`, `state`, `item`, `player`                                                                                                                        | No                                    |
@@ -537,6 +549,7 @@ More on these events:
 - A `loot_roll` script does not fire again for a roll its own commands cause.
 - `player_tick` and `server_tick` run every 20 ticks unless `every` says otherwise.
 - `server_tick` runs once for the server, on the overworld's clock, and has no player.
+- `detector_change` fires at the end of the world tick, after the block's `powered` state has changed. `state` is the detector's state after the flip and `powered` is the new value. It has no player and cannot be cancelled, so `runs` that needs a player is refused. A detector placed beside power does not fire for the power it already had.
 
 A script for one of the new event kinds that fails or runs past the time limit is turned off until the next reload, and the log says `Script <name> is turned off until the next reload`. Scripts for the other events keep running.
 

@@ -93,7 +93,8 @@ public final class ContentParser {
         Json.unknownKeys(exp, "expDrop", EXP_DROP_KEYS);
         int expMin = Json.getInt(exp, "min", 0);
         int expMax = Json.getInt(exp, "max", 0);
-        int maxVariants = ContentBlockTypes.get(type, key).maxVariants();
+        String detector = ContentParserEffects.detector(json, key.toString(), type);
+        int maxVariants = detector == null ? ContentBlockTypes.get(type, key).maxVariants() : BlockDef.POWERED_META;
         boolean opaque = Json.getBoolean(json, "opaque", !ContentParserContainers.chested(json) && !ContentBlockTypes.plant(type));
         JsonObject variants = Json.getJsonObject(json, "variants", new JsonObject());
         BlockVariant[] byMeta = new BlockVariant[maxVariants];
@@ -173,7 +174,8 @@ public final class ContentParser {
                 ContentParserEffects.contact(json, key.toString()),
                 ContentParserEffects.particles(json, key.toString()),
                 ContentParserEffects.randomTick(json, key.toString()),
-                ContentParserMovement.movement(json, key.toString()));
+                ContentParserMovement.movement(json, key.toString()),
+                detector);
     }
 
     @Nullable private static BellDef bell(JsonObject json) {

@@ -1,8 +1,10 @@
 package mctmods.resourcedatapackloader.common.pack.loading.parsers;
 
 import mctmods.resourcedatapackloader.common.pack.definitions.blocks.AmbientParticleDef;
+import mctmods.resourcedatapackloader.common.pack.definitions.blocks.BlockDef;
 import mctmods.resourcedatapackloader.common.pack.definitions.blocks.ContactDamageDef;
 import mctmods.resourcedatapackloader.common.pack.definitions.blocks.RandomBecomesDef;
+import mctmods.resourcedatapackloader.common.types.ContentBlockTypes;
 import mctmods.resourcedatapackloader.core.util.ContentLog;
 import mctmods.resourcedatapackloader.core.util.Particles;
 import mctmods.resourcedatapackloader.core.util.json.Json;
@@ -13,6 +15,8 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
+import java.util.Map;
+import java.util.regex.Pattern;
 import javax.annotation.Nullable;
 import net.minecraft.util.EnumParticleTypes;
 
@@ -23,6 +27,7 @@ public final class ContentParserEffects {
     private static final float MAX_DAMAGE = 1000.0F;
     private static final int MAX_COUNT = 16;
     private static final float MAX_SPREAD = 4.0F;
+    private static final Pattern DETECTOR_ID = Pattern.compile("[a-z0-9_]+");
 
     private ContentParserEffects() {}
 
@@ -52,6 +57,26 @@ public final class ContentParserEffects {
             return null;
         }
         return new RandomBecomesDef(becomes, Json.chance(held, "chance", 1.0F), Json.getString(held, "sound", "").trim());
+    }
+
+    @Nullable static String detector(JsonObject json, String owner, String type) {
+        if (!json.has("detector")) { return null; }
+        String name = Json.getString(json, "detector", "").trim();
+        if (!DETECTOR_ID.matcher(name).matches()) {
+            ContentLog.LOGGER.error("{} gives detector '{}', which is not a name of lowercase letters, digits and underscores, ignoring it", owner, name);
+            return null;
+        }
+        if (!ContentBlockTypes.detects(type)) {
+            ContentLog.LOGGER.error("{} gives detector on a {} block; only basic, ore and container blocks report redstone changes, ignoring it", owner, type);
+            return null;
+        }
+        for (Map.Entry<String, JsonElement> entry : Json.getJsonObject(json, "variants", new JsonObject()).entrySet()) {
+            int meta = entry.getValue().isJsonObject() ? Json.getInt(entry.getValue().getAsJsonObject(), "meta", -1) : -1;
+            if (meta < BlockDef.POWERED_META) { continue; }
+            ContentLog.LOGGER.error("{} gives detector, but its variant '{}' sits at meta {}; a detector block keeps its variants at meta 0-{}, since meta {} carries the powered state, ignoring detector", owner, entry.getKey(), meta, BlockDef.POWERED_META - 1, BlockDef.POWERED_META);
+            return null;
+        }
+        return name;
     }
 
     @Nullable static List<AmbientParticleDef> particles(JsonObject json, String owner) {

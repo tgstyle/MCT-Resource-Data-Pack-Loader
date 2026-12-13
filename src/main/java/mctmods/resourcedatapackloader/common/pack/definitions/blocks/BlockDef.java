@@ -18,6 +18,7 @@ import net.minecraftforge.common.EnumPlantType;
 
 public final class BlockDef {
     public static final int MAX_META = 16;
+    public static final int POWERED_META = 8;
     public static final float MAX_ENCHANT_POWER = 15.0F;
     public static final String PARTICLE_NONE = "none";
     public static final String PARTICLE_FLAME = "flame";
@@ -80,8 +81,9 @@ public final class BlockDef {
     @Nullable public final List<AmbientParticleDef> particles;
     @Nullable public final RandomBecomesDef randomTick;
     @Nullable public final BlockMovementDef movement;
+    @Nullable public final String detector;
 
-    public BlockDef(ResourceLocation registryName, String type, Material material, MapColor mapColor, @Nullable SoundType soundType, String creativeTab, String harvestTool, int harvestToolLevel, boolean silkHarvest, int expDropMin, int expDropMax, float explosionResistanceDivisor, BlockVariant[] byMeta, List<BlockVariant> visible, List<String> requires, BlockRenderLayer renderLayer, boolean opaque, boolean fullCube, int lightOpacity, float slipperiness, @Nullable AxisAlignedBB bounds, int flammability, int fireSpread, String modelBlock, int modelMeta, boolean itemModelFromFile, String torchParticle, boolean torchSmoke, int torchColor, String cropSeed, String cropProduce, int cropMaxAge, @Nullable SaplingDef sapling, @Nullable PortalDef portal, @Nullable GrowthDef growth, List<String> plantTypes, List<String> behavesAs, String tint, String leafSapling, int leafSaplingChance, @Nullable ResourceLocation opensWith, String openSound, @Nullable ContainerDef container, @Nullable BellDef bell, @Nullable SeasonSensorDef sensor, List<String> spreadsOnto, boolean needsOxygen, @Nullable PortwayDef portway, int weight, @Nullable TallDef tall, @Nullable SpawnShieldDef blocksSpawns, @Nullable WeatherShieldDef blocksWeather, boolean tagged, float enchantPower, @Nullable ContactDamageDef contactDamage, @Nullable List<AmbientParticleDef> particles, @Nullable RandomBecomesDef randomTick, @Nullable BlockMovementDef movement) {
+    public BlockDef(ResourceLocation registryName, String type, Material material, MapColor mapColor, @Nullable SoundType soundType, String creativeTab, String harvestTool, int harvestToolLevel, boolean silkHarvest, int expDropMin, int expDropMax, float explosionResistanceDivisor, BlockVariant[] byMeta, List<BlockVariant> visible, List<String> requires, BlockRenderLayer renderLayer, boolean opaque, boolean fullCube, int lightOpacity, float slipperiness, @Nullable AxisAlignedBB bounds, int flammability, int fireSpread, String modelBlock, int modelMeta, boolean itemModelFromFile, String torchParticle, boolean torchSmoke, int torchColor, String cropSeed, String cropProduce, int cropMaxAge, @Nullable SaplingDef sapling, @Nullable PortalDef portal, @Nullable GrowthDef growth, List<String> plantTypes, List<String> behavesAs, String tint, String leafSapling, int leafSaplingChance, @Nullable ResourceLocation opensWith, String openSound, @Nullable ContainerDef container, @Nullable BellDef bell, @Nullable SeasonSensorDef sensor, List<String> spreadsOnto, boolean needsOxygen, @Nullable PortwayDef portway, int weight, @Nullable TallDef tall, @Nullable SpawnShieldDef blocksSpawns, @Nullable WeatherShieldDef blocksWeather, boolean tagged, float enchantPower, @Nullable ContactDamageDef contactDamage, @Nullable List<AmbientParticleDef> particles, @Nullable RandomBecomesDef randomTick, @Nullable BlockMovementDef movement, @Nullable String detector) {
         this.registryName = registryName;
         this.type = type;
         this.material = material;
@@ -140,9 +142,15 @@ public final class BlockDef {
         this.particles = particles;
         this.randomTick = randomTick;
         this.movement = movement;
+        this.detector = detector;
     }
 
-    public BlockVariant at(int meta) { return byMeta[meta < 0 || meta >= byMeta.length ? 0 : meta]; }
+    public BlockVariant at(int meta) {
+        int index = variantMeta(meta);
+        return byMeta[index < 0 || index >= byMeta.length ? 0 : index];
+    }
+
+    public int variantMeta(int meta) { return detector == null ? meta : meta & ~POWERED_META; }
 
     public boolean sustains(EnumPlantType plant) {
         if (plant == EnumPlantType.Plains && behavesAs.contains(ContentSpawning.BUSH)) { return true; }

@@ -393,12 +393,23 @@ O nome do ficheiro é à tua escolha, só a pasta é lida, e vários ficheiros s
 
 Uma entrada com `script` e `scriptFile` ao mesmo tempo é ignorada e fica no log como erro. Uma entrada precisa de pelo menos um de `runs`, `cancel` e um script; caso contrário, é ignorada e fica no log. Quando `when` falha, `runs`, `cancel` e o script são todos ignorados. Um script `when` que falha, excede o tempo limite ou não compila conta como falso, por isso a entrada é ignorada da mesma forma e o log indica-o.
 
+Uma entrada `detector_change`, em `assets/<namespace>/scripts/events/`:
+
+```json
+{
+  "event": "detector_change",
+  "filter": { "detector": "gate_sensor", "dimension": "overworld" },
+  "runs": "function mypack:gate_toggled"
+}
+```
+
 Chaves de filtro:
 
 | Chave         | Valor                                          | Corresponde a                                                                                                                                      |
 | ------------- | ---------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `dimension`   | id de dimensão, ou uma lista deles             | A dimensão onde o evento acontece                                                                                                                  |
 | `block`       | id de bloco, ou uma forma `#`                  | O bloco colocado ou partido                                                                                                                        |
+| `detector`    | nome de detetor, ou uma lista deles            | O nome `detector` do bloco que mudou                                                                                                               |
 | `entity`      | id de entidade                                 | A entidade a que o evento diz respeito                                                                                                             |
 | `item`        | id de item, ou uma forma `#`                   | O item na mão principal do jogador, do atacante ou de quem colocou, ver abaixo                                                                     |
 | `biomes`      | nome de bioma, ou uma lista deles              | O bioma na posição do evento, com o nome como no `biomes` de uma regra de carta                                                                    |
@@ -485,6 +496,7 @@ Tipos de evento:
 | `server_stopping`    | O servidor está prestes a parar                                                                                                                                                                                                                                                                 | `rdpl` (a Superfície)                                                                                                                                       | Não                                        |
 | `level_tick`         | A cada `every` ticks (20), em cada dimensão                                                                                                                                                                                                                                                     | `rdpl`, `tick`, `dimension`                                                                                                                                 | Não                                        |
 | `block_random_tick`  | Um bloco recebe um tick aleatório                                                                                                                                                                                                                                                               | `rdpl`, `pos`, `state`                                                                                                                                      | Não                                        |
+| `detector_change`    | Um bloco com a chave `detector` vê a sua energia de redstone ligar ou desligar. Filtros: `detector`, `dimension`, `block`, `biomes`, `caveRegions`                                                                                                                                              | `rdpl`, `pos`, `state`, `detector`, `powered`                                                                                                               | Não                                        |
 | `block_fall_start`   | Um bloco começa a cair                                                                                                                                                                                                                                                                          | `rdpl`, `pos`, `state`, `entity`                                                                                                                            | Não                                        |
 | `block_fall_end`     | Um bloco que cai aterra e é colocado no sítio onde aterra. Não dispara quando o bloco parte em vez disso                                                                                                                                                                                        | `rdpl`, `pos`, `state`, `entity`                                                                                                                            | Não                                        |
 | `block_pick`         | Um jogador criativo escolhe um bloco com o botão do meio                                                                                                                                                                                                                                        | `rdpl`, `pos`, `state`, `item`, `player`                                                                                                                    | Não                                        |
@@ -537,6 +549,7 @@ Mais sobre estes eventos:
 - Um script `loot_roll` não dispara de novo para uma jogada que os seus próprios comandos causam.
 - `player_tick` e `server_tick` correm a cada 20 ticks, a menos que `every` indique outra coisa.
 - `server_tick` corre uma vez para o servidor, pelo relógio da Superfície, e não tem jogador.
+- `detector_change` dispara no fim do tick do mundo, depois de o estado `powered` do bloco ter mudado. `state` é o estado do detetor depois da mudança e `powered` é o novo valor. Não tem jogador e não pode ser cancelado, por isso um `runs` que precise de jogador é recusado. Um detetor colocado ao lado de energia não dispara pela energia que já tinha.
 
 Um script de um dos novos tipos de evento que falha ou passa do limite de tempo fica desligado até ao próximo reload, e o registo diz `Script <name> is turned off until the next reload`. Os scripts dos outros eventos continuam a correr.
 

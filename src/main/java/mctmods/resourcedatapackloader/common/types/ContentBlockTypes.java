@@ -163,6 +163,8 @@ public final class ContentBlockTypes {
         }
     }
 
+    public static boolean detects(String type) { return DEFAULT.equals(type) || "ore".equals(type) || "container".equals(type); }
+
     public static BlockRenderLayer defaultLayer(String type, boolean opaque) {
         switch (type) {
             case LEAVES: case "pane": return BlockRenderLayer.CUTOUT_MIPPED;

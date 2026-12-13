@@ -393,12 +393,23 @@ Der Dateiname ist frei wählbar, gelesen wird nur der Ordner, und mehrere Dateie
 
 Ein Eintrag mit `script` und `scriptFile` zugleich wird übersprungen und als Fehler ins Log geschrieben. Ein Eintrag braucht mindestens eines von `runs`, `cancel` und einem Skript, sonst wird er übersprungen und ins Log geschrieben. Schlägt `when` fehl, werden `runs`, `cancel` und das Skript alle übersprungen. Ein `when`-Skript, das fehlschlägt, die Zeit überschreitet oder nicht kompiliert, zählt als `false`, daher wird der Eintrag genauso übersprungen, und das Log nennt es.
 
+Ein `detector_change`-Eintrag, in `assets/<namespace>/scripts/events/`:
+
+```json
+{
+  "event": "detector_change",
+  "filter": { "detector": "gate_sensor", "dimension": "overworld" },
+  "runs": "function mypack:gate_toggled"
+}
+```
+
 Filterschlüssel:
 
 | Schlüssel     | Wert                                         | Trifft                                                                                                                                                |
 | ------------- | -------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `dimension`   | Dimensions-ID oder eine Liste davon          | Die Dimension, in der das Ereignis geschieht                                                                                                          |
 | `block`       | Block-ID oder eine `#`-Form                  | Der Block, der gesetzt oder abgebaut wird                                                                                                             |
+| `detector`    | Detektorname oder eine Liste davon           | Der `detector`-Name des Blocks, der sich geändert hat                                                                                                 |
 | `entity`      | Entitäts-ID                                  | Die Entität, um die es im Ereignis geht                                                                                                               |
 | `item`        | Item-ID oder eine `#`-Form                   | Das Item in der Haupthand des Spielers, Angreifers oder Platzierers, siehe unten                                                                      |
 | `biomes`      | Biomname oder eine Liste davon               | Das Biom an der Position des Ereignisses, benannt wie in `biomes` einer Kartenregel                                                                   |
@@ -485,6 +496,7 @@ Ereignisarten:
 | `server_started`     | Der Server ist gestartet                                                                                                                                                                                                                                                      | `rdpl` (die Oberwelt)                                                                                                                                                       | Nein                                             |
 | `server_stopping`    | Der Server wird gleich angehalten                                                                                                                                                                                                                                             | `rdpl` (die Oberwelt)                                                                                                                                                       | Nein                                             |
 | `level_tick`         | Alle `every` Ticks (20), in jeder Dimension                                                                                                                                                                                                                                   | `rdpl`, `tick`, `dimension`                                                                                                                                                 | Nein                                             |
+| `detector_change`    | Ein Packblock mit einem `detector`-Schlüssel sieht, wie sein Redstone-Strom an- oder ausgeht. Filter: `detector`, `dimension`, `block`, `biomes`, `caveRegions`                                                                                                               | `rdpl`, `pos`, `state`, `detector`, `powered`                                                                                                                               | Nein                                             |
 | `block_random_tick`  | Ein Block erhält einen Zufallstick                                                                                                                                                                                                                                            | `rdpl`, `pos`, `state`                                                                                                                                                      | Nein                                             |
 | `block_fall_start`   | Ein Block beginnt zu fallen                                                                                                                                                                                                                                                   | `rdpl`, `pos`, `state`, `entity`                                                                                                                                            | Nein                                             |
 | `block_fall_end`     | Ein fallender Block landet und wird an seiner Landestelle platziert. Er löst es nicht aus, wenn der Block stattdessen zerbricht                                                                                                                                               | `rdpl`, `pos`, `state`, `entity`                                                                                                                                            | Nein                                             |
@@ -537,6 +549,7 @@ Weitere Angaben zu diesen Ereignissen:
 - Ein `loot_roll`-Skript feuert nicht erneut für einen Wurf, den seine eigenen Befehle auslösen.
 - `player_tick` und `server_tick` laufen alle 20 Ticks, sofern `every` nichts anderes sagt.
 - `server_tick` läuft einmal für den Server, nach der Uhr der Oberwelt, und hat keinen Spieler.
+- `detector_change` löst am Ende des Welt-Ticks aus, nachdem sich der `powered`-Zustand des Blocks geändert hat. `state` ist der Zustand des Detektors nach dem Umschalten, und `powered` ist der neue Wert. Es hat keinen Spieler und kann nicht abgebrochen werden, daher wird ein `runs`, das einen Spieler braucht, abgelehnt. Ein Detektor, der neben einer Stromquelle platziert wird, löst für den Strom, den er bereits hatte, nicht aus.
 
 Ein Skript für eine der neuen Ereignisarten, das fehlschlägt oder die Zeitgrenze überschreitet, wird bis zum nächsten Neuladen abgeschaltet, und das Log sagt `Script <name> is turned off until the next reload`. Skripte der anderen Ereignisse laufen weiter.
 

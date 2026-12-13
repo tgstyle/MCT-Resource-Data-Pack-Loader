@@ -2,6 +2,7 @@ package mctmods.resourcedatapackloader.client.models;
 
 import mctmods.resourcedatapackloader.ResourceDataPackLoader;
 import mctmods.resourcedatapackloader.client.renderer.PackBellRenderer;
+import mctmods.resourcedatapackloader.common.blocks.BlockVariants;
 import mctmods.resourcedatapackloader.common.blocks.ContentStates;
 import mctmods.resourcedatapackloader.common.blocks.IVariantBlock;
 import mctmods.resourcedatapackloader.common.blocks.bell.ContentBellBlock;
@@ -91,7 +92,7 @@ import net.minecraftforge.fml.relauncher.SideOnly;
                 if (item != Items.AIR && block instanceof ContentBellBlock && ((ContentBellBlock) block).swings()) { ModelBakery.registerItemVariants(item, PackBellRenderer.body(entry.getKey())); }
                 continue;
             }
-            ContentStateMapper mapper = new ContentStateMapper(def, property, entry.getKey(), hidden(block));
+            ContentStateMapper mapper = new ContentStateMapper(def, property, entry.getKey(), hidden(block, def));
             ModelLoader.setCustomStateMapper(block, mapper);
             if (item == Items.AIR) { continue; }
             for (BlockVariant variant : def.visible) {
@@ -158,7 +159,8 @@ import net.minecraftforge.fml.relauncher.SideOnly;
 
     private static ModelResourceLocation fluidLocation(ResourceLocation key) { return new ModelResourceLocation(key, FLUID); }
 
-    private static Set<String> hidden(Block block) {
+    private static Set<String> hidden(Block block, BlockDef def) {
+        if (def.detector != null) { return Collections.singleton(BlockVariants.POWERED.getName()); }
         if (block instanceof ContentWallBlock) { return ContentWallBlock.HIDDEN; }
         if (block instanceof ContentLeavesBlock) { return ContentLeavesBlock.HIDDEN; }
         return Collections.emptySet();

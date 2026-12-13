@@ -124,7 +124,7 @@ public final class ContentContainerUpgrades {
         String[] parts = from.split(":");
         ResourceLocation named = new ResourceLocation(parts.length < 3 ? from : parts[0] + ":" + parts[1]);
         if (!named.equals(state.getBlock().getRegistryName())) { return false; }
-        return parts.length < 3 || parts[2].trim().equals(String.valueOf(state.getBlock().getMetaFromState(state)));
+        return parts.length < 3 || parts[2].trim().equals(String.valueOf(ContentStates.variantMeta(state)));
     }
 
     static EnumActionResult refuse(EntityPlayer player, String why, String key) {
