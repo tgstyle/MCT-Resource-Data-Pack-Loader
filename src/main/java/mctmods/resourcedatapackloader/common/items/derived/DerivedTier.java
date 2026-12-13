@@ -36,7 +36,7 @@ final class DerivedTier implements Tier {
 
     @Override public float getAttackDamageBonus() { return attackDamageBonus; }
 
-    @Override public int getLevel() { return level; }
+    @Override @Deprecated public int getLevel() { return level; }
 
     @Override public int getEnchantmentValue() { return enchantmentValue; }
 
