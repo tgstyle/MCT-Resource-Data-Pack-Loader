@@ -153,7 +153,8 @@ public final class ContentParser {
                 ContentParserEffects.contact(json, key.toString()),
                 ContentParserEffects.particles(json, key.toString()),
                 ContentParserEffects.randomTick(json, key.toString()),
-                ContentParserMovement.movement(json, key.toString()));
+                ContentParserMovement.movement(json, key.toString()),
+                ContentParserEffects.detector(json, key.toString(), type));
     }
 
     private static String renderLayer(ResourceLocation key, JsonObject json) {

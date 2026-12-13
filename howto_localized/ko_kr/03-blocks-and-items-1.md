@@ -58,6 +58,7 @@
   "container": { "rows": 3, "columns": 9 },
   "bell": { "swing": true, "sound": "minecraft:block.note_block.bell" },
   "randomTick": { "becomes": "mypack:cooled_rock", "chance": 0.05, "sound": "minecraft:block.fire.extinguish" },
+  "detector": "gate_sensor",
   "variants": {
     "ruby_ore": {
       "hardness": 3.0,
@@ -175,6 +176,9 @@
 | `contactDamage.skipsFireImmune` | 아니요                                     | 불리언                                            | `true`                                                                                      | `true`면 화염 면역 생물은 피해를 입지 않습니다. `false`면 면역이어도 피해를 입습니다.                                                                                                                                                                                                                                                                                                                             |
 | `contactDamage.sneakSafe`       | 아니요                                     | 불리언                                            | `false`                                                                                     | `true`면 웅크린 플레이어는 피해를 입지 않습니다. `false`면 웅크려도 피해를 입습니다.                                                                                                                                                                                                                                                                                                                              |
 | `randomTick`                    | 아니요                                     | 객체                                              | 없음                                                                                        | 블록이 자신의 무작위 틱에서 다른 블록으로 바뀝니다. `becomes`는 바뀔 블록 상태(필수), `chance`는 무작위 틱마다의 확률(`0`~`1`, 기본값 `1`), `sound`는 바뀔 때 블록에서 나는 소리(기본값 없음)입니다. 월드의 `randomTickSpeed`가 0보다 커야 합니다. 일반 블록과 이를 바탕으로 한 유형에 적용되며, 식물, 유체 및 자체 틱이 있는 다른 유형에는 적용되지 않습니다. `spreadsOnto`가 있는 블록은 이전처럼 계속 퍼집니다 |
+| `detector`                      | 아니요                                     | 이름, 예: `gate_sensor`                           | 없음                                                                                        | 블록이 레드스톤 변화를 알리게 합니다. 레드스톤 전력이 닿거나 떠날 때 켜지고 꺼지는 `powered` 블록 상태를 얻고, `detector_change` 이벤트를 발생시킵니다. `basic`, `ore`, `container` 블록에만 동작합니다. 그렇지 않으면 RDPL이 오류를 기록하고 `detector`를 무시합니다                                                                                                                                             |
+
+`detector`가 있는 블록은 레드스톤 변화를 스크립트에 알립니다. 이는 [`detector_change` 이벤트](09-control-1.md#스크립트-이벤트)로 전달됩니다. `powered` 상태는 월드와 함께 저장되므로 재시작해도 잃지 않습니다. 두 상태 모두 블록스테이트 파일이 이미 지정한 변형으로 그려지고 모델도 같으므로, 블록스테이트에 `powered` 변형이 필요하지 않습니다. 전력이 있는 곳 옆에 놓인 감지기는 이벤트를 발생시키지 않고 powered 상태로 기록합니다. 이미 놓인 블록에 `detector`를 추가하면 전력이 없는 상태로 불러오며, 다음 이웃 업데이트 때 알립니다. 팩에서 `detector`를 제거하면 모든 감지기를 `powered` 상태 없이 일반 블록으로 불러옵니다.
 
 ### 압축 레이어
 

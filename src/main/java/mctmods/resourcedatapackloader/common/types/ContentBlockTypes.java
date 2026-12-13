@@ -37,6 +37,7 @@ import mctmods.resourcedatapackloader.common.pack.definitions.blocks.BlockDef;
 import mctmods.resourcedatapackloader.common.pack.definitions.blocks.BlockVariant;
 import mctmods.resourcedatapackloader.common.pack.definitions.blocks.GrowthDef;
 import mctmods.resourcedatapackloader.common.pack.loading.ContentRegistry;
+import mctmods.resourcedatapackloader.common.util.block.Detectors;
 import mctmods.resourcedatapackloader.core.util.ContentLog;
 import mctmods.resourcedatapackloader.core.util.concurrent.Registered;
 
@@ -95,6 +96,8 @@ public final class ContentBlockTypes {
 
     public static boolean plant(String type) { return PLANTS.contains(type); }
 
+    public static boolean detects(String type) { return BASIC.equals(type) || ORE.equals(type) || CONTAINER.equals(type); }
+
     public static boolean borrowsModel(String type) { return STAIRS.equals(type) || WALL.equals(type); }
 
     public static int harvestLevel(BlockDef def, BlockVariant variant) { return VARIANT_LEVELS.contains(KNOWN.contains(def.type()) ? def.type() : BASIC) ? variant.harvestLevel() : def.harvestToolLevel(); }
@@ -143,7 +146,7 @@ public final class ContentBlockTypes {
                 ContentWallTorchBlock wall = new ContentWallTorchBlock(def, ContentTypes.properties(def, variant, type).noCollission());
                 yield List.of(new Created(id, torch, ContentRegistry.MAIN), new Created(ContentTypes.wallId(id), wall, ContentRegistry.WALL));
             }
-            case CONTAINER -> List.of(new Created(id, new ContentContainerBlock(def, variant, properties), ContentRegistry.MAIN));
+            case CONTAINER -> List.of(new Created(id, Detectors.build(def, () -> new ContentContainerBlock(def, variant, properties)), ContentRegistry.MAIN));
             case BELL -> List.of(new Created(id, new ContentBellBlock(def, properties.noOcclusion()), ContentRegistry.MAIN));
             case PORTWAY -> List.of(new Created(id, ContentPortwayBlock.create(def, properties), ContentRegistry.MAIN));
             case SEASON_SENSOR -> List.of(new Created(id, new ContentSeasonSensorBlock(def, properties), ContentRegistry.MAIN));
@@ -174,7 +177,7 @@ public final class ContentBlockTypes {
                 }
                 yield List.of(new Created(id, new ContentPortalBlock(def, variant.portal() == null ? def.portal() : variant.portal(), properties), ContentRegistry.MAIN));
             }
-            default -> List.of(new Created(id, new ContentBlock(def, properties), ContentRegistry.MAIN));
+            default -> List.of(new Created(id, Detectors.build(def, () -> new ContentBlock(def, properties)), ContentRegistry.MAIN));
         };
     }
 

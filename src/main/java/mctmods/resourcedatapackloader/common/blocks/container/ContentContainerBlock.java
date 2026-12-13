@@ -13,6 +13,7 @@ import mctmods.resourcedatapackloader.common.pack.definitions.blocks.BlockVarian
 import mctmods.resourcedatapackloader.common.pack.definitions.containers.ContainerDef;
 import mctmods.resourcedatapackloader.common.pack.definitions.items.AmountDef;
 import mctmods.resourcedatapackloader.common.scripts.ScriptEventHandlers;
+import mctmods.resourcedatapackloader.common.util.block.Detectors;
 
 import java.util.List;
 import javax.annotation.Nonnull;
@@ -70,12 +71,25 @@ import net.minecraftforge.registries.ForgeRegistries;
         this.def = def;
         this.shape = ContentBlock.shape(def);
         this.expDrop = ContentBlock.expRange(def);
-        registerDefaultState(stateDefinition.any().setValue(HorizontalDirectionalBlock.FACING, Direction.SOUTH));
+        registerDefaultState(Detectors.initial(def, stateDefinition.any().setValue(HorizontalDirectionalBlock.FACING, Direction.SOUTH)));
     }
 
     @Override public ContainerDef container() { return container; }
 
-    @Override protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) { builder.add(HorizontalDirectionalBlock.FACING); }
+    @Override protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
+        builder.add(HorizontalDirectionalBlock.FACING);
+        Detectors.declare(builder);
+    }
+
+    @Override public void onPlace(@Nonnull BlockState state, @Nonnull Level level, @Nonnull BlockPos pos, @Nonnull BlockState oldState, boolean moving) {
+        super.onPlace(state, level, pos, oldState, moving);
+        Detectors.placed(def, level, pos, state);
+    }
+
+    @Override public void neighborChanged(@Nonnull BlockState state, @Nonnull Level level, @Nonnull BlockPos pos, @Nonnull Block block, @Nonnull BlockPos from, boolean moving) {
+        super.neighborChanged(state, level, pos, block, from, moving);
+        Detectors.neighborChanged(def, level, pos, state);
+    }
 
     @Override @Nonnull public BlockState getStateForPlacement(@Nonnull BlockPlaceContext context) { return defaultBlockState().setValue(HorizontalDirectionalBlock.FACING, context.getHorizontalDirection().getOpposite()); }
 

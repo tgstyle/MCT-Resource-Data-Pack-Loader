@@ -5,6 +5,7 @@ import mctmods.resourcedatapackloader.common.pack.definitions.items.AmountDef;
 import mctmods.resourcedatapackloader.common.pack.loading.ContentRegistry;
 import mctmods.resourcedatapackloader.common.sounds.ContentSounds;
 import mctmods.resourcedatapackloader.common.stacks.ContentStacks;
+import mctmods.resourcedatapackloader.common.util.block.Detectors;
 import mctmods.resourcedatapackloader.common.util.block.EnchantPower;
 import mctmods.resourcedatapackloader.common.util.dimension.GrassSpread;
 import mctmods.resourcedatapackloader.common.util.ticks.RandomBecomes;
@@ -30,6 +31,7 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LevelReader;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.levelgen.feature.configurations.TreeConfiguration;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.shapes.CollisionContext;
@@ -47,6 +49,19 @@ import net.minecraftforge.common.PlantType;
         this.def = def;
         this.shape = shape(def);
         this.expDrop = expRange(def);
+        registerDefaultState(Detectors.initial(def, stateDefinition.any()));
+    }
+
+    @Override protected void createBlockStateDefinition(@Nonnull StateDefinition.Builder<Block, BlockState> builder) { Detectors.declare(builder); }
+
+    @Override public void onPlace(@Nonnull BlockState state, @Nonnull Level level, @Nonnull BlockPos pos, @Nonnull BlockState oldState, boolean moving) {
+        super.onPlace(state, level, pos, oldState, moving);
+        Detectors.placed(def, level, pos, state);
+    }
+
+    @Override public void neighborChanged(@Nonnull BlockState state, @Nonnull Level level, @Nonnull BlockPos pos, @Nonnull Block block, @Nonnull BlockPos from, boolean moving) {
+        super.neighborChanged(state, level, pos, block, from, moving);
+        Detectors.neighborChanged(def, level, pos, state);
     }
 
     @Nullable public static VoxelShape shape(BlockDef def) {

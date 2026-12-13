@@ -385,12 +385,23 @@ if (id === "Block{minecraft:gold_block}" && player.isCreative()) { rdpl.actionba
 
 同時有 `script` 與 `scriptFile` 的項目會被跳過，並記錄為錯誤。項目至少需要 `runs`、`cancel` 與腳本其中之一，否則會被跳過並記錄。`when` 不通過時，`runs`、`cancel` 與腳本都會被略過。
 
+`detector_change` 項目，位於 `assets/<namespace>/scripts/events/` 中：
+
+```json
+{
+  "event": "detector_change",
+  "filter": { "detector": "gate_sensor", "dimension": "overworld" },
+  "runs": "function mypack:gate_toggled"
+}
+```
+
 篩選鍵：
 
 | 鍵            | 值                               | 符合                                                                                   |
 | ------------- | -------------------------------- | -------------------------------------------------------------------------------------- |
 | `dimension`   | 維度 ID，或其清單                | 事件發生的維度                                                                         |
 | `block`       | 方塊 ID，或 `#` 形式             | 被放置或破壞的方塊                                                                     |
+| `detector`    | 偵測器名稱，或其清單             | 發生變化的方塊之 `detector` 名稱                                                       |
 | `entity`      | 實體 ID                          | 事件所涉及的實體                                                                       |
 | `item`        | 物品 ID，或 `#` 形式             | 玩家、攻擊者或放置者主手中的物品，見下文                                               |
 | `game`        | 遊戲檔名，或其清單               | 事件所涉及的桌上遊戲，用於 `board_move` 與 `board_end`，寫法與遊戲檔相同，例如 `chess` |
@@ -438,6 +449,7 @@ if (id === "Block{minecraft:gold_block}" && player.isCreative()) { rdpl.actionba
 | `server_stopping`   | 伺服器即將停止                                                                                                                                       | `rdpl`（主世界）                                                                                                   | 否                     |
 | `level_tick`        | 每 `every` 刻（20）一次，於每個維度                                                                                                                  | `rdpl`、`tick`、`dimension`                                                                                        | 否                     |
 | `block_random_tick` | 方塊獲得一次隨機刻                                                                                                                                   | `rdpl`、`pos`、`state`                                                                                             | 否                     |
+| `detector_change`   | 帶有 `detector` 鍵的包方塊，其紅石供電開啟或關閉時觸發。篩選鍵：`detector`、`dimension`、`block`、`biomes`、`caveRegions`                            | `rdpl`、`pos`、`state`、`detector`、`powered`                                                                      | 否                     |
 | `block_fall_start`  | 方塊開始掉落                                                                                                                                         | `rdpl`、`pos`、`state`、`entity`                                                                                   | 否                     |
 | `block_fall_end`    | 掉落的方塊落地，並放置在其落點。方塊改為破壞時不會觸發                                                                                               | `rdpl`、`pos`、`state`、`entity`                                                                                   | 否                     |
 | `block_pick`        | 創造模式的玩家以中鍵選取方塊                                                                                                                         | `rdpl`、`pos`、`state`、`item`、`player`                                                                           | 否                     |
@@ -462,6 +474,7 @@ if (id === "Block{minecraft:gold_block}" && player.isCreative()) { rdpl.actionba
 - 除非 `every` 另有設定，`player_tick` 和 `server_tick` 每 20 刻執行一次。
 - 被取消的 `projectile_hit` 會讓拋射物繼續飛行：它不會被移除、不造成傷害，也不會插入目標。事件會針對拋射物穿過的每一個實體或方塊各執行一次；同一目標內之後的 tick 會被取消，且不會再次執行。厚牆會針對拋射物穿越的每一個方塊各執行一次。
 - `server_tick` 以伺服器身分、按主世界的時鐘執行一次，沒有玩家。
+- `detector_change` 在世界刻結束時觸發，即方塊的 `powered` 狀態改變之後。`state` 是翻轉後偵測器的狀態，`powered` 是新的值。它沒有玩家，也無法取消，因此需要玩家的 `runs` 會被拒絕。放在已有供電處的偵測器，不會為原本已有的供電而觸發。
 
 新種類（`player_tick`、`server_tick`、`dimension_change`、`loot_drop`、`entity_travel`、`mod_event`）的腳本若失敗或超過時間限制，會被關閉直到下次重新載入，日誌會顯示 `Script <name> is turned off until the next reload`。舊種類的腳本則照常執行。
 

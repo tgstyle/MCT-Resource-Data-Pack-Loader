@@ -385,12 +385,23 @@ Il nome del file lo scegli tu. RDPL legge ogni file JSON della cartella, e le vo
 
 Una voce con `script` e `scriptFile` insieme viene saltata e registrata nel log come errore. Una voce deve avere almeno uno tra `runs`, `cancel` e uno script, altrimenti viene saltata e registrata. Quando `when` fallisce, `runs`, `cancel` e lo script vengono tutti saltati.
 
+Una voce `detector_change`, in `assets/<namespace>/scripts/events/`:
+
+```json
+{
+  "event": "detector_change",
+  "filter": { "detector": "gate_sensor", "dimension": "overworld" },
+  "runs": "function mypack:gate_toggled"
+}
+```
+
 Chiavi del filtro:
 
 | Chiave        | Valore                                      | Corrisponde a                                                                                                                |
 | ------------- | ------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
 | `dimension`   | id di dimensione, o un elenco di questi     | La dimensione in cui avviene l'evento                                                                                        |
 | `block`       | id di blocco, o una forma `#`               | Il blocco piazzato o rotto                                                                                                   |
+| `detector`    | nome del rilevatore, o un elenco di essi    | Il nome `detector` del blocco che è cambiato                                                                                 |
 | `entity`      | id di entità                                | L'entità a cui si riferisce l'evento                                                                                         |
 | `item`        | id di oggetto, o una forma `#`              | L'oggetto nella mano principale del giocatore, dell'attaccante o di chi piazza, vedi sotto                                   |
 | `game`        | nome del file di gioco, o un elenco di nomi | Il gioco da tavolo a cui si riferisce l'evento, per `board_move` e `board_end`, scritto come il file del gioco, come `chess` |
@@ -438,6 +449,7 @@ Tipi di evento:
 | `server_stopping`   | Il server sta per fermarsi                                                                                                                                                                                           | `rdpl` (l'overworld)                                                                                                                       | No                                       |
 | `level_tick`        | Ogni `every` tick (20), in ogni dimensione                                                                                                                                                                           | `rdpl`, `tick`, `dimension`                                                                                                                | No                                       |
 | `block_random_tick` | Un blocco riceve un tick casuale                                                                                                                                                                                     | `rdpl`, `pos`, `state`                                                                                                                     | No                                       |
+| `detector_change`   | Un blocco con una chiave `detector` vede la sua energia redstone accendersi o spegnersi. Filtri: `detector`, `dimension`, `block`, `biomes`, `caveRegions`                                                           | `rdpl`, `pos`, `state`, `detector`, `powered`                                                                                              | No                                       |
 | `block_fall_start`  | Un blocco inizia a cadere                                                                                                                                                                                            | `rdpl`, `pos`, `state`, `entity`                                                                                                           | No                                       |
 | `block_fall_end`    | Un blocco che cade atterra e viene piazzato nel punto di atterraggio. Non scatta quando il blocco si rompe invece                                                                                                    | `rdpl`, `pos`, `state`, `entity`                                                                                                           | No                                       |
 | `block_pick`        | Un giocatore in modalità creativa prende un blocco con il tasto centrale                                                                                                                                             | `rdpl`, `pos`, `state`, `item`, `player`                                                                                                   | No                                       |
@@ -465,6 +477,7 @@ Note su chiavi di filtro e tempi:
 - `player_tick` e `server_tick` girano ogni 20 tick, salvo diversa indicazione di `every`.
 - Un `projectile_hit` annullato lascia il proiettile in volo: non viene rimosso, non infligge danni e non si conficca. La voce viene eseguita una volta per ogni entità o blocco che il proiettile attraversa, e i tick successivi dentro lo stesso bersaglio vengono annullati senza eseguirla di nuovo. Un muro spesso la esegue una volta per ogni blocco che il proiettile attraversa.
 - `server_tick` gira una volta per intervallo per tutto il server, sull'orologio dell'Overworld, e non ha un giocatore.
+- `detector_change` scatta alla fine del tick del mondo, dopo che lo stato `powered` del blocco è cambiato. `state` è lo stato del rilevatore dopo il cambio e `powered` è il nuovo valore. Non ha giocatore e non può essere annullato, quindi un `runs` che richiede un giocatore viene rifiutato. Un rilevatore posto accanto a una fonte di energia non scatta per l'energia che già aveva.
 
 Uno script di un tipo nuovo (`player_tick`, `server_tick`, `dimension_change`, `loot_drop`, `entity_travel`, `mod_event`) che fallisce o supera il limite di tempo viene spento fino al prossimo ricaricamento, e il log dice `Script <name> is turned off until the next reload`. Gli script dei tipi più vecchi continuano a girare.
 

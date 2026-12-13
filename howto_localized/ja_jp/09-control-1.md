@@ -385,12 +385,23 @@ if (id === "Block{minecraft:gold_block}" && player.isCreative()) { rdpl.actionba
 
 `script` と `scriptFile` の両方がある項目は、スキップされ、ログにエラーとして記録されます。項目には `runs`、`cancel`、スクリプトのうち少なくとも1つが必要で、なければスキップされ、ログに記録されます。`when` が通らない場合は、`runs`、`cancel`、スクリプトのすべてがスキップされます。
 
+`detector_change` の項目は、`assets/<namespace>/scripts/events/` に置きます:
+
+```json
+{
+  "event": "detector_change",
+  "filter": { "detector": "gate_sensor", "dimension": "overworld" },
+  "runs": "function mypack:gate_toggled"
+}
+```
+
 フィルターのキー:
 
 | キー          | 値                                   | 一致するもの                                                                                                               |
 | ------------- | ------------------------------------ | -------------------------------------------------------------------------------------------------------------------------- |
 | `dimension`   | ディメンションID、またはその一覧     | イベントが発生するディメンション                                                                                           |
 | `block`       | ブロックID、または `#` の形          | 置かれた、または壊されたブロック                                                                                           |
+| `detector`    | 検出器の名前、またはその一覧         | 変化したブロックの `detector` の名前                                                                                       |
 | `entity`      | エンティティID                       | イベントの対象になるエンティティ                                                                                           |
 | `item`        | アイテムID、または `#` の形          | プレイヤー、攻撃者、設置者のメインハンドにあるアイテム。下を参照                                                           |
 | `game`        | ゲームファイル名、またはそのリスト   | 対象のイベントに関わるボードゲーム。`board_move` と `board_end` で使い、ゲームファイルと同じ名前（`chess` など）で書きます |
@@ -438,6 +449,7 @@ if (id === "Block{minecraft:gold_block}" && player.isCreative()) { rdpl.actionba
 | `server_stopping`   | サーバーが停止しようとしているときに発生します                                                                                                                                                                                  | `rdpl`（オーバーワールド）                                                                                                       | いいえ                                       |
 | `level_tick`        | 各ディメンションで、`every` ティック（20）ごとに発生します                                                                                                                                                                      | `rdpl`、`tick`、`dimension`                                                                                                      | いいえ                                       |
 | `block_random_tick` | ブロックがランダムティックを受けたときに発生します                                                                                                                                                                              | `rdpl`、`pos`、`state`                                                                                                           | いいえ                                       |
+| `detector_change`   | パックのブロックで `detector` のキーを持つものが、レッドストーンの電力がオンまたはオフになったときに発生します。フィルター: `detector`、`dimension`、`block`、`biomes`、`caveRegions`                                           | `rdpl`、`pos`、`state`、`detector`、`powered`                                                                                    | いいえ                                       |
 | `block_fall_start`  | ブロックが落下し始めたときに発生します                                                                                                                                                                                          | `rdpl`、`pos`、`state`、`entity`                                                                                                 | いいえ                                       |
 | `block_fall_end`    | 落下するブロックが着地し、着地地点に置かれたときに発生します。代わりにブロックが壊れた場合は発生しません                                                                                                                        | `rdpl`、`pos`、`state`、`entity`                                                                                                 | いいえ                                       |
 | `block_pick`        | クリエイティブのプレイヤーが中ボタンでブロックを選んだときに発生します                                                                                                                                                          | `rdpl`、`pos`、`state`、`item`、`player`                                                                                         | いいえ                                       |
@@ -465,6 +477,7 @@ if (id === "Block{minecraft:gold_block}" && player.isCreative()) { rdpl.actionba
 - `player_tick` と `server_tick` は、`every` で別の指定がない限り、20ティックごとに実行されます。
 - キャンセルされた `projectile_hit` は、発射物を飛ばしたままにします。発射物は削除されず、ダメージも与えず、刺さりもしません。このエントリは、発射物が通過するエンティティやブロックごとに1回実行されます。同じ対象の中でのそれ以降のティックはキャンセルされ、再度実行されません。厚い壁の場合は、発射物が横切るブロックごとに1回実行されます。
 - `server_tick` は、サーバー全体に対して、オーバーワールドの時計で一定の間隔ごとに一度だけ実行されます。プレイヤーはいません。
+- `detector_change` は、ワールドのティックの終わりに、ブロックの `powered` ブロックステートが変わった後に発生します。`state` は切り替えた後の検出器のブロックステートで、`powered` は新しい値です。プレイヤーはおらず、キャンセルもできないので、プレイヤーを必要とする `runs` は拒否されます。すでに電力を受けて置かれた検出器は、その電力では発生しません。
 
 新しい種類（`player_tick`、`server_tick`、`dimension_change`、`loot_drop`、`entity_travel`、`mod_event`）のスクリプトが失敗したり、制限時間を超えたりすると、次の再読み込みまでオフになり、ログには `Script <name> is turned off until the next reload` と出ます。古い種類のスクリプトは実行され続けます。
 
