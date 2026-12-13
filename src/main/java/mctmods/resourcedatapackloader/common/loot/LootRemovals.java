@@ -2,6 +2,7 @@ package mctmods.resourcedatapackloader.common.loot;
 
 import mctmods.resourcedatapackloader.common.pack.loading.ContentRegistry;
 import mctmods.resourcedatapackloader.common.pack.loading.PackManager;
+import mctmods.resourcedatapackloader.common.util.loot.LootOps;
 import mctmods.resourcedatapackloader.common.util.worldgen.PackGeneration;
 import mctmods.resourcedatapackloader.core.config.Config;
 import mctmods.resourcedatapackloader.core.util.ContentLog;
@@ -140,7 +141,7 @@ public final class LootRemovals {
         ResourceLocation name = event.getName();
         for (Removal removal : removalsFor(name)) {
             apply(event, name, removal);
-            if (!removal.clear) { LootEdits.apply(name, event.getTable(), removal.edits, RegistryOps.create(JsonOps.INSTANCE, event.getRegistries())); }
+            if (!removal.clear) { LootEdits.apply(name, event.getTable(), removal.edits, RegistryOps.create(JsonOps.INSTANCE, event.getRegistries()), RegistryOps.create(JsonOps.INSTANCE, LootOps.direct(event.getRegistries()))); }
         }
     }
 
@@ -157,6 +158,7 @@ public final class LootRemovals {
             else { byPool.computeIfAbsent(index, k -> new ArrayList<>()).add(pick); }
         }
         RegistryOps<JsonElement> ops = RegistryOps.create(JsonOps.INSTANCE, event.getRegistries());
+        RegistryOps<JsonElement> encodeOps = RegistryOps.create(JsonOps.INSTANCE, LootOps.direct(event.getRegistries()));
         Map<LootItemForm, ResourceLocation> atLoad = new LinkedHashMap<>();
         List<LootItemForm> rolled = new ArrayList<>();
         for (Map.Entry<LootItemForm, ResourceLocation> item : removal.items.entrySet()) {
@@ -167,17 +169,17 @@ public final class LootRemovals {
         Set<LootItemForm> foundItems = new HashSet<>();
         for (int index = 0; index < table.pools.size(); index++) {
             List<Pick> picks = byPool.getOrDefault(index, List.of());
-            if (!picks.isEmpty() || !atLoad.isEmpty()) { rebuild(name, table, index, picks, atLoad.keySet(), foundItems, ops); }
+            if (!picks.isEmpty() || !atLoad.isEmpty()) { rebuild(name, table, index, picks, atLoad.keySet(), foundItems, ops, encodeOps); }
         }
         for (Map.Entry<LootItemForm, ResourceLocation> item : atLoad.entrySet()) {
             if (!foundItems.contains(item.getKey())) { ContentLog.LOGGER.warn("Loot removal {} for table {} names item '{}', which no pool has", item.getValue(), name, item.getKey()); }
         }
     }
 
-    private static void rebuild(ResourceLocation name, LootTable table, int index, List<Pick> picks, Set<LootItemForm> items, Set<LootItemForm> foundItems, RegistryOps<JsonElement> ops) {
+    private static void rebuild(ResourceLocation name, LootTable table, int index, List<Pick> picks, Set<LootItemForm> items, Set<LootItemForm> foundItems, RegistryOps<JsonElement> ops, RegistryOps<JsonElement> encodeOps) {
         LootPool pool = table.pools.get(index);
         try {
-            JsonElement json = LootPool.CODEC.encodeStart(ops, pool).getOrThrow(JsonParseException::new);
+            JsonElement json = LootPool.CODEC.encodeStart(encodeOps, pool).getOrThrow(JsonParseException::new);
             Set<String> wanted = new HashSet<>();
             for (Pick pick : picks) { wanted.add(pick.entry()); }
             Set<String> foundEntries = new HashSet<>();

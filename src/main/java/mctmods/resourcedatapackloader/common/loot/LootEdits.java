@@ -158,7 +158,7 @@ public final class LootEdits {
         return null;
     }
 
-    static void apply(ResourceLocation name, LootTable table, Edits edits, RegistryOps<JsonElement> ops) {
+    static void apply(ResourceLocation name, LootTable table, Edits edits, RegistryOps<JsonElement> ops, RegistryOps<JsonElement> encodeOps) {
         if (edits.isEmpty()) { return; }
         List<EntryEdit> entryEdits = new ArrayList<>();
         for (EntryEdit edit : edits.entries) {
@@ -179,7 +179,7 @@ public final class LootEdits {
             for (PoolEdit edit : poolEdits) {
                 if (LootRemovals.resolve(table, edit.pool()) == index) { poolsHere.add(edit); }
             }
-            if (!entriesHere.isEmpty() || !poolsHere.isEmpty() || !edits.replace.isEmpty()) { editPool(name, table, index, edits.replace, entriesHere, poolsHere, ops, matched, swapped); }
+            if (!entriesHere.isEmpty() || !poolsHere.isEmpty() || !edits.replace.isEmpty()) { editPool(name, table, index, edits.replace, entriesHere, poolsHere, ops, encodeOps, matched, swapped); }
         }
         for (EntryEdit edit : entryEdits) {
             if (!matched.contains(edit)) { ContentLog.LOGGER.warn("Loot removal {} for table {} names {}, which no pool has", edit.file(), name, edit.label()); }
@@ -195,9 +195,9 @@ public final class LootEdits {
         return false;
     }
 
-    private static void editPool(ResourceLocation name, LootTable table, int index, Map<String, Swap> replace, List<EntryEdit> entryEdits, List<PoolEdit> poolEdits, RegistryOps<JsonElement> ops, Set<EntryEdit> matched, Set<String> swapped) {
+    private static void editPool(ResourceLocation name, LootTable table, int index, Map<String, Swap> replace, List<EntryEdit> entryEdits, List<PoolEdit> poolEdits, RegistryOps<JsonElement> ops, RegistryOps<JsonElement> encodeOps, Set<EntryEdit> matched, Set<String> swapped) {
         try {
-            JsonObject json = LootPool.CODEC.encodeStart(ops, table.pools.get(index)).getOrThrow(JsonParseException::new).getAsJsonObject();
+            JsonObject json = LootPool.CODEC.encodeStart(encodeOps, table.pools.get(index)).getOrThrow(JsonParseException::new).getAsJsonObject();
             boolean changed = !poolEdits.isEmpty();
             if (GsonHelper.isArrayNode(json, "entries")) { changed |= editEntries(name, json.getAsJsonArray("entries"), replace, entryEdits, matched, swapped); }
             for (PoolEdit edit : poolEdits) { editPool(json, edit); }
