@@ -820,9 +820,7 @@ Id прив’язки це її простір імен і назва файл�
 | `bus`        | ні                         | `forge`                | `forge`   | Шина, на якій публікується клас. Приймається лише `forge`, інша записується в журнал, і запис ігнорується. Лише для `client_event` |
 | `subclasses` | ні                         | логічне значення       | `false`   | `true` також запускає запис для кожної події класу, що розширює `class`. Лише для `client_event`                                   |
 
-Ключі `when` клієнта, які він не може прочитати, відхиляють запис, і журнал називає їх: `environments`, `season`, `structures`, `caveRegions`, `gate`, `portway`, `network`, `via`, а також ключі команди, рахунку та харчування. Такий запис записується в журнал як `when keys ... are only testable on the server, so a client event cannot use them; ignoring the entry`. Решта ключів `when` працює на клієнті так само, як на сервері.
-
-Запис із `when`, що містить `script`, також відхиляється: `a client event cannot use a when script, ignoring the entry`.
+Ключі `when` клієнта, які він не може прочитати, відхиляють запис, і журнал називає їх: `environments`, `season`, `structures`, `caveRegions`, `gate`, `portway`, `network`, `via`, а також ключі команди, рахунку та харчування. Такий запис записується в журнал як `when keys ... are only testable on the server, so a client event cannot use them; ignoring the entry`. Решта ключів `when` працює на клієнті так само, як на сервері. Запис із `when`, що містить `script`, також відхиляється: `a client event cannot use a when script, ignoring the entry`.
 
 #### Клієнтські скрипти
 
