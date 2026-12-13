@@ -38,6 +38,7 @@ import mctmods.resourcedatapackloader.common.pack.definitions.blocks.BlockDef;
 import mctmods.resourcedatapackloader.common.pack.definitions.blocks.BlockVariant;
 import mctmods.resourcedatapackloader.common.pack.definitions.blocks.GrowthDef;
 import mctmods.resourcedatapackloader.common.pack.loading.ContentRegistry;
+import mctmods.resourcedatapackloader.common.util.block.Detectors;
 import mctmods.resourcedatapackloader.core.util.ContentLog;
 
 import java.util.ArrayList;
@@ -95,6 +96,8 @@ public final class ContentBlockTypes {
 
     public static boolean plant(String type) { return PLANTS.contains(type); }
 
+    public static boolean detects(String type) { return BASIC.equals(type) || ORE.equals(type) || CONTAINER.equals(type); }
+
     public static boolean borrowsModel(String type) { return STAIRS.equals(type) || WALL.equals(type); }
 
     public static int harvestLevel(BlockDef def, BlockVariant variant) { return VARIANT_LEVELS.contains(KNOWN.contains(def.type()) ? def.type() : BASIC) ? variant.harvestLevel() : def.harvestToolLevel(); }
@@ -115,6 +118,12 @@ public final class ContentBlockTypes {
     }
 
     public static List<Created> create(BlockDef def, BlockVariant variant) {
+        Detectors.expect(def);
+        try { return built(def, variant); }
+        finally { Detectors.clear(); }
+    }
+
+    private static List<Created> built(BlockDef def, BlockVariant variant) {
         String type = def.type();
         if (!KNOWN.contains(type)) {
             ContentLog.LOGGER.error("Unknown block type '{}' in {}, treating it as '{}'. Known types are {}", type, def.key(), BASIC, KNOWN);

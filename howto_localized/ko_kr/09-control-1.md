@@ -394,12 +394,23 @@ if (id === "minecraft:gold_block" && player.isCreative()) { rdpl.actionbar("Crea
 
 `script`와 `scriptFile`이 둘 다 있는 항목은 건너뛰고, 오류로 로그에 남깁니다. 항목에는 `runs`, `cancel`, 스크립트 중 하나 이상이 있어야 하며, 없으면 건너뛰고 로그에 남깁니다. `when`이 실패하면 `runs`, `cancel`, 스크립트가 모두 건너뛰어집니다.
 
+`assets/<namespace>/scripts/events/`에 두는 `detector_change` 항목:
+
+```json
+{
+  "event": "detector_change",
+  "filter": { "detector": "gate_sensor", "dimension": "overworld" },
+  "runs": "function mypack:gate_toggled"
+}
+```
+
 필터 키:
 
 | 키            | 값                               | 맞는 것                                                          |
 | ------------- | -------------------------------- | ---------------------------------------------------------------- |
 | `dimension`   | 차원 id 또는 그 목록             | 이벤트가 일어나는 차원                                           |
 | `block`       | 블록 id 또는 `#` 형식            | 놓이거나 부서진 블록                                             |
+| `detector`    | 감지기 이름 또는 그 목록         | 레드스톤 변화를 겪은 블록의 `detector` 이름                      |
 | `entity`      | 엔티티 id                        | 이벤트가 관련된 엔티티                                           |
 | `item`        | 아이템 id 또는 `#` 형식          | 플레이어, 공격자 또는 놓은 쪽이 주 손에 든 아이템, 아래를 보세요 |
 | `command`     | 명령 이름                        | 명령 이름, `command_run`에서 씁니다                              |
@@ -445,6 +456,7 @@ if (id === "minecraft:gold_block" && player.isCreative()) { rdpl.actionbar("Crea
 | `server_started`    | 서버가 시작되었을 때                                                                                                                                                                                     | `rdpl`(오버월드)                                                                                                     | 아니요                                |
 | `server_stopping`   | 서버가 곧 멈출 때                                                                                                                                                                                        | `rdpl`(오버월드)                                                                                                     | 아니요                                |
 | `level_tick`        | 각 차원에서 `every` 틱마다(20)                                                                                                                                                                           | `rdpl`, `tick`, `dimension`                                                                                          | 아니요                                |
+| `detector_change`   | `detector` 키가 있는 팩 블록의 레드스톤 전력이 켜지거나 꺼질 때. 필터: `detector`, `dimension`, `block`, `biomes`, `caveRegions`                                                                         | `rdpl`, `pos`, `state`, `detector`, `powered`                                                                        | 아니요                                |
 | `block_random_tick` | 블록이 무작위 틱을 받을 때                                                                                                                                                                               | `rdpl`, `pos`, `state`                                                                                               | 아니요                                |
 | `block_fall_start`  | 블록이 떨어지기 시작할 때                                                                                                                                                                                | `rdpl`, `pos`, `state`, `entity`                                                                                     | 아니요                                |
 | `block_fall_end`    | 떨어지던 블록이 착지하여 착지 지점에 놓일 때. 블록이 대신 부서지면 발생하지 않습니다                                                                                                                     | `rdpl`, `pos`, `state`, `entity`                                                                                     | 아니요                                |
@@ -453,12 +465,13 @@ if (id === "minecraft:gold_block" && player.isCreative()) { rdpl.actionbar("Crea
 
 최종 값이 문자열 `"cancel"`인 스크립트는 위 표에서 작동한다고 적힌 곳의 이벤트를 취소합니다.
 
-이벤트에 대한 규칙이 네 가지 더 있습니다:
+이벤트에 대한 규칙이 다섯 가지 더 있습니다:
 
 - 구역 규칙이나 다른 모드가 이미 취소한 이벤트는 스크립트에 닿지 않습니다.
 - `entity_despawn`은 처치, 청크 언로드, `/kill`로는 실행되지 않습니다.
 - `player_tick`과 `server_tick`은 `every`가 다르게 정하지 않으면 20틱마다 실행됩니다.
 - `projectile_hit`이 취소되면 발사체는 그대로 날아갑니다. 제거되지 않고, 피해를 주지 않으며, 박히지도 않습니다. 발사체가 지나치는 엔티티나 블록마다 이 항목이 한 번씩 실행되며, 같은 대상 안에서 이후의 틱은 취소되고 다시 실행되지 않습니다. 두꺼운 벽은 발사체가 가로지르는 블록마다 한 번씩 실행됩니다.
+- `detector_change`는 월드 틱이 끝날 때, 블록의 `powered` 상태가 바뀐 뒤에 발생합니다. `state`는 뒤집힌 뒤 감지기의 상태이고 `powered`는 새 값입니다. 플레이어가 없고 취소할 수 없으므로, 플레이어가 필요한 `runs`는 거부됩니다. 전력이 있는 곳 옆에 놓인 감지기는 이미 가지고 있던 전력에 대해서는 발생하지 않습니다.
 
 새 종류는 필터 키 일부만 읽습니다:
 

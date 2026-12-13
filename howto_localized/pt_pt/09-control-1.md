@@ -394,18 +394,29 @@ O nome dos ficheiros é à tua escolha. O RDPL lê todos os ficheiros da pasta, 
 
 Uma entrada com `script` e `scriptFile` ao mesmo tempo é ignorada e registada como erro no registo. Uma entrada precisa de pelo menos um de `runs`, `cancel` e um script; caso contrário, é ignorada e registada no registo. Quando `when` falha, `runs`, `cancel` e o script são todos ignorados.
 
+Uma entrada `detector_change`, em `assets/<namespace>/scripts/events/`:
+
+```json
+{
+  "event": "detector_change",
+  "filter": { "detector": "gate_sensor", "dimension": "overworld" },
+  "runs": "function mypack:gate_toggled"
+}
+```
+
 Chaves de filtro:
 
-| Chave         | Valor                              | Corresponde a                                                                 |
-| ------------- | ---------------------------------- | ----------------------------------------------------------------------------- |
-| `dimension`   | id de dimensão, ou uma lista deles | A dimensão onde o evento acontece                                             |
-| `block`       | id de bloco, ou uma forma `#`      | O bloco colocado ou partido                                                   |
-| `entity`      | id de entidade                     | A entidade a que o evento diz respeito                                        |
-| `item`        | id de item, ou uma forma `#`       | O item na mão principal do jogador, do atacante ou de quem coloca, ver abaixo |
-| `command`     | nome de comando                    | O nome do comando, para `command_run`                                         |
-| `advancement` | id de progresso                    | O id do progresso, para `advancement`                                         |
-| `button`      | `left` ou `right`                  | O botão do rato, para `block_click`                                           |
-| `keybind`     | id do atalho, como `mypack:board`  | O atalho carregado, para `key_press`. Ver Ficheiros de atalhos                |
+| Chave         | Valor                               | Corresponde a                                                                 |
+| ------------- | ----------------------------------- | ----------------------------------------------------------------------------- |
+| `dimension`   | id de dimensão, ou uma lista deles  | A dimensão onde o evento acontece                                             |
+| `block`       | id de bloco, ou uma forma `#`       | O bloco colocado ou partido                                                   |
+| `detector`    | nome de detetor, ou uma lista deles | O nome `detector` do bloco que mudou                                          |
+| `entity`      | id de entidade                      | A entidade a que o evento diz respeito                                        |
+| `item`        | id de item, ou uma forma `#`        | O item na mão principal do jogador, do atacante ou de quem coloca, ver abaixo |
+| `command`     | nome de comando                     | O nome do comando, para `command_run`                                         |
+| `advancement` | id de progresso                     | O id do progresso, para `advancement`                                         |
+| `button`      | `left` ou `right`                   | O botão do rato, para `block_click`                                           |
+| `keybind`     | id do atalho, como `mypack:board`   | O atalho carregado, para `key_press`. Ver Ficheiros de atalhos                |
 
 Um evento sem bloco nunca corresponde a um filtro `block`. Uma entrada `entity_hurt`, `entity_spawn`, `entity_despawn` ou `player_login` com a chave `block` nunca corre.
 
@@ -446,6 +457,7 @@ Tipos de evento:
 | `server_stopping`   | O servidor está prestes a parar                                                                                                                                                                                   | `rdpl` (a Superfície)                                                                                                               | Não                                        |
 | `level_tick`        | A cada `every` ticks (20), em cada dimensão                                                                                                                                                                       | `rdpl`, `tick`, `dimension`                                                                                                         | Não                                        |
 | `block_random_tick` | Um bloco recebe um tick aleatório                                                                                                                                                                                 | `rdpl`, `pos`, `state`                                                                                                              | Não                                        |
+| `detector_change`   | Um bloco com a chave `detector` vê a sua energia de redstone ligar ou desligar. Filtros: `detector`, `dimension`, `block`, `biomes`, `caveRegions`                                                                | `rdpl`, `pos`, `state`, `detector`, `powered`                                                                                       | Não                                        |
 | `block_fall_start`  | Um bloco começa a cair                                                                                                                                                                                            | `rdpl`, `pos`, `state`, `entity`                                                                                                    | Não                                        |
 | `block_fall_end`    | Um bloco que cai aterra e é colocado no sítio onde aterra. Não dispara quando o bloco parte em vez disso                                                                                                          | `rdpl`, `pos`, `state`, `entity`                                                                                                    | Não                                        |
 | `block_pick`        | Um jogador criativo escolhe um bloco com o botão do meio                                                                                                                                                          | `rdpl`, `pos`, `state`, `item`, `player`                                                                                            | Não                                        |
@@ -453,12 +465,13 @@ Tipos de evento:
 
 Um script cujo valor final é o texto `"cancel"` cancela o evento onde a tabela diz que funciona.
 
-Quatro regras a mais para os eventos:
+Cinco regras a mais para os eventos:
 
 - Um evento que uma regra de zona ou outro mod já cancelou nunca chega a um script.
 - `entity_despawn` não dispara para mortes, descarregamentos de chunks nem `/kill`.
 - `player_tick` e `server_tick` correm a cada 20 ticks, salvo se `every` disser outra coisa.
 - Um `projectile_hit` cancelado deixa o projétil a voar: não é removido, não causa dano e não fica preso. A entrada corre uma vez por cada entidade ou bloco que o projétil atravessa, e os ticks seguintes dentro do mesmo alvo são cancelados sem a executar de novo. Uma parede espessa faz correr a entrada uma vez por cada bloco que o projétil atravessa.
+- `detector_change` dispara no fim do tick do mundo, depois de o estado `powered` do bloco ter mudado. `state` é o estado do detetor depois da mudança e `powered` é o novo valor. Não tem jogador e não pode ser cancelado, por isso um `runs` que precise de jogador é recusado. Um detetor colocado ao lado de energia não dispara pela energia que já tinha.
 
 Os tipos novos leem só algumas chaves de filtro:
 

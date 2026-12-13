@@ -14,6 +14,7 @@ import mctmods.resourcedatapackloader.common.pack.definitions.blocks.BlockVarian
 import mctmods.resourcedatapackloader.common.pack.definitions.containers.ContainerDef;
 import mctmods.resourcedatapackloader.common.pack.definitions.items.AmountDef;
 import mctmods.resourcedatapackloader.common.scripts.ScriptEventHandlers;
+import mctmods.resourcedatapackloader.common.util.block.Detectors;
 
 import com.mojang.serialization.MapCodec;
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
@@ -70,7 +71,7 @@ public final class ContentContainerBlock extends BaseEntityBlock implements ICon
         this.def = def;
         this.shape = ContentBlock.shape(def);
         this.expDrop = ContentBlock.expRange(def);
-        registerDefaultState(stateDefinition.any().setValue(HorizontalDirectionalBlock.FACING, Direction.SOUTH));
+        registerDefaultState(Detectors.initial(stateDefinition.any().setValue(HorizontalDirectionalBlock.FACING, Direction.SOUTH), def));
     }
 
     @Override @Nonnull protected MapCodec<? extends BaseEntityBlock> codec() { return MapCodec.unit(this); }
@@ -79,7 +80,20 @@ public final class ContentContainerBlock extends BaseEntityBlock implements ICon
 
     @Override public BlockDef getDef() { return def; }
 
-    @Override protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) { builder.add(HorizontalDirectionalBlock.FACING); }
+    @Override protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
+        builder.add(HorizontalDirectionalBlock.FACING);
+        Detectors.addProperty(builder);
+    }
+
+    @Override protected void onPlace(@Nonnull BlockState state, @Nonnull Level level, @Nonnull BlockPos pos, @Nonnull BlockState oldState, boolean moving) {
+        super.onPlace(state, level, pos, oldState, moving);
+        Detectors.placed(level, pos, state, def);
+    }
+
+    @Override protected void neighborChanged(@Nonnull BlockState state, @Nonnull Level level, @Nonnull BlockPos pos, @Nonnull Block neighbor, @Nonnull BlockPos from, boolean moving) {
+        super.neighborChanged(state, level, pos, neighbor, from, moving);
+        Detectors.neighborChanged(level, pos, state, def);
+    }
 
     @Override @Nonnull public BlockState getStateForPlacement(@Nonnull BlockPlaceContext context) { return defaultBlockState().setValue(HorizontalDirectionalBlock.FACING, context.getHorizontalDirection().getOpposite()); }
 

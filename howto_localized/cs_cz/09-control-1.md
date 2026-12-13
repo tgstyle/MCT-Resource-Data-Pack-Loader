@@ -394,12 +394,23 @@ Název souboru si volíš sám, čte se jen složka a více souborů se skládá
 
 Záznam s oběma `script` a `scriptFile` se přeskočí a log dostane řádek s chybou. Záznam potřebuje aspoň jedno z `runs`, `cancel` a skriptu, jinak se přeskočí a zaloguje. Když `when` selže, přeskočí se `runs`, `cancel` i skript.
 
+Záznam `detector_change` v `assets/<namespace>/scripts/events/`:
+
+```json
+{
+  "event": "detector_change",
+  "filter": { "detector": "gate_sensor", "dimension": "overworld" },
+  "runs": "function mypack:gate_toggled"
+}
+```
+
 Klíče filtru:
 
 | Klíč          | Hodnota                               | Odpovídá                                                                    |
 | ------------- | ------------------------------------- | --------------------------------------------------------------------------- |
 | `dimension`   | id dimenze, nebo seznam jich          | Dimenze, ve které se událost stane                                          |
 | `block`       | id bloku, nebo tvar `#`               | Blok položený nebo rozbitý                                                  |
+| `detector`    | název detektoru, nebo seznam jich     | Název `detector` bloku, který se změnil                                     |
 | `entity`      | id entity                             | Entita, o které událost je                                                  |
 | `item`        | id předmětu, nebo tvar `#`            | Předmět v hlavní ruce hráče, útočníka nebo toho, kdo blok položil, viz níže |
 | `command`     | název příkazu                         | Název příkazu, pro `command_run`                                            |
@@ -446,6 +457,7 @@ Druhy událostí:
 | `server_stopping`   | Server se chystá zastavit                                                                                                                                                                        | `rdpl` (overworld)                                                                                                                    | Ne                              |
 | `level_tick`        | Každých `every` ticků (20), v každé dimenzi                                                                                                                                                      | `rdpl`, `tick`, `dimension`                                                                                                           | Ne                              |
 | `block_random_tick` | Blok dostane náhodný tick                                                                                                                                                                        | `rdpl`, `pos`, `state`                                                                                                                | Ne                              |
+| `detector_change`   | Blok s klíčem `detector` vidí, že se jeho redstonový signál zapne nebo vypne. Filtry: `detector`, `dimension`, `block`, `biomes`, `caveRegions`                                                  | `rdpl`, `pos`, `state`, `detector`, `powered`                                                                                         | Ne                              |
 | `block_fall_start`  | Blok začne padat                                                                                                                                                                                 | `rdpl`, `pos`, `state`, `entity`                                                                                                      | Ne                              |
 | `block_fall_end`    | Padající blok dopadne a položí se na místo dopadu. Když se blok místo toho rozbije, nespustí se                                                                                                  | `rdpl`, `pos`, `state`, `entity`                                                                                                      | Ne                              |
 | `block_pick`        | Hráč v kreativním režimu vybere blok prostředním tlačítkem                                                                                                                                       | `rdpl`, `pos`, `state`, `item`, `player`                                                                                              | Ne                              |
@@ -453,12 +465,13 @@ Druhy událostí:
 
 Skript, jehož konečná hodnota je text `"cancel"`, zruší událost všude tam, kde tabulka říká, že to funguje.
 
-Čtyři další pravidla pro události:
+Pět dalších pravidel pro události:
 
 - Událost, kterou už zrušilo pravidlo zóny nebo jiný mod, se do skriptu nedostane.
 - `entity_despawn` se nespustí u zabití, uvolnění chunku ani u `/kill`.
 - `player_tick` a `server_tick` běží každých 20 tiků, pokud `every` neříká jinak.
 - Zrušený `projectile_hit` nechá projektil letět dál: nezmizí, nezpůsobí zranění a nezapíchne se. Záznam běží jednou pro každou entitu nebo blok, kterým projektil proletí; pozdější ticky uvnitř téhož cíle se zruší, aniž by záznam znovu běžel. Silná zeď spustí záznam jednou pro každý blok, který projektil překříží.
+- `detector_change` se spustí na konci světového ticku, až poté, co se změnil stav `powered` bloku. `state` je stav detektoru po překlopení a `powered` je nová hodnota. Nemá hráče a nelze ho zrušit, takže `runs`, které potřebuje hráče, se odmítne. Detektor položený vedle napájení nespustí událost pro napájení, které už měl.
 
 Novější druhy čtou jen některé klíče filtru:
 

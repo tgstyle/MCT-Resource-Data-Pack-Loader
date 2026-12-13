@@ -1,5 +1,6 @@
 package mctmods.resourcedatapackloader.common.scripts;
 
+import mctmods.resourcedatapackloader.common.pack.definitions.scripts.EventFilter;
 import mctmods.resourcedatapackloader.common.pack.definitions.scripts.ScriptEventDef;
 
 import java.util.ArrayList;
@@ -15,6 +16,7 @@ import net.minecraft.world.entity.item.FallingBlockEntity;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Explosion;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.neoforge.event.entity.EntityJoinLevelEvent;
@@ -69,12 +71,17 @@ public final class ScriptWorldEvents {
 
     public static void randomTicked(ServerLevel level, BlockPos pos, BlockState state) {
         if (!ScriptEvents.has(ScriptEventDef.BLOCK_RANDOM_TICK)) { return; }
-        queue(level, new Pending(ScriptEventDef.BLOCK_RANDOM_TICK, pos.immutable(), state, null));
+        queue(level, new Pending(ScriptEventDef.BLOCK_RANDOM_TICK, pos.immutable(), state, null, null));
+    }
+
+    public static void detectorChanged(ServerLevel level, BlockPos pos, BlockState state, String detector) {
+        if (!ScriptEvents.has(ScriptEventDef.DETECTOR_CHANGE)) { return; }
+        queue(level, new Pending(ScriptEventDef.DETECTOR_CHANGE, pos.immutable(), state, null, detector));
     }
 
     public static void fallEnded(FallingBlockEntity entity, BlockPos landing) {
         if (!ScriptEvents.has(ScriptEventDef.BLOCK_FALL_END) || !(entity.level() instanceof ServerLevel level)) { return; }
-        queue(level, new Pending(ScriptEventDef.BLOCK_FALL_END, landing.immutable(), entity.getBlockState(), entity));
+        queue(level, new Pending(ScriptEventDef.BLOCK_FALL_END, landing.immutable(), entity.getBlockState(), entity, null));
     }
 
     private static void queue(ServerLevel level, Pending pending) { QUEUES.computeIfAbsent(level, key -> new ArrayList<>()).add(pending); }
@@ -85,9 +92,18 @@ public final class ScriptWorldEvents {
         if (due == null) { return; }
         for (Pending pending : due) {
             if (pending.entity() != null && !level.getBlockState(pending.pos()).equals(pending.state())) { continue; }
+            if (pending.detector() != null) {
+                detected(level, pending);
+                continue;
+            }
             ScriptEventHandlers.fireWith(pending.kind(), level, pending.pos(), pending.state(), pending.entity(), ItemStack.EMPTY, null, ScriptEvents.POS, pending.pos(), ScriptEvents.STATE, pending.state(), ScriptEvents.ENTITY, pending.entity());
         }
     }
 
-    private record Pending(String kind, BlockPos pos, BlockState state, @Nullable Entity entity) {}
+    private static void detected(ServerLevel level, Pending pending) {
+        if (level.getBlockState(pending.pos()).getBlock() != pending.state().getBlock()) { return; }
+        ScriptEventHandlers.fireWith(pending.kind(), level, pending.pos(), pending.state(), null, ItemStack.EMPTY, null, ScriptEvents.POS, pending.pos(), ScriptEvents.STATE, pending.state(), EventFilter.DETECTOR, pending.detector(), "powered", pending.state().getValue(BlockStateProperties.POWERED));
+    }
+
+    private record Pending(String kind, BlockPos pos, BlockState state, @Nullable Entity entity, @Nullable String detector) {}
 }

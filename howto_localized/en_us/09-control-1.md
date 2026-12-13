@@ -394,12 +394,23 @@ Name the files anything you like. RDPL reads every file in the folder, and the e
 
 An entry with both `script` and `scriptFile` is skipped and logged as an error. An entry needs at least one of `runs`, `cancel` and a script, otherwise it is skipped and logged. When `when` fails, `runs`, `cancel` and the script are all skipped. A `when` script that fails, times out or does not compile counts as false, so the entry is skipped the same way and the log names it.
 
+A `detector_change` entry, in `assets/<namespace>/scripts/events/`:
+
+```json
+{
+  "event": "detector_change",
+  "filter": { "detector": "gate_sensor", "dimension": "overworld" },
+  "runs": "function mypack:gate_toggled"
+}
+```
+
 Filter keys:
 
 | Key           | Value                              | Matches                                                                     |
 | ------------- | ---------------------------------- | --------------------------------------------------------------------------- |
 | `dimension`   | dimension id, or a list of them    | The dimension the event happens in                                          |
 | `block`       | block id, or a `#` form            | The block placed or broken                                                  |
+| `detector`    | detector name, or a list of them   | The `detector` name of the block that changed                               |
 | `entity`      | entity id                          | The entity the event is about                                               |
 | `item`        | item id, or a `#` form             | The item held in the main hand of the player, attacker or placer, see below |
 | `command`     | command name                       | The command name, for `command_run`                                         |
@@ -446,6 +457,7 @@ Event kinds:
 | `server_stopping`   | The server is about to stop                                                                                                                                                                   | `rdpl` (the overworld)                                                                                                           | No                                    |
 | `level_tick`        | Every `every` ticks (20), in each dimension                                                                                                                                                   | `rdpl`, `tick`, `dimension`                                                                                                      | No                                    |
 | `block_random_tick` | A block gets a random tick                                                                                                                                                                    | `rdpl`, `pos`, `state`                                                                                                           | No                                    |
+| `detector_change`   | A pack block with a `detector` key sees its redstone power turn on or off. Filters: `detector`, `dimension`, `block`, `biomes`, `caveRegions`                                                 | `rdpl`, `pos`, `state`, `detector`, `powered`                                                                                    | No                                    |
 | `block_fall_start`  | A block starts to fall                                                                                                                                                                        | `rdpl`, `pos`, `state`, `entity`                                                                                                 | No                                    |
 | `block_fall_end`    | A falling block lands and is placed at its landing spot. It does not fire when the block breaks instead                                                                                       | `rdpl`, `pos`, `state`, `entity`                                                                                                 | No                                    |
 | `block_pick`        | A creative player picks a block with the middle button                                                                                                                                        | `rdpl`, `pos`, `state`, `item`, `player`                                                                                         | No                                    |
@@ -453,12 +465,13 @@ Event kinds:
 
 A script whose final value is the string `"cancel"` cancels the event wherever the table says it works.
 
-Four more rules for events:
+Five more rules for events:
 
 - An event that a zone rule or another mod already canceled never reaches a script.
 - `entity_despawn` does not fire for kills, chunk unloads or `/kill`.
 - `player_tick` and `server_tick` run every 20 ticks unless `every` says otherwise.
 - A cancelled `projectile_hit` leaves the projectile flying on: it is not removed, does no damage and does not stick. The entry runs once for each entity or block the projectile passes through, and later ticks inside the same target are cancelled without running it again. A thick wall runs it once for each block the projectile crosses.
+- `detector_change` fires at the end of the world tick, after the block's `powered` state has changed. `state` is the detector's state after the flip and `powered` is the new value. It has no player and cannot be cancelled, so `runs` that needs a player is refused. A detector placed beside power does not fire for the power it already had.
 
 The newer kinds read only some filter keys:
 

@@ -3,6 +3,7 @@ package mctmods.resourcedatapackloader.common.pack.loading.parsers;
 import mctmods.resourcedatapackloader.common.pack.definitions.blocks.AmbientParticleDef;
 import mctmods.resourcedatapackloader.common.pack.definitions.blocks.ContactDamageDef;
 import mctmods.resourcedatapackloader.common.pack.definitions.blocks.RandomBecomesDef;
+import mctmods.resourcedatapackloader.common.types.ContentBlockTypes;
 import mctmods.resourcedatapackloader.core.config.Settings;
 import mctmods.resourcedatapackloader.core.util.ContentLog;
 import mctmods.resourcedatapackloader.core.util.concurrent.Registered;
@@ -13,6 +14,7 @@ import com.google.gson.JsonObject;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
+import java.util.regex.Pattern;
 import javax.annotation.Nullable;
 import net.minecraft.core.particles.SimpleParticleType;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -25,6 +27,7 @@ public final class ContentParserEffects {
     private static final float MAX_DAMAGE = 1000.0F;
     private static final int MAX_COUNT = 16;
     private static final float MAX_SPREAD = 4.0F;
+    private static final Pattern DETECTOR_ID = Pattern.compile("[a-z0-9_]+");
 
     private ContentParserEffects() {}
 
@@ -54,6 +57,20 @@ public final class ContentParserEffects {
             return null;
         }
         return new RandomBecomesDef(becomes, Json.clamped(held, "chance", 1.0F, 0.0F, 1.0F), Json.getString(held, "sound", "").trim());
+    }
+
+    @Nullable static String detector(JsonObject json, String owner, String type) {
+        if (!json.has("detector")) { return null; }
+        String name = Json.getString(json, "detector", "").trim();
+        if (!DETECTOR_ID.matcher(name).matches()) {
+            ContentLog.LOGGER.error("{} gives detector '{}', which is not a name of lowercase letters, digits and underscores, ignoring it", owner, name);
+            return null;
+        }
+        if (!ContentBlockTypes.detects(type)) {
+            ContentLog.LOGGER.error("{} gives detector on a {} block; only basic, ore and container blocks report redstone changes, ignoring it", owner, type);
+            return null;
+        }
+        return name;
     }
 
     @Nullable static List<AmbientParticleDef> particles(JsonObject json, String owner) {
