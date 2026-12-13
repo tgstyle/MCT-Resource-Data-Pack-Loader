@@ -309,27 +309,27 @@ if (id === "minecraft:gold_block" && player.isCreative()) { rdpl.actionbar("Crea
 
 スクリプトのメッセージはすべて、ゲームフォルダーの `logs/rdpl.log` に記録されます。失敗したスクリプトがゲームをクラッシュさせることはなく、ほかのスクリプトを止めることもありません。ログ内の名前は、ファイルの場合は `shrine:scripts/chest_broken.js` のような `<namespace>:<path>` で、インラインのスクリプトの場合は `<entry file id>#<number>` です。
 
-| ケース                                              | ログの行                                                                                                                                                                                                                                                                           |
-| --------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| ファイルの指定はあるが存在しない                    | `Script <name> not found`                                                                                                                                                                                                                                                          |
-| コンパイルエラー（タイプミス、`class`）             | `Script <name> did not compile: <message>`。次の再読み込みまで、そのスクリプトはスキップされます                                                                                                                                                                                   |
-| 実行時エラー                                        | `Script <name> failed: <message>`、続けてスタックの行番号                                                                                                                                                                                                                          |
-| 制限時間を超えた                                    | `Script <name> took longer than 50 ms, stopped`。`timeLimitMs` で別の値が指定されていなければ 50 ミリ秒です                                                                                                                                                                        |
-| オフになった                                        | `Script <name> is turned off until the next reload`。`player_tick`、`server_tick`、`dimension_change`、`loot_drop`、`entity_travel`、`mod_event`、アイテム、`block_harvest`、`trade`、`weight_tier` のスクリプト、またはレジストリスクリプトが失敗またはタイムアウトした後に出ます |
-| Javaクラスが見つからない                            | `Script <name> failed: The class <name> was not found`。`java(className)` が存在しないクラスを指定したとき                                                                                                                                                                         |
-| このサイドでは使えないクラス                        | `Script <name> failed: The class <name> cannot be used on this side, it needs <class>, which is not here`。クラスが、専用サーバーにない別のクラス（クライアント専用のコードなど）を必要とするとき                                                                                  |
-| インターフェースではない                            | `Script <name> failed: rdpl.implement: <interface> is not an interface`。`rdpl.implement` が、インターフェースではないクラスを指定したとき                                                                                                                                         |
-| インターフェースが見つからない                      | `Script <name> failed: rdpl.implement: the interface <interface> was not found`。`rdpl.implement` が、存在しないクラスを指定したとき                                                                                                                                               |
-| 関数のない実装メソッド                              | `Script <name>: the implemented method <interface>.<method> has no function in the table, so it returns <zero value>`。テーブルにないメソッドが呼ばれ、そのインターフェースにデフォルトの実装がないとき                                                                            |
-| サーバースレッド外の実装メソッド                    | `Script <name>: the implemented method <interface>.<method> was called off the server thread, so it did not run`。呼び出しはゼロの値を返します                                                                                                                                     |
-| 戻り値の型が違う実装メソッド                        | `Script <name>: the implemented method <interface>.<method> returned a value that is not a <type>: <message>`。呼び出しはゼロの値を返します                                                                                                                                        |
-| スケジュールされた関数が失敗                        | `Script scheduled function of <name> took longer than 50 ms, stopped`、または `Script scheduled function of <name> failed: <message>`                                                                                                                                              |
-| スケジュールされた関数が多すぎる                    | `Script scheduler: too many scheduled script functions, dropped`。一度だけ記録されます。その後、キューが空になるまで `rdpl.schedule` はログ行なしで以降の関数を捨てます                                                                                                            |
-| 1つのスクリプトのスケジュール関数が多すぎる         | `Script scheduler: <name> has <N> scheduled functions waiting, dropped one`。キューが空になるまで、スクリプトごとに一度記録されます。`N` は `maxScheduledPerScript` で、それ以降はログ行なしで捨てられます                                                                         |
-| ティックの予算を超えた                              | `Scripts used the <N> ms budget of this tick, the rest wait for the next tick`。ティックごとに一度記録されます。`N` は `tickBudgetMs` です。その後に開始されるはずのスクリプト実行は次のティックまでスキップされ、期限の来たスケジュール関数はキューで待ちます                     |
-| `errorLogLimit` を超えた                            | `Script <name> has logged <N> errors, its later errors are not logged until the next reload`。スクリプトごとに一度、`N` 件目の後の最初のエラーで記録されます。`N` は `errorLogLimit` です                                                                                          |
-| `when` スクリプトが失敗した、または制限時間を超えた | レシピのルールでは `Entry <id> is held back: its when script <name> failed`、カード、ゾーン、イベントでは `The when script <name> failed, so the entry it gates is held back`。その項目はスキップされ、パックのほかの部分は動き続けます                                            |
-| 項目が読み込まれない                                | `<file id>: <reason>, ignoring it`。理由はイベントとレジストリの表の下に一覧されています                                                                                                                                                                                           |
+| ケース                                              | ログの行                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
+| --------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| ファイルの指定はあるが存在しない                    | `Script <name> not found`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
+| コンパイルエラー（タイプミス、`class`）             | `Script <name> did not compile: <message>`。次の再読み込みまで、そのスクリプトはスキップされます                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
+| 実行時エラー                                        | `Script <name> failed: <message>`、続けてスタックの行番号                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
+| 制限時間を超えた                                    | `Script <name> took longer than 50 ms, stopped`。`timeLimitMs` で別の値が指定されていなければ 50 ミリ秒です                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
+| オフになった                                        | `Script <name> (<side> side) is turned off until the next reload after <n> failures in a row; entry <id>; last error: <text>`。スクリプトが3回続けて失敗するか制限時間を超えたときに出ます。正常に実行されると連続回数は数え直されます。`<side>` は `server` または `client` です。サーバーでは、`disableOnError` 設定でどの種類がこの動作をするかを指定します。空の場合は、`block_place`、`block_break`、`entity_hurt`、`entity_spawn`、`entity_despawn`、`player_login` を除くすべての種類です。クライアントスクリプトは常にオフになり、その旨がログに記録されるだけです |
+| Javaクラスが見つからない                            | `Script <name> failed: The class <name> was not found`。`java(className)` が存在しないクラスを指定したとき                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
+| このサイドでは使えないクラス                        | `Script <name> failed: The class <name> cannot be used on this side, it needs <class>, which is not here`。クラスが、専用サーバーにない別のクラス（クライアント専用のコードなど）を必要とするとき                                                                                                                                                                                                                                                                                                                                                                          |
+| インターフェースではない                            | `Script <name> failed: rdpl.implement: <interface> is not an interface`。`rdpl.implement` が、インターフェースではないクラスを指定したとき                                                                                                                                                                                                                                                                                                                                                                                                                                 |
+| インターフェースが見つからない                      | `Script <name> failed: rdpl.implement: the interface <interface> was not found`。`rdpl.implement` が、存在しないクラスを指定したとき                                                                                                                                                                                                                                                                                                                                                                                                                                       |
+| 関数のない実装メソッド                              | `Script <name>: the implemented method <interface>.<method> has no function in the table, so it returns <zero value>`。テーブルにないメソッドが呼ばれ、そのインターフェースにデフォルトの実装がないとき                                                                                                                                                                                                                                                                                                                                                                    |
+| サーバースレッド外の実装メソッド                    | `Script <name>: the implemented method <interface>.<method> was called off the server thread, so it did not run`。呼び出しはゼロの値を返します                                                                                                                                                                                                                                                                                                                                                                                                                             |
+| 戻り値の型が違う実装メソッド                        | `Script <name>: the implemented method <interface>.<method> returned a value that is not a <type>: <message>`。呼び出しはゼロの値を返します                                                                                                                                                                                                                                                                                                                                                                                                                                |
+| スケジュールされた関数が失敗                        | `Script scheduled function of <name> took longer than 50 ms, stopped`、または `Script scheduled function of <name> failed: <message>`                                                                                                                                                                                                                                                                                                                                                                                                                                      |
+| スケジュールされた関数が多すぎる                    | `Script scheduler: too many scheduled script functions, dropped`。一度だけ記録されます。その後、キューが空になるまで `rdpl.schedule` はログ行なしで以降の関数を捨てます                                                                                                                                                                                                                                                                                                                                                                                                    |
+| 1つのスクリプトのスケジュール関数が多すぎる         | `Script scheduler: <name> has <N> scheduled functions waiting, dropped one`。キューが空になるまで、スクリプトごとに一度記録されます。`N` は `maxScheduledPerScript` で、それ以降はログ行なしで捨てられます                                                                                                                                                                                                                                                                                                                                                                 |
+| ティックの予算を超えた                              | `Scripts used the <N> ms budget of this tick, the rest wait for the next tick`。ティックごとに一度記録されます。`N` は `tickBudgetMs` です。その後に開始されるはずのスクリプト実行は次のティックまでスキップされ、期限の来たスケジュール関数はキューで待ちます                                                                                                                                                                                                                                                                                                             |
+| `errorLogLimit` を超えた                            | `Script <name> has logged <N> errors, its later errors are not logged until the next reload`。スクリプトごとに一度、`N` 件目の後の最初のエラーで記録されます。`N` は `errorLogLimit` です                                                                                                                                                                                                                                                                                                                                                                                  |
+| `when` スクリプトが失敗した、または制限時間を超えた | レシピのルールでは `Entry <id> is held back: its when script <name> failed`、カード、ゾーン、イベントでは `The when script <name> failed, so the entry it gates is held back`。その項目はスキップされ、パックのほかの部分は動き続けます                                                                                                                                                                                                                                                                                                                                    |
+| 項目が読み込まれない                                | `<file id>: <reason>, ignoring it`。理由はイベントとレジストリの表の下に一覧されています                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
 
 コンパイルに失敗したスクリプトは、`/rdplserver reload` まで失敗したままです。ファイルを直して再読み込みしてください。スクリプトでの `Packages` は拒否ではありません。その名前は存在しないだけで、ログには参照エラーとともに `Script <name> failed:` と出ます。
 
@@ -668,6 +668,36 @@ mod がサーバーのスレッドでリスナーを呼ぶと、スクリプト�
 
 これらの行で `<id>` はパックの名前空間と項目のファイル、`<key>` はクラス、フィールドがあればそのフィールド、そして `class.field#method` の形で書いたメソッドです。例は `mymod.api.MyBus.INSTANCE#register` です。
 
+#### クライアントからのメッセージ
+
+クライアントのスクリプトは、`rdpl.send(name, values)` でサーバーにメッセージを送ります。名前が `pack:<name>` で `"from": "client"` を持つスクリプトイベントの項目が、それを受け取ります。サーバーは、項目が受け付けるものだけを聞き取ります。
+
+```json
+{
+  "event": "pack:mypack:cast",
+  "from": "client",
+  "accepts": { "spell": ["fire", "ice"], "power": { "min": 1, "max": 5 }, "note": { "length": 40 } },
+  "every": 10,
+  "script": "rdpl.actionbar(player.getName() + ' cast ' + message.spell + ' at ' + message.power);"
+}
+```
+
+クライアントでは `rdpl.send("mypack:cast", { spell: "fire", power: 3, note: "go" })` で送信します。名前は小文字の `<namespace>:<path>` で、項目の `event` は `pack:` とその名前です。
+
+| キー      | 必須                      | 値                       | 既定     | 内容                                                                                                                                                                                                                                                                                                                                                           |
+| --------- | ------------------------- | ------------------------ | -------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `from`    | いいえ                    | `server` または `client` | `server` | `client` にすると、項目はクライアントからのメッセージだけを受け取ります。サーバースクリプトが出す `pack:` イベントは届きません。`pack:` イベントの場合にだけ読まれます。ほかの値はログに記録され、項目は無視されます                                                                                                                                           |
+| `accepts` | `from` が `client` の場合 | オブジェクト             | なし     | メッセージが持ってよい値で、名前ごとに1つの規則です。リストは許可されたテキストまたは数値です。`{ "min": 1, "max": 5 }` はその範囲の数値です。`{ "length": 40 }` は、その文字数以下のテキストです。指定したすべての値がなければならず、ほかの値があればメッセージ全体を捨てます。`from` が `client` の項目についてのみ読まれ、それがなければ項目は無視されます |
+| `every`   | いいえ                    | 整数（ティック）         | `1`      | `from` が `client` の項目では、1人のプレイヤーからその名前のメッセージを受け取る最短の間隔です。それより早いメッセージは、ログに残さず捨てられます                                                                                                                                                                                                             |
+
+項目のスクリプトは、メッセージを送ったプレイヤーのためにサーバーで実行されます。受け取るのは `rdpl`、`player`、`pos`（プレイヤーが立っているブロック）、そして検査済みの値を持つオブジェクト `message` です。それらが別の名前に広げられることはないので、クライアントが `rdpl` や `player` を上書きすることはできません。項目の `runs`、`when`、`cancel`、`deny` は、どの項目とも同じように働きます。
+
+メッセージは、2048バイト以下のJSONで、テキスト、数値、`true` または `false` だけからなる平らなオブジェクトです。名前は96文字以下です。`rdpl.send` は、不正な名前、入れ子の値、または長すぎるテキストを、スクリプトのエラーとして拒否し、何も送りません。サーバーは、一致する項目がないメッセージ、`accepts` の規則を通らないメッセージ、または形式が不正か大きすぎるメッセージを捨てます。捨てたことは、次の再読み込みまで名前と理由ごとに一度だけ記録されます。
+
+`Client message '<name>' from <player> dropped: <reason>`
+
+理由は `no entry`、`not accepted`、`malformed` のいずれかです。未知の `from` を持つ項目、`accepts` のない `from` `client` の項目、`pack:` でない名前の項目、または `from` が `client` でない項目に `accepts` がある場合は、ログに記録されて無視されます。`accepts` の不正な規則も、その項目を無視させます。
+
 ### キーバインドファイル
 
 `<namespace>/keybinds/*.json`（RDPLクライアント）
@@ -702,7 +732,7 @@ mod がサーバーのスレッドでリスナーを呼ぶと、スクリプト�
 
 `<namespace>/hud/*.json`（RDPLクライアント）
 
-ファイル名は任意で、読まれるのはフォルダーだけです。複数のファイルは重ねて読み込まれます。各ファイルは、ゲーム内のHUDにパーツの1行を描きます。クライアントはサーバーが送る同期値から描くので、同期値を設定するサーバーのスクリプトがバーを動かします。このためにクライアント側で実行されるスクリプトはありません。
+ファイル名は任意で、読まれるのはフォルダーだけです。複数のファイルは重ねて読み込まれます。各ファイルは、ゲーム内のHUDにパーツの1行を描きます。クライアントはサーバーが送る同期値から描くので、同期値を設定するサーバーのスクリプトがバーを動かします。パーツの種類が `script` でない限り、このためにクライアント側で実行されるスクリプトはありません（[HUDスクリプト](#hudスクリプト)を参照）。
 
 ```json
 {
@@ -750,21 +780,21 @@ mod がサーバーのスレッドでリスナーを呼ぶと、スクリプト�
 
 パーツのキー。どのパーツも `type`（必須）、`x`、`y`（整数、デフォルト値は `0`）、`alpha`（0から1、デフォルト値は `1`）を持ちます:
 
-| キー        | 使うもの                          | 値                                                                        | デフォルト                                                        | 役割                                                                                                                     |
-| ----------- | --------------------------------- | ------------------------------------------------------------------------- | ----------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------ |
-| `type`      | すべてのパーツ                    | `text`、`icon`、`bar`、`item`、`rectangle`、`gradient`、`line` のいずれか | なし                                                              | 描くパーツです。ほかの値はログに記録され、パーツは飛ばされます                                                           |
-| `text`      | `text`                            | `{name}` または `{name\|fallback}` を含むテキスト                         | 空                                                                | 描かれるテキストです。幅はテキストから測られます                                                                         |
-| `texture`   | `icon` は必須、`rectangle` は任意 | テクスチャーのパス（`namespace:path`）                                    | なし                                                              | 描かれる画像です。テクスチャーのないアイコンはログに記録されて飛ばされます。指定のある矩形は、色の代わりに画像を描きます |
-| `item`      | `item` は必須                     | アイテムID                                                                | なし                                                              | 描かれるアイテムです。アイテムのないものはログに記録されて飛ばされます                                                   |
-| `value`     | `bar`                             | 数値、または同期された数値を指す `{name}`                                 | `0`                                                               | `max` に対して、バーがどれくらい満ちているかです                                                                         |
-| `max`       | `bar`                             | 数値、または同期された数値を指す `{name}`                                 | `100`                                                             | バーを満たす値です                                                                                                       |
-| `color`     | `bar`、`rectangle`、`line`        | 16進数の色                                                                | `#FFFFFF`                                                         | バーの塗りつぶし、矩形の色、または線の色です                                                                             |
-| `back`      | `bar`                             | 16進数の色                                                                | `#000000`                                                         | バーの後ろの背景です                                                                                                     |
-| `from`      | `gradient`                        | 16進数の色                                                                | `#FFFFFF`                                                         | グラデーションの始点の色です                                                                                             |
-| `to`        | `gradient`、`line` は必須         | グラデーションは16進数の色、線は `[x, y]`                                 | グラデーションは `#000000`                                        | 線では終点で、パーツの場所からの相対位置です                                                                             |
-| `direction` | `gradient`                        | `vertical` または `horizontal`                                            | `vertical`                                                        | グラデーションの向きです。ほかの値は `vertical` として扱われます                                                         |
-| `width`     | テキスト以外のすべて              | 整数のピクセル数                                                          | bar は `80`、icon・item・rectangle・gradient は `16`、line は `1` | パーツの幅です                                                                                                           |
-| `height`    | テキストと線以外のすべて          | 整数のピクセル数                                                          | bar は `8`、ほかは `16`                                           | パーツの高さです                                                                                                         |
+| キー        | 使うもの                          | 値                                                                                  | デフォルト                                                        | 役割                                                                                                                      |
+| ----------- | --------------------------------- | ----------------------------------------------------------------------------------- | ----------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------- |
+| `type`      | すべてのパーツ                    | `text`、`icon`、`bar`、`item`、`rectangle`、`gradient`、`line`、`script` のいずれか | なし                                                              | 描くパーツです。ほかの値はログに記録され、パーツは飛ばされます。`script` パーツは `script` または `scriptFile` も取ります |
+| `text`      | `text`                            | `{name}` または `{name\|fallback}` を含むテキスト                                   | 空                                                                | 描かれるテキストです。幅はテキストから測られます                                                                          |
+| `texture`   | `icon` は必須、`rectangle` は任意 | テクスチャーのパス（`namespace:path`）                                              | なし                                                              | 描かれる画像です。テクスチャーのないアイコンはログに記録されて飛ばされます。指定のある矩形は、色の代わりに画像を描きます  |
+| `item`      | `item` は必須                     | アイテムID                                                                          | なし                                                              | 描かれるアイテムです。アイテムのないものはログに記録されて飛ばされます                                                    |
+| `value`     | `bar`                             | 数値、または同期された数値を指す `{name}`                                           | `0`                                                               | `max` に対して、バーがどれくらい満ちているかです                                                                          |
+| `max`       | `bar`                             | 数値、または同期された数値を指す `{name}`                                           | `100`                                                             | バーを満たす値です                                                                                                        |
+| `color`     | `bar`、`rectangle`、`line`        | 16進数の色                                                                          | `#FFFFFF`                                                         | バーの塗りつぶし、矩形の色、または線の色です                                                                              |
+| `back`      | `bar`                             | 16進数の色                                                                          | `#000000`                                                         | バーの後ろの背景です                                                                                                      |
+| `from`      | `gradient`                        | 16進数の色                                                                          | `#FFFFFF`                                                         | グラデーションの始点の色です                                                                                              |
+| `to`        | `gradient`、`line` は必須         | グラデーションは16進数の色、線は `[x, y]`                                           | グラデーションは `#000000`                                        | 線では終点で、パーツの場所からの相対位置です                                                                              |
+| `direction` | `gradient`                        | `vertical` または `horizontal`                                                      | `vertical`                                                        | グラデーションの向きです。ほかの値は `vertical` として扱われます                                                          |
+| `width`     | テキスト以外のすべて              | 整数のピクセル数                                                                    | bar は `80`、icon・item・rectangle・gradient は `16`、line は `1` | パーツの幅です                                                                                                            |
+| `height`    | テキストと線以外のすべて          | 整数のピクセル数                                                                    | bar は `8`、ほかは `16`                                           | パーツの高さです                                                                                                          |
 
 16進数の色は、定義のほかの場所と同じ形で、先頭の `#` の有無のどちらでも書けます。
 
@@ -772,7 +802,7 @@ mod がサーバーのスレッドでリスナーを呼ぶと、スクリプト�
 
 `assets/<namespace>/scripts/client/*.json`（RDPLクライアント）
 
-ファイル名は任意で、読まれるのはフォルダーだけです。複数のファイルは重ねて読み込まれます。クライアントイベントはスクリプトなしでクライアント上で実行されます。各項目はイベントの種類と、少なくとも1つの動作を指定します。動作は、HUDの要素の表示または非表示、音を鳴らす、デバッグの行を加える、ブロックの強調色を設定する、のいずれかです。どの動作もない項目はログに記録されて無視されます。クライアントイベントはサーバーに何も送らず、`runs` も `cooldown` もありません。押下にはキーバインドを使い、メッセージにはクライアントのスクリプトの `rdpl.send` を使います。
+ファイル名は任意で、読まれるのはフォルダーだけです。複数のファイルは重ねて読み込まれます。クライアントイベントはクライアント上で実行されます。各項目はイベントの種類と、少なくとも1つの動作を指定します。動作は、HUDの要素の表示または非表示、音を鳴らす、デバッグの行を加える、ブロックの強調色を設定する、スクリプトを実行する、のいずれかです。どの動作もない項目はログに記録されて無視されます。クライアントイベントはサーバーに何も送らず、`runs` も `cooldown` もありません。押下にはキーバインドを使い、メッセージにはクライアントのスクリプトの `rdpl.send` を使います。
 
 ```json
 { "event": "client_tick", "every": 10, "when": { "dimension": "minecraft:overworld" }, "hide": ["mypack:mana"] }
@@ -780,6 +810,14 @@ mod がサーバーのスレッドでリスナーを呼ぶと、スクリプト�
 
 ```json
 { "event": "debug_text", "line": "Mana {mana} / {mana_max}", "side": "right" }
+```
+
+```json
+{ "event": "tooltip", "filter": { "item": "minecraft:clock" }, "scriptFile": "scripts/clock_tip.js" }
+```
+
+```json
+{ "event": "client_event", "class": "net.minecraftforge.client.event.GuiScreenEvent$InitGuiEvent$Post", "script": "rdpl.actionbar('Opened ' + event.getGui().getClass().getSimpleName());" }
 ```
 
 | 種類              | 発生するタイミング                                                                                                                        |
@@ -790,29 +828,83 @@ mod がサーバーのスレッドでリスナーを呼ぶと、スクリプト�
 | `client_tick`     | プレイヤーについて、`every` クライアントティックごとに発生します。`every` のデフォルト値は `20` で、`1` 以上である必要があります          |
 | `debug_text`      | F3画面が組み立てられるたびに、デバッグ情報が表示されている間に発生します。その `line` は左に加えられ、`side` を指定すると右に加えられます |
 | `block_highlight` | ブロックの輪郭が描かれようとするたびに発生します。項目は、バニラの輪郭の代わりに、その `color` と `alpha` で箱を描きます                  |
+| `tooltip`         | アイテムのツールチップが組み立てられるたびに、パックのツールチップの行の後に発生します。そのスクリプトだけが実行されます                  |
+| `screen_open`     | 画面が開く前に発生します。画面が閉じるときには発生しません。`"cancel"` を指定すると、画面が開くのを止めます                               |
+| `key_press`       | キーバインドファイルのキーが押されたときに、サーバーが受け取るのと同じ形で発生します。項目は `key` でキーバインドを指定します             |
+| `client_event`    | プレイヤーがいる間に、クライアントで `class` のクラスのForgeイベントが発行されると発生します                                              |
 
-クライアントイベントは、`dimension` のある `filter` を取ります。`block_highlight` では `block` と `item` も取ります。`every` は `client_tick` のときだけ数えられ、ほかの種類では記録されて無視されます。
+`hud_draw` は独自の種類ではなく、HUDファイルのスクリプトパーツです。[HUDスクリプト](#hudスクリプト)を参照してください。`screen_close` は読み込み時に `not available on this version yet` で拒否されます。
+
+クライアントイベントは、`dimension` のある `filter` を取ります。`tooltip` では `item`、`block_highlight` では `block` と `item` も取ります。`every` は `client_tick` のときだけ数えられ、ほかの種類では記録されて無視されます。
 
 クライアントイベントのキー:
 
-| キー       | 必須                  | 値                                        | デフォルト | 役割                                                                                                         |
-| ---------- | --------------------- | ----------------------------------------- | ---------- | ------------------------------------------------------------------------------------------------------------ |
-| `requires` | いいえ                | 文字列のリスト                            | なし       | 存在しなければならないModのID、パックの名前空間、または `config:` の選択肢です                               |
-| `event`    | はい                  | 上の6つの種類のいずれか                   | なし       | イベントの種類です。不明な種類、または種類がない場合はログに記録され、項目は無視されます                     |
-| `every`    | いいえ                | 整数（ティック）、1以上                   | `20`       | 実行される間隔（クライアントティック）で、`client_tick` のみに使います                                       |
-| `filter`   | いいえ                | オブジェクト                              | すべて     | 上のフィルターキーです                                                                                       |
-| `when`     | いいえ                | オブジェクト                              | なし       | クライアントが確認できる条件です。読めないキーがあると項目は拒否され、ログにそのキーが書かれます（下を参照） |
-| `show`     | いいえ                | HUDファイルのIDのリスト                   | なし       | `mypack:mana` のような、これらのHUD要素をもう一度表示します                                                  |
-| `hide`     | いいえ                | HUDファイルのIDのリスト                   | なし       | 同じIDの `show` が実行されるまで、これらのHUD要素を隠します                                                  |
-| `sound`    | いいえ                | サウンドイベントのID                      | なし       | このサウンドを鳴らします。登録されていないIDはログに一度記録され、何も鳴りません                             |
-| `volume`   | いいえ                | 数値                                      | `1.0`      | サウンドの音量です                                                                                           |
-| `pitch`    | いいえ                | 数値                                      | `1.0`      | サウンドの音程です                                                                                           |
-| `line`     | `debug_text` では必須 | `{name}` のプレースホルダーを含むテキスト | なし       | 追加されるF3の行です。`debug_text` のみで使え、そこでは必須です                                              |
-| `side`     | いいえ                | `left` または `right`                     | `left`     | 行が入るF3の列です。`debug_text` のみです                                                                    |
-| `color`    | いいえ                | 16進数の色                                | `#000000`  | 箱の色です。`block_highlight` のみです                                                                       |
-| `alpha`    | いいえ                | 0から1の数値                              | `0.4`      | 箱の不透明度です。`block_highlight` のみです                                                                 |
+| キー         | 必須                    | 値                                           | デフォルト | 役割                                                                                                                                       |
+| ------------ | ----------------------- | -------------------------------------------- | ---------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
+| `requires`   | いいえ                  | 文字列のリスト                               | なし       | 存在しなければならないModのID、パックの名前空間、または `config:` の選択肢です                                                             |
+| `event`      | はい                    | 上の10の種類のいずれか                       | なし       | イベントの種類です。不明な種類、または種類がない場合はログに記録され、項目は無視されます                                                   |
+| `every`      | いいえ                  | 整数（ティック）、1以上                      | `20`       | 実行される間隔（クライアントティック）で、`client_tick` のみに使います                                                                     |
+| `filter`     | いいえ                  | オブジェクト                                 | すべて     | 上のフィルターキーです                                                                                                                     |
+| `when`       | いいえ                  | オブジェクト                                 | なし       | クライアントが確認できる条件です。読めないキーがあると項目は拒否され、ログにそのキーが書かれます（下を参照）                               |
+| `show`       | いいえ                  | HUDファイルのIDのリスト                      | なし       | `mypack:mana` のような、これらのHUD要素をもう一度表示します                                                                                |
+| `hide`       | いいえ                  | HUDファイルのIDのリスト                      | なし       | 同じIDの `show` が実行されるまで、これらのHUD要素を隠します                                                                                |
+| `sound`      | いいえ                  | サウンドイベントのID                         | なし       | このサウンドを鳴らします。登録されていないIDはログに一度記録され、何も鳴りません                                                           |
+| `volume`     | いいえ                  | 数値                                         | `1.0`      | サウンドの音量です                                                                                                                         |
+| `pitch`      | いいえ                  | 数値                                         | `1.0`      | サウンドの音程です                                                                                                                         |
+| `line`       | `debug_text` では必須   | `{name}` のプレースホルダーを含むテキスト    | なし       | 追加されるF3の行です。`debug_text` のみで使え、そこでは必須です                                                                            |
+| `side`       | いいえ                  | `left` または `right`                        | `left`     | 行が入るF3の列です。`debug_text` のみです                                                                                                  |
+| `color`      | いいえ                  | 16進数の色                                   | `#000000`  | 箱の色です。`block_highlight` のみです                                                                                                     |
+| `alpha`      | いいえ                  | 0から1の数値                                 | `0.4`      | 箱の不透明度です。`block_highlight` のみです                                                                                               |
+| `script`     | いいえ                  | テキスト                                     | なし       | 実行するインラインのJavaScriptです。[クライアントスクリプト](#クライアントスクリプト)を参照してください。`scriptFile` と一緒には使えません |
+| `scriptFile` | いいえ                  | パス                                         | なし       | 同じ名前空間の `scripts/` 以下のパスで、`.js` で終わるものです                                                                             |
+| `key`        | `key_press` では必須    | キーバインドのID                             | なし       | 項目が聞き取るキーバインドです。例: `mypack:board`。`key_press` のみです                                                                   |
+| `class`      | `client_event` では必須 | テキスト                                     | なし       | 聞き取るイベントクラスの完全な名前で、`mod_event` と同じように書きます。`client_event` のみです                                            |
+| `bus`        | いいえ                  | `forge`、`terrain_gen`、`ore_gen` のいずれか | `forge`    | クラスが発行されるイベントバスです。`client_event` のみです                                                                                |
+| `subclasses` | いいえ                  | 真偽値                                       | `false`    | `true` にすると、`class` を継承するすべてのイベントクラスについても項目が実行されます。`client_event` のみです                             |
 
-クライアントイベントの `when` のキーのうち、クライアントが読めないものは項目を拒否します。対象は `environments`、`season`、`structures`、`caveRegions`、`gate`、`portway`、`network`、`via`、そしてチーム、スコア、食事のキーです。そのような項目はログに `when keys ... are only testable on the server, so a client event cannot use them; ignoring the entry` と記録されて無視されます。残りの `when` のキーはサーバーと同じように使います。
+クライアントイベントの `when` のキーのうち、クライアントが読めないものは項目を拒否します。対象は `environments`、`season`、`structures`、`caveRegions`、`gate`、`portway`、`network`、`via`、そしてチーム、スコア、食事のキーです。そのような項目はログに `when keys ... are only testable on the server, so a client event cannot use them; ignoring the entry` と記録されて無視されます。残りの `when` のキーはサーバーと同じように使います。`script` を持つ `when` も拒否されます。ログには `a client event cannot use a when script, ignoring the entry` と出ます。
+
+#### クライアントスクリプト
+
+`script` または `scriptFile` を持つクライアントの項目は、項目の `filter` と `when` を通った後、イベントが発生するたびにクライアントスレッドでそれを実行します。スクリプトが受け取るのは、クライアントの [rdplオブジェクト](#クライアントのrdplオブジェクト)、`player`（注記のある場合は `null` も可）、そして種類ごとの値です:
+
+| 種類                                                           | スクリプトが追加で受け取るもの                                                                                                                                       | `"cancel"` の結果                                              |
+| -------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------- |
+| `client_start`、`client_login`、`client_logout`、`client_tick` | それ以上はありません。`client_start` と `client_logout` にはプレイヤーがいないため、`player` は `null` です                                                          | 項目自身の `show`、`hide`、`sound` を飛ばします                |
+| `tooltip`                                                      | `item`（スタック）、`lines`（ツールチップの行のリストで、スクリプトがその場で編集します）、`advanced`（F3+Hがオンのとき `true`）。`filter.item` でアイテムを選びます | なし                                                           |
+| `screen_open`                                                  | `screen`（新しい画面の単純なクラス名、たとえば `GuiInventory`）と `title`（コンテナー画面のコンテナーの名前。それ以外では空）                                        | 画面は開かず、後の項目は実行されません                         |
+| `key_press`                                                    | `key`（キーバインドのID）                                                                                                                                            | 項目自身の `show`、`hide`、`sound` を飛ばします                |
+| `debug_text`                                                   | `left` と `right`。パックがF3の列に加える行のリストです。パック自身の行だけを含み、BetterF3の下でも `line` の行が先に来ます                                          | なし                                                           |
+| `block_highlight`                                              | 見ているブロックの `pos` と `state`                                                                                                                                  | 箱を隠します。これがなければ、項目が描くはずだった箱が残ります |
+| `client_event`                                                 | `event`（イベントのオブジェクト）。プレイヤーがいない間は項目を飛ばします                                                                                            | キャンセルできる場合はイベントをキャンセルします               |
+
+項目の `show`、`hide`、`sound` を持つスクリプトが先に実行され、`"cancel"` を返さなければ、それらの動作が続きます。
+
+#### HUDスクリプト
+
+種類 `script` のHUDファイルのパーツは、コードで描きます。行の `show` は引き続き描くかどうかを決め、`script` パーツは行の中で場所を取りません。
+
+```json
+{
+  "anchor": "top_left",
+  "show": { "synced": "mana", "above": 0 },
+  "parts": [
+    { "type": "script", "script": "draw.bar(4, 4, width, 6, rdpl.synced('mana'), rdpl.synced('mana_max'), '#3366FF', '#000000'); draw.text('Mana', 4, 14, '#FFFFFF');" }
+  ]
+}
+```
+
+`script` パーツは `script` または `scriptFile` を取ります。`scripts/client` の `hud_draw` 項目は、読み込み時に拒否されます。スクリプトは画面の大きさである `width` と `height`、そして `draw` を受け取ります。`draw` はその実行中だけ働き、その後に使うとスクリプトのエラーになります:
+
+| 呼び出し                                                 | 描くもの                                                                            |
+| -------------------------------------------------------- | ----------------------------------------------------------------------------------- |
+| `draw.text(text, x, y, color)`                           | 16進数の色で、その場所にテキストを描きます                                          |
+| `draw.bar(x, y, width, height, value, max, color, back)` | `max` に対して `value` まで `color` で満たされたバーを、`back` の背景の上に描きます |
+| `draw.icon(texture, x, y, width, height)`                | `namespace:path` のテクスチャーパスの画像                                           |
+| `draw.item(item, x, y)`                                  | そのIDのアイテムを16ピクセルで描きます                                              |
+| `draw.rect(x, y, width, height, color, alpha)`           | 塗りつぶした矩形です。`alpha` は0から1です                                          |
+
+呼び出しは順番に実行されるので、後のものが前のものの上に描かれます。`x` と `y` は、ファイルの `anchor` からではなく、画面の左上からのピクセル数です。
 
 ### レジストリのスクリプト
 
@@ -937,6 +1029,8 @@ registry.register("mypack:script_food", new Food(4, 0.3, false));
 
 コマンドのスクリプトは、`rdpl`、`sender`（メソッドは [パックのコマンド](11-reference.md#パックのコマンド) を参照）、そして引数ごとの変数を1つずつ受け取ります。
 
+クライアントのスクリプトの項目は `scripts/client/` に置き、その `.js` ファイルは他と同じく `scripts/` の下に置いて、同じように `scriptFile` で指定します。それらはサーバーではなくクライアントが読み、[クライアントイベント](#クライアントイベント)の一部です。HUDファイルも、パーツのためにスクリプトを指定できます（[HUDスクリプト](#hudスクリプト)を参照）。F3+Tを押すと、それらを再読み込みします。パックを再スキャンし、コンパイル済みのスクリプト、失敗の回数、クライアントの `memory()`、スケジュールされた関数を消去して、ファイルを読み直します。
+
 ### rdplオブジェクト
 
 スクリプトは `rdpl` を通してゲームに働きかけます。そのメンバーは次のとおりです:
@@ -1005,6 +1099,31 @@ rdpl.data().set("reward", { name: "Vault", loot: [rdpl.stack("minecraft:diamond"
 | `world.placeStructure(template, x, y, z)`                        | その位置に構造物テンプレートを置きます。そのテンプレートがない場合、または `respectClaims` が有効な状態で、一部でもプレイヤーが建築できない保護領域にかかる場合は false を返します                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
 | `world.summon(id, x, y, z, nbt)`                                 | その位置にエンティティを、任意のNBT付きで出現させます。不正なNBTはスクリプトエラー（`Bad entity NBT`）になります。エンティティを作れなかった場合、または `respectClaims` が有効な状態でその位置がプレイヤーの建築できない保護領域にある場合は false を返します。NBTが空の場合、モブは自然スポーンと同じ初期スポーン設定も受けます                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
 
+#### クライアントのrdplオブジェクト
+
+クライアントのスクリプトは、より小さい `rdpl` を受け取ります。サーバーのメンバー `data`、`runCommand`、`give`、`summon`、`sync` と、上の表のそのほかのメンバーは存在しません。それを呼ぶとスクリプトエラーになり、その名前が記録されます。
+
+```js
+if (rdpl.keyDown("key.keyboard.left.shift") && rdpl.synced("mana") < 5) { rdpl.actionbar("Low on mana"); }
+rdpl.send("mypack:cast", { spell: "fire", power: 3 });
+rdpl.schedule(40, function () { rdpl.sound("minecraft:block.note.pling"); });
+```
+
+| メンバー                            | 説明                                                                                                                                                                                    |
+| ----------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `player`、`level`                   | クライアント自身のプレイヤーとワールドです。読み取り専用です。`client_start` と `client_logout` では `player` は `null` です                                                            |
+| `synced(name)`                      | サーバーがこのクライアントに送った同期値です。設定されていなければ `null` です                                                                                                          |
+| `memory()`                          | クライアントのすべてのスクリプトで共有される、クライアント全体のマップ1つです。再読み込みとワールドからの退出で空になります                                                             |
+| `keyDown(key)`                      | キーバインドファイルが使う名前（例: `key.keyboard.left.shift`）のキーが押されている間は true です。不明な名前は false になります                                                        |
+| `actionbar(text)`                   | アクションバーにテキストを表示します                                                                                                                                                    |
+| `toast(title, text)`                | そのタイトルとテキストのトーストを表示します                                                                                                                                            |
+| `sound(id)`                         | サウンドイベントを最大音量、標準の音程で鳴らします。登録されていないIDはログに記録され、何も鳴りません                                                                                  |
+| `send(name, values)`                | サーバーにメッセージを送ります。[クライアントからのメッセージ](#クライアントからのメッセージ)を参照してください                                                                         |
+| `schedule(ticks, function)`         | そのクライアントティック数の後に関数を実行します。1ティックより早くはなりません。サーバーの `schedule` と同じ時間を受け取ります。再読み込みとワールドからの退出で待ち行列が空になります |
+| `implement(interfaceName, methods)` | サーバーと同じで、リスナーを必要とするJavaクラス用です。呼び出しはクライアントスレッドで、5ミリ秒の制限の下で実行されます                                                               |
+
+`java(className)` もサーバーと同じようにあります。描画の呼び出しは `rdpl` にはありません。HUDスクリプトではそれを `draw` として受け取ります（[HUDスクリプト](#hudスクリプト)を参照）。
+
 ### スクリプトが使える範囲
 
 すべてのスクリプトは `java(className)` を受け取ります。対象は、イベントスクリプト、アイテムスクリプト、コマンド実行の関数スクリプト、スケジュールされた関数、レジストリスクリプト、`calls` のスクリプトです。これは完全なクラス名（例: `net.minecraft.item.ItemFood`）で指定されたクラスを返すので、スクリプトはそのクラスの静的メソッドを呼んだり、`new` でオブジェクトを作ったりできます。ゲームのクラスパス上のどのクラスも、許可リストなしに指定できます。`java.lang.Runtime` やリフレクションのオブジェクトを含め、拒否されるクラスはありません。まだ読み込まれていないクラスの場合は、呼び出しがそれを読み込んで初期化します。クラス名でないものは `The class <name> was not found` で失敗します。このサイドにないクラスを必要とするクラス（例: クライアント専用の型をメソッドに使うクラスをサーバーで使う場合）は、`The class <name> cannot be used on this side` で失敗します。その際、不足しているクラスの名前が示され、サーバーは動き続けます。`Packages` はどのスクリプトにも存在しません。
@@ -1018,6 +1137,10 @@ rdpl.data().set("reward", { name: "Vault", loot: [rdpl.stack("minecraft:diamond"
 - エラーはスクリプトのパック内のパスとともにログに記録されます。ゲームがクラッシュすることはありません。
 - `every` とフィルターは、スクリプトの実行前に確認されるので、コストを抑えられます。
 - スクリプトは一度コンパイルされ、`/rdplserver reload` までキャッシュされます。
+- クライアントのスクリプトは1回の実行につき5ミリ秒で止まります。設定はなく、同じ10000命令ごとの時刻確認が働くので、少し超えることがあります。
+- スクリプトが3回続けて失敗するか制限時間を超えると、次の再読み込みまでオフになります。正常に実行されると連続回数は数え直されます。失敗はスクリプトごとに数えられるので、`tooltip` のスクリプトが毎回のホバーで失敗すると、3回のホバーの後にオフになります。サーバーでは、`disableOnError` がどの種類でこれを行うかを決めます。
+- オフになった、または失敗したクライアントのスクリプトは、クライアントの実行フォルダーの `logs/rdpl.log` にだけ記録されます。チャットで知らされることはありません。
+- `rdpl.send` で送るメッセージは、96文字以下の名前のもとで2048バイト以下のJSONで、サーバーはプレイヤーごとに `every` ティックにつき1件だけ受け付けます。[クライアントからのメッセージ](#クライアントからのメッセージ)を参照してください。
 
 ### スクリプトの設定
 

@@ -1,5 +1,6 @@
 package mctmods.resourcedatapackloader.common.hud;
 
+import mctmods.resourcedatapackloader.common.pack.definitions.scripts.ScriptRef;
 import mctmods.resourcedatapackloader.common.stacks.ContentStacks;
 import mctmods.resourcedatapackloader.common.types.ContentTypes;
 import mctmods.resourcedatapackloader.core.util.ContentLog;
@@ -7,6 +8,7 @@ import mctmods.resourcedatapackloader.core.util.json.Json;
 
 import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
@@ -22,8 +24,9 @@ public final class HudPart {
     public static final String RECTANGLE = "rectangle";
     public static final String GRADIENT = "gradient";
     public static final String LINE = "line";
-    private static final List<String> TYPES = Collections.unmodifiableList(Arrays.asList(TEXT, ICON, BAR, ITEM, RECTANGLE, GRADIENT, LINE));
-    private static final List<String> KEYS = Collections.unmodifiableList(Arrays.asList("type", "text", "value", "max", "color", "back", "alpha", "texture", "item", "width", "height", "x", "y", "from", "to", "direction"));
+    public static final String SCRIPT = "script";
+    private static final List<String> TYPES = Collections.unmodifiableList(Arrays.asList(TEXT, ICON, BAR, ITEM, RECTANGLE, GRADIENT, LINE, SCRIPT));
+    private static final List<String> KEYS = keys();
     public final String type;
     public final HudValue text;
     public final HudValue value;
@@ -42,10 +45,12 @@ public final class HudPart {
     public final boolean horizontal;
     public final int toX;
     public final int toY;
+    @Nullable public final ScriptRef script;
 
-    private HudPart(String type, JsonObject json, ResourceLocation key) {
+    private HudPart(String type, JsonObject json, ResourceLocation key, @Nullable ScriptRef script) {
         String where = "HUD element " + key;
         this.type = type;
+        this.script = script;
         this.text = HudValue.of(Json.getString(json, "text", ""));
         this.value = HudValue.of(Json.getString(json, "value", "0"));
         this.max = HudValue.of(Json.getString(json, "max", "100"));
@@ -68,9 +73,17 @@ public final class HudPart {
         this.toY = LINE.equals(type) && end.size() == 2 ? end.get(1).getAsInt() : 0;
     }
 
-    private static int defaultWidth(String type) { return BAR.equals(type) ? 80 : ICON.equals(type) || ITEM.equals(type) ? 16 : LINE.equals(type) ? 1 : 16; }
+    private static List<String> keys() {
+        List<String> keys = new ArrayList<>(Arrays.asList("type", "text", "value", "max", "color", "back", "alpha", "texture", "item", "width", "height", "x", "y", "from", "to", "direction"));
+        keys.addAll(ScriptRef.KEYS);
+        return Collections.unmodifiableList(keys);
+    }
 
-    private static int defaultHeight(String type) { return BAR.equals(type) ? 8 : 16; }
+    private static int defaultWidth(String type) { return BAR.equals(type) ? 80 : SCRIPT.equals(type) ? 0 : ICON.equals(type) || ITEM.equals(type) ? 16 : LINE.equals(type) ? 1 : 16; }
+
+    private static int defaultHeight(String type) { return BAR.equals(type) ? 8 : SCRIPT.equals(type) ? 0 : 16; }
+
+    public boolean flows() { return !LINE.equals(type) && !SCRIPT.equals(type); }
 
     @Nullable public static HudPart read(ResourceLocation key, JsonObject json) {
         String type = Json.getLowerString(json, "type", "");
@@ -87,6 +100,11 @@ public final class HudPart {
             ContentLog.LOGGER.error("A HUD element {} has a {} part without its {}, skipping the part", key, type, ITEM.equals(type) ? "item" : "texture");
             return null;
         }
-        return new HudPart(type, json, key);
+        ScriptRef script = SCRIPT.equals(type) ? ScriptRef.read(key, json) : null;
+        if (SCRIPT.equals(type) && script == null) {
+            ContentLog.LOGGER.error("A HUD element {} has a script part without a usable script or scriptFile, skipping the part", key);
+            return null;
+        }
+        return new HudPart(type, json, key, script);
     }
 }

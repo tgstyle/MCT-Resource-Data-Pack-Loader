@@ -2,16 +2,11 @@ package mctmods.resourcedatapackloader.common.scripts;
 
 import mctmods.resourcedatapackloader.common.anvils.AnvilRules;
 import mctmods.resourcedatapackloader.common.pack.definitions.scripts.ScriptEventDef;
-import mctmods.resourcedatapackloader.core.util.ContentLog;
 
-import java.lang.reflect.Modifier;
-import java.util.ArrayList;
-import java.util.EnumMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
-import java.util.concurrent.ConcurrentHashMap;
 import javax.annotation.Nullable;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.EntityLivingBase;
@@ -34,17 +29,9 @@ import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
 import net.minecraftforge.fml.common.gameevent.PlayerEvent;
 
 public final class ScriptModEvents {
-    private static final Map<ScriptEventBus, Map<Class<?>, List<ScriptEventDef>>> BY_CLASS = new EnumMap<>(ScriptEventBus.class);
-    private static final Map<ScriptEventBus, Map<Class<?>, List<ScriptEventDef>>> RESOLVED = new EnumMap<>(ScriptEventBus.class);
+    private static final ModEventTable<ScriptEventDef> TABLE = new ModEventTable<>(ScriptEventDef.MOD_EVENT);
     private static final Set<Class<?>> RUNNING = new HashSet<>();
     private static final double TABLE_REACH = 8.0D;
-
-    static {
-        for (ScriptEventBus bus : ScriptEventBus.values()) {
-            BY_CLASS.put(bus, new ConcurrentHashMap<>());
-            RESOLVED.put(bus, new ConcurrentHashMap<>());
-        }
-    }
 
     private ScriptModEvents() {}
 
@@ -52,60 +39,9 @@ public final class ScriptModEvents {
         for (ScriptEventBus bus : ScriptEventBus.values()) { bus.bus.register(new Listener(bus)); }
     }
 
-    public static void clear() {
-        BY_CLASS.values().forEach(Map::clear);
-        RESOLVED.values().forEach(Map::clear);
-    }
+    public static void clear() { TABLE.clear(); }
 
-    public static void accept(ResourceLocation owner, ScriptEventDef def) {
-        String name = def.className;
-        if (name == null || name.isEmpty()) {
-            ContentLog.LOGGER.error("{}: a mod_event needs a class, ignoring it", owner);
-            return;
-        }
-        ScriptEventBus bus = def.busName == null ? null : ScriptEventBus.parse(def.busName);
-        if (bus == null) {
-            ContentLog.LOGGER.error("{}: the bus {} is not known, use one of {}, ignoring it", owner, def.busName, ScriptEventBus.ACCEPTED);
-            return;
-        }
-        Class<?> found;
-        try {
-            found = Class.forName(name, false, ScriptModEvents.class.getClassLoader());
-        } catch (ClassNotFoundException | LinkageError e) {
-            ContentLog.LOGGER.error("{}: the class {} was not found, ignoring it", owner, name);
-            return;
-        }
-        if (!Event.class.isAssignableFrom(found)) {
-            ContentLog.LOGGER.error("{}: the class {} is not a Forge event, ignoring it", owner, name);
-            return;
-        }
-        if (Modifier.isAbstract(found.getModifiers()) && !def.subclasses) {
-            ContentLog.LOGGER.error("{}: the class {} is abstract, so Forge never posts it; add \"subclasses\": true, ignoring it", owner, name);
-            return;
-        }
-        ScriptEventBus posted = ScriptEventBus.postedOn(found);
-        if (posted != null && posted != bus) {
-            ContentLog.LOGGER.warn("{}: {} is posted on the {} bus, never on the {} bus, so this entry never runs; set \"bus\": \"{}\"", owner, name, posted.id, bus.id, posted.id);
-        }
-        ContentLog.LOGGER.info("{}: mod_event hears {} on the {} bus{}", owner, name, bus.id, def.subclasses ? ", and every event that extends it" : "");
-        BY_CLASS.get(bus).computeIfAbsent(found, key -> new ArrayList<>()).add(def);
-        RESOLVED.get(bus).clear();
-    }
-
-    private static List<ScriptEventDef> resolve(ScriptEventBus bus, Class<?> eventClass) {
-        return RESOLVED.get(bus).computeIfAbsent(eventClass, key -> {
-            List<ScriptEventDef> heard = new ArrayList<>();
-            Map<Class<?>, List<ScriptEventDef>> entries = BY_CLASS.get(bus);
-            for (Class<?> level = key; level != null && Event.class.isAssignableFrom(level); level = level.getSuperclass()) {
-                List<ScriptEventDef> named = entries.get(level);
-                if (named == null) { continue; }
-                for (ScriptEventDef def : named) {
-                    if (level == key || def.subclasses) { heard.add(def); }
-                }
-            }
-            return heard;
-        });
-    }
+    public static void accept(ResourceLocation owner, ScriptEventDef def) { TABLE.accept(owner, def.className, def.busName, def.subclasses, def); }
 
     public static final class Listener {
         private final ScriptEventBus bus;
@@ -113,8 +49,8 @@ public final class ScriptModEvents {
         private Listener(ScriptEventBus bus) { this.bus = bus; }
 
         @SubscribeEvent(priority = EventPriority.LOW) public void onAny(Event event) {
-            if (BY_CLASS.get(bus).isEmpty()) { return; }
-            List<ScriptEventDef> entries = resolve(bus, event.getClass());
+            if (TABLE.empty(bus)) { return; }
+            List<ScriptEventDef> entries = TABLE.resolve(bus, event.getClass());
             if (!entries.isEmpty()) { fire(entries, event); }
         }
     }

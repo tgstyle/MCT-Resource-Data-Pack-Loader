@@ -4,12 +4,15 @@ import mctmods.resourcedatapackloader.common.pack.definitions.scripts.ScriptEven
 import mctmods.resourcedatapackloader.common.pack.loading.PackManager;
 import mctmods.resourcedatapackloader.common.scripts.engine.ScriptEngine;
 import mctmods.resourcedatapackloader.common.util.messages.Denials;
+import mctmods.resourcedatapackloader.core.rhino.NativeObject;
+import mctmods.resourcedatapackloader.core.rhino.ScriptableObject;
 import mctmods.resourcedatapackloader.core.util.ContentLog;
 import mctmods.resourcedatapackloader.core.util.Summary;
 import mctmods.resourcedatapackloader.core.util.json.Json;
 
 import com.google.gson.JsonObject;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -17,6 +20,7 @@ import javax.annotation.Nullable;
 import net.minecraft.block.state.IBlockState;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.player.EntityPlayer;
+import net.minecraft.entity.player.EntityPlayerMP;
 import net.minecraft.item.ItemStack;
 import net.minecraft.util.ResourceLocation;
 import net.minecraft.util.math.BlockPos;
@@ -34,6 +38,7 @@ public final class ScriptEvents {
     public static final String ENTITY = "entity";
     public static final String PLAYER = "player";
     public static final String POS = "pos";
+    static final String MESSAGE = "message";
     static final String ITEM = "item";
     public static final String STATE = "state";
     static final String FROM = "from";
@@ -60,6 +65,7 @@ public final class ScriptEvents {
 
     public static void load() {
         EVENTS.clear();
+        ClientMessages.clear();
         ScriptModEvents.clear();
         ScriptHooks.clear();
         Json.eachObject(PackManager.SCRIPTS + "/events", "script event file", ScriptEvents::read);
@@ -97,7 +103,7 @@ public final class ScriptEvents {
         boolean disable = ScriptEventDef.disablesOnError(kind);
         boolean cancels = ScriptEventDef.cancellable(kind);
         for (ScriptEventDef entry : entries) {
-            if (!entry.due(world.getTotalWorldTime())) { continue; }
+            if (entry.fromClient || !entry.due(world.getTotalWorldTime())) { continue; }
             if (!entry.filter.matches(world, pos, dimension, state, entity, item) || !entry.filter.matchesRaid(bindings.get(RAID)) || !entry.filter.named(bindings)) { continue; }
             if (ScriptActions.apply(entry, world, pos, bindings, disable) && cancels) {
                 cancelled = true;
@@ -105,6 +111,21 @@ public final class ScriptEvents {
             }
         }
         return cancelled;
+    }
+
+    static List<ScriptEventDef> entries(String kind) { return EVENTS.getOrDefault(kind, Collections.emptyList()); }
+
+    static void fireMessage(EntityPlayerMP player, List<ScriptEventDef> accepting, Map<String, Object> values) {
+        WorldServer world = player.getServerWorld();
+        BlockPos pos = player.getPosition();
+        for (ScriptEventDef entry : accepting) {
+            NativeObject message = new NativeObject();
+            for (Map.Entry<String, Object> value : values.entrySet()) { ScriptableObject.putProperty(message, value.getKey(), value.getValue()); }
+            Map<String, Object> bindings = bind(world, player);
+            bindings.put(MESSAGE, message);
+            complete(bindings, pos, player, ItemStack.EMPTY, player);
+            ScriptActions.apply(entry, world, pos, bindings, ScriptEventDef.disablesOnError(entry.kind));
+        }
     }
 
     public static boolean emit(String name, WorldServer world, @Nullable EntityPlayer player, Map<String, Object> values) {

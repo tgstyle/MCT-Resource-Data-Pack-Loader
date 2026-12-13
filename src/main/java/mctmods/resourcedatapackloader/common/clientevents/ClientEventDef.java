@@ -4,6 +4,7 @@ import mctmods.resourcedatapackloader.common.cards.CardWhen;
 import mctmods.resourcedatapackloader.common.hud.HudValue;
 import mctmods.resourcedatapackloader.common.pack.definitions.scripts.EventFilter;
 import mctmods.resourcedatapackloader.common.pack.definitions.scripts.ScriptEventDef;
+import mctmods.resourcedatapackloader.common.pack.definitions.scripts.ScriptRef;
 import mctmods.resourcedatapackloader.common.pack.loading.ContentRegistry;
 import mctmods.resourcedatapackloader.common.pack.loading.parsers.CardParser;
 import mctmods.resourcedatapackloader.common.types.ContentTypes;
@@ -13,6 +14,7 @@ import mctmods.resourcedatapackloader.core.util.json.Json;
 import mctmods.resourcedatapackloader.core.util.math.Colors;
 
 import com.google.gson.JsonObject;
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.HashSet;
@@ -28,10 +30,17 @@ public final class ClientEventDef {
     public static final String CLIENT_START = "client_start";
     public static final String DEBUG_TEXT = "debug_text";
     public static final String BLOCK_HIGHLIGHT = "block_highlight";
-    public static final List<String> KINDS = Collections.unmodifiableList(Arrays.asList(CLIENT_LOGIN, CLIENT_LOGOUT, CLIENT_TICK, CLIENT_START, DEBUG_TEXT, BLOCK_HIGHLIGHT));
-    private static final List<String> KEYS = Collections.unmodifiableList(Arrays.asList("requires", ScriptEventDef.KIND, "every", "filter", "when", "show", "hide", "sound", "volume", "pitch", "line", "side", "color", "alpha"));
+    public static final String TOOLTIP = "tooltip";
+    public static final String SCREEN_OPEN = "screen_open";
+    public static final String SCREEN_CLOSE = "screen_close";
+    public static final String KEY_PRESS = "key_press";
+    public static final String HUD_DRAW = "hud_draw";
+    public static final String CLIENT_EVENT = "client_event";
+    public static final List<String> KINDS = Collections.unmodifiableList(Arrays.asList(CLIENT_LOGIN, CLIENT_LOGOUT, CLIENT_TICK, CLIENT_START, DEBUG_TEXT, BLOCK_HIGHLIGHT, TOOLTIP, SCREEN_OPEN, KEY_PRESS, HUD_DRAW, CLIENT_EVENT));
+    private static final List<String> KEYS = keys();
     private static final Set<String> DIMENSION = Collections.singleton(EventFilter.DIMENSION);
     private static final Set<String> BLOCK = new HashSet<>(Arrays.asList(EventFilter.DIMENSION, EventFilter.BLOCK, EventFilter.ITEM));
+    private static final Set<String> ITEM = new HashSet<>(Arrays.asList(EventFilter.DIMENSION, EventFilter.ITEM));
 
     public final String id;
     public final String kind;
@@ -44,6 +53,7 @@ public final class ClientEventDef {
     public final float volume;
     public final float pitch;
     public final String line;
+    public final String key;
     public final HudValue lineValue;
     public final boolean right;
     public final boolean tints;
@@ -52,9 +62,18 @@ public final class ClientEventDef {
     public final float green;
     public final float blue;
     public final float alpha;
+    @Nullable public final ScriptRef script;
+    @Nullable public final String className;
+    @Nullable public final String busName;
+    public final boolean subclasses;
 
     private ClientEventDef(ResourceLocation key, String kind, JsonObject json, EventFilter filter, @Nullable CardWhen when) {
+        boolean forge = CLIENT_EVENT.equals(kind);
+        this.className = forge ? Json.text(json, "class", "").trim() : null;
+        this.busName = forge ? Json.text(json, "bus", "forge") : null;
+        this.subclasses = forge && Json.getBoolean(json, "subclasses", false);
         this.id = key.toString();
+        this.script = ScriptRef.read(key, json);
         this.kind = kind;
         this.every = CLIENT_TICK.equals(kind) ? Json.number(json, "every", 20) : 1;
         this.filter = filter;
@@ -65,6 +84,7 @@ public final class ClientEventDef {
         this.volume = Json.getFloat(json, "volume", 1.0F);
         this.pitch = Json.getFloat(json, "pitch", 1.0F);
         this.line = Json.getString(json, "line", "");
+        this.key = Json.trimmed(json, "key", "");
         this.lineValue = HudValue.of(line);
         this.right = "right".equals(Json.getLowerString(json, "side", "left"));
         this.tints = json.has("color");
@@ -77,12 +97,26 @@ public final class ClientEventDef {
 
     public boolean due(long time) { return ScriptEventDef.due(every, time); }
 
-    public boolean idle() { return show.isEmpty() && hide.isEmpty() && sound.isEmpty() && line.isEmpty() && !tints; }
+    public boolean idle() { return show.isEmpty() && hide.isEmpty() && sound.isEmpty() && line.isEmpty() && !tints && script == null; }
+
+    private static List<String> keys() {
+        List<String> keys = new ArrayList<>(Arrays.asList("requires", ScriptEventDef.KIND, "every", "filter", "when", "show", "hide", "sound", "volume", "pitch", "line", "side", "color", "alpha", "key", "class", "bus", "subclasses"));
+        keys.addAll(ScriptRef.KEYS);
+        return Collections.unmodifiableList(keys);
+    }
 
     @Nullable public static ClientEventDef read(ResourceLocation key, JsonObject json) {
         Json.unknownKeys(json, "the top level", KEYS);
         if (!ContentRegistry.available(json, key)) { return null; }
         String kind = Json.text(json, ScriptEventDef.KIND, "");
+        if (SCREEN_CLOSE.equals(kind)) {
+            ContentLog.LOGGER.error("{}: screen_close is not available on this version yet, ignoring the entry", key);
+            return null;
+        }
+        if (HUD_DRAW.equals(kind)) {
+            ContentLog.LOGGER.error("{}: hud_draw is not a client event file; use a part {\"type\":\"script\",\"script\":...} in a HUD file, ignoring the entry", key);
+            return null;
+        }
         if (!KINDS.contains(kind)) {
             ContentLog.LOGGER.error("{}: unknown or missing client event '{}', ignoring it", key, kind);
             return null;
@@ -92,14 +126,26 @@ public final class ClientEventDef {
             ContentLog.LOGGER.error("{}: every must be at least 1, ignoring it", key);
             return null;
         }
-        if (json.has("line") != DEBUG_TEXT.equals(kind) || json.has("color") && !BLOCK_HIGHLIGHT.equals(kind)) {
+        if (json.has("line") && !DEBUG_TEXT.equals(kind) || json.has("color") && !BLOCK_HIGHLIGHT.equals(kind)) {
             ContentLog.LOGGER.error("{}: line belongs to debug_text and color to block_highlight, ignoring the entry", key);
             return null;
         }
-        Set<String> allowed = BLOCK_HIGHLIGHT.equals(kind) ? BLOCK : DIMENSION;
+        if (json.has("key") != KEY_PRESS.equals(kind) || KEY_PRESS.equals(kind) && Json.trimmed(json, "key", "").isEmpty()) {
+            ContentLog.LOGGER.error("{}: key (the keybind id) is needed by key_press and belongs to it only, ignoring the entry", key);
+            return null;
+        }
+        if (!CLIENT_EVENT.equals(kind) && (json.has("class") || json.has("bus") || json.has("subclasses"))) {
+            ContentLog.LOGGER.error("{}: class, bus and subclasses belong to client_event only, ignoring the entry", key);
+            return null;
+        }
+        Set<String> allowed = BLOCK_HIGHLIGHT.equals(kind) ? BLOCK : TOOLTIP.equals(kind) ? ITEM : DIMENSION;
         EventFilter filter = EventFilter.read(key, json.has("filter") ? Json.object(json, "filter") : null, kind, allowed);
         if (filter == null) { return null; }
         CardWhen when = json.has("when") ? CardParser.when(Json.object(json, "when"), key, ScriptEventDef.KIND) : null;
+        if (when != null && when.script != null) {
+            ContentLog.LOGGER.error("{}: a client event cannot use a when script, ignoring the entry", key);
+            return null;
+        }
         List<String> unreadable = when == null ? Collections.emptyList() : WhenReach.serverOnly(when);
         if (!unreadable.isEmpty()) {
             ContentLog.LOGGER.error("{}: when keys {} are only testable on the server, so a client event cannot use them; ignoring the entry", key, unreadable);
@@ -107,7 +153,7 @@ public final class ClientEventDef {
         }
         ClientEventDef def = new ClientEventDef(key, kind, json, filter, when);
         if (def.idle()) {
-            ContentLog.LOGGER.error("{}: needs show, hide, sound, line or color, ignoring it", key);
+            ContentLog.LOGGER.error("{}: needs show, hide, sound, line, color or a script, ignoring it", key);
             return null;
         }
         return def;

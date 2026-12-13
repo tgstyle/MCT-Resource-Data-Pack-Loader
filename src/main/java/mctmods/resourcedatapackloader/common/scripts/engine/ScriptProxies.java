@@ -14,6 +14,7 @@ import java.lang.reflect.Constructor;
 import java.lang.reflect.InvocationHandler;
 import java.lang.reflect.Method;
 import java.lang.reflect.Proxy;
+import java.util.function.BooleanSupplier;
 import javax.annotation.Nullable;
 import net.minecraft.server.MinecraftServer;
 import net.minecraftforge.fml.common.FMLCommonHandler;
@@ -23,7 +24,9 @@ public final class ScriptProxies {
 
     private ScriptProxies() {}
 
-    public static Object create(String name, Scriptable methods, String script) {
+    public static Object create(String name, Scriptable methods, String script) { return create(name, methods, script, ScriptHost.SERVER, ScriptProxies::onServerThread, "server"); }
+
+    public static Object create(String name, Scriptable methods, String script, ScriptHost host, BooleanSupplier onThread, String thread) {
         Class<?> type;
         try {
             type = Class.forName(name, true, ScriptProxies.class.getClassLoader());
@@ -32,7 +35,7 @@ public final class ScriptProxies {
         }
         if (!type.isInterface()) { throw new IllegalArgumentException("rdpl.implement: " + name + " is not an interface"); }
         ClassLoader loader = type.getClassLoader() == null ? ScriptProxies.class.getClassLoader() : type.getClassLoader();
-        return Proxy.newProxyInstance(loader, new Class<?>[]{type}, new Handler(type, methods, script));
+        return Proxy.newProxyInstance(loader, new Class<?>[]{type}, new Handler(type, methods, script, host, onThread, thread));
     }
 
     public static Object create(Class<?> type, Call call) {
@@ -71,11 +74,17 @@ public final class ScriptProxies {
         private final Class<?> type;
         private final Scriptable methods;
         private final String script;
+        private final ScriptHost host;
+        private final BooleanSupplier onThread;
+        private final String thread;
 
-        private Handler(Class<?> type, Scriptable methods, String script) {
+        private Handler(Class<?> type, Scriptable methods, String script, ScriptHost host, BooleanSupplier onThread, String thread) {
             this.type = type;
             this.methods = methods;
             this.script = script;
+            this.host = host;
+            this.onThread = onThread;
+            this.thread = thread;
         }
 
         @Override
@@ -84,8 +93,8 @@ public final class ScriptProxies {
             Object[] given = args == null ? NO_ARGS : args;
             if (method.getDeclaringClass() == Object.class) { return objectMethod(type, proxy, method, given); }
             String label = type.getName() + "." + method.getName();
-            if (!onServerThread()) {
-                note(label, "was called off the server thread, so it did not run");
+            if (!onThread.getAsBoolean()) {
+                note(label, "was called off the " + thread + " thread, so it did not run");
                 return zero(method.getReturnType());
             }
             Function fn = find(method);
@@ -113,10 +122,10 @@ public final class ScriptProxies {
         @Nullable
         private Object run(Function fn, Method method, Object[] given, String label) {
             Class<?> returns = method.getReturnType();
-            Object result = ScriptEngine.invoke(fn, given, script);
+            Object result = host.invoke(fn, given, script);
             if (result == ScriptEngine.FAILED_CALL || returns == void.class || result == null || Undefined.isUndefined(result)) { return zero(returns); }
             try {
-                return ScriptEngine.toJava(result, returns);
+                return host.toJava(result, returns);
             } catch (RhinoException e) {
                 note(label, "returned a value that is not a " + returns.getName() + ": " + e.getMessage());
                 return zero(returns);
@@ -137,7 +146,7 @@ public final class ScriptProxies {
         }
 
         private void note(String label, String what) {
-            if (ScriptEngine.mayLog("implement:" + label)) { ContentLog.LOGGER.error("Script {}: the implemented method {} {}", script, label, what); }
+            if (host.mayLog("implement:" + label)) { ContentLog.LOGGER.error("Script {}: the implemented method {} {}", script, label, what); }
         }
     }
 }

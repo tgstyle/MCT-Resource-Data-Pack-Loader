@@ -107,6 +107,7 @@ public final class RDPLNetwork {
         registerMessage(PickBlockMessage.Handler.class, PickBlockMessage.class);
         registerMessage(KeyPressMessage.Handler.class, KeyPressMessage.class);
         registerClient(() -> ClientStages.Handler.class, StageTagsMessage.class);
+        registerMessage(ScriptSendMessage.Handler.class, ScriptSendMessage.class);
     }
 
     private static <REQ extends IMessage> void registerClient(Supplier<Class<? extends IMessageHandler<REQ, IMessage>>> client, Class<REQ> messageClass) {
@@ -209,6 +210,8 @@ public final class RDPLNetwork {
     public static void pickBlock(BlockPos pos) { toServer(new PickBlockMessage(pos)); }
 
     public static void pressKey(String id) { toServer(new KeyPressMessage(id)); }
+
+    public static void sendScript(String name, String json) { toServer(new ScriptSendMessage(name, json)); }
 
     public static boolean sendStages(EntityPlayerMP player, Collection<String> tags) { return reached(player, new StageTagsMessage(tags)); }
 }

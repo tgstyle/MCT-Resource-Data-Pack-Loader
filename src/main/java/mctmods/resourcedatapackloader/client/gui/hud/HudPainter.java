@@ -1,5 +1,6 @@
 package mctmods.resourcedatapackloader.client.gui.hud;
 
+import mctmods.resourcedatapackloader.client.scripts.ClientScripts;
 import mctmods.resourcedatapackloader.client.util.Draw;
 import mctmods.resourcedatapackloader.common.hud.HudDef;
 import mctmods.resourcedatapackloader.common.hud.HudPart;
@@ -14,6 +15,8 @@ import net.minecraft.client.renderer.GlStateManager;
 import net.minecraft.client.renderer.RenderHelper;
 import net.minecraft.client.renderer.Tessellator;
 import net.minecraft.client.renderer.vertex.DefaultVertexFormats;
+import net.minecraft.item.ItemStack;
+import net.minecraft.util.ResourceLocation;
 import net.minecraft.util.math.MathHelper;
 import net.minecraftforge.fml.relauncher.Side;
 import net.minecraftforge.fml.relauncher.SideOnly;
@@ -38,7 +41,7 @@ import org.lwjgl.opengl.GL11;
             HudPart part = def.parts.get(at);
             widths[at] = widthOf(part, font, reader);
             row = Math.max(row, heightOf(part, font));
-            if (!HudPart.LINE.equals(part.type)) {
+            if (part.flows()) {
                 total += widths[at];
                 flowing++;
             }
@@ -48,8 +51,9 @@ import org.lwjgl.opengl.GL11;
         int top = baseY(def.anchor, screenHeight, row) + def.offsetY;
         for (int at = 0; at < count; at++) {
             HudPart part = def.parts.get(at);
-            paint(part, cursor + part.x, top + (row - heightOf(part, font)) / 2 + part.y, widths[at], reader, font);
-            if (!HudPart.LINE.equals(part.type)) { cursor += widths[at] + GAP; }
+            if (HudPart.SCRIPT.equals(part.type)) { ClientScripts.draw(part.script, def.id + "#" + at, screenWidth, screenHeight); }
+            else { paint(part, cursor + part.x, top + (row - heightOf(part, font)) / 2 + part.y, widths[at], reader, font); }
+            if (part.flows()) { cursor += widths[at] + GAP; }
         }
         GlStateManager.color(1.0F, 1.0F, 1.0F, 1.0F);
     }
@@ -71,7 +75,7 @@ import org.lwjgl.opengl.GL11;
     private static void paint(HudPart part, int x, int y, int width, DataReader reader, FontRenderer font) {
         switch (part.type) {
             case HudPart.TEXT: {
-                font.drawStringWithShadow(part.text.text(reader), x, y, Colors.withAlpha(part.color, OPAQUE));
+                text(font, part.text.text(reader), x, y, part.color);
                 break;
             }
             case HudPart.ICON: {
@@ -80,20 +84,16 @@ import org.lwjgl.opengl.GL11;
             }
             case HudPart.BAR: {
                 double max = part.max.number(reader);
-                double ratio = max <= 0.0D ? 0.0D : MathHelper.clamp(part.value.number(reader) / max, 0.0D, 1.0D);
-                Gui.drawRect(x, y, x + width, y + part.height, Colors.withAlpha(part.back, BACK_ALPHA));
-                Gui.drawRect(x + 1, y + 1, x + 1 + (int) Math.round((width - 2) * ratio), y + part.height - 1, Colors.withAlpha(part.color, OPAQUE));
+                bar(x, y, width, part.height, max <= 0.0D ? 0.0D : part.value.number(reader) / max, part.color, part.back);
                 break;
             }
             case HudPart.ITEM: {
-                RenderHelper.enableGUIStandardItemLighting();
-                Minecraft.getMinecraft().getRenderItem().renderItemAndEffectIntoGUI(part.stack, x, y);
-                RenderHelper.disableStandardItemLighting();
+                item(part.stack, x, y);
                 break;
             }
             case HudPart.RECTANGLE: {
                 if (part.texture != null) { blit(part, x, y, width); }
-                else { Gui.drawRect(x, y, x + width, y + part.height, Colors.withAlpha(part.color, part.alpha)); }
+                else { rect(x, y, width, part.height, part.color, part.alpha); }
                 break;
             }
             case HudPart.GRADIENT: {
@@ -107,11 +107,29 @@ import org.lwjgl.opengl.GL11;
         }
     }
 
-    private static void blit(HudPart part, int x, int y, int width) {
+    public static void text(FontRenderer font, String text, int x, int y, int rgb) { font.drawStringWithShadow(text, x, y, Colors.withAlpha(rgb, OPAQUE)); }
+
+    public static void bar(int x, int y, int width, int height, double ratio, int color, int back) {
+        double clamped = MathHelper.clamp(ratio, 0.0D, 1.0D);
+        Gui.drawRect(x, y, x + width, y + height, Colors.withAlpha(back, BACK_ALPHA));
+        Gui.drawRect(x + 1, y + 1, x + 1 + (int) Math.round((width - 2) * clamped), y + height - 1, Colors.withAlpha(color, OPAQUE));
+    }
+
+    public static void item(ItemStack stack, int x, int y) {
+        RenderHelper.enableGUIStandardItemLighting();
+        Minecraft.getMinecraft().getRenderItem().renderItemAndEffectIntoGUI(stack, x, y);
+        RenderHelper.disableStandardItemLighting();
+    }
+
+    public static void rect(int x, int y, int width, int height, int rgb, float alpha) { Gui.drawRect(x, y, x + width, y + height, Colors.withAlpha(rgb, alpha)); }
+
+    public static void blit(ResourceLocation texture, int x, int y, int width, int height, float alpha) {
         GlStateManager.enableBlend();
-        Draw.blit(part.texture, x, y, width, part.height, part.alpha);
+        Draw.blit(texture, x, y, width, height, alpha);
         GlStateManager.disableBlend();
     }
+
+    private static void blit(HudPart part, int x, int y, int width) { blit(part.texture, x, y, width, part.height, part.alpha); }
 
     private static void gradient(HudPart part, int x, int y, int width) {
         GlStateManager.disableTexture2D();

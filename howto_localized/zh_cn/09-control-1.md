@@ -309,27 +309,27 @@ if (id === "minecraft:gold_block" && player.isCreative()) { rdpl.actionbar("Crea
 
 每条脚本消息都会记录到游戏目录中的 `logs/rdpl.log`。运行失败的脚本不会使游戏崩溃，也不会停止其他脚本。日志中的名称，文件为 `<namespace>:<path>`，例如 `shrine:scripts/chest_broken.js`；内联脚本则为 `<entry file id>#<number>`。
 
-| 情况                          | 日志行                                                                                                                                                                                                                                        |
-| ----------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 指定了文件但文件缺失          | `Script <name> not found`                                                                                                                                                                                                                     |
-| 编译错误（拼写错误、`class`） | `Script <name> did not compile: <message>`，该脚本在下次重新加载前被跳过                                                                                                                                                                      |
-| 运行时错误                    | `Script <name> failed: <message>`，随后是带行号的脚本调用栈                                                                                                                                                                                   |
-| 超过时间限制                  | `Script <name> took longer than 50 ms, stopped`，默认 50 毫秒，除非 `timeLimitMs` 另有设置                                                                                                                                                    |
-| 被关闭                        | `Script <name> is turned off until the next reload`，在 `player_tick`、`server_tick`、`dimension_change`、`loot_drop`、`entity_travel`、`mod_event`、物品脚本、`block_harvest`、`trade` 或 `weight_tier` 脚本失败或超时后写入，注册表脚本亦然 |
-| 缺少 Java 类                  | `Script <name> failed: The class <name> was not found`，当 `java(className)` 指定的类不存在时                                                                                                                                                 |
-| 该侧无法使用该类              | `Script <name> failed: The class <name> cannot be used on this side, it needs <class>, which is not here`，当该类指定的另一个类在专用服务器上不存在时，例如仅客户端代码                                                                       |
-| 不是接口                      | `Script <name> failed: rdpl.implement: <interface> is not an interface`，当 `rdpl.implement` 指定的类不是接口时                                                                                                                               |
-| 缺少接口                      | `Script <name> failed: rdpl.implement: the interface <interface> was not found`，当 `rdpl.implement` 指定的类不存在时                                                                                                                         |
-| 已实现的方法没有函数          | `Script <name>: the implemented method <interface>.<method> has no function in the table, so it returns <zero value>`，当调用到表中缺少的方法，且该接口没有默认实现时                                                                         |
-| 已实现的方法不在服务器线程上  | `Script <name>: the implemented method <interface>.<method> was called off the server thread, so it did not run`，调用返回零值                                                                                                                |
-| 已实现的方法返回了错误的类型  | `Script <name>: the implemented method <interface>.<method> returned a value that is not a <type>: <message>`，调用返回零值                                                                                                                   |
-| 计划函数失败                  | `Script scheduled function of <name> took longer than 50 ms, stopped`，或 `Script scheduled function of <name> failed: <message>`                                                                                                             |
-| 计划函数过多                  | `Script scheduler: too many scheduled script functions, dropped`，仅记录一次。此后 `rdpl.schedule` 会丢弃更多函数且不再记录日志，直到队列清空                                                                                                 |
-| 单个脚本的计划函数过多        | `Script scheduler: <name> has <N> scheduled functions waiting, dropped one`，每个脚本在队列清空前仅记录一次。`N` 为 `maxScheduledPerScript`，之后的函数会被丢弃且不再记录日志                                                                 |
-| 超出游戏刻预算                | `Scripts used the <N> ms budget of this tick, the rest wait for the next tick`，每个游戏刻仅记录一次。`N` 为 `tickBudgetMs`。此后将开始的脚本运行会被跳过，直到下一个游戏刻，到期的计划函数则留在队列中等待                                   |
-| 超过 `errorLogLimit`          | `Script <name> has logged <N> errors, its later errors are not logged until the next reload`，每个脚本在超过 `N` 次后的第一个错误处记录一次。`N` 为 `errorLogLimit`                                                                           |
-| `when` 脚本失败或超时         | 配方规则记为 `Entry <id> is held back: its when script <name> failed`，卡片、区域和事件记为 `The when script <name> failed, so the entry it gates is held back`。该条目被跳过，包中其余部分照常运行                                           |
-| 条目无法加载                  | `<file id>: <reason>, ignoring it`，原因列于事件表和注册表表之下                                                                                                                                                                              |
+| 情况                          | 日志行                                                                                                                                                                                                                                                                                                                                                                                                                                              |
+| ----------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 指定了文件但文件缺失          | `Script <name> not found`                                                                                                                                                                                                                                                                                                                                                                                                                           |
+| 编译错误（拼写错误、`class`） | `Script <name> did not compile: <message>`，该脚本在下次重新加载前被跳过                                                                                                                                                                                                                                                                                                                                                                            |
+| 运行时错误                    | `Script <name> failed: <message>`，随后是带行号的脚本调用栈                                                                                                                                                                                                                                                                                                                                                                                         |
+| 超过时间限制                  | `Script <name> took longer than 50 ms, stopped`，默认 50 毫秒，除非 `timeLimitMs` 另有设置                                                                                                                                                                                                                                                                                                                                                          |
+| 被关闭                        | `Script <name> (<side> side) is turned off until the next reload after <n> failures in a row; entry <id>; last error: <text>`，脚本连续三次失败或超时后写入。一次正常运行会重新开始计数。`<side>` 为 `server` 或 `client`。在服务器端，`disableOnError` 设置决定哪些类别会这样处理：留空则为除 `block_place`、`block_break`、`entity_hurt`、`entity_spawn`、`entity_despawn` 和 `player_login` 之外的所有类别。客户端脚本始终如此，且仅记录到日志中 |
+| 缺少 Java 类                  | `Script <name> failed: The class <name> was not found`，当 `java(className)` 指定的类不存在时                                                                                                                                                                                                                                                                                                                                                       |
+| 该侧无法使用该类              | `Script <name> failed: The class <name> cannot be used on this side, it needs <class>, which is not here`，当该类指定的另一个类在专用服务器上不存在时，例如仅客户端代码                                                                                                                                                                                                                                                                             |
+| 不是接口                      | `Script <name> failed: rdpl.implement: <interface> is not an interface`，当 `rdpl.implement` 指定的类不是接口时                                                                                                                                                                                                                                                                                                                                     |
+| 缺少接口                      | `Script <name> failed: rdpl.implement: the interface <interface> was not found`，当 `rdpl.implement` 指定的类不存在时                                                                                                                                                                                                                                                                                                                               |
+| 已实现的方法没有函数          | `Script <name>: the implemented method <interface>.<method> has no function in the table, so it returns <zero value>`，当调用到表中缺少的方法，且该接口没有默认实现时                                                                                                                                                                                                                                                                               |
+| 已实现的方法不在服务器线程上  | `Script <name>: the implemented method <interface>.<method> was called off the server thread, so it did not run`，调用返回零值                                                                                                                                                                                                                                                                                                                      |
+| 已实现的方法返回了错误的类型  | `Script <name>: the implemented method <interface>.<method> returned a value that is not a <type>: <message>`，调用返回零值                                                                                                                                                                                                                                                                                                                         |
+| 计划函数失败                  | `Script scheduled function of <name> took longer than 50 ms, stopped`，或 `Script scheduled function of <name> failed: <message>`                                                                                                                                                                                                                                                                                                                   |
+| 计划函数过多                  | `Script scheduler: too many scheduled script functions, dropped`，仅记录一次。此后 `rdpl.schedule` 会丢弃更多函数且不再记录日志，直到队列清空                                                                                                                                                                                                                                                                                                       |
+| 单个脚本的计划函数过多        | `Script scheduler: <name> has <N> scheduled functions waiting, dropped one`，每个脚本在队列清空前仅记录一次。`N` 为 `maxScheduledPerScript`，之后的函数会被丢弃且不再记录日志                                                                                                                                                                                                                                                                       |
+| 超出游戏刻预算                | `Scripts used the <N> ms budget of this tick, the rest wait for the next tick`，每个游戏刻仅记录一次。`N` 为 `tickBudgetMs`。此后将开始的脚本运行会被跳过，直到下一个游戏刻，到期的计划函数则留在队列中等待                                                                                                                                                                                                                                         |
+| 超过 `errorLogLimit`          | `Script <name> has logged <N> errors, its later errors are not logged until the next reload`，每个脚本在超过 `N` 次后的第一个错误处记录一次。`N` 为 `errorLogLimit`                                                                                                                                                                                                                                                                                 |
+| `when` 脚本失败或超时         | 配方规则记为 `Entry <id> is held back: its when script <name> failed`，卡片、区域和事件记为 `The when script <name> failed, so the entry it gates is held back`。该条目被跳过，包中其余部分照常运行                                                                                                                                                                                                                                                 |
+| 条目无法加载                  | `<file id>: <reason>, ignoring it`，原因列于事件表和注册表表之下                                                                                                                                                                                                                                                                                                                                                                                    |
 
 未能编译的脚本会一直保持失败状态，直到 `/rdplserver reload`；修复文件后重新加载。脚本中的 `Packages` 并不是被拒绝：这个名称根本不存在，日志会记录 `Script <name> failed:` 及相应的引用错误。
 
@@ -668,6 +668,36 @@ if (id === "minecraft:gold_block" && player.isCreative()) { rdpl.actionbar("Crea
 
 这些日志行中，`<id>` 是包的命名空间加条目文件，`<key>` 是类、字段（如有）和方法，写作 `class.field#method`，例如 `mymod.api.MyBus.INSTANCE#register`。
 
+#### 来自客户端的消息
+
+客户端脚本使用 `rdpl.send(name, values)` 向服务器发送消息，名为 `pack:<name>` 且带有 `"from": "client"` 的脚本事件条目会接收该消息。服务器只监听条目所接受的内容。
+
+```json
+{
+  "event": "pack:mypack:cast",
+  "from": "client",
+  "accepts": { "spell": ["fire", "ice"], "power": { "min": 1, "max": 5 }, "note": { "length": 40 } },
+  "every": 10,
+  "script": "rdpl.actionbar(player.getName() + ' cast ' + message.spell + ' at ' + message.power);"
+}
+```
+
+在客户端上，`rdpl.send("mypack:cast", { spell: "fire", power: 3, note: "go" })` 即可发送该消息。名称为小写的 `<namespace>:<path>`，条目的 `event` 为 `pack:` 加上该名称。
+
+| 键        | 必填               | 值                   | 默认     | 作用                                                                                                                                                                                                                                                                 |
+| --------- | ------------------ | -------------------- | -------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `from`    | 否                 | `server` 或 `client` | `server` | `client` 使条目只接收来自客户端的消息，服务器脚本发出的 `pack:` 事件永远不会到达它。仅对 `pack:` 事件读取。其他值会被记录日志，且该条目被忽略                                                                                                                        |
+| `accepts` | `from` 为 `client` | 对象                 | 无       | 消息可以包含的值，每个名称一条规则。列表表示允许的文本或数字。`{ "min": 1, "max": 5 }` 表示该范围内的数字，`{ "length": 40 }` 表示最多该字符数的文本。每个指定的值都必须存在，任何其他值都会丢弃整条消息。仅对 `from` 为 `client` 的条目读取，缺少它时该条目会被忽略 |
+| `every`   | 否                 | 整数，游戏刻         | `1`      | 对于 `from` 为 `client` 的条目，同一玩家发送同名消息的最短间隔。短于该间隔的消息会被丢弃，且不记录日志                                                                                                                                                               |
+
+条目的脚本在服务器上为发送消息的玩家运行。它获得 `rdpl`、`player`、`pos`（玩家所在的方块）以及 `message`，即一个包含已检查值的对象。这些值永远不会展开到其他名称中，因此客户端无法覆盖 `rdpl` 或 `player`。条目的 `runs`、`when`、`cancel` 和 `deny` 的作用与任何条目相同。
+
+消息是一个扁平对象，包含文本、数字以及 `true` 或 `false`，JSON 不超过 2048 字节，名称不超过 96 个字符。`rdpl.send` 遇到不合法的名称、嵌套的值或过长的文本时，会作为脚本错误拒绝，且不发送任何内容。服务器会丢弃没有对应条目的消息、未通过 `accepts` 规则的消息，以及格式错误或过大的消息。在下次重新加载前，每个名称和原因的丢弃只记录一次：
+
+`Client message '<name>' from <player> dropped: <reason>`
+
+其中原因为 `no entry`、`not accepted` 或 `malformed` 之一。`from` 为未知值的条目、`from` 为 `client` 却没有 `accepts` 的条目、名称不是 `pack:` 的条目，或者 `accepts` 出现在 `from` 不是 `client` 的条目上，都会被记录日志并忽略。`accepts` 中的错误规则同样会使该条目被忽略。
+
 ### 键位文件
 
 `<namespace>/keybinds/*.json`（RDPL 客户端）
@@ -702,7 +732,7 @@ if (id === "minecraft:gold_block" && player.isCreative()) { rdpl.actionbar("Crea
 
 `<namespace>/hud/*.json`（RDPL 客户端）
 
-文件名由你自行选择，只读取该文件夹，多个文件会叠加生效。每个文件在游戏内 HUD 上绘制一行部件。客户端根据服务器发来的同步值进行绘制，因此服务器脚本设置某个同步值即可让进度条变化。客户端不会为它运行任何脚本。
+文件名由你自行选择，只读取该文件夹，多个文件会叠加生效。每个文件在游戏内 HUD 上绘制一行部件。客户端根据服务器发来的同步值进行绘制，因此服务器脚本设置某个同步值即可让进度条变化。客户端不会为它运行任何脚本，除非某个部件的类型为 `script`，参见 [HUD 脚本](#hud-脚本)。
 
 ```json
 {
@@ -750,21 +780,21 @@ if (id === "minecraft:gold_block" && player.isCreative()) { rdpl.actionbar("Crea
 
 部件键。每个部件都接受 `type`（必需）、`x`、`y`（整数，默认 `0`）和 `alpha`（0 到 1，默认 `1`）：
 
-| 键          | 适用于                        | 值                                                               | 默认值                                                            | 作用                                                                                     |
-| ----------- | ----------------------------- | ---------------------------------------------------------------- | ----------------------------------------------------------------- | ---------------------------------------------------------------------------------------- |
-| `type`      | 每个部件                      | `text`、`icon`、`bar`、`item`、`rectangle`、`gradient` 或 `line` | 无                                                                | 绘制哪种部件。其他值会记入日志，该部件被跳过                                             |
-| `text`      | `text`                        | 含 `{name}` 或 `{name\|fallback}` 的文本                         | 空                                                                | 绘制的文本。其宽度依据文本测量                                                           |
-| `texture`   | `icon` 必需，`rectangle` 可选 | 材质路径，`namespace:path`                                       | 无                                                                | 绘制的图片。没有材质的 icon 会记入日志并被跳过。rectangle 带有材质时，绘制图片而非其颜色 |
-| `item`      | `item` 必需                   | 物品 ID                                                          | 无                                                                | 绘制的物品。没有物品的 item 会记入日志并被跳过                                           |
-| `value`     | `bar`                         | 数字，或表示同步数字的 `{name}`                                  | `0`                                                               | 进度条的填充程度，相对于 `max`                                                           |
-| `max`       | `bar`                         | 数字，或表示同步数字的 `{name}`                                  | `100`                                                             | 填满进度条所需的值                                                                       |
-| `color`     | `bar`、`rectangle`、`line`    | 十六进制颜色                                                     | `#FFFFFF`                                                         | 进度条的填充色、矩形的颜色或线条的颜色                                                   |
-| `back`      | `bar`                         | 十六进制颜色                                                     | `#000000`                                                         | 进度条后方的背景色                                                                       |
-| `from`      | `gradient`                    | 十六进制颜色                                                     | `#FFFFFF`                                                         | 渐变的起始颜色                                                                           |
-| `to`        | `gradient`；`line` 必需       | 渐变为十六进制颜色；线条为 `[x, y]`                              | 渐变为 `#000000`                                                  | 对线条而言为终点，相对于该部件的位置                                                     |
-| `direction` | `gradient`                    | `vertical` 或 `horizontal`                                       | `vertical`                                                        | 渐变的走向。其他值按 `vertical` 处理                                                     |
-| `width`     | 除 text 外的每个部件          | 整数像素                                                         | 进度条 `80`；icon、item、rectangle、gradient 为 `16`；line 为 `1` | 部件的宽度                                                                               |
-| `height`    | 除 text 和 line 外的每个部件  | 整数像素                                                         | 进度条 `8`；其余为 `16`                                           | 部件的高度                                                                               |
+| 键          | 适用于                        | 值                                                                         | 默认值                                                            | 作用                                                                                     |
+| ----------- | ----------------------------- | -------------------------------------------------------------------------- | ----------------------------------------------------------------- | ---------------------------------------------------------------------------------------- |
+| `type`      | 每个部件                      | `text`、`icon`、`bar`、`item`、`rectangle`、`gradient`、`line` 或 `script` | 无                                                                | 绘制哪种部件。其他值会记入日志，该部件被跳过                                             |
+| `text`      | `text`                        | 含 `{name}` 或 `{name\|fallback}` 的文本                                   | 空                                                                | 绘制的文本。其宽度依据文本测量                                                           |
+| `texture`   | `icon` 必需，`rectangle` 可选 | 材质路径，`namespace:path`                                                 | 无                                                                | 绘制的图片。没有材质的 icon 会记入日志并被跳过。rectangle 带有材质时，绘制图片而非其颜色 |
+| `item`      | `item` 必需                   | 物品 ID                                                                    | 无                                                                | 绘制的物品。没有物品的 item 会记入日志并被跳过                                           |
+| `value`     | `bar`                         | 数字，或表示同步数字的 `{name}`                                            | `0`                                                               | 进度条的填充程度，相对于 `max`                                                           |
+| `max`       | `bar`                         | 数字，或表示同步数字的 `{name}`                                            | `100`                                                             | 填满进度条所需的值                                                                       |
+| `color`     | `bar`、`rectangle`、`line`    | 十六进制颜色                                                               | `#FFFFFF`                                                         | 进度条的填充色、矩形的颜色或线条的颜色                                                   |
+| `back`      | `bar`                         | 十六进制颜色                                                               | `#000000`                                                         | 进度条后方的背景色                                                                       |
+| `from`      | `gradient`                    | 十六进制颜色                                                               | `#FFFFFF`                                                         | 渐变的起始颜色                                                                           |
+| `to`        | `gradient`；`line` 必需       | 渐变为十六进制颜色；线条为 `[x, y]`                                        | 渐变为 `#000000`                                                  | 对线条而言为终点，相对于该部件的位置                                                     |
+| `direction` | `gradient`                    | `vertical` 或 `horizontal`                                                 | `vertical`                                                        | 渐变的走向。其他值按 `vertical` 处理                                                     |
+| `width`     | 除 text 外的每个部件          | 整数像素                                                                   | 进度条 `80`；icon、item、rectangle、gradient 为 `16`；line 为 `1` | 部件的宽度                                                                               |
+| `height`    | 除 text 和 line 外的每个部件  | 整数像素                                                                   | 进度条 `8`；其余为 `16`                                           | 部件的高度                                                                               |
 
 十六进制颜色的写法与定义中其他地方相同，可以带或不带前导 `#`。
 
@@ -772,7 +802,7 @@ if (id === "minecraft:gold_block" && player.isCreative()) { rdpl.actionbar("Crea
 
 `assets/<namespace>/scripts/client/*.json`（RDPL 客户端）
 
-文件名由你自行选择，只读取该文件夹，多个文件会叠加生效。客户端事件在客户端上运行，无需脚本。每个条目指定一种事件类型和至少一项动作：显示或隐藏 HUD 元素、播放声音、添加一行调试信息，或设置方块高亮的颜色。没有任何动作的条目会记入日志并被忽略。客户端事件不向服务器发送任何内容，也没有 `runs` 和 `cooldown`；如需按键，请使用键位；如需发送消息，请使用客户端脚本中的 `rdpl.send`。
+文件名由你自行选择，只读取该文件夹，多个文件会叠加生效。客户端事件在客户端上运行。每个条目指定一种事件类型和至少一项动作：显示或隐藏 HUD 元素、播放声音、添加一行调试信息、设置方块高亮的颜色，或运行脚本。没有任何动作的条目会记入日志并被忽略。客户端事件不向服务器发送任何内容，也没有 `runs` 和 `cooldown`；如需按键，请使用键位；如需发送消息，请使用客户端脚本中的 `rdpl.send`。
 
 ```json
 { "event": "client_tick", "every": 10, "when": { "dimension": "minecraft:overworld" }, "hide": ["mypack:mana"] }
@@ -780,6 +810,14 @@ if (id === "minecraft:gold_block" && player.isCreative()) { rdpl.actionbar("Crea
 
 ```json
 { "event": "debug_text", "line": "Mana {mana} / {mana_max}", "side": "right" }
+```
+
+```json
+{ "event": "tooltip", "filter": { "item": "minecraft:clock" }, "scriptFile": "scripts/clock_tip.js" }
+```
+
+```json
+{ "event": "client_event", "class": "net.minecraftforge.client.event.GuiScreenEvent$InitGuiEvent$Post", "script": "rdpl.actionbar('Opened ' + event.getGui().getClass().getSimpleName());" }
 ```
 
 | 类型              | 触发时机                                                                                         |
@@ -790,29 +828,83 @@ if (id === "minecraft:gold_block" && player.isCreative()) { rdpl.actionbar("Crea
 | `client_tick`     | 每隔 `every` 个客户端刻，针对该玩家触发。`every` 默认为 `20`，且至少为 `1`                       |
 | `debug_text`      | 每次构建 F3 界面时触发，前提是调试信息正在显示。其 `line` 添加在左侧，若指定 `side` 则添加在右侧 |
 | `block_highlight` | 每次将要绘制方块轮廓时触发。该条目以其 `color` 和 `alpha` 绘制一个方框，代替原版轮廓             |
+| `tooltip`         | 每次构建物品提示框时触发，位于包自身的提示行之后。仅运行其脚本                                   |
+| `screen_open`     | 界面打开之前触发，界面关闭时不触发。`"cancel"` 可阻止界面打开                                    |
+| `key_press`       | 当键位文件中的按键被按下时触发，即服务器接收到该按键时。条目在 `key` 中指定键位                  |
+| `client_event`    | 当客户端上发布了 `class` 中所指定类的 Forge 事件，且存在玩家时触发                               |
 
-客户端事件可以使用 `filter`，其中包含 `dimension`；对于 `block_highlight`，还可以使用 `block` 和 `item`。`every` 只在 `client_tick` 上计数，用于其他类型时会记入日志并被忽略。
+`hud_draw` 不是独立的类型：它是 HUD 文件中的脚本部件，参见 [HUD 脚本](#hud-脚本)。`screen_close` 加载时会被拒绝，并提示 `not available on this version yet`。
+
+客户端事件可以使用 `filter`：`dimension` 适用于所有类型，`item` 用于 `tooltip`，`block` 和 `item` 用于 `block_highlight`。`every` 只在 `client_tick` 上计数，用于其他类型时会记入日志并被忽略。
 
 客户端事件键：
 
-| 键         | 必需              | 值                       | 默认值    | 作用                                                                               |
-| ---------- | ----------------- | ------------------------ | --------- | ---------------------------------------------------------------------------------- |
-| `requires` | 否                | 字符串列表               | 无        | 必须存在的模组 ID、包命名空间或 `config:` 选项                                     |
-| `event`    | 是                | 上面六种类型之一         | 无        | 事件的类型。未知或缺失的类型会记入日志，该条目被忽略                               |
-| `every`    | 否                | 整数刻，至少为 1         | `20`      | 客户端刻之间的运行间隔，仅对 `client_tick` 有效                                    |
-| `filter`   | 否                | 对象                     | 全部      | 上面的过滤键                                                                       |
-| `when`     | 否                | 对象                     | 无        | 客户端能够检查的条件。客户端无法读取的键会使该条目被拒绝，日志会写明该键（见下文） |
-| `show`     | 否                | HUD 文件 ID 列表         | 无        | 重新显示这些 HUD 元素，如 `mypack:mana`                                            |
-| `hide`     | 否                | HUD 文件 ID 列表         | 无        | 隐藏这些 HUD 元素，直到同一 ID 的 `show` 运行为止                                  |
-| `sound`    | 否                | 声音事件 ID              | 无        | 播放此声音。未注册的 ID 会记入日志一次，且不播放任何内容                           |
-| `volume`   | 否                | 数字                     | `1.0`     | 声音的音量                                                                         |
-| `pitch`    | 否                | 数字                     | `1.0`     | 声音的音调                                                                         |
-| `line`     | `debug_text` 必需 | 含 `{name}` 占位符的文本 | 无        | 添加的 F3 行。仅允许用于 `debug_text`，且在那里必需                                |
-| `side`     | 否                | `left` 或 `right`        | `left`    | 该行所在的 F3 列。仅用于 `debug_text`                                              |
-| `color`    | 否                | 十六进制颜色             | `#000000` | 方框的颜色。仅用于 `block_highlight`                                               |
-| `alpha`    | 否                | 0 到 1 之间的数字        | `0.4`     | 方框的透明度。仅用于 `block_highlight`                                             |
+| 键           | 必需                | 值                                  | 默认值    | 作用                                                                               |
+| ------------ | ------------------- | ----------------------------------- | --------- | ---------------------------------------------------------------------------------- |
+| `requires`   | 否                  | 字符串列表                          | 无        | 必须存在的模组 ID、包命名空间或 `config:` 选项                                     |
+| `event`      | 是                  | 上面十种类型之一                    | 无        | 事件的类型。未知或缺失的类型会记入日志，该条目被忽略                               |
+| `every`      | 否                  | 整数刻，至少为 1                    | `20`      | 客户端刻之间的运行间隔，仅对 `client_tick` 有效                                    |
+| `filter`     | 否                  | 对象                                | 全部      | 上面的过滤键                                                                       |
+| `when`       | 否                  | 对象                                | 无        | 客户端能够检查的条件。客户端无法读取的键会使该条目被拒绝，日志会写明该键（见下文） |
+| `show`       | 否                  | HUD 文件 ID 列表                    | 无        | 重新显示这些 HUD 元素，如 `mypack:mana`                                            |
+| `hide`       | 否                  | HUD 文件 ID 列表                    | 无        | 隐藏这些 HUD 元素，直到同一 ID 的 `show` 运行为止                                  |
+| `sound`      | 否                  | 声音事件 ID                         | 无        | 播放此声音。未注册的 ID 会记入日志一次，且不播放任何内容                           |
+| `volume`     | 否                  | 数字                                | `1.0`     | 声音的音量                                                                         |
+| `pitch`      | 否                  | 数字                                | `1.0`     | 声音的音调                                                                         |
+| `line`       | `debug_text` 必需   | 含 `{name}` 占位符的文本            | 无        | 添加的 F3 行。仅允许用于 `debug_text`，且在那里必需                                |
+| `side`       | 否                  | `left` 或 `right`                   | `left`    | 该行所在的 F3 列。仅用于 `debug_text`                                              |
+| `color`      | 否                  | 十六进制颜色                        | `#000000` | 方框的颜色。仅用于 `block_highlight`                                               |
+| `alpha`      | 否                  | 0 到 1 之间的数字                   | `0.4`     | 方框的透明度。仅用于 `block_highlight`                                             |
+| `script`     | 否                  | 文本                                | 无        | 要运行的内联 JavaScript，参见[客户端脚本](#客户端脚本)。不可与 `scriptFile` 同用   |
+| `scriptFile` | 否                  | 路径                                | 无        | `scripts/` 下同一命名空间中、以 `.js` 结尾的路径                                   |
+| `key`        | `key_press` 必需    | 键位 ID                             | 无        | 条目所监听的键位，如 `mypack:board`。仅用于 `key_press`                            |
+| `class`      | `client_event` 必需 | 文本                                | 无        | 要监听的事件类的完整名称，与 `mod_event` 中相同。仅用于 `client_event`             |
+| `bus`        | 否                  | `forge`、`terrain_gen` 或 `ore_gen` | `forge`   | 该类所发布到的事件总线。仅用于 `client_event`                                      |
+| `subclasses` | 否                  | 布尔值                              | `false`   | `true` 时，条目还会针对继承 `class` 的每个事件类运行。仅用于 `client_event`        |
 
-客户端无法读取的每个 `when` 键都会使该条目被拒绝，日志会写明该键：`environments`、`season`、`structures`、`caveRegions`、`gate`、`portway`、`network`、`via`，以及队伍、计分和饮食键。此类条目会被记为 `when keys ... are only testable on the server, so a client event cannot use them; ignoring the entry`。其余的 `when` 键与服务器端用法相同。
+客户端无法读取的每个 `when` 键都会使该条目被拒绝，日志会写明该键：`environments`、`season`、`structures`、`caveRegions`、`gate`、`portway`、`network`、`via`，以及队伍、计分和饮食键。此类条目会被记为 `when keys ... are only testable on the server, so a client event cannot use them; ignoring the entry`。其余的 `when` 键与服务器端用法相同。带有 `script` 的 `when` 同样会被拒绝：`a client event cannot use a when script, ignoring the entry`。
+
+#### 客户端脚本
+
+客户端条目带有 `script` 或 `scriptFile` 时，每次事件触发都会在客户端线程上运行它，且在条目的 `filter` 和 `when` 通过之后。脚本获得客户端的 [客户端 rdpl 对象](#客户端-rdpl-对象)、`player`（注明的情况下可能为 `null`），以及其类型对应的值：
+
+| 类型                                                           | 脚本还会获得                                                                                                                       | `"cancel"` 的结果                          |
+| -------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------ |
+| `client_start`、`client_login`、`client_logout`、`client_tick` | 除此之外没有其他内容。`client_start` 和 `client_logout` 没有玩家，因此 `player` 为 `null`                                          | 跳过该条目自身的 `show`、`hide` 和 `sound` |
+| `tooltip`                                                      | `item`（物品堆）、`lines`（提示行，以列表形式提供，脚本可就地编辑），`advanced`（按下 F3+H 时为 true）。`filter.item` 用于选择物品 | 无                                         |
+| `screen_open`                                                  | `screen`（新界面的简单类名，如 `GuiInventory`），以及 `title`（容器界面的容器名称，否则为空）                                      | 界面不打开，之后的条目也不再运行           |
+| `key_press`                                                    | `key`（键位 ID）                                                                                                                   | 跳过该条目自身的 `show`、`hide` 和 `sound` |
+| `debug_text`                                                   | `left` 和 `right`，即包添加到 F3 两列中的行列表。它们只包含包自身的行，`line` 行排在前面，在 BetterF3 下同样如此                   | 无                                         |
+| `block_highlight`                                              | 所看方块的 `pos` 和 `state`                                                                                                        | 隐藏方框。否则条目原本要绘制的方框会保留   |
+| `client_event`                                                 | `event`，即事件对象。没有玩家时该条目会被跳过                                                                                      | 在可取消时取消该事件                       |
+
+带有条目 `show`、`hide` 或 `sound` 的脚本会先运行，除非它返回了 `"cancel"`，否则这些动作随后执行。
+
+#### HUD 脚本
+
+类型为 `script` 的 HUD 文件部件使用代码绘制。该行的 `show` 仍决定它是否被绘制，且 `script` 部件不占用该行的空间。
+
+```json
+{
+  "anchor": "top_left",
+  "show": { "synced": "mana", "above": 0 },
+  "parts": [
+    { "type": "script", "script": "draw.bar(4, 4, width, 6, rdpl.synced('mana'), rdpl.synced('mana_max'), '#3366FF', '#000000'); draw.text('Mana', 4, 14, '#FFFFFF');" }
+  ]
+}
+```
+
+类型为 `script` 的部件接受 `script` 或 `scriptFile`。`scripts/client` 中的 `hud_draw` 条目在加载时会被拒绝。脚本获得 `width` 和 `height`（屏幕的尺寸）以及 `draw`，`draw` 仅在该次运行期间有效，运行结束后再调用即为脚本错误：
+
+| 调用                                                     | 绘制内容                                                              |
+| -------------------------------------------------------- | --------------------------------------------------------------------- |
+| `draw.text(text, x, y, color)`                           | 在该位置以十六进制颜色绘制的文本                                      |
+| `draw.bar(x, y, width, height, value, max, color, back)` | 以 `color` 颜色填充 `value`（占 `max`）的进度条，位于 `back` 背景之上 |
+| `draw.icon(texture, x, y, width, height)`                | 材质路径 `namespace:path` 对应的图片                                  |
+| `draw.item(item, x, y)`                                  | 该 ID 的物品，16 像素                                                 |
+| `draw.rect(x, y, width, height, color, alpha)`           | 填充的矩形，`alpha` 取值 0 到 1                                       |
+
+调用按顺序执行，因此后面的调用会覆盖前面的内容。`x` 和 `y` 是距屏幕左上角的像素，而非距文件 `anchor` 的像素。
 
 ### 注册表脚本
 
@@ -937,6 +1029,8 @@ registry.register("mypack:script_food", new Food(4, 0.3, false));
 
 命令脚本会获得 `rdpl`、`sender`（其方法见[资源包命令](11-reference.md#资源包命令)），以及每个参数对应的一个变量。
 
+客户端脚本条目放在 `scripts/client/` 中，其 `.js` 文件与其他脚本一样位于 `scripts/` 下，并以同样的方式由 `scriptFile` 命名。它们由客户端而非服务器读取，是[客户端事件](#客户端事件)的一部分。HUD 文件也可以为某个部件指定脚本，参见[HUD 脚本](#hud-脚本)。F3+T 会重新加载它们：重新扫描资源包，清空已编译的脚本、失败计数、客户端 `memory()` 和已安排的函数，并重新读取文件。
+
 ### rdpl 对象
 
 脚本通过 `rdpl` 与游戏交互。它的成员如下：
@@ -1005,6 +1099,31 @@ rdpl.data().set("reward", { name: "Vault", loot: [rdpl.stack("minecraft:diamond"
 | `world.placeStructure(template, x, y, z)`                        | 在该位置放置一个结构模板。没有该模板时返回 false；开启 `respectClaims` 且其任何部分位于玩家无权建造的领地内时，同样返回 false                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
 | `world.summon(id, x, y, z, nbt)`                                 | 在该位置生成一个实体，可带可选的 NBT。NBT 有误时抛出脚本错误（`Bad entity NBT`）；无法创建实体时返回 false，开启 `respectClaims` 且该位置位于玩家无权建造的领地内时同样返回 false。NBT 为空时，生物还会获得与自然生成相同的初始生成设置                                                                                                                                                                                                                                                                                                                                                                           |
 
+#### 客户端 rdpl 对象
+
+客户端脚本获得的 `rdpl` 较小。服务器端的成员 `data`、`runCommand`、`give`、`summon` 和 `sync`，以及上表的其余部分，在客户端上都不存在，调用其中任何一个都会产生脚本错误，并指明该名称。
+
+```js
+if (rdpl.keyDown("key.keyboard.left.shift") && rdpl.synced("mana") < 5) { rdpl.actionbar("Low on mana"); }
+rdpl.send("mypack:cast", { spell: "fire", power: 3 });
+rdpl.schedule(40, function () { rdpl.sound("minecraft:block.note.pling"); });
+```
+
+| 成员                                | 作用                                                                                                              |
+| ----------------------------------- | ----------------------------------------------------------------------------------------------------------------- |
+| `player`, `level`                   | 客户端自身的玩家和世界，仅供读取。对于 `client_start` 和 `client_logout`，`player` 为 `null`                      |
+| `synced(name)`                      | 服务器发送给该客户端的同步值，未设置时为 `null`                                                                   |
+| `memory()`                          | 为整个客户端保留的一份映射，所有客户端脚本共享。重新加载以及离开世界时会将其清空                                  |
+| `keyDown(key)`                      | 该键被按住时为 true，名称与键位文件所用的相同，如 `key.keyboard.left.shift`。未知名称返回 false                   |
+| `actionbar(text)`                   | 在动作栏上显示文本                                                                                                |
+| `toast(title, text)`                | 显示带有该标题和文本的提示框                                                                                      |
+| `sound(id)`                         | 以最大音量和正常音调播放该声音事件。未注册的 ID 会被记入日志，且不播放任何内容                                    |
+| `send(name, values)`                | 向服务器发送消息，参见[来自客户端的消息](#来自客户端的消息)                                                       |
+| `schedule(ticks, function)`         | 在该数量的客户端刻之后运行函数，且至少为 1 刻。接受与服务器 `schedule` 相同的时间。重新加载以及离开世界会清空队列 |
+| `implement(interfaceName, methods)` | 与服务器端相同，用于需要监听器的 Java 类。调用在客户端线程上运行，受 5 毫秒限制                                   |
+
+`java(className)` 与服务器端一样也可用。绘制相关的调用不在 `rdpl` 上：HUD 脚本通过 `draw` 获得它们，参见 [HUD 脚本](#hud-脚本)。
+
 ### 脚本可以触及的内容
 
 每个脚本都能使用 `java(className)`：事件脚本、物品脚本、命令运行的函数脚本、计划函数、注册表脚本和 `calls` 脚本。它按完整类名返回对应的类，例如 `net.minecraft.item.ItemFood`，使脚本可以调用其静态方法，或用 `new` 构造对象。游戏类路径上的任何类都可以通过这种方式加载，没有白名单，任何类都不会被拒绝，包括 `java.lang.Runtime` 和反射对象。若该类尚未加载，调用会将其加载并初始化。不是类的名称会失败，并显示 `The class <name> was not found`。若某个类需要本侧没有的类，例如服务器使用了一个其方法涉及仅客户端类型的类，则会显示 `The class <name> cannot be used on this side`（并指出缺少的类），服务器继续运行。任何脚本中都不存在 `Packages`。
@@ -1018,6 +1137,10 @@ rdpl.data().set("reward", { name: "Vault", loot: [rdpl.stack("minecraft:diamond"
 - 错误会按脚本的资源包路径记录到日志，绝不会使游戏崩溃。
 - `every` 和过滤器会在脚本运行之前检查，从而降低开销。
 - 脚本只编译一次，并缓存到 `/rdplserver reload` 为止。
+- 客户端脚本每次运行在 5 毫秒后停止。它没有对应的设置，同样使用每 10000 条指令检查一次时钟的机制，因此可能会略微超出该限制。
+- 连续三次失败或运行过久的脚本，会被关闭直到下次重新加载。一次正常运行会重新开始计数，且失败计入脚本本身，因此每次悬停都失败的 `tooltip` 脚本会在悬停三次后被关闭。在服务器端，`disableOnError` 决定哪些类别会这样处理。
+- 被关闭或失败的客户端脚本，只会记录在客户端运行目录的 `logs/rdpl.log` 中，不会在聊天中通知任何人。
+- 用 `rdpl.send` 发送的消息，JSON 最多 2048 字节，名称最多 96 个字符，服务器每个玩家每 `every` 刻接收一条。参见[来自客户端的消息](#来自客户端的消息)。
 
 ### 脚本设置
 

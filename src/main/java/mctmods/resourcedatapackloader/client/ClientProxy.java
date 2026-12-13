@@ -20,6 +20,9 @@ import mctmods.resourcedatapackloader.client.gui.packlist.PackListEntries;
 import mctmods.resourcedatapackloader.client.models.bedrock.BedrockModels;
 import mctmods.resourcedatapackloader.client.keybinds.ClientKeybinds;
 import mctmods.resourcedatapackloader.client.renderer.WornContainers;
+import mctmods.resourcedatapackloader.client.scripts.ClientScriptEvents;
+import mctmods.resourcedatapackloader.client.scripts.ClientModEvents;
+import mctmods.resourcedatapackloader.client.scripts.ClientScripts;
 import mctmods.resourcedatapackloader.client.renderer.sky.ContentDimensionAmbience;
 import mctmods.resourcedatapackloader.client.renderer.sky.ContentFogSampler;
 import mctmods.resourcedatapackloader.client.renderer.sky.ContentHeatShimmer;
@@ -40,6 +43,8 @@ public class ClientProxy {
         ClientCommands.register();
         ContentSkyRenderers.listen();
         BedrockModels.listen();
+        ClientScripts.listen();
+        ClientModEvents.register();
         if (Config.worldgen.worldgenDebug) {
             MinecraftForge.EVENT_BUS.register(ContentHardnessCheck.class);
             ContentHardnessCheck.watching();
@@ -60,6 +65,7 @@ public class ClientProxy {
         MinecraftForge.EVENT_BUS.register(HeldSounds.class);
         MinecraftForge.EVENT_BUS.register(ProspectTooltip.class);
         MinecraftForge.EVENT_BUS.register(PackTooltips.class);
+        MinecraftForge.EVENT_BUS.register(ClientScriptEvents.class);
         MinecraftForge.EVENT_BUS.register(PackListEntries.Handler.class);
         MinecraftForge.EVENT_BUS.register(PackListClient.class);
         MinecraftForge.EVENT_BUS.register(WeightHud.class);

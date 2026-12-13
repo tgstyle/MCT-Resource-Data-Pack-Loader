@@ -1,5 +1,6 @@
 package mctmods.resourcedatapackloader.client.keybinds;
 
+import mctmods.resourcedatapackloader.client.scripts.ClientScriptEvents;
 import mctmods.resourcedatapackloader.common.keybinds.KeybindDef;
 import mctmods.resourcedatapackloader.common.keybinds.Keybinds;
 import mctmods.resourcedatapackloader.common.util.worldgen.PackGeneration;
@@ -83,6 +84,7 @@ import org.lwjgl.input.Keyboard;
         Long last = SENT.get(id);
         if (def == null || last != null && ticks - last < def.cooldown) { return; }
         SENT.put(id, ticks);
+        ClientScriptEvents.onKey(id);
         RDPLNetwork.pressKey(id);
     }
 }
