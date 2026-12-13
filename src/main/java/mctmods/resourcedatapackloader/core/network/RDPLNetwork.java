@@ -30,6 +30,7 @@ import mctmods.resourcedatapackloader.common.hearts.ContentHearts;
 import mctmods.resourcedatapackloader.common.intro.ContentIntroPlay;
 import mctmods.resourcedatapackloader.common.items.ContentWornContainers;
 import mctmods.resourcedatapackloader.common.pack.definitions.entities.BossBackgroundDef;
+import mctmods.resourcedatapackloader.common.scripts.ClientMessages;
 import mctmods.resourcedatapackloader.common.sleeping.ContentSleep;
 import mctmods.resourcedatapackloader.common.util.messages.Says;
 import mctmods.resourcedatapackloader.core.config.Config;
@@ -125,6 +126,10 @@ public final class RDPLNetwork {
             ServerPlayer player = context.get().getSender();
             if (player != null) { KeyPressMessage.receive(player, message.id()); }
         }).add();
+        channel.messageBuilder(ScriptSendMessage.class, 31, NetworkDirection.PLAY_TO_SERVER).encoder(ScriptSendMessage::write).decoder(ScriptSendMessage::read).consumerMainThread((message, context) -> {
+            ServerPlayer player = context.get().getSender();
+            if (player != null) { ClientMessages.receive(player, message.name(), message.json()); }
+        }).add();
         channel.messageBuilder(StageTagsMessage.class, 30, NetworkDirection.PLAY_TO_CLIENT).encoder(StageTagsMessage::write).decoder(StageTagsMessage::read).consumerMainThread((message, context) -> { if (FMLEnvironment.dist == Dist.CLIENT) { ClientStages.receive(message.tags()); } }).add();
     }
 
@@ -145,6 +150,8 @@ public final class RDPLNetwork {
     public static void pickBlock(BlockPos pos) { if (channel != null) { channel.sendToServer(new PickBlockMessage(pos)); } }
 
     public static void pressKey(String id) { if (channel != null) { channel.sendToServer(new KeyPressMessage(id)); } }
+
+    public static void sendScript(String name, String json) { if (channel != null) { channel.sendToServer(new ScriptSendMessage(name, json)); } }
 
     public static boolean sendStages(ServerPlayer player, Collection<String> tags) { return toPlayer(player, new StageTagsMessage(List.copyOf(tags))); }
 

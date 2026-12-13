@@ -1,5 +1,6 @@
 package mctmods.resourcedatapackloader.client.keybinds;
 
+import mctmods.resourcedatapackloader.client.scripts.ClientScriptEvents;
 import mctmods.resourcedatapackloader.common.keybinds.KeybindDef;
 import mctmods.resourcedatapackloader.common.keybinds.Keybinds;
 import mctmods.resourcedatapackloader.common.pack.loading.PackFinder;
@@ -61,5 +62,6 @@ public final class ClientKeybinds {
         if (def == null || last != null && ticks - last < def.cooldown) { return; }
         SENT.put(id, ticks);
         RDPLNetwork.pressKey(id);
+        ClientScriptEvents.onKey(id);
     }
 }

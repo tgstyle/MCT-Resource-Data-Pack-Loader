@@ -4,6 +4,8 @@ import mctmods.resourcedatapackloader.common.pack.definitions.scripts.ScriptEven
 import mctmods.resourcedatapackloader.common.pack.loading.PackManager;
 import mctmods.resourcedatapackloader.common.scripts.engine.ScriptEngine;
 import mctmods.resourcedatapackloader.common.util.messages.Denials;
+import mctmods.resourcedatapackloader.core.rhino.NativeObject;
+import mctmods.resourcedatapackloader.core.rhino.ScriptableObject;
 import mctmods.resourcedatapackloader.core.util.ContentLog;
 import mctmods.resourcedatapackloader.core.util.Summary;
 import mctmods.resourcedatapackloader.core.util.json.Json;
@@ -17,6 +19,7 @@ import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
@@ -42,6 +45,7 @@ public final class ScriptEvents {
     public static final String DAMAGE_TYPE = "damageType";
     public static final String DROPS = "drops";
     static final String RAID = "raid";
+    static final String MESSAGE = "message";
 
     private ScriptEvents() {}
 
@@ -60,6 +64,7 @@ public final class ScriptEvents {
 
     public static void load() {
         EVENTS.clear();
+        ClientMessages.clear();
         ScriptModEvents.clear();
         ScriptHooks.clear();
         Json.eachObject(PackManager.SCRIPTS + "/events", "script event file", ScriptEvents::read);
@@ -96,7 +101,7 @@ public final class ScriptEvents {
         boolean disable = ScriptEventDef.disablesOnError(kind);
         boolean cancels = ScriptEventDef.cancellable(kind);
         for (ScriptEventDef entry : entries) {
-            if (!entry.due(level.getGameTime())) { continue; }
+            if (entry.fromClient() || !entry.due(level.getGameTime())) { continue; }
             if (!entry.filter().matches(level, pos, state, entity, item) || !entry.filter().matchesRaid(bindings.get(RAID)) || !entry.filter().named(bindings)) { continue; }
             if (ScriptActions.apply(entry, level, pos, bindings, disable) && cancels) {
                 cancelled = true;
@@ -122,6 +127,21 @@ public final class ScriptEvents {
         emitDepth++;
         try { return fire(kind, level, pos, null, player, ItemStack.EMPTY, bindings); }
         finally { emitDepth--; }
+    }
+
+    static List<ScriptEventDef> entries(String kind) { return EVENTS.getOrDefault(kind, List.of()); }
+
+    static void fireMessage(ServerPlayer player, List<ScriptEventDef> accepting, Map<String, Object> values) {
+        ServerLevel level = player.serverLevel();
+        BlockPos pos = player.blockPosition();
+        for (ScriptEventDef entry : accepting) {
+            NativeObject message = new NativeObject();
+            for (Map.Entry<String, Object> value : values.entrySet()) { ScriptableObject.putProperty(message, value.getKey(), value.getValue()); }
+            Map<String, Object> bindings = bind(level, player);
+            bindings.put(MESSAGE, message);
+            complete(bindings, pos, player, ItemStack.EMPTY, player);
+            ScriptActions.apply(entry, level, pos, bindings, ScriptEventDef.disablesOnError(entry.kind()));
+        }
     }
 
     private static void read(ResourceLocation key, JsonObject json) {

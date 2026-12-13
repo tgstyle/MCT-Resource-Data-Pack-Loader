@@ -26,6 +26,9 @@ import mctmods.resourcedatapackloader.client.renderer.sky.ContentHeatShimmer;
 import mctmods.resourcedatapackloader.client.renderer.sky.ContentSeasonTint;
 import mctmods.resourcedatapackloader.client.renderer.sky.ContentSkyGates;
 import mctmods.resourcedatapackloader.client.renderer.sky.SeamSkyRenderer;
+import mctmods.resourcedatapackloader.client.scripts.ClientModEvents;
+import mctmods.resourcedatapackloader.client.scripts.ClientScriptEvents;
+import mctmods.resourcedatapackloader.client.scripts.ClientScripts;
 import mctmods.resourcedatapackloader.client.util.ChatHistoryKeeper;
 import mctmods.resourcedatapackloader.client.util.ClientBlockPick;
 import mctmods.resourcedatapackloader.client.util.ClientCommands;
@@ -80,6 +83,9 @@ public class ClientSetup {
         ScriptHooks.clientThread(() -> Minecraft.getInstance().isSameThread());
         modBus.addListener((RegisterClientReloadListenersEvent held) -> held.registerReloadListener(FaceCacheReset.INSTANCE));
         modBus.addListener((RegisterClientReloadListenersEvent held) -> held.registerReloadListener((ResourceManagerReloadListener) manager -> BedrockModels.reload()));
+        ClientScripts.listen();
+        ClientModEvents.register();
+        modBus.addListener((RegisterClientReloadListenersEvent held) -> held.registerReloadListener((ResourceManagerReloadListener) manager -> ClientScripts.reload()));
         modBus.addListener(WornContainers::onLayers);
         modBus.addListener((RegisterGuiOverlaysEvent event) -> event.registerBelow(VanillaGuiOverlay.CHAT_PANEL.id(), "pregen_bar", HoldView::drawBar));
         modBus.addListener(ClientKeybinds::onRegister);
@@ -129,6 +135,8 @@ public class ClientSetup {
         MinecraftForge.EVENT_BUS.addListener(ProspectTooltip::onTooltip);
         MinecraftForge.EVENT_BUS.addListener(PackTooltips::onTooltip);
         MinecraftForge.EVENT_BUS.addListener(EventPriority.LOWEST, PackTooltips::onTooltipLast);
+        MinecraftForge.EVENT_BUS.addListener(EventPriority.LOWEST, ClientScriptEvents::onTooltip);
+        MinecraftForge.EVENT_BUS.addListener(ClientScriptEvents::onOpen);
         MinecraftForge.EVENT_BUS.addListener((TickEvent.ClientTickEvent event) -> { if (event.phase == TickEvent.Phase.END) { HoldView.tick(); } });
         MinecraftForge.EVENT_BUS.addListener(ClientItemLocks::onTags);
         MinecraftForge.EVENT_BUS.addListener(ClientWeights::onTick);
@@ -137,6 +145,7 @@ public class ClientSetup {
         MinecraftForge.EVENT_BUS.addListener(WeightHud::onScreen);
         MinecraftForge.EVENT_BUS.addListener((TagsUpdatedEvent event) -> { if (event.getUpdateCause() == TagsUpdatedEvent.UpdateCause.CLIENT_PACKET_RECEIVED && Minecraft.getInstance().getSingleplayerServer() == null) { ContentDiet.load(); } });
         MinecraftForge.EVENT_BUS.addListener((ClientPlayerNetworkEvent.LoggingOut event) -> {
+            ClientScripts.clearSession();
             HoldView.reset();
             CenterCard.reset();
             BossBackgrounds.reset();
