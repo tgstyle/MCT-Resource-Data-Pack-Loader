@@ -171,6 +171,7 @@ public final class LootRemovals {
             else { byPool.computeIfAbsent(index, _ -> new ArrayList<>()).add(pick); }
         }
         RegistryOps<JsonElement> ops = LineCompat.lootOps(event);
+        RegistryOps<JsonElement> encodeOps = LineCompat.lootEncodeOps(event);
         Map<LootItemForm, Identifier> atLoad = new LinkedHashMap<>();
         for (Map.Entry<LootItemForm, Identifier> item : removal.items.entrySet()) {
             if (item.getKey().needsStack()) { addRolled(removal.targets, item.getKey()); }
@@ -179,7 +180,7 @@ public final class LootRemovals {
         Set<LootItemForm> foundItems = new HashSet<>();
         for (int index = 0; index < table.pools.size(); index++) {
             List<Pick> picks = byPool.getOrDefault(index, List.of());
-            if (!picks.isEmpty() || !atLoad.isEmpty()) { rebuild(name, table, index, picks, atLoad.keySet(), foundItems, ops); }
+            if (!picks.isEmpty() || !atLoad.isEmpty()) { rebuild(name, table, index, picks, atLoad.keySet(), foundItems, ops, encodeOps); }
         }
         for (Map.Entry<LootItemForm, Identifier> item : atLoad.entrySet()) {
             if (!foundItems.contains(item.getKey())) { ContentLog.LOGGER.warn("Loot removal {} for table {} names item '{}', which no pool has", item.getValue(), name, item.getKey()); }
@@ -187,10 +188,10 @@ public final class LootRemovals {
         LootEdits.apply(name, table, removal.edits, ops, LineCompat.lootEncodeOps(event));
     }
 
-    private static void rebuild(Identifier name, LootTable table, int index, List<Pick> picks, Set<LootItemForm> items, Set<LootItemForm> foundItems, RegistryOps<JsonElement> ops) {
+    private static void rebuild(Identifier name, LootTable table, int index, List<Pick> picks, Set<LootItemForm> items, Set<LootItemForm> foundItems, RegistryOps<JsonElement> ops, RegistryOps<JsonElement> encodeOps) {
         LootPool pool = table.pools.get(index);
         try {
-            JsonElement json = LootPool.CODEC.encodeStart(ops, pool).getOrThrow(JsonParseException::new);
+            JsonElement json = LootPool.CODEC.encodeStart(encodeOps, pool).getOrThrow(JsonParseException::new);
             Set<String> wanted = new HashSet<>();
             for (Pick pick : picks) { wanted.add(pick.entry()); }
             Set<String> foundEntries = new HashSet<>();
