@@ -17,7 +17,8 @@ public final class ConvertRecipes {
     private static final int WILDCARD_DATA = 32767;
     private static final String LEGACY_CONDITIONS = "conditions";
     private static final String CONDITIONS = "neoforge:conditions";
-    private static final Map<String, String> CONDITION_TYPES = Map.of("minecraft:item_exists", "neoforge:item_exists", "forge:mod_loaded", "neoforge:mod_loaded", "forge:not", "neoforge:not", "forge:or", "neoforge:or", "forge:and", "neoforge:and", "forge:false", "neoforge:false");
+    private static final String REGISTERED = "neoforge:registered";
+    private static final Map<String, String> CONDITION_TYPES = Map.of("minecraft:item_exists", REGISTERED, "forge:mod_loaded", "neoforge:mod_loaded", "forge:not", "neoforge:not", "forge:or", "neoforge:or", "forge:and", "neoforge:and", "forge:false", "neoforge:false");
     private static final String ORE_DICT = "forge:ore_dict";
     private static final String ITEM_TYPE = "minecraft:item";
     private static final String NBT_TYPE = "minecraft:item_nbt";
@@ -70,6 +71,7 @@ public final class ConvertRecipes {
         if (GsonHelper.isValidPrimitive(held, "item")) {
             qualify(held, namespace, pack);
             held.addProperty("item", Convert.itemName(held.get("item").getAsString(), pack));
+            if (REGISTERED.equals(mapped)) { held.add("value", held.remove("item")); }
         }
         if (held.has("value")) { condition(held.get("value"), namespace, pack); }
         if (GsonHelper.isArrayNode(held, "values")) {
