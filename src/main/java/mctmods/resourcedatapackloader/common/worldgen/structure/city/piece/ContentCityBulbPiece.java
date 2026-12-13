@@ -29,9 +29,8 @@ import net.minecraft.world.level.levelgen.structure.StructurePiece;
 import net.minecraft.world.level.levelgen.structure.TerrainAdjustment;
 import net.minecraft.world.level.levelgen.structure.pieces.StructurePieceSerializationContext;
 import net.minecraft.world.level.levelgen.structure.pieces.StructurePieceType;
-import net.neoforged.neoforge.common.world.PieceBeardifierModifier;
 
-public final class ContentCityBulbPiece extends StructurePiece implements PieceBeardifierModifier, ContentCityTrees.IFelling {
+public final class ContentCityBulbPiece extends StructurePiece implements CityBeardifier, ContentCityTrees.IFelling {
     public static final StructurePieceType TYPE = (StructurePieceType.ContextlessType) ContentCityBulbPiece::new;
     public static final int VERGE = 6;
     private static final String LEVEL = "Level";
@@ -178,7 +177,7 @@ public final class ContentCityBulbPiece extends StructurePiece implements PieceB
 
     @Override @Nonnull public TerrainAdjustment getTerrainAdjustment() { return ContentCity.adaptation(); }
 
-    @Override public int getGroundLevelDelta() { return 1; }
+    @Override public int groundLevelDelta() { return 1; }
 
     @Override public void postProcess(@Nonnull WorldGenLevel level, @Nonnull StructureManager manager, @Nonnull ChunkGenerator generator, @Nonnull RandomSource random, @Nonnull BoundingBox box, @Nonnull ChunkPos chunk, @Nonnull BlockPos pos) { CityBiome.within(level, box, () -> laid(level, manager, chunk, box)); }
 }

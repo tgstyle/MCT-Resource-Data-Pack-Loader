@@ -2,6 +2,7 @@ package mctmods.resourcedatapackloader.common.items;
 
 import mctmods.resourcedatapackloader.common.pack.definitions.items.BowDef;
 import mctmods.resourcedatapackloader.common.pack.definitions.items.ItemDef;
+import mctmods.resourcedatapackloader.core.util.Compat;
 
 import java.util.List;
 import java.util.function.Predicate;
@@ -17,7 +18,6 @@ import net.minecraft.world.entity.projectile.arrow.AbstractArrow;
 import net.minecraft.world.item.BowItem;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
-import net.neoforged.neoforge.event.EventHooks;
 
 public class ContentBowItem extends BowItem {
     private final BowDef bow;
@@ -36,7 +36,7 @@ public class ContentBowItem extends BowItem {
         if (!(holder instanceof Player player)) { return false; }
         ItemStack ammo = player.getProjectile(stack);
         if (ammo.isEmpty()) { return false; }
-        int held = EventHooks.onArrowLoose(stack, level, player, getUseDuration(stack, holder) - timeLeft, true);
+        int held = Compat.arrowLoose(stack, level, player, getUseDuration(stack, holder) - timeLeft);
         if (held < 0) { return false; }
         float power = getPowerForTime(Math.round(held / bow.drawTime()));
         if (power < 0.1F) { return false; }

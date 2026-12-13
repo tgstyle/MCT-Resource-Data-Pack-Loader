@@ -20,9 +20,8 @@ import net.minecraft.world.level.levelgen.structure.StructurePiece;
 import net.minecraft.world.level.levelgen.structure.TerrainAdjustment;
 import net.minecraft.world.level.levelgen.structure.pieces.StructurePieceSerializationContext;
 import net.minecraft.world.level.levelgen.structure.pieces.StructurePieceType;
-import net.neoforged.neoforge.common.world.PieceBeardifierModifier;
 
-public final class ContentCityCapPiece extends StructurePiece implements PieceBeardifierModifier {
+public final class ContentCityCapPiece extends StructurePiece implements CityBeardifier {
     public static final StructurePieceType TYPE = (StructurePieceType.ContextlessType) ContentCityCapPiece::new;
     private static final String LEVEL = "Level";
     private static final String BLOCK = "Block";
@@ -55,7 +54,7 @@ public final class ContentCityCapPiece extends StructurePiece implements PieceBe
 
     @Override @Nonnull public TerrainAdjustment getTerrainAdjustment() { return ContentCity.adaptation(); }
 
-    @Override public int getGroundLevelDelta() { return 1; }
+    @Override public int groundLevelDelta() { return 1; }
 
     @Override public void postProcess(@Nonnull WorldGenLevel level, @Nonnull StructureManager manager, @Nonnull ChunkGenerator generator, @Nonnull RandomSource random, @Nonnull BoundingBox box, @Nonnull ChunkPos chunk, @Nonnull BlockPos pos) {
         BlockState state = CityPalette.state(block);

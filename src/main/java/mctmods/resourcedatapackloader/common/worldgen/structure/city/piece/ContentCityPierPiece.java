@@ -32,11 +32,10 @@ import net.minecraft.world.level.levelgen.structure.StructurePiece;
 import net.minecraft.world.level.levelgen.structure.TerrainAdjustment;
 import net.minecraft.world.level.levelgen.structure.pieces.StructurePieceSerializationContext;
 import net.minecraft.world.level.levelgen.structure.pieces.StructurePieceType;
-import net.neoforged.neoforge.common.world.PieceBeardifierModifier;
 import java.util.List;
 import javax.annotation.Nonnull;
 
-public final class ContentCityPierPiece extends StructurePiece implements PieceBeardifierModifier, ContentCityTrees.IFelling {
+public final class ContentCityPierPiece extends StructurePiece implements CityBeardifier, ContentCityTrees.IFelling {
     public static final StructurePieceType TYPE = (StructurePieceType.ContextlessType) ContentCityPierPiece::new;
     public static final String RAILED = "railed";
     public static final String PILINGS = "pilings";
@@ -177,7 +176,7 @@ public final class ContentCityPierPiece extends StructurePiece implements PieceB
 
     @Override @Nonnull public TerrainAdjustment getTerrainAdjustment() { return TerrainAdjustment.NONE; }
 
-    @Override public int getGroundLevelDelta() { return 0; }
+    @Override public int groundLevelDelta() { return 0; }
 
     @Override public void postProcess(@Nonnull WorldGenLevel level, @Nonnull StructureManager manager, @Nonnull ChunkGenerator generator, @Nonnull RandomSource random, @Nonnull BoundingBox box, @Nonnull ChunkPos chunk, @Nonnull BlockPos pos) { CityBiome.within(level, box, () -> laid(level, manager, chunk, box)); }
 }

@@ -39,6 +39,7 @@ import net.minecraft.world.entity.npc.villager.Villager;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.DyeColor;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.level.StructureManager;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
@@ -54,6 +55,7 @@ import net.minecraft.world.level.levelgen.feature.LakeFeature;
 import net.minecraft.world.level.levelgen.feature.stateproviders.BlockStateProvider;
 import net.minecraft.world.scores.PlayerTeam;
 import net.minecraft.world.scores.TeamColor;
+import net.neoforged.neoforge.event.EventHooks;
 
 public final class Compat {
     private Compat() {}
@@ -97,6 +99,8 @@ public final class Compat {
     public static MoveControl<Mob> moveControl(Mob mob) { return new MoveControl<>(mob); }
 
     public static MoveControl<Mob> swoopMoveControl(Mob mob) { return new SwoopMoveControl(mob); }
+
+    public static int arrowLoose(ItemStack stack, Level level, Player player, int charge) { return EventHooks.onArrowLoose(stack, level, player, charge, true); }
 
     public static void knockback(LivingEntity target, double power, double x, double z, DamageSource source, float damage) { target.knockback(power, x, z, source, damage); }
 

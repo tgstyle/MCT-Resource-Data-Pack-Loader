@@ -18,7 +18,6 @@ import java.util.HashSet;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
-import javax.annotation.Nullable;
 import net.minecraft.core.Holder;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.nbt.CompoundTag;
@@ -32,7 +31,6 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.ai.attributes.AttributeInstance;
 import net.minecraft.world.entity.ai.attributes.Attributes;
-import net.minecraft.world.entity.ai.control.MoveControl;
 import net.minecraft.world.entity.ai.goal.FloatGoal;
 import net.minecraft.world.entity.ai.navigation.FlyingPathNavigation;
 import net.minecraft.world.entity.ai.navigation.GroundPathNavigation;
@@ -179,21 +177,18 @@ public final class ContentEntityApply {
     }
 
     private static void climber(Mob mob, boolean climbs) {
-        if (climbs && !(mob.getNavigation() instanceof WallClimberNavigation)) { steer(mob, new WallClimberNavigation(mob, mob.level()), null); }
-        else if (!climbs && mob.getNavigation() instanceof WallClimberNavigation) { steer(mob, new GroundPathNavigation(mob, mob.level()), null); }
+        if (climbs && !(mob.getNavigation() instanceof WallClimberNavigation)) { steer(mob, new WallClimberNavigation(mob, mob.level())); }
+        else if (!climbs && mob.getNavigation() instanceof WallClimberNavigation) { steer(mob, new GroundPathNavigation(mob, mob.level())); }
     }
 
-    private static void steer(Mob mob, @Nullable PathNavigation navigation, @Nullable MoveControl move) {
-        if (navigation != null) { mob.navigation = navigation; }
-        if (move != null) { mob.moveControl = move; }
-    }
+    private static void steer(Mob mob, PathNavigation navigation) { mob.navigation = navigation; }
 
     private static void walker(Mob mob, EntityVariantDef def) {
         if (!(mob instanceof Rabbit)) {
             ContentLog.LOGGER.error("Entity variant {} asks to walk, but {} is not a rabbit, and only a rabbit moves in hops", def.key(), def.base());
             return;
         }
-        steer(mob, null, Compat.moveControl(mob));
+        mob.moveControl = Compat.moveControl(mob);
     }
 
     private static void navigation(Mob mob, EntityVariantDef def) {
@@ -203,13 +198,17 @@ public final class ContentEntityApply {
         }
         else if (def.physics().amphibious() && mob.getNavigation() instanceof GroundPathNavigation ground) { ground.setCanFloat(true); }
         if (def.combat().swoops()) {
-            steer(mob, new FlyingPathNavigation(mob, mob.level()), Compat.swoopMoveControl(mob));
+            steer(mob, new FlyingPathNavigation(mob, mob.level()));
+            mob.moveControl = Compat.swoopMoveControl(mob);
         }
         if (def.physics().walks()) { walker(mob, def); }
         if (def.physics().breathesUnderwater() || def.physics().swims()) { ContentTasks.drop(mob.goalSelector, FloatGoal.class); }
     }
 
-    private static void swimmer(Mob mob) { steer(mob, new WaterBoundPathNavigation(mob, mob.level()), new SwimmingMoveControl(mob)); }
+    private static void swimmer(Mob mob) {
+        steer(mob, new WaterBoundPathNavigation(mob, mob.level()));
+        mob.moveControl = new SwimmingMoveControl(mob);
+    }
 
     public static void amphibious(Mob mob) {
         boolean wet = mob.isInWater();
@@ -220,6 +219,7 @@ public final class ContentEntityApply {
         }
         GroundPathNavigation ground = new GroundPathNavigation(mob, mob.level());
         ground.setCanFloat(true);
-        steer(mob, ground, Compat.moveControl(mob));
+        steer(mob, ground);
+        mob.moveControl = Compat.moveControl(mob);
     }
 }

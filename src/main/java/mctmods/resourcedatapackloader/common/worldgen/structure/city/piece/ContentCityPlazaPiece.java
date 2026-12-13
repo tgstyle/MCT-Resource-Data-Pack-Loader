@@ -33,13 +33,12 @@ import net.minecraft.world.level.levelgen.structure.StructurePiece;
 import net.minecraft.world.level.levelgen.structure.TerrainAdjustment;
 import net.minecraft.world.level.levelgen.structure.pieces.StructurePieceSerializationContext;
 import net.minecraft.world.level.levelgen.structure.pieces.StructurePieceType;
-import net.neoforged.neoforge.common.world.PieceBeardifierModifier;
 import java.util.ArrayList;
 import java.util.List;
 import javax.annotation.Nonnull;
 import javax.annotation.Nullable;
 
-public final class ContentCityPlazaPiece extends StructurePiece implements PieceBeardifierModifier {
+public final class ContentCityPlazaPiece extends StructurePiece implements CityBeardifier {
     public static final StructurePieceType TYPE = (StructurePieceType.ContextlessType) ContentCityPlazaPiece::new;
     public static final int MOUTH_MOST = 4;
     private static final int TAPER_MOST = 3;
@@ -305,7 +304,7 @@ public final class ContentCityPlazaPiece extends StructurePiece implements Piece
 
     @Override @Nonnull public TerrainAdjustment getTerrainAdjustment() { return ContentCity.adaptation(); }
 
-    @Override public int getGroundLevelDelta() { return 1; }
+    @Override public int groundLevelDelta() { return 1; }
 
     @Override public void postProcess(@Nonnull WorldGenLevel level, @Nonnull StructureManager manager, @Nonnull ChunkGenerator generator, @Nonnull RandomSource random, @Nonnull BoundingBox box, @Nonnull ChunkPos chunk, @Nonnull BlockPos pos) { CityBiome.within(level, box, () -> laid(level, manager, chunk, box)); }
 }

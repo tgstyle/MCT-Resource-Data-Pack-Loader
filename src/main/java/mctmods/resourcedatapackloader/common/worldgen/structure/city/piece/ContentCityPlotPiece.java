@@ -43,13 +43,12 @@ import net.minecraft.world.level.levelgen.structure.templatesystem.JigsawReplace
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructurePlaceSettings;
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplate;
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplateManager;
-import net.neoforged.neoforge.common.world.PieceBeardifierModifier;
 import java.util.ArrayList;
 import java.util.List;
 import javax.annotation.Nonnull;
 import javax.annotation.Nullable;
 
-public final class ContentCityPlotPiece extends TemplateStructurePiece implements PieceBeardifierModifier, ContentCityTrees.IFelling {
+public final class ContentCityPlotPiece extends TemplateStructurePiece implements CityBeardifier, ContentCityTrees.IFelling {
     public static final StructurePieceType TYPE = (StructurePieceType.StructureTemplateType) ContentCityPlotPiece::new;
     private static final String ROTATION = "Rot";
     private static final String INTEGRITY = "Int";
@@ -194,7 +193,7 @@ public final class ContentCityPlotPiece extends TemplateStructurePiece implement
 
     @Override @Nonnull public TerrainAdjustment getTerrainAdjustment() { return ContentCity.adaptation(); }
 
-    @Override public int getGroundLevelDelta() { return standing ? 0 : 1; }
+    @Override public int groundLevelDelta() { return standing ? 0 : 1; }
 
     @Override public void postProcess(@Nonnull WorldGenLevel level, @Nonnull StructureManager manager, @Nonnull ChunkGenerator generator, @Nonnull RandomSource random, @Nonnull BoundingBox box, @Nonnull ChunkPos chunk, @Nonnull BlockPos pos) { CityBiome.within(level, box, () -> laid(level, manager, generator, random, box, chunk, pos)); }
 }
