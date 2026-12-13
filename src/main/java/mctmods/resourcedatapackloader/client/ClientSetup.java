@@ -21,6 +21,8 @@ import mctmods.resourcedatapackloader.client.integration.adastra.AdAstraSystemMa
 import mctmods.resourcedatapackloader.client.models.bedrock.BedrockModels;
 import mctmods.resourcedatapackloader.client.integration.betterf3.DebugTextModule;
 import mctmods.resourcedatapackloader.client.keybinds.ClientKeybinds;
+import mctmods.resourcedatapackloader.client.scripts.ClientModEvents;
+import mctmods.resourcedatapackloader.client.scripts.ClientScriptEvents;
 import mctmods.resourcedatapackloader.client.renderer.WornContainers;
 import mctmods.resourcedatapackloader.client.renderer.particle.FireworkBurstParticle;
 import mctmods.resourcedatapackloader.client.renderer.sky.ContentDimensionAmbience;
@@ -29,6 +31,7 @@ import mctmods.resourcedatapackloader.client.renderer.sky.ContentHeatShimmer;
 import mctmods.resourcedatapackloader.client.renderer.sky.ContentSeasonTint;
 import mctmods.resourcedatapackloader.client.renderer.sky.ContentSkyGates;
 import mctmods.resourcedatapackloader.client.renderer.sky.SeamSkyRenderer;
+import mctmods.resourcedatapackloader.client.scripts.ClientScripts;
 import mctmods.resourcedatapackloader.client.util.ChatHistoryKeeper;
 import mctmods.resourcedatapackloader.client.util.ClientCommands;
 import mctmods.resourcedatapackloader.client.util.ClientDiet;
@@ -83,6 +86,9 @@ public class ClientSetup {
         modBus.addListener((RegisterParticleProvidersEvent held) -> held.registerSpecial(FireworkParticles.BURST.get(), new FireworkBurstParticle.Provider()));
         modBus.addListener((RegisterClientReloadListenersEvent held) -> held.registerReloadListener(FaceCacheReset.INSTANCE));
         modBus.addListener((RegisterClientReloadListenersEvent held) -> held.registerReloadListener((ResourceManagerReloadListener) manager -> BedrockModels.reload()));
+        ClientScripts.listen();
+        ClientModEvents.register();
+        modBus.addListener((RegisterClientReloadListenersEvent held) -> held.registerReloadListener((ResourceManagerReloadListener) manager -> ClientScripts.reload()));
         modBus.addListener(WornContainers::onLayers);
         modBus.addListener(ClientKeybinds::onRegister);
         modBus.addListener((RegisterGuiLayersEvent held) -> held.registerAboveAll(ResourceDataPackLoader.id("pack_hud"), PackHud::onLayer));
@@ -133,6 +139,8 @@ public class ClientSetup {
         NeoForge.EVENT_BUS.addListener(ProspectTooltip::onTooltip);
         NeoForge.EVENT_BUS.addListener(PackTooltips::onTooltip);
         NeoForge.EVENT_BUS.addListener(EventPriority.LOWEST, PackTooltips::onTooltipLast);
+        NeoForge.EVENT_BUS.addListener(EventPriority.LOWEST, ClientScriptEvents::onTooltip);
+        NeoForge.EVENT_BUS.addListener(ClientScriptEvents::onOpen);
         NeoForge.EVENT_BUS.addListener(ClientTickEvent.Post.class, event -> HoldView.tick());
         NeoForge.EVENT_BUS.addListener(ClientItemLocks::onTags);
         NeoForge.EVENT_BUS.addListener(ClientTickEvent.Post.class, event -> ClientWeights.tick());
@@ -161,6 +169,7 @@ public class ClientSetup {
             ClientSyncData.clear();
             ClientStages.clear();
             SleepScreen.clear();
+            ClientScripts.clearSession();
         });
         ContentClient.register(modBus);
         if (Config.worldgen.worldgenDebug()) {

@@ -326,23 +326,26 @@ Valores simples:
 
 Toda mensagem de script vai para `logs/rdpl.log` na pasta do jogo. Um script que falha nunca derruba o jogo e nunca para os outros scripts. Os nomes nas linhas são `<namespace>:<path>` para um arquivo, como `shrine:scripts/chest_broken.js`, e `<entry file id>#<number>` para um script inline.
 
-| Caso                                               | Linha                                                                                                                                                                                                                                             |
-| -------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Arquivo nomeado mas ausente                        | `Script <name> not found`                                                                                                                                                                                                                         |
-| Erro de compilação (um erro de digitação, `class`) | `Script <name> did not compile: <message>`, e o script é pulado até o próximo recarregamento                                                                                                                                                      |
-| Erro de execução                                   | `Script <name> failed: <message>`, seguido da pilha do script com os números de linha                                                                                                                                                             |
-| Passou de 50 ms                                    | `Script <name> took longer than 50 ms, stopped`                                                                                                                                                                                                   |
-| Muitas funções agendadas                           | `Script scheduler: too many scheduled script functions, dropped`, uma vez; depois disso `rdpl.schedule` descarta funções sem linha, até um recarregamento                                                                                         |
-| Desligado                                          | `Script <name> is turned off until the next reload`, escrito depois de uma falha ou de um tempo esgotado de um script `player_tick`, `server_tick`, `dimension_change`, `loot_drop`, `entity_travel` ou `mod_event`, e de todo script de registro |
-| Classe Java ausente                                | `Script <name> failed: The class <name> was not found`, quando `java(className)` nomeia uma classe que não existe                                                                                                                                 |
-| Não é uma interface                                | `Script <name> failed: rdpl.implement: <interface> is not an interface`, quando `rdpl.implement` nomeia uma classe que não é interface                                                                                                            |
-| Interface ausente                                  | `Script <name> failed: rdpl.implement: the interface <interface> was not found`, quando `rdpl.implement` nomeia uma classe que não existe                                                                                                         |
-| Método implementado sem função                     | `Script <name>: the implemented method <interface>.<method> has no function in the table, so it returns <zero value>`, quando uma chamada chega a um método que a tabela não tem e a interface não tem padrão para ele                            |
-| Método implementado fora da thread do servidor     | `Script <name>: the implemented method <interface>.<method> was called off the server thread, so it did not run`, e a chamada devolve o valor zero                                                                                                |
-| Método implementado devolve tipo errado            | `Script <name>: the implemented method <interface>.<method> returned a value that is not a <type>: <message>`, e a chamada devolve o valor zero                                                                                                   |
-| Uma função agendada falha                          | `Script scheduled function took longer than 50 ms, stopped`, ou `Script scheduled function failed: <message>`                                                                                                                                     |
-| Um script `when` falha ou passa do tempo limite    | `Entry <id> is held back: its when script <name> failed` para regras de receita, ou `The when script <name> failed, so the entry it gates is held back` para cartas, zonas e eventos. A entrada é pulada e o resto do pack roda                   |
-| A entrada não carrega                              | `<file id>: <reason>, ignoring it`, com os motivos listados nas tabelas de eventos e de registro                                                                                                                                                  |
+| Caso                                               | Linha                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
+| -------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Arquivo nomeado mas ausente                        | `Script <name> not found`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
+| Erro de compilação (um erro de digitação, `class`) | `Script <name> did not compile: <message>`, e o script é pulado até o próximo recarregamento                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
+| Erro de execução                                   | `Script <name> failed: <message>`, seguido da pilha do script com os números de linha                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
+| Passou do tempo limite                             | `Script <name> took longer than 50 ms, stopped`, com 50 ms, a menos que `timeLimitMs` indique outro valor, e 5 ms para um script de cliente                                                                                                                                                                                                                                                                                                                                                                                                         |
+| Muitas funções agendadas                           | `Script scheduler: too many scheduled script functions, dropped`, uma vez; depois disso `rdpl.schedule` descarta funções sem linha, até um recarregamento                                                                                                                                                                                                                                                                                                                                                                                           |
+| Um script tem funções agendadas demais             | `Script scheduler: <name> has <N> scheduled functions waiting, dropped one`, registrada uma vez por script até a fila esvaziar. `N` é `maxScheduledPerScript`, e as seguintes são descartadas sem linha no log                                                                                                                                                                                                                                                                                                                                      |
+| Acima do orçamento do tick                         | `Scripts used the <N> ms budget of this tick, the rest wait for the next tick`, registrada uma vez por tick. `N` é `tickBudgetMs`. Uma execução de script que começaria depois disso é pulada até o próximo tick, e as funções agendadas vencidas esperam na fila                                                                                                                                                                                                                                                                                   |
+| Passou de `errorLogLimit`                          | `Script <name> has logged <N> errors, its later errors are not logged until the next reload`, uma vez por script, no primeiro erro depois de `N`. `N` é `errorLogLimit`                                                                                                                                                                                                                                                                                                                                                                             |
+| Desligado                                          | `Script <name> (<side> side) is turned off until the next reload after <n> failures in a row; entry <id>; last error: <text>`, escrito quando um script falha ou passa do tempo três vezes seguidas. Uma execução limpa reinicia a contagem. `<side>` é `server` ou `client`. No servidor, a configuração `disableOnError` diz quais tipos fazem isso: vazia quer dizer todos, exceto `block_place`, `block_break`, `entity_hurt`, `entity_spawn`, `entity_despawn` e `player_login`. Um script de cliente sempre faz isso e só é registrado no log |
+| Classe Java ausente                                | `Script <name> failed: The class <name> was not found`, quando `java(className)` nomeia uma classe que não existe                                                                                                                                                                                                                                                                                                                                                                                                                                   |
+| Não é uma interface                                | `Script <name> failed: rdpl.implement: <interface> is not an interface`, quando `rdpl.implement` nomeia uma classe que não é interface                                                                                                                                                                                                                                                                                                                                                                                                              |
+| Interface ausente                                  | `Script <name> failed: rdpl.implement: the interface <interface> was not found`, quando `rdpl.implement` nomeia uma classe que não existe                                                                                                                                                                                                                                                                                                                                                                                                           |
+| Método implementado sem função                     | `Script <name>: the implemented method <interface>.<method> has no function in the table, so it returns <zero value>`, quando uma chamada chega a um método que a tabela não tem e a interface não tem padrão para ele                                                                                                                                                                                                                                                                                                                              |
+| Método implementado fora da thread do servidor     | `Script <name>: the implemented method <interface>.<method> was called off the server thread, so it did not run`, e a chamada devolve o valor zero                                                                                                                                                                                                                                                                                                                                                                                                  |
+| Método implementado devolve tipo errado            | `Script <name>: the implemented method <interface>.<method> returned a value that is not a <type>: <message>`, e a chamada devolve o valor zero                                                                                                                                                                                                                                                                                                                                                                                                     |
+| Uma função agendada falha                          | `Script scheduled function took longer than 50 ms, stopped`, ou `Script scheduled function failed: <message>`                                                                                                                                                                                                                                                                                                                                                                                                                                       |
+| Um script `when` falha ou passa do tempo limite    | `Entry <id> is held back: its when script <name> failed` para regras de receita, ou `The when script <name> failed, so the entry it gates is held back` para cartas, zonas e eventos. A entrada é pulada e o resto do pack roda                                                                                                                                                                                                                                                                                                                     |
+| A entrada não carrega                              | `<file id>: <reason>, ignoring it`, com os motivos listados nas tabelas de eventos e de registro                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
 
 Um script que não compilou continua com falha até `/rdplserver reload`. Corrija o arquivo e recarregue.
 
@@ -547,6 +550,36 @@ Uma classe que ainda não foi carregada, ou um campo que ainda não tem valor an
 
 Nas linhas acima, `<id>` é o namespace do pacote e o arquivo da entrada, e `<key>` é a classe, o campo se houver, e o método escrito como `class.field#method`, como `mymod.api.MyBus.INSTANCE#register`.
 
+#### Mensagens de um cliente
+
+Um script de cliente envia uma mensagem ao servidor com `rdpl.send(nome, valores)`, e uma entrada de evento de script chamada `pack:<nome>` com `"from": "client"` a recebe. O servidor só escuta o que a entrada aceita.
+
+```json
+{
+  "event": "pack:mypack:cast",
+  "from": "client",
+  "accepts": { "spell": ["fire", "ice"], "power": { "min": 1, "max": 5 }, "note": { "length": 40 } },
+  "every": 10,
+  "script": "rdpl.actionbar(player.getName() + ' cast ' + message.spell + ' at ' + message.power);"
+}
+```
+
+No cliente, `rdpl.send("mypack:cast", { spell: "fire", power: 3, note: "go" })` a envia. O nome é `<namespace>:<path>` em minúsculas, e o `event` da entrada é `pack:` seguido desse nome.
+
+| Chave     | Obrigatória     | Valor                | Padrão   | O que faz                                                                                                                                                                                                                                                                                                                                                                                                            |
+| --------- | --------------- | -------------------- | -------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `from`    | não             | `server` ou `client` | `server` | `client` faz a entrada ouvir mensagens de clientes, e só essas: um evento `pack:` que um script do servidor emite nunca chega a ela. Só é lido para um evento `pack:`. Qualquer outro valor é registrado no log e a entrada é ignorada                                                                                                                                                                               |
+| `accepts` | `from` `client` | objeto               | nenhum   | Os valores que a mensagem pode conter, uma regra por nome. Uma lista são os textos ou números permitidos. `{ "min": 1, "max": 5 }` é um número nesse intervalo. `{ "length": 40 }` é um texto com no máximo essa quantidade de caracteres. Cada valor nomeado precisa estar presente, e qualquer outro valor descarta a mensagem inteira. Só é lido para uma entrada `from` `client`, e sem ele a entrada é ignorada |
+| `every`   | não             | ticks inteiros       | `1`      | Para uma entrada `from` `client`, o menor tempo entre duas mensagens desse nome de um mesmo jogador. Uma mensagem antes disso é descartada, sem registro no log                                                                                                                                                                                                                                                      |
+
+A entrada de script roda no servidor para o jogador que enviou. Ela recebe `rdpl`, `player`, `pos` (o bloco em que o jogador está) e `message`, um objeto com os valores verificados. Eles nunca são espalhados pelos outros nomes, então um cliente não pode sobrescrever `rdpl` ou `player`. Os `runs`, `when`, `cancel` e `deny` da entrada funcionam como em qualquer outra entrada.
+
+Uma mensagem tem um objeto simples de texto, números e `true` ou `false`, de no máximo 2048 bytes de JSON, sob um nome de até 96 caracteres. `rdpl.send` recusa um nome inválido, um valor aninhado ou texto demais como erro de script e não envia nada. O servidor descarta uma mensagem sem entrada correspondente, uma que as regras de `accepts` não aprovam, ou uma malformada ou grande demais. Um descarte é registrado uma vez por nome e motivo até o próximo recarregamento:
+
+`Client message '<name>' from <player> dropped: <reason>`
+
+em que o motivo é `no entry`, `not accepted` ou `malformed`. Uma entrada com `from` desconhecido, um `from` `client` sem `accepts` ou um nome que não é `pack:`, ou um `accepts` em uma entrada que não é `from` `client`, é registrada no log e ignorada. Uma regra ruim em `accepts` também faz a entrada ser ignorada.
+
 ### Arquivos de atalho
 
 `data/<namespace>/keybinds/*.json` (cliente RDPL)
@@ -581,7 +614,7 @@ Um arquivo sem `key` ou sem `name` é registrado no log e ignorado.
 
 `data/<namespace>/hud/*.json` (cliente RDPL)
 
-O nome do arquivo é você quem escolhe, só a pasta é lida, e vários arquivos se somam. Cada arquivo desenha uma linha de partes no HUD do jogo. O cliente a desenha a partir dos valores sincronizados que o servidor envia, então um script do servidor que define um valor sincronizado move a barra. Nenhum script roda no cliente para isso.
+O nome do arquivo é você quem escolhe, só a pasta é lida, e vários arquivos se somam. Cada arquivo desenha uma linha de partes no HUD do jogo. O cliente a desenha a partir dos valores sincronizados que o servidor envia, então um script do servidor que define um valor sincronizado move a barra. Nenhum script roda no cliente para isso, a menos que uma parte seja do tipo `script`, veja [Scripts de HUD](#scripts-de-hud).
 
 ```json
 {
@@ -611,39 +644,39 @@ Chaves do arquivo:
 
 Chaves de exibição. Sem `show` a linha é sempre mostrada, e cada chave é testada quando a linha é desenhada:
 
-| Chave      | Obrigatória | Valor                                    | Padrão | O que faz                                                                                                                                              |
-| ---------- | ----------- | ---------------------------------------- | ------ | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `synced`   | não         | nome de valor sincronizado               | nenhum | O valor sincronizado que as chaves abaixo testam. Sem `synced` elas não testam nada                                                                    |
-| `is`       | não         | texto, número ou verdadeiro/falso        | nenhum | Com `synced`: o valor precisa ser igual a este                                                                                                         |
-| `isNot`    | não         | texto, número ou verdadeiro/falso        | nenhum | Com `synced`: o valor não pode ser igual a este                                                                                                        |
-| `atLeast`  | não         | número                                   | nenhum | Com `synced`: o valor precisa ser um número igual ou acima deste                                                                                       |
-| `atMost`   | não         | número                                   | nenhum | Com `synced`: o valor precisa ser um número igual ou abaixo deste                                                                                      |
-| `above`    | não         | número                                   | nenhum | Com `synced`: o valor precisa ser um número estritamente acima deste                                                                                   |
-| `below`    | não         | número                                   | nenhum | Com `synced`: o valor precisa ser um número estritamente abaixo deste                                                                                  |
-| `set`      | não         | booleano                                 | `true` | Com `synced`: `true` exige o valor definido, inclusive por um padrão. `false` mostra a linha só enquanto o valor não estiver definido                  |
-| `data`     | não         | uma verificação, ou uma lista delas      | nenhum | Verificações como na seção de dados sincronizados; todas precisam valer                                                                                |
-| `stage`    | não         | nome de etapa, ou uma lista              | nenhum | Mostrado só enquanto o cliente tiver todas as etapas listadas                                                                                          |
-| `notStage` | não         | nome de etapa, ou uma lista              | nenhum | Escondido enquanto o cliente tiver qualquer uma das etapas listadas                                                                                    |
-| `holds`    | não         | id de item, tag `#`, ou `*`              | nenhum | Mostrado só enquanto a mão principal ou a secundária segura um item que combine                                                                        |
-| `screen`   | não         | `none`, `any`, ou nome de classe de tela | `any`  | `none` mostra só sem tela aberta, `any` só com uma tela aberta. Um nome de classe, como `GuiInventory`, casa com essa tela, sem diferenciar maiúsculas |
+| Chave      | Obrigatória | Valor                                    | Padrão | O que faz                                                                                                                                                 |
+| ---------- | ----------- | ---------------------------------------- | ------ | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `synced`   | não         | nome de valor sincronizado               | nenhum | O valor sincronizado que as chaves abaixo testam. Sem `synced` elas não testam nada                                                                       |
+| `is`       | não         | texto, número ou verdadeiro/falso        | nenhum | Com `synced`: o valor precisa ser igual a este                                                                                                            |
+| `isNot`    | não         | texto, número ou verdadeiro/falso        | nenhum | Com `synced`: o valor não pode ser igual a este                                                                                                           |
+| `atLeast`  | não         | número                                   | nenhum | Com `synced`: o valor precisa ser um número igual ou acima deste                                                                                          |
+| `atMost`   | não         | número                                   | nenhum | Com `synced`: o valor precisa ser um número igual ou abaixo deste                                                                                         |
+| `above`    | não         | número                                   | nenhum | Com `synced`: o valor precisa ser um número estritamente acima deste                                                                                      |
+| `below`    | não         | número                                   | nenhum | Com `synced`: o valor precisa ser um número estritamente abaixo deste                                                                                     |
+| `set`      | não         | booleano                                 | `true` | Com `synced`: `true` exige o valor definido, inclusive por um padrão. `false` mostra a linha só enquanto o valor não estiver definido                     |
+| `data`     | não         | uma verificação, ou uma lista delas      | nenhum | Verificações como na seção de dados sincronizados; todas precisam valer                                                                                   |
+| `stage`    | não         | nome de etapa, ou uma lista              | nenhum | Mostrado só enquanto o cliente tiver todas as etapas listadas                                                                                             |
+| `notStage` | não         | nome de etapa, ou uma lista              | nenhum | Escondido enquanto o cliente tiver qualquer uma das etapas listadas                                                                                       |
+| `holds`    | não         | id de item, tag `#`, ou `*`              | nenhum | Mostrado só enquanto a mão principal ou a secundária segura um item que combine                                                                           |
+| `screen`   | não         | `none`, `any`, ou nome de classe de tela | `any`  | `none` mostra só sem tela aberta, `any` só com uma tela aberta. Um nome de classe, como `InventoryScreen`, casa com essa tela, sem diferenciar maiúsculas |
 
 Chaves de parte. Toda parte recebe `type` (obrigatória), `x`, `y` (números inteiros, padrão `0`) e `alpha` (de 0 a 1, padrão `1`):
 
-| Chave       | Usada por                                | Valor                                                            | Padrão                                                        | O que faz                                                                                                                  |
-| ----------- | ---------------------------------------- | ---------------------------------------------------------------- | ------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------- |
-| `type`      | toda parte                               | `text`, `icon`, `bar`, `item`, `rectangle`, `gradient` ou `line` | nenhum                                                        | Qual parte desenhar. Outro valor é registrado no log e a parte é pulada                                                    |
-| `text`      | `text`                                   | texto com `{name}` ou `{name\|reserva}`                          | vazio                                                         | O texto desenhado. A largura é medida pelo próprio texto                                                                   |
-| `texture`   | `icon` obrigatória, `rectangle` opcional | caminho de textura, `namespace:path`                             | nenhum                                                        | A imagem desenhada. Um ícone sem textura é registrado no log e pulado. Um retângulo com uma desenha a imagem em vez da cor |
-| `item`      | `item` obrigatória                       | id de item                                                       | nenhum                                                        | O item desenhado. Uma parte sem item é registrada no log e pulada                                                          |
-| `value`     | `bar`                                    | número, ou `{name}` para um número sincronizado                  | `0`                                                           | Quanto a barra está cheia, em relação a `max`                                                                              |
-| `max`       | `bar`                                    | número, ou `{name}` para um número sincronizado                  | `100`                                                         | O valor que enche a barra                                                                                                  |
-| `color`     | `bar`, `rectangle`, `line`               | cor hexadecimal                                                  | `#FFFFFF`                                                     | O preenchimento de uma barra, a cor de um retângulo ou de uma linha                                                        |
-| `back`      | `bar`                                    | cor hexadecimal                                                  | `#000000`                                                     | O fundo atrás de uma barra                                                                                                 |
-| `from`      | `gradient`                               | cor hexadecimal                                                  | `#FFFFFF`                                                     | A cor inicial de um gradiente                                                                                              |
-| `to`        | `gradient`; `line` obrigatória           | cor hexadecimal para gradiente; `[x, y]` para linha              | `#000000` para gradiente                                      | Numa linha, o ponto final, relativo ao lugar da parte                                                                      |
-| `direction` | `gradient`                               | `vertical` ou `horizontal`                                       | `vertical`                                                    | O sentido em que o gradiente corre. Qualquer outro valor é lido como `vertical`                                            |
-| `width`     | toda parte menos texto                   | número inteiro de pixels                                         | barra `80`; ícone, item, retângulo, gradiente `16`; linha `1` | A largura da parte                                                                                                         |
-| `height`    | toda parte menos texto e linha           | número inteiro de pixels                                         | barra `8`; as outras `16`                                     | A altura da parte                                                                                                          |
+| Chave       | Usada por                                | Valor                                                                      | Padrão                                                        | O que faz                                                                                                                          |
+| ----------- | ---------------------------------------- | -------------------------------------------------------------------------- | ------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
+| `type`      | toda parte                               | `text`, `icon`, `bar`, `item`, `rectangle`, `gradient`, `line` ou `script` | nenhum                                                        | Qual parte desenhar. Outro valor é registrado no log e a parte é pulada. Uma parte `script` também recebe `script` ou `scriptFile` |
+| `text`      | `text`                                   | texto com `{name}` ou `{name\|reserva}`                                    | vazio                                                         | O texto desenhado. A largura é medida pelo próprio texto                                                                           |
+| `texture`   | `icon` obrigatória, `rectangle` opcional | caminho de textura, `namespace:path`                                       | nenhum                                                        | A imagem desenhada. Um ícone sem textura é registrado no log e pulado. Um retângulo com uma desenha a imagem em vez da cor         |
+| `item`      | `item` obrigatória                       | id de item                                                                 | nenhum                                                        | O item desenhado. Uma parte sem item é registrada no log e pulada                                                                  |
+| `value`     | `bar`                                    | número, ou `{name}` para um número sincronizado                            | `0`                                                           | Quanto a barra está cheia, em relação a `max`                                                                                      |
+| `max`       | `bar`                                    | número, ou `{name}` para um número sincronizado                            | `100`                                                         | O valor que enche a barra                                                                                                          |
+| `color`     | `bar`, `rectangle`, `line`               | cor hexadecimal                                                            | `#FFFFFF`                                                     | O preenchimento de uma barra, a cor de um retângulo ou de uma linha                                                                |
+| `back`      | `bar`                                    | cor hexadecimal                                                            | `#000000`                                                     | O fundo atrás de uma barra                                                                                                         |
+| `from`      | `gradient`                               | cor hexadecimal                                                            | `#FFFFFF`                                                     | A cor inicial de um gradiente                                                                                                      |
+| `to`        | `gradient`; `line` obrigatória           | cor hexadecimal para gradiente; `[x, y]` para linha                        | `#000000` para gradiente                                      | Numa linha, o ponto final, relativo ao lugar da parte                                                                              |
+| `direction` | `gradient`                               | `vertical` ou `horizontal`                                                 | `vertical`                                                    | O sentido em que o gradiente corre. Qualquer outro valor é lido como `vertical`                                                    |
+| `width`     | toda parte menos texto                   | número inteiro de pixels                                                   | barra `80`; ícone, item, retângulo, gradiente `16`; linha `1` | A largura da parte                                                                                                                 |
+| `height`    | toda parte menos texto e linha           | número inteiro de pixels                                                   | barra `8`; as outras `16`                                     | A altura da parte                                                                                                                  |
 
 Uma cor hexadecimal aceita a mesma forma que em qualquer outro lugar de uma definição, com ou sem o `#` no início.
 
@@ -651,7 +684,7 @@ Uma cor hexadecimal aceita a mesma forma que em qualquer outro lugar de uma defi
 
 `data/<namespace>/scripts/client/*.json` (cliente RDPL)
 
-O nome do arquivo é você quem escolhe, só a pasta é lida, e vários arquivos se somam. Um evento do cliente roda no cliente, sem script. Cada entrada nomeia um tipo de evento e pelo menos uma ação: mostrar ou esconder elementos do HUD, tocar um som, adicionar uma linha de depuração ou definir a cor do contorno de um bloco. Uma entrada sem nenhuma dessas é registrada no log e ignorada. Um evento do cliente não envia nada ao servidor e não tem `runs` nem `cooldown`; para um aperto use um atalho, e para uma mensagem o `rdpl.send` de um script do cliente.
+O nome do arquivo é você quem escolhe, só a pasta é lida, e vários arquivos se somam. Um evento do cliente roda no cliente. Cada entrada nomeia um tipo de evento e pelo menos uma ação: mostrar ou esconder elementos do HUD, tocar um som, adicionar uma linha de depuração, definir a cor do contorno de um bloco ou rodar um script. Uma entrada sem nenhuma dessas é registrada no log e ignorada. Um evento do cliente não tem `runs` nem `cooldown` e não envia nada ao servidor por conta própria; para um aperto use um atalho, e para uma mensagem o `rdpl.send` de um script.
 
 ```json
 { "event": "client_tick", "every": 10, "when": { "dimension": "minecraft:overworld" }, "hide": ["mypack:mana"] }
@@ -659,6 +692,14 @@ O nome do arquivo é você quem escolhe, só a pasta é lida, e vários arquivos
 
 ```json
 { "event": "debug_text", "line": "Mana {mana} / {mana_max}", "side": "right" }
+```
+
+```json
+{ "event": "tooltip", "filter": { "item": "minecraft:clock" }, "scriptFile": "scripts/clock_tip.js" }
+```
+
+```json
+{ "event": "client_event", "class": "net.neoforged.neoforge.client.event.ScreenEvent$Init$Post", "script": "rdpl.actionbar('Opened ' + event.getScreen().getClass().getSimpleName());" }
 ```
 
 | Tipo              | Dispara                                                                                                                                                       |
@@ -669,29 +710,83 @@ O nome do arquivo é você quem escolhe, só a pasta é lida, e vários arquivos
 | `client_tick`     | A cada `every` ticks do cliente, para o jogador. `every` padrão é `20` e precisa ser pelo menos `1`                                                           |
 | `debug_text`      | Cada vez que a tela F3 é montada, enquanto as informações de depuração aparecem. Sua `line` é acrescentada à esquerda, ou à direita com `side`                |
 | `block_highlight` | Cada vez que o contorno de um bloco está prestes a ser desenhado. A entrada desenha uma caixa na sua `color`, com o seu `alpha`, no lugar do contorno vanilla |
+| `tooltip`         | Cada vez que uma dica de item é montada, depois das linhas de dica do próprio pacote. Só o seu script roda                                                    |
+| `screen_open`     | Antes de uma tela abrir, nunca ao fechar uma tela. `"cancel"` impede a tela de abrir                                                                          |
+| `key_press`       | Quando a tecla de um arquivo de atalho é apertada, como o servidor a ouve. A entrada nomeia o atalho em `key`                                                 |
+| `client_event`    | Quando um evento do NeoForge da classe em `class` é postado no cliente, enquanto há um jogador                                                                |
 
-Um evento do cliente aceita um `filter` com `dimension`, e `block` e `item` para `block_highlight`. `every` só conta em `client_tick`; em qualquer outro tipo é registrado no log e ignorado.
+`hud_draw` não é um tipo próprio: é uma parte de script de um arquivo de HUD, veja [Scripts de HUD](#scripts-de-hud). `screen_close` é recusado no carregamento com `not available on this version yet`.
+
+Um evento do cliente aceita um `filter` com `dimension`, `item` para `tooltip`, e `block` e `item` para `block_highlight`. `every` só conta em `client_tick`; em qualquer outro tipo é registrado no log e ignorado.
 
 Chaves do evento do cliente:
 
-| Chave      | Obrigatória              | Valor                          | Padrão    | O que faz                                                                                                                    |
-| ---------- | ------------------------ | ------------------------------ | --------- | ---------------------------------------------------------------------------------------------------------------------------- |
-| `requires` | não                      | lista de textos                | nenhum    | Ids de mods, namespaces de pacote ou opções `config:` que precisam estar presentes                                           |
-| `event`    | sim                      | um dos seis tipos acima        | nenhum    | O tipo do evento. Um tipo desconhecido ou ausente é registrado no log e a entrada é ignorada                                 |
-| `every`    | não                      | int, ticks, no mínimo 1        | `20`      | Ticks do cliente entre execuções, só para `client_tick`                                                                      |
-| `filter`   | não                      | objeto                         | todos     | As chaves de filtro acima                                                                                                    |
-| `when`     | não                      | objeto                         | nenhum    | Condições que o cliente consegue testar. Uma chave que ele não consegue ler recusa a entrada, e o log diz qual (veja abaixo) |
-| `show`     | não                      | lista de ids de arquivo de HUD | nenhum    | Mostra de novo estes elementos do HUD, como `mypack:mana`                                                                    |
-| `hide`     | não                      | lista de ids de arquivo de HUD | nenhum    | Esconde estes elementos do HUD até que um `show` do mesmo id rode                                                            |
-| `sound`    | não                      | id de evento de som            | nenhum    | Toca este som na categoria de interface (UI), sem posição. Um id não registrado é registrado no log uma vez e não toca nada  |
-| `volume`   | não                      | número                         | `1.0`     | O volume do som                                                                                                              |
-| `pitch`    | não                      | número                         | `1.0`     | O tom do som                                                                                                                 |
-| `line`     | `debug_text` obrigatória | texto com marcadores `{name}`  | nenhum    | A linha F3 acrescentada. Só permitida em `debug_text`, e obrigatória ali                                                     |
-| `side`     | não                      | `left` ou `right`              | `left`    | Em qual coluna do F3 a linha vai. Só para `debug_text`                                                                       |
-| `color`    | não                      | cor hexadecimal                | `#000000` | A cor da caixa. Só para `block_highlight`                                                                                    |
-| `alpha`    | não                      | número de 0 a 1                | `0.4`     | O nível de transparência da caixa. Só para `block_highlight`                                                                 |
+| Chave        | Obrigatória                | Valor                          | Padrão    | O que faz                                                                                                                                                            |
+| ------------ | -------------------------- | ------------------------------ | --------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `requires`   | não                        | lista de textos                | nenhum    | Ids de mods, namespaces de pacote ou opções `config:` que precisam estar presentes                                                                                   |
+| `event`      | sim                        | um dos tipos acima             | nenhum    | O tipo do evento. Um tipo desconhecido ou ausente é registrado no log e a entrada é ignorada                                                                         |
+| `every`      | não                        | int, ticks, no mínimo 1        | `20`      | Ticks do cliente entre execuções, só para `client_tick`                                                                                                              |
+| `filter`     | não                        | objeto                         | todos     | As chaves de filtro acima                                                                                                                                            |
+| `when`       | não                        | objeto                         | nenhum    | Condições que o cliente consegue testar. Uma chave que ele não consegue ler recusa a entrada, e o log diz qual (veja abaixo)                                         |
+| `show`       | não                        | lista de ids de arquivo de HUD | nenhum    | Mostra de novo estes elementos do HUD, como `mypack:mana`                                                                                                            |
+| `hide`       | não                        | lista de ids de arquivo de HUD | nenhum    | Esconde estes elementos do HUD até que um `show` do mesmo id rode                                                                                                    |
+| `sound`      | não                        | id de evento de som            | nenhum    | Toca este som na categoria de interface (UI), sem posição. Um id não registrado é registrado no log uma vez e não toca nada                                          |
+| `volume`     | não                        | número                         | `1.0`     | O volume do som                                                                                                                                                      |
+| `pitch`      | não                        | número                         | `1.0`     | O tom do som                                                                                                                                                         |
+| `line`       | `debug_text` obrigatória   | texto com marcadores `{name}`  | nenhum    | A linha F3 acrescentada. Só permitida em `debug_text`, e obrigatória ali                                                                                             |
+| `side`       | não                        | `left` ou `right`              | `left`    | Em qual coluna do F3 a linha vai. Só para `debug_text`                                                                                                               |
+| `color`      | não                        | cor hexadecimal                | `#000000` | A cor da caixa. Só para `block_highlight`                                                                                                                            |
+| `alpha`      | não                        | número de 0 a 1                | `0.4`     | O nível de transparência da caixa. Só para `block_highlight`                                                                                                         |
+| `script`     | não                        | texto                          | nenhum    | JavaScript inline para rodar, veja [Scripts de cliente](#scripts-de-cliente). Não com `scriptFile`                                                                   |
+| `scriptFile` | não                        | caminho                        | nenhum    | Um caminho em `scripts/` no mesmo namespace, terminando em `.js`                                                                                                     |
+| `key`        | `key_press` obrigatória    | id de atalho                   | nenhum    | O atalho que a entrada escuta, como `mypack:board`. Só para `key_press`                                                                                              |
+| `class`      | `client_event` obrigatória | texto                          | nenhum    | O nome completo da classe de evento a escutar, como em um `mod_event`. Só para `client_event`                                                                        |
+| `bus`        | não                        | `forge`                        | `forge`   | O barramento de eventos em que a classe é postada. Só `forge` é aceito; qualquer outro barramento é registrado no log e a entrada é ignorada. Só para `client_event` |
+| `subclasses` | não                        | booleano                       | `false`   | `true` também roda a entrada para cada classe de evento que estende `class`. Só para `client_event`                                                                  |
 
-Cada chave de `when` que o cliente não consegue ler torna a entrada recusada, e o log diz qual: `environments`, `season`, `structures`, `caveRegions`, `gate`, `portway`, `network`, `via`, e as chaves de equipe, placar e dieta. Essa entrada é registrada no log como `when keys ... are only testable on the server, so a client event cannot use them; ignoring the entry`. Use as demais chaves de `when` como no servidor.
+Cada chave de `when` que o cliente não consegue ler torna a entrada recusada, e o log diz qual: `environments`, `season`, `structures`, `caveRegions`, `gate`, `portway`, `network`, `via`, e as chaves de equipe, placar e dieta. Essa entrada é registrada no log como `when keys ... are only testable on the server, so a client event cannot use them; ignoring the entry`. Use as demais chaves de `when` como no servidor. Um `when` com um `script` também é recusado: `a client event cannot use a when script, ignoring the entry`.
+
+#### Scripts de cliente
+
+Uma entrada de cliente com `script` ou `scriptFile` o roda na thread do cliente a cada vez que o evento dispara, depois que o `filter` e o `when` da entrada passam. O script recebe o [objeto rdpl do cliente](#o-objeto-rdpl-do-cliente), `player` (também `null` onde indicado) e os valores do seu tipo:
+
+| Tipo                                                           | O script também recebe                                                                                                                                                        | Um resultado `"cancel"`                                                      |
+| -------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------- |
+| `client_start`, `client_login`, `client_logout`, `client_tick` | Nada além disso. `client_start` e `client_logout` não têm jogador, então `player` é `null`                                                                                    | Pula o `show`, `hide` e `sound` da própria entrada                           |
+| `tooltip`                                                      | `item` (a pilha), `lines` (as linhas da dica, como uma lista que o script edita no lugar), `advanced` (verdadeiro com F3+H ligado). `filter.item` escolhe o item              | Nada                                                                         |
+| `screen_open`                                                  | `screen` (o nome simples da classe da nova tela, como `InventoryScreen`) e `title` (o texto do título da tela, que pode ficar vazio)                                          | A tela não abre, e as entradas seguintes não rodam                           |
+| `key_press`                                                    | `key` (o id do atalho)                                                                                                                                                        | Pula o `show`, `hide` e `sound` da própria entrada                           |
+| `debug_text`                                                   | `left` e `right`, as listas de linhas que o pacote acrescenta às colunas do F3. Elas guardam só as linhas do próprio pacote, as linhas `line` primeiro, também sob o BetterF3 | Nada                                                                         |
+| `block_highlight`                                              | `pos` e `state` do bloco observado                                                                                                                                            | Esconde a caixa. Sem isso, a caixa que a entrada desenharia mesmo assim fica |
+| `client_event`                                                 | `event`, o objeto do evento. A entrada é pulada enquanto não há jogador                                                                                                       | Cancela o evento quando ele pode ser cancelado                               |
+
+Um script com o `show`, `hide` ou `sound` da entrada roda primeiro, e essas ações seguem, a menos que ele tenha devolvido `"cancel"`.
+
+#### Scripts de HUD
+
+Uma parte de arquivo de HUD do tipo `script` desenha com código. O `show` da linha ainda decide se ela é desenhada, e uma parte `script` não ocupa espaço na linha.
+
+```json
+{
+  "anchor": "top_left",
+  "show": { "synced": "mana", "above": 0 },
+  "parts": [
+    { "type": "script", "script": "draw.bar(4, 4, width, 6, rdpl.synced('mana'), rdpl.synced('mana_max'), '#3366FF', '#000000'); draw.text('Mana', 4, 14, '#FFFFFF');" }
+  ]
+}
+```
+
+Uma parte `script` recebe `script` ou `scriptFile`. Uma entrada `hud_draw` em `scripts/client` é recusada no carregamento. O script recebe `width` e `height` (o tamanho da tela) e `draw`, que funciona só durante essa execução e é um erro de script depois dela:
+
+| Chamada                                                  | O que desenha                                                           |
+| -------------------------------------------------------- | ----------------------------------------------------------------------- |
+| `draw.text(text, x, y, color)`                           | O texto naquele lugar, em uma cor hexadecimal                           |
+| `draw.bar(x, y, width, height, value, max, color, back)` | Uma barra preenchida `value` de `max` em `color`, sobre um fundo `back` |
+| `draw.icon(texture, x, y, width, height)`                | A imagem de um caminho de textura, `namespace:path`                     |
+| `draw.item(item, x, y)`                                  | O item daquele id, 16 pixels                                            |
+| `draw.rect(x, y, width, height, color, alpha)`           | Um retângulo preenchido, com `alpha` de 0 a 1                           |
+
+As chamadas seguem a ordem, então uma posterior desenha sobre uma anterior. `x` e `y` são pixels a partir do canto superior esquerdo da tela, não do `anchor` do arquivo.
 
 ### Scripts de registro
 
@@ -826,6 +921,8 @@ Um script de item roda no servidor quando um jogador clica com o botão direito 
 
 Um script de comando recebe `rdpl`, `sender` (veja [Comandos](09-control-2.md#comandos) para os seus métodos) e uma variável para cada argumento.
 
+Entradas de script de cliente ficam em `scripts/client/`, e os seus arquivos `.js` ficam em `scripts/`, como os outros, nomeados por `scriptFile` do mesmo jeito. Quem os lê é o cliente, não o servidor, e eles fazem parte de [Eventos do cliente](#eventos-do-cliente). Um arquivo de HUD também pode nomear um script para uma parte, veja [Scripts de HUD](#scripts-de-hud). F3+T recarrega os scripts: ele reescaneia os packs, limpa os scripts compilados, as contagens de falha, o `memory()` do cliente e as funções agendadas, e lê os arquivos de novo.
+
 ### O objeto rdpl
 
 Um script alcança o jogo pelo `rdpl`. Os membros dele:
@@ -866,6 +963,31 @@ rdpl.data().set("reward", { name: "Vault", loot: [rdpl.stack("minecraft:diamond"
 | `def(kind, id)`                                      | A definição JSON carregada de um tipo, como `cards` ou `dialogs`, só para leitura. O objeto é congelado, então altere uma cópia. Devolve `undefined`, e registra o motivo, para um tipo desconhecido, um arquivo ausente ou inválido, ou quando nenhum script está rodando                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
 | `emit(name, values)`                                 | Dispara o evento de script `pack:<name>` para as entradas de `scripts/events` que o citam, com `values` como os seus bindings. Devolve true quando uma delas cancela, false caso contrário                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
 
+#### O objeto rdpl do cliente
+
+Um script de cliente recebe um `rdpl` menor. Os membros do servidor `data`, `runCommand`, `give`, `summon` e `sync`, e o restante da tabela acima, não existem ali, e chamar um deles é um erro de script que o nomeia.
+
+```js
+if (rdpl.keyDown("key.keyboard.left.shift") && rdpl.synced("mana") < 5) { rdpl.actionbar("Low on mana"); }
+rdpl.send("mypack:cast", { spell: "fire", power: 3 });
+rdpl.schedule(40, function () { rdpl.sound("minecraft:block.note_block.pling"); });
+```
+
+| Membro                              | O que faz                                                                                                                                                                             |
+| ----------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `player`, `level`                   | O jogador e o mundo do próprio cliente, só para leitura. `player` é `null` em `client_start` e `client_logout`                                                                        |
+| `synced(name)`                      | O valor sincronizado que o servidor enviou a este cliente, ou `null` quando nenhum está definido                                                                                      |
+| `memory()`                          | Um mapa guardado para o cliente inteiro, compartilhado por todos os scripts de cliente. Um recarregamento e a saída de um mundo o esvaziam                                            |
+| `keyDown(key)`                      | Verdadeiro enquanto aquela tecla está segurada, pelo nome que um arquivo de atalho usa, como `key.keyboard.left.shift`. Um nome desconhecido dá falso                                 |
+| `actionbar(text)`                   | Mostra um texto na barra de ação                                                                                                                                                      |
+| `toast(title, text)`                | Mostra um toast com esse título e texto                                                                                                                                               |
+| `sound(id)`                         | Toca o evento de som no volume máximo e tom normal. Um id não registrado é registrado no log e não toca nada                                                                          |
+| `send(name, values)`                | Envia uma mensagem ao servidor, veja [Mensagens de um cliente](#mensagens-de-um-cliente)                                                                                              |
+| `schedule(ticks, function)`         | Roda a função depois desse tanto de ticks do cliente, e nunca antes de 1. Aceita os mesmos tempos que o `schedule` do servidor. Um recarregamento e a saída de um mundo limpam a fila |
+| `implement(interfaceName, methods)` | O mesmo que no servidor, para uma classe Java que espera um ouvinte. A chamada roda na thread do cliente, sob o limite de 5 ms                                                        |
+
+`java(className)` também existe, como no servidor. As chamadas de desenho não estão em `rdpl`: um script de HUD as recebe como `draw`, veja [Scripts de HUD](#scripts-de-hud).
+
 ### O que um script pode alcançar
 
 Um script de evento, um script de item e uma função agendada podem usar apenas estes:
@@ -885,6 +1007,10 @@ Todo script recebe `java(className)`: um script de evento, um script de item, um
 - Os erros são registrados com o caminho do script no pack. Nunca derrubam o jogo.
 - `every` e os filtros são checados antes de um script rodar, o que mantém o custo baixo.
 - Os scripts são compilados uma vez e guardados em cache até `/rdplserver reload`.
+- Um script de cliente para depois de 5 ms por execução. Não há configuração para isso, e a mesma verificação do relógio a cada 10000 instruções se aplica, então ele pode passar um pouco do limite.
+- Um script que falha ou roda tempo demais três vezes seguidas é desligado até o próximo recarregamento. Uma execução limpa reinicia a contagem, e as falhas contam contra o script, então um script `tooltip` que falha a cada passagem do mouse fica desligado após três passagens. No servidor, `disableOnError` decide quais tipos fazem isso.
+- Um script de cliente que é desligado, ou que falha, só é registrado em `logs/rdpl.log` na pasta de execução do cliente. Ninguém é avisado no chat.
+- Uma mensagem enviada com `rdpl.send` tem no máximo 2048 bytes de JSON sob um nome de até 96 caracteres, e o servidor aceita uma por jogador a cada `every` ticks. Veja [Mensagens de um cliente](#mensagens-de-um-cliente).
 
 Estes limites são definidos na categoria `scripts` do config:
 

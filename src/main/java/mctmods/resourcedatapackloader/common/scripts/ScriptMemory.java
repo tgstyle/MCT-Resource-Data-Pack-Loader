@@ -11,7 +11,7 @@ public final class ScriptMemory {
     private static final ScriptMemory SHARED = new ScriptMemory();
     private final Map<String, Object> values = new LinkedHashMap<>();
 
-    private ScriptMemory() {}
+    public ScriptMemory() {}
 
     public static ScriptMemory shared() { return SHARED; }
 

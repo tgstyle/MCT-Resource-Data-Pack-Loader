@@ -326,23 +326,26 @@ Prosté hodnoty:
 
 Každá zpráva skriptu jde do `logs/rdpl.log` ve složce hry. Skript, který selže, nikdy neshodí hru ani nezastaví ostatní skripty. V řádcích logu se soubor skriptu jmenuje `<namespace>:<cesta>`, například `shrine:scripts/chest_broken.js`, a vložený skript se jmenuje `<id souboru záznamu>#<číslo>`.
 
-| Případ                                         | Řádek                                                                                                                                                                                                                            |
-| ---------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Soubor uveden, ale chybí                       | `Script <name> not found`                                                                                                                                                                                                        |
-| Chyba kompilace (překlep, `class`)             | `Script <name> did not compile: <message>`, skript se přeskočí až do dalšího přenačtení                                                                                                                                          |
-| Chyba za běhu                                  | `Script <name> failed: <message>`, potom zásobník skriptu s čísly řádků                                                                                                                                                          |
-| Přes 50 ms                                     | `Script <name> took longer than 50 ms, stopped`                                                                                                                                                                                  |
-| Příliš mnoho naplánovaných funkcí              | `Script scheduler: too many scheduled script functions, dropped`, jednou; potom `rdpl.schedule` zahodí další funkce bez řádku, dokud se nepřenačte                                                                               |
-| Vypnutý                                        | `Script <name> is turned off until the next reload`, zapsáno po selhání nebo timeoutu skriptu `player_tick`, `server_tick`, `dimension_change`, `loot_drop`, `entity_travel` nebo `mod_event`, a u každého skriptu registru      |
-| Chybějící třída Javy                           | `Script <name> failed: The class <name> was not found`, když `java(className)` pojmenuje třídu, která neexistuje                                                                                                                 |
-| Není rozhraní                                  | `Script <name> failed: rdpl.implement: <interface> is not an interface`, když `rdpl.implement` pojmenuje třídu, která není rozhraní                                                                                              |
-| Chybějící rozhraní                             | `Script <name> failed: rdpl.implement: the interface <interface> was not found`, když `rdpl.implement` pojmenuje třídu, která neexistuje                                                                                         |
-| Implementovaná metoda bez funkce               | `Script <name>: the implemented method <interface>.<method> has no function in the table, so it returns <zero value>`, když volání narazí na metodu, kterou tabulka nemá, a rozhraní pro ni nemá výchozí                         |
-| Implementovaná metoda mimo vlákno serveru      | `Script <name>: the implemented method <interface>.<method> was called off the server thread, so it did not run`, a volání vrátí nulovou hodnotu                                                                                 |
-| Implementovaná metoda vrátí špatný typ         | `Script <name>: the implemented method <interface>.<method> returned a value that is not a <type>: <message>`, a volání vrátí nulovou hodnotu                                                                                    |
-| Naplánovaná funkce selže                       | `Script scheduled function took longer than 50 ms, stopped`, nebo `Script scheduled function failed: <message>`                                                                                                                  |
-| Skript `when` selže nebo přesáhne časový limit | `Entry <id> is held back: its when script <name> failed` pro pravidla receptů, nebo `The when script <name> failed, so the entry it gates is held back` pro karty, zóny a události. Záznam se přeskočí a zbytek balíčku běží dál |
-| Záznam se nenačte                              | `<file id>: <reason>, ignoring it`, s důvody vypsanými pod tabulkami událostí a registrů                                                                                                                                         |
+| Případ                                            | Řádek                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
+| ------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Soubor uveden, ale chybí                          | `Script <name> not found`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
+| Chyba kompilace (překlep, `class`)                | `Script <name> did not compile: <message>`, skript se přeskočí až do dalšího přenačtení                                                                                                                                                                                                                                                                                                                                                                                                                                            |
+| Chyba za běhu                                     | `Script <name> failed: <message>`, potom zásobník skriptu s čísly řádků                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
+| Přes časový limit                                 | `Script <name> took longer than 50 ms, stopped`, s 50 ms, pokud `timeLimitMs` neříká jinak, a 5 ms pro klientský skript                                                                                                                                                                                                                                                                                                                                                                                                            |
+| Příliš mnoho naplánovaných funkcí                 | `Script scheduler: too many scheduled script functions, dropped`, jednou; potom `rdpl.schedule` zahodí další funkce bez řádku, dokud se nepřenačte                                                                                                                                                                                                                                                                                                                                                                                 |
+| Jeden skript má příliš mnoho naplánovaných funkcí | `Script scheduler: <name> has <N> scheduled functions waiting, dropped one`, zapíše se jednou za skript, dokud se fronta nevyprázdní. `N` je `maxScheduledPerScript` a další se zahazují bez řádku v logu                                                                                                                                                                                                                                                                                                                          |
+| Nad rozpočtem ticku                               | `Scripts used the <N> ms budget of this tick, the rest wait for the next tick`, zapíše se jednou za tick. `N` je `tickBudgetMs`. Běh skriptu, který by začal potom, se přeskočí až do dalšího ticku a splatné naplánované funkce čekají ve frontě                                                                                                                                                                                                                                                                                  |
+| Přes `errorLogLimit`                              | `Script <name> has logged <N> errors, its later errors are not logged until the next reload`, jednou za skript, při první chybě po `N`. `N` je `errorLogLimit`                                                                                                                                                                                                                                                                                                                                                                     |
+| Vypnutý skript                                    | `Script <name> (<side> side) is turned off until the next reload after <n> failures in a row; entry <id>; last error: <text>`, zapíše se, když skript selže nebo přesáhne čas třikrát za sebou. Čisté spuštění počítání začne znovu. `<side>` je `server` nebo `client`. Na serveru nastavení `disableOnError` říká, které druhy to dělají: prázdné znamená každý druh kromě `block_place`, `block_break`, `entity_hurt`, `entity_spawn`, `entity_despawn` a `player_login`. Klientský skript to dělá vždy a jen se zapíše do logu |
+| Chybějící třída Javy                              | `Script <name> failed: The class <name> was not found`, když `java(className)` pojmenuje třídu, která neexistuje                                                                                                                                                                                                                                                                                                                                                                                                                   |
+| Není rozhraní                                     | `Script <name> failed: rdpl.implement: <interface> is not an interface`, když `rdpl.implement` pojmenuje třídu, která není rozhraní                                                                                                                                                                                                                                                                                                                                                                                                |
+| Chybějící rozhraní                                | `Script <name> failed: rdpl.implement: the interface <interface> was not found`, když `rdpl.implement` pojmenuje třídu, která neexistuje                                                                                                                                                                                                                                                                                                                                                                                           |
+| Implementovaná metoda bez funkce                  | `Script <name>: the implemented method <interface>.<method> has no function in the table, so it returns <zero value>`, když volání narazí na metodu, kterou tabulka nemá, a rozhraní pro ni nemá výchozí                                                                                                                                                                                                                                                                                                                           |
+| Implementovaná metoda mimo vlákno serveru         | `Script <name>: the implemented method <interface>.<method> was called off the server thread, so it did not run`, a volání vrátí nulovou hodnotu                                                                                                                                                                                                                                                                                                                                                                                   |
+| Implementovaná metoda vrátí špatný typ            | `Script <name>: the implemented method <interface>.<method> returned a value that is not a <type>: <message>`, a volání vrátí nulovou hodnotu                                                                                                                                                                                                                                                                                                                                                                                      |
+| Naplánovaná funkce selže                          | `Script scheduled function took longer than 50 ms, stopped`, nebo `Script scheduled function failed: <message>`                                                                                                                                                                                                                                                                                                                                                                                                                    |
+| Skript `when` selže nebo přesáhne časový limit    | `Entry <id> is held back: its when script <name> failed` pro pravidla receptů, nebo `The when script <name> failed, so the entry it gates is held back` pro karty, zóny a události. Záznam se přeskočí a zbytek balíčku běží dál                                                                                                                                                                                                                                                                                                   |
+| Záznam se nenačte                                 | `<file id>: <reason>, ignoring it`, s důvody vypsanými pod tabulkami událostí a registrů                                                                                                                                                                                                                                                                                                                                                                                                                                           |
 
 Skript, který se nezkompiloval, zůstává selhaný, dokud se nepřenačte přes `/rdplserver reload`. Oprav soubor a přenačti.
 
@@ -547,6 +550,36 @@ Třída, která ještě není načtená, nebo pole, které před startem serveru
 
 V těchto řádcích je `<id>` jmenný prostor balíčku a soubor záznamu, `<key>` je třída, pole, pokud nějaké je, a metoda zapsaná jako `class.field#method`, například `mymod.api.MyBus.INSTANCE#register`.
 
+#### Zprávy od klienta
+
+Klientský skript posílá serveru zprávu voláním `rdpl.send(name, values)` a záznam události skriptu se jménem `pack:<name>` s `"from": "client"` ji přijme. Server poslouchá jen to, co záznam přijímá.
+
+```json
+{
+  "event": "pack:mypack:cast",
+  "from": "client",
+  "accepts": { "spell": ["fire", "ice"], "power": { "min": 1, "max": 5 }, "note": { "length": 40 } },
+  "every": 10,
+  "script": "rdpl.actionbar(player.getName() + ' cast ' + message.spell + ' at ' + message.power);"
+}
+```
+
+Na klientovi `rdpl.send("mypack:cast", { spell: "fire", power: 3, note: "go" })` ji odešle. Jméno je `<namespace>:<path>` malými písmeny a `event` záznamu je `pack:` a toto jméno.
+
+| Klíč      | Povinné         | Hodnota                | Výchozí  | Co dělá                                                                                                                                                                                                                                                                                                                                                        |
+| --------- | --------------- | ---------------------- | -------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `from`    | ne              | `server` nebo `client` | `server` | `client` způsobí, že záznam slyší zprávy od klientů, a jen je: událost `pack:`, kterou vyšle serverový skript, se k němu nedostane. Čte se jen u události `pack:`. Jiná hodnota se zapíše do logu a záznam se ignoruje                                                                                                                                         |
+| `accepts` | `from` `client` | objekt                 | žádné    | Hodnoty, které zpráva smí obsahovat, jedno pravidlo na jméno. Seznam jsou povolené texty nebo čísla. `{ "min": 1, "max": 5 }` je číslo v tom rozsahu. `{ "length": 40 }` je text nejvýše o tolika znacích. Každá pojmenovaná hodnota tam musí být a každá jiná hodnota zahodí celou zprávu. Čte se jen u záznamu s `from` `client`, bez něj se záznam ignoruje |
+| `every`   | ne              | celé číslo ticků       | `1`      | U záznamu s `from` `client` nejkratší čas mezi dvěma zprávami téhož jména od jednoho hráče. Zpráva dřív se zahodí a nic se nezapíše do logu                                                                                                                                                                                                                    |
+
+Skript záznamu běží na serveru pro odesílajícího hráče. Dostane `rdpl`, `player`, `pos` (blok, ve kterém hráč stojí) a `message`, objekt s ověřenými hodnotami. Nikdy se nerozbalí do ostatních jmen, takže klient nemůže přepsat `rdpl` nebo `player`. `runs`, `when`, `cancel` a `deny` záznamu fungují jako u každého záznamu.
+
+Zpráva drží plochý objekt textů, čísel a `true` nebo `false`, nejvýš 2048 bajtů JSON, pod jménem nejvýš 96 znaků. `rdpl.send` odmítne špatné jméno, vnořenou hodnotu nebo příliš mnoho textu jako chybu skriptu a nic neodešle. Server zahodí zprávu bez odpovídajícího záznamu, takovou, kterou neprojdou pravidla `accepts`, nebo zprávu poškozenou či příliš velkou. Zahození se zapíše do logu jednou za jméno a důvod, až do dalšího přenačtení:
+
+`Client message '<name>' from <player> dropped: <reason>`
+
+kde důvod je `no entry`, `not accepted` nebo `malformed`. Záznam s neznámou hodnotou `from`, `from` `client` bez `accepts`, nebo jméno, které není `pack:`, případně `accepts` u záznamu, který není `from` `client`, se zapíše do logu a ignoruje. Špatné pravidlo v `accepts` ignoruje také záznam.
+
 ### Soubory keybind
 
 `data/<namespace>/keybinds/*.json` (klient RDPL)
@@ -581,7 +614,7 @@ Soubor bez `key` nebo bez `name` se zapíše do logu a ignoruje.
 
 `data/<namespace>/hud/*.json` (klient RDPL)
 
-Název souboru si zvolíš sám, čte se jen složka a více souborů se sčítá. Každý soubor kreslí na HUD ve hře jednu řadu částí. Klient ji kreslí ze synchronizovaných hodnot, které server posílá, takže serverový skript, který synchronizovanou hodnotu nastaví, pohne ukazatelem. Pro ni na klientu neběží žádný skript.
+Název souboru si zvolíš sám, čte se jen složka a více souborů se sčítá. Každý soubor kreslí na HUD ve hře jednu řadu částí. Klient ji kreslí ze synchronizovaných hodnot, které server posílá, takže serverový skript, který synchronizovanou hodnotu nastaví, pohne ukazatelem. Pro ni na klientu neběží žádný skript, pokud část není typu `script`, viz [Skripty HUD](#skripty-hud).
 
 ```json
 {
@@ -611,39 +644,39 @@ Klíče souboru:
 
 Klíče zobrazení. Bez `show` je řádek vždy zobrazen a každý klíč se testuje při kreslení řádku:
 
-| Klíč       | Povinné | Hodnota                                   | Výchozí | Co dělá                                                                                                                                                                                               |
-| ---------- | ------- | ----------------------------------------- | ------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `synced`   | ne      | název synchronizované hodnoty             | žádný   | Synchronizovaná hodnota, kterou testují klíče níže. Bez `synced` neotestují nic                                                                                                                       |
-| `is`       | ne      | text, číslo nebo true/false               | žádný   | S `synced`: hodnota se musí rovnat této                                                                                                                                                               |
-| `isNot`    | ne      | text, číslo nebo true/false               | žádný   | S `synced`: hodnota se nesmí rovnat této                                                                                                                                                              |
-| `atLeast`  | ne      | číslo                                     | žádný   | S `synced`: hodnota musí být číslo, rovné nebo nad touto hodnotou                                                                                                                                     |
-| `atMost`   | ne      | číslo                                     | žádný   | S `synced`: hodnota musí být číslo, rovné nebo pod touto hodnotou                                                                                                                                     |
-| `above`    | ne      | číslo                                     | žádný   | S `synced`: hodnota musí být číslo, ostře nad touto hodnotou                                                                                                                                          |
-| `below`    | ne      | číslo                                     | žádný   | S `synced`: hodnota musí být číslo, ostře pod touto hodnotou                                                                                                                                          |
-| `set`      | ne      | logická hodnota                           | `true`  | S `synced`: `true` potřebuje, aby hodnota byla nastavena, i výchozí. `false` ukáže řádek jen tehdy, když hodnota není nastavena                                                                       |
-| `data`     | ne      | jedna kontrola, nebo seznam jich          | žádný   | Kontroly jako v sekci synchronizovaných dat, každá musí platit                                                                                                                                        |
-| `stage`    | ne      | název fáze, nebo seznam                   | žádný   | Ukáže se jen tehdy, když klient drží všechny uvedené fáze                                                                                                                                             |
-| `notStage` | ne      | název fáze, nebo seznam                   | žádný   | Skryje se, když klient drží některou z uvedených fází                                                                                                                                                 |
-| `holds`    | ne      | id předmětu, tag `#`, nebo `*`            | žádný   | Ukáže se jen tehdy, když hlavní nebo vedlejší ruka drží odpovídající předmět                                                                                                                          |
-| `screen`   | ne      | `none`, `any`, nebo název třídy obrazovky | any     | `none` ukáže jen tehdy, když není otevřená žádná obrazovka, `any` jen tehdy, když nějaká otevřená je. Název třídy, například `GuiInventory`, odpovídá té obrazovce bez ohledu na velká a malá písmena |
+| Klíč       | Povinné | Hodnota                                   | Výchozí | Co dělá                                                                                                                                                                                                  |
+| ---------- | ------- | ----------------------------------------- | ------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `synced`   | ne      | název synchronizované hodnoty             | žádný   | Synchronizovaná hodnota, kterou testují klíče níže. Bez `synced` neotestují nic                                                                                                                          |
+| `is`       | ne      | text, číslo nebo true/false               | žádný   | S `synced`: hodnota se musí rovnat této                                                                                                                                                                  |
+| `isNot`    | ne      | text, číslo nebo true/false               | žádný   | S `synced`: hodnota se nesmí rovnat této                                                                                                                                                                 |
+| `atLeast`  | ne      | číslo                                     | žádný   | S `synced`: hodnota musí být číslo, rovné nebo nad touto hodnotou                                                                                                                                        |
+| `atMost`   | ne      | číslo                                     | žádný   | S `synced`: hodnota musí být číslo, rovné nebo pod touto hodnotou                                                                                                                                        |
+| `above`    | ne      | číslo                                     | žádný   | S `synced`: hodnota musí být číslo, ostře nad touto hodnotou                                                                                                                                             |
+| `below`    | ne      | číslo                                     | žádný   | S `synced`: hodnota musí být číslo, ostře pod touto hodnotou                                                                                                                                             |
+| `set`      | ne      | logická hodnota                           | `true`  | S `synced`: `true` potřebuje, aby hodnota byla nastavena, i výchozí. `false` ukáže řádek jen tehdy, když hodnota není nastavena                                                                          |
+| `data`     | ne      | jedna kontrola, nebo seznam jich          | žádný   | Kontroly jako v sekci synchronizovaných dat, každá musí platit                                                                                                                                           |
+| `stage`    | ne      | název fáze, nebo seznam                   | žádný   | Ukáže se jen tehdy, když klient drží všechny uvedené fáze                                                                                                                                                |
+| `notStage` | ne      | název fáze, nebo seznam                   | žádný   | Skryje se, když klient drží některou z uvedených fází                                                                                                                                                    |
+| `holds`    | ne      | id předmětu, tag `#`, nebo `*`            | žádný   | Ukáže se jen tehdy, když hlavní nebo vedlejší ruka drží odpovídající předmět                                                                                                                             |
+| `screen`   | ne      | `none`, `any`, nebo název třídy obrazovky | any     | `none` ukáže jen tehdy, když není otevřená žádná obrazovka, `any` jen tehdy, když nějaká otevřená je. Název třídy, například `InventoryScreen`, odpovídá té obrazovce bez ohledu na velká a malá písmena |
 
 Klíče části. Každá část bere `type` (povinné), `x`, `y` (celá čísla, výchozí `0`) a `alpha` (0 až 1, výchozí `1`):
 
-| Klíč        | Použito u                             | Hodnota                                                            | Výchozí                                                      | Co dělá                                                                                                              |
-| ----------- | ------------------------------------- | ------------------------------------------------------------------ | ------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------- |
-| `type`      | každé části                           | `text`, `icon`, `bar`, `item`, `rectangle`, `gradient` nebo `line` | žádný                                                        | Která část se kreslí. Jiná hodnota se zapíše do logu a část se přeskočí                                              |
-| `text`      | `text`                                | text s `{name}` nebo `{name\|fallback}`                            | prázdné                                                      | Vykreslený text. Jeho šířka se měří podle textu                                                                      |
-| `texture`   | `icon` povinné, `rectangle` nepovinné | cesta k textuře, `namespace:path`                                  | žádný                                                        | Vykreslený obrázek. Ikona bez textury se zapíše do logu a přeskočí. Obdélník s texturou místo barvy vykreslí obrázek |
-| `item`      | `item` povinné                        | id předmětu                                                        | žádný                                                        | Vykreslený předmět. Část bez předmětu se zapíše do logu a přeskočí                                                   |
-| `value`     | `bar`                                 | číslo, nebo `{name}` pro synchronizované číslo                     | `0`                                                          | Jak plný je ukazatel vůči `max`                                                                                      |
-| `max`       | `bar`                                 | číslo, nebo `{name}` pro synchronizované číslo                     | `100`                                                        | Hodnota, která ukazatel naplní                                                                                       |
-| `color`     | `bar`, `rectangle`, `line`            | hex barva                                                          | `#FFFFFF`                                                    | Výplň ukazatele, barva obdélníku, nebo barva čáry                                                                    |
-| `back`      | `bar`                                 | hex barva                                                          | `#000000`                                                    | Pozadí za ukazatelem                                                                                                 |
-| `from`      | `gradient`                            | hex barva                                                          | `#FFFFFF`                                                    | Počáteční barva přechodu                                                                                             |
-| `to`        | `gradient`; `line` povinné            | hex barva pro přechod; `[x, y]` pro čáru                           | `#000000` pro přechod                                        | U čáry koncový bod, vzhledem k místu části                                                                           |
-| `direction` | `gradient`                            | `vertical` nebo `horizontal`                                       | `vertical`                                                   | Směr přechodu. Jiná hodnota se čte jako `vertical`                                                                   |
-| `width`     | každá část kromě textu                | celé číslo pixelů                                                  | ukazatel `80`; ikona, item, obdélník, přechod `16`; čára `1` | Šířka části                                                                                                          |
-| `height`    | každá část kromě textu a čáry         | celé číslo pixelů                                                  | ukazatel `8`; ostatní `16`                                   | Výška části                                                                                                          |
+| Klíč        | Použito u                             | Hodnota                                                                      | Výchozí                                                      | Co dělá                                                                                                                     |
+| ----------- | ------------------------------------- | ---------------------------------------------------------------------------- | ------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------- |
+| `type`      | každé části                           | `text`, `icon`, `bar`, `item`, `rectangle`, `gradient`, `line` nebo `script` | žádný                                                        | Která část se kreslí. Jiná hodnota se zapíše do logu a část se přeskočí. Část `script` bere také `script` nebo `scriptFile` |
+| `text`      | `text`                                | text s `{name}` nebo `{name\|fallback}`                                      | prázdné                                                      | Vykreslený text. Jeho šířka se měří podle textu                                                                             |
+| `texture`   | `icon` povinné, `rectangle` nepovinné | cesta k textuře, `namespace:path`                                            | žádný                                                        | Vykreslený obrázek. Ikona bez textury se zapíše do logu a přeskočí. Obdélník s texturou místo barvy vykreslí obrázek        |
+| `item`      | `item` povinné                        | id předmětu                                                                  | žádný                                                        | Vykreslený předmět. Část bez předmětu se zapíše do logu a přeskočí                                                          |
+| `value`     | `bar`                                 | číslo, nebo `{name}` pro synchronizované číslo                               | `0`                                                          | Jak plný je ukazatel vůči `max`                                                                                             |
+| `max`       | `bar`                                 | číslo, nebo `{name}` pro synchronizované číslo                               | `100`                                                        | Hodnota, která ukazatel naplní                                                                                              |
+| `color`     | `bar`, `rectangle`, `line`            | hex barva                                                                    | `#FFFFFF`                                                    | Výplň ukazatele, barva obdélníku, nebo barva čáry                                                                           |
+| `back`      | `bar`                                 | hex barva                                                                    | `#000000`                                                    | Pozadí za ukazatelem                                                                                                        |
+| `from`      | `gradient`                            | hex barva                                                                    | `#FFFFFF`                                                    | Počáteční barva přechodu                                                                                                    |
+| `to`        | `gradient`; `line` povinné            | hex barva pro přechod; `[x, y]` pro čáru                                     | `#000000` pro přechod                                        | U čáry koncový bod, vzhledem k místu části                                                                                  |
+| `direction` | `gradient`                            | `vertical` nebo `horizontal`                                                 | `vertical`                                                   | Směr přechodu. Jiná hodnota se čte jako `vertical`                                                                          |
+| `width`     | každá část kromě textu                | celé číslo pixelů                                                            | ukazatel `80`; ikona, item, obdélník, přechod `16`; čára `1` | Šířka části                                                                                                                 |
+| `height`    | každá část kromě textu a čáry         | celé číslo pixelů                                                            | ukazatel `8`; ostatní `16`                                   | Výška části                                                                                                                 |
 
 Hex barva má stejný tvar jako jinde v definici, s `#` na začátku, nebo bez něj.
 
@@ -651,7 +684,7 @@ Hex barva má stejný tvar jako jinde v definici, s `#` na začátku, nebo bez n
 
 `data/<namespace>/scripts/client/*.json` (klient RDPL)
 
-Název souboru si zvolíš sám, čte se jen složka a více souborů se sčítá. Událost klienta běží na klientu bez skriptu. Každý záznam pojmenuje druh události a alespoň jednu akci: zobrazit nebo skrýt prvky HUD, přehrát zvuk, přidat řádek ladění, nebo nastavit barvu zvýraznění bloku. Záznam bez nich se zapíše do logu a ignoruje. Událost klienta neposílá nic serveru a nemá `runs` ani `cooldown`; pro stisk použij keybind a pro zprávu `rdpl.send` z klientského skriptu.
+Název souboru si zvolíš sám, čte se jen složka a více souborů se sčítá. Událost klienta běží na klientu. Každý záznam pojmenuje druh události a alespoň jednu akci: zobrazit nebo skrýt prvky HUD, přehrát zvuk, přidat řádek ladění, nastavit barvu zvýraznění bloku, nebo spustit skript. Záznam bez nich se zapíše do logu a ignoruje. Událost klienta nemá `runs` ani `cooldown` a sama o sobě nic neposílá serveru; pro stisk použij keybind a pro zprávu `rdpl.send` ze skriptu.
 
 ```json
 { "event": "client_tick", "every": 10, "when": { "dimension": "minecraft:overworld" }, "hide": ["mypack:mana"] }
@@ -659,6 +692,14 @@ Název souboru si zvolíš sám, čte se jen složka a více souborů se sčít�
 
 ```json
 { "event": "debug_text", "line": "Mana {mana} / {mana_max}", "side": "right" }
+```
+
+```json
+{ "event": "tooltip", "filter": { "item": "minecraft:clock" }, "scriptFile": "scripts/clock_tip.js" }
+```
+
+```json
+{ "event": "client_event", "class": "net.neoforged.neoforge.client.event.ScreenEvent$Init$Post", "script": "rdpl.actionbar('Opened ' + event.getScreen().getClass().getSimpleName());" }
 ```
 
 | Druh              | Spustí se                                                                                                                     |
@@ -669,29 +710,83 @@ Název souboru si zvolíš sám, čte se jen složka a více souborů se sčít�
 | `client_tick`     | Každých `every` klientských ticků, pro hráče. `every` je výchozí `20` a musí být alespoň `1`                                  |
 | `debug_text`      | Pokaždé, když se sestaví obrazovka F3, dokud se ukazují ladicí informace. Jeho `line` se přidá vlevo, nebo vpravo, při `side` |
 | `block_highlight` | Pokaždé, když se má kreslit obrys bloku. Záznam nakreslí krabici ve své `color` s `alpha` místo vanilla obrysu                |
+| `tooltip`         | Pokaždé, když se sestavuje popisek předmětu, až po řádcích popisku balíčku. Běží jen jeho skript                              |
+| `screen_open`     | Před otevřením obrazovky, nikdy pro obrazovku, která se zavírá. `"cancel"` zabrání otevření obrazovky                         |
+| `key_press`       | Když se stiskne klávesa souboru keybind, tak jak ji slyší server. Záznam ji jmenuje v `key`                                   |
+| `client_event`    | Když se na klientu pošle NeoForge událost třídy z `class`, zatímco je hráč ve hře                                             |
 
-Událost klienta bere `filter` s `dimension`, a u `block_highlight` také `block` a `item`. `every` počítá jen u `client_tick`; u jakéhokoli jiného druhu se zapíše do logu a ignoruje.
+`hud_draw` není druh sám o sobě: je to část skriptu souboru HUD, viz [Skripty HUD](#skripty-hud). `screen_close` se při načtení odmítne s hláškou `not available on this version yet`.
+
+Událost klienta bere `filter` s `dimension`, `item` pro `tooltip`, a `block` a `item` pro `block_highlight`. `every` počítá jen u `client_tick`; u jakéhokoli jiného druhu se zapíše do logu a ignoruje.
 
 Klíče události klienta:
 
-| Klíč       | Povinné              | Hodnota                          | Výchozí   | Co dělá                                                                                                              |
-| ---------- | -------------------- | -------------------------------- | --------- | -------------------------------------------------------------------------------------------------------------------- |
-| `requires` | ne                   | seznam řetězců                   | žádný     | Id modů, jmenné prostory nebo možnosti `config:`, které musejí být přítomny                                          |
-| `event`    | ano                  | jeden ze šesti druhů výše        | žádný     | Druh události. Neznámý nebo chybějící druh se zapíše do logu a záznam se ignoruje                                    |
-| `every`    | ne                   | celé číslo ticků, alespoň 1      | `20`      | Klientské ticky mezi běhy, jen pro `client_tick`                                                                     |
-| `filter`   | ne                   | objekt                           | všechny   | Klíče filtru výše                                                                                                    |
-| `when`     | ne                   | objekt                           | žádný     | Podmínky, které klient umí otestovat. Klíč, který nedokáže přečíst, odmítne záznam a log jeho jméno uvede (viz níže) |
-| `show`     | ne                   | seznam id souborů HUD            | žádný     | Znovu ukáže tyto prvky HUD, například `mypack:mana`                                                                  |
-| `hide`     | ne                   | seznam id souborů HUD            | žádný     | Skryje tyto prvky HUD, dokud neproběhne `show` pro stejné id                                                         |
-| `sound`    | ne                   | id zvukové události              | žádný     | Přehraje tento zvuk v kategorii UI, bez pozice. Neregistrované id se zapíše do logu jednou a nic nehraje             |
-| `volume`   | ne                   | číslo                            | `1.0`     | Hlasitost zvuku                                                                                                      |
-| `pitch`    | ne                   | číslo                            | `1.0`     | Výška zvuku                                                                                                          |
-| `line`     | `debug_text` povinné | text s `{name}` zástupnými znaky | žádný     | Přidaný řádek F3. Povoleno jen u `debug_text`, a tam povinné                                                         |
-| `side`     | ne                   | `left` nebo `right`              | `left`    | Který sloupec F3 řádek dostane. Jen pro `debug_text`                                                                 |
-| `color`    | ne                   | hex barva                        | `#000000` | Barva krabice. Jen pro `block_highlight`                                                                             |
-| `alpha`    | ne                   | číslo od 0 do 1                  | `0.4`     | Průhlednost krabice. Jen pro `block_highlight`                                                                       |
+| Klíč         | Povinné                | Hodnota                          | Výchozí   | Co dělá                                                                                                                                   |
+| ------------ | ---------------------- | -------------------------------- | --------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
+| `requires`   | ne                     | seznam řetězců                   | žádný     | Id modů, jmenné prostory nebo možnosti `config:`, které musejí být přítomny                                                               |
+| `event`      | ano                    | jeden z druhů výše               | žádný     | Druh události. Neznámý nebo chybějící druh se zapíše do logu a záznam se ignoruje                                                         |
+| `every`      | ne                     | celé číslo ticků, alespoň 1      | `20`      | Klientské ticky mezi běhy, jen pro `client_tick`                                                                                          |
+| `filter`     | ne                     | objekt                           | všechny   | Klíče filtru výše                                                                                                                         |
+| `when`       | ne                     | objekt                           | žádný     | Podmínky, které klient umí otestovat. Klíč, který nedokáže přečíst, odmítne záznam a log jeho jméno uvede (viz níže)                      |
+| `show`       | ne                     | seznam id souborů HUD            | žádný     | Znovu ukáže tyto prvky HUD, například `mypack:mana`                                                                                       |
+| `hide`       | ne                     | seznam id souborů HUD            | žádný     | Skryje tyto prvky HUD, dokud neproběhne `show` pro stejné id                                                                              |
+| `sound`      | ne                     | id zvukové události              | žádný     | Přehraje tento zvuk v kategorii UI, bez pozice. Neregistrované id se zapíše do logu jednou a nic nehraje                                  |
+| `volume`     | ne                     | číslo                            | `1.0`     | Hlasitost zvuku                                                                                                                           |
+| `pitch`      | ne                     | číslo                            | `1.0`     | Výška zvuku                                                                                                                               |
+| `line`       | `debug_text` povinné   | text s `{name}` zástupnými znaky | žádný     | Přidaný řádek F3. Povoleno jen u `debug_text`, a tam povinné                                                                              |
+| `side`       | ne                     | `left` nebo `right`              | `left`    | Který sloupec F3 řádek dostane. Jen pro `debug_text`                                                                                      |
+| `color`      | ne                     | hex barva                        | `#000000` | Barva krabice. Jen pro `block_highlight`                                                                                                  |
+| `alpha`      | ne                     | číslo od 0 do 1                  | `0.4`     | Průhlednost krabice. Jen pro `block_highlight`                                                                                            |
+| `script`     | ne                     | text                             | žádný     | Vložený JavaScript ke spuštění, viz [Klientské skripty](#klientské-skripty). Ne s `scriptFile`                                            |
+| `scriptFile` | ne                     | cesta                            | žádný     | Cesta pod `scripts/` ve stejném jmenném prostoru, končící `.js`                                                                           |
+| `key`        | `key_press` povinné    | id keybindu                      | žádný     | Keybind, který záznam poslouchá, například `mypack:board`. Jen pro `key_press`                                                            |
+| `class`      | `client_event` povinné | text                             | žádný     | Celý název třídy události, která se poslouchá, jako u `mod_event`. Jen pro `client_event`                                                 |
+| `bus`        | ne                     | `forge`                          | `forge`   | Sběrnice, na kterou se třída posílá. Přijímá se jen `forge`, jiná sběrnice se zapíše do logu a záznam se ignoruje. Jen pro `client_event` |
+| `subclasses` | ne                     | logická hodnota                  | `false`   | `true` spustí záznam také pro každou třídu události, která rozšiřuje `class`. Jen pro `client_event`                                      |
 
-Každý klíč `when`, který klient nedokáže přečíst, odmítne záznam a log ho jmenuje: `environments`, `season`, `structures`, `caveRegions`, `gate`, `portway`, `network`, `via` a klíče týmu, skóre a stravy. Takový záznam se zapíše do logu jako `when keys ... are only testable on the server, so a client event cannot use them; ignoring the entry`. Ostatní klíče `when` používej stejně jako na serveru.
+Každý klíč `when`, který klient nedokáže přečíst, odmítne záznam a log ho jmenuje: `environments`, `season`, `structures`, `caveRegions`, `gate`, `portway`, `network`, `via` a klíče týmu, skóre a stravy. Takový záznam se zapíše do logu jako `when keys ... are only testable on the server, so a client event cannot use them; ignoring the entry`. Ostatní klíče `when` používej stejně jako na serveru. Záznam s `when` obsahujícím `script` se také odmítne: `a client event cannot use a when script, ignoring the entry`.
+
+#### Klientské skripty
+
+Záznam klienta s `script` nebo `scriptFile` ho spustí na vlákně klienta pokaždé, když se událost spustí, poté co projdou jeho `filter` a `when`. Skript dostane klientský [objekt rdpl](#klientský-objekt-rdpl), `player` (u některých míst `null`) a hodnoty svého druhu:
+
+| Druh                                                           | Skript navíc dostane                                                                                                                                 | Výsledek `"cancel"`                                                               |
+| -------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------- |
+| `client_start`, `client_login`, `client_logout`, `client_tick` | Nic dalšího. `client_start` a `client_logout` nemají hráče, takže `player` je `null`                                                                 | Přeskočí vlastní `show`, `hide` a `sound` záznamu                                 |
+| `tooltip`                                                      | `item` (zásobník), `lines` (řádky popisku jako seznam, který skript upravuje na místě), `advanced` (true při F3+H). `filter.item` vybírá předmět     | Nic                                                                               |
+| `screen_open`                                                  | `screen` (krátké jméno třídy nové obrazovky, například `InventoryScreen`) a `title` (text nadpisu obrazovky z jejího `getTitle()`, může být prázdný) | Obrazovka se neotevře a pozdější záznamy neběží                                   |
+| `key_press`                                                    | `key` (id keybindu)                                                                                                                                  | Přeskočí vlastní `show`, `hide` a `sound`                                         |
+| `debug_text`                                                   | `left` a `right`, seznamy řádků, které balíček přidá do sloupců F3. Obsahují jen vlastní řádky balíčku, nejdřív řádky `line`, i pod BetterF3         | Nic                                                                               |
+| `block_highlight`                                              | `pos` a `state` prohlíženého bloku                                                                                                                   | Skryje krabici. Bez toho zůstane krabice, kterou by záznam nakreslil tak jako tak |
+| `client_event`                                                 | `event`, objekt události. Záznam se přeskočí, dokud není hráč                                                                                        | Zruší událost, pokud ji lze zrušit                                                |
+
+Skript se záznamem `show`, `hide` nebo `sound` běží první a tyto akce následují, pokud nevrátil `"cancel"`.
+
+#### Skripty HUD
+
+Část souboru HUD typu `script` kreslí kódem. `show` řádku pořád rozhoduje, zda se kreslí, a část `script` nezabírá v řádku místo.
+
+```json
+{
+  "anchor": "top_left",
+  "show": { "synced": "mana", "above": 0 },
+  "parts": [
+    { "type": "script", "script": "draw.bar(4, 4, width, 6, rdpl.synced('mana'), rdpl.synced('mana_max'), '#3366FF', '#000000'); draw.text('Mana', 4, 14, '#FFFFFF');" }
+  ]
+}
+```
+
+Část `script` bere `script` nebo `scriptFile`. Záznam `hud_draw` v `scripts/client` se při načtení odmítne. Skript dostane `width` a `height` (velikost obrazovky) a `draw`, které funguje jen během toho běhu a po něm je chybou skriptu:
+
+| Volání                                                   | Co kreslí                                                       |
+| -------------------------------------------------------- | --------------------------------------------------------------- |
+| `draw.text(text, x, y, color)`                           | Text na tom místě, v hex barvě                                  |
+| `draw.bar(x, y, width, height, value, max, color, back)` | Ukazatel naplněný `value` z `max` v `color`, nad pozadím `back` |
+| `draw.icon(texture, x, y, width, height)`                | Obrázek z cesty textury, `namespace:path`                       |
+| `draw.item(item, x, y)`                                  | Předmět daného id, 16 pixelů                                    |
+| `draw.rect(x, y, width, height, color, alpha)`           | Vyplněný obdélník, s `alpha` od 0 do 1                          |
+
+Volání jdou v pořadí, takže pozdější překreslí dřívější. `x` a `y` jsou pixely od levého horního rohu obrazovky, ne od `anchor` souboru.
 
 ### Skripty registrů
 
@@ -826,6 +921,8 @@ Skript předmětu běží na serveru, když hráč klikne pravým tlačítkem na
 
 Skript příkazu dostane `rdpl`, `sender` (metody viz [Příkazy balíčku](11-reference.md#příkazy-balíčku)) a jednu proměnnou pro každý argument.
 
+Záznamy klientských skriptů jdou do `scripts/client/`, jejich soubory `.js` žijí pod `scripts/` jako ostatní a `scriptFile` je pojmenovává stejně. Čte je klient, ne server, a jsou součástí [Události klienta](#události-klienta). Soubor HUD může pro část pojmenovat také skript, viz [Skripty HUD](#skripty-hud). F3+T je načte znovu: prohledá balíčky, vymaže zkompilované skripty, počítání selhání, `memory()` klienta a naplánované funkce a soubory přečte znovu.
+
 ### Objekt rdpl
 
 Skript dosáhne na hru přes `rdpl`. Jeho členové:
@@ -866,6 +963,31 @@ rdpl.data().set("reward", { name: "Vault", loot: [rdpl.stack("minecraft:diamond"
 | `def(kind, id)`                                      | Načtený JSON definice toho druhu, například `cards` nebo `dialogs`, jen ke čtení. Objekt je zmrazený, takže měň kopii. Vrátí `undefined` a zaloguje proč u neznámého druhu, chybějícího nebo neplatného souboru, nebo když neběží žádný skript                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
 | `emit(name, values)`                                 | Spustí událost skriptu `pack:<name>` pro záznamy v `scripts/events`, které ji pojmenovávají, s `values` jako jejich navázanými hodnotami. Vrátí true, když ji některý z nich zruší, jinak false                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
 
+#### Klientský objekt rdpl
+
+Klientský skript dostane menší `rdpl`. Členy serveru `data`, `runCommand`, `give`, `summon` a `sync` a zbytek tabulky výše tam neexistují; volání některého z nich je chybou skriptu, která ho jmenuje.
+
+```js
+if (rdpl.keyDown("key.keyboard.left.shift") && rdpl.synced("mana") < 5) { rdpl.actionbar("Low on mana"); }
+rdpl.send("mypack:cast", { spell: "fire", power: 3 });
+rdpl.schedule(40, function () { rdpl.sound("minecraft:block.note_block.pling"); });
+```
+
+| Člen                                | Co dělá                                                                                                                                                   |
+| ----------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `player`, `level`                   | Vlastní hráč a svět klienta, jen pro čtení. `player` je `null` pro `client_start` a `client_logout`                                                       |
+| `synced(name)`                      | Synchronizovaná hodnota, kterou server poslal tomuto klientovi, nebo `null`, když žádná není nastavena                                                    |
+| `memory()`                          | Jedna mapa držená pro celý klient, sdílená všemi klientskými skripty. Přenačtení a opuštění světa ji vyprázdní                                            |
+| `keyDown(key)`                      | True, dokud je ta klávesa držena, podle názvu, který používá soubor keybindu, například `key.keyboard.left.shift`. Neznámý název dá false                 |
+| `actionbar(text)`                   | Zobrazí text na panelu akcí                                                                                                                               |
+| `toast(title, text)`                | Zobrazí toast s tímto nadpisem a textem                                                                                                                   |
+| `sound(id)`                         | Přehraje zvukovou událost na plnou hlasitost a normální výšku. Neregistrované id se zapíše do logu a nic nehraje                                          |
+| `send(name, values)`                | Pošle zprávu serveru, viz [Zprávy od klienta](#zprávy-od-klienta)                                                                                         |
+| `schedule(ticks, function)`         | Spustí funkci po tolika klientských ticích, nikdy dřív než za 1. Bere stejné časy jako serverový `schedule`. Přenačtení a opuštění světa frontu vyprázdní |
+| `implement(interfaceName, methods)` | Stejné jako na serveru, pro třídu Javy, která čeká posluchače. Volání běží na vlákně klienta, pod limitem 5 ms                                            |
+
+`java(className)` tu je také, jako na serveru. Kreslicí volání nejsou na `rdpl`: skript HUD je dostane jako `draw`, viz [Skripty HUD](#skripty-hud).
+
 ### Co skript dosáhne
 
 Událost, skript předmětu a naplánovaná funkce mohou použít jen tyto věci:
@@ -885,6 +1007,10 @@ Každý skript dostane `java(className)`: skript události, skript předmětu, f
 - Chyby se zapisují s cestou skriptu v balíčku a nikdy neshodí hru.
 - `every` a filtry se kontrolují před během skriptu, což drží náklady nízko.
 - Skripty se zkompilují jednou a drží v mezipaměti až do `/rdplserver reload`.
+- Klientský skript se zastaví po 5 ms na běh. Pro to není žádné nastavení a platí stejná kontrola času po 10000 instrukcích, takže může kousek přesáhnout.
+- Skript, který selže nebo běží moc dlouho třikrát za sebou, se vypne až do dalšího přenačtení. Čistý běh počítání začne znovu a selhání se počítají proti skriptu, takže skript `tooltip`, který selže při každém najetí myší, je vypnut po třech najetích. Na serveru rozhoduje `disableOnError`, které druhy to dělají.
+- Klientský skript, který je vypnut nebo selže, se jen zapíše do `logs/rdpl.log` v herní složce klienta. Nikomu se to v chatu neoznámí.
+- Zpráva odeslaná přes `rdpl.send` má nejvýš 2048 bajtů JSON pod jménem nejvýš 96 znaků a server přijme jednu na hráče za každých `every` ticků. Viz [Zprávy od klienta](#zprávy-od-klienta).
 
 Tyto limity se nastavují v kategorii `scripts` konfigurace:
 

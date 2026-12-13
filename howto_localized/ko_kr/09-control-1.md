@@ -326,23 +326,26 @@ if (id === "minecraft:gold_block" && player.isCreative()) { rdpl.actionbar("Crea
 
 스크립트의 모든 메시지는 게임 폴더의 `logs/rdpl.log`에 기록됩니다. 실패한 스크립트가 게임을 멈추는 일은 없으며, 다른 스크립트를 멈추지도 않습니다. 줄에 나오는 이름은 파일이면 `<namespace>:<path>`(예: `shrine:scripts/chest_broken.js`)이고, 인라인 스크립트이면 `<entry file id>#<number>`입니다.
 
-| 경우                                     | 로그 줄                                                                                                                                                                                                                                 |
-| ---------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 파일이 지정되었으나 없음                 | `Script <name> not found`                                                                                                                                                                                                               |
-| 컴파일 오류(오타, `class`)               | `Script <name> did not compile: <message>`. 다음 리로드 전까지 스크립트를 건너뜀                                                                                                                                                        |
-| 실행 중 오류                             | `Script <name> failed: <message>`, 이어서 줄 번호가 있는 스크립트 스택                                                                                                                                                                  |
-| 50ms 초과                                | `Script <name> took longer than 50 ms, stopped`                                                                                                                                                                                         |
-| 예약 함수가 너무 많음                    | `Script scheduler: too many scheduled script functions, dropped`, 한 번 기록됩니다. 그 뒤로는 다시 불러올 때까지 `rdpl.schedule`이 줄 없이 함수를 버립니다                                                                              |
-| 꺼짐                                     | `Script <name> is turned off until the next reload`. `player_tick`, `server_tick`, `dimension_change`, `loot_drop`, `entity_travel`, `mod_event` 스크립트가 실패하거나 시간을 넘긴 뒤, 그리고 모든 레지스트리 스크립트에 대해 기록됨    |
-| 누락된 Java 클래스                       | `Script <name> failed: The class <name> was not found`, `java(className)`이 존재하지 않는 클래스를 가리킬 때                                                                                                                            |
-| 인터페이스가 아님                        | `Script <name> failed: rdpl.implement: <interface> is not an interface`, `rdpl.implement`가 인터페이스가 아닌 클래스를 가리킬 때                                                                                                        |
-| 인터페이스 없음                          | `Script <name> failed: rdpl.implement: the interface <interface> was not found`, `rdpl.implement`가 존재하지 않는 클래스를 가리킬 때                                                                                                    |
-| 함수 없는 구현 메서드                    | `Script <name>: the implemented method <interface>.<method> has no function in the table, so it returns <zero value>`, 테이블에 없는 메서드가 호출되었고 인터페이스에 기본 구현도 없을 때                                               |
-| 서버 스레드 밖의 구현 메서드             | `Script <name>: the implemented method <interface>.<method> was called off the server thread, so it did not run`, 호출은 0, false 또는 null을 돌려줍니다                                                                                |
-| 잘못된 타입을 돌려준 구현 메서드         | `Script <name>: the implemented method <interface>.<method> returned a value that is not a <type>: <message>`, 호출은 0, false 또는 null을 돌려줍니다                                                                                   |
-| 예약된 함수 실패                         | `Script scheduled function took longer than 50 ms, stopped`, 또는 `Script scheduled function failed: <message>`                                                                                                                         |
-| `when` 스크립트가 실패하거나 시간을 넘김 | `Entry <id> is held back: its when script <name> failed`, 제작 규칙이면 이 줄이고, `The when script <name> failed, so the entry it gates is held back`, 카드, 구역, 이벤트면 이 줄입니다. 항목은 건너뛰고 팩의 나머지는 계속 실행됩니다 |
-| 항목이 로드되지 않음                     | `<file id>: <reason>, ignoring it`. 이유는 이벤트 표와 레지스트리 표 아래에 나열됨                                                                                                                                                      |
+| 경우                                     | 로그 줄                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
+| ---------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 파일이 지정되었으나 없음                 | `Script <name> not found`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
+| 컴파일 오류(오타, `class`)               | `Script <name> did not compile: <message>`. 다음 리로드 전까지 스크립트를 건너뜀                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
+| 실행 중 오류                             | `Script <name> failed: <message>`, 이어서 줄 번호가 있는 스크립트 스택                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
+| 시간 제한 초과                           | `Script <name> took longer than 50 ms, stopped`, `timeLimitMs`가 다르게 정하지 않으면 50 ms이고, 클라이언트 스크립트는 5 ms입니다                                                                                                                                                                                                                                                                                                                                                                                                                                   |
+| 예약 함수가 너무 많음                    | `Script scheduler: too many scheduled script functions, dropped`, 한 번 기록됩니다. 그 뒤로는 다시 불러올 때까지 `rdpl.schedule`이 줄 없이 함수를 버립니다                                                                                                                                                                                                                                                                                                                                                                                                          |
+| 한 스크립트의 예약 함수가 너무 많음      | `Script scheduler: <name> has <N> scheduled functions waiting, dropped one`, 큐가 빌 때까지 스크립트마다 한 번씩 기록됩니다. `N`은 `maxScheduledPerScript`이며, 그 뒤의 함수는 로그 줄 없이 버려집니다                                                                                                                                                                                                                                                                                                                                                              |
+| 틱 예산 초과                             | `Scripts used the <N> ms budget of this tick, the rest wait for the next tick`, 틱마다 한 번 기록됩니다. `N`은 `tickBudgetMs`입니다. 그 뒤에 시작될 스크립트 실행은 다음 틱까지 건너뛰며, 실행 시점이 된 예약 함수는 큐에서 기다립니다                                                                                                                                                                                                                                                                                                                              |
+| `errorLogLimit` 초과                     | `Script <name> has logged <N> errors, its later errors are not logged until the next reload`, 스크립트마다 한 번, `N`번째 뒤의 첫 오류에서 기록됩니다. `N`은 `errorLogLimit`입니다                                                                                                                                                                                                                                                                                                                                                                                  |
+| 꺼짐                                     | `Script <name> (<side> side) is turned off until the next reload after <n> failures in a row; entry <id>; last error: <text>`, 스크립트가 연속으로 세 번 실패하거나 시간을 넘길 때 기록됩니다. 정상 실행이 한 번 나오면 횟수는 다시 0부터 셉니다. `<side>`는 `server` 또는 `client`입니다. 서버에서는 `disableOnError` 설정이 어떤 종류를 이렇게 끌지 정합니다. 비워 두면 `block_place`, `block_break`, `entity_hurt`, `entity_spawn`, `entity_despawn`, `player_login`을 뺀 모든 종류가 꺼집니다. 클라이언트 스크립트는 항상 꺼지며, 그 사실은 기록으로만 남습니다 |
+| 누락된 Java 클래스                       | `Script <name> failed: The class <name> was not found`, `java(className)`이 존재하지 않는 클래스를 가리킬 때                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
+| 인터페이스가 아님                        | `Script <name> failed: rdpl.implement: <interface> is not an interface`, `rdpl.implement`가 인터페이스가 아닌 클래스를 가리킬 때                                                                                                                                                                                                                                                                                                                                                                                                                                    |
+| 인터페이스 없음                          | `Script <name> failed: rdpl.implement: the interface <interface> was not found`, `rdpl.implement`가 존재하지 않는 클래스를 가리킬 때                                                                                                                                                                                                                                                                                                                                                                                                                                |
+| 함수 없는 구현 메서드                    | `Script <name>: the implemented method <interface>.<method> has no function in the table, so it returns <zero value>`, 테이블에 없는 메서드가 호출되었고 인터페이스에 기본 구현도 없을 때                                                                                                                                                                                                                                                                                                                                                                           |
+| 서버 스레드 밖의 구현 메서드             | `Script <name>: the implemented method <interface>.<method> was called off the server thread, so it did not run`, 호출은 0, false 또는 null을 돌려줍니다                                                                                                                                                                                                                                                                                                                                                                                                            |
+| 잘못된 타입을 돌려준 구현 메서드         | `Script <name>: the implemented method <interface>.<method> returned a value that is not a <type>: <message>`, 호출은 0, false 또는 null을 돌려줍니다                                                                                                                                                                                                                                                                                                                                                                                                               |
+| 예약된 함수 실패                         | `Script scheduled function of <name> took longer than 50 ms, stopped`, 또는 `Script scheduled function of <name> failed: <message>`                                                                                                                                                                                                                                                                                                                                                                                                                                 |
+| `when` 스크립트가 실패하거나 시간을 넘김 | `Entry <id> is held back: its when script <name> failed`, 제작 규칙이면 이 줄이고, `The when script <name> failed, so the entry it gates is held back`, 카드, 구역, 이벤트면 이 줄입니다. 항목은 건너뛰고 팩의 나머지는 계속 실행됩니다                                                                                                                                                                                                                                                                                                                             |
+| 항목이 로드되지 않음                     | `<file id>: <reason>, ignoring it`. 이유는 이벤트 표와 레지스트리 표 아래에 나열됨                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
 
 컴파일되지 않은 스크립트는 `/rdplserver reload`를 할 때까지 실패 상태로 남습니다. 파일을 고친 뒤 다시 불러오세요.
 
@@ -547,6 +550,36 @@ if (id === "minecraft:gold_block" && player.isCreative()) { rdpl.actionbar("Crea
 
 이 줄들에서 `<id>`는 팩 네임스페이스와 항목 파일이고, `<key>`는 클래스, 필드(있다면), 그리고 `class.field#method` 형식으로 쓴 메서드입니다. 예를 들어 `mymod.api.MyBus.INSTANCE#register`처럼 씁니다.
 
+#### 클라이언트의 메시지
+
+클라이언트 스크립트는 `rdpl.send(name, values)`로 서버에 메시지를 보내며, 이름이 `pack:<name>`이고 `"from": "client"`인 스크립트 이벤트 항목이 이를 받습니다. 서버는 항목이 받아들이는 메시지만 듣습니다.
+
+```json
+{
+  "event": "pack:mypack:cast",
+  "from": "client",
+  "accepts": { "spell": ["fire", "ice"], "power": { "min": 1, "max": 5 }, "note": { "length": 40 } },
+  "every": 10,
+  "script": "rdpl.actionbar(player.getName() + ' cast ' + message.spell + ' at ' + message.power);"
+}
+```
+
+클라이언트에서는 `rdpl.send("mypack:cast", { spell: "fire", power: 3, note: "go" })`로 보냅니다. 이름은 소문자의 `<namespace>:<path>` 형식이며, 항목의 `event`는 `pack:`에 그 이름을 붙인 값입니다.
+
+| 키        | 필수            | 값                     | 기본값   | 하는 일                                                                                                                                                                                                                                                                                                                                                        |
+| --------- | --------------- | ---------------------- | -------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `from`    | 아니요          | `server` 또는 `client` | `server` | `client`이면 항목은 클라이언트의 메시지만 듣고, 다른 것은 듣지 않습니다. 서버 스크립트가 낸 `pack:` 이벤트는 이 항목에 닿지 않습니다. `pack:` 이벤트에서만 읽습니다. 다른 값은 기록되고 항목은 무시됩니다                                                                                                                                                      |
+| `accepts` | `from` `client` | 객체                   | 없음     | 메시지가 가질 수 있는 값으로, 이름마다 규칙이 하나입니다. 목록이면 허용되는 텍스트나 숫자입니다. `{ "min": 1, "max": 5 }`는 그 범위의 숫자이고, `{ "length": 40 }`은 그 글자 수 이하의 텍스트입니다. 이름이 붙은 값은 모두 있어야 하며, 그 밖의 값이 하나라도 있으면 메시지 전체가 버려집니다. `from`이 `client`인 항목에서만 읽으며, 없으면 항목은 무시됩니다 |
+| `every`   | 아니요          | 정수(틱)               | `1`      | `from`이 `client`인 항목에서, 한 플레이어가 같은 이름으로 보내는 두 메시지 사이의 최소 시간입니다. 그보다 빨리 온 메시지는 버려지며, 기록은 남지 않습니다                                                                                                                                                                                                      |
+
+항목의 스크립트는 메시지를 보낸 플레이어를 위해 서버에서 실행됩니다. 스크립트는 `rdpl`, `player`, `pos`(플레이어가 서 있는 블록)와 `message`를 받습니다. `message`는 검사를 통과한 값을 담은 객체입니다. 이 값들은 다른 이름으로 펼쳐지지 않으므로, 클라이언트가 `rdpl`이나 `player`를 덮어쓸 수 없습니다. 항목의 `runs`, `when`, `cancel`, `deny`는 다른 항목과 같이 작동합니다.
+
+메시지는 텍스트, 숫자, `true` 또는 `false`로 된 평평한 객체이며, JSON으로 2048바이트 이하이고, 이름은 96자 이하입니다. `rdpl.send`는 잘못된 이름, 중첩된 값, 너무 긴 텍스트를 스크립트 오류로 거부하며 아무것도 보내지 않습니다. 서버는 맞는 항목이 없는 메시지, `accepts` 규칙을 통과하지 못한 메시지, 형식이 잘못되었거나 너무 큰 메시지를 버립니다. 버림은 다음 리로드 전까지 이름과 이유마다 한 번 기록됩니다.
+
+`Client message '<name>' from <player> dropped: <reason>`
+
+이유는 `no entry`, `not accepted`, `malformed` 중 하나입니다. 알 수 없는 `from`을 가진 항목, `from`이 `client`인데 `accepts`가 없는 항목, 이름이 `pack:`이 아닌 항목, `from`이 `client`가 아닌 항목에 있는 `accepts`는 기록되고 무시됩니다. `accepts`의 잘못된 규칙도 항목을 무시하게 합니다.
+
 ### 키 바인드 파일
 
 `data/<namespace>/keybinds/*.json` (RDPL 클라이언트)
@@ -581,7 +614,7 @@ if (id === "minecraft:gold_block" && player.isCreative()) { rdpl.actionbar("Crea
 
 `data/<namespace>/hud/*.json` (RDPL 클라이언트)
 
-파일 이름은 자유롭게 정하며, 폴더만 읽고, 여러 파일이 쌓입니다. 각 파일은 게임 화면의 HUD에 부품 한 줄을 그립니다. 클라이언트는 서버가 보내는 동기화 값으로 그리므로, 동기화 값을 설정하는 서버 스크립트가 막대를 움직입니다. 이를 위해 클라이언트에서 실행되는 스크립트는 없습니다.
+파일 이름은 자유롭게 정하며, 폴더만 읽고, 여러 파일이 쌓입니다. 각 파일은 게임 화면의 HUD에 부품 한 줄을 그립니다. 클라이언트는 서버가 보내는 동기화 값으로 그리므로, 동기화 값을 설정하는 서버 스크립트가 막대를 움직입니다. 부품이 `script` 타입이 아니라면 이를 위해 클라이언트에서 실행되는 스크립트는 없습니다. 부품이 `script` 타입이면 [HUD 스크립트](#hud-스크립트)를 보세요.
 
 ```json
 {
@@ -611,39 +644,39 @@ if (id === "minecraft:gold_block" && player.isCreative()) { rdpl.actionbar("Crea
 
 show 키. `show`가 없으면 줄은 항상 보이며, 그릴 때마다 모든 키를 검사합니다:
 
-| 키         | 필수   | 값                                  | 기본값 | 역할                                                                                                                                                  |
-| ---------- | ------ | ----------------------------------- | ------ | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `synced`   | 아니요 | 동기화 값 이름                      | 없음   | 아래 키가 검사하는 동기화 값입니다. `synced`가 없으면 아래 키는 아무것도 검사하지 않습니다                                                            |
-| `is`       | 아니요 | 텍스트, 숫자 또는 true/false        | 없음   | `synced`와 함께: 값이 이것과 같아야 합니다                                                                                                            |
-| `isNot`    | 아니요 | 텍스트, 숫자 또는 true/false        | 없음   | `synced`와 함께: 값이 이것과 같으면 안 됩니다                                                                                                         |
-| `atLeast`  | 아니요 | 숫자                                | 없음   | `synced`와 함께: 값이 숫자이고, 이것과 같거나 그 이상이어야 합니다                                                                                    |
-| `atMost`   | 아니요 | 숫자                                | 없음   | `synced`와 함께: 값이 숫자이고, 이것과 같거나 그 이하여야 합니다                                                                                      |
-| `above`    | 아니요 | 숫자                                | 없음   | `synced`와 함께: 값이 숫자이고, 이것보다 커야 하며 같으면 안 됩니다                                                                                   |
-| `below`    | 아니요 | 숫자                                | 없음   | `synced`와 함께: 값이 숫자이고, 이것보다 작아야 하며 같으면 안 됩니다                                                                                 |
-| `set`      | 아니요 | 불리언                              | `true` | `synced`와 함께: `true`는 값이 설정되어 있어야 함을 뜻하며, 기본값으로 설정된 것도 칩니다. `false`는 값이 설정되지 않은 동안에만 줄을 보입니다        |
-| `data`     | 아니요 | 검사 하나 또는 그 목록              | 없음   | 동기화 데이터 절의 검사와 같으며, 모든 검사가 성립해야 합니다                                                                                         |
-| `stage`    | 아니요 | 스테이지 이름 또는 목록             | 없음   | 클라이언트가 나열된 스테이지를 모두 가진 동안에만 보입니다                                                                                            |
-| `notStage` | 아니요 | 스테이지 이름 또는 목록             | 없음   | 클라이언트가 나열된 스테이지 중 하나라도 가지면 숨습니다                                                                                              |
-| `holds`    | 아니요 | 아이템 id, `#` 태그 또는 `*`        | 없음   | 주 손 또는 보조 손이 맞는 아이템을 든 동안에만 보입니다                                                                                               |
-| `screen`   | 아니요 | `none`, `any` 또는 화면 클래스 이름 | any    | `none`은 열린 화면이 없을 때만, `any`는 화면이 열려 있을 때만 보입니다. `GuiInventory` 같은 클래스 이름은 그 화면과 맞으며 대소문자를 가리지 않습니다 |
+| 키         | 필수   | 값                                  | 기본값 | 역할                                                                                                                                                     |
+| ---------- | ------ | ----------------------------------- | ------ | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `synced`   | 아니요 | 동기화 값 이름                      | 없음   | 아래 키가 검사하는 동기화 값입니다. `synced`가 없으면 아래 키는 아무것도 검사하지 않습니다                                                               |
+| `is`       | 아니요 | 텍스트, 숫자 또는 true/false        | 없음   | `synced`와 함께: 값이 이것과 같아야 합니다                                                                                                               |
+| `isNot`    | 아니요 | 텍스트, 숫자 또는 true/false        | 없음   | `synced`와 함께: 값이 이것과 같으면 안 됩니다                                                                                                            |
+| `atLeast`  | 아니요 | 숫자                                | 없음   | `synced`와 함께: 값이 숫자이고, 이것과 같거나 그 이상이어야 합니다                                                                                       |
+| `atMost`   | 아니요 | 숫자                                | 없음   | `synced`와 함께: 값이 숫자이고, 이것과 같거나 그 이하여야 합니다                                                                                         |
+| `above`    | 아니요 | 숫자                                | 없음   | `synced`와 함께: 값이 숫자이고, 이것보다 커야 하며 같으면 안 됩니다                                                                                      |
+| `below`    | 아니요 | 숫자                                | 없음   | `synced`와 함께: 값이 숫자이고, 이것보다 작아야 하며 같으면 안 됩니다                                                                                    |
+| `set`      | 아니요 | 불리언                              | `true` | `synced`와 함께: `true`는 값이 설정되어 있어야 함을 뜻하며, 기본값으로 설정된 것도 칩니다. `false`는 값이 설정되지 않은 동안에만 줄을 보입니다           |
+| `data`     | 아니요 | 검사 하나 또는 그 목록              | 없음   | 동기화 데이터 절의 검사와 같으며, 모든 검사가 성립해야 합니다                                                                                            |
+| `stage`    | 아니요 | 스테이지 이름 또는 목록             | 없음   | 클라이언트가 나열된 스테이지를 모두 가진 동안에만 보입니다                                                                                               |
+| `notStage` | 아니요 | 스테이지 이름 또는 목록             | 없음   | 클라이언트가 나열된 스테이지 중 하나라도 가지면 숨습니다                                                                                                 |
+| `holds`    | 아니요 | 아이템 id, `#` 태그 또는 `*`        | 없음   | 주 손 또는 보조 손이 맞는 아이템을 든 동안에만 보입니다                                                                                                  |
+| `screen`   | 아니요 | `none`, `any` 또는 화면 클래스 이름 | any    | `none`은 열린 화면이 없을 때만, `any`는 화면이 열려 있을 때만 보입니다. `InventoryScreen` 같은 클래스 이름은 그 화면과 맞으며 대소문자를 가리지 않습니다 |
 
 부품 키. 모든 부품은 `type`(필수), `x`, `y`(정수, 기본값 `0`)와 `alpha`(0부터 1까지, 기본값 `1`)를 받습니다:
 
-| 키          | 쓰는 곳                           | 값                                                                 | 기본값                                                    | 역할                                                                                                                |
-| ----------- | --------------------------------- | ------------------------------------------------------------------ | --------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------- |
-| `type`      | 모든 부품                         | `text`, `icon`, `bar`, `item`, `rectangle`, `gradient` 또는 `line` | 없음                                                      | 그릴 부품입니다. 다른 값은 로그에 남고 부품은 건너뜁니다                                                            |
-| `text`      | `text`                            | `{name}` 또는 `{name\|fallback}`이 있는 텍스트                     | 빈 값                                                     | 그려지는 텍스트입니다. 너비는 텍스트에서 잽니다                                                                     |
-| `texture`   | `icon`은 필수, `rectangle`은 선택 | 텍스처 경로, `namespace:path`                                      | 없음                                                      | 그려지는 그림입니다. 텍스처가 없는 icon은 로그에 남고 건너뜁니다. 텍스처가 있는 rectangle은 색 대신 그림을 그립니다 |
-| `item`      | `item`은 필수                     | 아이템 id                                                          | 없음                                                      | 그려지는 아이템입니다. 아이템이 없으면 로그에 남고 건너뜁니다                                                       |
-| `value`     | `bar`                             | 숫자, 또는 동기화 숫자를 위한 `{name}`                             | `0`                                                       | `max`에 대해 막대가 얼마나 찼는지입니다                                                                             |
-| `max`       | `bar`                             | 숫자, 또는 동기화 숫자를 위한 `{name}`                             | `100`                                                     | 막대를 채우는 값입니다                                                                                              |
-| `color`     | `bar`, `rectangle`, `line`        | 16진수 색상                                                        | `#FFFFFF`                                                 | 막대의 채움, 사각형의 색 또는 선의 색입니다                                                                         |
-| `back`      | `bar`                             | 16진수 색상                                                        | `#000000`                                                 | 막대 뒤의 배경입니다                                                                                                |
-| `from`      | `gradient`                        | 16진수 색상                                                        | `#FFFFFF`                                                 | 그라데이션의 시작 색입니다                                                                                          |
-| `to`        | `gradient`; `line`은 필수         | 그라데이션은 16진수 색상, 선은 `[x, y]`                            | 그라데이션은 `#000000`                                    | 선의 경우 끝점이며, 부품의 자리를 기준으로 합니다                                                                   |
-| `direction` | `gradient`                        | `vertical` 또는 `horizontal`                                       | `vertical`                                                | 그라데이션이 진행되는 방향입니다. 다른 값은 `vertical`로 읽습니다                                                   |
-| `width`     | 텍스트를 뺀 모든 부품             | 픽셀 단위 정수                                                     | 막대 `80`; icon, item, rectangle, gradient `16`; line `1` | 부품의 너비입니다                                                                                                   |
-| `height`    | 텍스트와 line을 뺀 모든 부품      | 픽셀 단위 정수                                                     | 막대 `8`; 그 밖은 `16`                                    | 부품의 높이입니다                                                                                                   |
+| 키          | 쓰는 곳                           | 값                                                                           | 기본값                                                    | 역할                                                                                                                |
+| ----------- | --------------------------------- | ---------------------------------------------------------------------------- | --------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------- |
+| `type`      | 모든 부품                         | `text`, `icon`, `bar`, `item`, `rectangle`, `gradient`, `line` 또는 `script` | 없음                                                      | 그릴 부품입니다. 다른 값은 로그에 남고 부품은 건너뜁니다. `script` 부품은 `script` 또는 `scriptFile`도 받습니다     |
+| `text`      | `text`                            | `{name}` 또는 `{name\|fallback}`이 있는 텍스트                               | 빈 값                                                     | 그려지는 텍스트입니다. 너비는 텍스트에서 잽니다                                                                     |
+| `texture`   | `icon`은 필수, `rectangle`은 선택 | 텍스처 경로, `namespace:path`                                                | 없음                                                      | 그려지는 그림입니다. 텍스처가 없는 icon은 로그에 남고 건너뜁니다. 텍스처가 있는 rectangle은 색 대신 그림을 그립니다 |
+| `item`      | `item`은 필수                     | 아이템 id                                                                    | 없음                                                      | 그려지는 아이템입니다. 아이템이 없으면 로그에 남고 건너뜁니다                                                       |
+| `value`     | `bar`                             | 숫자, 또는 동기화 숫자를 위한 `{name}`                                       | `0`                                                       | `max`에 대해 막대가 얼마나 찼는지입니다                                                                             |
+| `max`       | `bar`                             | 숫자, 또는 동기화 숫자를 위한 `{name}`                                       | `100`                                                     | 막대를 채우는 값입니다                                                                                              |
+| `color`     | `bar`, `rectangle`, `line`        | 16진수 색상                                                                  | `#FFFFFF`                                                 | 막대의 채움, 사각형의 색 또는 선의 색입니다                                                                         |
+| `back`      | `bar`                             | 16진수 색상                                                                  | `#000000`                                                 | 막대 뒤의 배경입니다                                                                                                |
+| `from`      | `gradient`                        | 16진수 색상                                                                  | `#FFFFFF`                                                 | 그라데이션의 시작 색입니다                                                                                          |
+| `to`        | `gradient`; `line`은 필수         | 그라데이션은 16진수 색상, 선은 `[x, y]`                                      | 그라데이션은 `#000000`                                    | 선의 경우 끝점이며, 부품의 자리를 기준으로 합니다                                                                   |
+| `direction` | `gradient`                        | `vertical` 또는 `horizontal`                                                 | `vertical`                                                | 그라데이션이 진행되는 방향입니다. 다른 값은 `vertical`로 읽습니다                                                   |
+| `width`     | 텍스트를 뺀 모든 부품             | 픽셀 단위 정수                                                               | 막대 `80`; icon, item, rectangle, gradient `16`; line `1` | 부품의 너비입니다                                                                                                   |
+| `height`    | 텍스트와 line을 뺀 모든 부품      | 픽셀 단위 정수                                                               | 막대 `8`; 그 밖은 `16`                                    | 부품의 높이입니다                                                                                                   |
 
 16진수 색상은 정의의 다른 곳과 같은 형식으로, `#`이 있거나 없거나 모두 됩니다.
 
@@ -651,7 +684,7 @@ show 키. `show`가 없으면 줄은 항상 보이며, 그릴 때마다 모든 �
 
 `data/<namespace>/scripts/client/*.json` (RDPL 클라이언트)
 
-파일 이름은 자유롭게 정하며, 폴더만 읽고, 여러 파일이 쌓입니다. 클라이언트 이벤트는 스크립트 없이 클라이언트에서 실행됩니다. 각 항목은 이벤트 종류 하나와 적어도 한 가지 동작을 이름 붙입니다. 동작은 HUD 요소 보이기 또는 숨기기, 소리 재생, 디버그 줄 추가, 블록 윤곽선 색 지정입니다. 이 중 하나도 없는 항목은 로그에 남고 무시됩니다. 클라이언트 이벤트는 서버에 아무것도 보내지 않으며 `runs`나 `cooldown`이 없습니다. 누름에 반응하려면 키 바인드를, 메시지를 보내려면 클라이언트 스크립트의 `rdpl.send`를 쓰세요.
+파일 이름은 자유롭게 정하며, 폴더만 읽고, 여러 파일이 쌓입니다. 클라이언트 이벤트는 클라이언트에서 실행됩니다. 각 항목은 이벤트 종류 하나와 적어도 한 가지 동작을 이름 붙입니다. 동작은 HUD 요소 보이기 또는 숨기기, 소리 재생, 디버그 줄 추가, 블록 윤곽선 색 지정, 또는 스크립트 실행입니다. 이 중 하나도 없는 항목은 로그에 남고 무시됩니다. 클라이언트 이벤트는 서버에 아무것도 보내지 않으며 `runs`나 `cooldown`이 없습니다. 누름에 반응하려면 키 바인드를, 메시지를 보내려면 클라이언트 스크립트의 `rdpl.send`를 쓰세요.
 
 ```json
 { "event": "client_tick", "every": 10, "when": { "dimension": "minecraft:overworld" }, "hide": ["mypack:mana"] }
@@ -659,6 +692,14 @@ show 키. `show`가 없으면 줄은 항상 보이며, 그릴 때마다 모든 �
 
 ```json
 { "event": "debug_text", "line": "Mana {mana} / {mana_max}", "side": "right" }
+```
+
+```json
+{ "event": "tooltip", "filter": { "item": "minecraft:clock" }, "scriptFile": "scripts/clock_tip.js" }
+```
+
+```json
+{ "event": "client_event", "class": "net.neoforged.neoforge.client.event.ScreenEvent$Init$Post", "script": "rdpl.actionbar('Opened ' + event.getScreen().getClass().getSimpleName());" }
 ```
 
 | 종류              | 발생 시점                                                                                                                    |
@@ -669,29 +710,83 @@ show 키. `show`가 없으면 줄은 항상 보이며, 그릴 때마다 모든 �
 | `client_tick`     | 플레이어에 대해 `every` 클라이언트 틱마다 발생합니다. `every`의 기본값은 `20`이며 1 이상이어야 합니다                        |
 | `debug_text`      | F3 화면이 만들어질 때마다, 디버그 정보가 보이는 동안 발생합니다. `line`은 왼쪽에 추가되며, `side`를 주면 오른쪽에 추가됩니다 |
 | `block_highlight` | 블록의 윤곽선을 그리려 할 때마다 발생합니다. 항목은 바닐라 윤곽선 대신 `color` 색으로 `alpha` 투명도의 상자를 그립니다       |
+| `tooltip`         | 아이템 툴팁이 만들어질 때마다, 팩 자체의 툴팁 줄 뒤에 발생합니다. 스크립트만 실행됩니다                                      |
+| `screen_open`     | 화면이 열리기 전에 발생하며, 화면이 닫힐 때는 발생하지 않습니다. `"cancel"`이면 화면이 열리지 않습니다                       |
+| `key_press`       | 키 바인드 파일의 키가 눌릴 때, 서버가 그것을 듣는 시점에 발생합니다. 항목은 `key`에 키 바인드를 적습니다                     |
+| `client_event`    | `class`에 적힌 클래스의 NeoForge 이벤트가 클라이언트에서 발행될 때, 플레이어가 있는 동안 발생합니다                          |
 
-클라이언트 이벤트는 `dimension`을 담은 `filter`를 받으며, `block_highlight`에서는 `block`과 `item`도 받습니다. `every`는 `client_tick`에서만 세며, 다른 종류에서는 로그에 남고 무시됩니다.
+`hud_draw`는 고유한 종류가 아닙니다. HUD 파일의 스크립트 부품이며, [HUD 스크립트](#hud-스크립트)를 보세요. `screen_close`는 로드할 때 `not available on this version yet`으로 거부됩니다.
+
+클라이언트 이벤트는 `dimension`을 담은 `filter`를 받으며, `tooltip`에서는 `item`을, `block_highlight`에서는 `block`과 `item`을 받습니다. `every`는 `client_tick`에서만 세며, 다른 종류에서는 로그에 남고 무시됩니다.
 
 클라이언트 이벤트 키:
 
-| 키         | 필수                  | 값                                | 기본값    | 역할                                                                                                                            |
-| ---------- | --------------------- | --------------------------------- | --------- | ------------------------------------------------------------------------------------------------------------------------------- |
-| `requires` | 아니요                | 문자열 목록                       | 없음      | 있어야 하는 모드 id, 팩 네임스페이스 또는 `config:` 옵션                                                                        |
-| `event`    | 예                    | 위의 여섯 종류 중 하나            | 없음      | 이벤트 종류입니다. 알 수 없거나 없는 종류는 로그에 남고 항목은 무시됩니다                                                       |
-| `every`    | 아니요                | 정수 틱, 1 이상                   | `20`      | 실행 사이의 클라이언트 틱 수입니다. `client_tick`에서만 씁니다                                                                  |
-| `filter`   | 아니요                | 객체                              | 전부      | 위의 필터 키입니다                                                                                                              |
-| `when`     | 아니요                | 객체                              | 없음      | 클라이언트가 검사할 수 있는 조건입니다. 클라이언트가 읽을 수 없는 키는 항목을 거부하며, 로그에 그 키가 적힙니다 (아래를 보세요) |
-| `show`     | 아니요                | HUD 파일 id 목록                  | 없음      | 이 HUD 요소를 다시 보이게 합니다. 예: `mypack:mana`                                                                             |
-| `hide`     | 아니요                | HUD 파일 id 목록                  | 없음      | 같은 id의 `show`가 실행되기 전까지 이 HUD 요소를 숨깁니다                                                                       |
-| `sound`    | 아니요                | 소리 이벤트 id                    | 없음      | UI 카테고리로, 위치 없이 이 소리를 재생합니다. 등록되지 않은 id는 한 번 로그에 남고 아무것도 재생하지 않습니다                  |
-| `volume`   | 아니요                | 숫자                              | `1.0`     | 소리의 음량입니다                                                                                                               |
-| `pitch`    | 아니요                | 숫자                              | `1.0`     | 소리의 음높이입니다                                                                                                             |
-| `line`     | `debug_text`에서 필수 | `{name}` 자리표시자가 있는 텍스트 | 없음      | 추가되는 F3 줄입니다. `debug_text`에서만 쓰며, 거기서는 필수입니다                                                              |
-| `side`     | 아니요                | `left` 또는 `right`               | `left`    | 줄이 들어갈 F3 열입니다. `debug_text`에서만 씁니다                                                                              |
-| `color`    | 아니요                | 16진수 색상                       | `#000000` | 상자의 색입니다. `block_highlight`에서만 씁니다                                                                                 |
-| `alpha`    | 아니요                | 0부터 1까지 숫자                  | `0.4`     | 상자의 투명도입니다. `block_highlight`에서만 씁니다                                                                             |
+| 키           | 필수                    | 값                                | 기본값    | 역할                                                                                                                                   |
+| ------------ | ----------------------- | --------------------------------- | --------- | -------------------------------------------------------------------------------------------------------------------------------------- |
+| `requires`   | 아니요                  | 문자열 목록                       | 없음      | 있어야 하는 모드 id, 팩 네임스페이스 또는 `config:` 옵션                                                                               |
+| `event`      | 예                      | 위의 열 종류 중 하나              | 없음      | 이벤트 종류입니다. 알 수 없거나 없는 종류는 로그에 남고 항목은 무시됩니다                                                              |
+| `every`      | 아니요                  | 정수 틱, 1 이상                   | `20`      | 실행 사이의 클라이언트 틱 수입니다. `client_tick`에서만 씁니다                                                                         |
+| `filter`     | 아니요                  | 객체                              | 전부      | 위의 필터 키입니다                                                                                                                     |
+| `when`       | 아니요                  | 객체                              | 없음      | 클라이언트가 검사할 수 있는 조건입니다. 클라이언트가 읽을 수 없는 키는 항목을 거부하며, 로그에 그 키가 적힙니다 (아래를 보세요)        |
+| `show`       | 아니요                  | HUD 파일 id 목록                  | 없음      | 이 HUD 요소를 다시 보이게 합니다. 예: `mypack:mana`                                                                                    |
+| `hide`       | 아니요                  | HUD 파일 id 목록                  | 없음      | 같은 id의 `show`가 실행되기 전까지 이 HUD 요소를 숨깁니다                                                                              |
+| `sound`      | 아니요                  | 소리 이벤트 id                    | 없음      | UI 카테고리로, 위치 없이 이 소리를 재생합니다. 등록되지 않은 id는 한 번 로그에 남고 아무것도 재생하지 않습니다                         |
+| `volume`     | 아니요                  | 숫자                              | `1.0`     | 소리의 음량입니다                                                                                                                      |
+| `pitch`      | 아니요                  | 숫자                              | `1.0`     | 소리의 음높이입니다                                                                                                                    |
+| `line`       | `debug_text`에서 필수   | `{name}` 자리표시자가 있는 텍스트 | 없음      | 추가되는 F3 줄입니다. `debug_text`에서만 쓰며, 거기서는 필수입니다                                                                     |
+| `side`       | 아니요                  | `left` 또는 `right`               | `left`    | 줄이 들어갈 F3 열입니다. `debug_text`에서만 씁니다                                                                                     |
+| `color`      | 아니요                  | 16진수 색상                       | `#000000` | 상자의 색입니다. `block_highlight`에서만 씁니다                                                                                        |
+| `alpha`      | 아니요                  | 0부터 1까지 숫자                  | `0.4`     | 상자의 투명도입니다. `block_highlight`에서만 씁니다                                                                                    |
+| `script`     | 아니요                  | 텍스트                            | 없음      | 실행할 인라인 JavaScript입니다. 자세한 내용은 [클라이언트 스크립트](#클라이언트-스크립트)를 보세요. `scriptFile`과 함께 쓸 수 없습니다 |
+| `scriptFile` | 아니요                  | 경로                              | 없음      | 같은 네임스페이스의 `scripts/` 아래 경로이며, `.js`로 끝납니다                                                                         |
+| `key`        | `key_press`에서 필수    | 키 바인드 id                      | 없음      | 항목이 듣는 키 바인드입니다. 예: `mypack:board`. `key_press`에서만 씁니다                                                              |
+| `class`      | `client_event`에서 필수 | 텍스트                            | 없음      | 들을 이벤트 클래스의 전체 이름이며, `mod_event`에서와 같습니다. `client_event`에서만 씁니다                                            |
+| `bus`        | 아니요                  | `forge`                           | `forge`   | 클래스가 발행되는 이벤트 버스입니다. `forge`만 받으며, 다른 버스는 로그에 남고 항목은 무시됩니다. `client_event`에서만 씁니다          |
+| `subclasses` | 아니요                  | 불리언                            | `false`   | `true`이면 `class`를 상속한 모든 이벤트 클래스에 대해서도 항목을 실행합니다. `client_event`에서만 씁니다                               |
 
-클라이언트가 읽을 수 없는 `when` 키가 있으면 그 항목은 거부되고 로그에 그 이름이 남습니다. 목록은 `environments`, `season`, `structures`, `caveRegions`, `gate`, `portway`, `network`, `via`, 그리고 팀, 점수, 식단 키입니다. 이런 항목은 `when keys ... are only testable on the server, so a client event cannot use them; ignoring the entry`라고 로그에 남습니다. 나머지 `when` 키는 서버에서와 같이 쓰세요.
+클라이언트가 읽을 수 없는 `when` 키가 있으면 그 항목은 거부되고 로그에 그 이름이 남습니다. 목록은 `environments`, `season`, `structures`, `caveRegions`, `gate`, `portway`, `network`, `via`, 그리고 팀, 점수, 식단 키입니다. 이런 항목은 `when keys ... are only testable on the server, so a client event cannot use them; ignoring the entry`라고 로그에 남습니다. 나머지 `when` 키는 서버에서와 같이 쓰세요. `script`가 있는 `when`도 거부되며, `a client event cannot use a when script, ignoring the entry`라고 로그에 남습니다.
+
+#### 클라이언트 스크립트
+
+`script` 또는 `scriptFile`을 가진 클라이언트 항목은 항목의 `filter`와 `when`을 통과한 뒤, 이벤트가 발생할 때마다 클라이언트 스레드에서 스크립트를 실행합니다. 스크립트는 클라이언트 [rdpl 객체](#클라이언트-rdpl-객체), `player`(해당되는 곳에서만 값이 있으며, 그 밖에는 `null`)와 종류별 값을 받습니다:
+
+| 종류                                                           | 스크립트가 추가로 받는 값                                                                                                                                | `"cancel"` 결과                                                       |
+| -------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------- |
+| `client_start`, `client_login`, `client_logout`, `client_tick` | 그 밖에 없습니다. `client_start`와 `client_logout`에는 플레이어가 없으므로 `player`는 `null`입니다                                                       | 항목 자체의 `show`, `hide`, `sound`를 건너뜁니다                      |
+| `tooltip`                                                      | `item`(아이템 스택), `lines`(툴팁 줄의 목록이며, 스크립트가 제자리에서 고칩니다), `advanced`(F3+H가 켜져 있으면 true). `filter.item`이 아이템을 고릅니다 | 없음                                                                  |
+| `screen_open`                                                  | `screen`(새 화면의 단순 클래스 이름, 예: `InventoryScreen`)과 `title`(화면의 `getTitle()` 텍스트이며, 비어 있을 수 있습니다)                             | 화면이 열리지 않으며, 뒤의 항목도 실행되지 않습니다                   |
+| `key_press`                                                    | `key`(키 바인드 id)                                                                                                                                      | 항목 자체의 `show`, `hide`, `sound`를 건너뜁니다                      |
+| `debug_text`                                                   | `left`와 `right`, 팩이 F3 열에 추가하는 줄의 목록입니다. 팩 자신의 줄만 담으며, `line` 행이 먼저 옵니다. BetterF3에서도 같습니다                         | 없음                                                                  |
+| `block_highlight`                                              | 보고 있는 블록의 `pos`와 `state`                                                                                                                         | 상자를 숨깁니다. 이것이 없으면 항목이 그리려던 상자가 그대로 남습니다 |
+| `client_event`                                                 | `event`(이벤트 객체). 플레이어가 없는 동안 항목은 건너뜁니다                                                                                             | 취소할 수 있을 때 이벤트를 취소합니다                                 |
+
+항목의 `show`, `hide`, `sound`를 가진 스크립트는 먼저 실행되며, `"cancel"`을 돌려주지 않는 한 그 동작들이 뒤따릅니다.
+
+#### HUD 스크립트
+
+`script` 타입인 HUD 파일 부품은 코드로 그립니다. 줄의 `show`는 여전히 그릴지 정하며, `script` 부품은 줄에서 자리를 차지하지 않습니다.
+
+```json
+{
+  "anchor": "top_left",
+  "show": { "synced": "mana", "above": 0 },
+  "parts": [
+    { "type": "script", "script": "draw.bar(4, 4, width, 6, rdpl.synced('mana'), rdpl.synced('mana_max'), '#3366FF', '#000000'); draw.text('Mana', 4, 14, '#FFFFFF');" }
+  ]
+}
+```
+
+`script` 부품은 `script` 또는 `scriptFile`을 받습니다. `scripts/client`에 있는 `hud_draw` 항목은 로드할 때 거부됩니다. 스크립트는 `width`와 `height`(화면의 크기)와 `draw`를 받습니다. `draw`는 그 실행 중에만 작동하며, 실행이 끝난 뒤에 쓰면 스크립트 오류가 됩니다:
+
+| 호출                                                     | 그리는 것                                                           |
+| -------------------------------------------------------- | ------------------------------------------------------------------- |
+| `draw.text(text, x, y, color)`                           | 그 자리에 16진수 색으로 그린 텍스트                                 |
+| `draw.bar(x, y, width, height, value, max, color, back)` | `max` 중 `value`만큼을 `color`로 채우고, `back` 배경 위에 그린 막대 |
+| `draw.icon(texture, x, y, width, height)`                | `namespace:path` 텍스처 경로의 그림                                 |
+| `draw.item(item, x, y)`                                  | 그 id의 아이템, 16 픽셀                                             |
+| `draw.rect(x, y, width, height, color, alpha)`           | `alpha`(0부터 1까지)를 가진 채워진 사각형                           |
+
+호출은 순서대로 실행되므로, 뒤의 호출이 앞의 것 위에 그립니다. `x`와 `y`는 화면 왼쪽 위에서 잰 픽셀이며, 파일의 `anchor`에서 재지 않습니다.
 
 ### 레지스트리 스크립트
 
@@ -826,6 +921,8 @@ registry.register("mypack:script_item", new I(new P()));
 
 명령어 스크립트는 `rdpl`, `sender`([명령어](09-control-2.md#명령어) 참고, 그 메서드 포함), 그리고 인수마다 변수 하나를 받습니다.
 
+클라이언트 스크립트 항목은 `scripts/client/`에 둡니다. 그 `.js` 파일은 다른 것과 같이 `scripts/` 아래에 있으며, `scriptFile`로 같은 방식으로 이름을 줍니다. 서버가 아니라 클라이언트가 읽으며, [클라이언트 이벤트](#클라이언트-이벤트)의 일부입니다. HUD 파일도 부품의 스크립트를 지정할 수 있으며, [HUD 스크립트](#hud-스크립트)를 보세요. F3+T는 이것들을 다시 불러옵니다. 팩을 다시 훑고, 컴파일된 스크립트, 실패 횟수, 클라이언트 `memory()`, 예약된 함수를 지운 뒤 파일을 다시 읽습니다.
+
 ### rdpl 객체
 
 스크립트는 `rdpl`을 통해 게임에 닿습니다. 그 멤버는 다음과 같습니다:
@@ -866,6 +963,31 @@ rdpl.data().set("reward", { name: "Vault", loot: [rdpl.stack("minecraft:diamond"
 | `def(kind, id)`                                      | 그 종류의 정의, 예를 들어 `cards`나 `dialogs`의 불러온 JSON을 읽기 전용으로 돌려줍니다. 객체는 고정되어 있으므로 사본을 바꾸세요. 알 수 없는 종류, 없거나 잘못된 파일, 또는 실행 중인 스크립트가 없을 때는 `undefined`를 돌려주고 그 이유를 기록합니다                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
 | `emit(name, values)`                                 | `scripts/events`에서 그 이름을 쓰는 항목에 대해 스크립트 이벤트 `pack:<name>`을 발생시키며, `values`를 바인딩으로 넘깁니다. 그중 하나가 취소하면 true를, 아니면 false를 돌려줍니다                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
 
+#### 클라이언트 rdpl 객체
+
+클라이언트 스크립트는 더 작은 `rdpl`을 받습니다. 서버 멤버인 `data`, `runCommand`, `give`, `summon`, `sync`와 위 표의 나머지는 거기에 없으며, 호출하면 그 이름을 적은 스크립트 오류가 납니다.
+
+```js
+if (rdpl.keyDown("key.keyboard.left.shift") && rdpl.synced("mana") < 5) { rdpl.actionbar("Low on mana"); }
+rdpl.send("mypack:cast", { spell: "fire", power: 3 });
+rdpl.schedule(40, function () { rdpl.sound("minecraft:block.note_block.pling"); });
+```
+
+| 멤버                                | 하는 일                                                                                                                                                      |
+| ----------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `player`, `level`                   | 클라이언트 자신의 플레이어와 월드이며, 읽기만 합니다. `client_start`와 `client_logout`에서 `player`는 `null`입니다                                           |
+| `synced(name)`                      | 서버가 이 클라이언트에 보낸 동기화 값이며, 설정되지 않았으면 `null`입니다                                                                                    |
+| `memory()`                          | 클라이언트 전체가 쓰는 맵 하나이며, 모든 클라이언트 스크립트가 함께 씁니다. 리로드하거나 월드를 떠나면 비워집니다                                            |
+| `keyDown(key)`                      | 그 키가 눌려 있는 동안 true이며, 키 바인드 파일이 쓰는 이름(예: `key.keyboard.left.shift`)으로 지정합니다. 알 수 없는 이름이면 false입니다                   |
+| `actionbar(text)`                   | 액션바에 텍스트를 보여 줍니다                                                                                                                                |
+| `toast(title, text)`                | 그 제목과 텍스트의 토스트를 보여 줍니다                                                                                                                      |
+| `sound(id)`                         | 소리 이벤트를 최대 음량과 보통 음높이로 재생합니다. 등록되지 않은 id는 로그에 남고 아무것도 재생하지 않습니다                                                |
+| `send(name, values)`                | 서버에 메시지를 보냅니다. [클라이언트의 메시지](#클라이언트의-메시지)를 보세요                                                                               |
+| `schedule(ticks, function)`         | 그 틱 수가 지난 뒤 함수를 실행하며, 1틱보다 빨리 실행하지 않습니다. 서버의 `schedule`과 같은 시간을 받습니다. 리로드하거나 월드를 떠나면 대기열이 비워집니다 |
+| `implement(interfaceName, methods)` | 리스너를 기대하는 Java 클래스를 위해 서버와 같습니다. 호출은 클라이언트 스레드에서 5 ms 제한 아래 실행됩니다                                                 |
+
+`java(className)`도 서버와 같이 있습니다. 그리기 호출은 `rdpl`에 없으며, HUD 스크립트는 `draw`로 받습니다. [HUD 스크립트](#hud-스크립트)를 보세요.
+
 ### 스크립트가 닿을 수 있는 것
 
 이벤트 스크립트, 아이템 스크립트, 예약된 함수는 다음만 쓸 수 있습니다:
@@ -885,6 +1007,10 @@ rdpl.data().set("reward", { name: "Vault", loot: [rdpl.stack("minecraft:diamond"
 - 오류는 스크립트의 팩 경로와 함께 로그에 기록되며, 게임을 멈추지 않습니다.
 - `every`와 필터는 스크립트가 실행되기 전에 확인되므로 비용을 줄입니다.
 - 스크립트는 한 번 컴파일되어 `/rdplserver reload`까지 캐시됩니다.
+- 클라이언트 스크립트는 실행마다 5 ms가 지나면 멈춥니다. 이를 정하는 설정은 없으며, 같은 10000개 명령 시계 확인이 적용되므로 조금 넘길 수 있습니다.
+- 세 번 연속으로 실패하거나 너무 오래 실행된 스크립트는 다음 리로드 전까지 꺼집니다. 정상 실행이 한 번 나오면 횟수는 다시 셉니다. 실패는 스크립트에 대해 세어지므로, 마우스를 올릴 때마다 실패하는 `tooltip` 스크립트는 세 번 올린 뒤에 꺼집니다. 서버에서는 `disableOnError`가 어떤 종류를 이렇게 만들지 정합니다.
+- 꺼졌거나 실패한 클라이언트 스크립트는 클라이언트 실행 폴더의 `logs/rdpl.log`에만 기록됩니다. 채팅으로 알리지 않습니다.
+- `rdpl.send`로 보낸 메시지는 이름이 96자 이하이고 JSON으로 2048바이트 이하여야 하며, 서버는 플레이어 한 명당 `every` 틱에 하나를 받습니다. [클라이언트의 메시지](#클라이언트의-메시지)를 보세요.
 
 이 한도는 설정의 `scripts` 분류에서 정합니다:
 

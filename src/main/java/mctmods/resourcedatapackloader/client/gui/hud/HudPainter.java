@@ -1,5 +1,6 @@
 package mctmods.resourcedatapackloader.client.gui.hud;
 
+import mctmods.resourcedatapackloader.client.scripts.ClientScripts;
 import mctmods.resourcedatapackloader.common.hud.HudDef;
 import mctmods.resourcedatapackloader.common.hud.HudPart;
 import mctmods.resourcedatapackloader.common.syncdata.DataReader;
@@ -15,6 +16,7 @@ import net.minecraft.client.renderer.RenderType;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.FastColor;
 import net.minecraft.util.Mth;
+import net.minecraft.world.item.ItemStack;
 
 public final class HudPainter {
     private static final int GAP = 2;
@@ -35,7 +37,7 @@ public final class HudPainter {
             HudPart part = def.parts().get(at);
             widths[at] = widthOf(part, font, reader);
             row = Math.max(row, heightOf(part, font));
-            if (!HudPart.LINE.equals(part.type)) {
+            if (part.flows()) {
                 total += widths[at];
                 flowing++;
             }
@@ -45,8 +47,9 @@ public final class HudPainter {
         int top = baseY(def.anchor(), screenHeight, row) + def.offsetY();
         for (int at = 0; at < count; at++) {
             HudPart part = def.parts().get(at);
-            paint(graphics, part, cursor + part.x, top + (row - heightOf(part, font)) / 2 + part.y, widths[at], reader, font);
-            if (!HudPart.LINE.equals(part.type)) { cursor += widths[at] + GAP; }
+            if (HudPart.SCRIPT.equals(part.type)) { ClientScripts.draw(graphics, part.script, def.id() + "#" + at, screenWidth, screenHeight); }
+            else { paint(graphics, part, cursor + part.x, top + (row - heightOf(part, font)) / 2 + part.y, widths[at], reader, font); }
+            if (part.flows()) { cursor += widths[at] + GAP; }
         }
     }
 
@@ -66,30 +69,40 @@ public final class HudPainter {
 
     private static void paint(GuiGraphics graphics, HudPart part, int x, int y, int width, DataReader reader, Font font) {
         switch (part.type) {
-            case HudPart.TEXT -> graphics.drawString(font, part.text.text(reader), x, y, Colors.withAlpha(part.color, OPAQUE), true);
+            case HudPart.TEXT -> text(graphics, font, part.text.text(reader), x, y, part.color);
             case HudPart.ICON -> {
-                if (part.texture != null) { blit(graphics, part.texture, part, x, y, width); }
+                if (part.texture != null) { blit(graphics, part.texture, x, y, width, part.height, part.alpha); }
             }
             case HudPart.BAR -> {
                 double max = part.max.number(reader);
-                double ratio = max <= 0.0D ? 0.0D : Mth.clamp(part.value.number(reader) / max, 0.0D, 1.0D);
-                graphics.fill(x, y, x + width, y + part.height, Colors.withAlpha(part.back, BACK_ALPHA));
-                graphics.fill(x + 1, y + 1, x + 1 + (int) Math.round((width - 2) * ratio), y + part.height - 1, Colors.withAlpha(part.color, OPAQUE));
+                bar(graphics, x, y, width, part.height, max <= 0.0D ? 0.0D : part.value.number(reader) / max, part.color, part.back);
             }
-            case HudPart.ITEM -> graphics.renderItem(part.stack, x, y);
+            case HudPart.ITEM -> item(graphics, part.stack, x, y);
             case HudPart.RECTANGLE -> {
-                if (part.texture != null) { blit(graphics, part.texture, part, x, y, width); }
-                else { graphics.fill(x, y, x + width, y + part.height, Colors.withAlpha(part.color, part.alpha)); }
+                if (part.texture != null) { blit(graphics, part.texture, x, y, width, part.height, part.alpha); }
+                else { rect(graphics, x, y, width, part.height, part.color, part.alpha); }
             }
             case HudPart.GRADIENT -> gradient(graphics, part, x, y, width);
             default -> line(graphics, part, x, y);
         }
     }
 
-    private static void blit(GuiGraphics graphics, ResourceLocation texture, HudPart part, int x, int y, int width) {
+    public static void text(GuiGraphics graphics, Font font, String text, int x, int y, int rgb) { graphics.drawString(font, text, x, y, Colors.withAlpha(rgb, OPAQUE), true); }
+
+    public static void bar(GuiGraphics graphics, int x, int y, int width, int height, double ratio, int color, int back) {
+        double clamped = Mth.clamp(ratio, 0.0D, 1.0D);
+        graphics.fill(x, y, x + width, y + height, Colors.withAlpha(back, BACK_ALPHA));
+        graphics.fill(x + 1, y + 1, x + 1 + (int) Math.round((width - 2) * clamped), y + height - 1, Colors.withAlpha(color, OPAQUE));
+    }
+
+    public static void item(GuiGraphics graphics, ItemStack stack, int x, int y) { graphics.renderItem(stack, x, y); }
+
+    public static void rect(GuiGraphics graphics, int x, int y, int width, int height, int rgb, float alpha) { graphics.fill(x, y, x + width, y + height, Colors.withAlpha(rgb, alpha)); }
+
+    public static void blit(GuiGraphics graphics, ResourceLocation texture, int x, int y, int width, int height, float alpha) {
         RenderSystem.enableBlend();
-        graphics.setColor(1.0F, 1.0F, 1.0F, part.alpha);
-        graphics.blit(texture, x, y, 0, 0.0F, 0.0F, width, part.height, width, part.height);
+        graphics.setColor(1.0F, 1.0F, 1.0F, alpha);
+        graphics.blit(texture, x, y, 0, 0.0F, 0.0F, width, height, width, height);
         graphics.setColor(1.0F, 1.0F, 1.0F, 1.0F);
         RenderSystem.disableBlend();
     }

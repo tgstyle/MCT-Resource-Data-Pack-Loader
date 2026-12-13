@@ -11,6 +11,7 @@ import java.lang.reflect.Array;
 import java.lang.reflect.InvocationHandler;
 import java.lang.reflect.Method;
 import java.lang.reflect.Proxy;
+import java.util.function.BooleanSupplier;
 import javax.annotation.Nullable;
 import net.minecraft.server.MinecraftServer;
 import net.neoforged.neoforge.server.ServerLifecycleHooks;
@@ -20,13 +21,15 @@ public final class ScriptProxies {
 
     private ScriptProxies() {}
 
-    public static Object create(String name, Scriptable methods, String script) {
+    public static Object create(String name, Scriptable methods, String script) { return create(name, methods, script, ScriptHost.SERVER, ScriptProxies::onServerThread, "server"); }
+
+    public static Object create(String name, Scriptable methods, String script, ScriptHost host, BooleanSupplier onThread, String thread) {
         Class<?> type;
         try { type = Class.forName(name, true, ScriptProxies.class.getClassLoader()); }
         catch (ClassNotFoundException | LinkageError e) { throw new IllegalArgumentException("rdpl.implement: the interface " + name + " was not found"); }
         if (!type.isInterface()) { throw new IllegalArgumentException("rdpl.implement: " + name + " is not an interface"); }
         ClassLoader loader = type.getClassLoader() == null ? ScriptProxies.class.getClassLoader() : type.getClassLoader();
-        return Proxy.newProxyInstance(loader, new Class<?>[] {type}, new Handler(type, methods, script));
+        return Proxy.newProxyInstance(loader, new Class<?>[] {type}, new Handler(type, methods, script, host, onThread, thread));
     }
 
     public static Object create(Class<?> type, Call call) {
@@ -56,15 +59,15 @@ public final class ScriptProxies {
         @Nullable Object call(Method method, Object[] args);
     }
 
-    private record Handler(Class<?> type, Scriptable methods, String script) implements InvocationHandler {
+    private record Handler(Class<?> type, Scriptable methods, String script, ScriptHost host, BooleanSupplier onThread, String thread) implements InvocationHandler {
         @Override
         @Nullable
         public Object invoke(Object proxy, Method method, @Nullable Object[] args) {
             Object[] given = args == null ? NO_ARGS : args;
             if (method.getDeclaringClass() == Object.class) { return objectMethod(type, proxy, method, given); }
             String label = type.getName() + "." + method.getName();
-            if (!onServerThread()) {
-                note(label, "was called off the server thread, so it did not run");
+            if (!onThread.getAsBoolean()) {
+                note(label, "was called off the " + thread + " thread, so it did not run");
                 return zero(method.getReturnType());
             }
             Object value = ScriptableObject.getProperty(methods, method.getName());
@@ -77,9 +80,9 @@ public final class ScriptProxies {
         @Nullable
         private Object run(Function fn, Method method, Object[] given, String label) {
             Class<?> returns = method.getReturnType();
-            Object result = ScriptEngine.invoke(fn, given, script);
+            Object result = host.invoke(fn, given, script);
             if (result == ScriptEngine.FAILED_CALL || returns == void.class || result == null || Undefined.isUndefined(result)) { return zero(returns); }
-            try { return ScriptEngine.toJava(result, returns); }
+            try { return host.toJava(result, returns); }
             catch (RhinoException e) {
                 note(label, "returned a value that is not a " + returns.getName() + ": " + e.getMessage());
                 return zero(returns);
@@ -96,7 +99,7 @@ public final class ScriptProxies {
         }
 
         private void note(String label, String what) {
-            if (ScriptEngine.mayLog("implement:" + label)) { ContentLog.LOGGER.error("Script {}: the implemented method {} {}", script, label, what); }
+            if (host.mayLog("implement:" + label)) { ContentLog.LOGGER.error("Script {}: the implemented method {} {}", script, label, what); }
         }
     }
 }
