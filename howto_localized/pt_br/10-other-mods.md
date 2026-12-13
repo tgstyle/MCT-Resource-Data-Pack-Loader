@@ -98,7 +98,8 @@ O nome do arquivo é você quem escolhe, só a pasta é lida, e vários arquivos
   "hide_items": ["minecraft:bedrock", "#forge:ingots/copper"],
   "hide_fluids": ["lava"],
   "subtypes": { "minecraft:diamond_sword": ["tier"] },
-  "catalysts": [ { "category": "minecraft:smelting", "items": ["mypack:forge"] } ]
+  "catalysts": [ { "category": "minecraft:smelting", "items": ["mypack:forge"] } ],
+  "groups": [ { "id": "mypack:runes", "name": "mypack.group.runes", "items": ["mypack:rune_blade"] } ]
 }
 ```
 
