@@ -397,25 +397,37 @@ if (id === "minecraft:gold_block" && player.isCreative()) { rdpl.actionbar("Crea
 
 过滤键：
 
-| 键            | 值                         | 匹配                                       |
-| ------------- | -------------------------- | ------------------------------------------ |
-| `dimension`   | 维度 ID，或其列表          | 事件发生的维度                             |
-| `block`       | 方块 ID，或 `#` 形式       | 被放置或破坏的方块                         |
-| `detector`    | 检测器名称，或其列表       | 发生变化的方块的 `detector` 名称           |
-| `entity`      | 实体 ID                    | 事件所涉及的实体                           |
-| `item`        | 物品 ID，或 `#` 形式       | 玩家、攻击者或放置者主手中的物品，见下文   |
-| `command`     | 命令名                     | 命令名，用于 `command_run`                 |
-| `advancement` | 进度 ID                    | 进度 ID，用于 `advancement`                |
-| `button`      | `left` 或 `right`          | 鼠标按键，用于 `block_click`               |
-| `keybind`     | 键位 ID，如 `mypack:board` | 被按下的键位，用于 `key_press`。见键位文件 |
+| 键            | 值                         | 匹配                                                                                                   |
+| ------------- | -------------------------- | ------------------------------------------------------------------------------------------------------ |
+| `dimension`   | 维度 ID，或其列表          | 事件发生的维度                                                                                         |
+| `block`       | 方块 ID，或 `#` 形式       | 被放置或破坏的方块                                                                                     |
+| `detector`    | 检测器名称，或其列表       | 发生变化的方块的 `detector` 名称                                                                       |
+| `entity`      | 实体 ID                    | 事件所涉及的实体                                                                                       |
+| `item`        | 物品 ID，或 `#` 形式       | 玩家、攻击者或放置者主手中的物品，见下文                                                               |
+| `biomes`      | 生物群系名称，或其列表     | 事件位置处的生物群系，写法与卡牌规则中的 `biomes` 相同                                                 |
+| `raid`        | 袭击 ID，或其列表          | 事件所涉及的袭击，用于 `raid_start`、`raid_wave` 和 `raid_end`。没有命名空间的名称采用包文件的命名空间 |
+| `caveRegions` | 洞穴区域键，或其列表       | 事件位置处的洞穴区域。没有命名空间的键采用包文件的命名空间                                             |
+| `rank`        | 等级键，或其列表           | 事件所涉及的实体所带的等级，见下文。没有命名空间的键采用包文件的命名空间                               |
+| `gate`        | 门名称，或其列表           | 事件所涉及的门，用于 `gate_open`、`gate_unlock` 和 `gate_refused`                                      |
+| `portal`      | 传送门名称，或其列表       | 事件所涉及的传送门，用于 `portal_lit` 和 `portal_travel`                                               |
+| `portway`     | portway 名称，或其列表     | 事件所涉及的 portway，用于 `portway_activate` 和 `portway_travel`                                      |
+| `container`   | 容器名称，或其列表         | 事件所涉及的包容器，用于 `container_open` 和 `container_close`                                         |
+| `game`        | 游戏文件名，或其列表       | 事件所涉及的棋盘游戏，用于 `board_move` 和 `board_end`，写法与游戏文件名相同，例如 `chess`             |
+| `command`     | 命令名                     | 命令名，用于 `command_run`                                                                             |
+| `advancement` | 进度 ID                    | 进度 ID，用于 `advancement`                                                                            |
+| `button`      | `left` 或 `right`          | 鼠标按键，用于 `block_click`                                                                           |
+| `keybind`     | 键位 ID，如 `mypack:board` | 被按下的键位，用于 `key_press`。见键位文件                                                             |
 
 由于没有方块的事件永远不会匹配 `block` 过滤器，因此带有 `block` 键的 `entity_hurt`、`entity_spawn`、`entity_despawn` 或 `player_login` 条目永远不会运行。
 
-`item` 过滤器检查以下对象主手中的物品：
+`item` 过滤器检查以下各项中手持的物品：
 
-- `entity_hurt` 中的攻击者，它可以是生物
-- `block_break` 和 `player_login` 中的玩家
-- `block_place` 中的放置者；玩家放置方块时，主手或副手中任一只手持有匹配物品即可匹配
+- `entity_hurt` 和 `loot_drop`：攻击者的主手，攻击者可以是生物。
+- `block_break`、`player_login`、`block_harvest` 和 `weight_tier`：玩家的主手。
+- `block_place`：放置方块时所用的那只手。放置者不是玩家时，为放置者的主手。
+- `item_use`、`item_consume`、`item_craft`、`item_pickup`、`item_toss` 和 `trade`：该事件所涉及的物品堆叠，即被使用、合成、拾取、丢弃或在交易中获得的那一个。
+
+每种事件都会额外获得 `pos`、`entity`、`player` 和 `item`，因此脚本无需知道自己为哪种事件运行。`pos` 为事件的位置（`server_tick` 和 `map_reset` 为世界原点）。`entity` 为事件所涉及的实体，没有则为 `null`。`player` 在该实体是玩家时即为它，否则为事件背后的玩家，例如攻击者或击杀者，没有则为 `null`。`item` 为 `item` 过滤器所检查的物品堆叠，没有时为空。下面列出的值是事件自己添加或命名的。`mod_event` 从其事件获得同样四项。
 
 事件类型：
 
@@ -506,13 +518,25 @@ if (id === "minecraft:gold_block" && player.isCreative()) { rdpl.actionbar("Crea
 
 新增的事件类型只读取部分过滤键：
 
-- `player_tick` 和 `dimension_change` 读取 `dimension` 和 `item`。
-- `loot_drop` 和 `entity_travel` 读取 `dimension`、`entity` 和 `item`。
-- `entity_tick` 读取 `dimension`、`entity`、`biomes` 和 `caveRegions`；`projectile_hit` 读取 `dimension`、`entity` 和 `biomes`，其中 `entity` 指弹射物。
-- `server_tick` 和 `mod_event` 不读取任何过滤键。
+- `player_tick`、`dimension_change`、`chat` 和 `inventory_change` 读取 `dimension`、`item`、`biomes` 和 `caveRegions`。
+- `loot_drop`、`entity_travel`、`map_reset`、`pregen_done`、`card_show`、`order_done`、`dialog_pick`、`dialog_end`、`hearts_change`、`player_downed`、`player_revived`、`exposure_level`、`player_logout`、`player_respawn`、`player_death`、`entity_death`、`entity_phase`、`entity_interact`、`item_use`、`item_consume`、`item_craft`、`item_pickup`、`item_toss`、`trade`、`weight_tier`、`team_join`、`team_leave`、`intro_done` 和 `dice_roll` 读取 `dimension`、`entity`、`item`、`rank`、`biomes` 和 `caveRegions`。
+- `loot_roll` 读取 `dimension`、`entity`、`table` 和 `targetType`。
+- `block_interact`、`block_harvest`、`block_place`、`block_break`、`entity_hurt`、`entity_spawn`、`entity_despawn` 和 `player_login` 读取全部过滤键。
+- `block_click` 读取 `dimension`、`block`、`item`、`biomes`、`caveRegions` 和 `button`。
+- `block_random_tick`、`block_fall_start` 和 `block_fall_end` 读取 `dimension`、`block`、`biomes` 和 `caveRegions`；`block_pick` 读取 `dimension`、`block`、`item` 和 `biomes`。
+- `bell_ring` 读取 `dimension` 和 `block`。
+- `entity_tick` 和 `explosion` 读取 `dimension`、`entity`、`biomes` 和 `caveRegions`；`projectile_hit` 读取 `dimension`、`entity` 和 `biomes`，其中 `entity` 指弹射物。
+- `structure_place`、`structure_respawn` 和 `firework_burst` 读取 `dimension`、`biomes` 和 `caveRegions`；`environment_change` 和 `level_tick` 读取 `dimension`。
+- `raid_start`、`raid_wave` 和 `raid_end` 读取 `dimension` 和 `raid`。
+- `gate_open`、`gate_unlock` 和 `gate_refused` 读取 `dimension`、`entity`、`item`、`rank`、`biomes`、`caveRegions` 和 `gate`。`portal_lit` 和 `portal_travel` 读取同样的键，另加 `portal`；`portway_activate` 和 `portway_travel` 另加 `portway`，`container_open` 另加 `container`。`container_close` 只读取 `container`。
+- `board_move` 和 `board_end` 读取 `dimension` 和 `game`；`command_run` 读取 `dimension` 和 `command`；`advancement` 读取 `dimension` 和 `advancement`。
+- `mod_event` 读取 `dimension` 和 `rank`。
+- `server_tick`、`server_started`、`server_stopping`、`round_start`、`round_end` 以及包自己命名的脚本事件不读取任何过滤键。
 - `key_press` 读取 `dimension` 和 `keybind`。
 
-条目若含有其事件不读取的过滤键，该条目会被跳过，日志中会写明 `the <event> event does not read the filter key '<key>', skipping the entry`。
+`rank` 接受等级定义的键，或键的列表，当事件所涉及的实体带有其中一个等级时匹配。没有命名空间的键采用过滤器所在包文件的命名空间。没有等级的实体，其事件永远不会匹配带 `rank` 的过滤器。`rdpl.rank(entity)` 以文本形式给出与此相同的键，对没有等级的实体则给出空字符串。
+
+如果过滤器含有事件不读取的键，该条目会被跳过，日志中写着 `the <event> event does not read the filter key '<key>', skipping the entry`。
 
 这些事件类型的其他细节：
 

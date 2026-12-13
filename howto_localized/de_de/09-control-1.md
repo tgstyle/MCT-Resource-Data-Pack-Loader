@@ -397,25 +397,37 @@ Ein `detector_change`-Eintrag, in `assets/<namespace>/scripts/events/`:
 
 Filterschlüssel:
 
-| Schlüssel     | Wert                                | Trifft                                                                           |
-| ------------- | ----------------------------------- | -------------------------------------------------------------------------------- |
-| `dimension`   | Dimensions-ID oder eine Liste davon | Die Dimension, in der das Ereignis geschieht                                     |
-| `block`       | Block-ID oder eine `#`-Form         | Der Block, der gesetzt oder abgebaut wird                                        |
-| `detector`    | Detektorname oder eine Liste davon  | Der `detector`-Name des Blocks, der sich geändert hat                            |
-| `entity`      | Entitäts-ID                         | Die Entität, um die es im Ereignis geht                                          |
-| `item`        | Item-ID oder eine `#`-Form          | Das Item in der Haupthand des Spielers, Angreifers oder Platzierers, siehe unten |
-| `command`     | Befehlsname                         | Der Befehlsname, für `command_run`                                               |
-| `advancement` | Fortschritts-ID                     | Die Fortschritts-ID, für `advancement`                                           |
-| `button`      | `left` oder `right`                 | Die Maustaste, für `block_click`                                                 |
-| `keybind`     | Tasten-ID, etwa `mypack:board`      | Die gedrückte Tastenbelegung, für `key_press`. Siehe Tastenbelegungs-Dateien     |
+| Schlüssel     | Wert                                          | Trifft                                                                                                                                          |
+| ------------- | --------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
+| `dimension`   | Dimensions-ID oder eine Liste davon           | Die Dimension, in der das Ereignis geschieht                                                                                                    |
+| `block`       | Block-ID oder eine `#`-Form                   | Der Block, der gesetzt oder abgebaut wird                                                                                                       |
+| `detector`    | Detektorname oder eine Liste davon            | Der `detector`-Name des Blocks, der sich geändert hat                                                                                           |
+| `entity`      | Entitäts-ID                                   | Die Entität, um die es im Ereignis geht                                                                                                         |
+| `item`        | Item-ID oder eine `#`-Form                    | Das Item in der Haupthand des Spielers, Angreifers oder Platzierers, siehe unten                                                                |
+| `biomes`      | Biomname oder eine Liste davon                | Das Biom an der Position des Ereignisses, benannt wie in `biomes` einer Kartenregel                                                             |
+| `raid`        | Raid-ID oder eine Liste davon                 | Der Raid, um den es im Ereignis geht, für `raid_start`, `raid_wave` und `raid_end`. Ein Name ohne Namensraum nimmt den Namensraum der Packdatei |
+| `caveRegions` | Höhlenregions-Schlüssel oder eine Liste davon | Die Höhlenregion an der Position des Ereignisses. Ein Schlüssel ohne Namensraum nimmt den Namensraum der Packdatei                              |
+| `rank`        | Rang-Schlüssel oder eine Liste davon          | Der Rang, den die Entität des Ereignisses trägt, siehe unten. Ein Schlüssel ohne Namensraum nimmt den Namensraum der Packdatei                  |
+| `gate`        | Torname oder eine Liste davon                 | Das Tor, um das es im Ereignis geht, für `gate_open`, `gate_unlock` und `gate_refused`                                                          |
+| `portal`      | Portalname oder eine Liste davon              | Das Portal, um das es im Ereignis geht, für `portal_lit` und `portal_travel`                                                                    |
+| `portway`     | Portwayname oder eine Liste davon             | Der Portway, um den es im Ereignis geht, für `portway_activate` und `portway_travel`                                                            |
+| `container`   | Behältername oder eine Liste davon            | Der Pack-Behälter, um den es im Ereignis geht, für `container_open` und `container_close`                                                       |
+| `game`        | Spieldateiname oder eine Liste davon          | Das Brettspiel, um das es im Ereignis geht, für `board_move` und `board_end`, benannt wie die Spieldatei, etwa `chess`                          |
+| `command`     | Befehlsname                                   | Der Befehlsname, für `command_run`                                                                                                              |
+| `advancement` | Fortschritts-ID                               | Die Fortschritts-ID, für `advancement`                                                                                                          |
+| `button`      | `left` oder `right`                           | Die Maustaste, für `block_click`                                                                                                                |
+| `keybind`     | Tasten-ID, etwa `mypack:board`                | Die gedrückte Tastenbelegung, für `key_press`. Siehe Tastenbelegungs-Dateien                                                                    |
 
 Ein Ereignis ohne Block trifft nie einen `block`-Filter. Daher läuft ein Eintrag mit einem `block`-Schlüssel bei `entity_hurt`, `entity_spawn`, `entity_despawn` oder `player_login` nie.
 
 Der `item`-Filter prüft die Haupthand von:
 
-- dem Angreifer bei `entity_hurt`, der ein Mob sein kann
-- dem Spieler bei `block_break` und `player_login`
-- dem Platzierer bei `block_place`; ein Spieler, der einen Block platziert, trifft mit beiden Händen, Haupt- oder Nebenhand
+- dem Angreifer bei `entity_hurt` und `loot_drop`, wobei ein Mob der Angreifer sein kann
+- dem Spieler bei `block_break`, `player_login`, `block_harvest` und `weight_tier`
+- dem Platzierer bei `block_place`: der Hand, mit der der Spieler den Block platziert hat; ist der Platzierer kein Spieler, die Haupthand des Platzierers
+- bei `item_use`, `item_consume`, `item_craft`, `item_pickup`, `item_toss` und `trade`: dem Stapel, um den es im Ereignis geht, also dem benutzten, hergestellten, aufgenommenen, fallen gelassenen oder im Handel erhaltenen
+
+Jede Ereignisart bekommt `pos`, `entity`, `player` und `item` neben den unten genannten Werten, damit ein Skript nie wissen muss, für welches Ereignis es läuft. `pos` ist die Position des Ereignisses (der Weltursprung bei `server_tick` und `map_reset`). `entity` ist die Entität, um die es im Ereignis geht, oder `null`. `player` ist diese Entität, wenn sie ein Spieler ist, sonst der Spieler hinter dem Ereignis, etwa der Angreifer oder der Töter, oder `null`. `item` ist der Stapel, den der `item`-Filter prüft, leer wenn keiner da ist. Die unten genannten Werte sind die, die ein Ereignis selbst hinzufügt oder für sich benennt. Ein `mod_event` bekommt dieselben vier von seinem Ereignis.
 
 Ereignisarten:
 
@@ -506,12 +518,23 @@ Ein Skript, dessen Endwert der Text `"cancel"` ist, bricht das Ereignis ab, übe
 
 Die neueren Arten lesen nur einige Filterschlüssel:
 
-- `player_tick` und `dimension_change` lesen `dimension` und `item`.
-- `loot_drop` und `entity_travel` lesen `dimension`, `entity` und `item`.
+- `player_tick`, `dimension_change`, `chat` und `inventory_change` lesen `dimension`, `item`, `biomes` und `caveRegions`.
+- `loot_drop`, `entity_travel`, `map_reset`, `pregen_done`, `card_show`, `order_done`, `dialog_pick`, `dialog_end`, `hearts_change`, `player_downed`, `player_revived`, `exposure_level`, `player_logout`, `player_respawn`, `player_death`, `entity_death`, `entity_phase`, `entity_interact`, `item_use`, `item_consume`, `item_craft`, `item_pickup`, `item_toss`, `trade`, `weight_tier`, `team_join`, `team_leave`, `intro_done` und `dice_roll` lesen `dimension`, `entity`, `item`, `rank`, `biomes` und `caveRegions`.
 - `loot_roll` liest `dimension`, `entity`, `table` und `targetType`.
-- `server_tick` und `mod_event` lesen keinen Filterschlüssel.
-- `key_press` liest `dimension` und `keybind`.
+- `block_interact`, `block_harvest`, `block_place`, `block_break`, `entity_hurt`, `entity_spawn`, `entity_despawn` und `player_login` lesen jeden Schlüssel.
+- `block_click` liest `dimension`, `block`, `item`, `biomes`, `caveRegions` und `button`.
+- `block_random_tick`, `block_fall_start` und `block_fall_end` lesen `dimension`, `block`, `biomes` und `caveRegions`; `block_pick` liest `dimension`, `block`, `item` und `biomes`.
+- `bell_ring` liest `dimension` und `block`.
 - `entity_tick` liest `dimension`, `entity`, `biomes` und `caveRegions`; `projectile_hit` liest `dimension`, `entity` und `biomes`, wobei `entity` das Geschoss nennt.
+- `structure_place`, `structure_respawn` und `firework_burst` lesen `dimension`, `biomes` und `caveRegions`; `environment_change` und `level_tick` lesen `dimension`.
+- `raid_start`, `raid_wave` und `raid_end` lesen `dimension` und `raid`.
+- `gate_open`, `gate_unlock` und `gate_refused` lesen `dimension`, `entity`, `item`, `rank`, `biomes`, `caveRegions` und `gate`. `portal_lit` und `portal_travel` lesen dasselbe mit `portal`, `portway_activate` und `portway_travel` mit `portway`, und `container_open` mit `container`. `container_close` liest nur `container`.
+- `board_move` und `board_end` lesen `dimension` und `game`; `command_run` liest `dimension` und `command`; `advancement` liest `dimension` und `advancement`.
+- `mod_event` liest `dimension` und `rank`.
+- `server_tick`, `server_started`, `server_stopping`, `round_start`, `round_end` und die Skriptereignisse, die ein Pack selbst benennt, lesen keinen Filterschlüssel.
+- `key_press` liest `dimension` und `keybind`.
+
+`rank` nimmt den Schlüssel einer Rang-Definition oder eine Liste von Schlüsseln und trifft, wenn die Entität, um die es im Ereignis geht, einen dieser Ränge trägt. Ein Schlüssel ohne Namensraum nimmt den Namensraum der Packdatei, in der der Filter steht. Ereignisse, deren Entität keinen Rang hat, treffen nie einen Filter mit `rank`. `rdpl.rank(entity)` gibt einem Skript denselben Schlüssel als Text, oder einen leeren Text für eine Entität ohne Rang.
 
 Ein Eintrag mit einem Filterschlüssel, den sein Ereignis nicht liest, wird übersprungen, und das Log sagt `the <event> event does not read the filter key '<key>', skipping the entry`.
 
@@ -519,6 +542,9 @@ Weitere Details dieser Arten:
 
 - `entity` nimmt IDs und die Arten `#monster`, `#creature`, `#ambient` und `#water_creature`.
 - Bei `loot_drop` ist `entity` das Mob, das gestorben ist, und `item` ist das, was sein Töter in der Hand hält. Bei `entity_travel` ist `entity` der Reisende.
+- `loot_roll` feuert für jede Tabelle, die über `getRandomItems` gewürfelt wird, nicht für `getRandomItemsRaw`. Es läuft, nachdem die Drops deaktivierter Items und die herausgenommenen Einträge entfernt sind, sodass das Skript die endgültige Liste sieht. Ein Mobtod feuert sowohl `loot_drop` als auch `loot_roll`. `entity` ist das Mob, zu dem die Tabelle gehört, und bei einer Truhe leer. `player` ist der Spieler, der das Mob getötet oder die Truhe geöffnet hat, und leer, wenn kein Spieler den Wurf ausgelöst hat. `pos` ist die Position des Mobs, sonst die des Spielers, sonst der Weltursprung.
+- `table` und `targetType` nehmen einen Wert oder eine Liste. `table` trifft die volle ID (`shrine:chests/vault`) oder die ID ohne ihren Namensraum (`chests/vault`).
+- Ein `loot_roll`-Skript feuert nicht erneut für einen Wurf, den seine eigenen Befehle auslösen.
 - `player_tick` und `server_tick` laufen alle 20 Ticks, sofern `every` nichts anderes angibt.
 - Ein abgebrochenes `projectile_hit` lässt das Projektil weiterfliegen: Es wird nicht entfernt, verursacht keinen Schaden und bleibt nicht stecken. Der Eintrag läuft einmal für jede Entität oder jeden Block, den das Projektil durchquert; spätere Ticks innerhalb desselben Ziels werden abgebrochen, ohne ihn erneut auszuführen. Eine dicke Wand führt ihn einmal für jeden Block aus, den das Projektil durchquert.
 - `server_tick` läuft einmal für den Server, nicht einmal pro Spieler, nach der Uhr der Oberwelt, und hat keinen Spieler.

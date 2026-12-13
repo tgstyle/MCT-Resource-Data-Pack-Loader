@@ -397,25 +397,37 @@ Una voce `detector_change`, in `assets/<namespace>/scripts/events/`:
 
 Chiavi del filtro:
 
-| Chiave        | Valore                                   | Corrisponde a                                                                                     |
-| ------------- | ---------------------------------------- | ------------------------------------------------------------------------------------------------- |
-| `dimension`   | id di dimensione, o un elenco di questi  | La dimensione in cui avviene l'evento                                                             |
-| `block`       | id di blocco, o una forma `#`            | Il blocco piazzato o rotto                                                                        |
-| `detector`    | nome del rilevatore, o un elenco di essi | Il nome `detector` del blocco che è cambiato                                                      |
-| `entity`      | id di entità                             | L'entità a cui si riferisce l'evento                                                              |
-| `item`        | id di oggetto, o una forma `#`           | L'oggetto tenuto nella mano principale dal giocatore, dall'attaccante o da chi piazza, vedi sotto |
-| `command`     | nome del comando                         | Il nome del comando, per `command_run`                                                            |
-| `advancement` | id di progresso                          | L'id del progresso, per `advancement`                                                             |
-| `button`      | `left` o `right`                         | Il tasto del mouse, per `block_click`                                                             |
-| `keybind`     | id del tasto, come `mypack:board`        | Il tasto premuto, per `key_press`. Vedi File dei tasti                                            |
+| Chiave        | Valore                                             | Corrisponde a                                                                                                                                       |
+| ------------- | -------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `dimension`   | id di dimensione, o un elenco di questi            | La dimensione in cui avviene l'evento                                                                                                               |
+| `block`       | id di blocco, o una forma `#`                      | Il blocco piazzato o rotto                                                                                                                          |
+| `detector`    | nome del rilevatore, o un elenco di essi           | Il nome `detector` del blocco che è cambiato                                                                                                        |
+| `entity`      | id di entità                                       | L'entità a cui si riferisce l'evento                                                                                                                |
+| `item`        | id di oggetto, o una forma `#`                     | L'oggetto nella mano principale del giocatore, dell'attaccante o di chi piazza, vedi sotto                                                          |
+| `biomes`      | nome di bioma, o un elenco di questi               | Il bioma nella posizione dell'evento, scritto come nel `biomes` di una regola di carta                                                              |
+| `raid`        | id di raid, o un elenco di questi                  | Il raid a cui si riferisce l'evento, per `raid_start`, `raid_wave` e `raid_end`. Un nome senza namespace prende il namespace del file del pacchetto |
+| `caveRegions` | chiave di regione di grotta, o un elenco di queste | La regione di grotta nella posizione dell'evento. Una chiave senza namespace prende il namespace del file del pacchetto                             |
+| `rank`        | chiave di grado, o un elenco di queste             | Il grado che l'entità dell'evento porta, vedi sotto. Una chiave senza namespace prende il namespace del file del pacchetto                          |
+| `gate`        | nome di cancello, o un elenco di questi            | Il cancello a cui si riferisce l'evento, per `gate_open`, `gate_unlock` e `gate_refused`                                                            |
+| `portal`      | nome di portale, o un elenco di questi             | Il portale a cui si riferisce l'evento, per `portal_lit` e `portal_travel`                                                                          |
+| `portway`     | nome di portway, o un elenco di questi             | La portway a cui si riferisce l'evento, per `portway_activate` e `portway_travel`                                                                   |
+| `container`   | nome di contenitore, o un elenco di questi         | Il contenitore del pacchetto a cui si riferisce l'evento, per `container_open` e `container_close`                                                  |
+| `game`        | nome del file di gioco, o un elenco di nomi        | Il gioco da tavolo a cui si riferisce l'evento, per `board_move` e `board_end`, scritto come il file del gioco, come `chess`                        |
+| `command`     | nome del comando                                   | Il nome del comando, per `command_run`                                                                                                              |
+| `advancement` | id di progresso                                    | L'id del progresso, per `advancement`                                                                                                               |
+| `button`      | `left` o `right`                                   | Il tasto del mouse, per `block_click`                                                                                                               |
+| `keybind`     | id del tasto, come `mypack:board`                  | Il tasto premuto, per `key_press`. Vedi File dei tasti                                                                                              |
 
-Un evento senza blocco non corrisponde mai a un filtro `block`, quindi una voce `entity_hurt`, `entity_spawn`, `entity_despawn` o `player_login` con la chiave `block` non viene mai eseguita.
+Un evento senza blocco non corrisponde mai a un filtro `block`. Una voce `entity_hurt`, `entity_spawn`, `entity_despawn` o `player_login` con una chiave `block` quindi non gira mai.
 
-Il filtro `item` controlla la mano principale di:
+Il filtro `item` controlla queste mani:
 
-- l'attaccante in `entity_hurt`, che può essere un mob
-- il giocatore in `block_break` e `player_login`
-- chi piazza il blocco in `block_place`; un giocatore che piazza un blocco corrisponde con entrambe le mani, principale o secondaria
+- `entity_hurt` e `loot_drop`: la mano principale dell'attaccante, che può essere un mob.
+- `block_break`, `player_login`, `block_harvest` e `weight_tier`: la mano principale del giocatore.
+- `block_place`: la mano con cui il giocatore ha piazzato il blocco. Quando chi piazza non è un giocatore, la mano principale di chi piazza.
+- `item_use`, `item_consume`, `item_craft`, `item_pickup`, `item_toss` e `trade`: la pila a cui si riferisce l'evento, quella usata, creata, raccolta, lasciata cadere o ricevuta nello scambio.
+
+Ogni tipo di evento riceve `pos`, `entity`, `player` e `item` oltre ai valori sotto, quindi uno script non deve sapere per quale evento gira. `pos` è la posizione dell'evento (l'origine del mondo per `server_tick` e `map_reset`). `entity` è l'entità a cui si riferisce l'evento, o `null`. `player` è quell'entità quando è un giocatore, altrimenti il giocatore dietro l'evento, come l'attaccante o l'uccisore, o `null`. `item` è la pila che controlla il filtro `item`, vuota quando non ce n'è una. I valori sotto sono quelli che un evento aggiunge o si dà da sé. Un `mod_event` riceve gli stessi quattro dal suo evento.
 
 Tipi di evento:
 
@@ -504,15 +516,27 @@ Tipi di evento:
 
 Uno script annulla l'evento quando il suo valore finale è il testo `"cancel"`, in ogni evento dove la tabella dice che funziona. Un evento che una regola di zona o un'altra mod ha già annullato non arriva mai a uno script. `entity_despawn` non scatta per le uccisioni, per lo scaricamento dei chunk o per `/kill`.
 
-I tipi di evento più recenti leggono solo alcune chiavi di filtro:
+I nuovi tipi leggono solo alcune chiavi di filtro:
 
-- `player_tick` e `dimension_change` leggono `dimension` e `item`.
-- `loot_drop` e `entity_travel` leggono `dimension`, `entity` e `item`.
-- `entity_tick` legge `dimension`, `entity`, `biomes` e `caveRegions`; `projectile_hit` legge `dimension`, `entity` e `biomes`, dove `entity` indica il proiettile.
-- `server_tick` e `mod_event` non leggono nessuna chiave di filtro.
+- `player_tick`, `dimension_change`, `chat` e `inventory_change` leggono `dimension`, `item`, `biomes` e `caveRegions`.
+- `loot_drop`, `entity_travel`, `map_reset`, `pregen_done`, `card_show`, `order_done`, `dialog_pick`, `dialog_end`, `hearts_change`, `player_downed`, `player_revived`, `exposure_level`, `player_logout`, `player_respawn`, `player_death`, `entity_death`, `entity_phase`, `entity_interact`, `item_use`, `item_consume`, `item_craft`, `item_pickup`, `item_toss`, `trade`, `weight_tier`, `team_join`, `team_leave`, `intro_done` e `dice_roll` leggono `dimension`, `entity`, `item`, `rank`, `biomes` e `caveRegions`.
+- `loot_roll` legge `dimension`, `entity`, `table` e `targetType`.
+- `block_interact`, `block_harvest`, `block_place`, `block_break`, `entity_hurt`, `entity_spawn`, `entity_despawn` e `player_login` leggono tutte le chiavi.
+- `block_click` legge `dimension`, `block`, `item`, `biomes`, `caveRegions` e `button`.
+- `block_random_tick`, `block_fall_start` e `block_fall_end` leggono `dimension`, `block`, `biomes` e `caveRegions`; `block_pick` legge `dimension`, `block`, `item` e `biomes`.
+- `bell_ring` legge `dimension` e `block`.
+- `entity_tick` e `explosion` leggono `dimension`, `entity`, `biomes` e `caveRegions`; `projectile_hit` legge `dimension`, `entity` e `biomes`, dove `entity` indica il proiettile.
+- `structure_place`, `structure_respawn` e `firework_burst` leggono `dimension`, `biomes` e `caveRegions`; `environment_change` e `level_tick` leggono `dimension`.
+- `raid_start`, `raid_wave` e `raid_end` leggono `dimension` e `raid`.
+- `gate_open`, `gate_unlock` e `gate_refused` leggono `dimension`, `entity`, `item`, `rank`, `biomes`, `caveRegions` e `gate`. `portal_lit` e `portal_travel` leggono le stesse chiavi con `portal`, `portway_activate` e `portway_travel` con `portway`, e `container_open` con `container`. `container_close` legge solo `container`.
+- `board_move` e `board_end` leggono `dimension` e `game`; `command_run` legge `dimension` e `command`; `advancement` legge `dimension` e `advancement`.
+- `mod_event` legge `dimension` e `rank`.
+- `server_tick`, `server_started`, `server_stopping`, `round_start`, `round_end` e gli eventi di script che un pacchetto nomina da sé non leggono nessuna chiave di filtro.
 - `key_press` legge `dimension` e `keybind`.
 
-Una voce con una chiave di filtro che il suo evento non legge viene saltata, e il log dice `the <event> event does not read the filter key '<key>', skipping the entry`.
+`rank` accetta una chiave di definizione di grado, o un elenco di chiavi, e corrisponde quando l'entità a cui si riferisce l'evento porta uno di quei gradi. Una chiave senza namespace prende il namespace del file del pacchetto in cui si trova il filtro. Gli eventi la cui entità non ha un grado non corrispondono mai a un filtro con `rank`. `rdpl.rank(entity)` dà a uno script la stessa chiave come testo, o una stringa vuota per un'entità senza grado.
+
+Se il filtro ha una chiave che l'evento non legge, la voce viene saltata e il log dice `the <event> event does not read the filter key '<key>', skipping the entry`.
 
 Altri dettagli di questi tipi:
 
