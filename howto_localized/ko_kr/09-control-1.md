@@ -408,25 +408,37 @@ if (id === "minecraft:gold_block" && player.isCreative()) { rdpl.actionbar("Crea
 
 필터 키:
 
-| 키            | 값                               | 맞는 것                                                          |
-| ------------- | -------------------------------- | ---------------------------------------------------------------- |
-| `dimension`   | 차원 id 또는 그 목록             | 이벤트가 일어나는 차원                                           |
-| `block`       | 블록 id 또는 `#` 형식            | 놓이거나 부서진 블록                                             |
-| `detector`    | 감지기 이름 또는 그 목록         | 레드스톤 변화를 겪은 블록의 `detector` 이름                      |
-| `entity`      | 엔티티 id                        | 이벤트가 관련된 엔티티                                           |
-| `item`        | 아이템 id 또는 `#` 형식          | 플레이어, 공격자 또는 놓은 쪽이 주 손에 든 아이템, 아래를 보세요 |
-| `command`     | 명령 이름                        | 명령 이름, `command_run`에서 씁니다                              |
-| `advancement` | 발전 과제 id                     | 발전 과제 id, `advancement`에서 씁니다                           |
-| `button`      | `left` 또는 `right`              | 마우스 버튼, `block_click`에서 씁니다                            |
-| `keybind`     | 키 바인드 id, 예: `mypack:board` | 눌린 키 바인드, `key_press`에서 씁니다. 키 바인드 파일을 보세요  |
+| 키            | 값                               | 맞는 것                                                                                                                                    |
+| ------------- | -------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
+| `dimension`   | 차원 id 또는 그 목록             | 이벤트가 일어나는 차원                                                                                                                     |
+| `block`       | 블록 id 또는 `#` 형식            | 놓이거나 부서진 블록                                                                                                                       |
+| `detector`    | 감지기 이름 또는 그 목록         | 레드스톤 변화를 겪은 블록의 `detector` 이름                                                                                                |
+| `entity`      | 엔티티 id                        | 이벤트가 관련된 엔티티                                                                                                                     |
+| `item`        | 아이템 id 또는 `#` 형식          | 플레이어, 공격자 또는 놓은 쪽이 주 손에 든 아이템, 아래를 보세요                                                                           |
+| `biomes`      | 바이옴 이름 또는 그 목록         | 이벤트 위치의 바이옴입니다. 카드 규칙의 `biomes`에 적는 이름과 같습니다                                                                    |
+| `raid`        | 습격 id 또는 그 목록             | 이벤트가 관련된 습격입니다. `raid_start`, `raid_wave`, `raid_end`에서 씁니다. 네임스페이스가 없는 이름은 팩 파일의 네임스페이스를 따릅니다 |
+| `caveRegions` | 동굴 구역 키 또는 그 목록        | 이벤트 위치의 동굴 구역입니다. 네임스페이스가 없는 키는 팩 파일의 네임스페이스를 따릅니다                                                  |
+| `rank`        | 등급 키 또는 그 목록             | 이벤트가 관련된 엔티티가 가진 등급입니다. 아래를 보세요. 네임스페이스가 없는 키는 팩 파일의 네임스페이스를 따릅니다                        |
+| `gate`        | 관문 이름 또는 그 목록           | 이벤트가 관련된 관문입니다. `gate_open`, `gate_unlock`, `gate_refused`에서 씁니다                                                          |
+| `portal`      | 포탈 이름 또는 그 목록           | 이벤트가 관련된 포탈입니다. `portal_lit`과 `portal_travel`에서 씁니다                                                                      |
+| `portway`     | 포트웨이 이름 또는 그 목록       | 이벤트가 관련된 포트웨이입니다. `portway_activate`와 `portway_travel`에서 씁니다                                                           |
+| `container`   | 컨테이너 이름 또는 그 목록       | 이벤트가 관련된 팩 컨테이너입니다. `container_open`과 `container_close`에서 씁니다                                                         |
+| `game`        | 게임 파일 이름, 또는 그 목록     | 이벤트가 관련된 보드 게임입니다. `board_move`와 `board_end`에서 쓰며, 게임 파일 이름과 같이 적습니다. 예: `chess`                          |
+| `command`     | 명령 이름                        | 명령 이름, `command_run`에서 씁니다                                                                                                        |
+| `advancement` | 발전 과제 id                     | 발전 과제 id, `advancement`에서 씁니다                                                                                                     |
+| `button`      | `left` 또는 `right`              | 마우스 버튼, `block_click`에서 씁니다                                                                                                      |
+| `keybind`     | 키 바인드 id, 예: `mypack:board` | 눌린 키 바인드, `key_press`에서 씁니다. 키 바인드 파일을 보세요                                                                            |
 
-블록이 없는 이벤트는 `block` 필터와 결코 맞지 않습니다. `block` 키가 있는 `entity_hurt`, `entity_spawn`, `entity_despawn`, `player_login` 항목은 실행되지 않습니다.
+블록이 없는 이벤트는 `block` 필터와 결코 맞지 않습니다. 따라서 `block` 키가 있는 `entity_hurt`, `entity_spawn`, `entity_despawn` 또는 `player_login` 항목은 결코 실행되지 않습니다.
 
-`item` 필터는 다음의 주 손을 확인합니다:
+`item` 필터는 다음 손들을 확인합니다:
 
-- `entity_hurt`의 공격자(몹도 포함)
-- `block_break`와 `player_login`의 플레이어
-- `block_place`의 놓은 쪽. 다만 플레이어가 블록을 놓으면 어느 손에 들었든 맞습니다
+- `entity_hurt`와 `loot_drop`: 공격자의 주손이며, 공격자는 몹일 수 있습니다
+- `block_break`, `player_login`, `block_harvest`, `weight_tier`: 플레이어의 주손입니다
+- `block_place`: 플레이어가 블록을 놓은 손입니다. 놓은 쪽이 플레이어가 아니면 놓은 쪽의 주손입니다
+- `item_use`, `item_consume`, `item_craft`, `item_pickup`, `item_toss`, `trade`: 사용, 제작, 줍기, 버리기 또는 거래에서 받은, 이벤트가 관련된 스택입니다
+
+모든 이벤트 종류는 아래 값 외에 `pos`, `entity`, `player`, `item`을 함께 받으므로, 스크립트는 자기가 어느 이벤트에 실행되는지 알 필요가 없습니다. `pos`는 이벤트의 위치입니다(`server_tick`과 `map_reset`은 월드 원점). `entity`는 이벤트가 관련된 엔티티이거나 `null`입니다. `player`는 그 엔티티가 플레이어이면 그 엔티티이고, 아니면 공격자나 살해자처럼 이벤트 뒤의 플레이어이거나 `null`입니다. `item`은 `item` 필터가 확인하는 스택이며, 없으면 비어 있습니다. 아래 값은 이벤트가 스스로 더하거나 이름 짓는 값입니다. `mod_event`는 그 이벤트에서 같은 네 값을 받습니다.
 
 이벤트 종류:
 
@@ -525,15 +537,27 @@ if (id === "minecraft:gold_block" && player.isCreative()) { rdpl.actionbar("Crea
 
 새 종류는 필터 키 일부만 읽습니다:
 
-- `player_tick`과 `dimension_change`는 `dimension`과 `item`을 읽습니다.
-- `loot_drop`과 `entity_travel`은 `dimension`, `entity`, `item`을 읽습니다.
-- `entity_tick`은 `dimension`, `entity`, `biomes`, `caveRegions`를 읽으며, `projectile_hit`는 `dimension`, `entity`, `biomes`를 읽습니다. 여기서 `entity`는 발사체를 가리킵니다.
-- `server_tick`과 `mod_event`는 필터 키를 읽지 않습니다.
+- `player_tick`, `dimension_change`, `chat`, `inventory_change`는 `dimension`, `item`, `biomes`, `caveRegions`를 읽습니다.
+- `loot_drop`, `entity_travel`, `map_reset`, `pregen_done`, `card_show`, `order_done`, `dialog_pick`, `dialog_end`, `hearts_change`, `player_downed`, `player_revived`, `exposure_level`, `player_logout`, `player_respawn`, `player_death`, `entity_death`, `entity_phase`, `entity_interact`, `item_use`, `item_consume`, `item_craft`, `item_pickup`, `item_toss`, `trade`, `weight_tier`, `team_join`, `team_leave`, `intro_done`, `dice_roll`는 `dimension`, `entity`, `item`, `rank`, `biomes`, `caveRegions`를 읽습니다.
+- `loot_roll`은 `dimension`, `entity`, `table`, `targetType`을 읽습니다.
+- `block_interact`, `block_harvest`, `block_place`, `block_break`, `entity_hurt`, `entity_spawn`, `entity_despawn`은 모든 키를 읽습니다.
+- `block_click`은 `dimension`, `block`, `item`, `biomes`, `caveRegions`, `button`을 읽습니다.
+- `block_random_tick`, `block_fall_start`, `block_fall_end`는 `dimension`, `block`, `biomes`, `caveRegions`를 읽고, `block_pick`은 `dimension`, `block`, `item`, `biomes`를 읽습니다.
+- `bell_ring`은 `dimension`과 `block`을 읽습니다.
+- `entity_tick`과 `explosion`은 `dimension`, `entity`, `biomes`, `caveRegions`를 읽고, `projectile_hit`는 `dimension`, `entity`, `biomes`를 읽습니다. 여기서 `entity`는 발사체를 가리킵니다.
+- `structure_place`, `structure_respawn`, `firework_burst`는 `dimension`, `biomes`, `caveRegions`를 읽고, `environment_change`와 `level_tick`은 `dimension`을 읽습니다.
+- `raid_start`, `raid_wave`, `raid_end`는 `dimension`과 `raid`를 읽습니다.
+- `gate_open`, `gate_unlock`, `gate_refused`는 `dimension`, `entity`, `item`, `rank`, `biomes`, `caveRegions`, `gate`를 읽습니다. `portal_lit`과 `portal_travel`은 같은 키에 `portal`을, `portway_activate`와 `portway_travel`은 `portway`를, `container_open`은 `container`를 더해 읽습니다. `container_close`는 `container`만 읽습니다.
+- `board_move`와 `board_end`는 `dimension`과 `game`을 읽고, `command_run`은 `dimension`과 `command`를, `advancement`는 `dimension`과 `advancement`를 읽습니다.
+- `mod_event`는 `dimension`과 `rank`를 읽습니다.
+- `server_tick`, `server_started`, `server_stopping`, `round_start`, `round_end`와 팩이 직접 이름 짓는 스크립트 이벤트는 필터 키를 읽지 않습니다.
 - `key_press`는 `dimension`과 `keybind`를 읽습니다.
+
+`rank`는 등급 정의의 키 또는 키 목록을 받으며, 이벤트가 관련된 엔티티가 그 등급 중 하나를 가지고 있으면 맞습니다. 네임스페이스가 없는 키는 필터가 있는 팩 파일의 네임스페이스를 따릅니다. 등급이 없는 엔티티의 이벤트는 `rank` 필터와 결코 맞지 않습니다. `rdpl.rank(entity)`는 스크립트에 같은 키를 텍스트로 주며, 등급이 없는 엔티티에는 빈 문자열을 줍니다.
 
 이벤트가 읽지 않는 필터 키를 항목이 쓰면 그 항목은 건너뛰며, 로그에는 `the <event> event does not read the filter key '<key>', skipping the entry`라고 남습니다.
 
-`entity` 필터는 엔티티 id, `#monster`, `#creature`, `#ambient`, `#water_creature` 같은 종류, 그리고 `#minecraft:skeletons`처럼 네임스페이스가 붙은 엔티티 타입 태그를 받습니다. `loot_drop`에서 `entity`는 죽은 몹이고 `item`은 그를 죽인 자가 든 것입니다. `entity_travel`에서 `entity`는 이동하는 엔티티입니다.
+`entity` 필터는 엔티티 id, `#monster`, `#creature`, `#ambient`, `#water_creature`, `#skeleton`(모든 스켈레톤 변형) 같은 종류, 그리고 `#minecraft:skeletons`처럼 네임스페이스가 붙은 엔티티 타입 태그를 받습니다. `loot_drop`에서 `entity`는 죽은 몹이고 `item`은 그를 죽인 자가 든 것입니다. `entity_travel`에서 `entity`는 이동하는 엔티티입니다.
 
 `server_tick`은 서버에 대해 한 번, 오버월드의 시계에 따라 실행되며 플레이어가 없습니다.
 

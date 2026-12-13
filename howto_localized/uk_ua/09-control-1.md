@@ -408,25 +408,37 @@ if (id === "minecraft:gold_block" && player.isCreative()) { rdpl.actionbar("Crea
 
 Ключі фільтра:
 
-| Ключ          | Значення                               | Відповідає                                                                           |
-| ------------- | -------------------------------------- | ------------------------------------------------------------------------------------ |
-| `dimension`   | ідентифікатор виміру або список таких  | Вимір, у якому відбувається подія                                                    |
-| `block`       | ідентифікатор блока або форма з `#`    | Блок, який поставлено або зламано                                                    |
-| `detector`    | назва детектора або список назв        | Назва `detector` блока, який змінився                                                |
-| `entity`      | ідентифікатор сутності                 | Сутність, якої стосується подія                                                      |
-| `item`        | ідентифікатор предмета або форма з `#` | Предмет у головній руці гравця, атакувальника або того, хто ставить блок; див. нижче |
-| `command`     | назва команди                          | Назва команди, для `command_run`                                                     |
-| `advancement` | ідентифікатор досягнення               | Ідентифікатор досягнення, для `advancement`                                          |
-| `button`      | `left` або `right`                     | Кнопка миші, для `block_click`                                                       |
-| `keybind`     | id прив’язки, наприклад `mypack:board` | Натиснута прив’язка, для `key_press`. Див. Файли прив’язок клавіш                    |
+| Ключ          | Значення                                | Відповідає                                                                                                               |
+| ------------- | --------------------------------------- | ------------------------------------------------------------------------------------------------------------------------ |
+| `dimension`   | ідентифікатор виміру або список таких   | Вимір, у якому відбувається подія                                                                                        |
+| `block`       | ідентифікатор блока або форма з `#`     | Блок, який поставлено або зламано                                                                                        |
+| `detector`    | назва детектора або список назв         | Назва `detector` блока, який змінився                                                                                    |
+| `entity`      | ідентифікатор сутності                  | Сутність, якої стосується подія                                                                                          |
+| `item`        | ідентифікатор предмета або форма з `#`  | Предмет у головній руці гравця, атакувальника або того, хто ставить блок; див. нижче                                     |
+| `biomes`      | назва біома або список таких            | Біом у позиції події, названий так, як у `biomes` правила картки                                                         |
+| `raid`        | ідентифікатор рейду або список таких    | Рейд, про який подія, для `raid_start`, `raid_wave` і `raid_end`. Назва без простору імен бере простір імен файлу пакета |
+| `caveRegions` | ключ печерного регіону або список таких | Печерний регіон у позиції події. Ключ без простору імен бере простір імен файлу пакета                                   |
+| `rank`        | ключ рангу або список таких             | Ранг, який має сутність події, див. нижче. Ключ без простору імен бере простір імен файлу пакета                         |
+| `gate`        | назва воріт або список таких            | Ворота, про які подія, для `gate_open`, `gate_unlock` і `gate_refused`                                                   |
+| `portal`      | назва порталу або список таких          | Портал, про який подія, для `portal_lit` і `portal_travel`                                                               |
+| `portway`     | назва портвея або список таких          | Портвей, про який подія, для `portway_activate` і `portway_travel`                                                       |
+| `container`   | назва контейнера або список таких       | Контейнер пакета, про який подія, для `container_open` і `container_close`                                               |
+| `game`        | назва файлу гри або список таких        | Гра, про яку подія, для `board_move` і `board_end`, названа так, як файл гри, наприклад `chess`                          |
+| `command`     | назва команди                           | Назва команди, для `command_run`                                                                                         |
+| `advancement` | ідентифікатор досягнення                | Ідентифікатор досягнення, для `advancement`                                                                              |
+| `button`      | `left` або `right`                      | Кнопка миші, для `block_click`                                                                                           |
+| `keybind`     | id прив’язки, наприклад `mypack:board`  | Натиснута прив’язка, для `key_press`. Див. Файли прив’язок клавіш                                                        |
 
 Подія без блока ніколи не відповідає фільтру `block`. Запис із ключем `block` для `entity_hurt`, `entity_spawn`, `entity_despawn` або `player_login` ніколи не запускається.
 
-Фільтр `item` перевіряє головну руку:
+Фільтр `item` перевіряє ці руки:
 
-- атакувальника в `entity_hurt` (моб теж враховується)
-- гравця в `block_break` і `player_login`
-- того, хто ставить блок, у `block_place`, але гравець, який ставить блок, відповідає з будь-якою рукою
+- `entity_hurt` і `loot_drop`: основну руку атакера, яким може бути моб.
+- `block_break`, `player_login`, `block_harvest` і `weight_tier`: основну руку гравця.
+- `block_place`: руку, якою гравець поставив блок. Коли той, хто ставить блок, не гравець, основну руку того, хто ставить.
+- `item_use`, `item_consume`, `item_craft`, `item_pickup`, `item_toss` і `trade`: стак, якого стосується подія, той, що використано, створено, підібрано, викинуто або отримано в торгівлі.
+
+Кожен вид подій отримує `pos`, `entity`, `player` і `item` понад значення нижче, тож скрипту не треба знати, для якої події він запускається. `pos` — позиція події (початок координат світу для `server_tick` і `map_reset`). `entity` — сутність, якої стосується подія, або `null`. `player` — ця сутність, якщо вона гравець, інакше гравець, що стоїть за подією, як-от атакер чи вбивця, або `null`. `item` — стак, який перевіряє фільтр `item`; порожній, якщо його немає. Значення нижче — ті, які подія додає або називає сама. `mod_event` отримує ті самі чотири значення від своєї події.
 
 Види подій:
 
@@ -523,17 +535,29 @@ if (id === "minecraft:gold_block" && player.isCreative()) { rdpl.actionbar("Crea
 - Скасований `projectile_hit` залишає снаряд летіти далі: він не видаляється, не завдає шкоди і не застрягає. Правило спрацьовує по одному разу для кожної сутності чи блоку, через які пролітає снаряд, а пізніші тіки всередині тієї самої цілі скасовуються без повторного запуску. Товста стіна спрацьовує по одному разу для кожного блоку, який перетинає снаряд.
 - `detector_change` спрацьовує в кінці тіку світу, після того як стан `powered` блока змінився. `state` — стан детектора після перемикання, а `powered` — нове значення. Гравця немає, і скасувати подію не можна, тож `runs`, якому потрібен гравець, відхиляється. Детектор, поставлений поруч із живленням, не спрацьовує на живлення, яке вже було.
 
-Нові види читають лише деякі ключі фільтра:
+Новіші види читають лише деякі ключі фільтра:
 
-- `player_tick` і `dimension_change` читають `dimension` та `item`.
-- `loot_drop` і `entity_travel` читають `dimension`, `entity` та `item`.
-- `entity_tick` читає `dimension`, `entity`, `biomes` і `caveRegions`; `projectile_hit` читає `dimension`, `entity` і `biomes`, де `entity` називає снаряд.
-- `server_tick` і `mod_event` не читають жодного ключа фільтра.
+- `player_tick`, `dimension_change`, `chat` і `inventory_change` читають `dimension`, `item`, `biomes` і `caveRegions`.
+- `loot_drop`, `entity_travel`, `map_reset`, `pregen_done`, `card_show`, `order_done`, `dialog_pick`, `dialog_end`, `hearts_change`, `player_downed`, `player_revived`, `exposure_level`, `player_logout`, `player_respawn`, `player_death`, `entity_death`, `entity_phase`, `entity_interact`, `item_use`, `item_consume`, `item_craft`, `item_pickup`, `item_toss`, `trade`, `weight_tier`, `team_join`, `team_leave`, `intro_done` і `dice_roll` читають `dimension`, `entity`, `item`, `rank`, `biomes` і `caveRegions`.
+- `loot_roll` читає `dimension`, `entity`, `table` і `targetType`.
+- `block_interact`, `block_harvest`, `block_place`, `block_break`, `entity_hurt`, `entity_spawn` і `entity_despawn` читають кожен ключ.
+- `block_click` читає `dimension`, `block`, `item`, `biomes`, `caveRegions` і `button`.
+- `block_random_tick`, `block_fall_start` і `block_fall_end` читають `dimension`, `block`, `biomes` і `caveRegions`; `block_pick` читає `dimension`, `block`, `item` і `biomes`.
+- `bell_ring` читає `dimension` і `block`.
+- `entity_tick` і `explosion` читають `dimension`, `entity`, `biomes` і `caveRegions`; `projectile_hit` читає `dimension`, `entity` і `biomes`, де `entity` називає снаряд.
+- `structure_place`, `structure_respawn` і `firework_burst` читають `dimension`, `biomes` і `caveRegions`; `environment_change` і `level_tick` читають `dimension`.
+- `raid_start`, `raid_wave` і `raid_end` читають `dimension` і `raid`.
+- `gate_open`, `gate_unlock` і `gate_refused` читають `dimension`, `entity`, `item`, `rank`, `biomes`, `caveRegions` і `gate`. `portal_lit` і `portal_travel` читають те саме з `portal`, `portway_activate` і `portway_travel` з `portway`, а `container_open` з `container`. `container_close` читає лише `container`.
+- `board_move` і `board_end` читають `dimension` і `game`; `command_run` читає `dimension` і `command`; `advancement` читає `dimension` і `advancement`.
+- `mod_event` читає `dimension` і `rank`.
+- `server_tick`, `server_started`, `server_stopping`, `round_start`, `round_end` і події скриптів, які пак називає сам, не читають жодного ключа фільтра.
 - `key_press` читає `dimension` і `keybind`.
+
+`rank` приймає ключ визначення рангу або список ключів і відповідає, коли сутність події має один із цих рангів. Ключ без простору імен бере простір імен файлу пакета, де стоїть фільтр. Події, чия сутність не має рангу, ніколи не відповідають фільтру з `rank`. `rdpl.rank(entity)` дає скрипту той самий ключ як текст, або порожній рядок для сутності без рангу.
 
 Якщо запис використовує ключ фільтра, якого його подія не читає, запис пропускається, і журнал пише `the <event> event does not read the filter key '<key>', skipping the entry`.
 
-Ключ `entity` приймає id, види `#monster`, `#creature`, `#ambient` і `#water_creature`, а також тег типу сутності з простором імен, наприклад `#minecraft:skeletons`. У `loot_drop` `entity` — це моб, що помер, а `item` — те, що тримає його вбивця. У `entity_travel` `entity` — це мандрівник.
+Ключ `entity` приймає ідентифікатори, види `#monster`, `#creature`, `#ambient`, `#water_creature` і `#skeleton` (кожен варіант скелета), а також тег типу сутності з простором імен, наприклад `#minecraft:skeletons`. У `loot_drop` `entity` — це моб, що помер, а `item` — те, що тримає його вбивця. У `entity_travel` `entity` — це мандрівник.
 
 `server_tick` запускається один раз для сервера, за годинником верхнього світу, і не має гравця.
 

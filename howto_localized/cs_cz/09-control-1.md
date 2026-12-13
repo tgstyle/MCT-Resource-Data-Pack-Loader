@@ -408,25 +408,37 @@ Záznam `detector_change` v `assets/<namespace>/scripts/events/`:
 
 Klíče filtru:
 
-| Klíč          | Hodnota                               | Odpovídá                                                                    |
-| ------------- | ------------------------------------- | --------------------------------------------------------------------------- |
-| `dimension`   | id dimenze, nebo seznam jich          | Dimenze, ve které se událost stane                                          |
-| `block`       | id bloku, nebo tvar `#`               | Blok položený nebo rozbitý                                                  |
-| `detector`    | název detektoru, nebo seznam jich     | Název `detector` bloku, který se změnil                                     |
-| `entity`      | id entity                             | Entita, o které událost je                                                  |
-| `item`        | id předmětu, nebo tvar `#`            | Předmět v hlavní ruce hráče, útočníka nebo toho, kdo blok položil, viz níže |
-| `command`     | název příkazu                         | Název příkazu, pro `command_run`                                            |
-| `advancement` | id postupu                            | Id postupu, pro `advancement`                                               |
-| `button`      | `left`, nebo `right`                  | Tlačítko myši, pro `block_click`                                            |
-| `keybind`     | id keybindu, například `mypack:board` | Stisknutá klávesa, pro `key_press`. Viz Soubory keybind                     |
+| Klíč          | Hodnota                                | Odpovídá                                                                                                                                 |
+| ------------- | -------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
+| `dimension`   | id dimenze, nebo seznam jich           | Dimenze, ve které se událost stane                                                                                                       |
+| `block`       | id bloku, nebo tvar `#`                | Blok položený nebo rozbitý                                                                                                               |
+| `detector`    | název detektoru, nebo seznam jich      | Název `detector` bloku, který se změnil                                                                                                  |
+| `entity`      | id entity                              | Entita, o které událost je                                                                                                               |
+| `item`        | id předmětu, nebo tvar `#`             | Předmět v hlavní ruce hráče, útočníka nebo toho, kdo blok položil, viz níže                                                              |
+| `biomes`      | název biomu, nebo seznam jich          | Biom na místě události, pojmenovaný jako v `biomes` pravidla karty                                                                       |
+| `raid`        | název nájezdu, nebo seznam jich        | Nájezd, o kterém událost je, pro `raid_start`, `raid_wave` a `raid_end`. Název bez jmenného prostoru bere jmenný prostor souboru balíčku |
+| `caveRegions` | klíč oblasti jeskyně, nebo seznam jich | Oblast jeskyně na místě události. Klíč bez jmenného prostoru bere jmenný prostor souboru balíčku                                         |
+| `rank`        | klíč hodnosti, nebo seznam jich        | Hodnost, kterou nese entita události, viz níže. Klíč bez jmenného prostoru bere jmenný prostor souboru balíčku                           |
+| `gate`        | název brány, nebo seznam jich          | Brána, o které událost je, pro `gate_open`, `gate_unlock` a `gate_refused`                                                               |
+| `portal`      | název portálu, nebo seznam jich        | Portál, o kterém událost je, pro `portal_lit` a `portal_travel`                                                                          |
+| `portway`     | název portway, nebo seznam jich        | Portway, o kterém událost je, pro `portway_activate` a `portway_travel`                                                                  |
+| `container`   | název kontejneru, nebo seznam jich     | Kontejner balíčku, o kterém událost je, pro `container_open` a `container_close`                                                         |
+| `game`        | název souboru hry, nebo seznam jich    | Deskovou hru, o které událost je, u `board_move` a `board_end`, pojmenovanou jako soubor hry, například `chess`                          |
+| `command`     | název příkazu                          | Název příkazu, pro `command_run`                                                                                                         |
+| `advancement` | id postupu                             | Id postupu, pro `advancement`                                                                                                            |
+| `button`      | `left`, nebo `right`                   | Tlačítko myši, pro `block_click`                                                                                                         |
+| `keybind`     | id keybindu, například `mypack:board`  | Stisknutá klávesa, pro `key_press`. Viz Soubory keybind                                                                                  |
 
 Událost bez bloku se nikdy neshoduje s filtrem `block`. Záznam `entity_hurt`, `entity_spawn`, `entity_despawn` nebo `player_login` s klíčem `block` se nikdy nespustí.
 
-Filtr `item` kontroluje hlavní ruku:
+Filtr `item` kontroluje tyto ruce:
 
-- útočníka v `entity_hurt` (počítá se i mob)
-- hráče v `block_break` a `player_login`
-- toho, kdo položil blok, v `block_place`; hráč, který blok položí, se shoduje s kteroukoli rukou
+- hlavní ruku útočníka v `entity_hurt` a `loot_drop`, který může být mob
+- hlavní ruku hráče v `block_break`, `player_login`, `block_harvest` a `weight_tier`
+- ruku, kterou hráč blok položil, v `block_place`; když blok položil někdo, kdo není hráč, hlavní ruku toho, kdo položil
+- zásobník, o který událost je, u `item_use`, `item_consume`, `item_craft`, `item_pickup`, `item_toss` a `trade`: ten použitý, vyrobený, zvednutý, vyhozený nebo získaný ve výměně
+
+Každý druh události dostane vedle hodnot níže `pos`, `entity`, `player` a `item`, takže skript nikdy nemusí vědět, pro jakou událost běží. `pos` je pozice události (počátek světa u `server_tick` a `map_reset`). `entity` je entita, o které událost je, nebo `null`. `player` je tato entita, když je to hráč, jinak hráč za událostí, například útočník nebo zabiják, nebo `null`. `item` je zásobník, který kontroluje filtr `item`, prázdný, když žádný není. Hodnoty níže jsou ty, které událost přidá nebo si pojmenuje sama. `mod_event` dostane tyto čtyři hodnoty ze své události.
 
 Druhy událostí:
 
@@ -525,15 +537,27 @@ Pět dalších pravidel pro události:
 
 Novější druhy čtou jen některé klíče filtru:
 
-- `player_tick` a `dimension_change` čtou `dimension` a `item`.
-- `loot_drop` a `entity_travel` čtou `dimension`, `entity` a `item`.
-- `server_tick` a `mod_event` nečtou žádný klíč filtru.
+- `player_tick`, `dimension_change`, `chat` a `inventory_change` čtou `dimension`, `item`, `biomes` a `caveRegions`.
+- `loot_drop`, `entity_travel`, `map_reset`, `pregen_done`, `card_show`, `order_done`, `dialog_pick`, `dialog_end`, `hearts_change`, `player_downed`, `player_revived`, `exposure_level`, `player_logout`, `player_respawn`, `player_death`, `entity_death`, `entity_phase`, `entity_interact`, `item_use`, `item_consume`, `item_craft`, `item_pickup`, `item_toss`, `trade`, `weight_tier`, `team_join`, `team_leave`, `intro_done` a `dice_roll` čtou `dimension`, `entity`, `item`, `rank`, `biomes` a `caveRegions`.
+- `loot_roll` čte `dimension`, `entity`, `table` a `targetType`.
+- `block_interact`, `block_harvest`, `block_place`, `block_break`, `entity_hurt`, `entity_spawn` a `entity_despawn` čtou všechny klíče.
+- `block_click` čte `dimension`, `block`, `item`, `biomes`, `caveRegions` a `button`.
+- `block_random_tick`, `block_fall_start` a `block_fall_end` čtou `dimension`, `block`, `biomes` a `caveRegions`; `block_pick` čte `dimension`, `block`, `item` a `biomes`.
+- `bell_ring` čte `dimension` a `block`.
+- `entity_tick` a `explosion` čtou `dimension`, `entity`, `biomes` a `caveRegions`; `projectile_hit` čte `dimension`, `entity` a `biomes`, kde `entity` pojmenovává projektil.
+- `structure_place`, `structure_respawn` a `firework_burst` čtou `dimension`, `biomes` a `caveRegions`; `environment_change` a `level_tick` čtou `dimension`.
+- `raid_start`, `raid_wave` a `raid_end` čtou `dimension` a `raid`.
+- `gate_open`, `gate_unlock` a `gate_refused` čtou `dimension`, `entity`, `item`, `rank`, `biomes`, `caveRegions` a `gate`. `portal_lit` a `portal_travel` čtou totéž s `portal`, `portway_activate` a `portway_travel` s `portway` a `container_open` s `container`. `container_close` čte jen `container`.
+- `board_move` a `board_end` čtou `dimension` a `game`; `command_run` čte `dimension` a `command`; `advancement` čte `dimension` a `advancement`.
+- `mod_event` čte `dimension` a `rank`.
+- `server_tick`, `server_started`, `server_stopping`, `round_start`, `round_end` a skriptové události, které balíček pojmenuje sám, nečtou žádné klíče filtru.
 - `key_press` čte `dimension` a `keybind`.
-- `entity_tick` čte `dimension`, `entity`, `biomes` a `caveRegions`; `projectile_hit` čte `dimension`, `entity` a `biomes`, kde `entity` pojmenovává projektil.
+
+`rank` bere klíč definice hodnosti, nebo seznam klíčů, a shoduje se, když entita, o které událost je, nese některou z těchto hodností. Klíč bez jmenného prostoru bere jmenný prostor souboru balíčku, ve kterém je filtr. Události, jejichž entita nemá hodnost, se nikdy neshodují s filtrem `rank`. `rdpl.rank(entity)` dá skriptu stejný klíč jako text, nebo prázdný řetězec pro entitu bez hodnosti.
 
 Pokud záznam použije klíč filtru, který jeho událost nečte, záznam se přeskočí a log říká `the <event> event does not read the filter key '<key>', skipping the entry`.
 
-Klíč `entity` bere id, druhy `#monster`, `#creature`, `#ambient` a `#water_creature` a tag typu entity s namespace, například `#minecraft:skeletons`. U `loot_drop` je `entity` mob, který zemřel, a `item` je to, co drží jeho zabiják. U `entity_travel` je `entity` cestovatel.
+Klíč `entity` bere id, druhy `#monster`, `#creature`, `#ambient`, `#water_creature` a `#skeleton` (každou variantu kostlivce) a tag typu entity s namespace, například `#minecraft:skeletons`. U `loot_drop` je `entity` mob, který zemřel, a `item` je to, co drží jeho zabiják. U `entity_travel` je `entity` cestovatel.
 
 `server_tick` běží jednou pro server, podle hodin overworldu, a nemá hráče.
 

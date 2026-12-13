@@ -408,25 +408,37 @@ A `detector_change` entry, in `assets/<namespace>/scripts/events/`:
 
 Filter keys:
 
-| Key           | Value                              | Matches                                                                     |
-| ------------- | ---------------------------------- | --------------------------------------------------------------------------- |
-| `dimension`   | dimension id, or a list of them    | The dimension the event happens in                                          |
-| `block`       | block id, or a `#` form            | The block placed or broken                                                  |
-| `detector`    | detector name, or a list of them   | The `detector` name of the block that changed                               |
-| `entity`      | entity id                          | The entity the event is about                                               |
-| `item`        | item id, or a `#` form             | The item held in the main hand of the player, attacker or placer, see below |
-| `command`     | command name                       | The command name, for `command_run`                                         |
-| `advancement` | advancement id                     | The advancement id, for `advancement`                                       |
-| `button`      | `left` or `right`                  | The mouse button, for `block_click`                                         |
-| `keybind`     | keybind id, such as `mypack:board` | The keybind pressed, for `key_press`. See Keybind files                     |
+| Key           | Value                              | Matches                                                                                                                                  |
+| ------------- | ---------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
+| `dimension`   | dimension id, or a list of them    | The dimension the event happens in                                                                                                       |
+| `block`       | block id, or a `#` form            | The block placed or broken                                                                                                               |
+| `detector`    | detector name, or a list of them   | The `detector` name of the block that changed                                                                                            |
+| `entity`      | entity id                          | The entity the event is about                                                                                                            |
+| `item`        | item id, or a `#` form             | The item in the main hand of the player, attacker or placer, see below                                                                   |
+| `biomes`      | biome name, or a list of them      | The biome at the position of the event, named as in a card rule's `biomes`                                                               |
+| `raid`        | raid id, or a list of them         | The raid the event is about, for `raid_start`, `raid_wave` and `raid_end`. A name with no namespace takes the namespace of the pack file |
+| `caveRegions` | cave region key, or a list of them | The cave region at the position of the event. A key without a namespace takes the namespace of the pack file                             |
+| `rank`        | rank key, or a list of them        | The rank the entity of the event carries, see below. A key without a namespace takes the namespace of the pack file                      |
+| `gate`        | gate name, or a list of them       | The gate the event is about, for `gate_open`, `gate_unlock` and `gate_refused`                                                           |
+| `portal`      | portal name, or a list of them     | The portal the event is about, for `portal_lit` and `portal_travel`                                                                      |
+| `portway`     | portway name, or a list of them    | The portway the event is about, for `portway_activate` and `portway_travel`                                                              |
+| `container`   | container name, or a list of them  | The pack container the event is about, for `container_open` and `container_close`                                                        |
+| `game`        | game file name, or a list of them  | The board game the event is about, for `board_move` and `board_end`, named as the game file is, such as `chess`                          |
+| `command`     | command name                       | The command name, for `command_run`                                                                                                      |
+| `advancement` | advancement id                     | The advancement id, for `advancement`                                                                                                    |
+| `button`      | `left` or `right`                  | The mouse button, for `block_click`                                                                                                      |
+| `keybind`     | keybind id, such as `mypack:board` | The keybind pressed, for `key_press`. See Keybind files                                                                                  |
 
-An event with no block never matches a `block` filter. An `entity_hurt`, `entity_spawn`, `entity_despawn` or `player_login` entry with a `block` key never runs.
+An event with no block never matches a `block` filter. An `entity_hurt`, `entity_spawn`, `entity_despawn` or `player_login` entry with a `block` key therefore never runs.
 
-The `item` filter checks the main hand of:
+The `item` filter checks these hands:
 
-- the attacker in `entity_hurt` (a mob counts too)
-- the player in `block_break` and `player_login`
-- the placer in `block_place`, except that a player who places a block matches with either hand
+- `entity_hurt` and `loot_drop`: the main hand of the attacker, which can be a mob.
+- `block_break`, `player_login`, `block_harvest` and `weight_tier`: the main hand of the player.
+- `block_place`: the hand the player placed the block with. When the placer is not a player, the main hand of the placer.
+- `item_use`, `item_consume`, `item_craft`, `item_pickup`, `item_toss` and `trade`: the stack the event is about, the one used, crafted, picked up, dropped or received in the trade.
+
+Every event kind gets `pos`, `entity`, `player` and `item` besides the values below, so a script never needs to know which event it runs for. `pos` is the position of the event (the world origin for `server_tick` and `map_reset`). `entity` is the entity the event is about, or `null`. `player` is that entity when it is a player, otherwise the player behind the event, such as the attacker or the killer, or `null`. `item` is the stack the `item` filter checks, which is empty when there is none. The values below are the ones an event adds or names for itself. A `mod_event` gets the same four from its event.
 
 Event kinds:
 
@@ -525,16 +537,27 @@ Five more rules for events:
 
 The newer kinds read only some filter keys:
 
-- `player_tick` and `dimension_change` read `dimension` and `item`.
-- `loot_drop` and `entity_travel` read `dimension`, `entity` and `item`.
+- `player_tick`, `dimension_change`, `chat` and `inventory_change` read `dimension`, `item`, `biomes` and `caveRegions`.
+- `loot_drop`, `entity_travel`, `map_reset`, `pregen_done`, `card_show`, `order_done`, `dialog_pick`, `dialog_end`, `hearts_change`, `player_downed`, `player_revived`, `exposure_level`, `player_logout`, `player_respawn`, `player_death`, `entity_death`, `entity_phase`, `entity_interact`, `item_use`, `item_consume`, `item_craft`, `item_pickup`, `item_toss`, `trade`, `weight_tier`, `team_join`, `team_leave`, `intro_done` and `dice_roll` read `dimension`, `entity`, `item`, `rank`, `biomes` and `caveRegions`.
 - `loot_roll` reads `dimension`, `entity`, `table` and `targetType`.
-- `entity_tick` reads `dimension`, `entity`, `biomes` and `caveRegions`; `projectile_hit` reads `dimension`, `entity` and `biomes`, where `entity` names the projectile.
-- `server_tick` and `mod_event` read no filter keys.
+- `block_interact`, `block_harvest`, `block_place`, `block_break`, `entity_hurt`, `entity_spawn` and `entity_despawn` read every key.
+- `block_click` reads `dimension`, `block`, `item`, `biomes`, `caveRegions` and `button`.
+- `block_random_tick`, `block_fall_start` and `block_fall_end` read `dimension`, `block`, `biomes` and `caveRegions`; `block_pick` reads `dimension`, `block`, `item` and `biomes`.
+- `bell_ring` reads `dimension` and `block`.
+- `entity_tick` and `explosion` read `dimension`, `entity`, `biomes` and `caveRegions`; `projectile_hit` reads `dimension`, `entity` and `biomes`, where `entity` names the projectile.
+- `structure_place`, `structure_respawn` and `firework_burst` read `dimension`, `biomes` and `caveRegions`; `environment_change` and `level_tick` read `dimension`.
+- `raid_start`, `raid_wave` and `raid_end` read `dimension` and `raid`.
+- `gate_open`, `gate_unlock` and `gate_refused` read `dimension`, `entity`, `item`, `rank`, `biomes`, `caveRegions` and `gate`. `portal_lit` and `portal_travel` read the same with `portal`, `portway_activate` and `portway_travel` with `portway`, and `container_open` with `container`. `container_close` reads `container` only.
+- `board_move` and `board_end` read `dimension` and `game`; `command_run` reads `dimension` and `command`; `advancement` reads `dimension` and `advancement`.
+- `mod_event` reads `dimension` and `rank`.
+- `server_tick`, `server_started`, `server_stopping`, `round_start`, `round_end` and the script events a pack names itself read no filter keys.
 - `key_press` reads `dimension` and `keybind`.
+
+`rank` takes a rank definition's key, or a list of keys, and matches when the entity the event is about carries one of those ranks. A key without a namespace takes the namespace of the pack file the filter is in. Events whose entity has no rank never match a filter with `rank`. `rdpl.rank(entity)` gives a script the same key as text, or an empty string for an entity without a rank.
 
 If an entry uses a filter key its event does not read, the entry is skipped and the log says `the <event> event does not read the filter key '<key>', skipping the entry`.
 
-The `entity` filter takes entity ids, the kinds `#monster`, `#creature`, `#ambient` and `#water_creature`, and an entity type tag with a namespace, such as `#minecraft:skeletons`. In `loot_drop`, `entity` is the mob that died and `item` is what its killer holds. In `entity_travel`, `entity` is the traveler.
+The `entity` filter takes entity ids, the kinds `#monster`, `#creature`, `#ambient`, `#water_creature` and `#skeleton` (every skeleton variant), and an entity type tag with a namespace, such as `#minecraft:skeletons`. In `loot_drop`, `entity` is the mob that died and `item` is what its killer holds. In `entity_travel`, `entity` is the traveler.
 
 `server_tick` runs once for the server, on the overworld's clock, and has no player.
 
